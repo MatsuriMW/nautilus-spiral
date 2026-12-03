@@ -376,6 +376,17 @@ The first five states and the summary follow Nautilus Log's daily review; "No es
 
 Only tasks like this count: done, with an estimate written and actual time recorded. Actual time comes from `DONE start-end`, or from the spans the plugin recorded while DOING. Tasks you write as DOING and change to DONE when done naturally satisfy these. `DONE 18:02 write script 2h` doesn't count, because that 2h is actual, not an estimate. Timing records are kept for 45 days, so at most 45 days are looked at.
 
+## 🧭 Long-Range Overview
+
+Switch to **Overview** in the Spiral Review header, or run **Open long-term history overview (dial / cycle spiral)** from the Command Palette to inspect multi-day history (backed by incremental `overview-cache.json` so the recent 90 days open immediately while up to 400 days backfill in the background):
+
+- **Toolbar & Timeline**: Switch `7 / 30 / 60 / 90` days, click any month tick for a full-month range, or scrub with pointer drag and `←` / `→` keys; the top phase strip detects rhythm shifts (left-click to scope, double-click or right-click to rename) alongside special context bands and outlier/note/rating/experiment markers.
+- **Multi-Day Concentric Dial**: Switch rings between **1 day** and **1 week**; zoom/pan (wheel, toolbar, `+`/`-`/`0`, double-click) or expand to full width; drag/resize the **Time window**, read start/end median curves, inner half-hour frequency petals, filters, AI line toggle, and rhythm goal guides, and hover individual task arcs or per-ring markers.
+- **Cycle Spiral**: View **Week / Month / Quarter / Year** across two continuous spiral turns with `‹` / `›` period navigation (detailed spans in Week mode, intensity heatmap in larger periods, hatched gaps for missing notes).
+- **Compare View**: Compare **Current vs Previous**, **Weekdays vs Weekends**, **Two Rhythm Phases**, **Before vs After Change**, or **Context vs Normal** via dual mini dials, a 48-bin polar time-of-day delta chart, and a comparison table with a signed `Δ` column.
+- **Selected Day & Time-Window Cards**: Right column renders the focused day's mini spiral (over a subtle recent baseline), itemized blocks, plan fulfillment & rollover streak, fragmentation summary, 1–5 self-rating, and local review note—plus one-click jump to journal/spiral or append to journal—and a 6-metric Time-Window card when a window is active.
+- **Findings, Insights & Persistence**: Top **Key Findings** include sparklines and one-click focus/phase-compare/highlight actions (**Restore range** included); expanding advanced cards reveals **Habit Correlations**, **Rhythm Experiments**, **Special Contexts**, and **Rhythm Goals**, while **Action Suggestions** can select windows, update `mainNudge` directly, log experiments, or write summaries into today's note. Annotations and goals persist in `overview-meta.json` inside the plugin directory.
+
 ## How reminders go out
 
 - **Ones that need no answer** (auto-pause, mainline reminders): if a Discord Webhook URL is configured they go to Discord, see the next section; otherwise a notification pops locally (with system sound on macOS). The same kind of reminder arriving within a few seconds is folded into one.

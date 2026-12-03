@@ -8,6 +8,7 @@ import { cleanLabel, dur, pad, signed } from "../../core/time.js";
 import { splitLines } from "../../core/tokens.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { svgEl } from "../dom-helpers.js";
+import { mountOverviewPanel } from "../overview/panel.js";
 
 /**
  * Six-dimensional Day/Week/Month Spiral Review dashboard view.
@@ -19,14 +20,26 @@ export class SpiralReviewView extends OB.ItemView {
     const dm = plugin?.settings?.reviewDefaultMode;
     this.mode = (dm === "day" || dm === "week" || dm === "month") ? dm : "week";
     this.offset = 0;
+    this.tab = "period";
+    this._overviewCtrl = null;
   }
 
   getViewType() { return REVIEW_VIEW_TYPE; }
   getDisplayText() { return t("reviewView.nautilus_review"); }
   getIcon() { return "bar-chart-2"; }
 
+  _cleanupOverview() {
+    if (this._overviewCtrl) {
+      this._overviewCtrl.destroy();
+      this._overviewCtrl = null;
+    }
+  }
+
   async onOpen() { await this.render(); }
-  async onClose() { this.contentEl.empty(); }
+  async onClose() {
+    this._cleanupOverview();
+    this.contentEl.empty();
+  }
 
   async _ensureTodayNote() {
     if (typeof this.plugin.ensureTodayFile === "function") {
@@ -88,14 +101,39 @@ export class SpiralReviewView extends OB.ItemView {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
+
+    if (this.tab === "overview") {
+      this._cleanupOverview();
+      root.empty();
+      root.addClass("naut-rev-root");
+      root.addClass("is-overview");
+      const head = root.createDiv({ cls: "naut-rev-head" });
+      head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
+      const topTabs = head.createDiv({ cls: "naut-rev-seg" });
+      for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
+        const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
+        b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
+      }
+      const ovHost = root.createDiv({ cls: "naut-ov-host" });
+      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
+      return;
+    }
+
     const data = await this.plugin.computePeriodReview(this.mode, this.offset);
     if (seq !== this._renderSeq) return;
     const cfg = this.plugin.settings;
+    this._cleanupOverview();
     root.empty();
     root.addClass("naut-rev-root");
+    root.removeClass?.("is-overview");
 
     const head = root.createDiv({ cls: "naut-rev-head" });
     head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
+    const topTabs = head.createDiv({ cls: "naut-rev-seg" });
+    for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
+      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
+      b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
+    }
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
       const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });

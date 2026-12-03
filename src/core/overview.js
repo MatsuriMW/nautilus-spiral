@@ -1,0 +1,538 @@
+import { t } from "../i18n/index.js";
+import { DEFAULTS } from "./constants.js";
+import { mainOf, markMain, parseJournal } from "./journal.js";
+import { applyWork, isAutoTask, resolveTaskActualMinutes, resolveTaskWorkSegments } from "./schedule.js";
+import { spiralGeometry } from "./spiral-math.js";
+import { isCountedDoneTask, isScheduledTask } from "./task-semantics.js";
+import { addDaysYmd, cleanLabel, normalize, pad, unionMin, unionSegs, workKey } from "./time.js";
+
+export const OVERVIEW_CACHE_VERSION = 2;
+
+export const OVERVIEW_KINDS = [
+  { id: "main", labelKey: "overview.kind_main", color: "color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done))", glyph: "main" },
+  { id: "plan", labelKey: "overview.kind_plan", color: "var(--naut-kw-done)", glyph: "line" },
+  { id: "unplan", labelKey: "overview.kind_unplan", color: "var(--naut-done)", glyph: "line" },
+  { id: "event", labelKey: "overview.kind_event", color: "var(--naut-event)", glyph: "line" },
+  { id: "game", labelKey: "overview.kind_game", color: "var(--naut-game)", glyph: "line" },
+  { id: "done", labelKey: "overview.kind_done", color: "var(--naut-kw-done)", glyph: "done" },
+  { id: "ai", labelKey: "overview.kind_ai", color: "var(--naut-ai)", glyph: "ai" },
+];
+
+export const OVERVIEW_KIND_MAP = Object.fromEntries(OVERVIEW_KINDS.map((k) => [k.id, k]));
+const HUMAN_KINDS = new Set(["main", "plan", "unplan", "event", "game"]);
+const SLEEP_LABEL_RE = /^(?:[😴🛏🛌]\uFE0F?\s*)?(?:睡觉|睡眠|sleep)(?:$|\s*[（(：:])/iu;
+
+/**
+ * Compute median of finite numbers (or `null` if empty).
+ * @param {Array<number | null | undefined>} xs
+ * @returns {number | null}
+ */
+export function median(xs) {
+  const s = (xs || []).filter((x) => x != null && Number.isFinite(x)).sort((a, b) => a - b);
+  return s.length ? s[Math.floor(s.length / 2)] : null;
+}
+
+/**
+ * Return unique 30-minute bin indices (`0..47`) touched by `[a, b)`.
+ * @param {number} a
+ * @param {number} b
+ * @returns {number[]}
+ */
+export function halfHourBinsForSeg(a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return [];
+  const out = [];
+  const seen = new Set();
+  const first = Math.floor(a / 30);
+  const last = Math.floor((Math.min(b, a + 1440) - 0.001) / 30);
+  for (let k = first; k <= last; k++) {
+    const bin = ((k % 48) + 48) % 48;
+    if (!seen.has(bin)) {
+      seen.add(bin);
+      out.push(bin);
+    }
+  }
+  return out;
+}
+
+export const winLen = ([s, e]) => ((e - s) % 1440 + 1440) % 1440;
+export const inWin = (tm, w) => ((tm - w[0]) % 1440 + 1440) % 1440 <= winLen(w);
+
+/**
+ * Compute overlap minutes between interval `[a, b)` and modular 24h window `w`.
+ */
+export function overlapWin(a, b, w) {
+  if (!w || !Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
+  let total = 0;
+  const len = winLen(w);
+  for (let k = -1; k <= 2; k++) {
+    const ws = w[0] + k * 1440;
+    total += Math.max(0, Math.min(b, ws + len) - Math.max(a, ws));
+  }
+  return total;
+}
+
+const rolloverKey = (label) => workKey(cleanLabel(String(label || "")))
+  .replace(/\s+/g, "")
+  .replace(/[，。,.!?！？]/g, "")
+  .slice(0, 60);
+
+const ymdToUtc = (ymd) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ""));
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
+};
+
+const isSleepEvent = (it) => Boolean(it?.morningSleep || SLEEP_LABEL_RE.test(cleanLabel(it?.label || "")));
+
+/**
+ * Extract a compact, JSON-serializable single-day overview summary from a journal note and sidecars.
+ */
+export function extractOverviewDay({
+  dateStr,
+  dayKey,
+  path = "",
+  has = false,
+  content = "",
+  cfg = DEFAULTS,
+  now = 0,
+  isToday = false,
+  bounds = null,
+  aiDay = null,
+  gameSegs = [],
+  autoKeys = null,
+} = {}) {
+  const segs = [];
+  const pts = [];
+  const ai = [];
+  const open = [];
+  const est = [];
+  let main = [];
+  let mainTotal = 0;
+  let mainDone = 0;
+
+  for (const [ra, rb] of aiDay?.segs || []) {
+    if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
+    const a = normalize(ra, cfg);
+    const b = a + Math.min(1440, rb - ra);
+    if (b > a) ai.push([Math.round(a), Math.round(b)]);
+  }
+  const aiSessions = Number(aiDay?.sessions) || 0;
+
+  const gameIntervals = [];
+  for (const g of gameSegs || []) {
+    const ga = Number(g?.[0]), gb = Number(g?.[1]);
+    if (!Number.isFinite(ga) || !Number.isFinite(gb) || gb <= ga) continue;
+    const name = String(g?.[2] || "").trim();
+    gameIntervals.push([ga, gb]);
+    segs.push({ a: Math.round(ga), b: Math.round(gb), k: "game", l: name ? `🎮 ${name}` : "🎮" });
+  }
+  const coveredByGameLog = (a, b) => gameIntervals.some(([ga, gb]) => Math.min(b, gb) > Math.max(a, ga));
+
+  if (has && content) {
+    const items = parseJournal(content, cfg);
+    const M = mainOf(content);
+    markMain(items, M);
+    applyWork(items, cfg, dayKey, isToday ? now : 0, isToday ? 0 : -1, bounds || {});
+    const mTasks = M?.tasks || [];
+    mainTotal = mTasks.length;
+    mainDone = mTasks.filter((tk) => tk.state === "done").length;
+    main = mTasks.map((tk) => ({ l: tk.label, s: tk.state, line: tk.line }));
+
+    for (const it of items) {
+      const isMain = Boolean(it.main || it.mainA);
+      if (it.kind === "event" && it.start != null && it.end > it.start) {
+        if (!isSleepEvent(it)) {
+          segs.push({ a: Math.round(it.start), b: Math.round(it.end), k: "event", l: it.label, line: it.line });
+        }
+        continue;
+      }
+      if (isScheduledTask(it) && it.state === "open" && !isAutoTask(it, autoKeys)) {
+        const workedSegs = resolveTaskWorkSegments(it).filter(([a, b]) => b > a);
+        const openKind = isMain ? "main" : (it.explicitDur || it.est > 0 || it.prio) ? "plan" : "unplan";
+        for (const [a, b] of workedSegs) {
+          segs.push({ a: Math.round(a), b: Math.round(b), k: openKind, l: it.label, line: it.line });
+        }
+        open.push({
+          l: it.label,
+          line: it.line,
+          ...(it.prio || isMain ? { p: 1 } : {}),
+          ...(it.explicitDur ? { est: Math.round(it.dur) } : {}),
+        });
+        continue;
+      }
+      if (!isCountedDoneTask(it)) continue;
+
+      const auto = isAutoTask(it, autoKeys);
+      if (it.est > 0 && !auto) {
+        const act = resolveTaskActualMinutes(it);
+        if (act >= 1) est.push({ l: it.label, est: Math.round(it.est), act: Math.round(act), line: it.line });
+      }
+      const k = it.game
+        ? "game"
+        : auto
+          ? "ai"
+          : isMain
+            ? "main"
+            : (it.explicitDur || it.est > 0 || it.prio)
+              ? "plan"
+              : "unplan";
+      const taskSegs = resolveTaskWorkSegments(it).filter(([a, b]) => b > a);
+      for (const [a, b] of taskSegs) {
+        if (k === "game" && coveredByGameLog(a, b)) continue;
+        segs.push({ a: Math.round(a), b: Math.round(b), k, l: it.label, line: it.line });
+      }
+      const at = it.doneAt ?? (taskSegs.length ? taskSegs[taskSegs.length - 1][1] : null);
+      if (at != null && Number.isFinite(at)) {
+        pts.push({
+          t: Math.round(at),
+          k: isMain ? "mainDone" : "done",
+          l: it.label,
+          line: it.line,
+          hasSeg: taskSegs.length > 0,
+          ...(auto ? { isAi: true } : {}),
+        });
+      }
+    }
+  }
+
+  return {
+    date: dateStr,
+    dayKey,
+    path,
+    has: Boolean(has),
+    segs,
+    pts,
+    ai,
+    aiSessions,
+    mainTotal,
+    mainDone,
+    main,
+    open,
+    est,
+  };
+}
+
+/**
+ * Build derived multi-day overview model from chronological day summaries (oldest -> newest).
+ */
+export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
+  const days = [];
+  const dayIdxMap = new Map();
+
+  for (let i = 0; i < rawDays.length; i++) {
+    const src = rawDays[i];
+    const utc = ymdToUtc(src.date);
+    const dt = utc != null ? new Date(utc) : new Date();
+    const wd = utc != null ? (dt.getUTCDay() + 6) % 7 : 0;
+
+    const allSegs = (src.segs || []).filter((s) => s && s.b > s.a);
+    const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k));
+    const aiTasks = allSegs.filter((s) => s.k === "ai");
+    const ai = (src.ai || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
+    const pts = (src.pts || []).filter((p) => !p.isAi && !/^🤖/u.test(p.l || ""));
+    const aiPts = (src.pts || []).filter((p) => p.isAi || /^🤖/u.test(p.l || ""));
+
+    const starts = [...segs.map((s) => s.a), ...pts.map((p) => p.t)];
+    const ends = [...segs.map((s) => s.b), ...pts.map((p) => p.t)];
+    const first = starts.length ? Math.min(...starts) : null;
+    const last = ends.length ? Math.max(...ends) : null;
+    const segStart = segs.length ? Math.min(...segs.map((s) => s.a)) : null;
+    const segEnd = segs.length ? Math.max(...segs.map((s) => s.b)) : null;
+    const firstSrc = first == null ? null : (segStart != null && segStart <= first ? "seg" : "pt");
+    const lastSrc = last == null ? null : (segEnd != null && segEnd >= last ? "seg" : "pt");
+
+    const humanMin = Math.round(unionMin(segs.map((s) => [s.a, s.b])));
+    const aiMin = Math.round(unionMin([...ai, ...aiTasks.map((s) => [s.a, s.b])]));
+    const doneN = pts.length;
+    const pointOnlyDoneN = pts.filter((p) => !p.hasSeg).length;
+    const vol = Math.round(humanMin + pointOnlyDoneN * 15);
+    const lens = segs.map((s) => s.b - s.a);
+    const segN = lens.length;
+    const shortN = lens.filter((x) => x < 15).length;
+    const avgLen = segN ? lens.reduce((a, b) => a + b, 0) / segN : 0;
+    const open = src.open || [];
+
+    const day = {
+      i,
+      date: src.date,
+      dayKey: src.dayKey || src.date,
+      path: src.path || "",
+      wd,
+      has: Boolean(src.has),
+      segs,
+      aiTasks,
+      ai,
+      pts,
+      aiPts,
+      aiSessions: src.aiSessions || 0,
+      mainTotal: src.mainTotal || 0,
+      mainDone: src.mainDone || 0,
+      mainList: src.main || [],
+      open,
+      est: src.est || [],
+      first,
+      last,
+      firstSrc,
+      lastSrc,
+      cover: segs.length ? "seg" : pts.length ? "pt" : "none",
+      humanMin,
+      aiMin,
+      doneN,
+      vol,
+      listed: doneN + open.length,
+      segN,
+      shortN,
+      avgLen,
+      fragmented: segN >= 5 && shortN / segN >= 0.5,
+      game: segs.some((s) => s.k === "game"),
+      rolled: [],
+    };
+    days.push(day);
+    dayIdxMap.set(day.date, i);
+  }
+
+  // Compute rollover streak per open item, skipping missing-journal days (`!has`).
+  const openKeySets = days.map((d) => new Set(d.open.map((o) => rolloverKey(o.l))));
+  for (let i = 0; i < days.length; i++) {
+    const d = days[i];
+    d.rolled = d.open.map((o) => {
+      const k = rolloverKey(o.l);
+      let age = 0;
+      for (let j = i - 1; j >= 0; j--) {
+        if (!days[j].has) continue;
+        if (openKeySets[j].has(k)) age++;
+        else break;
+      }
+      return { ...o, age };
+    });
+  }
+
+  const nudges = String(cfg?.mainNudge || "")
+    .split(/[,，]\s*/)
+    .filter(Boolean)
+    .map((s) => {
+      const [h, m] = s.split(":").map(Number);
+      return Number.isFinite(h) ? (h * 60 + (m || 0)) % 1440 : null;
+    })
+    .filter((v) => v != null);
+
+  return {
+    days,
+    dayIdxMap,
+    dayStartMin: (Number(cfg?.dayStart) || 7) * 60,
+    nudges,
+  };
+}
+
+/**
+ * Summarize the typical day across up to `lookback` recorded days prior to `focusIdx`.
+ */
+export function typicalDayOf(days, focusIdx, lookback = 28) {
+  const base = [];
+  for (let j = Math.max(0, focusIdx - 1); j >= 0 && base.length < lookback; j--) {
+    if (days[j]?.cover !== "none") base.push(days[j]);
+  }
+  const share = new Array(48).fill(0);
+  for (const d of base) {
+    const hit = new Set();
+    for (const s of d.segs) {
+      for (const bin of halfHourBinsForSeg(s.a, s.b)) hit.add(bin);
+    }
+    for (const p of d.pts) {
+      hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
+    }
+    for (const b of hit) share[b]++;
+  }
+  return {
+    n: base.length,
+    share: share.map((v) => (base.length ? v / base.length : 0)),
+    first: median(base.map((d) => d.first)),
+    last: median(base.map((d) => d.last)),
+    vol: median(base.map((d) => d.vol)),
+  };
+}
+
+/**
+ * Group `days` into single-day or Monday-anchored week rings for the multi-day dial.
+ */
+export function groupDialUnits(days, unit = "day") {
+  if (unit !== "week") return (days || []).map((d) => ({ days: [d], d }));
+  const out = [];
+  for (const d of days || []) {
+    if (!out.length || d.wd === 0) out.push({ days: [] });
+    out[out.length - 1].days.push(d);
+  }
+  return out;
+}
+
+/**
+ * Compute time-window statistics across `days` using unioned segments (no overlap double-counting).
+ */
+export function computeWindowStats(win, days = []) {
+  let act = 0, hum = 0, ai = 0, done = 0, main = 0, frag = 0, allDone = 0;
+  for (const d of days) {
+    let touched = false;
+    const humanMerged = unionSegs(d.segs.map((s) => [s.a, s.b]));
+    for (const [a, b] of humanMerged) {
+      const o = overlapWin(a, b, win);
+      if (o > 0) {
+        touched = true;
+        hum += o;
+      }
+    }
+    for (const s of d.segs) {
+      if (s.b - s.a < 15 && overlapWin(s.a, s.b, win) > 0) frag++;
+    }
+    const aiMerged = unionSegs([...d.ai, ...d.aiTasks.map((x) => [x.a, x.b])]);
+    for (const [a, b] of aiMerged) {
+      ai += overlapWin(a, b, win);
+    }
+    for (const p of d.pts) {
+      allDone++;
+      if (inWin(p.t, win)) {
+        touched = true;
+        done++;
+        if (p.k === "mainDone") main++;
+      }
+    }
+    if (touched) act++;
+  }
+  return {
+    days: days.length,
+    act,
+    hum: Math.round(hum),
+    ai: Math.round(ai),
+    done,
+    main,
+    frag,
+    share: allDone ? done / allDone : 0,
+    avg: act ? hum / act : 0,
+    aiDay: ai / Math.max(1, days.length),
+  };
+}
+
+/**
+ * Compute calendar period slots and merged missing-day spans for 2-turn cycle spirals.
+ */
+export function computeCyclePeriod(days, dayIdxMap, focusIdx, cycle = "week") {
+  const focusDay = days[focusIdx] || days[days.length - 1];
+  if (!focusDay) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(focusDay.date);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2];
+
+  let startStr = focusDay.date;
+  let len = 7;
+  let title = focusDay.date;
+  let sub = String(y);
+
+  if (cycle === "week") {
+    startStr = addDaysYmd(focusDay.date, -focusDay.wd);
+    len = 7;
+    const endStr = addDaysYmd(startStr, 6);
+    title = `${startStr.slice(5).replace("-", "/")}–${endStr.slice(5).replace("-", "/")}`;
+    sub = startStr.slice(0, 4);
+  } else if (cycle === "month") {
+    startStr = `${y}-${pad(mo)}-01`;
+    len = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    title = t("overview.month_title_tpl", { v0: mo });
+    sub = String(y);
+  } else if (cycle === "quarter") {
+    const q = Math.floor((mo - 1) / 3) + 1;
+    const qStartMo = (q - 1) * 3 + 1;
+    startStr = `${y}-${pad(qStartMo)}-01`;
+    const endUtc = Date.UTC(y, qStartMo + 2, 1);
+    len = Math.round((endUtc - Date.UTC(y, qStartMo - 1, 1)) / 86400000);
+    title = `Q${q}`;
+    sub = String(y);
+  } else {
+    startStr = `${y}-01-01`;
+    len = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 86400000);
+    title = String(y);
+    sub = "";
+  }
+
+  const slots = [];
+  const missingSpans = [];
+  let missStart = null;
+  for (let k = 0; k < len; k++) {
+    const dateStr = addDaysYmd(startStr, k);
+    const utc = ymdToUtc(dateStr);
+    const dt = new Date(utc);
+    const idx = dayIdxMap.get(dateStr);
+    const d = idx != null ? days[idx] : null;
+    slots.push({
+      k,
+      date: dateStr,
+      dom: dt.getUTCDate(),
+      month: dt.getUTCMonth() + 1,
+      wd: (dt.getUTCDay() + 6) % 7,
+      d,
+    });
+    if (!d || !d.has) {
+      if (missStart == null) missStart = k;
+    } else if (missStart != null) {
+      missingSpans.push([missStart, k]);
+      missStart = null;
+    }
+  }
+  if (missStart != null) missingSpans.push([missStart, len]);
+
+  return {
+    cycle,
+    startStr,
+    endStr: addDaysYmd(startStr, len - 1),
+    len,
+    slots,
+    missingSpans,
+    title,
+    sub,
+  };
+}
+
+// ---------- shared SVG geometry helpers ----------
+
+const f1 = (n) => n.toFixed(1);
+
+export const angle24 = (m) => ((((m % 1440) + 1440) % 1440) / 1440) * 2 * Math.PI - Math.PI / 2;
+
+export const polarPoint = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+
+export function arcPath24(cx, cy, r, m1, m2) {
+  const span = Math.min(1439.9, m2 - m1);
+  if (span <= 0) return "";
+  const [x1, y1] = polarPoint(cx, cy, r, angle24(m1));
+  const [x2, y2] = polarPoint(cx, cy, r, angle24(m1 + span));
+  return `M${f1(x1)},${f1(y1)}A${r},${r} 0 ${span > 720 ? 1 : 0} 1 ${f1(x2)},${f1(y2)}`;
+}
+
+export function sectorPath24(cx, cy, r1, r2, m1, m2) {
+  const span = Math.min(1439.9, m2 - m1);
+  if (span <= 0) return "";
+  const lg = span > 720 ? 1 : 0;
+  const [a, b] = polarPoint(cx, cy, r2, angle24(m1));
+  const [c, d] = polarPoint(cx, cy, r2, angle24(m1 + span));
+  const [e, f] = polarPoint(cx, cy, r1, angle24(m1 + span));
+  const [g, h] = polarPoint(cx, cy, r1, angle24(m1));
+  return `M${f1(a)},${f1(b)}A${r2},${r2} 0 ${lg} 1 ${f1(c)},${f1(d)}L${f1(e)},${f1(f)}A${r1},${r1} 0 ${lg} 0 ${f1(g)},${f1(h)}Z`;
+}
+
+export function cycleSpiralPoint(cx, cy, r0, r1, f, off = 0) {
+  const r = r0 - f * (r0 - r1) + off;
+  const a = f * 4 * Math.PI - Math.PI / 2;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+}
+
+export function cycleSpiralPath(cx, cy, r0, r1, f1Frac, f2Frac, off = 0) {
+  if (!(f2Frac > f1Frac)) return "";
+  const n = Math.max(2, Math.ceil((f2Frac - f1Frac) * 720));
+  let path = "";
+  for (let j = 0; j <= n; j++) {
+    const [x, y] = cycleSpiralPoint(cx, cy, r0, r1, f1Frac + ((f2Frac - f1Frac) * j) / n, off);
+    path += `${j ? "L" : "M"}${f1(x)},${f1(y)}`;
+  }
+  return path;
+}
+
+export function daySpiralGeometry(ds = 420) {
+  return spiralGeometry(ds, ds + 1440);
+}

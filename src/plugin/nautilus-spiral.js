@@ -186,6 +186,14 @@ import {
   showDoingAiModal,
 } from "./review-runner.js";
 import {
+  appendOverviewNoteToJournal,
+  appendOverviewSuggestionToToday,
+  loadOverviewHistory,
+  loadOverviewMeta,
+  openDayInSpiral,
+  saveOverviewMeta,
+} from "./overview-service.js";
+import {
   applyWidgetCommand,
   assignWidgetIds,
   buildWidgetClientSnapshot,
@@ -318,6 +326,8 @@ export default class NautilusSpiral extends OB.Plugin {
     this.pruneLogs();
     this.aiStorePath = `${this.manifest.dir}/ai-usage.json`;
     this.gameLogPath = `${this.manifest.dir}/game-log.json`;
+    this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
+    this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1000));
 
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
@@ -471,6 +481,7 @@ export default class NautilusSpiral extends OB.Plugin {
       { id: "doing-ai", name: t("plugin.agent_sessions_for_what_you"), run: () => this.showDoingAi() },
       ...(getHooks().getExtraActions?.(this) || []),
       { id: "review", name: t("plugin.estimate_vs_actual_review"), run: () => this.showReview() },
+      { id: "overview", name: t("plugin.open_history_overview"), run: () => this.openReviewView({ tab: "overview" }) },
       { id: "open", name: t("plugin.open_nautilus_spiral"), run: () => this.activate() },
       { id: "open-guide", name: t("plugin.open_nautilus_spiral_guide_example"), run: () => this.openWelcomeGuide() },
       ...(!hostManagesPluginUpdates(this.app) ? [
@@ -535,7 +546,7 @@ export default class NautilusSpiral extends OB.Plugin {
   async statusData() { return buildDayReviewStatusData(this); }
   async showDoingAi() { return showDoingAiModal(this); }
 
-  async openReviewView({ mode, offset = 0 } = {}) {
+  async openReviewView({ mode, offset = 0, tab } = {}) {
     if (!this.app?.workspace) return null;
     const leaves = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
     const leaf = leaves[0] || this.app.workspace.getLeaf("tab");
@@ -546,6 +557,7 @@ export default class NautilusSpiral extends OB.Plugin {
       ? mode
       : (valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week");
     if (leaf.view instanceof SpiralReviewView) {
+      if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
       leaf.view.offset = offset;
       await leaf.view.render();
@@ -557,6 +569,13 @@ export default class NautilusSpiral extends OB.Plugin {
   async showReview(mode, offset = 0) {
     return this.openReviewView({ mode, offset });
   }
+
+  async loadOverview(opts = {}) { return loadOverviewHistory(this, opts); }
+  async loadOverviewMeta() { return loadOverviewMeta(this); }
+  async saveOverviewMeta(meta) { return saveOverviewMeta(this, meta); }
+  async appendOverviewDayNote(dateStr, path, noteText) { return appendOverviewNoteToJournal(this, dateStr, path, noteText); }
+  async appendOverviewReviewNote(markdown) { return appendOverviewSuggestionToToday(this, markdown); }
+  async openDayInSpiral(dateStr) { return openDayInSpiral(this, dateStr); }
 
   refreshReviewViews() {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {

@@ -372,6 +372,23 @@ import { PomodoroDoneModal } from "./ui/modals/pomodoro-done-modal.js";
 import { QuickPanel } from "./ui/modals/quick-panel.js";
 import { SchedulePresetModal } from "./ui/modals/schedule-preset-modal.js";
 import { StatusModal } from "./ui/modals/status-modal.js";
+import {
+  buildOverviewModel,
+  computeCyclePeriod,
+  computeWindowStats,
+  extractOverviewDay,
+  halfHourBinsForSeg,
+  typicalDayOf,
+} from "./core/overview.js";
+import {
+  anomaliesOf,
+  buildCompareSets,
+  buildFindings,
+  buildSuggestions,
+  computeCompareSummary,
+  computeCorrelations,
+  computePhases,
+} from "./core/overview-analysis.js";
 import { SpiralReviewView } from "./ui/review/review-view.js";
 import { SpiralSettings } from "./ui/settings/settings-tab.js";
 import { bindAgentArcHover, createHoverController } from "./ui/spiral/agent-hover-card.js";
@@ -591,6 +608,19 @@ export const core = {
   formatReviewMarkdown,
   formatReviewAiPrompt,
   summarizeEstimateRows,
+  extractOverviewDay,
+  buildOverviewModel,
+  computeWindowStats,
+  typicalDayOf,
+  computeCyclePeriod,
+  halfHourBinsForSeg,
+  anomaliesOf,
+  computePhases,
+  computeCorrelations,
+  buildCompareSets,
+  computeCompareSummary,
+  buildFindings,
+  buildSuggestions,
   SPIRAL_DEFAULT_JOURNAL_POLICY,
   normalizeSpiralJournalPolicy,
   spiralExtractHeadings,

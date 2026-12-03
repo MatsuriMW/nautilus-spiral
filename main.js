@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.7.12 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.8.0 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -273,6 +273,295 @@ var ZH_MESSAGES = {
   "modals.your_block_for_is_complete_2_tpl": "刚才预订给「{v0}」的 {v1} 已经兑现，已记入今天的番茄轨迹。",
   "modals.your_block_for_is_complete_tpl": "刚才预订给「{v0}」的 {v1} 已经走完，已写入实际用时。要标为 DONE、先停下还是再来一轮？",
   "modals.your_block_is_complete_and_tpl": "预订的 {v0} 已经兑现，已记入今天的番茄轨迹。",
+  "overview.added_today": "当天新增",
+  "overview.bigcount_rec_tpl": "{v0} / {v1} 天有记录",
+  "overview.bigcount_win_tpl": "{v0} / {v1} 天在时段窗内有记录",
+  "overview.caption_cyc_coarse_tpl": "两圈 = 一{v0}，从外圈顶上开始、顺时针往里走，和日螺旋一样；每天一格，颜色越深当天的量越多",
+  "overview.caption_cyc_week_tpl": "两圈 = 一{v0}，从外圈顶上开始、顺时针往里走，和日螺旋一样；轨道上画的是每一段记录",
+  "overview.caption_dial_day": "角度 = 钟点 · 一环 = 一天 · 外圈 = 最近",
+  "overview.caption_dial_week": "角度 = 钟点 · 一环 = 一周（颜色越深，越多天在这个时段有记录）",
+  "overview.cmp_about_same": "差不多",
+  "overview.cmp_end_earlier_tpl": "收尾早 {v0}",
+  "overview.cmp_end_later_tpl": "收尾晚 {v0}",
+  "overview.cmp_prev_insufficient": "上一期数据不足，不做对比",
+  "overview.cmp_prev_period_tpl": "箭头对比上一期（{v0} → {v1}，同样 {v2} 天）",
+  "overview.cmp_start_earlier_tpl": "起始比平时早 {v0}",
+  "overview.cmp_start_later_tpl": "起始比平时晚 {v0}",
+  "overview.cmp_vol_pct_tpl": "记录量是平时的 {v0}%",
+  "overview.collapse": "收起",
+  "overview.comma_sep": "，",
+  "overview.cycle_month": "月",
+  "overview.cycle_quarter": "季",
+  "overview.cycle_week": "周",
+  "overview.cycle_year": "年",
+  "overview.day_main_tpl": "主线 {v0}/{v1}",
+  "overview.day_meta_tpl": "记录 {v0} · 完成 {v1} · AI {v2} / {v3} 会话",
+  "overview.days_unit_tpl": "{v0} 天",
+  "overview.delta_flat": "持平",
+  "overview.est_compare_tpl": "估时对照：{v0}",
+  "overview.expand": "展开",
+  "overview.filter_all": "全部",
+  "overview.first_record": "第一条记录",
+  "overview.focus_quality": "专注质量",
+  "overview.focus_summary_tpl": "{v0} 段，平均 {v1}，{v2}% 不到 15 分钟",
+  "overview.fragmented_suffix": "（偏断续）",
+  "overview.fulfill_pct_tpl": "（兑现 {v0}%）",
+  "overview.hidden_ai_tasks_tpl": "另有 {v0} 段 AI 任务（打开「显示 AI 线」可见）",
+  "overview.intl_locale": "zh-CN",
+  "overview.journal_without_time_paren": "（有日记，但没写时间）",
+  "overview.kind_ai": "AI",
+  "overview.kind_done": "完成点",
+  "overview.kind_event": "固定事件",
+  "overview.kind_game": "游戏",
+  "overview.kind_main": "主线",
+  "overview.kind_plan": "计划内",
+  "overview.kind_unplan": "计划外",
+  "overview.last_record": "最后一条记录",
+  "overview.legend_ds": "螺旋起点",
+  "overview.legend_end": "收尾：浅刻度 + 虚线",
+  "overview.legend_frag": "内侧点线 = 这天偏断续",
+  "overview.legend_inferred": "点线刻度 = 推测（只有完成时刻）",
+  "overview.legend_missing": "斜线 = 没有日记 / 还没到",
+  "overview.legend_nudge": "主线提醒",
+  "overview.legend_petal": "中心花瓣 = 多少天在这个半小时有记录",
+  "overview.legend_start": "起始：短刻度 = 当天第一条记录，实线 = 3 日中位",
+  "overview.legend_win_drag": "拖外圈蓝弧旋转时段窗，拖圆钮调宽窄",
+  "overview.legend_win_off": "打开「时段窗」可统计任意时段",
+  "overview.loading_history_tpl": "正在补载更早历史 ({v0}/{v1}天)…",
+  "overview.main_pips_tpl": "主线 {v0}",
+  "overview.month_short_tpl": "{v0}月",
+  "overview.month_title_tpl": "{v0} 月",
+  "overview.more_items_tpl": "…还有 {v0} 件",
+  "overview.next_day": "后一天",
+  "overview.no_estimates_this_day": "这天的任务没有写估时，所以没法比「估了多久 / 实际多久」",
+  "overview.no_journal_paren": "（没有日记）",
+  "overview.no_journal_this_day": "这天没有日记",
+  "overview.no_timed_records": "没有你自己带时间的记录",
+  "overview.open_in_spiral": "在螺旋打开",
+  "overview.open_journal": "打开日记",
+  "overview.plan_summary_tpl": "日记里列了 {v0} 件 · 完成 {v1} · 还开着 {v2}",
+  "overview.plan_vs_actual": "计划 vs 实际",
+  "overview.point_only_no_focus": "这天只记了完成时刻，没有时长，看不出段落",
+  "overview.prev_day": "前一天",
+  "overview.pts_unit_tpl": "{v0} 点",
+  "overview.range_30": "30天",
+  "overview.range_60": "60天",
+  "overview.range_7": "7天",
+  "overview.range_90": "90天",
+  "overview.range_label": "范围",
+  "overview.range_month_tpl": "{v0} 年 {v1} 月 · {v2} 天",
+  "overview.range_span_tpl": "{v0} → {v1} · {v2} 天",
+  "overview.ring_equals": "一环 =",
+  "overview.rollover_days_tpl": "顺延 {v0} 天",
+  "overview.selected_day": "选中的一天",
+  "overview.show_ai_line": "显示 AI 线",
+  "overview.stat_active_days": "天在这个时段有记录",
+  "overview.stat_ai_daily": "AI 机时（日均）",
+  "overview.stat_avg_invest": "有记录的日子平均投入",
+  "overview.stat_done_main": "完成数 / 其中主线",
+  "overview.stat_done_share_tpl": "的完成发生在这里（时段占全天 {v0}%）",
+  "overview.stat_frag_segs": "不足 15 分钟的碎片段",
+  "overview.time_window": "时段窗",
+  "overview.tip_click_month_tpl": "点击查看 {v0} 整月的多日钟盘",
+  "overview.tip_day_main_tpl": "主线 {v0}/{v1}",
+  "overview.tip_day_span_tpl": "{v0} 开始 → {v1} 收尾",
+  "overview.tip_day_summary_tpl": "记录 {v0} · 完成 {v1} · AI {v2}",
+  "overview.tip_done": "完成",
+  "overview.tip_done_main": "完成（主线）",
+  "overview.tip_drag_win": "拖动旋转时段窗",
+  "overview.tip_frag_day_tpl": "{v0} 断续：{v1} 段，平均 {v2}，{v3}% 不到 15 分钟",
+  "overview.tip_inferred_pt": "推测：这天只有完成时刻，没有记时长",
+  "overview.tip_main_nudge_tpl": "主线提醒 {v0}",
+  "overview.tip_petal_tpl": "{v0}–{v1}\n{v2} / {v3} 天有记录",
+  "overview.tip_plan_fulfill_tpl": "计划兑现 {v0}/{v1}",
+  "overview.tip_resize_win": "拖动调整时段窗宽窄",
+  "overview.tip_spiral_start_tpl": "螺旋起点 {v0}",
+  "overview.tip_week_ai_bin_tpl": "{v0} 那周 AI\n{v1}–{v2}  {v3} / {v4} 天有 AI",
+  "overview.tip_week_bin_tpl": "{v0} 那周  {v1}–{v2}\n{v3} / {v4} 天有记录",
+  "overview.tip_week_ring_tpl": "{v0} 起的一周（{v1} 天）\n记录 {v2} · 完成 {v3}\n起始中位 {v4} · 收尾中位 {v5}",
+  "overview.tl_hint_full": "蓝柱向上 = 你的记录 · 橙柱向下 = AI 机时 · 绿点 = 主线完成 · 底细条 = 实记 / 仅完成点 · 点月份看整月 · 拖动 / ← → 选日期",
+  "overview.tl_hint_short": "蓝 = 你的记录 · 橙 = AI · 拖动 / ← → 选日期 · 点月份看整月",
+  "overview.too_few_prior_days": "前面有记录的日子太少，还没有「平时」可比",
+  "overview.two_turns_equals": "两圈 =",
+  "overview.unit_day": "一天",
+  "overview.unit_week": "一周",
+  "overview.view_cycle": "周期螺旋",
+  "overview.view_dial": "多日钟盘",
+  "overview.vs_typical_tpl": "和平时（前 {v0} 个有记录的日子）比：{v1}",
+  "overview.week_chars": "一二三四五六日",
+  "overview.week_of_tpl": "{v0} 那周（中位）",
+  "overview.week_prefix": "周",
+  "overview.weekdays_short": "周一|周二|周三|周四|周五|周六|周日",
+  "overview.zoom_full": "钟盘占满宽度",
+  "overview.zoom_in": "放大（+）",
+  "overview.zoom_out": "缩小（-）",
+  "overview.zoom_reset": "还原（0）",
+  "overview.anom_end_early_tpl": "收工明显偏早 {v0}（比常态早 {v1}）",
+  "overview.anom_end_late_tpl": "收工明显偏晚 {v0}（比常态晚 {v1}）",
+  "overview.anom_start_early_tpl": "起手明显偏早 {v0}（比常态早 {v1}）",
+  "overview.anom_start_late_tpl": "起手明显偏晚 {v0}（比常态晚 {v1}）",
+  "overview.anom_vol_tpl": "投入 {v0} 偏离常态（约 {v1}）",
+  "overview.caption_cmp": "两时段同心对比与差异雷达；点选阶段或记录后自动对照",
+  "overview.cmp_cur_period": "当前范围",
+  "overview.cmp_exp_after_tpl": "之后（{v0}）",
+  "overview.cmp_exp_before": "变更前",
+  "overview.cmp_mode_ctx": "特殊时段 vs 常态",
+  "overview.cmp_mode_exp": "某次变更前后",
+  "overview.cmp_mode_phase": "两段节律对比",
+  "overview.cmp_mode_prev": "本期 vs 上期",
+  "overview.cmp_mode_wk": "工作日 vs 周末",
+  "overview.cmp_need_ctx": "先在右侧标记至少一个特殊时段",
+  "overview.cmp_need_exp": "先在右侧记录至少一次变更实验",
+  "overview.cmp_need_phase": "历史中需至少两个节律阶段",
+  "overview.cmp_normal_days": "常态日期",
+  "overview.cmp_polar_in": "内侧为更少",
+  "overview.cmp_polar_out_tpl": "外侧：{v0} 更多",
+  "overview.cmp_polar_tip_tpl": "{v0}–{v1}\n{v2}：{v3}%\n{v4}：{v5}%",
+  "overview.cmp_polar_title": "分时差值",
+  "overview.cmp_prev_period": "上一周期",
+  "overview.cmp_row_done": "日均完成",
+  "overview.cmp_row_first": "起手（中位）",
+  "overview.cmp_row_frag": "碎片化占比",
+  "overview.cmp_row_goal_end_tpl": "收工目标（≤{v0}）",
+  "overview.cmp_row_goal_start_tpl": "起手目标（≤{v0}）",
+  "overview.cmp_row_keep": "计划兑现",
+  "overview.cmp_row_last": "收工（中位）",
+  "overview.cmp_row_main": "完成主线",
+  "overview.cmp_row_rate": "自评均值",
+  "overview.cmp_row_rec": "有记录天数",
+  "overview.cmp_row_vol": "日均投入",
+  "overview.collapse_adv": "收起进阶",
+  "overview.corr_ai_a": "有 AI 并行日",
+  "overview.corr_ai_b": "无 AI 日",
+  "overview.corr_ai_vol": "AI 并行与人工投入",
+  "overview.corr_btn_hl_tpl": "高亮{v0}",
+  "overview.corr_footer_tpl": "基于全部 {v0} 天历史中位数对比；小样本项仅供参考。",
+  "overview.corr_frag_a": "集中日期",
+  "overview.corr_frag_b": "碎片日期",
+  "overview.corr_frag_done": "专注形态与日完成数",
+  "overview.corr_game_a": "有记录游玩日",
+  "overview.corr_game_b": "无记录游玩日",
+  "overview.corr_game_end": "游玩记录与次日收工",
+  "overview.corr_insufficient_tpl": "{v0}（{v1} 天）与 {v2}（{v3} 天）样本均偏少，暂无法比较",
+  "overview.corr_late_prev": "前夜收工与次日起手",
+  "overview.corr_late_prev_a": "前夜 01:00 后收工",
+  "overview.corr_late_prev_b": "前夜 01:00 前收工",
+  "overview.corr_line_tpl": "{v0}：{v1}（{v2} 天） vs {v3}：{v4} · 差异：{v5}",
+  "overview.corr_rate_a": "自评 4–5 分",
+  "overview.corr_rate_b": "自评 1–3 分",
+  "overview.corr_rate_start": "自评高低与当日或早起",
+  "overview.corr_small_sample": "小样本",
+  "overview.corr_title": "生活习惯关联",
+  "overview.corr_wknd_a": "周末",
+  "overview.corr_wknd_b": "工作日",
+  "overview.corr_wknd_start": "工作日与周末起手",
+  "overview.ctx_add": "添加",
+  "overview.ctx_cmp": "对比",
+  "overview.ctx_empty": "还没有特殊时段标记（如出差、生病、赶工周）",
+  "overview.ctx_need_input": "请填写起止日期和说明",
+  "overview.ctx_ph": "说明（如：出差 / 发烧 / 冲刺周）",
+  "overview.ctx_title": "特殊时段标注",
+  "overview.day_ctx_tpl": "特殊时段：{v0}",
+  "overview.days_suffix": "天",
+  "overview.del": "删除",
+  "overview.delta_earlier_tpl": "早 {v0}",
+  "overview.delta_later_tpl": "晚 {v0}",
+  "overview.delta_less_tpl": "少 {v0}",
+  "overview.delta_more_tpl": "多 {v0}",
+  "overview.exp_add": "添加",
+  "overview.exp_cmp": "前后对比",
+  "overview.exp_empty": "还没有记录调整实验（如改作息、换提示时间）",
+  "overview.exp_need_input": "请填写日期和变更内容",
+  "overview.exp_ph": "变更内容（如：把主线提前到上午）",
+  "overview.exp_recorded": "已记入变更实验",
+  "overview.exp_title": "节律调整实验",
+  "overview.expand_adv": "展开进阶",
+  "overview.find_all_hist_tag": "[全历史]",
+  "overview.find_anom_desc_tpl": "最近一次在 {v0}：{v1}",
+  "overview.find_anom_title_tpl": "发现 {v0} 个偏离常态日",
+  "overview.find_btn_day": "查看该日",
+  "overview.find_btn_hl_miss": "高亮未达标日",
+  "overview.find_btn_hl_tpl": "高亮{v0}",
+  "overview.find_btn_phase": "查看阶段",
+  "overview.find_goal_end_tpl": "收工目标（≤{v0}）：{v1}/{v2} 天达标",
+  "overview.find_goal_hit_all": "当前范围内所有有记录日均达标",
+  "overview.find_goal_miss_tpl": "其中 {v0} 天收工晚于目标时间",
+  "overview.find_phase_data_desc_tpl": "前阶段起手中位 {v0} → 本阶段 {v1}",
+  "overview.find_phase_gap_desc": "连续多日空白记录后进入新节律",
+  "overview.find_phase_title_tpl": "{v0} 起进入「{v1}」",
+  "overview.find_pt_desc": "仅有完成时间点，建议开启耗时记录以还原投入段落",
+  "overview.find_pt_title_tpl": "有 {v0} 天缺少连续耗时段",
+  "overview.find_roll_desc_tpl": "最近出现在 {v0}；本阶段计划总兑现率 {v1}%",
+  "overview.find_roll_title_tpl": "「{v0}」连续顺延 {v1} 天",
+  "overview.findings_empty": "当前范围内暂未检出显著变化或异常",
+  "overview.findings_more_tpl": "展开其余 {v0} 条发现",
+  "overview.findings_title": "近期关键发现",
+  "overview.goal_end_lbl": "收工不晚于",
+  "overview.goal_end_short": "收工目标",
+  "overview.goal_main_lbl": "主线目标时段",
+  "overview.goal_note": "仅用于纵览图例参考线与达成统计，不触发打扰提醒。",
+  "overview.goal_start_lbl": "起手不晚于",
+  "overview.goal_start_short": "起手目标",
+  "overview.goal_title": "节律目标参照",
+  "overview.hl_bar_tpl": "高亮：{v0}（{v1} 天）",
+  "overview.hl_clear": "清除高亮",
+  "overview.hl_end_after_tpl": "收工晚于 {v0}",
+  "overview.hl_restore": "恢复之前范围",
+  "overview.items_count_tpl": "{v0} 项",
+  "overview.journal_note_prefix_tpl": "长程纵览笔记（{v0}）：",
+  "overview.legend_anom": "偏离常态",
+  "overview.legend_note": "日记批注",
+  "overview.md_heading_tpl": "长程纵览复盘建议（{v0} ~ {v1}）",
+  "overview.note_copied_no_journal": "当日无日记，已复制笔记文本",
+  "overview.note_copy_journal": "复制笔记文本",
+  "overview.note_deleted": "已删除当日批注",
+  "overview.note_label": "批注",
+  "overview.note_ph": "记一句当天为什么卡住、睡晚或效率高的原因…",
+  "overview.note_saved": "已保存纵览批注",
+  "overview.note_title": "当日批注（仅存本地纵览）",
+  "overview.note_write_journal": "追加写入当日日记",
+  "overview.note_written_journal": "已追加写入当日日记",
+  "overview.nudge_applied_tpl": "已更新主线提示时间：{v0}",
+  "overview.phase_gap_name": "记录空窗期",
+  "overview.phase_modal_ph": "给这段节律起个名字（如：集中赶稿期）",
+  "overview.phase_modal_reset": "恢复默认名",
+  "overview.phase_modal_title": "重命名节律阶段",
+  "overview.phase_start_tpl": "阶段（{v0} 起手）",
+  "overview.rate_clear": "清除评分",
+  "overview.rate_title": "当日状态自评",
+  "overview.rate_titles": "1 很低迷|2 略散乱|3 平常|4 顺畅|5 极佳",
+  "overview.save": "保存",
+  "overview.sugg_ai_title_tpl": "AI 累计运行 {v0}，其中 {v1}% 发生于人工收工后",
+  "overview.sugg_ai_why_tpl": "范围日均 AI 运行 {v0} vs 人工投入 {v1}；可切换仅看 AI 线检视后台杠杆时段。",
+  "overview.sugg_blank_title_tpl": "范围内有 {v0} 天为空白或未建日记",
+  "overview.sugg_blank_why_tpl": "含 {v0} 天有日记但无时间记录、{v1} 天无日记，已从效率均值中排除。",
+  "overview.sugg_btn_ai": "仅看 AI 线",
+  "overview.sugg_btn_apply_nudge": "直接应用建议提示时间",
+  "overview.sugg_btn_exp": "记为一次实验",
+  "overview.sugg_btn_win": "在钟盘框选时段",
+  "overview.sugg_btn_write": "写入今日复盘",
+  "overview.sugg_drift_earlier_tpl": "比初段提早 {v0}",
+  "overview.sugg_drift_flat": "与初段基本持平",
+  "overview.sugg_drift_later_tpl": "比初段推迟 {v0}",
+  "overview.sugg_exp_nudge_tpl": "调整主线提示至 {v0}",
+  "overview.sugg_late_max_tpl": "最晚在 {v0}（{v1}）",
+  "overview.sugg_late_title_tpl": "有 {v0}/{v1} 天持续推进到次日凌晨 01:00 后",
+  "overview.sugg_late_why_tpl": "收工中位 {v0}{v1}，留意夜班拖累次日起手。",
+  "overview.sugg_main_count_tpl": "主线完成 {v0} 项（中位在 {v1}）",
+  "overview.sugg_main_few": "主线标星完成样本尚少",
+  "overview.sugg_peak_title_tpl": "高产峰值窗口在 {v0}–{v1}（占全部完成 {v2}%）",
+  "overview.sugg_peak_why_tpl": "当前主线提示时间为 {v0}，其中 {v1} 所在时段完成率仅 {v2}%；{v3}。",
+  "overview.sugg_start_title_tpl": "实际起手中位 {v0}（设定的日界为 {v1}，相距 {v2}）",
+  "overview.sugg_start_warn_tpl": "若将螺旋起点（dayStartHour）改到约 {v0}:00，清晨空圈留白可明显收敛。",
+  "overview.sugg_start_why_tpl": "近 {v0} 天起手{v1}（首尾 {v2} 天中位对比），距日界 {v3}。",
+  "overview.suggs_title": "行动建议",
+  "overview.suggs_too_few": "当前范围有效记录天数不足，暂不生成建议。",
+  "overview.tip_ctx_tpl": "{v0}\n{v1} ~ {v2}",
+  "overview.tip_exp_tpl": "实验：{v0}\n日期：{v1}",
+  "overview.tip_goal_main_tpl": "主线目标参考：{v0}–{v1}",
+  "overview.tip_phase_tpl": "{v0}\n{v1} ~ {v2}（{v3} 天）\n点击只看本阶段 · 双击或右键重命名",
+  "overview.tip_rating_tpl": "{v0} 状态自评：{v1}/5",
+  "overview.view_cmp": "对比",
   "plugin.agent_sessions_for_what_you": "正在做的事的 Agent 会话",
   "plugin.agents_agent_hours_output_tok_tpl": "🤖 协作 {v0} · Agent 工时 {v1} · 产出 {v2} tok",
   "plugin.and_more_tpl": "▫️ …还有 {v0} 件",
@@ -324,6 +613,7 @@ var ZH_MESSAGES = {
   "plugin.of_today_gone_tpl": "🕰 {v0} → {v1}{v2}  {v3}  今天已过 {v4}",
   "plugin.on_hold": "⏸ 挂起：",
   "plugin.open_a_daily_note_first": "请先打开一篇日记。",
+  "plugin.open_history_overview": "打开长程历史纵览（多日钟盘 / 周期螺旋）",
   "plugin.open_nautilus_spiral": "打开螺旋日程",
   "plugin.open_nautilus_spiral_guide_example": "打开螺旋日程示例与使用指南",
   "plugin.open_today_s_daily_note": "打开今天的日记（凌晨按日界算前一天）",
@@ -523,6 +813,8 @@ var ZH_MESSAGES = {
   "reviewView.spiral_review_checkup_tpl": "螺旋复盘诊断（{v0}）",
   "reviewView.still_open": "仍未收口",
   "reviewView.t_tpl": "{v0}轮 · {v1}",
+  "reviewView.tab_overview": "长程纵览",
+  "reviewView.tab_period": "周期复盘",
   "reviewView.tasks_close_med_tpl": "{v0} 件 · 命中 {v1} 件（±20%）· 中位 ×{v2}",
   "reviewView.this_mo": "本月",
   "reviewView.this_wk": "本周",
@@ -1247,6 +1539,295 @@ var EN_MESSAGES = {
   "modals.your_block_for_is_complete_2_tpl": `Your {v1} block for "{v0}" is complete and recorded on today's spiral.`,
   "modals.your_block_for_is_complete_tpl": 'Your {v1} block for "{v0}" is complete and logged to the note. Mark DONE, pause, or start another round?',
   "modals.your_block_is_complete_and_tpl": "Your {v0} block is complete and recorded on today's spiral.",
+  "overview.added_today": "New today",
+  "overview.bigcount_rec_tpl": "{v0} / {v1} days recorded",
+  "overview.bigcount_win_tpl": "{v0} / {v1} days active in window",
+  "overview.caption_cyc_coarse_tpl": "2 turns = 1 {v0}, outer top clockwise inward (same as day spiral); darker cells mean higher volume",
+  "overview.caption_cyc_week_tpl": "2 turns = 1 {v0}, outer top clockwise inward (same as day spiral); each recorded segment sits on the track",
+  "overview.caption_dial_day": "Angle = clock time · 1 ring = 1 day · outer ring = newest",
+  "overview.caption_dial_week": "Angle = clock time · 1 ring = 1 week (darker = more days recorded here)",
+  "overview.cmp_about_same": "about the same",
+  "overview.cmp_end_earlier_tpl": "ended {v0} earlier",
+  "overview.cmp_end_later_tpl": "ended {v0} later",
+  "overview.cmp_prev_insufficient": "Not enough prior days for comparison",
+  "overview.cmp_prev_period_tpl": "Arrows compare with previous period ({v0} → {v1}, {v2} days)",
+  "overview.cmp_start_earlier_tpl": "started {v0} earlier",
+  "overview.cmp_start_later_tpl": "started {v0} later",
+  "overview.cmp_vol_pct_tpl": "volume {v0}% of usual",
+  "overview.collapse": "Collapse",
+  "overview.comma_sep": ", ",
+  "overview.cycle_month": "Month",
+  "overview.cycle_quarter": "Quarter",
+  "overview.cycle_week": "Week",
+  "overview.cycle_year": "Year",
+  "overview.day_main_tpl": "Mainline {v0}/{v1}",
+  "overview.day_meta_tpl": "Recorded {v0} · done {v1} · AI {v2} / {v3} sessions",
+  "overview.days_unit_tpl": "{v0}d",
+  "overview.delta_flat": "flat",
+  "overview.est_compare_tpl": "Est vs actual: {v0}",
+  "overview.expand": "Expand",
+  "overview.filter_all": "All",
+  "overview.first_record": "First record",
+  "overview.focus_quality": "Focus quality",
+  "overview.focus_summary_tpl": "{v0} segments, avg {v1}, {v2}% under 15m",
+  "overview.fragmented_suffix": " (fragmented)",
+  "overview.fulfill_pct_tpl": " ({v0}% done)",
+  "overview.hidden_ai_tasks_tpl": '{v0} more AI task(s) (toggle "Show AI lines" to view)',
+  "overview.intl_locale": "en-US",
+  "overview.journal_without_time_paren": "(has note, no timestamps)",
+  "overview.kind_ai": "AI",
+  "overview.kind_done": "Completions",
+  "overview.kind_event": "Fixed events",
+  "overview.kind_game": "Games",
+  "overview.kind_main": "Mainline",
+  "overview.kind_plan": "Planned",
+  "overview.kind_unplan": "Unplanned",
+  "overview.last_record": "Last record",
+  "overview.legend_ds": "Spiral start",
+  "overview.legend_end": "End: faint tick + dashed",
+  "overview.legend_frag": "Inner dotted = fragmented day",
+  "overview.legend_inferred": "Dotted tick = inferred (completion time only)",
+  "overview.legend_missing": "Hatched = no note / future",
+  "overview.legend_nudge": "Mainline nudge",
+  "overview.legend_petal": "Center petals = days recorded per 30m",
+  "overview.legend_start": "Start: solid tick = first record, line = 3-day median",
+  "overview.legend_win_drag": "Drag blue outer arc to rotate window, drag dots to resize",
+  "overview.legend_win_off": 'Enable "Time window" to inspect any hours',
+  "overview.loading_history_tpl": "Loading older history ({v0}/{v1}d)…",
+  "overview.main_pips_tpl": "Mainline {v0}",
+  "overview.month_short_tpl": "M{v0}",
+  "overview.month_title_tpl": "Month {v0}",
+  "overview.more_items_tpl": "…and {v0} more",
+  "overview.next_day": "Next day",
+  "overview.no_estimates_this_day": "No estimates written on this day to compare est vs actual",
+  "overview.no_journal_paren": "(no daily note)",
+  "overview.no_journal_this_day": "No daily note for this day",
+  "overview.no_timed_records": "No timed records of your own",
+  "overview.open_in_spiral": "Open in spiral",
+  "overview.open_journal": "Open note",
+  "overview.plan_summary_tpl": "{v0} listed · {v1} done · {v2} open",
+  "overview.plan_vs_actual": "Plan vs actual",
+  "overview.point_only_no_focus": "Only completion timestamps on this day; segment lengths unavailable",
+  "overview.prev_day": "Previous day",
+  "overview.pts_unit_tpl": "{v0}pp",
+  "overview.range_30": "30d",
+  "overview.range_60": "60d",
+  "overview.range_7": "7d",
+  "overview.range_90": "90d",
+  "overview.range_label": "Range",
+  "overview.range_month_tpl": "{v0}-{v1} · {v2} days",
+  "overview.range_span_tpl": "{v0} → {v1} · {v2} days",
+  "overview.ring_equals": "Ring =",
+  "overview.rollover_days_tpl": "Rolled {v0}d",
+  "overview.selected_day": "Selected day",
+  "overview.show_ai_line": "Show AI lines",
+  "overview.stat_active_days": "days active in window",
+  "overview.stat_ai_daily": "AI time (daily avg)",
+  "overview.stat_avg_invest": "avg effort on active days",
+  "overview.stat_done_main": "completions / mainline",
+  "overview.stat_done_share_tpl": "of completions here ({v0}% of day)",
+  "overview.stat_frag_segs": "short segments (<15m)",
+  "overview.time_window": "Time window",
+  "overview.tip_click_month_tpl": "Click to view full month dial for {v0}",
+  "overview.tip_day_main_tpl": "Mainline {v0}/{v1}",
+  "overview.tip_day_span_tpl": "First {v0} → Last {v1}",
+  "overview.tip_day_summary_tpl": "Recorded {v0} · Done {v1} · AI {v2}",
+  "overview.tip_done": "Done",
+  "overview.tip_done_main": "Done (Mainline)",
+  "overview.tip_drag_win": "Drag to rotate time window",
+  "overview.tip_frag_day_tpl": "{v0} fragmented: {v1} segments, avg {v2}, {v3}% under 15m",
+  "overview.tip_inferred_pt": "Inferred: completion time only, no duration logged",
+  "overview.tip_main_nudge_tpl": "Mainline nudge {v0}",
+  "overview.tip_petal_tpl": "{v0}–{v1}\n{v2} / {v3} days recorded",
+  "overview.tip_plan_fulfill_tpl": "Plan fulfilled {v0}/{v1}",
+  "overview.tip_resize_win": "Drag to resize time window",
+  "overview.tip_spiral_start_tpl": "Spiral start {v0}",
+  "overview.tip_week_ai_bin_tpl": "Week of {v0} AI\n{v1}–{v2}  {v3} / {v4} days with AI",
+  "overview.tip_week_bin_tpl": "Week of {v0}  {v1}–{v2}\n{v3} / {v4} days recorded",
+  "overview.tip_week_ring_tpl": "Week of {v0} ({v1}d)\nRecorded {v2} · Done {v3}\nMed start {v4} · Med end {v5}",
+  "overview.tl_hint_full": "Blue bars up = your records · Orange down = AI · Green dots = mainline done · Bottom bar = timed vs point · Click month label for full month · Drag or ← → to select day",
+  "overview.tl_hint_short": "Blue = yours · Orange = AI · Drag or ← → to pick day · Click month for full month",
+  "overview.too_few_prior_days": "Too few prior recorded days for a baseline",
+  "overview.two_turns_equals": "2 turns =",
+  "overview.unit_day": "Day",
+  "overview.unit_week": "Week",
+  "overview.view_cycle": "Cycle spiral",
+  "overview.view_dial": "Multi-day dial",
+  "overview.vs_typical_tpl": "vs typical prior {v0} days: {v1}",
+  "overview.week_chars": "MTWTFSS",
+  "overview.week_of_tpl": "Week of {v0} (med)",
+  "overview.week_prefix": "",
+  "overview.weekdays_short": "Mon|Tue|Wed|Thu|Fri|Sat|Sun",
+  "overview.zoom_full": "Expand dial width",
+  "overview.zoom_in": "Zoom in (+)",
+  "overview.zoom_out": "Zoom out (-)",
+  "overview.zoom_reset": "Reset zoom (0)",
+  "overview.anom_end_early_tpl": "Unusually early wrap-up at {v0} ({v1} earlier than usual)",
+  "overview.anom_end_late_tpl": "Unusually late wrap-up at {v0} ({v1} later than usual)",
+  "overview.anom_start_early_tpl": "Unusually early start at {v0} ({v1} earlier than usual)",
+  "overview.anom_start_late_tpl": "Unusually late start at {v0} ({v1} later than usual)",
+  "overview.anom_vol_tpl": "Invested {v0}, diverging from usual (~{v1})",
+  "overview.caption_cmp": "Side-by-side concentric dials & time-of-day difference radar",
+  "overview.cmp_cur_period": "Current range",
+  "overview.cmp_exp_after_tpl": "After ({v0})",
+  "overview.cmp_exp_before": "Before",
+  "overview.cmp_mode_ctx": "Context vs Normal",
+  "overview.cmp_mode_exp": "Before vs After Change",
+  "overview.cmp_mode_phase": "Two Rhythm Phases",
+  "overview.cmp_mode_prev": "Current vs Previous",
+  "overview.cmp_mode_wk": "Weekdays vs Weekends",
+  "overview.cmp_need_ctx": "Add at least one special context range first",
+  "overview.cmp_need_exp": "Log at least one rhythm experiment first",
+  "overview.cmp_need_phase": "Needs at least two rhythm phases in history",
+  "overview.cmp_normal_days": "Normal days",
+  "overview.cmp_polar_in": "Inside: fewer",
+  "overview.cmp_polar_out_tpl": "Outside: more in {v0}",
+  "overview.cmp_polar_tip_tpl": "{v0}–{v1}\n{v2}: {v3}%\n{v4}: {v5}%",
+  "overview.cmp_polar_title": "Time-of-day Δ",
+  "overview.cmp_prev_period": "Previous period",
+  "overview.cmp_row_done": "Done / day",
+  "overview.cmp_row_first": "Start (median)",
+  "overview.cmp_row_frag": "Fragmented share",
+  "overview.cmp_row_goal_end_tpl": "End goal (≤{v0})",
+  "overview.cmp_row_goal_start_tpl": "Start goal (≤{v0})",
+  "overview.cmp_row_keep": "Plan fulfillment",
+  "overview.cmp_row_last": "End (median)",
+  "overview.cmp_row_main": "Mainline done",
+  "overview.cmp_row_rate": "Avg rating",
+  "overview.cmp_row_rec": "Recorded days",
+  "overview.cmp_row_vol": "Avg invested / day",
+  "overview.collapse_adv": "Collapse advanced",
+  "overview.corr_ai_a": "AI-parallel days",
+  "overview.corr_ai_b": "Human-only days",
+  "overview.corr_ai_vol": "AI Parallel vs Human Investment",
+  "overview.corr_btn_hl_tpl": "Highlight {v0}",
+  "overview.corr_footer_tpl": "Based on medians across all {v0} history days; small samples are indicative only.",
+  "overview.corr_frag_a": "Focused days",
+  "overview.corr_frag_b": "Fragmented days",
+  "overview.corr_frag_done": "Focus Pattern vs Daily Completions",
+  "overview.corr_game_a": "Gaming days",
+  "overview.corr_game_b": "Non-gaming days",
+  "overview.corr_game_end": "Gaming vs Next-Day Wrap-Up",
+  "overview.corr_insufficient_tpl": "Too few samples for {v0} ({v1}d) vs {v2} ({v3}d)",
+  "overview.corr_late_prev": "Late Wrap-Up vs Next-Day Start",
+  "overview.corr_late_prev_a": "After 01:00 wrap-up",
+  "overview.corr_late_prev_b": "Before 01:00 wrap-up",
+  "overview.corr_line_tpl": "{v0}: {v1} ({v2}d) vs {v3}: {v4} · Diff: {v5}",
+  "overview.corr_rate_a": "Rated 4–5",
+  "overview.corr_rate_b": "Rated 1–3",
+  "overview.corr_rate_start": "Self-Rating vs Day Start",
+  "overview.corr_small_sample": "Small sample",
+  "overview.corr_title": "Habit Correlations",
+  "overview.corr_wknd_a": "Weekends",
+  "overview.corr_wknd_b": "Weekdays",
+  "overview.corr_wknd_start": "Weekday vs Weekend Start",
+  "overview.ctx_add": "Add",
+  "overview.ctx_cmp": "Compare",
+  "overview.ctx_empty": "No special context periods tagged yet (e.g. travel, sick, crunch)",
+  "overview.ctx_need_input": "Enter start/end dates and a label",
+  "overview.ctx_ph": "Label (e.g. Travel / Sick / Crunch week)",
+  "overview.ctx_title": "Special Contexts",
+  "overview.day_ctx_tpl": "Context: {v0}",
+  "overview.days_suffix": "d",
+  "overview.del": "Delete",
+  "overview.delta_earlier_tpl": "{v0} earlier",
+  "overview.delta_later_tpl": "{v0} later",
+  "overview.delta_less_tpl": "{v0} less",
+  "overview.delta_more_tpl": "{v0} more",
+  "overview.exp_add": "Add",
+  "overview.exp_cmp": "Compare before/after",
+  "overview.exp_empty": "No rhythm experiments logged yet",
+  "overview.exp_need_input": "Enter date and experiment note",
+  "overview.exp_ph": "Change (e.g. Move mainline task to morning)",
+  "overview.exp_recorded": "Saved as rhythm experiment",
+  "overview.exp_title": "Rhythm Experiments",
+  "overview.expand_adv": "Show advanced",
+  "overview.find_all_hist_tag": "[All history]",
+  "overview.find_anom_desc_tpl": "Latest on {v0}: {v1}",
+  "overview.find_anom_title_tpl": "{v0} anomalous days detected",
+  "overview.find_btn_day": "Inspect day",
+  "overview.find_btn_hl_miss": "Highlight missed days",
+  "overview.find_btn_hl_tpl": "Highlight {v0}",
+  "overview.find_btn_phase": "Inspect phase",
+  "overview.find_goal_end_tpl": "End goal (≤{v0}): hit {v1}/{v2} days",
+  "overview.find_goal_hit_all": "Every recorded day in range met the goal",
+  "overview.find_goal_miss_tpl": "{v0} days wrapped up later than target",
+  "overview.find_phase_data_desc_tpl": "Previous median start {v0} → current {v1}",
+  "overview.find_phase_gap_desc": "Entered a new rhythm after consecutive blank days",
+  "overview.find_phase_title_tpl": 'Entered "{v1}" on {v0}',
+  "overview.find_pt_desc": "Point timestamps only; enable duration logging to capture work blocks",
+  "overview.find_pt_title_tpl": "{v0} days have no continuous time blocks",
+  "overview.find_roll_desc_tpl": "Last seen on {v0}; phase plan fulfillment is {v1}%",
+  "overview.find_roll_title_tpl": '"{v0}" rolled over {v1} days',
+  "overview.findings_empty": "No major shifts or anomalies in the current range",
+  "overview.findings_more_tpl": "Show {v0} more findings",
+  "overview.findings_title": "Key Findings",
+  "overview.goal_end_lbl": "End before",
+  "overview.goal_end_short": "End goal",
+  "overview.goal_main_lbl": "Mainline window",
+  "overview.goal_note": "Used only for reference arcs and stats in Overview; triggers no alerts.",
+  "overview.goal_start_lbl": "Start before",
+  "overview.goal_start_short": "Start goal",
+  "overview.goal_title": "Rhythm Goals",
+  "overview.hl_bar_tpl": "Highlight: {v0} ({v1}d)",
+  "overview.hl_clear": "Clear highlight",
+  "overview.hl_end_after_tpl": "Wrapped after {v0}",
+  "overview.hl_restore": "Restore range",
+  "overview.items_count_tpl": "{v0} items",
+  "overview.journal_note_prefix_tpl": "Overview note ({v0}): ",
+  "overview.legend_anom": "Outlier",
+  "overview.legend_note": "Note",
+  "overview.md_heading_tpl": "Long-Range Overview Suggestions ({v0} ~ {v1})",
+  "overview.note_copied_no_journal": "No journal for this day; note copied to clipboard",
+  "overview.note_copy_journal": "Copy note text",
+  "overview.note_deleted": "Day note removed",
+  "overview.note_label": "Note",
+  "overview.note_ph": "Jot down why this day flowed or stalled…",
+  "overview.note_saved": "Overview note saved",
+  "overview.note_title": "Day Note (local overview metadata)",
+  "overview.note_write_journal": "Append to daily journal",
+  "overview.note_written_journal": "Appended to daily journal",
+  "overview.nudge_applied_tpl": "Updated mainline nudge times: {v0}",
+  "overview.phase_gap_name": "Quiet gap",
+  "overview.phase_modal_ph": "Name this rhythm phase (e.g. Deep writing sprint)",
+  "overview.phase_modal_reset": "Reset name",
+  "overview.phase_modal_title": "Rename Rhythm Phase",
+  "overview.phase_start_tpl": "Phase ({v0} start)",
+  "overview.rate_clear": "Clear",
+  "overview.rate_title": "Daily Self-Rating",
+  "overview.rate_titles": "1 Very low|2 Scattered|3 Steady|4 Flowing|5 Peak",
+  "overview.save": "Save",
+  "overview.sugg_ai_title_tpl": "AI ran {v0} total, with {v1}% after your wrap-up",
+  "overview.sugg_ai_why_tpl": "Range avg AI {v0}/day vs human {v1}/day; toggle AI-only filter to inspect background leverage.",
+  "overview.sugg_blank_title_tpl": "{v0} blank or missing journal days in range",
+  "overview.sugg_blank_why_tpl": "Includes {v0} blank journals and {v1} missing files; excluded from averages.",
+  "overview.sugg_btn_ai": "AI only",
+  "overview.sugg_btn_apply_nudge": "Apply suggested nudges",
+  "overview.sugg_btn_exp": "Log as experiment",
+  "overview.sugg_btn_win": "Select window on dial",
+  "overview.sugg_btn_write": "Write to today's review",
+  "overview.sugg_drift_earlier_tpl": "shifted {v0} earlier",
+  "overview.sugg_drift_flat": "held steady",
+  "overview.sugg_drift_later_tpl": "drifted {v0} later",
+  "overview.sugg_exp_nudge_tpl": "Tune mainline nudge to {v0}",
+  "overview.sugg_late_max_tpl": ", latest on {v0} ({v1})",
+  "overview.sugg_late_title_tpl": "{v0}/{v1} days extended past 01:00 next day",
+  "overview.sugg_late_why_tpl": "Median wrap-up {v0}{v1}; watch late nights delaying next-day starts.",
+  "overview.sugg_main_count_tpl": "{v0} mainline completions (median {v1})",
+  "overview.sugg_main_few": "few tagged mainline completions so far",
+  "overview.sugg_peak_title_tpl": "Peak output window at {v0}–{v1} ({v2}% of completions)",
+  "overview.sugg_peak_why_tpl": "Current nudges at {v0}; completion share near {v1} is only {v2}% — {v3}.",
+  "overview.sugg_start_title_tpl": "Median start {v0} (day cutoff {v1}, gap {v2})",
+  "overview.sugg_start_warn_tpl": "Shifting dayStartHour toward ~{v0}:00 reduces empty morning rings.",
+  "overview.sugg_start_why_tpl": "Over {v0} days start {v1} (first vs last {v2}d), {v3} after cutoff.",
+  "overview.suggs_title": "Action Suggestions",
+  "overview.suggs_too_few": "Too few recorded days in this range for suggestions yet.",
+  "overview.tip_ctx_tpl": "{v0}\n{v1} ~ {v2}",
+  "overview.tip_exp_tpl": "Experiment: {v0}\nDate: {v1}",
+  "overview.tip_goal_main_tpl": "Mainline goal window: {v0}–{v1}",
+  "overview.tip_phase_tpl": "{v0}\n{v1} ~ {v2} ({v3}d)\nClick to scope phase · Double-click or right-click to rename",
+  "overview.tip_rating_tpl": "{v0} self-rating: {v1}/5",
+  "overview.view_cmp": "Compare",
   "plugin.agent_sessions_for_what_you": "Agent sessions for what you're doing",
   "plugin.agents_agent_hours_output_tok_tpl": "🤖 Agents {v0} · agent hours {v1} · output {v2} tok",
   "plugin.and_more_tpl": "▫️ …and {v0} more",
@@ -1298,6 +1879,7 @@ var EN_MESSAGES = {
   "plugin.of_today_gone_tpl": "🕰 {v0} → {v1}{v2}  {v3}  {v4} of today gone",
   "plugin.on_hold": "⏸ On hold: ",
   "plugin.open_a_daily_note_first": "Open a daily note first.",
+  "plugin.open_history_overview": "Open long-term history overview (dial / cycle spiral)",
   "plugin.open_nautilus_spiral": "Open Nautilus Spiral",
   "plugin.open_nautilus_spiral_guide_example": "Open Nautilus Spiral guide & example note",
   "plugin.open_today_s_daily_note": "Open today's daily note (before the day cutoff it's still yesterday)",
@@ -1497,6 +2079,8 @@ var EN_MESSAGES = {
   "reviewView.spiral_review_checkup_tpl": "Spiral review checkup ({v0})",
   "reviewView.still_open": "Still open",
   "reviewView.t_tpl": "{v0}t · {v1}",
+  "reviewView.tab_overview": "Overview",
+  "reviewView.tab_period": "Period review",
   "reviewView.tasks_close_med_tpl": "{v0} tasks · {v1} close · med ×{v2}",
   "reviewView.this_mo": "This mo",
   "reviewView.this_wk": "This wk",
@@ -2039,7 +2623,7 @@ function initObsidianLocale(ob = OB) {
 initObsidianLocale(OB);
 
 // src/plugin/nautilus-spiral.js
-var OB39 = __toESM(require("obsidian"), 1);
+var OB43 = __toESM(require("obsidian"), 1);
 
 // src/core/hooks.js
 function createHookRegistry() {
@@ -8835,8 +9419,9 @@ function pastDayRenderSig({ computeSig, cfg, aiDay: aiDay2, gameDay, deckCount, 
 
 // src/ui/dom-helpers.js
 var OB4 = __toESM(require("obsidian"), 1);
-var svgEl = (tag, attrs, parent) => {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+var svgEl = (tag, attrs, parent, doc) => {
+  const targetDoc = doc || parent?.ownerDocument || document;
+  const el = targetDoc.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const k in attrs) el.setAttribute(k, attrs[k]);
   if (parent) parent.appendChild(el);
   return el;
@@ -9936,7 +10521,7 @@ var StatusModal = class extends OB11.Modal {
 };
 
 // src/ui/review/review-view.js
-var OB12 = __toESM(require("obsidian"), 1);
+var OB15 = __toESM(require("obsidian"), 1);
 
 // src/core/review.js
 function resolveReviewReasons(cfg = DEFAULTS) {
@@ -10858,14 +11443,3962 @@ function formatReviewAiPrompt(review, cfg = DEFAULTS) {
 ${md}`;
 }
 
+// src/ui/overview/panel.js
+var OB14 = __toESM(require("obsidian"), 1);
+
+// src/core/overview.js
+var OVERVIEW_CACHE_VERSION = 2;
+var OVERVIEW_KINDS = [
+  { id: "main", labelKey: "overview.kind_main", color: "color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done))", glyph: "main" },
+  { id: "plan", labelKey: "overview.kind_plan", color: "var(--naut-kw-done)", glyph: "line" },
+  { id: "unplan", labelKey: "overview.kind_unplan", color: "var(--naut-done)", glyph: "line" },
+  { id: "event", labelKey: "overview.kind_event", color: "var(--naut-event)", glyph: "line" },
+  { id: "game", labelKey: "overview.kind_game", color: "var(--naut-game)", glyph: "line" },
+  { id: "done", labelKey: "overview.kind_done", color: "var(--naut-kw-done)", glyph: "done" },
+  { id: "ai", labelKey: "overview.kind_ai", color: "var(--naut-ai)", glyph: "ai" }
+];
+var OVERVIEW_KIND_MAP = Object.fromEntries(OVERVIEW_KINDS.map((k) => [k.id, k]));
+var HUMAN_KINDS = /* @__PURE__ */ new Set(["main", "plan", "unplan", "event", "game"]);
+var SLEEP_LABEL_RE = /^(?:[😴🛏🛌]\uFE0F?\s*)?(?:睡觉|睡眠|sleep)(?:$|\s*[（(：:])/iu;
+function median(xs) {
+  const s = (xs || []).filter((x) => x != null && Number.isFinite(x)).sort((a, b) => a - b);
+  return s.length ? s[Math.floor(s.length / 2)] : null;
+}
+function halfHourBinsForSeg(a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const first = Math.floor(a / 30);
+  const last = Math.floor((Math.min(b, a + 1440) - 1e-3) / 30);
+  for (let k = first; k <= last; k++) {
+    const bin = (k % 48 + 48) % 48;
+    if (!seen.has(bin)) {
+      seen.add(bin);
+      out.push(bin);
+    }
+  }
+  return out;
+}
+var winLen = ([s, e]) => ((e - s) % 1440 + 1440) % 1440;
+var inWin = (tm, w) => ((tm - w[0]) % 1440 + 1440) % 1440 <= winLen(w);
+function overlapWin(a, b, w) {
+  if (!w || !Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
+  let total = 0;
+  const len = winLen(w);
+  for (let k = -1; k <= 2; k++) {
+    const ws = w[0] + k * 1440;
+    total += Math.max(0, Math.min(b, ws + len) - Math.max(a, ws));
+  }
+  return total;
+}
+var rolloverKey = (label) => workKey(cleanLabel(String(label || ""))).replace(/\s+/g, "").replace(/[，。,.!?！？]/g, "").slice(0, 60);
+var ymdToUtc = (ymd) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ""));
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
+};
+var isSleepEvent = (it) => Boolean(it?.morningSleep || SLEEP_LABEL_RE.test(cleanLabel(it?.label || "")));
+function extractOverviewDay({
+  dateStr,
+  dayKey,
+  path = "",
+  has = false,
+  content = "",
+  cfg = DEFAULTS,
+  now = 0,
+  isToday = false,
+  bounds = null,
+  aiDay: aiDay2 = null,
+  gameSegs = [],
+  autoKeys = null
+} = {}) {
+  const segs = [];
+  const pts = [];
+  const ai = [];
+  const open = [];
+  const est = [];
+  let main = [];
+  let mainTotal = 0;
+  let mainDone = 0;
+  for (const [ra, rb] of aiDay2?.segs || []) {
+    if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
+    const a = normalize(ra, cfg);
+    const b = a + Math.min(1440, rb - ra);
+    if (b > a) ai.push([Math.round(a), Math.round(b)]);
+  }
+  const aiSessions = Number(aiDay2?.sessions) || 0;
+  const gameIntervals = [];
+  for (const g of gameSegs || []) {
+    const ga = Number(g?.[0]), gb = Number(g?.[1]);
+    if (!Number.isFinite(ga) || !Number.isFinite(gb) || gb <= ga) continue;
+    const name = String(g?.[2] || "").trim();
+    gameIntervals.push([ga, gb]);
+    segs.push({ a: Math.round(ga), b: Math.round(gb), k: "game", l: name ? `🎮 ${name}` : "🎮" });
+  }
+  const coveredByGameLog = (a, b) => gameIntervals.some(([ga, gb]) => Math.min(b, gb) > Math.max(a, ga));
+  if (has && content) {
+    const items = parseJournal(content, cfg);
+    const M = mainOf(content);
+    markMain(items, M);
+    applyWork(items, cfg, dayKey, isToday ? now : 0, isToday ? 0 : -1, bounds || {});
+    const mTasks = M?.tasks || [];
+    mainTotal = mTasks.length;
+    mainDone = mTasks.filter((tk) => tk.state === "done").length;
+    main = mTasks.map((tk) => ({ l: tk.label, s: tk.state, line: tk.line }));
+    for (const it of items) {
+      const isMain = Boolean(it.main || it.mainA);
+      if (it.kind === "event" && it.start != null && it.end > it.start) {
+        if (!isSleepEvent(it)) {
+          segs.push({ a: Math.round(it.start), b: Math.round(it.end), k: "event", l: it.label, line: it.line });
+        }
+        continue;
+      }
+      if (isScheduledTask(it) && it.state === "open" && !isAutoTask(it, autoKeys)) {
+        const workedSegs = resolveTaskWorkSegments(it).filter(([a, b]) => b > a);
+        const openKind = isMain ? "main" : it.explicitDur || it.est > 0 || it.prio ? "plan" : "unplan";
+        for (const [a, b] of workedSegs) {
+          segs.push({ a: Math.round(a), b: Math.round(b), k: openKind, l: it.label, line: it.line });
+        }
+        open.push({
+          l: it.label,
+          line: it.line,
+          ...it.prio || isMain ? { p: 1 } : {},
+          ...it.explicitDur ? { est: Math.round(it.dur) } : {}
+        });
+        continue;
+      }
+      if (!isCountedDoneTask(it)) continue;
+      const auto = isAutoTask(it, autoKeys);
+      if (it.est > 0 && !auto) {
+        const act = resolveTaskActualMinutes(it);
+        if (act >= 1) est.push({ l: it.label, est: Math.round(it.est), act: Math.round(act), line: it.line });
+      }
+      const k = it.game ? "game" : auto ? "ai" : isMain ? "main" : it.explicitDur || it.est > 0 || it.prio ? "plan" : "unplan";
+      const taskSegs = resolveTaskWorkSegments(it).filter(([a, b]) => b > a);
+      for (const [a, b] of taskSegs) {
+        if (k === "game" && coveredByGameLog(a, b)) continue;
+        segs.push({ a: Math.round(a), b: Math.round(b), k, l: it.label, line: it.line });
+      }
+      const at = it.doneAt ?? (taskSegs.length ? taskSegs[taskSegs.length - 1][1] : null);
+      if (at != null && Number.isFinite(at)) {
+        pts.push({
+          t: Math.round(at),
+          k: isMain ? "mainDone" : "done",
+          l: it.label,
+          line: it.line,
+          hasSeg: taskSegs.length > 0,
+          ...auto ? { isAi: true } : {}
+        });
+      }
+    }
+  }
+  return {
+    date: dateStr,
+    dayKey,
+    path,
+    has: Boolean(has),
+    segs,
+    pts,
+    ai,
+    aiSessions,
+    mainTotal,
+    mainDone,
+    main,
+    open,
+    est
+  };
+}
+function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
+  const days = [];
+  const dayIdxMap = /* @__PURE__ */ new Map();
+  for (let i = 0; i < rawDays.length; i++) {
+    const src = rawDays[i];
+    const utc = ymdToUtc(src.date);
+    const dt = utc != null ? new Date(utc) : /* @__PURE__ */ new Date();
+    const wd = utc != null ? (dt.getUTCDay() + 6) % 7 : 0;
+    const allSegs = (src.segs || []).filter((s) => s && s.b > s.a);
+    const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k));
+    const aiTasks = allSegs.filter((s) => s.k === "ai");
+    const ai = (src.ai || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
+    const pts = (src.pts || []).filter((p) => !p.isAi && !/^🤖/u.test(p.l || ""));
+    const aiPts = (src.pts || []).filter((p) => p.isAi || /^🤖/u.test(p.l || ""));
+    const starts = [...segs.map((s) => s.a), ...pts.map((p) => p.t)];
+    const ends = [...segs.map((s) => s.b), ...pts.map((p) => p.t)];
+    const first = starts.length ? Math.min(...starts) : null;
+    const last = ends.length ? Math.max(...ends) : null;
+    const segStart = segs.length ? Math.min(...segs.map((s) => s.a)) : null;
+    const segEnd = segs.length ? Math.max(...segs.map((s) => s.b)) : null;
+    const firstSrc = first == null ? null : segStart != null && segStart <= first ? "seg" : "pt";
+    const lastSrc = last == null ? null : segEnd != null && segEnd >= last ? "seg" : "pt";
+    const humanMin = Math.round(unionMin(segs.map((s) => [s.a, s.b])));
+    const aiMin = Math.round(unionMin([...ai, ...aiTasks.map((s) => [s.a, s.b])]));
+    const doneN = pts.length;
+    const pointOnlyDoneN = pts.filter((p) => !p.hasSeg).length;
+    const vol = Math.round(humanMin + pointOnlyDoneN * 15);
+    const lens = segs.map((s) => s.b - s.a);
+    const segN = lens.length;
+    const shortN = lens.filter((x) => x < 15).length;
+    const avgLen = segN ? lens.reduce((a, b) => a + b, 0) / segN : 0;
+    const open = src.open || [];
+    const day = {
+      i,
+      date: src.date,
+      dayKey: src.dayKey || src.date,
+      path: src.path || "",
+      wd,
+      has: Boolean(src.has),
+      segs,
+      aiTasks,
+      ai,
+      pts,
+      aiPts,
+      aiSessions: src.aiSessions || 0,
+      mainTotal: src.mainTotal || 0,
+      mainDone: src.mainDone || 0,
+      mainList: src.main || [],
+      open,
+      est: src.est || [],
+      first,
+      last,
+      firstSrc,
+      lastSrc,
+      cover: segs.length ? "seg" : pts.length ? "pt" : "none",
+      humanMin,
+      aiMin,
+      doneN,
+      vol,
+      listed: doneN + open.length,
+      segN,
+      shortN,
+      avgLen,
+      fragmented: segN >= 5 && shortN / segN >= 0.5,
+      game: segs.some((s) => s.k === "game"),
+      rolled: []
+    };
+    days.push(day);
+    dayIdxMap.set(day.date, i);
+  }
+  const openKeySets = days.map((d) => new Set(d.open.map((o) => rolloverKey(o.l))));
+  for (let i = 0; i < days.length; i++) {
+    const d = days[i];
+    d.rolled = d.open.map((o) => {
+      const k = rolloverKey(o.l);
+      let age = 0;
+      for (let j = i - 1; j >= 0; j--) {
+        if (!days[j].has) continue;
+        if (openKeySets[j].has(k)) age++;
+        else break;
+      }
+      return { ...o, age };
+    });
+  }
+  const nudges = String(cfg?.mainNudge || "").split(/[,，]\s*/).filter(Boolean).map((s) => {
+    const [h, m] = s.split(":").map(Number);
+    return Number.isFinite(h) ? (h * 60 + (m || 0)) % 1440 : null;
+  }).filter((v) => v != null);
+  return {
+    days,
+    dayIdxMap,
+    dayStartMin: (Number(cfg?.dayStart) || 7) * 60,
+    nudges
+  };
+}
+function typicalDayOf(days, focusIdx, lookback = 28) {
+  const base = [];
+  for (let j = Math.max(0, focusIdx - 1); j >= 0 && base.length < lookback; j--) {
+    if (days[j]?.cover !== "none") base.push(days[j]);
+  }
+  const share = new Array(48).fill(0);
+  for (const d of base) {
+    const hit = /* @__PURE__ */ new Set();
+    for (const s of d.segs) {
+      for (const bin of halfHourBinsForSeg(s.a, s.b)) hit.add(bin);
+    }
+    for (const p of d.pts) {
+      hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+    }
+    for (const b of hit) share[b]++;
+  }
+  return {
+    n: base.length,
+    share: share.map((v) => base.length ? v / base.length : 0),
+    first: median(base.map((d) => d.first)),
+    last: median(base.map((d) => d.last)),
+    vol: median(base.map((d) => d.vol))
+  };
+}
+function groupDialUnits(days, unit = "day") {
+  if (unit !== "week") return (days || []).map((d) => ({ days: [d], d }));
+  const out = [];
+  for (const d of days || []) {
+    if (!out.length || d.wd === 0) out.push({ days: [] });
+    out[out.length - 1].days.push(d);
+  }
+  return out;
+}
+function computeWindowStats(win, days = []) {
+  let act = 0, hum = 0, ai = 0, done = 0, main = 0, frag = 0, allDone = 0;
+  for (const d of days) {
+    let touched = false;
+    const humanMerged = unionSegs(d.segs.map((s) => [s.a, s.b]));
+    for (const [a, b] of humanMerged) {
+      const o = overlapWin(a, b, win);
+      if (o > 0) {
+        touched = true;
+        hum += o;
+      }
+    }
+    for (const s of d.segs) {
+      if (s.b - s.a < 15 && overlapWin(s.a, s.b, win) > 0) frag++;
+    }
+    const aiMerged = unionSegs([...d.ai, ...d.aiTasks.map((x) => [x.a, x.b])]);
+    for (const [a, b] of aiMerged) {
+      ai += overlapWin(a, b, win);
+    }
+    for (const p of d.pts) {
+      allDone++;
+      if (inWin(p.t, win)) {
+        touched = true;
+        done++;
+        if (p.k === "mainDone") main++;
+      }
+    }
+    if (touched) act++;
+  }
+  return {
+    days: days.length,
+    act,
+    hum: Math.round(hum),
+    ai: Math.round(ai),
+    done,
+    main,
+    frag,
+    share: allDone ? done / allDone : 0,
+    avg: act ? hum / act : 0,
+    aiDay: ai / Math.max(1, days.length)
+  };
+}
+function computeCyclePeriod(days, dayIdxMap, focusIdx, cycle = "week") {
+  const focusDay = days[focusIdx] || days[days.length - 1];
+  if (!focusDay) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(focusDay.date);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2];
+  let startStr = focusDay.date;
+  let len = 7;
+  let title = focusDay.date;
+  let sub = String(y);
+  if (cycle === "week") {
+    startStr = addDaysYmd(focusDay.date, -focusDay.wd);
+    len = 7;
+    const endStr = addDaysYmd(startStr, 6);
+    title = `${startStr.slice(5).replace("-", "/")}–${endStr.slice(5).replace("-", "/")}`;
+    sub = startStr.slice(0, 4);
+  } else if (cycle === "month") {
+    startStr = `${y}-${pad(mo)}-01`;
+    len = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    title = t("overview.month_title_tpl", { v0: mo });
+    sub = String(y);
+  } else if (cycle === "quarter") {
+    const q = Math.floor((mo - 1) / 3) + 1;
+    const qStartMo = (q - 1) * 3 + 1;
+    startStr = `${y}-${pad(qStartMo)}-01`;
+    const endUtc = Date.UTC(y, qStartMo + 2, 1);
+    len = Math.round((endUtc - Date.UTC(y, qStartMo - 1, 1)) / 864e5);
+    title = `Q${q}`;
+    sub = String(y);
+  } else {
+    startStr = `${y}-01-01`;
+    len = Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 864e5);
+    title = String(y);
+    sub = "";
+  }
+  const slots = [];
+  const missingSpans = [];
+  let missStart = null;
+  for (let k = 0; k < len; k++) {
+    const dateStr = addDaysYmd(startStr, k);
+    const utc = ymdToUtc(dateStr);
+    const dt = new Date(utc);
+    const idx = dayIdxMap.get(dateStr);
+    const d = idx != null ? days[idx] : null;
+    slots.push({
+      k,
+      date: dateStr,
+      dom: dt.getUTCDate(),
+      month: dt.getUTCMonth() + 1,
+      wd: (dt.getUTCDay() + 6) % 7,
+      d
+    });
+    if (!d || !d.has) {
+      if (missStart == null) missStart = k;
+    } else if (missStart != null) {
+      missingSpans.push([missStart, k]);
+      missStart = null;
+    }
+  }
+  if (missStart != null) missingSpans.push([missStart, len]);
+  return {
+    cycle,
+    startStr,
+    endStr: addDaysYmd(startStr, len - 1),
+    len,
+    slots,
+    missingSpans,
+    title,
+    sub
+  };
+}
+var f1 = (n) => n.toFixed(1);
+var angle24 = (m) => (m % 1440 + 1440) % 1440 / 1440 * 2 * Math.PI - Math.PI / 2;
+var polarPoint = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+function arcPath24(cx, cy, r, m1, m2) {
+  const span = Math.min(1439.9, m2 - m1);
+  if (span <= 0) return "";
+  const [x1, y1] = polarPoint(cx, cy, r, angle24(m1));
+  const [x2, y2] = polarPoint(cx, cy, r, angle24(m1 + span));
+  return `M${f1(x1)},${f1(y1)}A${r},${r} 0 ${span > 720 ? 1 : 0} 1 ${f1(x2)},${f1(y2)}`;
+}
+function sectorPath24(cx, cy, r1, r2, m1, m2) {
+  const span = Math.min(1439.9, m2 - m1);
+  if (span <= 0) return "";
+  const lg = span > 720 ? 1 : 0;
+  const [a, b] = polarPoint(cx, cy, r2, angle24(m1));
+  const [c, d] = polarPoint(cx, cy, r2, angle24(m1 + span));
+  const [e, f] = polarPoint(cx, cy, r1, angle24(m1 + span));
+  const [g, h] = polarPoint(cx, cy, r1, angle24(m1));
+  return `M${f1(a)},${f1(b)}A${r2},${r2} 0 ${lg} 1 ${f1(c)},${f1(d)}L${f1(e)},${f1(f)}A${r1},${r1} 0 ${lg} 0 ${f1(g)},${f1(h)}Z`;
+}
+function cycleSpiralPoint(cx, cy, r0, r1, f, off = 0) {
+  const r = r0 - f * (r0 - r1) + off;
+  const a = f * 4 * Math.PI - Math.PI / 2;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+}
+function cycleSpiralPath(cx, cy, r0, r1, f1Frac, f2Frac, off = 0) {
+  if (!(f2Frac > f1Frac)) return "";
+  const n = Math.max(2, Math.ceil((f2Frac - f1Frac) * 720));
+  let path = "";
+  for (let j = 0; j <= n; j++) {
+    const [x, y] = cycleSpiralPoint(cx, cy, r0, r1, f1Frac + (f2Frac - f1Frac) * j / n, off);
+    path += `${j ? "L" : "M"}${f1(x)},${f1(y)}`;
+  }
+  return path;
+}
+
+// src/core/overview-analysis.js
+var OVERVIEW_META_VERSION = 1;
+var DEFAULT_OVERVIEW_META = {
+  v: OVERVIEW_META_VERSION,
+  notes: {},
+  ratings: {},
+  phases: {},
+  ctx: [],
+  exps: [],
+  goals: {}
+};
+var hm = (m) => {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+};
+var mad = (xs, med) => median(xs.map((x) => Math.abs(x - med)));
+function normalizeOverviewMeta(raw) {
+  const s = raw && typeof raw === "object" ? raw : {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
+  const ctx = Array.isArray(s.ctx) ? s.ctx.filter((c) => c && typeof c.from === "string" && typeof c.to === "string" && typeof c.label === "string").map((c) => ({ from: c.from, to: c.to, label: c.label })) : [];
+  const exps = Array.isArray(s.exps) ? s.exps.filter((e) => e && typeof e.date === "string" && typeof e.text === "string").map((e) => ({ date: e.date, text: e.text })).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const ratings = {};
+  for (const [k, v] of Object.entries(obj(s.ratings))) {
+    const n = Math.round(Number(v));
+    if (n >= 1 && n <= 5) ratings[k] = n;
+  }
+  const notes = {};
+  for (const [k, v] of Object.entries(obj(s.notes))) {
+    if (typeof v === "string" && v.trim()) notes[k] = v.trim();
+  }
+  const phases = {};
+  for (const [k, v] of Object.entries(obj(s.phases))) {
+    if (typeof v === "string" && v.trim()) phases[k] = v.trim();
+  }
+  const goals = {};
+  for (const k of ["start", "end", "mainFrom", "mainTo"]) {
+    const v = s.goals?.[k];
+    if (typeof v === "string" && /^\d{1,2}:\d{2}$/.test(v.trim())) goals[k] = v.trim();
+  }
+  return { v: OVERVIEW_META_VERSION, notes, ratings, phases, ctx, exps, goals };
+}
+function parseGoalMin(val, cfg = DEFAULTS) {
+  if (!val) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(val).trim());
+  if (!m) return null;
+  const h = +m[1], min = +m[2];
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return normalize(h * 60 + min, cfg);
+}
+function anomaliesOf(days = [], todayStr = "") {
+  const out = /* @__PURE__ */ new Map();
+  const base = days.filter((d) => d.first != null);
+  if (base.length < 6) return out;
+  const stat = (key) => {
+    const xs = base.map((d) => d[key]);
+    const m = median(xs);
+    return { m, s: Math.max(1, (mad(xs, m) ?? 0) * 1.4826) };
+  };
+  const volBase = days.filter((d) => d.cover === "seg");
+  const F = stat("first");
+  const L = stat("last");
+  const V = volBase.length >= 6 ? { m: median(volBase.map((d) => d.vol)) } : null;
+  for (const d of days) {
+    if (d.date === todayStr) continue;
+    const why = [];
+    if (d.first != null && Math.abs(d.first - F.m) > Math.max(150, 2.5 * F.s)) {
+      why.push(t(d.first > F.m ? "overview.anom_start_late_tpl" : "overview.anom_start_early_tpl", {
+        v0: hm(d.first),
+        v1: dur(Math.abs(d.first - F.m))
+      }));
+    }
+    if (d.last != null && Math.abs(d.last - L.m) > Math.max(150, 2.5 * L.s)) {
+      why.push(t(d.last > L.m ? "overview.anom_end_late_tpl" : "overview.anom_end_early_tpl", {
+        v0: hm(d.last),
+        v1: dur(Math.abs(d.last - L.m))
+      }));
+    }
+    if (d.cover === "seg" && V && V.m >= 60 && (d.vol < V.m * 0.25 || d.vol > V.m * 2.8)) {
+      why.push(t("overview.anom_vol_tpl", { v0: dur(d.vol), v1: dur(V.m) }));
+    }
+    if (why.length) out.set(d.i, why);
+  }
+  return out;
+}
+function computePhases(days = [], phaseNames = {}) {
+  const n = days.length;
+  if (!n) return [];
+  const gaps = [];
+  let run2 = 0;
+  for (let i = 0; i <= n; i++) {
+    const has = i < n && days[i].first != null;
+    if (i < n && !has) {
+      run2++;
+    } else {
+      if (run2 >= 10) gaps.push([i - run2, i - 1]);
+      run2 = 0;
+    }
+  }
+  const phases = [];
+  const split = (a, b, pts, depth) => {
+    let best = null;
+    if (depth < 3 && pts.length >= 12) {
+      for (let k = 6; k <= pts.length - 6; k++) {
+        const d = Math.abs(median(pts.slice(0, k).map((x) => x.first)) - median(pts.slice(k).map((x) => x.first)));
+        if (!best || d > best.d) best = { k, d };
+      }
+    }
+    if (best && best.d >= 90) {
+      const cut = pts[best.k].i;
+      split(a, cut - 1, pts.slice(0, best.k), depth + 1);
+      split(cut, b, pts.slice(best.k), depth + 1);
+    } else {
+      phases.push({ a, b, type: "data", med: median(pts.map((x) => x.first)), n: pts.length });
+    }
+  };
+  const pushData = (a, b) => {
+    if (b < a) return;
+    const pts = days.slice(a, b + 1).filter((d) => d.first != null);
+    if (pts.length < 6 || pts.length / (b - a + 1) < 0.25) phases.push({ a, b, type: "gap", med: null, n: pts.length });
+    else split(a, b, pts, 0);
+  };
+  let pos = 0;
+  for (const [ga, gb] of gaps) {
+    pushData(pos, ga - 1);
+    phases.push({ a: ga, b: gb, type: "gap", med: null, n: 0 });
+    pos = gb + 1;
+  }
+  pushData(pos, n - 1);
+  phases.sort((x, y) => x.a - y.a);
+  for (let j = phases.length - 1; j > 0; j--) {
+    if (phases[j].type === "gap" && phases[j - 1].type === "gap") {
+      phases[j - 1].b = phases[j].b;
+      phases.splice(j, 1);
+    }
+  }
+  return phases.map((p) => {
+    const key = days[p.a].date;
+    const autoName = p.type === "gap" ? t("overview.phase_gap_name") : t("overview.phase_start_tpl", { v0: hm(p.med) });
+    return { ...p, key, name: phaseNames[key] || autoName };
+  });
+}
+function computeCorrelations(days = [], ratings = {}) {
+  const rec = days.filter((d) => d.first != null);
+  const recAll = days.filter((d) => d.cover !== "none");
+  const out = [];
+  const add = (id, titleKey, aNameKey, bNameKey, A, B, metric, kind) => {
+    const va = median(A.map(metric));
+    const vb = median(B.map(metric));
+    out.push({
+      id,
+      title: t(titleKey),
+      aName: t(aNameKey),
+      bName: t(bNameKey),
+      na: A.length,
+      nb: B.length,
+      va,
+      vb,
+      enough: A.length >= 5 && B.length >= 5,
+      kind,
+      // "time" | "dur" | "count"
+      days: A.map((d) => d.i),
+      diff: va != null && vb != null ? va - vb : null
+    });
+  };
+  const prev = (d) => days[d.i - 1];
+  add(
+    "late-prev",
+    "overview.corr_late_prev",
+    "overview.corr_late_prev_a",
+    "overview.corr_late_prev_b",
+    rec.filter((d) => prev(d)?.last != null && prev(d).last >= 1440 + 120),
+    rec.filter((d) => prev(d)?.last != null && prev(d).last < 1440 + 120),
+    (d) => d.first,
+    "time"
+  );
+  add(
+    "game-end",
+    "overview.corr_game_end",
+    "overview.corr_game_a",
+    "overview.corr_game_b",
+    rec.filter((d) => d.game),
+    rec.filter((d) => !d.game),
+    (d) => d.last,
+    "time"
+  );
+  add(
+    "ai-vol",
+    "overview.corr_ai_vol",
+    "overview.corr_ai_a",
+    "overview.corr_ai_b",
+    recAll.filter((d) => d.aiMin >= 360),
+    recAll.filter((d) => d.aiMin > 0 && d.aiMin < 360),
+    (d) => d.vol,
+    "dur"
+  );
+  add(
+    "wknd-start",
+    "overview.corr_wknd_start",
+    "overview.corr_wknd_a",
+    "overview.corr_wknd_b",
+    rec.filter((d) => d.wd >= 5),
+    rec.filter((d) => d.wd < 5),
+    (d) => d.first,
+    "time"
+  );
+  add(
+    "frag-done",
+    "overview.corr_frag_done",
+    "overview.corr_frag_a",
+    "overview.corr_frag_b",
+    recAll.filter((d) => d.fragmented),
+    recAll.filter((d) => !d.fragmented && d.segN >= 2),
+    (d) => d.doneN,
+    "count"
+  );
+  const rated = days.filter((d) => ratings[d.date]);
+  add(
+    "rate-start",
+    "overview.corr_rate_start",
+    "overview.corr_rate_a",
+    "overview.corr_rate_b",
+    rated.filter((d) => ratings[d.date] >= 4 && d.first != null),
+    rated.filter((d) => ratings[d.date] <= 2 && d.first != null),
+    (d) => d.first,
+    "time"
+  );
+  return out;
+}
+function formatCorrValue(v, kind) {
+  if (v == null) return "—";
+  if (kind === "time") return hm(v);
+  if (kind === "dur") return dur(v);
+  return t("overview.items_count_tpl", { v0: Math.round(v) });
+}
+function formatCorrSummary(c) {
+  if (c.va == null || c.vb == null) {
+    return t("overview.corr_insufficient_tpl", { v0: c.aName, v1: c.na, v2: c.bName, v3: c.nb });
+  }
+  const d = c.diff;
+  let how = t("overview.cmp_about_same");
+  if (c.kind === "time") {
+    if (Math.abs(d) >= 30) {
+      how = t(d > 0 ? "overview.delta_later_tpl" : "overview.delta_earlier_tpl", { v0: dur(Math.abs(d)) });
+    }
+  } else if (Math.abs(d) >= 1) {
+    const unitTxt = c.kind === "dur" ? dur(Math.abs(d)) : t("overview.items_count_tpl", { v0: Math.round(Math.abs(d)) });
+    how = t(d > 0 ? "overview.delta_more_tpl" : "overview.delta_less_tpl", { v0: unitTxt });
+  }
+  return t("overview.corr_line_tpl", {
+    v0: c.aName,
+    v1: formatCorrValue(c.va, c.kind),
+    v2: c.na,
+    v3: c.bName,
+    v4: formatCorrValue(c.vb, c.kind),
+    v5: how
+  });
+}
+function buildCompareSets(days, dayIdxMap, phases, meta, {
+  cmp = "prev",
+  rangeEnd = days.length - 1,
+  rangeN = 30,
+  focus = days.length - 1,
+  cmpExp = 0,
+  cmpPhaseA = null,
+  cmpPhaseB = null,
+  cmpCtx = 0
+} = {}) {
+  const start = Math.max(0, rangeEnd - rangeN + 1);
+  const cur = days.slice(start, rangeEnd + 1);
+  if (cmp === "wk") {
+    return {
+      A: cur.filter((d) => d.wd < 5),
+      B: cur.filter((d) => d.wd >= 5),
+      an: t("overview.corr_wknd_b"),
+      bn: t("overview.corr_wknd_a"),
+      phaseAIdx: null,
+      phaseBIdx: null
+    };
+  }
+  if (cmp === "exp" && meta?.exps?.[cmpExp]) {
+    const exp = meta.exps[cmpExp];
+    const i = dayIdxMap.get(exp.date) ?? days.length - 1;
+    return {
+      A: days.slice(Math.max(0, i - 14), i),
+      B: days.slice(i, Math.min(days.length, i + 14)),
+      an: t("overview.cmp_exp_before"),
+      bn: t("overview.cmp_exp_after_tpl", { v0: exp.text.slice(0, 12) }),
+      phaseAIdx: null,
+      phaseBIdx: null
+    };
+  }
+  if (cmp === "ctx" && meta?.ctx?.[cmpCtx]) {
+    const c = meta.ctx[cmpCtx];
+    return {
+      A: days.filter((d) => (d.date < c.from || d.date > c.to) && d.cover !== "none"),
+      B: days.filter((d) => d.date >= c.from && d.date <= c.to),
+      an: t("overview.cmp_normal_days"),
+      bn: c.label,
+      phaseAIdx: null,
+      phaseBIdx: null
+    };
+  }
+  if (cmp === "phase" && phases.length >= 2) {
+    let pi = phases.findIndex((p) => focus >= p.a && focus <= p.b);
+    if (pi <= 0) pi = 1;
+    const idxA = cmpPhaseA != null && phases[cmpPhaseA] ? cmpPhaseA : pi - 1;
+    const idxB = cmpPhaseB != null && phases[cmpPhaseB] ? cmpPhaseB : pi;
+    const pa = phases[idxA];
+    const pb = phases[idxB];
+    return {
+      A: days.slice(pa.a, pa.b + 1),
+      B: days.slice(pb.a, pb.b + 1),
+      an: pa.name,
+      bn: pb.name,
+      phaseAIdx: idxA,
+      phaseBIdx: idxB
+    };
+  }
+  return {
+    A: days.slice(Math.max(0, start - rangeN), start),
+    B: cur,
+    an: t("overview.cmp_prev_period"),
+    bn: t("overview.cmp_cur_period"),
+    phaseAIdx: null,
+    phaseBIdx: null
+  };
+}
+function setMetrics(days, meta, cfg) {
+  const n = Math.max(1, days.length);
+  const rec = days.filter((d) => d.cover !== "none");
+  const listed = days.reduce((a, d) => a + d.listed, 0);
+  const done = days.reduce((a, d) => a + d.doneN, 0);
+  const rated = days.filter((d) => meta?.ratings?.[d.date]);
+  const ge = parseGoalMin(meta?.goals?.end, cfg);
+  const gs = parseGoalMin(meta?.goals?.start, cfg);
+  const withLast = days.filter((d) => d.last != null);
+  const withFirst = days.filter((d) => d.first != null);
+  return {
+    recNum: rec.length,
+    recDen: days.length,
+    recRate: days.length ? rec.length / days.length : 0,
+    first: median(days.map((d) => d.first)),
+    last: median(days.map((d) => d.last)),
+    vol: days.reduce((a, d) => a + d.vol, 0) / n,
+    done: done / n,
+    main: days.reduce((a, d) => a + d.mainDone, 0),
+    keep: listed ? done / listed : null,
+    frag: rec.length ? rec.filter((d) => d.fragmented).length / rec.length : null,
+    rate: rated.length ? rated.reduce((a, d) => a + meta.ratings[d.date], 0) / rated.length : null,
+    goalEndHit: ge != null ? withLast.filter((d) => d.last <= ge).length : null,
+    goalEndTot: ge != null ? withLast.length : null,
+    goalStartHit: gs != null ? withFirst.filter((d) => d.first <= gs).length : null,
+    goalStartTot: gs != null ? withFirst.length : null
+  };
+}
+function halfHourShare(days) {
+  const bins = new Array(48).fill(0);
+  if (!days.length) return bins;
+  for (const d of days) {
+    const hit = /* @__PURE__ */ new Set();
+    for (const sg of d.segs) {
+      for (const b of halfHourBinsForSeg(sg.a, sg.b)) hit.add(b);
+    }
+    for (const p of d.pts) {
+      hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+    }
+    for (const b of hit) bins[b]++;
+  }
+  return bins.map((v) => v / days.length);
+}
+function computeCompareSummary(A, B, meta = DEFAULT_OVERVIEW_META, cfg = DEFAULTS) {
+  const a = setMetrics(A, meta, cfg);
+  const b = setMetrics(B, meta, cfg);
+  const pct = (x) => x == null ? "—" : `${Math.round(x * 100)}%`;
+  const tm = (x) => x == null ? "—" : hm(x);
+  const fmtSignedMin = (d) => d == null ? "—" : Math.abs(d) < 1 ? "±0" : `${d > 0 ? "+" : "−"}${dur(Math.abs(d))}`;
+  const fmtSignedNum = (d, dec = 1) => d == null ? "—" : Math.abs(d) < 0.05 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(dec)}`;
+  const fmtSignedPp = (d) => d == null ? "—" : Math.round(d * 100) === 0 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(Math.round(d * 100))}pp`;
+  const rows = [
+    { label: t("overview.cmp_row_rec"), a: `${a.recNum} / ${a.recDen}`, b: `${b.recNum} / ${b.recDen}`, delta: fmtSignedPp(b.recRate - a.recRate) },
+    { label: t("overview.cmp_row_first"), a: tm(a.first), b: tm(b.first), delta: a.first != null && b.first != null ? fmtSignedMin(b.first - a.first) : "—" },
+    { label: t("overview.cmp_row_last"), a: tm(a.last), b: tm(b.last), delta: a.last != null && b.last != null ? fmtSignedMin(b.last - a.last) : "—" },
+    { label: t("overview.cmp_row_vol"), a: dur(a.vol), b: dur(b.vol), delta: fmtSignedMin(b.vol - a.vol) },
+    { label: t("overview.cmp_row_done"), a: a.done.toFixed(1), b: b.done.toFixed(1), delta: fmtSignedNum(b.done - a.done, 1) },
+    { label: t("overview.cmp_row_main"), a: String(a.main), b: String(b.main), delta: fmtSignedNum(b.main - a.main, 0) },
+    { label: t("overview.cmp_row_keep"), a: pct(a.keep), b: pct(b.keep), delta: a.keep != null && b.keep != null ? fmtSignedPp(b.keep - a.keep) : "—" },
+    { label: t("overview.cmp_row_frag"), a: pct(a.frag), b: pct(b.frag), delta: a.frag != null && b.frag != null ? fmtSignedPp(b.frag - a.frag) : "—" }
+  ];
+  if (a.rate != null || b.rate != null) {
+    rows.push({
+      label: t("overview.cmp_row_rate"),
+      a: a.rate != null ? a.rate.toFixed(1) : "—",
+      b: b.rate != null ? b.rate.toFixed(1) : "—",
+      delta: a.rate != null && b.rate != null ? fmtSignedNum(b.rate - a.rate, 1) : "—"
+    });
+  }
+  if (a.goalEndHit != null) {
+    const ar = a.goalEndTot ? a.goalEndHit / a.goalEndTot : null;
+    const br = b.goalEndTot ? b.goalEndHit / b.goalEndTot : null;
+    rows.push({
+      label: t("overview.cmp_row_goal_end_tpl", { v0: meta.goals.end }),
+      a: `${a.goalEndHit} / ${a.goalEndTot}`,
+      b: `${b.goalEndHit} / ${b.goalEndTot}`,
+      delta: ar != null && br != null ? fmtSignedPp(br - ar) : "—"
+    });
+  }
+  if (a.goalStartHit != null) {
+    const ar = a.goalStartTot ? a.goalStartHit / a.goalStartTot : null;
+    const br = b.goalStartTot ? b.goalStartHit / b.goalStartTot : null;
+    rows.push({
+      label: t("overview.cmp_row_goal_start_tpl", { v0: meta.goals.start }),
+      a: `${a.goalStartHit} / ${a.goalStartTot}`,
+      b: `${b.goalStartHit} / ${b.goalStartTot}`,
+      delta: ar != null && br != null ? fmtSignedPp(br - ar) : "—"
+    });
+  }
+  const shareA = halfHourShare(A);
+  const shareB = halfHourShare(B);
+  const shareDiff = shareB.map((v, idx) => v - shareA[idx]);
+  return { rows, shareA, shareB, shareDiff };
+}
+function buildFindings(rangeDays, allDays, phases, anomalies, correlations, meta = DEFAULT_OVERVIEW_META, cfg = DEFAULTS) {
+  if (!rangeDays.length) return [];
+  const out = [];
+  if (anomalies.size) {
+    const lastIdx = [...anomalies.keys()].sort((a, b) => b - a)[0];
+    out.push({
+      title: t("overview.find_anom_title_tpl", { v0: anomalies.size }),
+      desc: t("overview.find_anom_desc_tpl", { v0: allDays[lastIdx].date.slice(5), v1: anomalies.get(lastIdx)[0] }),
+      sparkVals: rangeDays.map((d) => d.first),
+      sparkFlags: rangeDays.map((d) => anomalies.has(d.i)),
+      btn: t("overview.find_btn_day"),
+      action: { kind: "focus", idx: lastIdx }
+    });
+  }
+  const rStartIdx = rangeDays[0].i;
+  const rEndIdx = rangeDays[rangeDays.length - 1].i;
+  const inRange = phases.filter((p) => p.a > rStartIdx && p.a <= rEndIdx);
+  if (inRange.length) {
+    const p = inRange[inRange.length - 1];
+    const pIdx = phases.indexOf(p);
+    const prevP = pIdx > 0 ? phases[pIdx - 1] : null;
+    if (prevP) {
+      out.push({
+        title: t("overview.find_phase_title_tpl", { v0: allDays[p.a].date.slice(5), v1: p.name }),
+        desc: p.type === "gap" ? t("overview.find_phase_gap_desc") : t("overview.find_phase_data_desc_tpl", { v0: prevP.med != null ? hm(prevP.med) : "—", v1: hm(p.med) }),
+        sparkVals: allDays.slice(Math.max(0, p.a - 20), Math.min(allDays.length, p.a + 20)).map((d) => d.first),
+        sparkFlags: [],
+        btn: t("overview.find_btn_phase"),
+        action: { kind: "comparePhase", phaseAIdx: pIdx - 1, phaseBIdx: pIdx, focusIdx: p.b }
+      });
+    }
+  }
+  const rolled = rangeDays.flatMap((d) => d.rolled.map((o) => ({ ...o, d }))).sort((a, b) => b.age - a.age)[0];
+  if (rolled && rolled.age >= 2) {
+    const listedTot = Math.max(1, rangeDays.reduce((a, d) => a + d.listed, 0));
+    const doneTot = rangeDays.reduce((a, d) => a + d.doneN, 0);
+    out.push({
+      title: t("overview.find_roll_title_tpl", { v0: rolled.l.slice(0, 18), v1: rolled.age + 1 }),
+      desc: t("overview.find_roll_desc_tpl", { v0: rolled.d.date.slice(5), v1: Math.round(doneTot / listedTot * 100) }),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: t("overview.find_btn_day"),
+      action: { kind: "focus", idx: rolled.d.i }
+    });
+  }
+  const goodCorr = correlations.filter((c) => c.enough && c.diff != null && (c.kind === "time" ? Math.abs(c.diff) >= 60 : Math.abs(c.diff) > 0)).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
+  if (goodCorr) {
+    out.push({
+      title: `${t("overview.find_all_hist_tag")} ${goodCorr.title}`,
+      desc: formatCorrSummary(goodCorr),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: t("overview.find_btn_hl_tpl", { v0: goodCorr.aName }),
+      action: { kind: "highlight", days: goodCorr.days, label: goodCorr.aName }
+    });
+  }
+  const ge = parseGoalMin(meta?.goals?.end, cfg);
+  if (ge != null) {
+    const w = rangeDays.filter((d) => d.last != null);
+    const miss = w.filter((d) => d.last > ge);
+    out.push({
+      title: t("overview.find_goal_end_tpl", { v0: meta.goals.end, v1: w.length - miss.length, v2: w.length }),
+      desc: miss.length ? t("overview.find_goal_miss_tpl", { v0: miss.length }) : t("overview.find_goal_hit_all"),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: miss.length ? t("overview.find_btn_hl_miss") : null,
+      action: miss.length ? { kind: "highlight", days: miss.map((d) => d.i), label: t("overview.hl_end_after_tpl", { v0: meta.goals.end }) } : null
+    });
+  }
+  const ptOnly = rangeDays.filter((d) => d.cover === "pt").length;
+  if (ptOnly / rangeDays.length > 0.25) {
+    out.push({
+      title: t("overview.find_pt_title_tpl", { v0: ptOnly }),
+      desc: t("overview.find_pt_desc"),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: null,
+      action: null
+    });
+  }
+  return out;
+}
+function busiestWindow(times, len) {
+  let best = [0, 0];
+  for (let s = 0; s < 1440; s += 30) {
+    const n = times.filter((tm) => inWin(tm, [s, (s + len) % 1440])).length;
+    if (n > best[1]) best = [s, n];
+  }
+  return best;
+}
+function buildSuggestions(rangeDays, nudges = [], dayStartMin = 420) {
+  if (!rangeDays.length) return [];
+  const out = [];
+  const doneT = rangeDays.flatMap((d) => d.pts.map((p) => p.t));
+  const mainT = rangeDays.flatMap((d) => d.pts.filter((p) => p.k === "mainDone").map((p) => p.t));
+  if (doneT.length >= 10 && nudges.length) {
+    const [bs, bn] = busiestWindow(doneT, 180);
+    const nudgeIn = nudges.map((m) => doneT.filter((tm) => inWin(tm, [(m - 60 + 1440) % 1440, (m + 60) % 1440])).length / doneT.length);
+    const worst = nudgeIn.indexOf(Math.min(...nudgeIn));
+    const shifted = hm((bs - 30 + 1440) % 1440);
+    const nextNudges = [...nudges];
+    nextNudges[worst] = (bs - 30 + 1440) % 1440;
+    const nudgeStr = nextNudges.map(hm).join(", ");
+    const mainTxt = mainT.length ? t("overview.sugg_main_count_tpl", { v0: mainT.length, v1: hm(median(mainT)) }) : t("overview.sugg_main_few");
+    out.push({
+      mark: nudgeIn[worst] < 0.1,
+      title: t("overview.sugg_peak_title_tpl", { v0: hm(bs), v1: hm(bs + 180), v2: Math.round(bn / doneT.length * 100) }),
+      why: t("overview.sugg_peak_why_tpl", {
+        v0: nudges.map(hm).join("、"),
+        v1: hm(nudges[worst]),
+        v2: Math.round(nudgeIn[worst] * 100),
+        v3: mainTxt
+      }),
+      win: [bs, (bs + 180) % 1440],
+      applyNudge: nudgeStr,
+      expText: t("overview.sugg_exp_nudge_tpl", { v0: shifted })
+    });
+  }
+  const fp = rangeDays.map((d, k) => [k, d.first]).filter((x) => x[1] != null);
+  if (fp.length >= 7) {
+    const med = median(fp.map((x) => x[1]));
+    const q = Math.max(3, Math.floor(fp.length / 4));
+    const drift = median(fp.slice(-q).map((x) => x[1])) - median(fp.slice(0, q).map((x) => x[1]));
+    const driftTxt = Math.abs(drift) < 20 ? t("overview.sugg_drift_flat") : drift > 0 ? t("overview.sugg_drift_later_tpl", { v0: dur(drift) }) : t("overview.sugg_drift_earlier_tpl", { v0: dur(-drift) });
+    const h0 = Math.max(0, Math.floor(med / 60) % 24 - 2);
+    out.push({
+      mark: Math.abs(drift) >= 60 || med - dayStartMin >= 120,
+      title: t("overview.sugg_start_title_tpl", { v0: hm(med), v1: hm(dayStartMin), v2: dur(Math.max(0, med - dayStartMin)) }),
+      why: t("overview.sugg_start_why_tpl", { v0: rangeDays.length, v1: driftTxt, v2: q, v3: dur(Math.max(0, med - dayStartMin)) }),
+      warn: t("overview.sugg_start_warn_tpl", { v0: pad(h0) }),
+      win: [Math.floor(med / 60) * 60 % 1440, (Math.floor(med / 60) * 60 + 120) % 1440]
+    });
+  }
+  const withLast = rangeDays.filter((d) => d.last != null);
+  const lateDays = withLast.filter((d) => d.last >= 1440 + 60);
+  if (withLast.length >= 5) {
+    const maxLastDay = lateDays.length ? lateDays.reduce((a, d) => d.last > a.last ? d : a) : null;
+    const lateTail = maxLastDay ? t("overview.sugg_late_max_tpl", { v0: maxLastDay.date.slice(5), v1: hm(maxLastDay.last) }) : "";
+    out.push({
+      mark: lateDays.length / withLast.length > 0.4,
+      title: t("overview.sugg_late_title_tpl", { v0: lateDays.length, v1: withLast.length }),
+      why: t("overview.sugg_late_why_tpl", { v0: hm(median(withLast.map((d) => d.last))), v1: lateTail }),
+      win: [0, 180]
+    });
+  }
+  const blank = rangeDays.filter((d) => d.has && !d.humanMin && !d.doneN).length;
+  const missing = rangeDays.filter((d) => !d.has).length;
+  if (blank + missing > 0) {
+    out.push({
+      mark: (blank + missing) / rangeDays.length > 0.3,
+      title: t("overview.sugg_blank_title_tpl", { v0: blank + missing }),
+      why: t("overview.sugg_blank_why_tpl", { v0: blank, v1: missing })
+    });
+  }
+  const aiAway = rangeDays.reduce((n, d) => n + d.ai.reduce((m, [a, b]) => m + (d.last != null && a > d.last ? b - a : 0), 0), 0);
+  const aiTot = rangeDays.reduce((n, d) => n + d.aiMin, 0);
+  if (aiTot > 120) {
+    out.push({
+      mark: false,
+      title: t("overview.sugg_ai_title_tpl", { v0: dur(aiTot), v1: Math.round(aiAway / aiTot * 100) }),
+      why: t("overview.sugg_ai_why_tpl", {
+        v0: dur(aiTot / rangeDays.length),
+        v1: dur(rangeDays.reduce((n, d) => n + d.humanMin, 0) / rangeDays.length)
+      }),
+      filterAi: true
+    });
+  }
+  return out;
+}
+function formatOverviewSuggestionMarkdown(rangeDays, sugg) {
+  const from = rangeDays[0]?.date || "";
+  const to = rangeDays[rangeDays.length - 1]?.date || "";
+  return `## ${t("overview.md_heading_tpl", { v0: from, v1: to })}
+- ${sugg.title}
+  - ${sugg.why}`;
+}
+
+// src/ui/overview/dial.js
+var DIAL_C = 320;
+var DIAL_RIN = 96;
+var DIAL_ROUT = 262;
+var f12 = (n) => n.toFixed(1);
+function hm2(m) {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+}
+function dayTipText(d) {
+  const wdNames = t("overview.weekdays_short").split("|");
+  const lines = [
+    `${d.date} ${wdNames[d.wd] || ""}`.trim(),
+    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) })
+  ];
+  if (d.mainTotal) lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
+  if (d.first != null && d.last != null) lines.push(t("overview.tip_day_span_tpl", { v0: hm2(d.first), v1: hm2(d.last) }));
+  if (!d.has) lines.push(t("overview.no_journal_paren"));
+  else if (!d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
+  return lines.join("\n");
+}
+function unitFirst(u) {
+  return median(u.days.map((d) => d.first));
+}
+function unitLast(u) {
+  return median(u.days.map((d) => d.last));
+}
+function applyDialZoom(svg, state, zoomLabEl = null) {
+  const z = state.zoom;
+  const size = 640 / z.k;
+  z.cx = Math.min(640 - size / 2, Math.max(size / 2, z.cx));
+  z.cy = Math.min(640 - size / 2, Math.max(size / 2, z.cy));
+  svg.setAttribute("viewBox", `${f12(z.cx - size / 2)} ${f12(z.cy - size / 2)} ${f12(size)} ${f12(size)}`);
+  if (zoomLabEl) zoomLabEl.setText(`${Math.round(z.k * 100)}%`);
+}
+function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
+  winLayer.replaceChildren();
+  const win = state.win;
+  if (petalsLayer) {
+    for (const line of petalsLayer.children) {
+      const b = Number(line.dataset?.bin);
+      if (!Number.isFinite(b)) continue;
+      line.classList.toggle("is-in-win", Boolean(win && inWin(b * 30 + 15, win)));
+    }
+  }
+  if (!win) return;
+  const [ws, we] = win;
+  const wEnd = ws + winLen([ws, we]);
+  svgEl("path", {
+    d: sectorPath24(DIAL_C, DIAL_C, DIAL_RIN - 4, DIAL_ROUT + 4, ws, wEnd),
+    class: "naut-ov-win-sector"
+  }, winLayer, doc);
+  const centerTime = svgEl("text", {
+    x: DIAL_C,
+    y: DIAL_C + 12,
+    class: "naut-ov-win-center"
+  }, winLayer, doc);
+  centerTime.textContent = `${hm2(ws)}–${hm2(we)}`;
+  const body = svgEl("path", {
+    d: sectorPath24(DIAL_C, DIAL_C, DIAL_ROUT + 5, DIAL_ROUT + 25, ws, wEnd),
+    class: "naut-ov-win-body",
+    "data-tip": t("overview.tip_drag_win")
+  }, winLayer, doc);
+  body.dataset.winRole = "body";
+  for (const [m, hid] of [[ws, "h0"], [we, "h1"]]) {
+    const [x, y] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 15, angle24(m));
+    const h = svgEl("circle", {
+      cx: f12(x),
+      cy: f12(y),
+      r: 6.5,
+      class: "naut-ov-win-handle",
+      "data-h": hid,
+      "data-tip": t("overview.tip_resize_win")
+    }, winLayer, doc);
+    h.dataset.winRole = hid;
+  }
+}
+function updateDialWindowOnly(svg, state) {
+  const winLayer = svg.querySelector('[data-layer="window"]');
+  const petalsLayer = svg.querySelector('[data-layer="petals"]');
+  if (winLayer) renderWindowOverlay(winLayer, petalsLayer, state, svg.ownerDocument);
+}
+function renderDial(svg, state, zoomLabEl = null, opts = {}) {
+  const mini = Boolean(opts.mini);
+  const doc = svg.ownerDocument;
+  svg.replaceChildren();
+  const allDays = state.model?.days || [];
+  const r0 = Math.max(0, state.end - state.N + 1);
+  const days = opts.overrideDays || allDays.slice(r0, state.end + 1);
+  const unit = mini ? days.length > 45 ? "week" : "day" : state.unit === "week" ? "week" : "day";
+  const U = groupDialUnits(days, unit);
+  const N = Math.max(1, U.length);
+  const w = (DIAL_ROUT - DIAL_RIN) / N;
+  const rOf = (k) => DIAL_RIN + (k + 0.5) * w;
+  const weekly = unit === "week";
+  const showAi = state.aiLine || state.filter === "ai";
+  const segOn = (k) => state.filter === "all" || state.filter === k;
+  const ptOn = (p) => state.filter === "all" || state.filter === "done" || p.k === "mainDone" && state.filter === "main";
+  const anomalies = state.anomalies || /* @__PURE__ */ new Map();
+  const meta = state.meta || {};
+  const goals = meta.goals || {};
+  const cfg = state.cfg || {};
+  const base = svgEl("g", { "data-layer": "base" }, svg, doc);
+  const petalsLayer = svgEl("g", { "data-layer": "petals" }, svg, doc);
+  const focusLayer = svgEl("g", { "data-layer": "focus" }, svg, doc);
+  const winLayer = svgEl("g", { "data-layer": "window" }, svg, doc);
+  if (!mini) {
+    const hoverLayer = svgEl("g", { "data-layer": "hover", "pointer-events": "none" }, svg, doc);
+    hoverLayer.style.display = "none";
+    svgEl("circle", { cx: DIAL_C, cy: DIAL_C, class: "naut-ov-dial-hov" }, hoverLayer, doc);
+    svgEl("circle", { cx: DIAL_C, cy: DIAL_C, class: "naut-ov-dial-hov" }, hoverLayer, doc);
+  }
+  svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: DIAL_ROUT + 26, class: "naut-ov-bezel-outer" }, base, doc);
+  svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: DIAL_ROUT + 4, class: "naut-ov-bezel-inner" }, base, doc);
+  svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: DIAL_RIN - 4, class: "naut-ov-bezel-core" }, base, doc);
+  for (let h = 0; h < 24; h++) {
+    const a = angle24(h * 60);
+    const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
+    const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + (h % 2 ? 10 : 16), a);
+    svgEl("line", {
+      x1: f12(x1),
+      y1: f12(y1),
+      x2: f12(x2),
+      y2: f12(y2),
+      class: h % 6 ? "naut-ov-tick" : "naut-ov-tick is-major"
+    }, base, doc);
+    if (h % 2 === 0) {
+      const [gx, gy] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
+      const [gx2, gy2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
+      svgEl("line", {
+        x1: f12(gx),
+        y1: f12(gy),
+        x2: f12(gx2),
+        y2: f12(gy2),
+        class: h % 6 ? "naut-ov-grid" : "naut-ov-grid is-major"
+      }, base, doc);
+      const [tx, ty] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 40, a);
+      const hLbl = svgEl("text", { x: f12(tx), y: f12(ty + 4), class: mini ? "naut-ov-hour-lbl is-mini" : "naut-ov-hour-lbl" }, base, doc);
+      hLbl.textContent = String(h);
+    }
+  }
+  const ds = state.model?.dayStartMin ?? 420;
+  {
+    const a = angle24(ds);
+    const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 26, a);
+    const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
+    svgEl("line", {
+      x1: f12(x1),
+      y1: f12(y1),
+      x2: f12(x2),
+      y2: f12(y2),
+      class: "naut-ov-ds-line",
+      "data-tip": t("overview.tip_spiral_start_tpl", { v0: hm2(ds) })
+    }, base, doc);
+  }
+  if (!mini) {
+    for (const m of state.model?.nudges || []) {
+      const a = angle24(m);
+      const [x, y] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 20, a);
+      const g = svgEl("g", {
+        transform: `translate(${f12(x)},${f12(y)}) rotate(${f12(a * 180 / Math.PI + 90)})`,
+        class: "hit",
+        "data-tip": t("overview.tip_main_nudge_tpl", { v0: hm2(m) })
+      }, base, doc);
+      svgEl("path", { d: "M0,3.5 L-3,-2.5 L3,-2.5Z", class: "naut-ov-nudge-tri" }, g, doc);
+    }
+  }
+  for (const [gk, wordKey] of [["end", "overview.goal_end_short"], ["start", "overview.goal_start_short"]]) {
+    const gm = parseGoalMin(goals[gk], cfg);
+    if (gm == null) continue;
+    const a = angle24(gm);
+    const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
+    const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 26, a);
+    const [tx, ty] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 52, a);
+    svgEl("line", {
+      x1: f12(x1),
+      y1: f12(y1),
+      x2: f12(x2),
+      y2: f12(y2),
+      class: "naut-ov-goal-line hit",
+      "data-tip": `${t(wordKey)} ${hm2(gm)}`
+    }, base, doc);
+    if (!mini) {
+      const gt = svgEl("text", { x: f12(tx), y: f12(ty + 3), class: "naut-ov-goal-lbl" }, base, doc);
+      gt.textContent = t(wordKey);
+    }
+  }
+  {
+    const ga = parseGoalMin(goals.mainFrom, cfg);
+    const gb = parseGoalMin(goals.mainTo, cfg);
+    if (ga != null && gb != null) {
+      const gap = arcPath24(DIAL_C, DIAL_C, DIAL_ROUT + 1.5, ga, ga + winLen([ga, gb]));
+      if (gap) {
+        svgEl("path", {
+          d: gap,
+          class: "naut-ov-goal-main hit",
+          "data-tip": t("overview.tip_goal_main_tpl", { v0: hm2(ga), v1: hm2(gb) })
+        }, base, doc);
+      }
+    }
+  }
+  const sw = Math.max(1, Math.min(9, w * 0.72));
+  const ptZ = Math.max(1.6, Math.min(4.5, w * 0.55));
+  U.forEach((u, k) => {
+    const r = rOf(k);
+    const d0 = u.days[0];
+    const recorded = u.days.some((d) => d.humanMin || d.doneN);
+    const ringG = svgEl("g", {}, base, doc);
+    ringG.dataset.ringIdx = String(u.days[u.days.length - 1].i);
+    ringG.dataset.r = f12(r);
+    ringG.dataset.w = f12(w);
+    if (!mini && u.days.some((d) => state.hl?.has(d.i))) {
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r), "stroke-width": f12(w), class: "naut-ov-ring-hl" }, ringG, doc);
+    }
+    svgEl("circle", {
+      cx: DIAL_C,
+      cy: DIAL_C,
+      r: f12(r),
+      class: "naut-ov-ring-track" + (recorded ? "" : " is-empty")
+    }, ringG, doc);
+    if (!weekly && d0.wd === 0) {
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r - w / 2), class: "naut-ov-week-sep" }, ringG, doc);
+    }
+    const anomTxt = !weekly && anomalies.has(d0.i) ? `
+⚑ ${anomalies.get(d0.i).join("；")}` : "";
+    const tipTxt = weekly ? t("overview.tip_week_ring_tpl", {
+      v0: d0.date,
+      v1: u.days.length,
+      v2: dur(u.days.reduce((acc, d) => acc + d.humanMin, 0)),
+      v3: u.days.reduce((acc, d) => acc + d.doneN, 0),
+      v4: unitFirst(u) != null ? hm2(unitFirst(u)) : "—",
+      v5: unitLast(u) != null ? hm2(unitLast(u)) : "—"
+    }) : dayTipText(d0) + anomTxt;
+    svgEl("circle", {
+      cx: DIAL_C,
+      cy: DIAL_C,
+      r: f12(r),
+      fill: "none",
+      stroke: "transparent",
+      "stroke-width": f12(Math.max(w, 4)),
+      class: "hit naut-ov-ring-hit",
+      "data-tip": tipTxt
+    }, ringG, doc);
+    if (!weekly) {
+      const d = d0;
+      const nextFirst = allDays[d.i + 1]?.first;
+      if (d.last != null && nextFirst != null && nextFirst + 1440 - d.last >= 240) {
+        const sleepPath = arcPath24(DIAL_C, DIAL_C, r, d.last, nextFirst + 1440);
+        if (sleepPath) {
+          svgEl("path", {
+            d: sleepPath,
+            "stroke-width": f12(Math.max(1, w * 0.9)),
+            class: "naut-ov-rest-arc"
+          }, ringG, doc);
+        }
+      }
+      if (d.fragmented && d.first != null) {
+        const fragPath = arcPath24(DIAL_C, DIAL_C, r - w * 0.42, d.first, d.last);
+        if (fragPath) {
+          svgEl("path", {
+            d: fragPath,
+            class: "naut-ov-frag-arc hit",
+            "data-tip": t("overview.tip_frag_day_tpl", {
+              v0: d.date,
+              v1: d.segN,
+              v2: dur(d.avgLen),
+              v3: Math.round(d.shortN / d.segN * 100)
+            })
+          }, ringG, doc);
+        }
+      }
+      if (showAi) {
+        for (const [a, b] of d.ai) {
+          const ap = arcPath24(DIAL_C, DIAL_C, r - w * 0.3, a, b);
+          if (ap) {
+            svgEl("path", {
+              d: ap,
+              stroke: "var(--naut-ai)",
+              "stroke-width": f12(state.filter === "ai" ? Math.max(1, w * 0.45) : Math.max(0.6, w * 0.16)),
+              fill: "none"
+            }, ringG, doc);
+          }
+        }
+        for (const sg of d.aiTasks) {
+          const ap = arcPath24(DIAL_C, DIAL_C, r, sg.a, Math.max(sg.b, sg.a + 4));
+          if (ap) {
+            svgEl("path", {
+              d: ap,
+              stroke: "var(--naut-ai)",
+              "stroke-width": f12(state.filter === "ai" ? sw * 0.8 : Math.max(0.7, sw * 0.25)),
+              fill: "none",
+              class: "hit",
+              "data-tip": `${d.date}  ${hm2(sg.a)}–${hm2(sg.b)}  AI
+${sg.l}`
+            }, ringG, doc);
+          }
+        }
+      }
+      for (const sg of d.segs) {
+        const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
+        const sp = arcPath24(DIAL_C, DIAL_C, r, sg.a, Math.max(sg.b, sg.a + 4));
+        if (!sp) continue;
+        svgEl("path", {
+          d: sp,
+          stroke: K.color,
+          "stroke-width": f12(sw),
+          fill: "none",
+          opacity: segOn(sg.k) ? "1" : "0.1",
+          class: "hit",
+          "data-tip": `${d.date}  ${hm2(sg.a)}–${hm2(sg.b)}  ${t(K.labelKey)}
+${sg.l}`
+        }, ringG, doc);
+      }
+      for (const p of d.pts) {
+        const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(p.t));
+        const isMain = p.k === "mainDone";
+        svgEl("circle", {
+          cx: f12(x),
+          cy: f12(y),
+          r: f12(isMain ? Math.max(2.4, Math.min(4, w * 0.55)) : Math.max(1.8, Math.min(3.4, w * 0.45))),
+          fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
+          class: "naut-ov-pt hit",
+          opacity: ptOn(p) ? "1" : "0.1",
+          "data-tip": `${d.date}  ${hm2(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}
+${p.l}`
+        }, ringG, doc);
+      }
+      if (showAi) {
+        for (const p of d.aiPts) {
+          const [x, y] = polarPoint(DIAL_C, DIAL_C, r - w * 0.3, angle24(p.t));
+          svgEl("path", {
+            d: `M${f12(x - ptZ * 0.6)},${f12(y - ptZ * 0.8)}L${f12(x + ptZ * 0.8)},${f12(y)}L${f12(x - ptZ * 0.6)},${f12(y + ptZ * 0.8)}Z`,
+            fill: "var(--naut-ai)",
+            class: "hit",
+            "data-tip": `${d.date}  ${hm2(p.t)} AI
+${p.l}`
+          }, ringG, doc);
+        }
+      }
+    } else {
+      const cnt = new Array(48).fill(0);
+      for (const d of u.days) {
+        const hit = /* @__PURE__ */ new Set();
+        const segs = state.filter === "ai" ? [...d.ai.map(([a, b]) => ({ a, b })), ...d.aiTasks] : state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
+        for (const sg of segs) {
+          for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+        }
+        if (state.filter !== "ai") {
+          for (const p of d.pts) {
+            if (ptOn(p)) hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+          }
+        }
+        for (const bin of hit) cnt[bin]++;
+      }
+      const col = state.filter === "ai" ? "var(--naut-ai)" : OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)";
+      cnt.forEach((c, bin) => {
+        if (!c) return;
+        const ap = arcPath24(DIAL_C, DIAL_C, r, bin * 30, bin * 30 + 30);
+        if (!ap) return;
+        svgEl("path", {
+          d: ap,
+          stroke: col,
+          "stroke-width": f12(w * 0.8),
+          fill: "none",
+          opacity: (0.12 + 0.88 * c / u.days.length).toFixed(2),
+          class: "hit",
+          "data-tip": t("overview.tip_week_bin_tpl", {
+            v0: d0.date.slice(5),
+            v1: hm2(bin * 30),
+            v2: hm2(bin * 30 + 30),
+            v3: c,
+            v4: u.days.length
+          })
+        }, ringG, doc);
+      });
+      if (showAi && state.filter !== "ai") {
+        const aic = new Array(48).fill(0);
+        for (const d of u.days) {
+          const hit = /* @__PURE__ */ new Set();
+          for (const [s0, s1] of d.ai) for (const bin of halfHourBinsForSeg(s0, s1)) hit.add(bin);
+          for (const sg of d.aiTasks) for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+          for (const bin of hit) aic[bin]++;
+        }
+        aic.forEach((c, bin) => {
+          if (!c) return;
+          const ap = arcPath24(DIAL_C, DIAL_C, r - w * 0.3, bin * 30, bin * 30 + 30);
+          if (!ap) return;
+          svgEl("path", {
+            d: ap,
+            stroke: "var(--naut-ai)",
+            "stroke-width": f12(Math.max(0.6, w * 0.16)),
+            fill: "none",
+            opacity: (0.15 + 0.85 * c / u.days.length).toFixed(2),
+            class: "hit",
+            "data-tip": t("overview.tip_week_ai_bin_tpl", {
+              v0: d0.date.slice(5),
+              v1: hm2(bin * 30),
+              v2: hm2(bin * 30 + 30),
+              v3: c,
+              v4: u.days.length
+            })
+          }, ringG, doc);
+        });
+      }
+      if (state.filter === "all" || state.filter === "main") {
+        for (const d of u.days) {
+          for (const p of d.pts) {
+            if (p.k !== "mainDone") continue;
+            const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(p.t));
+            svgEl("circle", {
+              cx: f12(x),
+              cy: f12(y),
+              r: "3.4",
+              fill: OVERVIEW_KIND_MAP.main.color,
+              class: "naut-ov-pt hit",
+              "data-tip": `${d.date}  ${hm2(p.t)} ${t("overview.tip_done_main")}
+${p.l}`
+            }, ringG, doc);
+          }
+        }
+      }
+    }
+    if (!weekly && !mini && anomalies.has(d0.i)) {
+      const [ax, ay] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.03);
+      svgEl("circle", {
+        cx: f12(ax),
+        cy: f12(ay),
+        r: f12(Math.max(1.5, Math.min(2.6, w * 0.34))),
+        class: "naut-ov-ring-anom-dot hit",
+        "data-tip": `${d0.date}
+⚑ ${anomalies.get(d0.i).join("；")}`
+      }, ringG, doc);
+    }
+    if (!weekly && !mini && meta.notes?.[d0.date]) {
+      const [nx, ny] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.07);
+      const nt = svgEl("text", {
+        x: f12(nx),
+        y: f12(ny + 3),
+        "font-size": f12(Math.max(7, Math.min(10, w * 1.3))),
+        class: "naut-ov-ring-note hit",
+        "data-tip": `${d0.date}  ${t("overview.note_label")}：${meta.notes[d0.date]}`
+      }, ringG, doc);
+      nt.textContent = "✎";
+    }
+    if (!weekly && !mini && meta.ratings?.[d0.date]) {
+      const rt = meta.ratings[d0.date];
+      const [rx, ry] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.12);
+      svgEl("circle", {
+        cx: f12(rx),
+        cy: f12(ry),
+        r: f12(Math.max(1.6, Math.min(3, w * 0.4))),
+        opacity: (0.2 + 0.16 * rt).toFixed(2),
+        class: "naut-ov-ring-rate hit",
+        "data-tip": t("overview.tip_rating_tpl", { v0: d0.date, v1: rt })
+      }, ringG, doc);
+    }
+    if (!mini && (!weekly && d0.wd === 0 || weekly && k % 2 === (N - 1) % 2)) {
+      const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) + 0.035);
+      const dl = svgEl("text", { x: f12(x), y: f12(y + 2.5), class: "naut-ov-ring-date" }, ringG, doc);
+      dl.textContent = d0.date.slice(5).replace("-", "/");
+    }
+    if (!mini && u.days.some((d) => d.i === state.focus)) {
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r), "stroke-width": f12(w), class: "naut-ov-ring-focus-band" }, focusLayer, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r - w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r + w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+    }
+  });
+  const drawCurve = (fn, srcKey, isEndCurve, word) => {
+    const raw = U.map(fn);
+    const sm = raw.map((v, k) => v == null ? null : median(raw.slice(Math.max(0, k - 1), k + 2)));
+    let pathD = "";
+    let prev = null;
+    sm.forEach((m, k) => {
+      if (m == null) {
+        prev = null;
+        return;
+      }
+      if (prev && Math.abs(m - prev.m) <= 240) {
+        for (let j = 1; j <= 8; j++) {
+          const frac = j / 8;
+          const [px, py] = polarPoint(DIAL_C, DIAL_C, rOf(prev.k + frac * (k - prev.k)), angle24(prev.m + frac * (m - prev.m)));
+          pathD += `L${f12(px)},${f12(py)}`;
+        }
+      } else {
+        const [x, y] = polarPoint(DIAL_C, DIAL_C, rOf(k), angle24(m));
+        pathD += `M${f12(x)},${f12(y)}`;
+      }
+      prev = { k, m };
+    });
+    if (pathD) {
+      svgEl("path", {
+        d: pathD,
+        class: "naut-ov-curve" + (isEndCurve ? " is-end" : ""),
+        "pointer-events": "none"
+      }, base, doc);
+    }
+    raw.forEach((m, k) => {
+      if (m == null) return;
+      const a = angle24(m);
+      const [x1, y1] = polarPoint(DIAL_C, DIAL_C, rOf(k) - w * 0.48, a);
+      const [x2, y2] = polarPoint(DIAL_C, DIAL_C, rOf(k) + w * 0.48, a);
+      const inferred = !weekly && U[k].d[srcKey] === "pt";
+      const who = weekly ? t("overview.week_of_tpl", { v0: U[k].days[0].date.slice(5) }) : U[k].days[0].date.slice(5);
+      svgEl("line", {
+        x1: f12(x1),
+        y1: f12(y1),
+        x2: f12(x2),
+        y2: f12(y2),
+        "stroke-width": f12(Math.max(1.4, Math.min(2.4, w * 0.35))),
+        class: "naut-ov-curve-tick hit" + (isEndCurve ? " is-end" : "") + (inferred ? " is-inferred" : ""),
+        "data-tip": `${who}  ${word} ${hm2(m)}${inferred ? `
+${t("overview.tip_inferred_pt")}` : ""}`
+      }, base, doc);
+    });
+  };
+  drawCurve(weekly ? unitFirst : (u) => u.d.first, "firstSrc", false, t("overview.first_record"));
+  drawCurve(weekly ? unitLast : (u) => u.d.last, "lastSrc", true, t("overview.last_record"));
+  const hist = new Array(48).fill(0);
+  for (const d of days) {
+    const hit = /* @__PURE__ */ new Set();
+    const segs = state.filter === "ai" ? [...d.ai.map(([a, b]) => ({ a, b })), ...d.aiTasks] : state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
+    for (const sg of segs) {
+      for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+    }
+    if (state.filter !== "ai") {
+      for (const p of d.pts) {
+        if (ptOn(p)) hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+      }
+    }
+    for (const bin of hit) hist[bin]++;
+  }
+  const hmax = Math.max(1, ...hist);
+  const PETAL = 24;
+  hist.forEach((v, bin) => {
+    if (!v) return;
+    const len = v / hmax * PETAL;
+    const mid = bin * 30 + 15;
+    const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 8, angle24(mid));
+    const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 8 - len, angle24(mid));
+    const line = svgEl("line", {
+      x1: f12(x1),
+      y1: f12(y1),
+      x2: f12(x2),
+      y2: f12(y2),
+      class: "naut-ov-petal hit" + (!mini && state.win && inWin(mid, state.win) ? " is-in-win" : ""),
+      "data-tip": t("overview.tip_petal_tpl", { v0: hm2(bin * 30), v1: hm2(bin * 30 + 30), v2: v, v3: days.length })
+    }, petalsLayer, doc);
+    line.dataset.bin = String(bin);
+  });
+  if (days.length) {
+    const centerDates = svgEl("text", {
+      x: DIAL_C,
+      y: DIAL_C - 4,
+      class: mini ? "naut-ov-dial-center is-mini" : "naut-ov-dial-center"
+    }, base, doc);
+    centerDates.textContent = `${days[0].date.slice(5)} → ${days[days.length - 1].date.slice(5)}`;
+  }
+  if (!mini) {
+    renderWindowOverlay(winLayer, petalsLayer, state, doc);
+    applyDialZoom(svg, state, zoomLabEl);
+  }
+}
+function bindDialInteractions(svg, state, callbacks, signal) {
+  let drag = null;
+  const svgPoint = (ev) => {
+    const ctm = svg.getScreenCTM?.();
+    if (ctm && typeof svg.createSVGPoint === "function") {
+      const pt = svg.createSVGPoint();
+      pt.x = ev.clientX;
+      pt.y = ev.clientY;
+      const q = pt.matrixTransform(ctm.inverse());
+      return [q.x, q.y];
+    }
+    const r = svg.getBoundingClientRect();
+    const z = state.zoom;
+    const size = 640 / z.k;
+    return [
+      z.cx - size / 2 + (ev.clientX - r.left) / Math.max(1, r.width) * size,
+      z.cy - size / 2 + (ev.clientY - r.top) / Math.max(1, r.height) * size
+    ];
+  };
+  const minAt = (ev) => {
+    const [px, py] = svgPoint(ev);
+    let a = Math.atan2(py - DIAL_C, px - DIAL_C) + Math.PI / 2;
+    if (a < 0) a += 2 * Math.PI;
+    return Math.round(a / (2 * Math.PI) * 1440 / 15) * 15 % 1440;
+  };
+  svg.addEventListener("wheel", (e) => {
+    if (!(e.ctrlKey || e.metaKey) && state.zoom.k === 1) return;
+    e.preventDefault();
+    callbacks.onZoomBy?.(Math.exp(-e.deltaY * 25e-4), svgPoint(e));
+  }, { passive: false, signal });
+  svg.addEventListener("pointerdown", (e) => {
+    const target = e.target;
+    const role = target?.dataset?.winRole;
+    if (role === "h0" || role === "h1") {
+      drag = { kind: role };
+    } else if (role === "body") {
+      drag = { kind: "body", at: minAt(e), win: [...state.win] };
+    } else {
+      const ringEl = target?.closest?.("[data-ring-idx]");
+      const ringIdx = ringEl ? Number(ringEl.dataset.ringIdx) : null;
+      drag = {
+        kind: "maybe",
+        x: e.clientX,
+        y: e.clientY,
+        ring: ringIdx,
+        c: [state.zoom.cx, state.zoom.cy]
+      };
+    }
+    svg.setPointerCapture?.(e.pointerId);
+    e.preventDefault();
+  }, { signal });
+  svg.addEventListener("pointermove", (e) => {
+    if (drag && (drag.kind === "maybe" || drag.kind === "pan")) {
+      if (drag.kind === "maybe" && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4 && state.zoom.k > 1) {
+        drag.kind = "pan";
+      }
+      if (drag.kind === "pan") {
+        const r = svg.getBoundingClientRect();
+        const sc = 640 / state.zoom.k / Math.max(1, r.width);
+        state.zoom.cx = drag.c[0] - (e.clientX - drag.x) * sc;
+        state.zoom.cy = drag.c[1] - (e.clientY - drag.y) * sc;
+        callbacks.onPan?.();
+        callbacks.onHideTip?.();
+        return;
+      }
+    } else if (drag && state.win) {
+      const m = minAt(e);
+      if (drag.kind === "body") {
+        const delta = m - drag.at;
+        state.win = [(drag.win[0] + delta + 1440) % 1440, (drag.win[1] + delta + 1440) % 1440];
+      } else if (drag.kind === "h0") {
+        const nl = winLen([m, state.win[1]]);
+        if (nl >= 30 && nl <= 720) state.win = [m, state.win[1]];
+      } else {
+        const nl = winLen([state.win[0], m]);
+        if (nl >= 30 && nl <= 720) state.win = [state.win[0], m];
+      }
+      state.lastWin = state.win;
+      updateDialWindowOnly(svg, state);
+      callbacks.onWindowLiveChange?.();
+      callbacks.onHideTip?.();
+      return;
+    }
+    const tt = e.target?.closest?.("[data-tip]");
+    if (tt) callbacks.onShowTip?.(e, tt.dataset.tip);
+    else callbacks.onHideTip?.();
+    const hov = svg.querySelector('[data-layer="hover"]');
+    const ring = e.target?.closest?.("[data-ring-idx]");
+    if (hov) {
+      if (ring) {
+        const r = Number(ring.dataset.r);
+        const w = Number(ring.dataset.w);
+        hov.children[0]?.setAttribute("r", f12(r - w / 2));
+        hov.children[1]?.setAttribute("r", f12(r + w / 2));
+        hov.style.display = "";
+      } else {
+        hov.style.display = "none";
+      }
+    }
+  }, { signal });
+  const finishDrag = () => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (d.kind === "maybe" && d.ring != null) {
+      callbacks.onPickDay?.(d.ring);
+    }
+  };
+  svg.addEventListener("pointerup", finishDrag, { signal });
+  svg.addEventListener("pointercancel", () => {
+    drag = null;
+  }, { signal });
+  svg.addEventListener("pointerleave", () => {
+    callbacks.onHideTip?.();
+    const hov = svg.querySelector('[data-layer="hover"]');
+    if (hov) hov.style.display = "none";
+  }, { signal });
+  svg.addEventListener("dblclick", (e) => {
+    callbacks.onZoomBy?.(state.zoom.k >= 4 ? 1 / state.zoom.k : 2, svgPoint(e));
+  }, { signal });
+}
+
+// src/ui/overview/compare.js
+var CMP_MODES = [
+  { id: "prev", labelKey: "overview.cmp_mode_prev" },
+  { id: "wk", labelKey: "overview.cmp_mode_wk" },
+  { id: "phase", labelKey: "overview.cmp_mode_phase" },
+  { id: "exp", labelKey: "overview.cmp_mode_exp" },
+  { id: "ctx", labelKey: "overview.cmp_mode_ctx" }
+];
+var f13 = (n) => n.toFixed(1);
+var hm3 = (m) => {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+};
+function drawDeltaPolar(svg, cmpSum, an, bn) {
+  const doc = svg.ownerDocument;
+  svg.replaceChildren();
+  const C = 320;
+  const R = 150;
+  svgEl("circle", { cx: C, cy: C, r: R, class: "naut-ov-cmp-ring" }, svg, doc);
+  svgEl("circle", { cx: C, cy: C, r: R + 90, class: "naut-ov-cmp-ring is-dashed" }, svg, doc);
+  svgEl("circle", { cx: C, cy: C, r: R - 90, class: "naut-ov-cmp-ring is-dashed" }, svg, doc);
+  for (let h = 0; h < 24; h += 2) {
+    const [tx, ty] = polarPoint(C, C, R + 118, angle24(h * 60));
+    const lbl = svgEl("text", { x: f13(tx), y: f13(ty + 5), class: "naut-ov-cmp-hour" }, svg, doc);
+    lbl.textContent = String(h);
+  }
+  cmpSum.shareDiff.forEach((d, b) => {
+    if (Math.abs(d) < 0.02) return;
+    const mid = b * 30 + 15;
+    const len = d * 90;
+    const [x1, y1] = polarPoint(C, C, R, angle24(mid));
+    const [x2, y2] = polarPoint(C, C, R + len, angle24(mid));
+    svgEl("line", {
+      x1: f13(x1),
+      y1: f13(y1),
+      x2: f13(x2),
+      y2: f13(y2),
+      class: (d > 0 ? "naut-ov-cmp-bar is-more" : "naut-ov-cmp-bar is-less") + " hit",
+      "data-tip": t("overview.cmp_polar_tip_tpl", {
+        v0: hm3(b * 30),
+        v1: hm3(b * 30 + 30),
+        v2: an,
+        v3: Math.round(cmpSum.shareA[b] * 100),
+        v4: bn,
+        v5: Math.round(cmpSum.shareB[b] * 100)
+      })
+    }, svg, doc);
+  });
+  const t1 = svgEl("text", { x: C, y: C - 8, class: "naut-ov-cmp-center-title" }, svg, doc);
+  t1.textContent = t("overview.cmp_polar_title");
+  const t2 = svgEl("text", { x: C, y: C + 14, class: "naut-ov-cmp-center-sub" }, svg, doc);
+  t2.textContent = t("overview.cmp_polar_out_tpl", { v0: bn.slice(0, 10) });
+  const t3 = svgEl("text", { x: C, y: C + 32, class: "naut-ov-cmp-center-sub" }, svg, doc);
+  t3.textContent = t("overview.cmp_polar_in");
+}
+function renderCompareView(wrapEl, state, plugin, callbacks) {
+  const doc = wrapEl.ownerDocument;
+  wrapEl.empty();
+  const days = state.model?.days || [];
+  if (!days.length) return;
+  const exps = state.meta?.exps || [];
+  const ctxs = state.meta?.ctx || [];
+  const phases = state.phases || [];
+  const modesBar = wrapEl.createDiv({ cls: "naut-ov-subbar naut-ov-cmp-modes" });
+  const modeSeg = modesBar.createSpan({ cls: "naut-ov-seg" });
+  for (const m of CMP_MODES) {
+    const disabled = m.id === "exp" && !exps.length || m.id === "ctx" && !ctxs.length || m.id === "phase" && phases.length < 2;
+    const btn = modeSeg.createEl("button", {
+      cls: state.cmp === m.id ? "is-on" : "",
+      text: t(m.labelKey),
+      attr: { type: "button" }
+    });
+    btn.disabled = disabled;
+    if (disabled && m.id === "exp") btn.title = t("overview.cmp_need_exp");
+    if (disabled && m.id === "ctx") btn.title = t("overview.cmp_need_ctx");
+    if (disabled && m.id === "phase") btn.title = t("overview.cmp_need_phase");
+    btn.onclick = () => callbacks.onSetCmpMode?.(m.id);
+  }
+  const sets = buildCompareSets(days, state.model.dayIdxMap, phases, state.meta, {
+    cmp: state.cmp,
+    rangeEnd: state.end,
+    rangeN: state.N,
+    focus: state.focus,
+    cmpExp: state.cmpExp,
+    cmpPhaseA: state.cmpPhaseA,
+    cmpPhaseB: state.cmpPhaseB,
+    cmpCtx: state.cmpCtx
+  });
+  if (state.cmp === "phase" && phases.length >= 2) {
+    const selWrap = modesBar.createSpan({ cls: "naut-ov-cmp-sels" });
+    const selA = selWrap.createEl("select", { cls: "naut-ov-select" });
+    const selB = selWrap.createEl("select", { cls: "naut-ov-select" });
+    phases.forEach((p, idx) => {
+      const lbl = `${p.name} (${days[p.a].date.slice(5)}→${days[p.b].date.slice(5)})`;
+      const oa = selA.createEl("option", { text: lbl, attr: { value: String(idx) } });
+      if (idx === sets.phaseAIdx) oa.selected = true;
+      const ob = selB.createEl("option", { text: lbl, attr: { value: String(idx) } });
+      if (idx === sets.phaseBIdx) ob.selected = true;
+    });
+    selA.onchange = () => callbacks.onSetCmpPhases?.(Number(selA.value), Number(selB.value));
+    selB.onchange = () => callbacks.onSetCmpPhases?.(Number(selA.value), Number(selB.value));
+  } else if (state.cmp === "exp" && exps.length) {
+    const sel = modesBar.createEl("select", { cls: "naut-ov-select" });
+    exps.forEach((e, j) => {
+      const o = sel.createEl("option", { text: `${e.date} ${e.text}`, attr: { value: String(j) } });
+      if (j === state.cmpExp) o.selected = true;
+    });
+    sel.onchange = () => callbacks.onSetCmpExp?.(Number(sel.value));
+  } else if (state.cmp === "ctx" && ctxs.length) {
+    const sel = modesBar.createEl("select", { cls: "naut-ov-select" });
+    ctxs.forEach((c, j) => {
+      const o = sel.createEl("option", { text: `${c.from.slice(5)}→${c.to.slice(5)} ${c.label}`, attr: { value: String(j) } });
+      if (j === state.cmpCtx) o.selected = true;
+    });
+    sel.onchange = () => callbacks.onSetCmpCtx?.(Number(sel.value));
+  }
+  const dialsGrid = wrapEl.createDiv({ cls: "naut-ov-cmp-grid" });
+  const boxA = dialsGrid.createDiv();
+  boxA.createDiv({ cls: "naut-ov-cmp-name", text: `${sets.an}（${sets.A.length}${t("overview.days_suffix")}）` });
+  const svgA = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cmp-svg" }, boxA, doc);
+  const boxB = dialsGrid.createDiv();
+  boxB.createDiv({ cls: "naut-ov-cmp-name", text: `${sets.bn}（${sets.B.length}${t("overview.days_suffix")}）` });
+  const svgB = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cmp-svg" }, boxB, doc);
+  renderDial(svgA, state, null, { mini: true, overrideDays: sets.A });
+  renderDial(svgB, state, null, { mini: true, overrideDays: sets.B });
+  const bottomGrid = wrapEl.createDiv({ cls: "naut-ov-cmp-grid" });
+  const svgD = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cmp-svg" }, bottomGrid, doc);
+  const cmpSum = computeCompareSummary(sets.A, sets.B, state.meta, plugin.settings);
+  drawDeltaPolar(svgD, cmpSum, sets.an, sets.bn);
+  const tblWrap = bottomGrid.createDiv({ cls: "naut-ov-cmp-tbl-wrap" });
+  const tbl = tblWrap.createEl("table", { cls: "naut-ov-cmp-table" });
+  const theadRow = tbl.createEl("tr");
+  theadRow.createEl("th", { text: "" });
+  theadRow.createEl("th", { text: sets.an });
+  theadRow.createEl("th", { text: sets.bn });
+  theadRow.createEl("th", { text: "Δ" });
+  for (const r of cmpSum.rows) {
+    const tr = tbl.createEl("tr");
+    tr.createEl("td", { text: r.label });
+    tr.createEl("td", { text: r.a });
+    tr.createEl("td", { text: r.b });
+    tr.createEl("td", { cls: "naut-ov-cmp-delta", text: r.delta });
+  }
+  for (const svg of [svgA, svgB, svgD]) {
+    svg.addEventListener("pointermove", (e) => {
+      const tt = e.target?.closest?.("[data-tip]");
+      if (tt) callbacks.onShowTip?.(e, tt.dataset.tip);
+      else callbacks.onHideTip?.();
+    });
+    svg.addEventListener("pointerleave", () => callbacks.onHideTip?.());
+  }
+}
+
+// src/ui/overview/cycle.js
+var CYC_C = 320;
+var CYC_R0 = 248;
+var CYC_R1 = 112;
+var CYC_TRACK = 30;
+var f14 = (n) => n.toFixed(1);
+var hatchSeq = 0;
+function hm4(m) {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+}
+function dayTipText2(d) {
+  const wdNames = t("overview.weekdays_short").split("|");
+  const lines = [
+    `${d.date} ${wdNames[d.wd] || ""}`.trim(),
+    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) })
+  ];
+  if (d.mainTotal) lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
+  if (d.first != null && d.last != null) lines.push(t("overview.tip_day_span_tpl", { v0: hm4(d.first), v1: hm4(d.last) }));
+  if (d.listed) lines.push(t("overview.tip_plan_fulfill_tpl", { v0: d.doneN, v1: d.listed }));
+  if (!d.has) lines.push(t("overview.no_journal_paren"));
+  return lines.join("\n");
+}
+function renderCycle(svg, state) {
+  const doc = svg.ownerDocument;
+  svg.replaceChildren();
+  const days = state.model?.days || [];
+  const dayIdxMap = state.model?.dayIdxMap;
+  if (!days.length || !dayIdxMap) return null;
+  const P0 = computeCyclePeriod(days, dayIdxMap, state.focus, state.cycle);
+  if (!P0) return null;
+  const { len, slots, missingSpans, title, sub } = P0;
+  const ds = state.model?.dayStartMin ?? 420;
+  const fine = state.cycle === "week";
+  const showAi = state.aiLine || state.filter === "ai";
+  const segOn = (k) => state.filter === "all" || state.filter === k;
+  const ptOn = (p) => state.filter === "all" || state.filter === "done" || p.k === "mainDone" && state.filter === "main";
+  const frac = (k, m = ds) => (k + (m - ds) / 1440) / len;
+  const defs = svgEl("defs", {}, svg, doc);
+  const hatchId = `naut-ov-cyc-hatch-${++hatchSeq}`;
+  const pat = svgEl("pattern", {
+    id: hatchId,
+    width: 6,
+    height: 6,
+    patternUnits: "userSpaceOnUse",
+    patternTransform: "rotate(45)"
+  }, defs, doc);
+  svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 6, class: "naut-ov-cyc-hatch-line" }, pat, doc);
+  svgEl("path", {
+    d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, 0, 1),
+    "stroke-width": CYC_TRACK,
+    class: "naut-ov-cyc-track"
+  }, svg, doc);
+  for (const [a, b] of missingSpans) {
+    svgEl("path", {
+      d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(a), frac(b)),
+      "stroke-width": CYC_TRACK,
+      stroke: `url(#${hatchId})`,
+      class: "naut-ov-cyc-missing"
+    }, svg, doc);
+  }
+  const wdChars = t("overview.week_chars").split("");
+  const drawTick = (f, strong) => {
+    const [x1, y1] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, -CYC_TRACK / 2);
+    const [x2, y2] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, CYC_TRACK / 2 + (strong ? 6 : 0));
+    svgEl("line", {
+      x1: f14(x1),
+      y1: f14(y1),
+      x2: f14(x2),
+      y2: f14(y2),
+      class: strong ? "naut-ov-cyc-tick is-strong" : "naut-ov-cyc-tick"
+    }, svg, doc);
+  };
+  const drawLbl = (f, txt, cls) => {
+    const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, CYC_TRACK / 2 + 16);
+    const el = svgEl("text", { x: f14(x), y: f14(y + 3.5), class: cls }, svg, doc);
+    el.textContent = txt;
+  };
+  for (const sl of slots) {
+    const wkend = sl.wd >= 5;
+    if (state.cycle === "week") {
+      const dd = sl.d;
+      const tail = dd && dd.listed ? ` · ${dd.doneN}/${dd.listed}` : "";
+      drawTick(frac(sl.k), true);
+      drawLbl(
+        frac(sl.k + 0.5),
+        `${t("overview.week_prefix")}${wdChars[sl.wd] || ""} ${sl.dom}${tail}`.trim(),
+        wkend ? "naut-ov-cyc-lbl is-wkend" : "naut-ov-cyc-lbl"
+      );
+    } else if (state.cycle === "month") {
+      drawTick(frac(sl.k), sl.wd === 0);
+      drawLbl(frac(sl.k + 0.5), String(sl.dom), wkend ? "naut-ov-cyc-lbl is-sm is-wkend" : "naut-ov-cyc-lbl is-sm");
+    } else if (state.cycle === "quarter") {
+      if (sl.dom === 1) {
+        drawTick(frac(sl.k), true);
+        drawLbl(frac(sl.k + 2), t("overview.month_short_tpl", { v0: sl.month }), "naut-ov-cyc-lbl is-month");
+      } else if (sl.wd === 0) {
+        drawTick(frac(sl.k), false);
+        drawLbl(frac(sl.k + 0.5), String(sl.dom), "naut-ov-cyc-lbl is-xs");
+      }
+    } else if (sl.dom === 1) {
+      drawTick(frac(sl.k), true);
+      drawLbl(frac(sl.k + 15), t("overview.month_short_tpl", { v0: sl.month }), "naut-ov-cyc-lbl is-month");
+    }
+  }
+  const metricVal = (d) => {
+    if (state.filter === "all") return d.vol;
+    if (state.filter === "ai") return d.aiMin;
+    if (state.filter === "done") return d.doneN * 15;
+    if (state.filter === "main") {
+      return d.mainDone * 60 + unionMin(d.segs.filter((x) => x.k === "main").map((x) => [x.a, x.b]));
+    }
+    return unionMin(d.segs.filter((x) => x.k === state.filter).map((x) => [x.a, x.b]));
+  };
+  const vmax = Math.max(30, ...slots.filter((x) => x.d).map((x) => metricVal(x.d)));
+  const heatCol = state.filter === "ai" ? "var(--naut-ai)" : OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)";
+  for (const { k, d } of slots) {
+    if (!d) continue;
+    const slotG = svgEl("g", {}, svg, doc);
+    slotG.dataset.dayIdx = String(d.i);
+    const anomTxt = anomalies.has(d.i) ? `
+⚑ ${anomalies.get(d.i).join("；")}` : "";
+    svgEl("path", {
+      d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1)),
+      fill: "none",
+      stroke: "transparent",
+      "stroke-width": String(CYC_TRACK + 4),
+      class: "hit naut-ov-cyc-hit",
+      "data-tip": dayTipText2(d) + anomTxt
+    }, slotG, doc);
+    if (fine) {
+      if (showAi) {
+        for (const [a, b] of d.ai) {
+          const ap = cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, a), frac(k, b), -CYC_TRACK / 2 - 5);
+          if (ap) {
+            svgEl("path", {
+              d: ap,
+              fill: "none",
+              stroke: "var(--naut-ai)",
+              "stroke-width": state.filter === "ai" ? "4" : "2"
+            }, slotG, doc);
+          }
+        }
+        for (const sg of d.aiTasks) {
+          const ap = cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, sg.a), frac(k, Math.max(sg.b, sg.a + 6)));
+          if (ap) {
+            svgEl("path", {
+              d: ap,
+              fill: "none",
+              stroke: "var(--naut-ai)",
+              "stroke-width": f14(CYC_TRACK * 0.35),
+              class: "hit",
+              "data-tip": `${d.date}  ${hm4(sg.a)}–${hm4(sg.b)}  AI
+${sg.l}`
+            }, slotG, doc);
+          }
+        }
+      }
+      for (const sg of d.segs) {
+        const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
+        const sp = cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, sg.a), frac(k, Math.max(sg.b, sg.a + 8)));
+        if (!sp) continue;
+        svgEl("path", {
+          d: sp,
+          fill: "none",
+          stroke: K.color,
+          "stroke-width": String(CYC_TRACK - 6),
+          opacity: segOn(sg.k) ? "1" : "0.1",
+          class: "hit",
+          "data-tip": `${d.date}  ${hm4(sg.a)}–${hm4(sg.b)}  ${t(K.labelKey)}
+${sg.l}`
+        }, slotG, doc);
+      }
+      for (const p of d.pts) {
+        const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, p.t));
+        const isMain = p.k === "mainDone";
+        svgEl("circle", {
+          cx: f14(x),
+          cy: f14(y),
+          r: isMain ? "4.6" : "2.5",
+          fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
+          opacity: ptOn(p) ? "1" : "0.1",
+          class: "naut-ov-pt hit",
+          "data-tip": `${d.date}  ${hm4(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}
+${p.l}`
+        }, slotG, doc);
+      }
+    } else {
+      const v = metricVal(d);
+      if (v > 0) {
+        const p = cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k) + 8e-4, frac(k + 1) - 8e-4);
+        if (p) {
+          svgEl("path", {
+            d: p,
+            fill: "none",
+            stroke: heatCol,
+            "stroke-width": String(CYC_TRACK - 6),
+            opacity: (0.15 + 0.85 * Math.sqrt(v / vmax)).toFixed(2)
+          }, slotG, doc);
+        }
+      }
+      if (showAi && state.filter !== "ai" && d.aiMin > 0) {
+        const ap = cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1), -CYC_TRACK / 2 - 5);
+        if (ap) {
+          svgEl("path", {
+            d: ap,
+            fill: "none",
+            stroke: "var(--naut-ai)",
+            "stroke-width": "3",
+            opacity: (0.2 + 0.8 * Math.min(1, d.aiMin / 600)).toFixed(2)
+          }, slotG, doc);
+        }
+      }
+      if (d.mainDone && (state.filter === "all" || state.filter === "main")) {
+        const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k + 0.5));
+        svgEl("circle", {
+          cx: f14(x),
+          cy: f14(y),
+          r: "3.4",
+          fill: OVERVIEW_KIND_MAP.main.color,
+          class: "naut-ov-pt"
+        }, slotG, doc);
+      }
+    }
+    const anomalies = state.anomalies || /* @__PURE__ */ new Map();
+    if (anomalies.has(d.i) && d.i !== state.focus) {
+      svgEl("path", {
+        d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1), -CYC_TRACK / 2 - 1),
+        class: "naut-ov-cyc-anom"
+      }, slotG, doc);
+      svgEl("path", {
+        d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1), CYC_TRACK / 2 + 1),
+        class: "naut-ov-cyc-anom"
+      }, slotG, doc);
+    }
+    if (d.i === state.focus) {
+      svgEl("path", {
+        d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1), -CYC_TRACK / 2 - 1),
+        class: "naut-ov-cyc-focus"
+      }, slotG, doc);
+      svgEl("path", {
+        d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1), CYC_TRACK / 2 + 1),
+        class: "naut-ov-cyc-focus"
+      }, slotG, doc);
+    }
+  }
+  for (const f of [0, 1]) {
+    const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f);
+    svgEl("circle", { cx: f14(x), cy: f14(y), r: 7, class: "naut-ov-cyc-knob" }, svg, doc);
+  }
+  const titleEl = svgEl("text", { x: CYC_C, y: CYC_C + 4, class: "naut-ov-cyc-title" }, svg, doc);
+  titleEl.textContent = title;
+  if (sub) {
+    const subEl = svgEl("text", { x: CYC_C, y: CYC_C + 26, class: "naut-ov-cyc-sub" }, svg, doc);
+    subEl.textContent = sub;
+  }
+  return P0;
+}
+function bindCycleInteractions(svg, callbacks, signal) {
+  svg.addEventListener("pointerdown", (e) => {
+    const hit = e.target?.closest?.("[data-day-idx]");
+    if (hit && hit.dataset.dayIdx != null) {
+      callbacks.onPickDay?.(Number(hit.dataset.dayIdx));
+    }
+  }, { signal });
+  svg.addEventListener("pointermove", (e) => {
+    const tt = e.target?.closest?.("[data-tip]");
+    if (tt) callbacks.onShowTip?.(e, tt.dataset.tip);
+    else callbacks.onHideTip?.();
+  }, { signal });
+  svg.addEventListener("pointerleave", () => callbacks.onHideTip?.(), { signal });
+}
+
+// src/ui/overview/insights.js
+var OB12 = __toESM(require("obsidian"), 1);
+var f15 = (n) => n.toFixed(1);
+function openPhaseRenameModal(app, phase, days, onSave) {
+  if (!app || !phase) return;
+  const modal = new OB12.Modal(app);
+  modal.titleEl.setText(t("overview.phase_modal_title"));
+  modal.contentEl.createDiv({
+    cls: "naut-ov-daymeta",
+    text: `${days[phase.a]?.date || ""} → ${days[phase.b]?.date || ""} (${phase.b - phase.a + 1}${t("overview.days_suffix")})`
+  });
+  const input = modal.contentEl.createEl("input", {
+    cls: "naut-ov-modal-input",
+    attr: { type: "text", value: phase.name || "", placeholder: t("overview.phase_modal_ph") }
+  });
+  const foot = modal.contentEl.createDiv({ cls: "naut-ov-modal-foot" });
+  const resetBtn = foot.createEl("button", { text: t("overview.phase_modal_reset"), attr: { type: "button" } });
+  const cancelBtn = foot.createEl("button", { text: t("modals.cancel"), attr: { type: "button" } });
+  const okBtn = foot.createEl("button", { cls: "mod-cta", text: t("overview.save"), attr: { type: "button" } });
+  const commit = (val) => {
+    modal.close();
+    onSave(String(val || "").trim());
+  };
+  resetBtn.onclick = () => commit("");
+  cancelBtn.onclick = () => modal.close();
+  okBtn.onclick = () => commit(input.value);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commit(input.value);
+    }
+  });
+  modal.open();
+  input.focus();
+  input.select();
+}
+function appendSparkline(parent, doc, vals, flags = []) {
+  const ok = (vals || []).filter((v) => v != null);
+  if (!ok.length) return;
+  const W = 120, H = 28;
+  const lo = Math.min(...ok), hi = Math.max(...ok);
+  const sx = W / Math.max(1, vals.length - 1);
+  const yOf = (v) => H - 3 - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (H - 6);
+  const svg = svgEl("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, class: "naut-ov-spark" }, parent, doc);
+  let d = "";
+  let pen = false;
+  vals.forEach((v, i) => {
+    if (v == null) {
+      pen = false;
+      return;
+    }
+    d += `${pen ? "L" : "M"}${f15(i * sx)},${f15(yOf(v))}`;
+    pen = true;
+  });
+  if (d) svgEl("path", { d, class: "naut-ov-spark-line" }, svg, doc);
+  vals.forEach((v, i) => {
+    if (flags[i] && v != null) {
+      svgEl("circle", { cx: f15(i * sx), cy: f15(yOf(v)), r: "2.4", class: "naut-ov-spark-dot" }, svg, doc);
+    }
+  });
+}
+function renderFindingsSection(sectionEl, state, plugin, callbacks) {
+  const doc = sectionEl.ownerDocument;
+  sectionEl.empty();
+  const days = state.model?.days || [];
+  if (!days.length) return;
+  const r0 = Math.max(0, state.end - state.N + 1);
+  const rDays = days.slice(r0, state.end + 1);
+  const list = buildFindings(
+    rDays,
+    days,
+    state.phases || [],
+    state.anomalies || /* @__PURE__ */ new Map(),
+    state.correlations || [],
+    state.meta,
+    plugin.settings
+  );
+  const visible = state.allFind ? list : list.slice(0, 3);
+  const head = sectionEl.createDiv({ cls: "naut-ov-find-h" });
+  head.createEl("b", { text: t("overview.findings_title") });
+  head.createSpan({ cls: "naut-ov-daymeta", text: `${rDays[0].date} → ${rDays[rDays.length - 1].date}` });
+  if (list.length > 3) {
+    const moreBtn = head.createEl("button", {
+      cls: "naut-ov-mini-btn",
+      text: state.allFind ? t("overview.collapse") : t("overview.findings_more_tpl", { v0: list.length - 3 }),
+      attr: { type: "button" }
+    });
+    moreBtn.onclick = () => callbacks.onToggleAllFind?.();
+  }
+  const grid = sectionEl.createDiv({ cls: "naut-ov-find-grid" });
+  if (!visible.length) {
+    grid.createDiv({ cls: "naut-ov-daymeta", text: t("overview.findings_empty") });
+    return;
+  }
+  for (const item of visible) {
+    const card = grid.createDiv({ cls: "naut-ov-find" });
+    card.createDiv({ cls: "naut-ov-find-t", text: item.title });
+    card.createDiv({ cls: "naut-ov-find-d", text: item.desc });
+    appendSparkline(card, doc, item.sparkVals, item.sparkFlags);
+    if (item.btn && item.action) {
+      const btn = card.createEl("button", { cls: "naut-ov-mini-btn", text: item.btn, attr: { type: "button" } });
+      btn.onclick = () => callbacks.onFindingAction?.(item.action);
+    }
+  }
+}
+function renderSuggestionsCard(cardEl, state, plugin, callbacks) {
+  cardEl.empty();
+  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.suggs_title") });
+  const days = state.model?.days || [];
+  if (!days.length) return;
+  const rDays = days.slice(Math.max(0, state.end - state.N + 1), state.end + 1);
+  const list = buildSuggestions(rDays, state.model?.nudges || [], state.model?.dayStartMin ?? 420);
+  if (!list.length) {
+    cardEl.createDiv({ cls: "naut-ov-sugg", text: t("overview.suggs_too_few") });
+    return;
+  }
+  for (const s of list) {
+    const box = cardEl.createDiv({ cls: "naut-ov-sugg" + (s.mark ? " is-mark" : "") });
+    box.createDiv({ cls: "naut-ov-sugg-t", text: s.title });
+    box.createDiv({ cls: "naut-ov-sugg-why", text: s.why });
+    if (s.warn) box.createDiv({ cls: "naut-ov-sugg-warn", text: `⚠ ${s.warn}` });
+    const acts = box.createDiv({ cls: "naut-ov-sugg-actions" });
+    if (s.win) {
+      const b = acts.createEl("button", { text: t("overview.sugg_btn_win"), attr: { type: "button" } });
+      b.onclick = () => callbacks.onShowWindow?.(s.win);
+    }
+    if (s.applyNudge) {
+      const b = acts.createEl("button", { text: t("overview.sugg_btn_apply_nudge"), attr: { type: "button" } });
+      b.onclick = () => callbacks.onApplyNudge?.(s.applyNudge);
+    }
+    if (s.expText) {
+      const b = acts.createEl("button", { text: t("overview.sugg_btn_exp"), attr: { type: "button" } });
+      b.onclick = () => callbacks.onAddExp?.(days[days.length - 1].date, s.expText);
+    }
+    if (s.filterAi) {
+      const b = acts.createEl("button", { text: t("overview.sugg_btn_ai"), attr: { type: "button" } });
+      b.onclick = () => callbacks.onFilterAi?.();
+    }
+    const writeBtn = acts.createEl("button", { text: t("overview.sugg_btn_write"), attr: { type: "button" } });
+    writeBtn.onclick = () => {
+      const md = formatOverviewSuggestionMarkdown(rDays, s);
+      plugin.appendOverviewReviewNote?.(md);
+    };
+  }
+}
+function renderCorrCard(cardEl, state, callbacks) {
+  cardEl.empty();
+  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.corr_title") });
+  const days = state.model?.days || [];
+  const cs = state.correlations || [];
+  for (const c of cs) {
+    const row = cardEl.createDiv({ cls: "naut-ov-corr" + (c.enough ? "" : " is-weak") });
+    const top = row.createDiv();
+    top.appendText(c.title);
+    if (!c.enough) {
+      top.appendText(" ");
+      top.createSpan({ cls: "naut-ov-tag", text: t("overview.corr_small_sample") });
+    }
+    row.createDiv({ cls: "naut-ov-daymeta", text: formatCorrSummary(c) });
+    const btn = row.createEl("button", {
+      cls: "naut-ov-mini-btn",
+      text: t("overview.corr_btn_hl_tpl", { v0: c.aName }),
+      attr: { type: "button" }
+    });
+    btn.disabled = !c.days.length;
+    btn.onclick = () => callbacks.onHighlight?.(c.days, c.aName);
+  }
+  cardEl.createDiv({ cls: "naut-ov-note", text: t("overview.corr_footer_tpl", { v0: days.length }) });
+}
+function renderExpCard(cardEl, state, callbacks) {
+  cardEl.empty();
+  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.exp_title") });
+  const days = state.model?.days || [];
+  const fd = days[state.focus]?.date || "";
+  const exps = state.meta?.exps || [];
+  if (!exps.length) {
+    cardEl.createDiv({ cls: "naut-ov-daymeta is-faint", text: t("overview.exp_empty") });
+  } else {
+    exps.forEach((e, j) => {
+      const li = cardEl.createDiv({ cls: "naut-ov-li" });
+      li.createSpan({ cls: "naut-ov-item-t", text: e.date });
+      li.createSpan({ cls: "naut-ov-item-lbl", text: e.text, attr: { title: e.text } });
+      const cmpBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.exp_cmp"), attr: { type: "button" } });
+      cmpBtn.onclick = () => callbacks.onCompareExp?.(j);
+      const delBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.del"), attr: { type: "button" } });
+      delBtn.onclick = () => callbacks.onDeleteExp?.(j);
+    });
+  }
+  const row = cardEl.createDiv({ cls: "naut-ov-addrow" });
+  const dInp = row.createEl("input", { attr: { type: "date", value: fd } });
+  const tInp = row.createEl("input", { cls: "is-grow", attr: { type: "text", placeholder: t("overview.exp_ph") } });
+  const addBtn = row.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.exp_add"), attr: { type: "button" } });
+  addBtn.onclick = () => {
+    const date = dInp.value, text = tInp.value.trim();
+    if (!date || !text) {
+      new OB12.Notice(t("overview.exp_need_input"));
+      return;
+    }
+    callbacks.onAddExp?.(date, text);
+  };
+}
+function renderCtxCard(cardEl, state, callbacks) {
+  cardEl.empty();
+  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.ctx_title") });
+  const days = state.model?.days || [];
+  const fd = days[state.focus]?.date || "";
+  const ctxs = state.meta?.ctx || [];
+  if (!ctxs.length) {
+    cardEl.createDiv({ cls: "naut-ov-daymeta is-faint", text: t("overview.ctx_empty") });
+  } else {
+    ctxs.forEach((c, j) => {
+      const li = cardEl.createDiv({ cls: "naut-ov-li" });
+      li.createSpan({ cls: "naut-ov-item-t", text: `${c.from.slice(5)}→${c.to.slice(5)}` });
+      li.createSpan({ cls: "naut-ov-item-lbl", text: c.label, attr: { title: c.label } });
+      const cmpBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.ctx_cmp"), attr: { type: "button" } });
+      cmpBtn.onclick = () => callbacks.onCompareCtx?.(j);
+      const delBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.del"), attr: { type: "button" } });
+      delBtn.onclick = () => callbacks.onDeleteCtx?.(j);
+    });
+  }
+  const row = cardEl.createDiv({ cls: "naut-ov-addrow" });
+  const fromInp = row.createEl("input", { attr: { type: "date", value: fd } });
+  const toInp = row.createEl("input", { attr: { type: "date", value: fd } });
+  const lblInp = row.createEl("input", { cls: "is-grow", attr: { type: "text", placeholder: t("overview.ctx_ph") } });
+  const addBtn = row.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.ctx_add"), attr: { type: "button" } });
+  addBtn.onclick = () => {
+    let from = fromInp.value, to = toInp.value;
+    const label = lblInp.value.trim();
+    if (!from || !to || !label) {
+      new OB12.Notice(t("overview.ctx_need_input"));
+      return;
+    }
+    if (to < from) [from, to] = [to, from];
+    callbacks.onAddCtx?.(from, to, label);
+  };
+}
+function renderGoalCard(cardEl, state, callbacks) {
+  cardEl.empty();
+  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.goal_title") });
+  const g = state.meta?.goals || {};
+  const form = cardEl.createDiv({ cls: "naut-ov-goal-form" });
+  const makeTimeInput = (parent, key, val) => {
+    const inp = parent.createEl("input", { attr: { type: "time", value: val || "" } });
+    inp.onchange = () => callbacks.onSetGoal?.(key, inp.value);
+    return inp;
+  };
+  const lEnd = form.createEl("label", { text: `${t("overview.goal_end_lbl")} ` });
+  makeTimeInput(lEnd, "end", g.end);
+  const lStart = form.createEl("label", { text: `${t("overview.goal_start_lbl")} ` });
+  makeTimeInput(lStart, "start", g.start);
+  const lMain = form.createEl("label", { text: `${t("overview.goal_main_lbl")} ` });
+  makeTimeInput(lMain, "mainFrom", g.mainFrom);
+  lMain.appendText(" – ");
+  makeTimeInput(lMain, "mainTo", g.mainTo);
+  form.createDiv({ cls: "naut-ov-note", text: t("overview.goal_note") });
+}
+
+// src/ui/overview/inspector.js
+var OB13 = __toESM(require("obsidian"), 1);
+var f16 = (n) => n.toFixed(1);
+var openNoteLine = (plugin, path, line = 0) => {
+  const fl = plugin?.app?.vault?.getAbstractFileByPath?.(path);
+  if (isVaultFile(fl)) plugin.openLine(fl, line);
+};
+function hm5(m) {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+}
+function fmtDayTitle(d) {
+  const wdNames = t("overview.weekdays_short").split("|");
+  return `${d.date.replace(/-/g, " · ")}  ${wdNames[d.wd] || ""}`.trim();
+}
+function renderFocusedDay(cardEl, state, plugin, callbacks) {
+  cardEl.empty();
+  const days = state.model?.days || [];
+  const d = days[state.focus];
+  if (!d) return;
+  const head = cardEl.createDiv({ cls: "naut-ov-card-h" });
+  head.createSpan({ text: t("overview.selected_day") });
+  const headActions = head.createDiv({ cls: "naut-ov-card-actions" });
+  if (d.has) {
+    const openNoteBtn = headActions.createEl("button", {
+      cls: "naut-ov-mini-btn",
+      text: t("overview.open_journal"),
+      attr: { type: "button" }
+    });
+    openNoteBtn.onclick = () => openNoteLine(plugin, d.path, 0);
+  }
+  const openSpiralBtn = headActions.createEl("button", {
+    cls: "naut-ov-mini-btn",
+    text: t("overview.open_in_spiral"),
+    attr: { type: "button" }
+  });
+  openSpiralBtn.onclick = () => plugin.openDayInSpiral?.(d.date);
+  const toggleBtn = headActions.createEl("button", {
+    cls: "naut-ov-mini-btn naut-ov-collapse-btn",
+    text: state.dayCollapsed ? t("overview.expand") : t("overview.collapse"),
+    attr: { type: "button" }
+  });
+  toggleBtn.onclick = () => callbacks.onToggleDayCollapse?.();
+  const navRow = cardEl.createDiv({ cls: "naut-ov-daynav" });
+  const prevBtn = navRow.createEl("button", {
+    cls: "naut-ov-navbtn",
+    text: "‹",
+    attr: { type: "button", title: t("overview.prev_day") }
+  });
+  prevBtn.disabled = state.focus <= 0;
+  prevBtn.onclick = () => callbacks.onStepDay?.(-1);
+  const infoBox = navRow.createDiv({ cls: "naut-ov-dayinfo" });
+  const phase = (state.phases || []).find((p) => d.i >= p.a && d.i <= p.b);
+  infoBox.createDiv({
+    cls: "naut-ov-dayhead",
+    text: fmtDayTitle(d) + (phase ? `  · ${phase.name}` : "")
+  });
+  infoBox.createDiv({
+    cls: "naut-ov-daymeta",
+    text: d.has ? t("overview.day_meta_tpl", {
+      v0: dur(d.humanMin),
+      v1: d.doneN,
+      v2: dur(d.aiMin),
+      v3: d.aiSessions
+    }) + (d.mainTotal ? ` · ${t("overview.day_main_tpl", { v0: d.mainDone, v1: d.mainTotal })}` : "") : t("overview.no_journal_this_day")
+  });
+  const T2 = typicalDayOf(days, d.i);
+  const cmpParts = [];
+  if (T2.n >= 5) {
+    if (d.first != null && T2.first != null && Math.abs(d.first - T2.first) >= 60) {
+      cmpParts.push(t(d.first > T2.first ? "overview.cmp_start_later_tpl" : "overview.cmp_start_earlier_tpl", {
+        v0: dur(Math.abs(d.first - T2.first))
+      }));
+    }
+    if (d.last != null && T2.last != null && Math.abs(d.last - T2.last) >= 60) {
+      cmpParts.push(t(d.last > T2.last ? "overview.cmp_end_later_tpl" : "overview.cmp_end_earlier_tpl", {
+        v0: dur(Math.abs(d.last - T2.last))
+      }));
+    }
+    if (T2.vol >= 30) {
+      const ratio = d.vol / T2.vol;
+      if (ratio < 0.7 || ratio > 1.4) {
+        cmpParts.push(t("overview.cmp_vol_pct_tpl", { v0: Math.round(ratio * 100) }));
+      }
+    }
+  }
+  infoBox.createDiv({
+    cls: "naut-ov-daymeta",
+    text: T2.n >= 5 ? t("overview.vs_typical_tpl", {
+      v0: T2.n,
+      v1: cmpParts.length ? cmpParts.join(t("overview.comma_sep")) : t("overview.cmp_about_same")
+    }) : t("overview.too_few_prior_days")
+  });
+  const anomWhy = state.anomalies?.get?.(d.i);
+  if (anomWhy?.length) {
+    infoBox.createDiv({ cls: "naut-ov-daymeta is-warn", text: `⚑ ${anomWhy.join("；")}` });
+  }
+  const dayCtxs = (state.meta?.ctx || []).filter((c) => d.date >= c.from && d.date <= c.to).map((c) => c.label);
+  if (dayCtxs.length) {
+    infoBox.createDiv({ cls: "naut-ov-daymeta is-warn", text: t("overview.day_ctx_tpl", { v0: dayCtxs.join("、") }) });
+  }
+  const nextBtn = navRow.createEl("button", {
+    cls: "naut-ov-navbtn",
+    text: "›",
+    attr: { type: "button", title: t("overview.next_day") }
+  });
+  nextBtn.disabled = state.focus >= days.length - 1;
+  nextBtn.onclick = () => callbacks.onStepDay?.(1);
+  if (state.dayCollapsed) return;
+  const ds = state.model?.dayStartMin ?? 420;
+  const S = Math.min(ds, d.first != null ? Math.floor(d.first / 60) * 60 : ds);
+  const E = Math.max(S + 1440, d.last != null ? Math.ceil(d.last / 60) * 60 : S + 1440);
+  const geom = spiralGeometry(S, E);
+  const doc = cardEl.ownerDocument;
+  const svg = svgEl("svg", { viewBox: "-8 -8 336 336", class: "naut-ov-dayspiral" }, cardEl, doc);
+  const trackD = geom.arc(S, E, 0);
+  if (trackD) svgEl("path", { d: trackD, class: "naut-ov-dsp-track" }, svg, doc);
+  if (T2.n >= 5) {
+    T2.share.forEach((v, b) => {
+      if (v < 0.08) return;
+      const m0 = b * 30 < S ? b * 30 + 1440 : b * 30;
+      const laneD = geom.arc(m0, m0 + 30, 12.5);
+      if (laneD) {
+        svgEl("path", {
+          d: laneD,
+          class: "naut-ov-dsp-typical",
+          opacity: (v * 0.85).toFixed(2)
+        }, svg, doc);
+      }
+    });
+  }
+  for (let m = Math.ceil(S / 60) * 60; m <= E; m += 60) {
+    const [x1, y1] = geom.pt(m, -8.5);
+    const [x2, y2] = geom.pt(m, 8.5);
+    svgEl("line", {
+      x1: f16(x1),
+      y1: f16(y1),
+      x2: f16(x2),
+      y2: f16(y2),
+      class: "naut-ov-dsp-tick"
+    }, svg, doc);
+  }
+  for (let h = 0; h < 12; h++) {
+    const a = h / 12 * 2 * Math.PI - Math.PI / 2;
+    const lbl = svgEl("text", {
+      x: f16(geom.c + 158 * Math.cos(a)),
+      y: f16(geom.c + 158 * Math.sin(a) + 3),
+      class: "naut-ov-dsp-hour"
+    }, svg, doc);
+    lbl.textContent = String(h === 0 ? 12 : h);
+  }
+  const showAi = state.aiLine || state.filter === "ai";
+  if (showAi) {
+    for (const [a, b] of d.ai) {
+      const ad = geom.arc(a, b, -11.5);
+      if (ad) svgEl("path", { d: ad, class: "naut-ov-dsp-ai" }, svg, doc);
+    }
+    for (const sg of d.aiTasks) {
+      const ad = geom.arc(sg.a, Math.max(sg.b, sg.a + 3), 0);
+      if (ad) {
+        svgEl("path", {
+          d: ad,
+          stroke: "var(--naut-ai)",
+          "stroke-width": "5",
+          fill: "none"
+        }, svg, doc);
+      }
+    }
+  }
+  for (const sg of d.segs) {
+    const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
+    const sd = geom.arc(sg.a, Math.max(sg.b, sg.a + 3), 0);
+    if (!sd) continue;
+    const pathEl = svgEl("path", {
+      d: sd,
+      stroke: K.color,
+      "stroke-width": "17",
+      fill: "none",
+      class: sg.line != null && d.has ? "hit" : ""
+    }, svg, doc);
+    svgEl("title", {}, pathEl, doc).textContent = `${hm5(sg.a)}–${hm5(sg.b)} ${sg.l}`;
+    if (sg.line != null && d.has) {
+      pathEl.onclick = () => openNoteLine(plugin, d.path, sg.line);
+    }
+  }
+  for (const p of d.pts) {
+    if (p.t < S || p.t > E) continue;
+    const [x, y] = geom.pt(p.t, 0);
+    const isMain = p.k === "mainDone";
+    const ptEl = svgEl("circle", {
+      cx: f16(x),
+      cy: f16(y),
+      r: isMain ? "4.6" : "2.5",
+      fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
+      class: "naut-ov-pt" + (p.line != null && d.has ? " hit" : "")
+    }, svg, doc);
+    svgEl("title", {}, ptEl, doc).textContent = `${hm5(p.t)} ${p.l}`;
+    if (p.line != null && d.has) {
+      ptEl.onclick = () => openNoteLine(plugin, d.path, p.line);
+    }
+  }
+  const centerDate = svgEl("text", { x: geom.c, y: geom.c + 4, class: "naut-ov-dsp-center" }, svg, doc);
+  centerDate.textContent = d.date.slice(5);
+  const segLabels = new Set(d.segs.map((x) => x.l));
+  const rows = [
+    ...d.segs.map((x) => ({ t: x.a, txt: `${hm5(x.a)}–${hm5(x.b)}`, k: x.k, l: x.l, line: x.line })),
+    ...d.pts.filter((p) => !segLabels.has(p.l)).map((p) => ({
+      t: p.t,
+      txt: `${hm5(p.t)} ✓`,
+      k: p.k === "mainDone" ? "main" : "done",
+      l: p.l,
+      line: p.line
+    })),
+    ...showAi ? d.aiTasks.map((x) => ({ t: x.a, txt: `${hm5(x.a)}–${hm5(x.b)}`, k: "ai", l: x.l, line: x.line })) : []
+  ].sort((x, y) => x.t - y.t);
+  const itemsWrap = cardEl.createDiv({ cls: "naut-ov-items" });
+  if (!rows.length) {
+    const emptyRow = itemsWrap.createDiv({ cls: "naut-ov-item-row" });
+    emptyRow.createSpan({ cls: "naut-ov-item-t", text: "—" });
+    emptyRow.createSpan();
+    emptyRow.createSpan({ cls: "naut-ov-item-lbl is-muted", text: t("overview.no_timed_records") });
+  } else {
+    for (const r of rows) {
+      const canOpen = r.line != null && d.has;
+      const row = itemsWrap.createDiv({
+        cls: "naut-ov-item-row" + (r.k === "ai" ? " is-ai" : "") + (canOpen ? " is-link" : "")
+      });
+      row.createSpan({ cls: "naut-ov-item-t", text: r.txt });
+      const sym = r.k === "main" || r.k === "done" ? "●" : r.k === "ai" ? "▸" : "━";
+      row.createSpan({ cls: `naut-ov-sym is-${r.k}`, text: sym });
+      row.createSpan({ cls: "naut-ov-item-lbl", text: r.l, attr: { title: r.l } });
+      if (canOpen) {
+        row.onclick = () => openNoteLine(plugin, d.path, r.line);
+      }
+    }
+  }
+  if (!showAi && d.aiTasks.length) {
+    const hintRow = itemsWrap.createDiv({ cls: "naut-ov-item-row is-ai" });
+    hintRow.createSpan({ cls: "naut-ov-item-t" });
+    hintRow.createSpan({ cls: "naut-ov-sym is-ai", text: "▸" });
+    hintRow.createSpan({
+      cls: "naut-ov-item-lbl",
+      text: t("overview.hidden_ai_tasks_tpl", { v0: d.aiTasks.length })
+    });
+  }
+  if (d.has) {
+    cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.plan_vs_actual") });
+    const rateTxt = d.listed ? t("overview.fulfill_pct_tpl", { v0: Math.round(d.doneN / d.listed * 100) }) : "";
+    const pipsTxt = d.mainList.length ? ` · ${t("overview.main_pips_tpl", {
+      v0: d.mainList.map((m) => m.s === "done" ? "●" : m.s === "doing" ? "◐" : "○").join("")
+    })}` : "";
+    cardEl.createDiv({
+      cls: "naut-ov-daymeta",
+      text: t("overview.plan_summary_tpl", { v0: d.listed, v1: d.doneN, v2: d.open.length }) + rateTxt + pipsTxt
+    });
+    if (d.rolled.length) {
+      const rolled = [...d.rolled].sort((a, b) => b.age - a.age);
+      const listEl = cardEl.createDiv({ cls: "naut-ov-plan-list" });
+      for (const o of rolled.slice(0, 6)) {
+        const lineEl = listEl.createDiv({ cls: "naut-ov-plan-row" + (o.line != null ? " is-link" : "") });
+        lineEl.createSpan({
+          cls: "naut-ov-age" + (o.age >= 3 ? " is-old" : ""),
+          text: o.age ? t("overview.rollover_days_tpl", { v0: o.age + 1 }) : t("overview.added_today")
+        });
+        lineEl.createSpan({ cls: "naut-ov-item-lbl", text: o.l, attr: { title: o.l } });
+        if (o.line != null) lineEl.onclick = () => openNoteLine(plugin, d.path, o.line);
+      }
+      if (rolled.length > 6) {
+        listEl.createDiv({ cls: "naut-ov-daymeta", text: t("overview.more_items_tpl", { v0: rolled.length - 6 }) });
+      }
+    }
+    cardEl.createDiv({
+      cls: "naut-ov-daymeta" + (d.est.length ? "" : " is-faint"),
+      text: d.est.length ? t("overview.est_compare_tpl", {
+        v0: d.est.map((e) => `${e.l.slice(0, 12)} ${dur(e.est)}→${dur(e.act)}`).join("；")
+      }) : t("overview.no_estimates_this_day")
+    });
+  }
+  if (d.segN > 0) {
+    cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
+    cardEl.createDiv({
+      cls: "naut-ov-daymeta",
+      text: t("overview.focus_summary_tpl", {
+        v0: d.segN,
+        v1: dur(d.avgLen),
+        v2: Math.round(d.shortN / d.segN * 100)
+      }) + (d.fragmented ? t("overview.fragmented_suffix") : "")
+    });
+  } else if (d.cover === "pt") {
+    cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
+    cardEl.createDiv({ cls: "naut-ov-daymeta is-faint", text: t("overview.point_only_no_focus") });
+  }
+  const rt = state.meta?.ratings?.[d.date] || 0;
+  cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.rate_title") });
+  const rateRow = cardEl.createDiv({ cls: "naut-ov-rate" });
+  const rateTitles = t("overview.rate_titles").split("|");
+  for (let n = 1; n <= 5; n++) {
+    const rb = rateRow.createEl("button", {
+      cls: n <= rt ? "is-on" : "",
+      text: String(n),
+      attr: { type: "button", title: rateTitles[n - 1] || String(n) }
+    });
+    rb.onclick = () => callbacks.onSetRating?.(d.date, n);
+  }
+  if (rt) {
+    const clearBtn = rateRow.createEl("button", {
+      cls: "clear",
+      text: t("overview.rate_clear"),
+      attr: { type: "button" }
+    });
+    clearBtn.onclick = () => callbacks.onSetRating?.(d.date, 0);
+  }
+  cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.note_title") });
+  const ta = cardEl.createEl("textarea", {
+    cls: "naut-ov-note-ta",
+    attr: { rows: "2", placeholder: t("overview.note_ph") }
+  });
+  ta.value = state.meta?.notes?.[d.date] || "";
+  const noteAct = cardEl.createDiv({ cls: "naut-ov-note-act" });
+  const saveNoteBtn = noteAct.createEl("button", {
+    cls: "naut-ov-mini-btn",
+    text: t("overview.save"),
+    attr: { type: "button" }
+  });
+  saveNoteBtn.onclick = () => {
+    const val = ta.value.trim();
+    callbacks.onSetNote?.(d.date, val);
+    new OB13.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
+  };
+  const writeNoteBtn = noteAct.createEl("button", {
+    cls: "naut-ov-mini-btn",
+    text: d.has ? t("overview.note_write_journal") : t("overview.note_copy_journal"),
+    attr: { type: "button" }
+  });
+  writeNoteBtn.onclick = () => {
+    const val = ta.value.trim();
+    if (!val) return;
+    if (val !== (state.meta?.notes?.[d.date] || "")) callbacks.onSetNote?.(d.date, val);
+    plugin.appendOverviewDayNote?.(d.date, d.path, val);
+  };
+}
+function renderWindowCard(cardEl, state) {
+  cardEl.empty();
+  const show = state.view === "dial" && Boolean(state.win);
+  cardEl.classList.toggle("is-hidden", !show);
+  if (!show) return;
+  const days = state.model?.days || [];
+  const r0 = Math.max(0, state.end - state.N + 1);
+  const curDays = days.slice(r0, state.end + 1);
+  const prevDays = days.slice(Math.max(0, r0 - state.N), r0);
+  const w = computeWindowStats(state.win, curDays);
+  const p = prevDays.length === state.N ? computeWindowStats(state.win, prevDays) : null;
+  const head = cardEl.createDiv({ cls: "naut-ov-card-h" });
+  head.createSpan({ text: t("overview.time_window") });
+  head.createSpan({ cls: "naut-ov-win-tag", text: `${hm5(state.win[0])}–${hm5(state.win[1])}` });
+  const statsGrid = cardEl.createDiv({ cls: "naut-ov-stats" });
+  const addMetric = (valText, curVal, prevVal, fmt, labelText, goodUp = true) => {
+    const cell = statsGrid.createDiv({ cls: "naut-ov-stat-cell" });
+    const top = cell.createDiv({ cls: "naut-ov-stat-top" });
+    top.createEl("b", { text: valText });
+    if (prevVal != null) {
+      const diff = curVal - prevVal;
+      if (Math.abs(diff) < 1e-9) {
+        top.createEl("i", { cls: "is-flat", text: t("overview.delta_flat") });
+      } else {
+        const cls = goodUp == null ? "is-flat" : diff > 0 === goodUp ? "is-up" : "is-down";
+        top.createEl("i", { cls, text: `${diff > 0 ? "↑" : "↓"}${fmt(Math.abs(diff))}` });
+      }
+    }
+    cell.createSpan({ text: labelText });
+  };
+  addMetric(
+    `${w.act} / ${w.days}`,
+    w.act,
+    p?.act,
+    (x) => t("overview.days_unit_tpl", { v0: x }),
+    t("overview.stat_active_days"),
+    true
+  );
+  addMetric(
+    `${Math.round(w.share * 100)}%`,
+    w.share,
+    p?.share,
+    (x) => t("overview.pts_unit_tpl", { v0: Math.round(x * 100) }),
+    t("overview.stat_done_share_tpl", { v0: Math.round(winLen(state.win) / 14.4) }),
+    true
+  );
+  addMetric(
+    dur(w.avg),
+    w.avg,
+    p?.avg,
+    dur,
+    t("overview.stat_avg_invest"),
+    true
+  );
+  addMetric(
+    `${w.done} / ${w.main}`,
+    w.done,
+    p?.done,
+    (x) => String(x),
+    t("overview.stat_done_main"),
+    true
+  );
+  addMetric(
+    dur(w.aiDay),
+    w.aiDay,
+    p?.aiDay,
+    dur,
+    t("overview.stat_ai_daily"),
+    null
+  );
+  addMetric(
+    String(w.frag),
+    w.frag,
+    p?.frag,
+    (x) => String(x),
+    t("overview.stat_frag_segs"),
+    false
+  );
+  cardEl.createDiv({
+    cls: "naut-ov-cmpnote",
+    text: p ? t("overview.cmp_prev_period_tpl", { v0: prevDays[0].date.slice(5), v1: prevDays[prevDays.length - 1].date.slice(5), v2: state.N }) : t("overview.cmp_prev_insufficient")
+  });
+}
+
+// src/ui/overview/timeline.js
+var TL_HEIGHT = 176;
+var TL_BASE_Y = 100;
+function fmtShortDayTip(d) {
+  const wdNames = t("overview.weekdays_short").split("|");
+  const wd = wdNames[d.wd] || "";
+  const lines = [
+    `${d.date} ${wd}`.trim(),
+    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) })
+  ];
+  if (d.mainTotal) {
+    lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
+  }
+  if (d.first != null && d.last != null) {
+    lines.push(t("overview.tip_day_span_tpl", { v0: hm6(d.first), v1: hm6(d.last) }));
+  }
+  if (!d.has) lines.push(t("overview.no_journal_paren"));
+  else if (!d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
+  return lines.join("\n");
+}
+function hm6(m) {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+}
+function monthOfRange(days, end, n) {
+  if (!days.length) return null;
+  const r0 = Math.max(0, end - n + 1);
+  const r = days.slice(r0, end + 1);
+  if (!r.length) return null;
+  const a = r[0], b = r[r.length - 1];
+  const key = a.date.slice(0, 7);
+  if (!a.date.endsWith("-01") || b.date.slice(0, 7) !== key) return null;
+  const nxt = days[b.i + 1];
+  return !nxt || nxt.date.slice(0, 7) !== key ? key : null;
+}
+function fitPhaseLabel(text, maxPx) {
+  if (!text || maxPx < 18) return "";
+  const charW = (ch) => ch.charCodeAt(0) > 255 ? 9.5 : 5.5;
+  let total = 0;
+  for (let i = 0; i < text.length; i++) total += charW(text[i]);
+  if (total <= maxPx) return text;
+  let out = "";
+  let acc = 0;
+  const budget = maxPx - 8;
+  for (const ch of text) {
+    const cw = charW(ch);
+    if (acc + cw > budget) break;
+    out += ch;
+    acc += cw;
+  }
+  return out ? `${out}…` : "";
+}
+function renderTimeline(svg, state, els) {
+  const days = state.model?.days || [];
+  const doc = svg.ownerDocument;
+  svg.replaceChildren();
+  if (!days.length) return;
+  const W = Math.max(320, svg.clientWidth || 960);
+  const H = TL_HEIGHT;
+  const base = TL_BASE_Y;
+  const n = days.length;
+  const step = W / n;
+  const maxH = Math.max(60, ...days.map((d) => d.vol));
+  const maxA = Math.max(60, ...days.map((d) => d.aiMin));
+  const r0 = Math.max(0, state.end - state.N + 1);
+  const activeMon = monthOfRange(days, state.end, state.N);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const meta = state.meta || {};
+  const dayIdxMap = state.model?.dayIdxMap;
+  const phases = state.phases || [];
+  const anomalies = state.anomalies || /* @__PURE__ */ new Map();
+  svgEl("rect", {
+    x: (r0 * step).toFixed(1),
+    y: 16,
+    width: Math.max(2, (state.end - r0 + 1) * step).toFixed(1),
+    height: H - 32,
+    rx: 6,
+    class: "naut-ov-tl-win"
+  }, svg, doc);
+  if (dayIdxMap) {
+    for (const c of meta.ctx || []) {
+      const a = dayIdxMap.get(c.from);
+      const b = dayIdxMap.get(c.to);
+      if (a == null || b == null) continue;
+      svgEl("rect", {
+        x: (a * step).toFixed(1),
+        y: 16,
+        width: Math.max(2, (b - a + 1) * step).toFixed(1),
+        height: H - 32,
+        class: "naut-ov-tl-ctx hit",
+        "data-tip": t("overview.tip_ctx_tpl", { v0: c.label, v1: c.from, v2: c.to })
+      }, svg, doc);
+      const ct = svgEl("text", {
+        x: (a * step + 3).toFixed(1),
+        y: H - 22,
+        class: "naut-ov-tl-ctx-lbl"
+      }, svg, doc);
+      ct.textContent = c.label;
+    }
+  }
+  phases.forEach((p, j) => {
+    const x = p.a * step;
+    const w = (p.b - p.a + 1) * step;
+    const pg = svgEl("g", {
+      class: "naut-ov-tl-phase hit",
+      "data-phase-key": p.key,
+      "data-tip": t("overview.tip_phase_tpl", {
+        v0: p.name,
+        v1: days[p.a].date,
+        v2: days[p.b].date,
+        v3: p.b - p.a + 1
+      })
+    }, svg, doc);
+    svgEl("rect", {
+      x: (x + 0.5).toFixed(1),
+      y: 2,
+      width: Math.max(1, w - 1).toFixed(1),
+      height: 11,
+      rx: 3,
+      class: p.type === "gap" ? "naut-ov-tl-ph-rect is-gap" : j % 2 ? "naut-ov-tl-ph-rect is-alt" : "naut-ov-tl-ph-rect"
+    }, pg, doc);
+    if (w >= 36) {
+      const lbl = fitPhaseLabel(p.name, w - 10);
+      if (lbl) {
+        const pt = svgEl("text", { x: (x + 5).toFixed(1), y: 10.5, class: "naut-ov-tl-ph-txt" }, pg, doc);
+        pt.textContent = lbl;
+      }
+    }
+  });
+  svgEl("line", { x1: 0, x2: W, y1: base, y2: base, class: "naut-ov-tl-base" }, svg, doc);
+  let lastLabelX = -99;
+  const barW = Math.max(1, Math.min(4, step * 0.5));
+  const dotR = Math.max(1.5, Math.min(2.5, step * 0.4));
+  for (let i = 0; i < n; i++) {
+    const d = days[i];
+    const x = i * step + step / 2;
+    const isFocus = i === state.focus;
+    const h = d.vol ? 6 + Math.sqrt(d.vol / maxH) * 58 : d.has ? 3 : 0;
+    if (state.hl?.has(i)) {
+      svgEl("rect", {
+        x: (i * step).toFixed(1),
+        y: 16,
+        width: Math.max(step, 1.5).toFixed(1),
+        height: H - 32,
+        class: "naut-ov-tl-hl"
+      }, svg, doc);
+    }
+    if (h > 0) {
+      svgEl("rect", {
+        x: (x - barW / 2).toFixed(1),
+        y: (base - h).toFixed(1),
+        width: barW.toFixed(1),
+        height: h.toFixed(1),
+        class: "naut-ov-tl-bar" + (isFocus ? " is-focus" : "") + (d.has ? "" : " is-ghost")
+      }, svg, doc);
+    }
+    if (d.aiMin > 0) {
+      const ah = 3 + Math.sqrt(d.aiMin / maxA) * 30;
+      svgEl("rect", {
+        x: (x - barW / 2).toFixed(1),
+        y: base + 2,
+        width: barW.toFixed(1),
+        height: ah.toFixed(1),
+        class: "naut-ov-tl-ai" + (isFocus ? " is-focus" : "")
+      }, svg, doc);
+    }
+    for (let k = 0; k < d.mainDone; k++) {
+      svgEl("circle", {
+        cx: x.toFixed(1),
+        cy: (base - h - 5 - k * 5).toFixed(1),
+        r: dotR.toFixed(1),
+        class: "naut-ov-tl-maindot"
+      }, svg, doc);
+    }
+    if (anomalies.has(i)) {
+      svgEl("circle", { cx: x.toFixed(1), cy: 22, r: 2.2, class: "naut-ov-tl-anom" }, svg, doc);
+    }
+    if (meta.notes?.[d.date]) {
+      svgEl("rect", { x: (x - 2).toFixed(1), y: 27, width: 4, height: 4, rx: 1, class: "naut-ov-tl-note" }, svg, doc);
+    }
+    if (d.cover !== "none") {
+      svgEl("rect", {
+        x: (i * step).toFixed(1),
+        y: H - 30,
+        width: Math.max(step - 0.3, 0.8).toFixed(1),
+        height: 3,
+        class: "naut-ov-tl-cov" + (d.cover === "seg" ? " is-seg" : " is-pt")
+      }, svg, doc);
+    }
+    const rt = meta.ratings?.[d.date];
+    if (rt) {
+      svgEl("circle", {
+        cx: x.toFixed(1),
+        cy: H - 21,
+        r: 2,
+        opacity: (0.2 + 0.16 * rt).toFixed(2),
+        class: "naut-ov-tl-rate"
+      }, svg, doc);
+    }
+    if (d.date.endsWith("-01") && x - lastLabelX > 46 && Math.min(x, W - 34) - lastLabelX > 36) {
+      const lx = Math.min(x, W - 34);
+      lastLabelX = lx;
+      const monKey = d.date.slice(0, 7);
+      const isOn = activeMon === monKey;
+      const g = svgEl("g", {
+        class: "naut-ov-tl-mon hit" + (isOn ? " is-on" : ""),
+        "data-mon": monKey
+      }, svg, doc);
+      svgEl("rect", { x: (lx - 4).toFixed(1), y: H - 16, width: 42, height: 16, fill: "transparent" }, g, doc);
+      const txt = svgEl("text", { x: lx.toFixed(1), y: H - 4 }, g, doc);
+      txt.textContent = d.date.slice(2, 7).replace("-", "/");
+      svgEl("line", {
+        x1: (x - step / 2).toFixed(1),
+        x2: (x - step / 2).toFixed(1),
+        y1: base - 4,
+        y2: base + 4,
+        class: "naut-ov-tl-tick"
+      }, svg, doc);
+    }
+  }
+  if (dayIdxMap) {
+    (meta.exps || []).forEach((e, j) => {
+      const i = dayIdxMap.get(e.date);
+      if (i == null) return;
+      const x = i * step + step / 2;
+      svgEl("line", {
+        x1: x.toFixed(1),
+        x2: x.toFixed(1),
+        y1: 16,
+        y2: H - 18,
+        class: "naut-ov-tl-exp-line"
+      }, svg, doc);
+      svgEl("path", {
+        d: `M${x.toFixed(1)},24 L${(x - 4.5).toFixed(1)},16 L${(x + 4.5).toFixed(1)},16Z`,
+        class: "naut-ov-tl-exp hit",
+        "data-exp-idx": String(j),
+        "data-tip": t("overview.tip_exp_tpl", { v0: e.text, v1: e.date })
+      }, svg, doc);
+    });
+  }
+  const fx = state.focus * step + step / 2;
+  svgEl("line", {
+    x1: fx.toFixed(1),
+    x2: fx.toFixed(1),
+    y1: 16,
+    y2: H - 16,
+    class: "naut-ov-tl-cursor",
+    "data-role": "cursor"
+  }, svg, doc);
+  const focusDay = days[state.focus];
+  if (els?.ghost && focusDay) {
+    const dt = /* @__PURE__ */ new Date(`${focusDay.date}T00:00:00`);
+    const lang = t("overview.intl_locale");
+    els.ghost.setText(new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(dt));
+  }
+  if (els?.start) els.start.setText(days[0].date);
+  if (els?.end) els.end.setText(days[days.length - 1].date);
+}
+function bindTimelineInteractions(svg, state, callbacks, signal) {
+  let drag = false;
+  const idxFromEvent = (ev) => {
+    const days = state.model?.days || [];
+    if (!days.length) return 0;
+    const r = svg.getBoundingClientRect();
+    if (!(r.width > 0)) return state.focus;
+    return Math.max(0, Math.min(days.length - 1, Math.floor((ev.clientX - r.left) / r.width * days.length)));
+  };
+  const phaseKeyAt = (ev) => {
+    const direct = ev.target?.closest?.("[data-phase-key]")?.dataset?.phaseKey;
+    if (direct) return direct;
+    const r = svg.getBoundingClientRect();
+    if (r.height > 0 && ev.clientY - r.top <= 16) {
+      const idx = idxFromEvent(ev);
+      return (state.phases || []).find((p) => idx >= p.a && idx <= p.b)?.key || null;
+    }
+    return null;
+  };
+  svg.addEventListener("pointerdown", (e) => {
+    const mon = e.target?.closest?.("[data-mon]");
+    if (mon) {
+      callbacks.onSelectMonth?.(mon.dataset.mon);
+      return;
+    }
+    const phaseKey = phaseKeyAt(e);
+    if (phaseKey) {
+      if (e.button === 0) callbacks.onSelectPhase?.(phaseKey);
+      return;
+    }
+    const ex = e.target?.closest?.("[data-exp-idx]");
+    if (ex) {
+      callbacks.onOpenExp?.(Number(ex.dataset.expIdx));
+      return;
+    }
+    drag = true;
+    svg.setPointerCapture?.(e.pointerId);
+    const i = idxFromEvent(e);
+    callbacks.onPickDay?.(i);
+  }, { signal });
+  svg.addEventListener("dblclick", (e) => {
+    const phaseKey = phaseKeyAt(e);
+    if (phaseKey) callbacks.onRenamePhase?.(phaseKey);
+  }, { signal });
+  svg.addEventListener("contextmenu", (e) => {
+    const phaseKey = phaseKeyAt(e);
+    if (phaseKey) {
+      e.preventDefault();
+      callbacks.onRenamePhase?.(phaseKey);
+    }
+  }, { signal });
+  svg.addEventListener("pointermove", (e) => {
+    if (drag) {
+      callbacks.onPickDay?.(idxFromEvent(e));
+      return;
+    }
+    const mon = e.target?.closest?.("[data-mon]");
+    if (mon) {
+      callbacks.onShowTip?.(e, t("overview.tip_click_month_tpl", { v0: mon.dataset.mon }));
+      return;
+    }
+    const tipNode = e.target?.closest?.("[data-tip]");
+    if (tipNode) {
+      callbacks.onShowTip?.(e, tipNode.dataset.tip);
+      return;
+    }
+    const days = state.model?.days || [];
+    const d = days[idxFromEvent(e)];
+    if (d) callbacks.onShowTip?.(e, fmtShortDayTip(d));
+  }, { signal });
+  const stopDrag = () => {
+    drag = false;
+  };
+  svg.addEventListener("pointerup", stopDrag, { signal });
+  svg.addEventListener("pointercancel", stopDrag, { signal });
+  svg.addEventListener("pointerleave", () => callbacks.onHideTip?.(), { signal });
+}
+
+// src/ui/overview/panel.js
+var CYCLE_MODES = [
+  { id: "week", labelKey: "overview.cycle_week" },
+  { id: "month", labelKey: "overview.cycle_month" },
+  { id: "quarter", labelKey: "overview.cycle_quarter" },
+  { id: "year", labelKey: "overview.cycle_year" }
+];
+var RANGE_OPTIONS = [
+  { n: 7, labelKey: "overview.range_7" },
+  { n: 30, labelKey: "overview.range_30" },
+  { n: 60, labelKey: "overview.range_60" },
+  { n: 90, labelKey: "overview.range_90" }
+];
+function appendLegendGlyph(parent, doc, kind) {
+  const svg = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12", class: "naut-ov-glyph" }, parent, doc);
+  if (kind === "main") {
+    svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
+  } else if (kind === "done") {
+    svgEl("circle", { cx: 6, cy: 6, r: 3.5, fill: "var(--naut-kw-done)" }, svg, doc);
+  } else if (kind === "ai") {
+    svgEl("path", { d: "M3,2L10,6L3,10Z", fill: "var(--naut-ai)" }, svg, doc);
+  } else {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: kind.color, "stroke-width": "3" }, svg, doc);
+  }
+}
+function drawLegendIcon(svg, doc, kind) {
+  if (kind === "start") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-muted)", "stroke-width": 1.2 }, svg, doc);
+    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-width": 2, "stroke-linecap": "round" }, svg, doc);
+  } else if (kind === "end") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-muted)", "stroke-width": 1.2, "stroke-dasharray": "4 2" }, svg, doc);
+    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-opacity": 0.45, "stroke-width": 2, "stroke-linecap": "round" }, svg, doc);
+  } else if (kind === "petal") {
+    svgEl("line", { x1: 1, y1: 11, x2: 1, y2: 2, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
+    svgEl("line", { x1: 6, y1: 11, x2: 6, y2: 5, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
+    svgEl("line", { x1: 11, y1: 11, x2: 11, y2: 7, stroke: "var(--naut-task)", "stroke-width": 3 }, svg, doc);
+  } else if (kind === "anom") {
+    svgEl("circle", { cx: 6, cy: 6, r: 3, fill: "var(--naut-orange)", opacity: 0.78 }, svg, doc);
+  } else if (kind === "frag") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-faint)", "stroke-dasharray": "1.5 1.8" }, svg, doc);
+  } else if (kind === "inferred") {
+    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-width": 2, "stroke-dasharray": "1 2", opacity: 0.5 }, svg, doc);
+  } else if (kind === "note") {
+    const txt = svgEl("text", { x: 6, y: 10, "font-size": 10, "text-anchor": "middle", fill: "var(--naut-text-muted)" }, svg, doc);
+    txt.textContent = "✎";
+  } else if (kind === "nudge") {
+    svgEl("path", { d: "M6,9 L3,4 L9,4Z", fill: "var(--naut-text-faint)" }, svg, doc);
+  } else if (kind === "ds") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
+  } else if (kind === "win") {
+    svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-task)", "fill-opacity": 0.25, stroke: "var(--naut-task)" }, svg, doc);
+  } else if (kind === "main") {
+    svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
+  } else if (kind === "hatch") {
+    svgEl("rect", { x: 1, y: 1, width: 10, height: 10, fill: "none", stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
+  } else if (kind === "focus") {
+    svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-text)", "fill-opacity": 0.08 }, svg, doc);
+    svgEl("line", { x1: 0, y1: 2, x2: 12, y2: 2, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
+    svgEl("line", { x1: 0, y1: 10, x2: 12, y2: 10, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
+  }
+}
+function mountOverviewPanel(container, plugin) {
+  const doc = container.ownerDocument;
+  const ac = new AbortController();
+  const { signal } = ac;
+  const state = {
+    model: null,
+    meta: normalizeOverviewMeta(),
+    cfg: plugin.settings,
+    phases: [],
+    anomalies: /* @__PURE__ */ new Map(),
+    correlations: [],
+    view: "dial",
+    cycle: "week",
+    cmp: "prev",
+    cmpExp: 0,
+    cmpPhaseA: null,
+    cmpPhaseB: null,
+    cmpCtx: 0,
+    N: 30,
+    end: 0,
+    focus: 0,
+    filter: "all",
+    win: null,
+    lastWin: [14 * 60, 17 * 60],
+    aiLine: false,
+    unit: "day",
+    lite: true,
+    full: false,
+    allFind: false,
+    hl: null,
+    hlLabel: "",
+    hlRestore: null,
+    dayCollapsed: false,
+    zoom: { k: 1, cx: 320, cy: 320 },
+    loadingMore: false,
+    loadedDays: 0,
+    totalDays: 400,
+    todayStr: plugin.today().format("YYYY-MM-DD")
+  };
+  container.empty();
+  const root = container.createDiv({ cls: "naut-ov-root is-lite" });
+  const tipEl = doc.createElement("div");
+  tipEl.className = "naut-ov-tip";
+  tipEl.style.display = "none";
+  doc.body.appendChild(tipEl);
+  const showTip = (ev, text) => {
+    if (!text) return;
+    tipEl.textContent = text;
+    tipEl.style.display = "block";
+    const winW = doc.defaultView?.innerWidth || 1e3;
+    const x = Math.min(ev.clientX + 14, Math.max(8, winW - 330));
+    tipEl.style.left = `${x}px`;
+    tipEl.style.top = `${ev.clientY + 12}px`;
+  };
+  const hideTip = () => {
+    tipEl.style.display = "none";
+  };
+  const bar = root.createDiv({ cls: "naut-ov-bar" });
+  const rangeLabel = bar.createSpan({ cls: "naut-ov-range-lbl" });
+  const loadBadge = bar.createSpan({ cls: "naut-ov-load-badge" });
+  bar.createSpan({ cls: "naut-ov-spacer" });
+  const viewSeg = bar.createSpan({ cls: "naut-ov-seg" });
+  const dialTabBtn = viewSeg.createEl("button", { text: t("overview.view_dial"), attr: { type: "button" } });
+  const cycTabBtn = viewSeg.createEl("button", { text: t("overview.view_cycle"), attr: { type: "button" } });
+  const cmpTabBtn = viewSeg.createEl("button", { text: t("overview.view_cmp"), attr: { type: "button" } });
+  const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
+  const rangeSeg = bar.createSpan({ cls: "naut-ov-seg" });
+  rangeSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.range_label") });
+  const rangeBtns = RANGE_OPTIONS.map((opt) => {
+    const b = rangeSeg.createEl("button", { text: t(opt.labelKey), attr: { type: "button" } });
+    b.onclick = () => {
+      state.N = opt.n;
+      state.unit = opt.n >= 90 ? "week" : "day";
+      const days = state.model?.days || [];
+      if (days.length && state.focus < state.end - state.N + 1) state.focus = state.end;
+      renderAll();
+    };
+    return { n: opt.n, el: b };
+  });
+  const refreshBtn = bar.createEl("button", {
+    cls: "naut-ov-mini-btn",
+    text: t("reviewView.refresh"),
+    attr: { type: "button" }
+  });
+  const tlWrap = root.createDiv({ cls: "naut-ov-tl-wrap" });
+  const tlGhost = tlWrap.createDiv({ cls: "naut-ov-tl-ghost" });
+  const tlSvg = svgEl("svg", { class: "naut-ov-tl-svg" }, tlWrap, doc);
+  const tlFoot = root.createDiv({ cls: "naut-ov-tl-foot" });
+  const tlStart = tlFoot.createSpan();
+  tlFoot.createSpan({ cls: "naut-ov-tl-hint", text: t("overview.tl_hint_short") });
+  const tlHelp = tlFoot.createSpan({
+    cls: "naut-ov-tl-help hit",
+    text: "?",
+    attr: { "data-tip": t("overview.tl_hint_full") }
+  });
+  tlHelp.addEventListener("pointermove", (e) => showTip(e, tlHelp.dataset.tip), { signal });
+  tlHelp.addEventListener("pointerleave", hideTip, { signal });
+  const tlEnd = tlFoot.createSpan();
+  const findingsSec = root.createDiv({ cls: "naut-ov-card naut-ov-findings" });
+  const mainGrid = root.createDiv({ cls: "naut-ov-main" });
+  const stage = mainGrid.createDiv({ cls: "naut-ov-card naut-ov-stage" });
+  const subbar = stage.createDiv({ cls: "naut-ov-subbar" });
+  const hlBar = stage.createDiv({ cls: "naut-ov-hl-bar" });
+  const dialWrap = stage.createDiv({ cls: "naut-ov-dial-wrap" });
+  const zoomBar = dialWrap.createDiv({ cls: "naut-ov-zoombar" });
+  const zOutBtn = zoomBar.createEl("button", { text: "−", attr: { type: "button", title: t("overview.zoom_out") } });
+  const zoomLab = zoomBar.createSpan({ text: "100%" });
+  const zInBtn = zoomBar.createEl("button", { text: "+", attr: { type: "button", title: t("overview.zoom_in") } });
+  const zResetBtn = zoomBar.createEl("button", { text: "1:1", attr: { type: "button", title: t("overview.zoom_reset") } });
+  const zFullBtn = zoomBar.createEl("button", { text: "⤢", attr: { type: "button", title: t("overview.zoom_full") } });
+  const dialSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-dial-svg" }, dialWrap, doc);
+  const cmpWrap = stage.createDiv({ cls: "naut-ov-cmp-wrap" });
+  const cycSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cyc-svg" }, stage, doc);
+  const bigCount = stage.createDiv({ cls: "naut-ov-bigcount" });
+  const caption = stage.createDiv({ cls: "naut-ov-caption" });
+  const filtersEl = stage.createDiv({ cls: "naut-ov-filters" });
+  const legendEl = stage.createDiv({ cls: "naut-ov-legend" });
+  const aside = mainGrid.createDiv({ cls: "naut-ov-aside" });
+  const dayCard = aside.createDiv({ cls: "naut-ov-card" });
+  const winCard = aside.createDiv({ cls: "naut-ov-card is-hidden" });
+  const corrCard = aside.createDiv({ cls: "naut-ov-card naut-ov-adv" });
+  const expCard = aside.createDiv({ cls: "naut-ov-card naut-ov-adv" });
+  const ctxCard = aside.createDiv({ cls: "naut-ov-card naut-ov-adv" });
+  const goalCard = aside.createDiv({ cls: "naut-ov-card naut-ov-adv" });
+  const suggsCard = aside.createDiv({ cls: "naut-ov-card" });
+  const persistMeta = () => {
+    plugin.saveOverviewMeta?.(state.meta).catch(() => {
+    });
+  };
+  const recomputeAnalytics = () => {
+    const days = state.model?.days || [];
+    if (!days.length) return;
+    const rDays = days.slice(Math.max(0, state.end - state.N + 1), state.end + 1);
+    state.phases = computePhases(days, state.meta.phases);
+    state.anomalies = anomaliesOf(rDays, state.todayStr);
+    state.correlations = computeCorrelations(days, state.meta.ratings);
+  };
+  const renderStatusState = () => {
+    if (state.loadingMore) {
+      loadBadge.setText(t("overview.loading_history_tpl", { v0: state.loadedDays, v1: state.totalDays }));
+      loadBadge.style.display = "";
+    } else {
+      loadBadge.setText("");
+      loadBadge.style.display = "none";
+    }
+  };
+  const renderHighlightBar = () => {
+    hlBar.empty();
+    if (!state.hl) return;
+    hlBar.createSpan({ text: t("overview.hl_bar_tpl", { v0: state.hlLabel, v1: state.hl.size }) });
+    const clrBtn = hlBar.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.hl_clear"), attr: { type: "button" } });
+    clrBtn.onclick = () => {
+      state.hl = null;
+      state.hlLabel = "";
+      state.hlRestore = null;
+      renderAll();
+    };
+    if (state.hlRestore) {
+      const rstBtn = hlBar.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.hl_restore"), attr: { type: "button" } });
+      rstBtn.onclick = () => {
+        const r = state.hlRestore;
+        state.hl = null;
+        state.hlLabel = "";
+        state.hlRestore = null;
+        state.end = r.end;
+        state.N = r.N;
+        state.unit = r.unit;
+        state.view = r.view;
+        renderAll();
+      };
+    }
+  };
+  const renderSubbar = () => {
+    subbar.empty();
+    const days = state.model?.days || [];
+    if (state.view === "cmp") {
+      subbar.style.display = "none";
+      return;
+    }
+    subbar.style.display = "";
+    if (state.view === "dial") {
+      const unitSeg = subbar.createSpan({ cls: "naut-ov-seg" });
+      unitSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.ring_equals") });
+      for (const [id, key] of [["day", "overview.unit_day"], ["week", "overview.unit_week"]]) {
+        const b = unitSeg.createEl("button", {
+          cls: state.unit === id ? "is-on" : "",
+          text: t(key),
+          attr: { type: "button" }
+        });
+        b.onclick = () => {
+          state.unit = id;
+          renderAll();
+        };
+      }
+      const winBtn = subbar.createEl("button", {
+        cls: "naut-ov-toggle" + (state.win ? " is-on" : ""),
+        text: `${state.win ? "◉" : "○"} ${t("overview.time_window")}`,
+        attr: { type: "button" }
+      });
+      winBtn.onclick = () => {
+        state.win = state.win ? null : state.lastWin;
+        renderAll();
+      };
+    } else if (days.length) {
+      const cycSeg = subbar.createSpan({ cls: "naut-ov-seg" });
+      cycSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.two_turns_equals") });
+      for (const cm of CYCLE_MODES) {
+        const b = cycSeg.createEl("button", {
+          cls: state.cycle === cm.id ? "is-on" : "",
+          text: t(cm.labelKey),
+          attr: { type: "button" }
+        });
+        b.onclick = () => {
+          state.cycle = cm.id;
+          renderAll();
+        };
+      }
+      const P0 = computeCyclePeriod(days, state.model.dayIdxMap, state.focus, state.cycle);
+      if (P0) {
+        const navSeg = subbar.createSpan({ cls: "naut-ov-seg" });
+        const prevDate = addDaysYmd(P0.startStr, -1);
+        const nextDate = addDaysYmd(P0.endStr, 1);
+        const prevP = navSeg.createEl("button", { text: "‹", attr: { type: "button" } });
+        prevP.disabled = !state.model.dayIdxMap.has(prevDate);
+        navSeg.createSpan({
+          cls: "naut-ov-period-lbl",
+          text: `${P0.title}${P0.sub && state.cycle !== "week" ? ` ${P0.sub}` : ""}`
+        });
+        const nextP = navSeg.createEl("button", { text: "›", attr: { type: "button" } });
+        nextP.disabled = !state.model.dayIdxMap.has(nextDate);
+        prevP.onclick = () => {
+          const idx = state.model.dayIdxMap.get(prevDate);
+          if (idx != null) pickDay(idx, true);
+        };
+        nextP.onclick = () => {
+          const idx = state.model.dayIdxMap.get(nextDate);
+          if (idx != null) pickDay(idx, true);
+        };
+      }
+    }
+    const aiBtn = subbar.createEl("button", {
+      cls: "naut-ov-toggle" + (state.aiLine ? " is-on" : ""),
+      text: `${state.aiLine ? "◉" : "○"} ${t("overview.show_ai_line")}`,
+      attr: { type: "button" }
+    });
+    aiBtn.onclick = () => {
+      state.aiLine = !state.aiLine;
+      renderAll();
+    };
+  };
+  const renderFiltersAndLegend = (cyclePeriod) => {
+    filtersEl.empty();
+    legendEl.empty();
+    if (state.view === "cmp") {
+      filtersEl.style.display = "none";
+      legendEl.style.display = "none";
+      bigCount.style.display = "none";
+      caption.setText(t("overview.caption_cmp"));
+      return;
+    }
+    filtersEl.style.display = "";
+    legendEl.style.display = "";
+    bigCount.style.display = "";
+    const days = (state.model?.days || []).slice(Math.max(0, state.end - state.N + 1), state.end + 1);
+    const cnt = {};
+    for (const k of OVERVIEW_KINDS) cnt[k.id] = 0;
+    for (const d of days) {
+      for (const s of d.segs) cnt[s.k] = (cnt[s.k] || 0) + 1;
+      cnt.ai += d.ai.length + d.aiTasks.length + d.aiPts.length;
+      cnt.done += d.pts.length;
+      cnt.main += d.pts.filter((p) => p.k === "mainDone").length;
+    }
+    const humanTotal = days.reduce((n, d) => n + d.segs.length + d.pts.length, 0);
+    const allBtn = filtersEl.createEl("button", {
+      cls: state.filter === "all" ? "is-on" : "",
+      attr: { type: "button" }
+    });
+    allBtn.appendText(t("overview.filter_all"));
+    allBtn.createEl("sup", { text: String(humanTotal) });
+    allBtn.onclick = () => {
+      state.filter = "all";
+      renderAll();
+    };
+    for (const k of OVERVIEW_KINDS) {
+      const b = filtersEl.createEl("button", {
+        cls: state.filter === k.id ? "is-on" : "",
+        attr: { type: "button" }
+      });
+      appendLegendGlyph(b, doc, k.glyph === "line" ? k : k.glyph);
+      b.appendText(` ${t(k.labelKey)}`);
+      b.createEl("sup", { text: String(cnt[k.id] || 0) });
+      b.onclick = () => {
+        state.filter = k.id;
+        renderAll();
+      };
+    }
+    const recCount = days.filter((d) => d.humanMin || d.doneN).length;
+    if (state.view === "dial") {
+      caption.setText(t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
+      if (state.win) {
+        const w = computeWindowStats(state.win, days);
+        bigCount.setText(t("overview.bigcount_win_tpl", { v0: w.act, v1: w.days }));
+      } else {
+        bigCount.setText(t("overview.bigcount_rec_tpl", { v0: recCount, v1: days.length }));
+      }
+      const items = [
+        [t("overview.legend_start"), "start"],
+        [t("overview.legend_end"), "end"],
+        [t("overview.legend_petal"), "petal"],
+        [t("overview.legend_anom"), "anom"],
+        [t("overview.legend_frag"), "frag"],
+        [t("overview.legend_inferred"), "inferred"],
+        [t("overview.legend_note"), "note"],
+        [t("overview.legend_nudge"), "nudge"],
+        [t("overview.legend_ds"), "ds"],
+        [state.win ? t("overview.legend_win_drag") : t("overview.legend_win_off"), "win"]
+      ];
+      for (const [label, kind] of items) {
+        const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
+        const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
+        drawLegendIcon(g, doc, kind);
+        sp.appendText(label);
+      }
+    } else {
+      const slots = cyclePeriod?.slots || [];
+      const cycRec = slots.filter((x) => x.d && (x.d.humanMin || x.d.doneN)).length;
+      bigCount.setText(t("overview.bigcount_rec_tpl", { v0: cycRec, v1: slots.length }));
+      const cycName = t(CYCLE_MODES.find((c) => c.id === state.cycle)?.labelKey || "overview.cycle_week");
+      caption.setText(t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
+      for (const [label, kind] of [
+        [t("overview.kind_main"), "main"],
+        [t("overview.legend_missing"), "hatch"],
+        [t("overview.selected_day"), "focus"]
+      ]) {
+        const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
+        const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
+        drawLegendIcon(g, doc, kind);
+        sp.appendText(label);
+      }
+    }
+  };
+  const applyHighlight = (dayIndices, label) => {
+    state.hlRestore = { end: state.end, N: state.N, unit: state.unit, view: state.view };
+    state.hl = new Set(dayIndices);
+    state.hlLabel = label;
+    if (dayIndices.length) {
+      const last = Math.max(...dayIndices);
+      const first = Math.min(...dayIndices);
+      state.end = last;
+      state.N = [7, 30, 60, 90].find((n) => n >= last - first + 1) || 90;
+      state.unit = state.N >= 90 ? "week" : "day";
+      state.view = "dial";
+    }
+    renderAll();
+  };
+  const renderAll = () => {
+    const days = state.model?.days || [];
+    if (!days.length) return;
+    state.focus = Math.max(0, Math.min(days.length - 1, state.focus));
+    state.end = Math.max(0, Math.min(days.length - 1, state.end));
+    recomputeAnalytics();
+    root.classList.toggle("is-lite", state.lite);
+    liteBtn.classList.toggle("is-on", !state.lite);
+    liteBtn.setText(state.lite ? t("overview.expand_adv") : t("overview.collapse_adv"));
+    dialTabBtn.classList.toggle("is-on", state.view === "dial");
+    cycTabBtn.classList.toggle("is-on", state.view === "cyc");
+    cmpTabBtn.classList.toggle("is-on", state.view === "cmp");
+    const mon = monthOfRange(days, state.end, state.N);
+    for (const r of rangeBtns) r.el.classList.toggle("is-on", !mon && state.N === r.n);
+    mainGrid.classList.toggle("is-full", state.full);
+    dialWrap.style.display = state.view === "dial" ? "" : "none";
+    cycSvg.style.display = state.view === "cyc" ? "" : "none";
+    cmpWrap.style.display = state.view === "cmp" ? "" : "none";
+    const rDays = days.slice(Math.max(0, state.end - state.N + 1), state.end + 1);
+    rangeLabel.setText(mon ? t("overview.range_month_tpl", { v0: mon.slice(0, 4), v1: Number(mon.slice(5)), v2: rDays.length }) : t("overview.range_span_tpl", { v0: rDays[0].date, v1: rDays[rDays.length - 1].date, v2: rDays.length }));
+    renderStatusState();
+    renderHighlightBar();
+    renderTimeline(tlSvg, state, { ghost: tlGhost, start: tlStart, end: tlEnd });
+    renderFindingsSection(findingsSec, state, plugin, {
+      onToggleAllFind: () => {
+        state.allFind = !state.allFind;
+        renderAll();
+      },
+      onFindingAction: (action) => {
+        if (action.kind === "focus") {
+          pickDay(action.idx, true);
+          state.view = "dial";
+          renderAll();
+        } else if (action.kind === "comparePhase") {
+          state.view = "cmp";
+          state.cmp = "phase";
+          state.cmpPhaseA = action.phaseAIdx;
+          state.cmpPhaseB = action.phaseBIdx;
+          state.focus = action.focusIdx;
+          state.end = Math.max(state.end, action.focusIdx);
+          renderAll();
+        } else if (action.kind === "highlight") {
+          applyHighlight(action.days, action.label);
+        }
+      }
+    });
+    renderSubbar();
+    let cyclePeriod = null;
+    if (state.view === "dial") renderDial(dialSvg, state, zoomLab);
+    else if (state.view === "cyc") cyclePeriod = renderCycle(cycSvg, state);
+    else {
+      renderCompareView(cmpWrap, state, plugin, {
+        onSetCmpMode: (m) => {
+          state.cmp = m;
+          renderAll();
+        },
+        onSetCmpPhases: (a, b) => {
+          state.cmpPhaseA = a;
+          state.cmpPhaseB = b;
+          renderAll();
+        },
+        onSetCmpExp: (idx) => {
+          state.cmpExp = idx;
+          renderAll();
+        },
+        onSetCmpCtx: (idx) => {
+          state.cmpCtx = idx;
+          renderAll();
+        },
+        onShowTip: showTip,
+        onHideTip: hideTip
+      });
+    }
+    renderFiltersAndLegend(cyclePeriod);
+    renderFocusedDay(dayCard, state, plugin, {
+      onStepDay: (delta) => pickDay(state.focus + delta, true),
+      onToggleDayCollapse: () => {
+        state.dayCollapsed = !state.dayCollapsed;
+        renderAll();
+      },
+      onSetRating: (dateStr, n) => {
+        if (n) state.meta.ratings[dateStr] = n;
+        else delete state.meta.ratings[dateStr];
+        persistMeta();
+        renderAll();
+      },
+      onSetNote: (dateStr, val) => {
+        if (val) state.meta.notes[dateStr] = val;
+        else delete state.meta.notes[dateStr];
+        persistMeta();
+        renderAll();
+      }
+    });
+    renderWindowCard(winCard, state);
+    renderCorrCard(corrCard, state, { onHighlight: applyHighlight });
+    renderExpCard(expCard, state, {
+      onAddExp: (date, text) => {
+        state.meta.exps.push({ date, text });
+        state.meta.exps.sort((a, b) => a.date.localeCompare(b.date));
+        persistMeta();
+        renderAll();
+      },
+      onDeleteExp: (j) => {
+        state.meta.exps.splice(j, 1);
+        if (state.cmpExp >= state.meta.exps.length) state.cmpExp = Math.max(0, state.meta.exps.length - 1);
+        persistMeta();
+        renderAll();
+      },
+      onCompareExp: (j) => {
+        state.view = "cmp";
+        state.cmp = "exp";
+        state.cmpExp = j;
+        renderAll();
+      }
+    });
+    renderCtxCard(ctxCard, state, {
+      onAddCtx: (from, to, label) => {
+        state.meta.ctx.push({ from, to, label });
+        persistMeta();
+        renderAll();
+      },
+      onDeleteCtx: (j) => {
+        state.meta.ctx.splice(j, 1);
+        if (state.cmpCtx >= state.meta.ctx.length) state.cmpCtx = Math.max(0, state.meta.ctx.length - 1);
+        persistMeta();
+        renderAll();
+      },
+      onCompareCtx: (j) => {
+        state.view = "cmp";
+        state.cmp = "ctx";
+        state.cmpCtx = j;
+        renderAll();
+      }
+    });
+    renderGoalCard(goalCard, state, {
+      onSetGoal: (key, val) => {
+        if (val) state.meta.goals[key] = val;
+        else delete state.meta.goals[key];
+        persistMeta();
+        renderAll();
+      }
+    });
+    renderSuggestionsCard(suggsCard, state, plugin, {
+      onShowWindow: (win) => {
+        state.win = state.lastWin = win;
+        state.view = "dial";
+        renderAll();
+      },
+      onApplyNudge: (nudgeStr) => {
+        plugin.settings.mainNudge = nudgeStr;
+        plugin.saveSoon?.();
+        state.model.nudges = nudgeStr.split(/[,，]\s*/).filter(Boolean).map((s) => {
+          const [h, m] = s.split(":").map(Number);
+          return Number.isFinite(h) ? (h * 60 + (m || 0)) % 1440 : null;
+        }).filter((v) => v != null);
+        new OB14.Notice(t("overview.nudge_applied_tpl", { v0: nudgeStr }));
+        renderAll();
+      },
+      onAddExp: (date, text) => {
+        state.meta.exps.push({ date, text });
+        state.meta.exps.sort((a, b) => a.date.localeCompare(b.date));
+        persistMeta();
+        new OB14.Notice(t("overview.exp_recorded"));
+        renderAll();
+      },
+      onFilterAi: () => {
+        state.filter = "ai";
+        state.view = "dial";
+        renderAll();
+      }
+    });
+  };
+  const pickDay = (idx, keepRangeIfInside = false) => {
+    const days = state.model?.days || [];
+    if (!days.length) return;
+    state.focus = Math.max(0, Math.min(days.length - 1, idx));
+    if (keepRangeIfInside) {
+      if (state.focus > state.end) state.end = state.focus;
+      if (state.focus < state.end - state.N + 1) state.end = state.focus + state.N - 1;
+    } else {
+      state.end = state.focus;
+    }
+    renderAll();
+  };
+  const zoomBy = (factor, at = null) => {
+    const z = state.zoom;
+    const nk = Math.min(6, Math.max(1, z.k * factor));
+    if (at) {
+      z.cx = at[0] + (z.cx - at[0]) * z.k / nk;
+      z.cy = at[1] + (z.cy - at[1]) * z.k / nk;
+    }
+    z.k = nk;
+    if (nk === 1) {
+      z.cx = 320;
+      z.cy = 320;
+    }
+    applyDialZoom(dialSvg, state, zoomLab);
+  };
+  dialTabBtn.onclick = () => {
+    state.view = "dial";
+    renderAll();
+  };
+  cycTabBtn.onclick = () => {
+    state.view = "cyc";
+    renderAll();
+  };
+  cmpTabBtn.onclick = () => {
+    state.view = "cmp";
+    renderAll();
+  };
+  liteBtn.onclick = () => {
+    state.lite = !state.lite;
+    renderAll();
+  };
+  zInBtn.onclick = () => zoomBy(1.4);
+  zOutBtn.onclick = () => zoomBy(1 / 1.4);
+  zResetBtn.onclick = () => zoomBy(1 / state.zoom.k);
+  zFullBtn.onclick = () => {
+    state.full = !state.full;
+    renderAll();
+  };
+  bindTimelineInteractions(tlSvg, state, {
+    onPickDay: (i) => {
+      if (i !== state.focus || i !== state.end) pickDay(i, false);
+    },
+    onSelectMonth: (ymKey) => {
+      const days = state.model?.days || [];
+      const idxs = days.filter((d) => d.date.startsWith(ymKey)).map((d) => d.i);
+      if (!idxs.length) return;
+      state.view = "dial";
+      state.unit = "day";
+      state.N = idxs.length;
+      state.end = idxs[idxs.length - 1];
+      state.focus = idxs[idxs.length - 1];
+      hideTip();
+      renderAll();
+    },
+    onSelectPhase: (phaseKey) => {
+      const phase = state.phases.find((p) => p.key === phaseKey);
+      if (!phase) return;
+      state.view = "dial";
+      state.end = phase.b;
+      state.focus = phase.b;
+      state.N = Math.max(1, phase.b - phase.a + 1);
+      state.unit = state.N >= 90 ? "week" : "day";
+      hideTip();
+      renderAll();
+    },
+    onRenamePhase: (phaseKey) => {
+      const phase = state.phases.find((p) => p.key === phaseKey);
+      if (!phase) return;
+      openPhaseRenameModal(plugin.app, phase, state.model?.days || [], (name) => {
+        if (name) state.meta.phases[phaseKey] = name;
+        else delete state.meta.phases[phaseKey];
+        persistMeta();
+        renderAll();
+      });
+    },
+    onOpenExp: (expIdx) => {
+      state.view = "cmp";
+      state.cmp = "exp";
+      state.cmpExp = expIdx;
+      hideTip();
+      renderAll();
+    },
+    onShowTip: showTip,
+    onHideTip: hideTip
+  }, signal);
+  bindDialInteractions(dialSvg, state, {
+    onPickDay: (i) => pickDay(i, true),
+    onZoomBy: zoomBy,
+    onPan: () => applyDialZoom(dialSvg, state, zoomLab),
+    onWindowLiveChange: () => {
+      renderWindowCard(winCard, state);
+      const days = (state.model?.days || []).slice(Math.max(0, state.end - state.N + 1), state.end + 1);
+      if (state.win) {
+        const w = computeWindowStats(state.win, days);
+        bigCount.setText(t("overview.bigcount_win_tpl", { v0: w.act, v1: w.days }));
+      }
+    },
+    onShowTip: showTip,
+    onHideTip: hideTip
+  }, signal);
+  bindCycleInteractions(cycSvg, {
+    onPickDay: (i) => pickDay(i, true),
+    onShowTip: showTip,
+    onHideTip: hideTip
+  }, signal);
+  doc.addEventListener("keydown", (e) => {
+    if (!root.isConnected || e.target?.closest?.("input, textarea, select")) return;
+    if (e.key === "ArrowLeft") pickDay(state.focus - 1, true);
+    else if (e.key === "ArrowRight") pickDay(state.focus + 1, true);
+    else if (state.view === "dial") {
+      if (e.key === "+" || e.key === "=") zoomBy(1.4);
+      else if (e.key === "-") zoomBy(1 / 1.4);
+      else if (e.key === "0") zoomBy(1 / state.zoom.k);
+    }
+  }, { signal });
+  let resizeTimer = null;
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => {
+      if (signal.aborted || !state.model) return;
+      if (resizeTimer) clearHostTimeout(resizeTimer);
+      resizeTimer = setHostTimeout(() => {
+        if (!signal.aborted && state.model) renderTimeline(tlSvg, state, { ghost: tlGhost, start: tlStart, end: tlEnd });
+      }, 60);
+    });
+    ro.observe(tlWrap);
+    signal.addEventListener("abort", () => ro.disconnect(), { once: true });
+  }
+  const startLoad = async (forceRefresh = false) => {
+    const prevFocusDate = state.model?.days?.[state.focus]?.date || null;
+    const prevEndDate = state.model?.days?.[state.end]?.date || null;
+    const [meta, res] = await Promise.all([
+      plugin.loadOverviewMeta ? plugin.loadOverviewMeta() : Promise.resolve(normalizeOverviewMeta()),
+      plugin.loadOverview({
+        totalDays: 400,
+        initialDays: 90,
+        forceRefresh,
+        signal,
+        onUpdate: (upd) => {
+          if (signal.aborted) return;
+          const curFocusDate = state.model?.days?.[state.focus]?.date || null;
+          const curEndDate = state.model?.days?.[state.end]?.date || null;
+          state.model = upd.model;
+          state.loadedDays = upd.loadedDays;
+          state.totalDays = upd.totalDays;
+          state.loadingMore = !upd.done;
+          const last2 = Math.max(0, upd.model.days.length - 1);
+          state.focus = curFocusDate && upd.model.dayIdxMap.has(curFocusDate) ? upd.model.dayIdxMap.get(curFocusDate) : last2;
+          state.end = curEndDate && upd.model.dayIdxMap.has(curEndDate) ? upd.model.dayIdxMap.get(curEndDate) : last2;
+          renderAll();
+        }
+      })
+    ]);
+    if (signal.aborted) return;
+    state.meta = meta;
+    state.model = res.model;
+    state.loadedDays = res.loadedDays;
+    state.totalDays = res.totalDays;
+    state.loadingMore = res.loadingMore;
+    const last = Math.max(0, res.model.days.length - 1);
+    state.focus = prevFocusDate && res.model.dayIdxMap.has(prevFocusDate) ? res.model.dayIdxMap.get(prevFocusDate) : last;
+    state.end = prevEndDate && res.model.dayIdxMap.has(prevEndDate) ? res.model.dayIdxMap.get(prevEndDate) : last;
+    renderAll();
+  };
+  refreshBtn.onclick = () => {
+    startLoad(true).catch(() => {
+    });
+  };
+  startLoad(false).catch((e) => console.error("[nautilus-spiral] overview load failed", e));
+  return {
+    destroy() {
+      ac.abort();
+      if (resizeTimer) clearHostTimeout(resizeTimer);
+      tipEl.remove();
+    },
+    refresh() {
+      return startLoad(false);
+    }
+  };
+}
+
 // src/ui/review/review-view.js
-var SpiralReviewView = class extends OB12.ItemView {
+var SpiralReviewView = class extends OB15.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
     const dm = plugin?.settings?.reviewDefaultMode;
     this.mode = dm === "day" || dm === "week" || dm === "month" ? dm : "week";
     this.offset = 0;
+    this.tab = "period";
+    this._overviewCtrl = null;
   }
   getViewType() {
     return REVIEW_VIEW_TYPE;
@@ -10876,10 +15409,17 @@ var SpiralReviewView = class extends OB12.ItemView {
   getIcon() {
     return "bar-chart-2";
   }
+  _cleanupOverview() {
+    if (this._overviewCtrl) {
+      this._overviewCtrl.destroy();
+      this._overviewCtrl = null;
+    }
+  }
   async onOpen() {
     await this.render();
   }
   async onClose() {
+    this._cleanupOverview();
     this.contentEl.empty();
   }
   async _ensureTodayNote() {
@@ -10904,7 +15444,7 @@ var SpiralReviewView = class extends OB12.ItemView {
       return 1;
     });
     await this.plugin.openLine(file, targetLine);
-    new OB12.Notice(t("reviewView.appended_review_card_to_today"));
+    new OB15.Notice(t("reviewView.appended_review_card_to_today"));
   }
   async _delegateToAgent(data) {
     const promptText = formatReviewAiPrompt(data, this.plugin.settings);
@@ -10912,7 +15452,7 @@ var SpiralReviewView = class extends OB12.ItemView {
     if (!deck || typeof deck.delegateDrop !== "function") {
       try {
         if (!await this.plugin.host.writeClipboard(promptText)) throw new Error("clipboard unavailable");
-        new OB12.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
+        new OB15.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -10939,13 +15479,46 @@ var SpiralReviewView = class extends OB12.ItemView {
     const seq = this._renderSeq = (this._renderSeq || 0) + 1;
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
+    if (this.tab === "overview") {
+      this._cleanupOverview();
+      root.empty();
+      root.addClass("naut-rev-root");
+      root.addClass("is-overview");
+      const head2 = root.createDiv({ cls: "naut-rev-head" });
+      head2.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
+      const topTabs2 = head2.createDiv({ cls: "naut-rev-seg" });
+      for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
+        const b = topTabs2.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
+        b.onclick = () => {
+          if (this.tab !== tbId) {
+            this.tab = tbId;
+            this.render();
+          }
+        };
+      }
+      const ovHost = root.createDiv({ cls: "naut-ov-host" });
+      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
+      return;
+    }
     const data = await this.plugin.computePeriodReview(this.mode, this.offset);
     if (seq !== this._renderSeq) return;
     const cfg = this.plugin.settings;
+    this._cleanupOverview();
     root.empty();
     root.addClass("naut-rev-root");
+    root.removeClass?.("is-overview");
     const head = root.createDiv({ cls: "naut-rev-head" });
     head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
+    const topTabs = head.createDiv({ cls: "naut-rev-seg" });
+    for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
+      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
+      b.onclick = () => {
+        if (this.tab !== tbId) {
+          this.tab = tbId;
+          this.render();
+        }
+      };
+    }
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
       const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });
@@ -10988,7 +15561,7 @@ var SpiralReviewView = class extends OB12.ItemView {
     copyBtn.onclick = async () => {
       try {
         if (!await this.plugin.host.writeClipboard(formatReviewMarkdown(data, cfg))) throw new Error("clipboard unavailable");
-        new OB12.Notice(t("reviewView.copied_markdown_review"));
+        new OB15.Notice(t("reviewView.copied_markdown_review"));
       } catch (e2) {
         console.error("[nautilus-spiral] clipboard copy failed", e2);
       }
@@ -11429,7 +16002,7 @@ var SpiralReviewView = class extends OB12.ItemView {
 };
 
 // src/ui/settings/settings-tab.js
-var OB20 = __toESM(require("obsidian"), 1);
+var OB23 = __toESM(require("obsidian"), 1);
 
 // src/core/update-check.js
 var GITHUB_REPO_URL = "https://github.com/MatsuriMW/nautilus-spiral";
@@ -11575,7 +16148,7 @@ function buildSanitizedDebugInfo({
 }
 
 // src/ui/modals/journal-setup-modal.js
-var OB13 = __toESM(require("obsidian"), 1);
+var OB16 = __toESM(require("obsidian"), 1);
 
 // src/core/welcome-guide.js
 var WELCOME_GUIDE_FLOOR = "2.6.19";
@@ -11915,7 +16488,7 @@ function getSharedJournalPromptState(app) {
   const key = app?.vault?.getName?.() || "__default__";
   return store[key] || (store[key] = { modalPromise: null, dismissedDay: "" });
 }
-var VaultTemplatePickerModal = class extends OB13.FuzzySuggestModal {
+var VaultTemplatePickerModal = class extends OB16.FuzzySuggestModal {
   constructor(app, onChoose) {
     super(app);
     this.onChoose = onChoose;
@@ -11932,7 +16505,7 @@ var VaultTemplatePickerModal = class extends OB13.FuzzySuggestModal {
     this.onChoose?.(file);
   }
 };
-var SpiralJournalSetupModal = class extends OB13.Modal {
+var SpiralJournalSetupModal = class extends OB16.Modal {
   constructor(app, plugin, { day = "", targetPath = "", initialPolicy = null, onResolve = null } = {}) {
     super(app);
     this.plugin = plugin;
@@ -12158,7 +16731,7 @@ async function openStandaloneJournalSetupModal(plugin, { day = "", targetPath = 
 }
 
 // src/ui/settings/activity-section.js
-var OB14 = __toESM(require("obsidian"), 1);
+var OB17 = __toESM(require("obsidian"), 1);
 
 // src/host/unzstd.js
 var dshUnzstd = (() => {
@@ -13831,7 +18404,7 @@ function renderActivitySettings(tab, containerEl) {
     let targetEl = containerEl;
     if (deckStore) {
       const count = Array.isArray(deckStore.enabledAgents) ? deckStore.enabledAgents.length : 0;
-      const deckRow = new OB14.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
+      const deckRow = new OB17.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
       if (typeof tab.app?.setting?.openTabById === "function") {
         deckRow.addButton((b) => b.setButtonText(t("settings.open_agent_deck_settings")).onClick(() => tab.app.setting.openTabById("agent-deck")));
       }
@@ -13844,7 +18417,7 @@ function renderActivitySettings(tab, containerEl) {
       tab.plugin._aiAt = 0;
       tab.plugin.refresh();
     };
-    new OB14.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
+    new OB17.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
       for (const [k, n] of Object.entries(AI_AGENTS)) d.addOption(k, n);
       d.setValue(aiPrimary(s)).onChange(async (v) => {
         s.aiPrimary = v;
@@ -13870,7 +18443,7 @@ function renderActivitySettings(tab, containerEl) {
       const main = k === aiPrimary(s);
       const missingNote = found === false ? t("settings.this_folder_doesn_t_exist") : "";
       const desc = k === "dsh" ? t("settings.port_found_automatically_the_plugin_tpl", { v0: what }) : t("settings.logs_in_tpl", { v0: what, v1: dir, v2: missingNote });
-      new OB14.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
+      new OB17.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
         s.aiAgents = { ...Object.fromEntries(Object.keys(AI_AGENTS).map((a) => [a, aiOn(s).includes(a)])), [k]: v };
         await tab.plugin.saveData(s);
         reset();
@@ -13879,7 +18452,7 @@ function renderActivitySettings(tab, containerEl) {
     }
     if (aiOn(s).includes("dsh")) {
       const options = tab.advancedSettings(targetEl, t("settings.deepseek_harness_connection"));
-      new OB14.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
+      new OB17.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
         s.dshApiPort = Math.max(0, parseInt(v, 10) || 0);
         await tab.plugin.saveData(s);
         reset();
@@ -13930,7 +18503,7 @@ function renderActivitySettings(tab, containerEl) {
         }
       }
       const options = tab.advancedSettings(containerEl, t("settings.customize_game_detection"));
-      new OB14.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
+      new OB17.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
         inp.setPlaceholder("~/Library/Application Support/Steam").setValue(s.steamDir || "").onChange(async (v) => {
           s.steamDir = String(v || "").trim();
           await tab.plugin.saveData(s);
@@ -13946,14 +18519,14 @@ function renderActivitySettings(tab, containerEl) {
 }
 
 // src/ui/settings/calendars-section.js
-var OB15 = __toESM(require("obsidian"), 1);
+var OB18 = __toESM(require("obsidian"), 1);
 function renderCalendarsSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const host = tab.plugin.host || defaultHost;
   const macOS = host.isMacDesktop();
   if (macOS) {
     containerEl.createEl("h3", { text: t("settings.macos_calendar") });
-    new OB15.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
+    new OB18.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
       s.calendar = v;
       tab.plugin.cal.cache.clear();
       await tab.plugin.saveData(s);
@@ -13961,7 +18534,7 @@ function renderCalendarsSettings(tab, containerEl) {
       tab.display();
     }));
     if (s.calendar) {
-      const names = new OB15.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
+      const names = new OB18.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
       names.addButton((b) => b.setButtonText(t("settings.list")).onClick(async () => {
         try {
           const cals = await tab.plugin.cal.call(["--calendars"]);
@@ -13976,7 +18549,7 @@ function renderCalendarsSettings(tab, containerEl) {
   }
   containerEl.createEl("h3", { text: t("settings.google_calendar") });
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
-  new OB15.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
+  new OB18.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
     s.googleCal = v;
     tab.plugin.cal.cache.clear();
     await tab.plugin.saveData(s);
@@ -13985,17 +18558,17 @@ function renderCalendarsSettings(tab, containerEl) {
   }));
   if (s.googleCal) {
     const g = tab.plugin.gcal;
-    new OB15.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
+    new OB18.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
       s.googleClientId = v.trim();
       await tab.plugin.saveData(s);
     }));
-    new OB15.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
+    new OB18.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
       inp.inputEl.type = "password";
       inp.setPlaceholder(tab.plugin.secret("google-secret") ? "••••••••" : "GOCSPX-…").onChange((v) => {
         if (v.trim()) tab.plugin.secret("google-secret", v.trim());
       });
     });
-    const conn = new OB15.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
+    const conn = new OB18.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
     if (g.connected()) {
       conn.addButton((b) => b.setButtonText(t("settings.list_calendars")).onClick(async () => {
         try {
@@ -14017,11 +18590,11 @@ function renderCalendarsSettings(tab, containerEl) {
         b.setDisabled(true).setButtonText(t("settings.waiting_for_authorization_in_the"));
         try {
           await g.connect();
-          new OB15.Notice(t("settings.google_calendar_connected"));
+          new OB18.Notice(t("settings.google_calendar_connected"));
           tab.plugin.cal.cache.clear();
           tab.plugin.refresh();
         } catch (e) {
-          new OB15.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
+          new OB18.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
         }
         tab.display();
       }));
@@ -14047,7 +18620,7 @@ function renderCalendarsSettings(tab, containerEl) {
   const savedWebhook = hasKeychain ? String(tab.plugin.secret("discord-webhook") || "").trim() : "";
   const webhookDesc = (saved) => !hasKeychain ? t("settings.requires_obsidian_1_11_4") : saved ? t("settings.saved_in_system_keychain_not") : t("settings.optional_paste_a_discord_channel");
   let webhookText = null, clearBtn = null;
-  const webhookSetting = new OB15.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
+  const webhookSetting = new OB18.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
   const syncWebhookUi = (saved) => {
     webhookSetting.setDesc(webhookDesc(saved));
     webhookText?.setPlaceholder(saved ? "••••••••" : "https://discord.com/api/webhooks/…");
@@ -14077,11 +18650,11 @@ function renderCalendarsSettings(tab, containerEl) {
   }).addButton((b) => {
     b.setButtonText(t("settings.test")).setDisabled(!hasKeychain).onClick(async () => {
       if (!hasKeychain || !isValidDiscordWebhook(tab.plugin.secret("discord-webhook"))) {
-        new OB15.Notice(t("settings.enter_a_valid_discord_webhook"));
+        new OB18.Notice(t("settings.enter_a_valid_discord_webhook"));
         return;
       }
       const ok = await tab.plugin.toDiscord(t("settings.nautilus_spiral_test_reminder_discord"));
-      new OB15.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
+      new OB18.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
     });
   }).addButton((b) => {
     clearBtn = b;
@@ -14099,7 +18672,7 @@ function renderCalendarsSettings(tab, containerEl) {
 }
 
 // src/ui/settings/controls.js
-var OB16 = __toESM(require("obsidian"), 1);
+var OB19 = __toESM(require("obsidian"), 1);
 function renderSettingsToc(containerEl, toc, header, headings, scrollTop) {
   if (!headings.length) {
     toc.style.display = "none";
@@ -14150,14 +18723,14 @@ function createAdvancedSection(containerEl, label) {
 }
 function addTextSetting(plugin, containerEl, name, desc, key) {
   const s = plugin.settings;
-  return new OB16.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  return new OB19.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = v.trim();
     await plugin.saveData(s);
     plugin.refresh();
   }));
 }
 function addValidatedTextSetting(containerEl, { name, desc, placeholder = "", format, parse, onValid }) {
-  return new OB16.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
+  return new OB19.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
     if (placeholder) inp.setPlaceholder(placeholder);
     inp.setValue(format()).onChange(async (v) => {
       const parsed = parse(v);
@@ -14192,7 +18765,7 @@ function addNumberSetting(plugin, containerEl, name, desc, key, min, max, { afte
 }
 function addToggleSetting(tab, containerEl, name, desc, key, { defaultOn = false, redraw = false, after } = {}) {
   const s = tab.plugin.settings;
-  return new OB16.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
+  return new OB19.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
     s[key] = v;
     await tab.plugin.saveData(s);
     if (after) await after(v);
@@ -14209,7 +18782,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
   after = null
 } = {}) {
   const s = plugin.settings;
-  const setting = new OB16.Setting(containerEl).setName(name).setDesc(desc);
+  const setting = new OB19.Setting(containerEl).setName(name).setDesc(desc);
   const settingEl = setting.settingEl || setting.el;
   const controlEl = setting.controlEl || settingEl;
   settingEl.addClass?.("naut-setting-chips");
@@ -14227,7 +18800,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
       cls: "naut-chips-reset clickable-icon",
       attr: { type: "button", "aria-label": t("settings.restore_default"), title: t("settings.restore_default") }
     });
-    if (typeof OB16.setIcon === "function") OB16.setIcon(resetBtn, "rotate-ccw");
+    if (typeof OB19.setIcon === "function") OB19.setIcon(resetBtn, "rotate-ccw");
     else resetBtn.textContent = "↺";
   }
   let items = splitList(s[key]);
@@ -14346,7 +18919,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
 }
 
 // src/ui/settings/review-section.js
-var OB17 = __toESM(require("obsidian"), 1);
+var OB20 = __toESM(require("obsidian"), 1);
 function renderReviewSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const refreshReview = () => {
@@ -14354,7 +18927,7 @@ function renderReviewSettings(tab, containerEl) {
     tab.plugin.refreshReviewViews?.();
   };
   containerEl.createEl("h3", { text: t("settings.review_sidebar_timing") });
-  new OB17.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
+  new OB20.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
     tab.app?.setting?.close?.();
     tab.plugin.openReviewView?.({ offset: 0 });
   }));
@@ -14366,7 +18939,7 @@ function renderReviewSettings(tab, containerEl) {
     tab.numberSetting(options, t("settings.review_the_last_n_days"), t("settings.the_plugin_keeps_its_own"), "reviewDays", 7, 365, { after: refreshReview });
   }
   containerEl.createEl("h3", { text: t("settings.review_full_view") });
-  new OB17.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
+  new OB20.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
     s.reviewDefaultMode = v;
     await tab.plugin.saveData(s);
     tab.plugin.refresh();
@@ -14388,7 +18961,7 @@ function renderReviewSettings(tab, containerEl) {
     }
   );
   let promptTa = null;
-  const promptSetting = new OB17.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
+  const promptSetting = new OB20.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
   promptSetting.addTextArea((ta) => {
     promptTa = ta;
     ta.setPlaceholder(defaultReviewAiPrompt());
@@ -14408,11 +18981,11 @@ function renderReviewSettings(tab, containerEl) {
 }
 
 // src/ui/settings/schedule-section.js
-var OB19 = __toESM(require("obsidian"), 1);
+var OB22 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/schedule-preset-modal.js
-var OB18 = __toESM(require("obsidian"), 1);
-var SchedulePresetModal = class extends OB18.Modal {
+var OB21 = __toESM(require("obsidian"), 1);
+var SchedulePresetModal = class extends OB21.Modal {
   constructor(app, plugin, onDone = null) {
     super(app);
     this.plugin = plugin;
@@ -14554,7 +19127,7 @@ function renderScheduleSettings(tab, containerEl) {
     warnEl.setText(msg);
     warnEl.style.display = msg ? "" : "none";
   };
-  const presetRow = new OB19.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
+  const presetRow = new OB22.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
   const presetBtns = [];
   const syncPresetBtns = () => {
     const cur = matchSchedulePreset(s);
@@ -14619,7 +19192,7 @@ function renderScheduleSettings(tab, containerEl) {
   containerEl.createEl("h3", { text: t("settings.daily_notes") });
   const det = tab.plugin.journalDetect();
   const auto = s.journalAuto !== false;
-  new OB19.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
+  new OB22.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
     v0: det.folder ? det.folder + "/" : t("settings.vault_root"),
     v1: det.format,
     v2: det.from
@@ -14634,7 +19207,7 @@ function renderScheduleSettings(tab, containerEl) {
     tab.plugin.refresh();
     tab.display();
   }));
-  const jt = (name, desc, key) => new OB19.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  const jt = (name, desc, key) => new OB22.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = v.trim();
     s.journalAuto = false;
     await tab.plugin.saveData(s);
@@ -14646,7 +19219,7 @@ function renderScheduleSettings(tab, containerEl) {
   const jp = tab.plugin.getJournalPolicy();
   const hasDeck = !!tab.plugin.agentDeck?.();
   const obsTpl = detectObsidianDailyTemplatePath(tab.app);
-  new OB19.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
+  new OB22.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
     await tab.plugin.updateJournalPolicy({ mode: v, configured: true });
     tab.display();
   })).addButton((b) => b.setButtonText(t("settings.open_setup_wizard")).onClick(async () => {
@@ -14661,19 +19234,19 @@ function renderScheduleSettings(tab, containerEl) {
     tab.display();
   }));
   if (jp.mode !== "manual") {
-    new OB19.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
+    new OB22.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ templateSource: v, configured: true });
       tab.display();
     }));
     if (jp.templateSource === "file") {
-      new OB19.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
+      new OB22.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ templatePath: v.trim(), configured: true });
       })).addButton((b) => b.setButtonText(t("modals.choose_file")).onClick(() => new VaultTemplatePickerModal(tab.app, async (f) => {
         await tab.plugin.updateJournalPolicy({ templatePath: f.path, configured: true });
         tab.display();
       }).open()));
     } else if (jp.templateSource === "custom") {
-      const taSetting = new OB19.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
+      const taSetting = new OB22.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
       taSetting.addTextArea((ta) => {
         ta.setPlaceholder(t("settings.date_date_yyyy_mm_dd"));
         ta.setValue(jp.templateText || "");
@@ -14686,12 +19259,12 @@ function renderScheduleSettings(tab, containerEl) {
     }
   }
   if (hasDeck) {
-    new OB19.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
+    new OB22.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ aiPlacement: v, configured: true });
       tab.display();
     }));
     if (jp.aiPlacement === "after-heading") {
-      new OB19.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
+      new OB22.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ aiAnchorHeading: v.trim(), configured: true });
       }));
     }
@@ -14726,7 +19299,7 @@ function renderScheduleSettings(tab, containerEl) {
 }
 
 // src/ui/settings/settings-tab.js
-var SpiralSettings = class extends OB20.PluginSettingTab {
+var SpiralSettings = class extends OB23.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -14821,7 +19394,7 @@ var SpiralSettings = class extends OB20.PluginSettingTab {
       for (const { p, btn } of expBtns) cur?.id === p.id ? btn.setCta() : btn.removeCta();
     };
     {
-      const expRow = new OB20.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
+      const expRow = new OB23.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
       for (const preset of EXPERIENCE_PRESETS) {
         expRow.addButton((b) => {
           b.setButtonText(preset.name).setTooltip(preset.desc);
@@ -14842,7 +19415,7 @@ var SpiralSettings = class extends OB20.PluginSettingTab {
     this.toggleSetting(containerEl, t("settings.show_unrecorded_time"), t("settings.past_time_with_no_event"), "showUnrecorded", { defaultOn: true, after: syncExpBtns });
     {
       const options = this.advancedSettings(containerEl, t("settings.progress_shortcuts"));
-      new OB20.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
+      new OB23.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
         s.progressStep = Number(v) || 25;
         await this.plugin.saveData(s);
         this.plugin.refresh();
@@ -14870,7 +19443,7 @@ var SpiralSettings = class extends OB20.PluginSettingTab {
           this.plugin.applyColors(containerEl.ownerDocument);
         }
       };
-      new OB20.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
+      new OB23.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
         await set("");
         this.display();
       }));
@@ -14924,7 +19497,7 @@ var SpiralSettings = class extends OB20.PluginSettingTab {
     this.toggleSetting(containerEl, t("settings.show_nautilus_spiral_in_the"), t("settings.expands_the_left_sidebar_and"), "revealOnStartup", { defaultOn: true });
     if (desktop) {
       containerEl.createEl("h3", { text: macOS ? t("settings.macos_widgets_client_bridge") : t("settings.external_client_data_bridge") });
-      new OB20.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
+      new OB23.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
         s.widgets = v;
         this.plugin._widgetText = "";
         this.plugin._widgetUsageCache = null;
@@ -14936,7 +19509,7 @@ var SpiralSettings = class extends OB20.PluginSettingTab {
         this.display();
       }));
       if (s.widgets) {
-        new OB20.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
+        new OB23.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
           s.widgetPlan = v.trim();
           await this.plugin.saveData(s);
           this.plugin.refresh();
@@ -14970,7 +19543,7 @@ var SpiralSettings = class extends OB20.PluginSettingTab {
       updBtn.onclick = () => host.openExternalUrl(latestInfo.url);
     }
     if (standaloneUpdates) {
-      new OB20.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
+      new OB23.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
         s.updateCheck = v;
         await this.plugin.saveData(s);
       }));
@@ -15010,7 +19583,7 @@ var SpiralSettings = class extends OB20.PluginSettingTab {
 };
 
 // src/ui/spiral/view.js
-var OB27 = __toESM(require("obsidian"), 1);
+var OB30 = __toESM(require("obsidian"), 1);
 
 // src/core/pinned-tasks.js
 function taskPinKey(item) {
@@ -15283,7 +19856,7 @@ function renderCapacitySection({
 }
 
 // src/ui/spiral/header.js
-var OB21 = __toESM(require("obsidian"), 1);
+var OB24 = __toESM(require("obsidian"), 1);
 function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing }) {
   const head = root.createDiv({ cls: "naut-head" });
   const prev = head.createEl("button", { text: "‹" });
@@ -15307,9 +19880,9 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       cls: "naut-playback naut-head-btn naut-schedule-btn" + (set ? " is-on" : ""),
       attr: { "aria-label": schedPrefix + schedSuffix }
     });
-    if (OB21.setIcon) {
-      OB21.setIcon(schedBtn, "sun-moon");
-      if (!schedBtn.querySelector("svg")) OB21.setIcon(schedBtn, "clock");
+    if (OB24.setIcon) {
+      OB24.setIcon(schedBtn, "sun-moon");
+      if (!schedBtn.querySelector("svg")) OB24.setIcon(schedBtn, "clock");
     } else {
       schedBtn.setText("☀");
     }
@@ -15326,7 +19899,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.hideDoneOnSpiral ? t("spiral.show_completed_segments_on_spiral") : t("spiral.hide_completed_segments_on_spiral")
     }
   });
-  if (OB21.setIcon) OB21.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
+  if (OB24.setIcon) OB24.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
   else hideDoneBtn.setText(cfg.hideDoneOnSpiral ? "🙈" : "👁");
   hideDoneBtn.onclick = () => {
     cfg.hideDoneOnSpiral = !cfg.hideDoneOnSpiral;
@@ -15351,19 +19924,19 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     on: t("spiral.outer_labels_all_including_done_1"),
     off: t("spiral.outer_labels_off")
   };
-  if (OB21.setIcon) OB21.setIcon(labelBtn, "tag");
+  if (OB24.setIcon) OB24.setIcon(labelBtn, "tag");
   else labelBtn.setText("🏷");
   labelBtn.onclick = () => {
     const nextMode = modeNext[curMode] || "auto";
     cfg.showSpiralLabels = nextMode;
     plugin.saveSoon();
-    new OB21.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
+    new OB24.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
     view.render({ force: true });
   };
   labelBtn.oncontextmenu = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const menu = new OB21.Menu();
+    const menu = new OB24.Menu();
     for (const [id, title] of [
       ["auto", t("spiral.auto_all_on_wide_active")],
       ["active", t("spiral.active_events_only_hide_done")],
@@ -15388,7 +19961,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.spiralCollapsed ? t("spiral.expand_spiral_chart") : t("spiral.collapse_spiral_chart_keeps_capacity")
     }
   });
-  if (OB21.setIcon) OB21.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
+  if (OB24.setIcon) OB24.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
   else collapseBtn.setText(cfg.spiralCollapsed ? "▸" : "▾");
   collapseBtn.onclick = () => {
     cfg.spiralCollapsed = !cfg.spiralCollapsed;
@@ -15399,7 +19972,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     cls: "naut-playback",
     attr: { "aria-label": t("spiral.open_full_review_day_week") }
   });
-  if (OB21.setIcon) OB21.setIcon(rvBtn, "bar-chart-2");
+  if (OB24.setIcon) OB24.setIcon(rvBtn, "bar-chart-2");
   else rvBtn.setText("📊");
   rvBtn.onclick = () => plugin.openReviewView(view.offset ? { mode: "day", offset: view.offset } : { offset: 0 });
   const pb = head.createEl("button", {
@@ -15408,18 +19981,18 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": playing ? t("spiral.stop_playback") : t("spiral.play_back_the_whole_day")
     }
   });
-  if (OB21.setIcon) OB21.setIcon(pb, "play");
+  if (OB24.setIcon) OB24.setIcon(pb, "play");
   else pb.setText("⏵");
   pb.onclick = () => view.play();
   return { missingFile: false };
 }
 
 // src/ui/spiral/menus.js
-var OB25 = __toESM(require("obsidian"), 1);
+var OB28 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/actual-time-modal.js
-var OB22 = __toESM(require("obsidian"), 1);
-var ActualTimeModal = class extends OB22.Modal {
+var OB25 = __toESM(require("obsidian"), 1);
+var ActualTimeModal = class extends OB25.Modal {
   constructor(app, plugin, { item, onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -15484,7 +20057,7 @@ var ActualTimeModal = class extends OB22.Modal {
       try {
         await this.onSaved?.(parsed);
         const msg = parsed.kind === "range" ? `⏱ ${clockRange(parsed.start, parsed.end)} · ${dur(parsed.minutes)}` : `⏱ ${dur(parsed.minutes)}`;
-        new OB22.Notice(msg);
+        new OB25.Notice(msg);
         this.close();
       } finally {
         saving = false;
@@ -15511,8 +20084,8 @@ var ActualTimeModal = class extends OB22.Modal {
 };
 
 // src/ui/modals/ai-sessions-modal.js
-var OB23 = __toESM(require("obsidian"), 1);
-var AiSessionsModal = class extends OB23.Modal {
+var OB26 = __toESM(require("obsidian"), 1);
+var AiSessionsModal = class extends OB26.Modal {
   constructor(plugin, title, groups) {
     super(plugin.app);
     this.plugin = plugin;
@@ -15591,7 +20164,7 @@ var AiSessionsModal = class extends OB23.Modal {
     const copyText = async (text) => {
       try {
         if (!await this.plugin.host.writeClipboard(text)) throw new Error("clipboard unavailable");
-        new OB23.Notice(t("modals.copied") + text);
+        new OB26.Notice(t("modals.copied") + text);
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -15632,7 +20205,7 @@ var AiSessionsModal = class extends OB23.Modal {
 };
 
 // src/ui/modals/slot-entry-modal.js
-var OB24 = __toESM(require("obsidian"), 1);
+var OB27 = __toESM(require("obsidian"), 1);
 var RANGE_PRESETS = [
   ["15m", 15],
   ["30m", 30],
@@ -15650,7 +20223,7 @@ function formatRangeInput(start, end) {
   const e = Math.round(end);
   return `${clock(s)}-${s < 1440 && e === 1440 ? "24:00" : clock(e)}`;
 }
-var SpiralSlotEntryModal = class extends OB24.Modal {
+var SpiralSlotEntryModal = class extends OB27.Modal {
   constructor(app, plugin, { block, initialMode = "scheduled", onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -15835,7 +20408,7 @@ var SpiralSlotEntryModal = class extends OB24.Modal {
       saving = true;
       try {
         await this.onSaved?.(res.line);
-        new OB24.Notice(res.line);
+        new OB27.Notice(res.line);
         this.close();
       } finally {
         saving = false;
@@ -16235,7 +20808,7 @@ function singleOpenSinceOf(plugin, dayKey, targetKey) {
 function advanceUpNextProgress(view, file, dayKey, item, delta = 25) {
   const targetKey = resolveTaskOwner(item).key;
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
-    const res = stepProgressLine(cur, delta, OB25.moment().format("HH:mm"), {
+    const res = stepProgressLine(cur, delta, OB28.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey)
     });
@@ -16254,7 +20827,7 @@ function createContextMenu(view, e, headerText = "") {
   e?.preventDefault?.();
   e?.stopPropagation?.();
   view._hideDotTip?.();
-  const menu = new OB25.Menu();
+  const menu = new OB28.Menu();
   if (headerText) {
     menu.addItem((mi) => {
       mi.setTitle(headerText);
@@ -16275,7 +20848,7 @@ function cycleUpNext(view, file, dayKey, item, rowIdx = 0) {
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
     const rawPrev = hold.get(targetLine);
     const prev = rawPrev && (!rawPrev.lastRaw || rawPrev.lastRaw === cur) ? rawPrev : null;
-    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB25.moment().format("HH:mm"), {
+    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB28.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, key)
     });
@@ -16294,7 +20867,7 @@ function setUpNextKeyword(view, file, dayKey, item, kw) {
   const targetKey = resolveTaskOwner(item).key;
   const isToday = !dayKey || typeof view.plugin?.today !== "function" || dayKey === view.plugin.today().format(view.plugin.settings.format);
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => ({
-    nextRaw: toKeyword(cur, target, OB25.moment().format("HH:mm"), {
+    nextRaw: toKeyword(cur, target, OB28.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey),
       isToday
@@ -16799,7 +21372,7 @@ function openEmptyBlockMenu(view, e, file, dayKey, block) {
 }
 
 // src/ui/spiral/pomo-bar.js
-var OB26 = __toESM(require("obsidian"), 1);
+var OB29 = __toESM(require("obsidian"), 1);
 function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
   const pomo = plugin.ensurePomodoro();
   const hist = cfg.pomodoroHistory && cfg.pomodoroHistory[dayKey] || [];
@@ -16871,7 +21444,7 @@ function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
       "aria-label": t("spiral.start_pomodoro")
     }
   });
-  if (OB26.setIcon) OB26.setIcon(go, "play");
+  if (OB29.setIcon) OB29.setIcon(go, "play");
   else go.setText("▶");
   go.onclick = () => plugin.startPomodoro();
   if (hist.length) {
@@ -17415,7 +21988,7 @@ function renderSpiralLabels({
 }
 
 // src/ui/spiral/svg-renderer.js
-var hatchSeq = 0;
+var hatchSeq2 = 0;
 function prepareSvgHost({ root, showLabels }) {
   const hover = root.createDiv({ cls: "naut-hover" });
   const svg = svgEl("svg", {
@@ -17496,11 +22069,11 @@ function renderSpiralSvg({
   const ensureDefs = () => defsEl || (defsEl = svgEl("defs", {}, svg));
   let hatchId = null;
   if (cfg.showUnrecorded !== false) {
-    hatchId = `naut-hatch-${++hatchSeq}`;
+    hatchId = `naut-hatch-${++hatchSeq2}`;
     const pat = svgEl("pattern", { id: hatchId, width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, ensureDefs());
     svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 7, class: "naut-hatch-stripe" }, pat);
   }
-  const dotPatId = `naut-dot-${++hatchSeq}`;
+  const dotPatId = `naut-dot-${++hatchSeq2}`;
   {
     const dotPat = svgEl("pattern", { id: dotPatId, width: 6, height: 6, patternUnits: "userSpaceOnUse" }, ensureDefs());
     svgEl("circle", { cx: 3, cy: 3, r: 1.35, class: "naut-prog-dot" }, dotPat);
@@ -17594,7 +22167,7 @@ function renderSpiralSvg({
   }
   let agGradId = null;
   if (scene.agentTrack.hasAntigravity) {
-    agGradId = `naut-ag-${++hatchSeq}`;
+    agGradId = `naut-ag-${++hatchSeq2}`;
     const g = svgEl("linearGradient", { id: agGradId, gradientUnits: "userSpaceOnUse", x1: 55, y1: 255, x2: 265, y2: 65 }, ensureDefs());
     for (const [offset, color] of [["0%", "#558ce6"], ["54%", "#4bb5a2"], ["76%", "#6cc48c"], ["100%", "#e3ba64"]]) {
       svgEl("stop", { offset, "stop-color": color }, g);
@@ -18334,7 +22907,7 @@ function renderReviewSection({ list, view, plugin }) {
 }
 
 // src/ui/spiral/view.js
-var SpiralView = class extends OB27.ItemView {
+var SpiralView = class extends OB30.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -18532,7 +23105,7 @@ var SpiralView = class extends OB27.ItemView {
     root.removeClass("naut-has-hot");
     const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing });
     if (hdr.missingFile) return;
-    const nowM = OB27.moment();
+    const nowM = OB30.moment();
     const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
     const now = playing ? this._play : realNow;
     const dayRel = playing ? 0 : realRel;
@@ -18868,7 +23441,7 @@ var SpiralView = class extends OB27.ItemView {
 };
 
 // src/plugin/journal-service.js
-var OB28 = __toESM(require("obsidian"), 1);
+var OB31 = __toESM(require("obsidian"), 1);
 function getParsedSpiralJournal(plugin, path, content, cfg = plugin.settings) {
   const cache = plugin.spiralJournalCache || (plugin.spiralJournalCache = /* @__PURE__ */ new Map());
   const sig = JSON.stringify([cfg.dayStart, cfg.dayEnd, cfg.dayCutoff, cfg.defaultDur, cfg.priorityMarkers, cfg.showMain !== false, !!cfg.topLevelBudgetOnly]);
@@ -18919,7 +23492,7 @@ async function evaluateJournalDay(plugin, {
   const targetFile = file !== void 0 ? file : typeof plugin.todayFile === "function" ? plugin.todayFile() : plugin.app?.vault?.getAbstractFileByPath?.(plugin.journalPath(targetDate));
   const dayKey = isVaultFile(targetFile) ? resolveJournalDayKey(plugin, targetFile) : targetDate.format(cfg.format);
   const nowMin = now != null ? now : (() => {
-    const m = OB28.moment();
+    const m = OB31.moment();
     return normalize(m.hours() * 60 + m.minutes(), cfg);
   })();
   const { bounds, start: S, end: E } = resolveDayBounds(cfg, dayKey);
@@ -19107,7 +23680,7 @@ async function applyDaySchedule(plugin, next, label = "") {
   if (cutoffChanged) plugin.app.workspace.trigger("nautilus-spiral:day-cutoff-changed");
   plugin.refresh();
   plugin.refreshCapacity();
-  if (label) new OB28.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
+  if (label) new OB31.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
 }
 function findJournalSourceView(plugin, file) {
   if (!plugin.app?.workspace?.iterateAllLeaves) return null;
@@ -19142,7 +23715,7 @@ async function writeJournalContent(plugin, file, base, next) {
   return plugin.journalQueue.enqueue(file, () => writeJournalUnlocked(plugin, file, base, next), { tag: "write-journal" });
 }
 function getTodayMoment(plugin) {
-  const m = OB28.moment();
+  const m = OB31.moment();
   const cutoff = journalDayCutoff(plugin.settings);
   if (m.hours() * 60 + m.minutes() < cutoff * 60) m.subtract(1, "day");
   return m.startOf("day");
@@ -19298,7 +23871,7 @@ async function ensureOrCreateTodayJournal(plugin, {
     }
     if (!isVaultFile(file)) {
       if (!policy.configured || policy.mode !== "auto") {
-        if (missingNoticeKey) new OB28.Notice(t(missingNoticeKey));
+        if (missingNoticeKey) new OB31.Notice(t(missingNoticeKey));
         return null;
       }
       const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
@@ -19425,7 +23998,7 @@ function mergeCalendarItems(plugin, items, date) {
 }
 
 // src/plugin/doing-controller.js
-var OB29 = __toESM(require("obsidian"), 1);
+var OB32 = __toESM(require("obsidian"), 1);
 function touchDoingKey(plugin, key) {
   var _a;
   const all = (_a = plugin.settings).doingTouch || (_a.doingTouch = {});
@@ -19518,7 +24091,7 @@ async function checkStaleDoing(plugin) {
     {
       [t("plugin.still_working_back_to_doing")]: async () => {
         for (const k of keys) plugin.touch(k);
-        const nowStr = OB29.moment().format("HH:mm");
+        const nowStr = OB32.moment().format("HH:mm");
         await plugin.editTasks(file.path, keys, (line) => toDoing(line, nowStr));
       }
     }
@@ -19590,7 +24163,7 @@ async function handleJournalFileChange(plugin, f) {
 function observeJournalTiming(plugin, file, content, record) {
   var _a, _b;
   const prev = plugin.states.get(file.path);
-  const nowM = OB29.moment();
+  const nowM = OB32.moment();
   const now = normalize(nowM.hours() * 60 + nowM.minutes(), plugin.settings);
   const dayKey = resolveJournalDayKey(plugin, file);
   const isToday = dayKey === plugin.today().format(plugin.settings.format);
@@ -19626,11 +24199,11 @@ function observeJournalTiming(plugin, file, content, record) {
 }
 
 // src/plugin/status-main-controller.js
-var OB31 = __toESM(require("obsidian"), 1);
+var OB34 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/goal-modal.js
-var OB30 = __toESM(require("obsidian"), 1);
-var GoalModal = class extends OB30.Modal {
+var OB33 = __toESM(require("obsidian"), 1);
+var GoalModal = class extends OB33.Modal {
   constructor(app, label, done) {
     super(app);
     this.label = label;
@@ -19697,7 +24270,7 @@ function tickStatusBar(plugin) {
   el.toggle(cfg.statusBar !== false);
   if (cfg.statusBar === false) return;
   const dayKey = plugin.today().format(cfg.format);
-  const base = OB31.moment(dayKey, cfg.format).valueOf();
+  const base = OB34.moment(dayKey, cfg.format).valueOf();
   const over = (ms, min) => min > 0 && ms >= min * 6e4;
   const open = Object.entries((cfg.workLog || {})[dayKey] || {}).map(([k, segs]) => [k, (segs.find((s) => s[1] == null) || [])[0]]).filter(([, a]) => a != null).sort((x, y) => y[1] - x[1]);
   let text, overdue = false, forgotten = false, warning = false;
@@ -19772,7 +24345,7 @@ async function handleStatusBarClick(plugin, ev) {
   if (!ev.altKey && !ev.shiftKey) return plugin.activate();
   const file = plugin.todayFile();
   if (!file) {
-    new OB31.Notice(t("plugin.no_daily_note_for_today"));
+    new OB34.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   let line = 0;
@@ -19840,7 +24413,7 @@ function nudgeMainline(plugin, file, M, key) {
   const cfg = plugin.settings;
   const times = String(cfg.mainNudge || "").split(/[,，、\s]+/).map((x) => parseHourClock(x)).filter((h) => h != null).map((h) => normalize(Math.round(h * 60), cfg));
   if (!times.length) return;
-  const m = OB31.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
+  const m = OB34.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
   const nudged = cfg.mainNudged || (cfg.mainNudged = {});
   for (const k of Object.keys(nudged)) if (k !== key) delete nudged[k];
   const sent = nudged[key] || (nudged[key] = []);
@@ -19880,7 +24453,7 @@ function promptMainlineGoal(plugin, file, label, line = null) {
     try {
       if (!goal) {
         await plugin.editTasks(file.path, [key], toTodo, { filter: (i) => i.doing && i.inheritedFrom == null, hint: line });
-        new OB31.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
+        new OB34.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
         return;
       }
       await plugin.journalQueue.enqueue(file, async () => {
@@ -19910,7 +24483,7 @@ function getMainlineHistory(plugin, date) {
 }
 
 // src/plugin/lifecycle-tools.js
-var OB32 = __toESM(require("obsidian"), 1);
+var OB35 = __toESM(require("obsidian"), 1);
 function accessPluginSecret(plugin, id, value) {
   var _a;
   const key = `nautilus-spiral-${id}`;
@@ -19995,8 +24568,8 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
   if (plugin._updateCheckPromise) return plugin._updateCheckPromise;
   const run2 = (async () => {
     const fetchJson = async (url) => {
-      if (typeof OB32.requestUrl === "function") {
-        const res2 = await OB32.requestUrl({
+      if (typeof OB35.requestUrl === "function") {
+        const res2 = await OB35.requestUrl({
           url,
           headers: { Accept: "application/vnd.github+json", "User-Agent": "nautilus-spiral" }
         });
@@ -20019,12 +24592,12 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
       if (shouldPromptUpdate(info.latestVersion, info.currentVersion, plugin.settings, { manual })) {
         plugin.promptUpdate(info);
       } else if (manual) {
-        new OB32.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
+        new OB35.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
       }
       return info;
     } catch (e) {
       if (manual && !plugin._unloaded) {
-        new OB32.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
+        new OB35.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
       }
       return null;
     }
@@ -20077,7 +24650,7 @@ function showUpdatePrompt(plugin, info) {
   });
   wrap.appendChild(bar);
   frag.appendChild(wrap);
-  noticeEl = new OB32.Notice(frag, 2e4);
+  noticeEl = new OB35.Notice(frag, 2e4);
 }
 function buildPluginDebugInfo(plugin) {
   return buildSanitizedDebugInfo({
@@ -20085,7 +24658,7 @@ function buildPluginDebugInfo(plugin) {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     platform: plugin.host.platform(),
     locale: getLocale(),
-    obsidianVersion: OB32.apiVersion || "",
+    obsidianVersion: OB35.apiVersion || "",
     hasAgentDeck: Boolean(plugin.agentDeck?.()),
     capabilities: plugin.host.capabilities,
     config: plugin.store.config,
@@ -20100,7 +24673,7 @@ async function copyPluginDebugInfo(plugin) {
   const info = typeof plugin.getDebugInfo === "function" ? plugin.getDebugInfo() : buildPluginDebugInfo(plugin);
   const text = JSON.stringify(info, null, 2);
   const ok = await plugin.host.writeClipboard(text);
-  new OB32.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
+  new OB35.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
   return ok;
 }
 function pruneStoredLogs(plugin) {
@@ -20113,22 +24686,22 @@ function pruneStoredLogs(plugin) {
     [cfg.pinnedTasks || (cfg.pinnedTasks = {}), 45],
     [cfg.mainLog || (cfg.mainLog = {}), 90]
   ]) {
-    const cutoff = OB32.moment().subtract(days, "days");
+    const cutoff = OB35.moment().subtract(days, "days");
     for (const k of Object.keys(store)) {
-      const d = OB32.moment(k, cfg.format, true);
+      const d = OB35.moment(k, cfg.format, true);
       if (!d.isValid() || d.isBefore(cutoff) || !store[k] || !Object.keys(store[k]).length) delete store[k];
     }
   }
-  const reasonCutoff = OB32.moment().subtract(180, "days");
+  const reasonCutoff = OB35.moment().subtract(180, "days");
   for (const rk of Object.keys(cfg.reviewReasons || (cfg.reviewReasons = {}))) {
     const dayPart = rk.split("|")[0] || "";
-    const d = OB32.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
+    const d = OB35.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
     if (d.isValid() && d.isBefore(reasonCutoff, "day")) delete cfg.reviewReasons[rk];
   }
 }
 
 // src/plugin/notifier.js
-var OB33 = __toESM(require("obsidian"), 1);
+var OB36 = __toESM(require("obsidian"), 1);
 async function buildCapacityText(plugin) {
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
   if (!day.file || !day.C) return t("modals.no_daily_note_for_today_tpl", { v0: day.dayKey });
@@ -20164,7 +24737,7 @@ async function buildCapacityText(plugin) {
 async function buildTelegramReport(plugin, title = t("ai.nautilus_spiral")) {
   const date = plugin.today();
   const H = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const nowM = OB33.moment();
+  const nowM = OB36.moment();
   const weekdayNames = "日一二三四五六";
   const head = t("plugin.b_b_tpl", {
     v0: H(title),
@@ -20352,7 +24925,7 @@ Content-Type: image/png\r
         body.set(p, o);
         o += p.length;
       }
-      await OB33.requestUrl({
+      await OB36.requestUrl({
         url: api("sendPhoto"),
         method: "POST",
         contentType: `multipart/form-data; boundary=${boundary}`,
@@ -20365,7 +24938,7 @@ Content-Type: image/png\r
     console.error("[nautilus-spiral] 螺旋图发不出去，只发文字", e);
   }
   if (!text) return sentPhoto;
-  await OB33.requestUrl({
+  await OB36.requestUrl({
     url: api("sendMessage"),
     method: "POST",
     contentType: "application/json",
@@ -20380,7 +24953,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   out.push(t("plugin.done_unfinished_tpl", { v0: done, v1: open }));
   let M = precomputedMain;
   if (!M && plugin.settings.showMain !== false) {
-    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB33.moment(dayKey, plugin.settings.format)));
+    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB36.moment(dayKey, plugin.settings.format)));
     if (isVaultFile(mf)) M = mainOf(await plugin.app.vault.cachedRead(mf));
   }
   if (M && M.total) {
@@ -20396,7 +24969,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   if (plugin.settings.showDayReview !== false) {
     const isToday = dayKey === plugin.today().format(plugin.settings.format);
     if (items.some((i) => i.kind === "task" && i.worked === void 0)) {
-      const m = OB33.moment();
+      const m = OB36.moment();
       applyWork(items, plugin.settings, dayKey, normalize(m.hours() * 60 + m.minutes(), plugin.settings), isToday ? 0 : -1, resolveDayBounds(plugin.settings, dayKey).bounds);
     }
     const s = dayReview(items, plugin.settings, { live: isToday, auto: plugin.autoKeys(dayKey) }).summary;
@@ -20456,7 +25029,7 @@ async function sendDiscordNotification(plugin, text) {
   const webhook = String(plugin.secret("discord-webhook") || "").trim();
   if (isValidDiscordWebhook(webhook)) {
     try {
-      const r = await OB33.requestUrl({
+      const r = await OB36.requestUrl({
         url: webhook,
         method: "POST",
         contentType: "application/json",
@@ -20542,7 +25115,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     row.style.marginTop = "6px";
     row.style.display = "flex";
     row.style.gap = "6px";
-    const notice = new OB33.Notice(frag, 15e3);
+    const notice = new OB36.Notice(frag, 15e3);
     for (const k of actionKeys) {
       const btn = row.appendChild(document.createElement("button"));
       btn.textContent = k;
@@ -20556,7 +25129,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     }
     return;
   }
-  if (!notified) new OB33.Notice(`${title}
+  if (!notified) new OB36.Notice(`${title}
 ${body}`, 8e3);
 }
 function sayNotification(plugin, title, body, file, line) {
@@ -20567,7 +25140,7 @@ ${body}`).then((sent) => {
 }
 
 // src/plugin/ai-cache.js
-var OB34 = __toESM(require("obsidian"), 1);
+var OB37 = __toESM(require("obsidian"), 1);
 function aiCalendarSig(cfg) {
   return `${journalDayCutoff(cfg)}|${cfg.format}`;
 }
@@ -20614,7 +25187,7 @@ async function loadAiFileCache(plugin, ai) {
   }
 }
 function buildAiCachePayload(ai) {
-  const cut = OB34.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
+  const cut = OB37.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
   const files = [];
   for (const [p, fc] of ai.files) {
     const days = [...fc.days].filter(([k]) => k >= cut).map(([k, d]) => [k, { prompts: d.prompts || 0, sess: [...d.sess] }]);
@@ -20970,11 +25543,11 @@ async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs
 }
 
 // src/plugin/pomodoro-controller.js
-var OB36 = __toESM(require("obsidian"), 1);
+var OB39 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/pomodoro-done-modal.js
-var OB35 = __toESM(require("obsidian"), 1);
-var PomodoroDoneModal = class extends OB35.Modal {
+var OB38 = __toESM(require("obsidian"), 1);
+var PomodoroDoneModal = class extends OB38.Modal {
   constructor(app, plugin, rec, opts = {}) {
     super(app);
     this.plugin = plugin;
@@ -21134,7 +25707,7 @@ async function startPomodoroSession(plugin, minutes = null, taskSpec = null) {
         }
         const cur = lines[ln];
         if (cur == null) return 0;
-        const next = toKeyword(cur, "DOING", OB36.moment().format("HH:mm"));
+        const next = toKeyword(cur, "DOING", OB39.moment().format("HH:mm"));
         if (next === cur) return 0;
         lines[ln] = next;
         nextRaw = next;
@@ -21169,14 +25742,14 @@ async function startPomodoroSessionAtCursor(plugin, editor, view) {
   const file = view?.file;
   const todayPath = plugin.journalPath(plugin.today());
   if (!isVaultFile(file) || file.path !== todayPath) {
-    new OB36.Notice(t("plugin.use_this_on_a_task"));
+    new OB39.Notice(t("plugin.use_this_on_a_task"));
     return null;
   }
   const line = editor.getCursor().line;
   const dayKey = plugin.today().format(plugin.settings.format);
   const item = parseJournal(editor.getValue(), plugin.settings).find((i) => i.kind === "task" && i.line === line);
   if (!item || item.state === "done" || isAutoTask(item, plugin.autoKeys(dayKey))) {
-    new OB36.Notice(t("plugin.current_line_is_not_an"));
+    new OB39.Notice(t("plugin.current_line_is_not_an"));
     return null;
   }
   return startPomodoroSession(plugin, null, { file, dayKey, item });
@@ -21237,7 +25810,7 @@ async function completePomodoroSession(plugin) {
   if (!done) return;
   if (!done.task) plugin._pomoModalTask = null;
   const doneLabel = done.task?.label || done.label || "";
-  new OB36.Notice(
+  new OB39.Notice(
     t("plugin.pomodoro_done_tpl", {
       v0: dur(done.minutes),
       v1: doneLabel ? ` · ${doneLabel}` : ""
@@ -21259,7 +25832,7 @@ async function setPomodoroTaskKeywordState(plugin, taskRef, kw) {
   const n = await plugin.editFile(file, (lines) => {
     const cur = lines[targetLine];
     if (cur == null) return 0;
-    const next = toKeyword(cur, kw, OB36.moment().format("HH:mm"), { hasClock });
+    const next = toKeyword(cur, kw, OB39.moment().format("HH:mm"), { hasClock });
     if (next === cur) return 0;
     lines[targetLine] = next;
     nextRaw = next;
@@ -21284,7 +25857,7 @@ async function openPomodoroTaskLine(plugin, taskRef) {
 }
 
 // src/plugin/review-runner.js
-var OB37 = __toESM(require("obsidian"), 1);
+var OB40 = __toESM(require("obsidian"), 1);
 async function buildDayReviewStatusData(plugin) {
   const cfg = plugin.settings;
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
@@ -21310,7 +25883,7 @@ async function buildDayReviewStatusData(plugin) {
   };
   if (!d.file) return d;
   const auto = plugin.autoKeys(dayKey);
-  const base = OB37.moment(dayKey, cfg.format).valueOf();
+  const base = OB40.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const open = items.filter((tk) => isScheduledTask(tk) && tk.state === "open");
   d.doing = open.filter((tk) => tk.doing).map((tk) => {
@@ -21333,7 +25906,7 @@ async function showDoingAiModal(plugin) {
   const cfg = plugin.settings;
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: false });
   if (!day.file) {
-    new OB37.Notice(t("plugin.no_daily_note_for_today"));
+    new OB40.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   if (plugin.host?.capabilities?.desktop && !plugin._aiBusy) await plugin.scanAi();
@@ -21353,7 +25926,7 @@ async function showDoingAiModal(plugin) {
     groups.push({ name: t("plugin.sessions_running_now_that_match"), list: live });
   }
   if (!doing.length && !live.length) {
-    new OB37.Notice(t("plugin.nothing_in_progress_and_no"));
+    new OB40.Notice(t("plugin.nothing_in_progress_and_no"));
     return;
   }
   new AiSessionsModal(plugin, t("plugin.what_you_re_doing_agent"), groups).open();
@@ -21421,7 +25994,7 @@ async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
   if (end.isAfter(today, "day")) end = today.clone();
   const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
   const gLog = cfg.trackGames ? await plugin.gameLog() : null;
-  const nowM = OB37.moment();
+  const nowM = OB40.moment();
   const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
   const snapshots = [];
   const autoKeysByDay = {};
@@ -21481,8 +26054,290 @@ async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
   });
 }
 
+// src/plugin/overview-service.js
+var OB41 = __toESM(require("obsidian"), 1);
+var CACHE_RETENTION_DAYS = 450;
+var yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
+function overviewCfgSig(cfg = {}) {
+  return [
+    OVERVIEW_CACHE_VERSION,
+    cfg.format || "YYYY-MM-DD",
+    cfg.folder || "",
+    cfg.dayStart ?? 7,
+    cfg.dayEnd ?? 24,
+    journalDayCutoff(cfg),
+    cfg.defaultDur ?? 15,
+    cfg.topLevelBudgetOnly ? 1 : 0,
+    cfg.priorityMarkers || ""
+  ].join("|");
+}
+async function ensureOverviewCache(plugin, cfgSig) {
+  const existing = plugin._overviewCache;
+  if (existing && existing.sig === cfgSig && existing.entries) return existing;
+  const loaded = await plugin.host?.readVaultJson?.(
+    plugin.app?.vault?.adapter,
+    plugin.overviewCachePath,
+    null
+  );
+  if (loaded && loaded.v === OVERVIEW_CACHE_VERSION && loaded.sig === cfgSig && loaded.entries && typeof loaded.entries === "object") {
+    plugin._overviewCache = { v: OVERVIEW_CACHE_VERSION, sig: cfgSig, entries: loaded.entries };
+    return plugin._overviewCache;
+  }
+  plugin._overviewCache = { v: OVERVIEW_CACHE_VERSION, sig: cfgSig, entries: {} };
+  return plugin._overviewCache;
+}
+async function saveOverviewCache(plugin, cache, todayStr) {
+  if (!plugin.overviewCachePath || !plugin.host?.writeVaultJson || !plugin.app?.vault?.adapter) return;
+  const cutoffStr = addDaysYmd(todayStr, -CACHE_RETENTION_DAYS);
+  const pruned = {};
+  for (const [k, v] of Object.entries(cache.entries || {})) {
+    if (k >= cutoffStr && v && v.summary) pruned[k] = v;
+  }
+  cache.entries = pruned;
+  try {
+    await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.overviewCachePath, cache);
+  } catch (e) {
+    console.error("[nautilus-spiral] overview cache write failed", e);
+  }
+}
+function dayInputSnapshot(file, has, cfg, dayKey, aiDay2, gameSegs) {
+  const mtime = has ? Number(file?.stat?.mtime) || 0 : 0;
+  const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
+  const aiSnap = aiDay2 ? `${aiDay2.sessions || 0}:${(aiDay2.segs || []).length}:${Math.round(aiDay2.wall || aiDay2.min || 0)}` : "";
+  const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
+  const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";
+  return { has, mtime, workSnap, aiSnap, gameSnap };
+}
+function snapMatches(prev, next) {
+  return Boolean(
+    prev && prev.has === next.has && prev.mtime === next.mtime && prev.workSnap === next.workSnap && prev.aiSnap === next.aiSnap && prev.gameSnap === next.gameSnap && prev.summary
+  );
+}
+async function loadOverviewHistory(plugin, {
+  totalDays = 400,
+  initialDays = 90,
+  forceRefresh = false,
+  onUpdate = null,
+  signal = null
+} = {}) {
+  const cfg = plugin.settings;
+  const cfgSig = overviewCfgSig(cfg);
+  const cache = await ensureOverviewCache(plugin, cfgSig);
+  const today = plugin.today();
+  const todayStr = today.format("YYYY-MM-DD");
+  const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
+  const gLog = cfg.trackGames ? await plugin.gameLog() : null;
+  const nowDt = /* @__PURE__ */ new Date();
+  const realNow = normalize(nowDt.getHours() * 60 + nowDt.getMinutes(), cfg);
+  const rawByOffset = new Array(totalDays);
+  let dirty = false;
+  let parsedInBatch = 0;
+  const resolveDay = async (offsetBack) => {
+    const mDate = today.clone().subtract(offsetBack, "days");
+    const dateStr = mDate.format("YYYY-MM-DD");
+    const dayKey = mDate.format(cfg.format);
+    const filePath = plugin.journalPath(mDate);
+    const file = plugin.app?.vault?.getAbstractFileByPath?.(filePath);
+    const has = isVaultFile(file);
+    const isToday = offsetBack === 0;
+    const aiDay2 = aiPick(aiStore?.days?.[dayKey], cfg);
+    const gameSegs = gLog?.days?.[dayKey] || [];
+    const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay2, gameSegs);
+    const cached = !isToday && !forceRefresh ? cache.entries[dateStr] : null;
+    if (snapMatches(cached, snap)) {
+      rawByOffset[offsetBack] = cached.summary;
+      return false;
+    }
+    let content = "";
+    if (has) {
+      if (isToday) {
+        content = typeof plugin.readEffectiveJournal === "function" ? (await plugin.readEffectiveJournal(file, { live: true })).content : await plugin.readLiveContent(file);
+      } else {
+        content = await plugin.app.vault.cachedRead(file);
+      }
+    }
+    const autoKeys = typeof plugin.autoKeys === "function" ? plugin.autoKeys(dayKey) : /* @__PURE__ */ new Set();
+    const bounds = resolveDayBounds(cfg, dayKey).bounds;
+    const summary = extractOverviewDay({
+      dateStr,
+      dayKey,
+      path: has ? file.path : filePath,
+      has,
+      content,
+      cfg,
+      now: isToday ? realNow : 0,
+      isToday,
+      bounds,
+      aiDay: aiDay2,
+      gameSegs,
+      autoKeys
+    });
+    rawByOffset[offsetBack] = summary;
+    if (!isToday) {
+      cache.entries[dateStr] = { ...snap, summary };
+      dirty = true;
+    }
+    parsedInBatch++;
+    return true;
+  };
+  const buildChronologicalModel = (maxOffsetBack) => {
+    const list = [];
+    for (let i = maxOffsetBack; i >= 0; i--) {
+      if (rawByOffset[i]) list.push(rawByOffset[i]);
+    }
+    return buildOverviewModel(list, cfg);
+  };
+  const firstSpan = Math.min(totalDays, Math.max(1, initialDays));
+  for (let i = 0; i < firstSpan; i++) {
+    if (signal?.aborted || plugin._unloaded) break;
+    await resolveDay(i);
+    if (parsedInBatch >= 10) {
+      parsedInBatch = 0;
+      await yieldMacro();
+    }
+  }
+  let contiguousLoaded = firstSpan;
+  let allOlderCached = true;
+  if (totalDays > firstSpan && !forceRefresh) {
+    for (let i = firstSpan; i < totalDays; i++) {
+      const dateStr = today.clone().subtract(i, "days").format("YYYY-MM-DD");
+      if (!cache.entries[dateStr]?.summary) {
+        allOlderCached = false;
+        break;
+      }
+    }
+    if (allOlderCached) {
+      for (let i = firstSpan; i < totalDays; i++) {
+        if (signal?.aborted || plugin._unloaded) break;
+        await resolveDay(i);
+      }
+      contiguousLoaded = totalDays;
+    }
+  }
+  const loadingMore = contiguousLoaded < totalDays && !(signal?.aborted || plugin._unloaded);
+  const initialModel = buildChronologicalModel(contiguousLoaded - 1);
+  if (loadingMore) {
+    (async () => {
+      let lastYield = 0;
+      let sinceNotify = 0;
+      for (let i = contiguousLoaded; i < totalDays; i++) {
+        if (signal?.aborted || plugin._unloaded) return;
+        const parsed = await resolveDay(i);
+        contiguousLoaded = i + 1;
+        if (parsed) {
+          lastYield++;
+          sinceNotify++;
+        }
+        if (lastYield >= 12) {
+          lastYield = 0;
+          await yieldMacro();
+        }
+        if (sinceNotify >= 80 && typeof onUpdate === "function" && !(signal?.aborted || plugin._unloaded)) {
+          sinceNotify = 0;
+          onUpdate({
+            model: buildChronologicalModel(contiguousLoaded - 1),
+            loadedDays: contiguousLoaded,
+            totalDays,
+            done: false
+          });
+        }
+      }
+      if (signal?.aborted || plugin._unloaded) return;
+      if (dirty) await saveOverviewCache(plugin, cache, todayStr);
+      if (typeof onUpdate === "function") {
+        onUpdate({
+          model: buildChronologicalModel(contiguousLoaded - 1),
+          loadedDays: contiguousLoaded,
+          totalDays,
+          done: true
+        });
+      }
+    })().catch((e) => console.error("[nautilus-spiral] overview background load failed", e));
+  } else if (dirty) {
+    saveOverviewCache(plugin, cache, todayStr).catch(() => {
+    });
+  }
+  return {
+    model: initialModel,
+    loadedDays: contiguousLoaded,
+    totalDays,
+    loadingMore
+  };
+}
+async function openDayInSpiral(plugin, dateStr) {
+  if (!plugin || !dateStr) return;
+  const targetUtc = Date.parse(`${dateStr}T00:00:00Z`);
+  const todayUtc = Date.parse(`${plugin.today().format("YYYY-MM-DD")}T00:00:00Z`);
+  if (!Number.isFinite(targetUtc) || !Number.isFinite(todayUtc)) return;
+  const offset = Math.round((targetUtc - todayUtc) / 864e5);
+  await plugin.activate(true, true);
+  for (const v of plugin.views?.() || []) {
+    if (v.offset !== offset) v.go(offset);
+  }
+}
+async function loadOverviewMeta(plugin) {
+  if (plugin._overviewMeta) return plugin._overviewMeta;
+  const raw = await plugin.host?.readVaultJson?.(
+    plugin.app?.vault?.adapter,
+    plugin.overviewMetaPath,
+    null
+  );
+  plugin._overviewMeta = normalizeOverviewMeta(raw);
+  return plugin._overviewMeta;
+}
+async function saveOverviewMeta(plugin, meta) {
+  const clean = normalizeOverviewMeta(meta);
+  plugin._overviewMeta = clean;
+  if (!plugin.overviewMetaPath || !plugin.host?.writeVaultJson || !plugin.app?.vault?.adapter) return false;
+  try {
+    await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.overviewMetaPath, clean);
+    return true;
+  } catch (e) {
+    console.error("[nautilus-spiral] overview meta write failed", e);
+    return false;
+  }
+}
+async function appendOverviewNoteToJournal(plugin, dateStr, path, noteText) {
+  const text = String(noteText || "").trim();
+  if (!text) return false;
+  const line = `- 📝 ${t("overview.journal_note_prefix_tpl", { v0: dateStr })}${text}`;
+  const file = path ? plugin.app?.vault?.getAbstractFileByPath?.(path) : null;
+  if (isVaultFile(file)) {
+    let targetLine = 0;
+    await plugin.editFile(file, (lines) => {
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      targetLine = lines.length;
+      lines.push(line);
+      return 1;
+    });
+    new OB41.Notice(t("overview.note_written_journal"));
+    await plugin.openLine(file, targetLine);
+    return true;
+  }
+  await plugin.host?.writeClipboard?.(line);
+  new OB41.Notice(t("overview.note_copied_no_journal"));
+  return false;
+}
+async function appendOverviewSuggestionToToday(plugin, markdown) {
+  const md = String(markdown || "").trim();
+  if (!md) return false;
+  const file = typeof plugin.ensureTodayFile === "function" ? await plugin.ensureTodayFile({ manualTrigger: true, missingNoticeKey: "reviewView.today_s_daily_note_does" }) : null;
+  if (!isVaultFile(file)) return false;
+  let targetLine = 0;
+  await plugin.editFile(file, (lines) => {
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    if (lines.length) lines.push("");
+    targetLine = lines.length;
+    lines.push(...splitLines(md));
+    return 1;
+  });
+  await plugin.openLine(file, targetLine);
+  new OB41.Notice(t("reviewView.appended_review_card_to_today"));
+  return true;
+}
+
 // src/plugin/widget-bridge.js
-var OB38 = __toESM(require("obsidian"), 1);
+var OB42 = __toESM(require("obsidian"), 1);
 async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive = false } = {}) {
   const cfg = plugin.settings;
   const vaultName = plugin.app.vault?.getName?.() || "";
@@ -21510,7 +26365,7 @@ async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive
     goal: (goalUnder(lines, tk.line) || {}).text || "",
     link: link(day, "main", tk.label, ids.get(tk.line))
   };
-  const base = OB38.moment(dayKey, cfg.format).valueOf();
+  const base = OB42.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const A = new Set(M ? M.tasks.map((tk) => tk.line) : []);
   const doing = !jf ? null : doingItems.map((i) => {
@@ -21839,7 +26694,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
       hit = parsed.find((i) => isOwnDoingTask(i) && workKey(i.label) === targetKey) || parsed.find((i) => i.kind === "task" && i.state === "open" && workKey(i.label) === targetKey);
     }
     if (!hit) return 0;
-    const nowStr = OB38.moment().format("HH:mm");
+    const nowStr = OB42.moment().format("HH:mm");
     const next = cmd.done ? hit.clock ? toKeyword(lines[hit.line], "DONE", nowStr, { hasClock: true }) : markDone(lines[hit.line], nowStr) : markUndone(lines[hit.line]);
     if (next === lines[hit.line]) return 0;
     lines[hit.line] = next;
@@ -21849,7 +26704,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
 }
 
 // src/plugin/nautilus-spiral.js
-var NautilusSpiral = class extends OB39.Plugin {
+var NautilusSpiral = class extends OB43.Plugin {
   get host() {
     if (!this._host) this._host = defaultHost;
     return this._host;
@@ -21871,7 +26726,7 @@ var NautilusSpiral = class extends OB39.Plugin {
       this._agentDeckBridge = new ObsidianAgentDeckBridge(
         () => this.agentDeck(),
         (dayKey, format) => {
-          const d = OB39.moment(dayKey, format || this.settings?.format, true);
+          const d = OB43.moment(dayKey, format || this.settings?.format, true);
           return d.isValid() ? d.format("YYYY_MM_DD") : "";
         }
       );
@@ -21893,7 +26748,7 @@ var NautilusSpiral = class extends OB39.Plugin {
         this.secret("discord-webhook", legacyWebhook);
       } else if (!hasKeychain && isValidDiscordWebhook(legacyWebhook)) {
         try {
-          new OB39.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
+          new OB43.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
         } catch {
         }
       }
@@ -21915,7 +26770,7 @@ var NautilusSpiral = class extends OB39.Plugin {
       set: (id, value) => this.secret(`google-${id}`, value),
       clientId: () => String(this.settings.googleClientId || "").trim(),
       http: async (req) => {
-        const r = await OB39.requestUrl({ ...req, throw: false });
+        const r = await OB43.requestUrl({ ...req, throw: false });
         let json = null;
         try {
           json = r.json;
@@ -21945,9 +26800,9 @@ var NautilusSpiral = class extends OB39.Plugin {
       applyCommand: (cmd) => this.widgetApply(cmd)
     };
     this.api = createNautilusSpiralApi(this, { schemaVersion: SETTINGS_SCHEMA_VERSION });
-    this.saveSoon = OB39.debounce(() => this.saveData(this.settings), 1e3, true);
+    this.saveSoon = OB43.debounce(() => this.saveData(this.settings), 1e3, true);
     this.journalDetect();
-    this.refresh = OB39.debounce(() => {
+    this.refresh = OB43.debounce(() => {
       if (this.dragging || this._unloaded) return;
       this.views().forEach((v) => v.render());
       for (const embed of this.spiralEmbeds || []) embed.render();
@@ -21955,6 +26810,8 @@ var NautilusSpiral = class extends OB39.Plugin {
     this.pruneLogs();
     this.aiStorePath = `${this.manifest.dir}/ai-usage.json`;
     this.gameLogPath = `${this.manifest.dir}/game-log.json`;
+    this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
+    this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1e3));
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
     this.registerView(REVIEW_VIEW_TYPE, (leaf) => new SpiralReviewView(leaf, this));
@@ -22001,7 +26858,7 @@ var NautilusSpiral = class extends OB39.Plugin {
     }));
     this.registerEvent(this.app.workspace.on("file-open", (f) => {
       if (!isVaultFile(f) || !inJournalDir(f.path, this.settings.folder, this.settings.format)) return;
-      const d = OB39.moment(this.journalKey(f), this.settings.format, true);
+      const d = OB43.moment(this.journalKey(f), this.settings.format, true);
       if (!d.isValid()) return;
       const offset = d.startOf("day").diff(this.today(), "days");
       for (const v of this.views()) if (v.offset !== offset) v.go(offset);
@@ -22108,6 +26965,7 @@ var NautilusSpiral = class extends OB39.Plugin {
       { id: "doing-ai", name: t("plugin.agent_sessions_for_what_you"), run: () => this.showDoingAi() },
       ...getHooks().getExtraActions?.(this) || [],
       { id: "review", name: t("plugin.estimate_vs_actual_review"), run: () => this.showReview() },
+      { id: "overview", name: t("plugin.open_history_overview"), run: () => this.openReviewView({ tab: "overview" }) },
       { id: "open", name: t("plugin.open_nautilus_spiral"), run: () => this.activate() },
       { id: "open-guide", name: t("plugin.open_nautilus_spiral_guide_example"), run: () => this.openWelcomeGuide() },
       ...!hostManagesPluginUpdates(this.app) ? [
@@ -22119,7 +26977,7 @@ var NautilusSpiral = class extends OB39.Plugin {
         editor: true,
         run: (editor, view) => {
           if (!this.spiralEmbedDate(view?.file)) {
-            new OB39.Notice(t("plugin.open_a_daily_note_first"));
+            new OB43.Notice(t("plugin.open_a_daily_note_first"));
             return;
           }
           const line = editor.getCursor().line;
@@ -22155,9 +27013,9 @@ var NautilusSpiral = class extends OB39.Plugin {
     return list;
   }
   hotkeyText(id) {
-    const hm = this.app?.hotkeyManager;
+    const hm7 = this.app?.hotkeyManager;
     const full = `${this.manifest.id}:${id}`;
-    const k = (hm?.customKeys?.[full] || hm?.getDefaultHotkeys?.(full) || [])[0];
+    const k = (hm7?.customKeys?.[full] || hm7?.getDefaultHotkeys?.(full) || [])[0];
     if (!k) return "";
     const mod = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘", Meta: "⌘" };
     const order = ["Ctrl", "Alt", "Shift", "Mod", "Meta"];
@@ -22172,7 +27030,7 @@ var NautilusSpiral = class extends OB39.Plugin {
   async showDoingAi() {
     return showDoingAiModal(this);
   }
-  async openReviewView({ mode, offset = 0 } = {}) {
+  async openReviewView({ mode, offset = 0, tab } = {}) {
     if (!this.app?.workspace) return null;
     const leaves = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
     const leaf = leaves[0] || this.app.workspace.getLeaf("tab");
@@ -22181,6 +27039,7 @@ var NautilusSpiral = class extends OB39.Plugin {
     const valid = (m) => m === "day" || m === "week" || m === "month";
     const resolvedMode = valid(mode) ? mode : valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week";
     if (leaf.view instanceof SpiralReviewView) {
+      if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
       leaf.view.offset = offset;
       await leaf.view.render();
@@ -22190,6 +27049,24 @@ var NautilusSpiral = class extends OB39.Plugin {
   }
   async showReview(mode, offset = 0) {
     return this.openReviewView({ mode, offset });
+  }
+  async loadOverview(opts = {}) {
+    return loadOverviewHistory(this, opts);
+  }
+  async loadOverviewMeta() {
+    return loadOverviewMeta(this);
+  }
+  async saveOverviewMeta(meta) {
+    return saveOverviewMeta(this, meta);
+  }
+  async appendOverviewDayNote(dateStr, path, noteText) {
+    return appendOverviewNoteToJournal(this, dateStr, path, noteText);
+  }
+  async appendOverviewReviewNote(markdown) {
+    return appendOverviewSuggestionToToday(this, markdown);
+  }
+  async openDayInSpiral(dateStr) {
+    return openDayInSpiral(this, dateStr);
   }
   refreshReviewViews() {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {
@@ -22423,7 +27300,7 @@ var NautilusSpiral = class extends OB39.Plugin {
   }
   setupWidgetInbox() {
     if (!this.host.capabilities.widgets) return;
-    this.inboxSoon = OB39.debounce(() => this.widgetInbox(), 250, true);
+    this.inboxSoon = OB43.debounce(() => this.widgetInbox(), 250, true);
     this.ensureWidgetInbox();
     if (!this.settings.widgets) return;
     this.widgetInbox();
@@ -22481,7 +27358,7 @@ var NautilusSpiral = class extends OB39.Plugin {
   }
   spiralEmbedDate(file) {
     if (!isVaultFile(file) || file.extension !== "md" || !inJournalDir(file.path, this.settings.folder, this.settings.format)) return null;
-    const date = OB39.moment(this.journalKey(file), this.settings.format, true);
+    const date = OB43.moment(this.journalKey(file), this.settings.format, true);
     return date.isValid() ? date.startOf("day") : null;
   }
   registerSpiralEmbeds() {
@@ -22654,21 +27531,21 @@ var NautilusSpiral = class extends OB39.Plugin {
     if (agent === "dsh") {
       return this.host.openExternalUrl(
         "dsh://open",
-        (e) => new OB39.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+        (e) => new OB43.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
       );
     }
     if (agent === "codex" && sid) {
       const cmd = buildTerminalResumeCommand("codex", sid, session?.cwd, this.host.platform());
       if (this.host.capabilities?.terminalLaunch) return this.host.openInTerminal(cmd, session?.cwd);
       Promise.resolve(this.host.writeClipboard(cmd)).then((ok) => {
-        if (ok) new OB39.Notice(t("modals.copied") + cmd);
+        if (ok) new OB43.Notice(t("modals.copied") + cmd);
       }).catch(() => {
       });
       return true;
     }
     if (sid) {
       Promise.resolve(this.host.writeClipboard(sid)).then((ok) => {
-        if (ok) new OB39.Notice(t("modals.copied") + sid);
+        if (ok) new OB43.Notice(t("modals.copied") + sid);
       }).catch(() => {
       });
       return true;
@@ -22679,7 +27556,7 @@ var NautilusSpiral = class extends OB39.Plugin {
     if (!sid || !/^[0-9a-f-]{36}$/i.test(sid)) return;
     this.host.openExternalUrl(
       `claude://resume?session=${sid}`,
-      (e) => new OB39.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+      (e) => new OB43.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
     );
   }
   sound(name) {
@@ -22997,6 +27874,19 @@ var core = {
   formatReviewMarkdown,
   formatReviewAiPrompt,
   summarizeEstimateRows,
+  extractOverviewDay,
+  buildOverviewModel,
+  computeWindowStats,
+  typicalDayOf,
+  computeCyclePeriod,
+  halfHourBinsForSeg,
+  anomaliesOf,
+  computePhases,
+  computeCorrelations,
+  buildCompareSets,
+  computeCompareSummary,
+  buildFindings,
+  buildSuggestions,
   SPIRAL_DEFAULT_JOURNAL_POLICY,
   normalizeSpiralJournalPolicy,
   spiralExtractHeadings,

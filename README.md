@@ -40,8 +40,9 @@ The interface switches automatically between English and Chinese based on Obsidi
 
 ## What's New
 
-Recent updates introduce **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
+Recent updates introduce the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
 
+- **Long-Range Overview (Multi-Day History Review)**: Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify up to 400 days of journals across six integrated modules: **Toolbar & Timeline**, **Multi-Day Concentric Dial**, **Cycle Spiral (Week/Month/Quarter/Year)**, **Compare View**, **Selected Day & Time-Window Cards**, and **Findings, Insights & Persistence**.
 - **Outer spiral callout labels**: Two-line detail cards and compact contour-aligned labels automatically stack along the spiral rim—or drop below the dial for lower-arc blocks—to stay collision-free even on dense multi-agent days.
 - **Hover-linked inspection**: Hovering any task arc or hatched unrecorded gap highlights its leader line and reveals the exact time span, duration, and project summary in the top bar.
 - **Unified sidebar & 6-dimensional review**: Toggle outer labels or switch custom schedule presets from the header toolbar, track combined human + AI collaboration time and tokens, and review estimation accuracy, time bills, 8-week calibration trends, 24-hour rhythms, and multi-day rollovers—or hand the review straight to your primary AI agent.
@@ -110,6 +111,16 @@ Recent updates introduce **outer spiral callout labels**, **interactive segment 
 A walkthrough of Pomodoro timing, multi-segment actual-time logging, and daily review (English captions):
 
 https://github.com/user-attachments/assets/253781c1-fbfe-43d4-9c41-cc9446c6a369
+
+### Long-Range Overview: Multi-Day History & Rhythm Insights
+Switch to the **Overview** tab in the Spiral Review view, or run **Open long-term history overview (dial / cycle spiral)** from the Command Palette to inspect multi-day patterns across your journals, Pomodoro logs, AI sessions, and optional game logs:
+
+- **Toolbar & Timeline**: Switch between `7 / 30 / 60 / 90` days, click any month tick to view the whole month, or scrub dates via pointer drag and `←` / `→` keys; the top strip segments rhythm phases automatically (left-click to scope a phase, double-click or right-click to rename), overlays special context bands plus outlier/note/rating/experiment markers, and loads the last 90 days instantly from an incremental cache (`overview-cache.json`) while backfilling up to 400 days in the background.
+- **Multi-Day Concentric Dial**: Toggle between **1 day** and **1 week** per ring; zoom and pan with wheel, buttons, `+` / `-` / `0` keys, double-click, or full-width toggle; drag and resize the radial **Time window**, read smoothed start/end median curves with inferred dotted ticks, inspect the inner 48-bin half-hour frequency petals, filter categories or AI lines, overlay calm rhythm goal guides, and hover individual task arcs or per-ring markers.
+- **Cycle Spiral**: Wraps **Week / Month / Quarter / Year** into a continuous two-turn spiral matching the daily dial grammar with `‹` / `›` period stepping—showing full task arcs and completion dots in Week mode, intensity arcs in Month/Quarter/Year modes, and hatched patterns for missing journal days.
+- **Compare View**: Compare **Current vs Previous**, **Weekdays vs Weekends**, **Two Rhythm Phases** (with arbitrary dropdown selectors), **Before vs After Change**, or **Context vs Normal** side by side with two mini concentric dials, a 48-bin polar time-of-day delta chart, and a multi-metric table with signed `Δ` columns.
+- **Selected Day & Time-Window Cards**: Displays the focused day's mini spiral (layered over a subtle recent-typical baseline), itemized timeline list, plan fulfillment & rollover streak, focus fragmentation, 1–5 self-rating, and local review note with one-click jump to journal/line, sidebar spiral sync, or journal append; toggling **Time window** adds a 6-metric card with period-over-period delta arrows.
+- **Findings, Insights & Persistence**: The top **Key Findings** strip surfaces prioritized shifts with inline sparklines and one-click focus, phase comparison, or highlight actions (including **Restore range**); **Show advanced** reveals **Habit Correlations**, **Rhythm Experiments**, **Special Contexts**, and **Rhythm Goals**, while **Action Suggestions** can select peak windows on the dial, apply updated mainline nudges directly, log an experiment, or append markdown summaries to today's review. All annotations and goals persist in `overview-meta.json` inside the plugin folder.
 
 ---
 

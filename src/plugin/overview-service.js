@@ -1,0 +1,341 @@
+import * as OB from "obsidian";
+import { t } from "../i18n/index.js";
+import { aiPick } from "../core/ai-core.js";
+import { OVERVIEW_CACHE_VERSION, buildOverviewModel, extractOverviewDay } from "../core/overview.js";
+import { normalizeOverviewMeta } from "../core/overview-analysis.js";
+import { addDaysYmd, journalDayCutoff, normalize, resolveDayBounds } from "../core/time.js";
+import { splitLines } from "../core/tokens.js";
+import { setHostTimeout } from "../host/capabilities.js";
+import { isVaultFile } from "../host/obsidian-guards.js";
+
+const CACHE_RETENTION_DAYS = 450;
+const yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
+
+export function overviewCfgSig(cfg = {}) {
+  return [
+    OVERVIEW_CACHE_VERSION,
+    cfg.format || "YYYY-MM-DD",
+    cfg.folder || "",
+    cfg.dayStart ?? 7,
+    cfg.dayEnd ?? 24,
+    journalDayCutoff(cfg),
+    cfg.defaultDur ?? 15,
+    cfg.topLevelBudgetOnly ? 1 : 0,
+    cfg.priorityMarkers || "",
+  ].join("|");
+}
+
+async function ensureOverviewCache(plugin, cfgSig) {
+  const existing = plugin._overviewCache;
+  if (existing && existing.sig === cfgSig && existing.entries) return existing;
+  const loaded = await plugin.host?.readVaultJson?.(
+    plugin.app?.vault?.adapter,
+    plugin.overviewCachePath,
+    null,
+  );
+  if (loaded && loaded.v === OVERVIEW_CACHE_VERSION && loaded.sig === cfgSig && loaded.entries && typeof loaded.entries === "object") {
+    plugin._overviewCache = { v: OVERVIEW_CACHE_VERSION, sig: cfgSig, entries: loaded.entries };
+    return plugin._overviewCache;
+  }
+  plugin._overviewCache = { v: OVERVIEW_CACHE_VERSION, sig: cfgSig, entries: {} };
+  return plugin._overviewCache;
+}
+
+async function saveOverviewCache(plugin, cache, todayStr) {
+  if (!plugin.overviewCachePath || !plugin.host?.writeVaultJson || !plugin.app?.vault?.adapter) return;
+  const cutoffStr = addDaysYmd(todayStr, -CACHE_RETENTION_DAYS);
+  const pruned = {};
+  for (const [k, v] of Object.entries(cache.entries || {})) {
+    if (k >= cutoffStr && v && v.summary) pruned[k] = v;
+  }
+  cache.entries = pruned;
+  try {
+    await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.overviewCachePath, cache);
+  } catch (e) {
+    console.error("[nautilus-spiral] overview cache write failed", e);
+  }
+}
+
+function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
+  const mtime = has ? (Number(file?.stat?.mtime) || 0) : 0;
+  const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
+  const aiSnap = aiDay
+    ? `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}`
+    : "";
+  const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
+  const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";
+  return { has, mtime, workSnap, aiSnap, gameSnap };
+}
+
+function snapMatches(prev, next) {
+  return Boolean(
+    prev
+    && prev.has === next.has
+    && prev.mtime === next.mtime
+    && prev.workSnap === next.workSnap
+    && prev.aiSnap === next.aiSnap
+    && prev.gameSnap === next.gameSnap
+    && prev.summary,
+  );
+}
+
+/**
+ * Incrementally load `totalDays` (default 400) of journal/AI/game overview summaries.
+ * Immediately returns the most recent `initialDays` (plus any already-cached history)
+ * and streams older uncached chunks via `onUpdate` without blocking the UI thread.
+ */
+export async function loadOverviewHistory(plugin, {
+  totalDays = 400,
+  initialDays = 90,
+  forceRefresh = false,
+  onUpdate = null,
+  signal = null,
+} = {}) {
+  const cfg = plugin.settings;
+  const cfgSig = overviewCfgSig(cfg);
+  const cache = await ensureOverviewCache(plugin, cfgSig);
+  const today = plugin.today();
+  const todayStr = today.format("YYYY-MM-DD");
+  const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
+  const gLog = cfg.trackGames ? await plugin.gameLog() : null;
+
+  const nowDt = new Date();
+  const realNow = normalize(nowDt.getHours() * 60 + nowDt.getMinutes(), cfg);
+
+  const rawByOffset = new Array(totalDays);
+  let dirty = false;
+  let parsedInBatch = 0;
+
+  const resolveDay = async (offsetBack) => {
+    const mDate = today.clone().subtract(offsetBack, "days");
+    const dateStr = mDate.format("YYYY-MM-DD");
+    const dayKey = mDate.format(cfg.format);
+    const filePath = plugin.journalPath(mDate);
+    const file = plugin.app?.vault?.getAbstractFileByPath?.(filePath);
+    const has = isVaultFile(file);
+    const isToday = offsetBack === 0;
+    const aiDay = aiPick(aiStore?.days?.[dayKey], cfg);
+    const gameSegs = gLog?.days?.[dayKey] || [];
+    const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs);
+
+    const cached = !isToday && !forceRefresh ? cache.entries[dateStr] : null;
+    if (snapMatches(cached, snap)) {
+      rawByOffset[offsetBack] = cached.summary;
+      return false;
+    }
+
+    let content = "";
+    if (has) {
+      if (isToday) {
+        content = typeof plugin.readEffectiveJournal === "function"
+          ? (await plugin.readEffectiveJournal(file, { live: true })).content
+          : await plugin.readLiveContent(file);
+      } else {
+        content = await plugin.app.vault.cachedRead(file);
+      }
+    }
+
+    const autoKeys = typeof plugin.autoKeys === "function" ? plugin.autoKeys(dayKey) : new Set();
+    const bounds = resolveDayBounds(cfg, dayKey).bounds;
+    const summary = extractOverviewDay({
+      dateStr,
+      dayKey,
+      path: has ? file.path : filePath,
+      has,
+      content,
+      cfg,
+      now: isToday ? realNow : 0,
+      isToday,
+      bounds,
+      aiDay,
+      gameSegs,
+      autoKeys,
+    });
+    rawByOffset[offsetBack] = summary;
+    if (!isToday) {
+      cache.entries[dateStr] = { ...snap, summary };
+      dirty = true;
+    }
+    parsedInBatch++;
+    return true;
+  };
+
+  const buildChronologicalModel = (maxOffsetBack) => {
+    const list = [];
+    for (let i = maxOffsetBack; i >= 0; i--) {
+      if (rawByOffset[i]) list.push(rawByOffset[i]);
+    }
+    return buildOverviewModel(list, cfg);
+  };
+
+  const firstSpan = Math.min(totalDays, Math.max(1, initialDays));
+  for (let i = 0; i < firstSpan; i++) {
+    if (signal?.aborted || plugin._unloaded) break;
+    await resolveDay(i);
+    if (parsedInBatch >= 10) {
+      parsedInBatch = 0;
+      await yieldMacro();
+    }
+  }
+
+  // Also grab older days immediately when already cached (zero file I/O) or when total <= initial.
+  let contiguousLoaded = firstSpan;
+  let allOlderCached = true;
+  if (totalDays > firstSpan && !forceRefresh) {
+    for (let i = firstSpan; i < totalDays; i++) {
+      const dateStr = today.clone().subtract(i, "days").format("YYYY-MM-DD");
+      if (!cache.entries[dateStr]?.summary) { allOlderCached = false; break; }
+    }
+    if (allOlderCached) {
+      for (let i = firstSpan; i < totalDays; i++) {
+        if (signal?.aborted || plugin._unloaded) break;
+        await resolveDay(i);
+      }
+      contiguousLoaded = totalDays;
+    }
+  }
+
+  const loadingMore = contiguousLoaded < totalDays && !(signal?.aborted || plugin._unloaded);
+  const initialModel = buildChronologicalModel(contiguousLoaded - 1);
+
+  if (loadingMore) {
+    (async () => {
+      let lastYield = 0;
+      let sinceNotify = 0;
+      for (let i = contiguousLoaded; i < totalDays; i++) {
+        if (signal?.aborted || plugin._unloaded) return;
+        const parsed = await resolveDay(i);
+        contiguousLoaded = i + 1;
+        if (parsed) {
+          lastYield++;
+          sinceNotify++;
+        }
+        if (lastYield >= 12) {
+          lastYield = 0;
+          await yieldMacro();
+        }
+        if (sinceNotify >= 80 && typeof onUpdate === "function" && !(signal?.aborted || plugin._unloaded)) {
+          sinceNotify = 0;
+          onUpdate({
+            model: buildChronologicalModel(contiguousLoaded - 1),
+            loadedDays: contiguousLoaded,
+            totalDays,
+            done: false,
+          });
+        }
+      }
+      if (signal?.aborted || plugin._unloaded) return;
+      if (dirty) await saveOverviewCache(plugin, cache, todayStr);
+      if (typeof onUpdate === "function") {
+        onUpdate({
+          model: buildChronologicalModel(contiguousLoaded - 1),
+          loadedDays: contiguousLoaded,
+          totalDays,
+          done: true,
+        });
+      }
+    })().catch((e) => console.error("[nautilus-spiral] overview background load failed", e));
+  } else if (dirty) {
+    saveOverviewCache(plugin, cache, todayStr).catch(() => {});
+  }
+
+  return {
+    model: initialModel,
+    loadedDays: contiguousLoaded,
+    totalDays,
+    loadingMore,
+  };
+}
+
+/**
+ * Reveal the sidebar Spiral view and jump to the target `YYYY-MM-DD` date.
+ */
+export async function openDayInSpiral(plugin, dateStr) {
+  if (!plugin || !dateStr) return;
+  const targetUtc = Date.parse(`${dateStr}T00:00:00Z`);
+  const todayUtc = Date.parse(`${plugin.today().format("YYYY-MM-DD")}T00:00:00Z`);
+  if (!Number.isFinite(targetUtc) || !Number.isFinite(todayUtc)) return;
+  const offset = Math.round((targetUtc - todayUtc) / 86400000);
+  await plugin.activate(true, true);
+  for (const v of plugin.views?.() || []) {
+    if (v.offset !== offset) v.go(offset);
+  }
+}
+
+/**
+ * Load user overview annotations (`overview-meta.json`) from plugin directory.
+ */
+export async function loadOverviewMeta(plugin) {
+  if (plugin._overviewMeta) return plugin._overviewMeta;
+  const raw = await plugin.host?.readVaultJson?.(
+    plugin.app?.vault?.adapter,
+    plugin.overviewMetaPath,
+    null,
+  );
+  plugin._overviewMeta = normalizeOverviewMeta(raw);
+  return plugin._overviewMeta;
+}
+
+/**
+ * Persist user overview annotations (`overview-meta.json`) to plugin directory.
+ */
+export async function saveOverviewMeta(plugin, meta) {
+  const clean = normalizeOverviewMeta(meta);
+  plugin._overviewMeta = clean;
+  if (!plugin.overviewMetaPath || !plugin.host?.writeVaultJson || !plugin.app?.vault?.adapter) return false;
+  try {
+    await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.overviewMetaPath, clean);
+    return true;
+  } catch (e) {
+    console.error("[nautilus-spiral] overview meta write failed", e);
+    return false;
+  }
+}
+
+/**
+ * Append a one-line review note to the specified day's journal (or copy to clipboard if missing).
+ */
+export async function appendOverviewNoteToJournal(plugin, dateStr, path, noteText) {
+  const text = String(noteText || "").trim();
+  if (!text) return false;
+  const line = `- 📝 ${t("overview.journal_note_prefix_tpl", { v0: dateStr })}${text}`;
+  const file = path ? plugin.app?.vault?.getAbstractFileByPath?.(path) : null;
+  if (isVaultFile(file)) {
+    let targetLine = 0;
+    await plugin.editFile(file, (lines) => {
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      targetLine = lines.length;
+      lines.push(line);
+      return 1;
+    });
+    new OB.Notice(t("overview.note_written_journal"));
+    await plugin.openLine(file, targetLine);
+    return true;
+  }
+  await plugin.host?.writeClipboard?.(line);
+  new OB.Notice(t("overview.note_copied_no_journal"));
+  return false;
+}
+
+/**
+ * Append a multi-day review suggestion block to today's daily note.
+ */
+export async function appendOverviewSuggestionToToday(plugin, markdown) {
+  const md = String(markdown || "").trim();
+  if (!md) return false;
+  const file = typeof plugin.ensureTodayFile === "function"
+    ? await plugin.ensureTodayFile({ manualTrigger: true, missingNoticeKey: "reviewView.today_s_daily_note_does" })
+    : null;
+  if (!isVaultFile(file)) return false;
+  let targetLine = 0;
+  await plugin.editFile(file, (lines) => {
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    if (lines.length) lines.push("");
+    targetLine = lines.length;
+    lines.push(...splitLines(md));
+    return 1;
+  });
+  await plugin.openLine(file, targetLine);
+  new OB.Notice(t("reviewView.appended_review_card_to_today"));
+  return true;
+}

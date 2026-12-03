@@ -1,7 +1,8 @@
 import * as OB from "obsidian";
 
-export const svgEl = (tag, attrs, parent) => {
-  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+export const svgEl = (tag, attrs, parent, doc) => {
+  const targetDoc = doc || parent?.ownerDocument || document;
+  const el = targetDoc.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const k in attrs) el.setAttribute(k, attrs[k]);
   if (parent) parent.appendChild(el);
   return el;
