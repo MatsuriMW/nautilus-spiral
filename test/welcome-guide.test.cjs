@@ -180,9 +180,9 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.indexOf('推出 Nautilus Spiral Pro') < md.indexOf('最近更新的功能'), `${label}: places ZH Pro spotlight before What's New`);
     assert.ok(md.indexOf('Introducing Nautilus Spiral Pro') < md.indexOf("What's New"), `${label}: places EN Pro spotlight before What's New`);
     for (const imgUrl of [
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-entry.png',
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-period.png',
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-overview.png',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.png',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png',
     ]) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
