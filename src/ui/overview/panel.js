@@ -188,6 +188,12 @@ export function mountOverviewPanel(container, plugin) {
     text: t("reviewView.refresh"),
     attr: { type: "button" },
   });
+  const planBtn = bar.createEl("button", {
+    cls: "naut-ov-mini-btn",
+    text: t("overview.copy_ai_plan"),
+    attr: { type: "button", title: t("overview.copy_ai_plan_tip") },
+  });
+  planBtn.onclick = (ev) => { plugin.openAiPlanMenu?.(ev); };
 
   // Timeline
   const tlWrap = root.createDiv({ cls: "naut-ov-tl-wrap" });

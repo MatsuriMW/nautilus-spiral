@@ -163,6 +163,14 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('Agent Deck'), `${label}: covers Agent Deck pairing`);
     assert.ok(md.includes('nautilus-spiral'), `${label}: covers embedded daily spiral`);
     assert.ok(md.includes('打开螺旋日程示例与使用指南') && md.includes('Open Nautilus Spiral guide & example note'), `${label}: mentions Command Palette reopen`);
+    assert.ok(md.includes('长程纵览') && md.includes('Long-Range Overview'), `${label}: covers Long-Range Overview`);
+    assert.ok(md.includes('复制给 AI 规划今日日程') && md.includes('Copy AI daily planning prompt for today'), `${label}: covers AI planning prompt`);
+    assert.ok(md.includes('打开长程历史纵览') && md.includes('Open long-term history overview'), `${label}: lists overview command`);
+    assert.ok(md.includes('上轴：人类记录、下轴：AI 记录') && md.includes('Upper axis: Human records · Lower axis: AI records'), `${label}: documents upper/lower timeline axes`);
+    assert.ok(md.includes('置顶') && md.includes('Pin'), `${label}: covers daily task pinning`);
+    assert.ok(md.includes('补录实际用时') && md.includes('manual actual-time backfill'), `${label}: covers manual actual-time backfill`);
+    assert.ok(md.includes('空白/未记录块') && md.includes('Empty-slot right-click'), `${label}: covers empty-slot right-click entry`);
+    assert.ok(md.includes('六页设置导航') && md.includes('6-tab settings'), `${label}: covers 6-tab settings`);
     assert.ok(md.includes('![[示例项目笔记#^demo-mirror-task]]') && md.includes('![[Example Project Note#^demo-mirror-task]]'), `${label}: includes mirror task examples`);
     assert.deepEqual([...C.openTasks(md)], [], `${label}: sample tasks must stay inside code fences so widgets/TODOseq ignore them`);
 

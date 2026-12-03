@@ -267,5 +267,44 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.ok(md.startsWith("## "));
   }
 
+  // 6. 🤖-labeled tasks are excluded from human segs/humanMin/first/last even with empty autoKeys or legacy cached k="unplan"
+  {
+    const raw = overview.extractOverviewDay({
+      dateStr: "2026-12-03",
+      dayKey: "2026-12-03",
+      path: "2026-12-03.md",
+      has: true,
+      content: [
+        "- DONE 09:00-10:00 人工深度写作",
+        "- DONE 23:00-23:45 🤖 后台跑测试",
+      ].join("\n"),
+      cfg,
+      autoKeys: new Set(),
+    });
+    assert.equal(raw.segs.some((s) => s.k === "ai" && /🤖/.test(s.l)), true);
+    assert.equal(raw.segs.some((s) => s.k !== "ai" && /🤖/.test(s.l)), false);
+
+    // Also simulate a legacy cached entry where a 🤖 seg was stored under k: "unplan"
+    const legacyRaw = {
+      date: "2026-12-03",
+      dayKey: "2026-12-03",
+      has: true,
+      segs: [
+        { a: 540, b: 600, k: "plan", l: "人工深度写作", line: 0 },
+        { a: 1380, b: 1425, k: "unplan", l: "🤖 后台跑测试", line: 1 },
+      ],
+      pts: [{ t: 1425, k: "done", l: "🤖 后台跑测试", line: 1, hasSeg: true }],
+      ai: [],
+      aiSessions: 1,
+    };
+    const m = overview.buildOverviewModel([legacyRaw], cfg);
+    const d = m.days[0];
+    assert.equal(d.humanMin, 60);
+    assert.equal(d.aiMin, 45);
+    assert.equal(d.first, 540);
+    assert.equal(d.last, 600);
+    assert.equal(d.doneN, 0);
+  }
+
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, and Phase 2 analytics verified");
 })();

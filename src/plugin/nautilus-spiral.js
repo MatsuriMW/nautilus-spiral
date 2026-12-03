@@ -180,9 +180,14 @@ import {
   tickPomodoroTimer,
 } from "./pomodoro-controller.js";
 import {
+  buildAiPlanningContextForDay,
   buildDayReviewStatusData,
   computeEstimatedVsActualReview,
   computePeriodReviewDashboard,
+  copyAiPlannerSkill,
+  copyAiPlanningPrompt,
+  delegateAiPlanningPrompt,
+  openAiPlanMenu,
   showDoingAiModal,
 } from "./review-runner.js";
 import {
@@ -482,6 +487,9 @@ export default class NautilusSpiral extends OB.Plugin {
       ...(getHooks().getExtraActions?.(this) || []),
       { id: "review", name: t("plugin.estimate_vs_actual_review"), run: () => this.showReview() },
       { id: "overview", name: t("plugin.open_history_overview"), run: () => this.openReviewView({ tab: "overview" }) },
+      { id: "ai-plan-today", name: t("plugin.copy_ai_plan_today"), run: () => this.copyAiPlanPrompt({ offset: 0 }) },
+      { id: "ai-plan-tomorrow", name: t("plugin.copy_ai_plan_tomorrow"), run: () => this.copyAiPlanPrompt({ offset: 1 }) },
+      { id: "ai-plan-skill", name: t("plugin.copy_ai_planner_skill"), run: () => this.copyAiPlannerSkill() },
       { id: "open", name: t("plugin.open_nautilus_spiral"), run: () => this.activate() },
       { id: "open-guide", name: t("plugin.open_nautilus_spiral_guide_example"), run: () => this.openWelcomeGuide() },
       ...(!hostManagesPluginUpdates(this.app) ? [
@@ -602,6 +610,11 @@ export default class NautilusSpiral extends OB.Plugin {
 
   async computeReview(days) { return computeEstimatedVsActualReview(this, days); }
   async computePeriodReview(mode = "week", offset = 0) { return computePeriodReviewDashboard(this, mode, offset); }
+  async getAiPlanningContext(opts = {}) { return buildAiPlanningContextForDay(this, opts); }
+  async copyAiPlanPrompt(opts = {}) { return copyAiPlanningPrompt(this, opts); }
+  async copyAiPlannerSkill() { return copyAiPlannerSkill(this); }
+  async delegateAiPlanPrompt(opts = {}) { return delegateAiPlanningPrompt(this, opts); }
+  openAiPlanMenu(event) { return openAiPlanMenu(this, event); }
 
   // ---- Secrets & Keychain ----
 

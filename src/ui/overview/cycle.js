@@ -145,6 +145,7 @@ export function renderCycle(svg, state) {
     ? "var(--naut-ai)"
     : (OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)");
 
+  const anomalies = state.anomalies || new Map();
   for (const { k, d } of slots) {
     if (!d) continue;
     const slotG = svgEl("g", {}, svg, doc);
@@ -250,7 +251,6 @@ export function renderCycle(svg, state) {
       }
     }
 
-    const anomalies = state.anomalies || new Map();
     if (anomalies.has(d.i) && d.i !== state.focus) {
       svgEl("path", {
         d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1), -CYC_TRACK / 2 - 1),

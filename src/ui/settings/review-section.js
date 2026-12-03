@@ -1,7 +1,9 @@
 import * as OB from "obsidian";
-import { t } from "../../i18n/index.js";
+import { isZh, t } from "../../i18n/index.js";
 import { getReviewReasons } from "../../core/constants.js";
 import { defaultReviewAiPrompt } from "../../core/review.js";
+import { GITHUB_REPO_URL } from "../../core/update-check.js";
+import { defaultHost } from "../../host/desktop-adapter.js";
 
 /**
  * Render the dedicated "Review & timing" settings tab.
@@ -87,4 +89,19 @@ export function renderReviewSettings(tab, containerEl) {
       promptTa?.setValue("");
       await tab.plugin.saveData(s);
     }));
+
+  new OB.Setting(containerEl)
+    .setName(t("settings.ai_planner_prompt"))
+    .setDesc(t("settings.ai_planner_prompt_desc"))
+    .addButton((b) => b
+      .setButtonText(t("settings.ai_planner_copy_today"))
+      .onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 })))
+    .addButton((b) => b
+      .setButtonText(t("settings.ai_planner_copy_skill"))
+      .onClick(() => tab.plugin.copyAiPlannerSkill?.()))
+    .addButton((b) => b
+      .setButtonText(t("settings.ai_planner_open_doc"))
+      .onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
+        `${GITHUB_REPO_URL}/blob/main/docs/${isZh() ? "ai-planner-prompt.zh-CN.md" : "ai-planner-prompt.md"}`,
+      )));
 }

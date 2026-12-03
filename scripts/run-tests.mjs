@@ -11,6 +11,7 @@ const unitTests = [
   "unit-game.test.cjs",
   "unit-timing.test.cjs",
   "unit-overview.test.cjs",
+  "unit-ai-planner.test.cjs",
   "unit-lint.test.cjs",
   "unit-design-lint.test.cjs",
   "unit-protocol-golden.test.cjs",

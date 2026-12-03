@@ -161,7 +161,7 @@ export function extractOverviewDay({
       }
       if (!isCountedDoneTask(it)) continue;
 
-      const auto = isAutoTask(it, autoKeys);
+      const auto = isAutoTask(it, autoKeys) || /🤖/u.test(it.label || "");
       if (it.est > 0 && !auto) {
         const act = resolveTaskActualMinutes(it);
         if (act >= 1) est.push({ l: it.label, est: Math.round(it.est), act: Math.round(act), line: it.line });
@@ -225,11 +225,12 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
     const wd = utc != null ? (dt.getUTCDay() + 6) % 7 : 0;
 
     const allSegs = (src.segs || []).filter((s) => s && s.b > s.a);
-    const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k));
-    const aiTasks = allSegs.filter((s) => s.k === "ai");
+    const isAiSeg = (s) => s.k === "ai" || /🤖/u.test(s.l || "");
+    const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k) && !isAiSeg(s));
+    const aiTasks = allSegs.filter(isAiSeg);
     const ai = (src.ai || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
-    const pts = (src.pts || []).filter((p) => !p.isAi && !/^🤖/u.test(p.l || ""));
-    const aiPts = (src.pts || []).filter((p) => p.isAi || /^🤖/u.test(p.l || ""));
+    const pts = (src.pts || []).filter((p) => !p.isAi && !/🤖/u.test(p.l || ""));
+    const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || ""));
 
     const starts = [...segs.map((s) => s.a), ...pts.map((p) => p.t)];
     const ends = [...segs.map((s) => s.b), ...pts.map((p) => p.t)];

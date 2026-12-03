@@ -167,6 +167,8 @@ export class SpiralReviewView extends OB.ItemView {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
     };
+    const planBtn = actions.createEl("button", { text: t("reviewView.copy_ai_plan") });
+    planBtn.onclick = (ev) => this.plugin.openAiPlanMenu?.(ev);
     if (typeof deck?.activateDashboard === "function" && deck.settings?.experimentalDashboard !== false) {
       const deckDashBtn = actions.createEl("button", { text: t("reviewView.agent_deck_dashboard") });
       deckDashBtn.onclick = () => deck.activateDashboard();

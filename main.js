@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.8.0 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.8.1 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -289,6 +289,8 @@ var ZH_MESSAGES = {
   "overview.cmp_start_later_tpl": "起始比平时晚 {v0}",
   "overview.cmp_vol_pct_tpl": "记录量是平时的 {v0}%",
   "overview.collapse": "收起",
+  "overview.copy_ai_plan": "🗓 AI 规划",
+  "overview.copy_ai_plan_tip": "复制含近期时间消费画像与今日日程的 AI 规划提示词",
   "overview.comma_sep": "，",
   "overview.cycle_month": "月",
   "overview.cycle_quarter": "季",
@@ -379,8 +381,8 @@ var ZH_MESSAGES = {
   "overview.tip_week_ai_bin_tpl": "{v0} 那周 AI\n{v1}–{v2}  {v3} / {v4} 天有 AI",
   "overview.tip_week_bin_tpl": "{v0} 那周  {v1}–{v2}\n{v3} / {v4} 天有记录",
   "overview.tip_week_ring_tpl": "{v0} 起的一周（{v1} 天）\n记录 {v2} · 完成 {v3}\n起始中位 {v4} · 收尾中位 {v5}",
-  "overview.tl_hint_full": "蓝柱向上 = 你的记录 · 橙柱向下 = AI 机时 · 绿点 = 主线完成 · 底细条 = 实记 / 仅完成点 · 点月份看整月 · 拖动 / ← → 选日期",
-  "overview.tl_hint_short": "蓝 = 你的记录 · 橙 = AI · 拖动 / ← → 选日期 · 点月份看整月",
+  "overview.tl_hint_full": "上轴: 人类记录 · 下轴: AI 记录 · 绿点 = 主线完成 · 底细条 = 实记 / 仅完成点 · 点月份看整月 · 拖动 / ← → 选日期",
+  "overview.tl_hint_short": "上轴: 人类记录 · 下轴: AI 记录 · 拖动 / ← → 选日期 · 点月份看整月",
   "overview.too_few_prior_days": "前面有记录的日子太少，还没有「平时」可比",
   "overview.two_turns_equals": "两圈 =",
   "overview.unit_day": "一天",
@@ -579,6 +581,9 @@ var ZH_MESSAGES = {
   "plugin.click_open_nautilus_spiral_click": "单击：打开螺旋日程 · ⌥ 单击：到日记里正在做的那一行 · ⇧ 单击：在旁边分栏打开今天的日记",
   "plugin.clock_duration_only_tpl": "{v0}- ⏱ 共 {v1}",
   "plugin.compared_estimated_actual_off_by_tpl": "📋 已对比 {v0} 件：预计 {v1} · 实际 {v2} · 偏差 {v3}",
+  "plugin.copy_ai_plan_today": "复制给 AI 规划今日日程（含时间消费画像）",
+  "plugin.copy_ai_plan_tomorrow": "复制给 AI 规划明日日程（含时间消费画像）",
+  "plugin.copy_ai_planner_skill": "复制 AI 日程规划 Skill（SKILL.md，供本地 Agent 使用）",
   "plugin.could_not_draw_the_spiral": "螺旋图画不出来",
   "plugin.could_not_read_the_daily": "读取日记失败。",
   "plugin.current_line_is_not_an": "当前行不是可计时的手动未完成任务",
@@ -757,6 +762,11 @@ var ZH_MESSAGES = {
   "reviewView.ai_assisted_tasks_ran_longer": "AI 辅助任务实际膨胀更高，建议给调试和返工多留余量。",
   "reviewView.ai_assisted_vs_human_only": "⚡ AI 辅助 vs 纯人工预估",
   "reviewView.ai_logged": "AI 记入日记",
+  "reviewView.ai_plan_menu_delegate": "🤖 交给主力 Agent 规划今日",
+  "reviewView.ai_plan_menu_skill": "🧩 复制本地 Agent Skill（SKILL.md）",
+  "reviewView.ai_plan_menu_today": "📋 复制今日规划提示词",
+  "reviewView.ai_plan_menu_tomorrow": "📋 复制明日规划提示词",
+  "reviewView.ai_plan_task_tpl": "AI 日程规划（{v0}）",
   "reviewView.ai_tasks": "🤖 AI 任务",
   "reviewView.append_to_journal": "📝 写入今日日记",
   "reviewView.appended_review_card_to_today": "已写入今日日记末尾",
@@ -770,6 +780,10 @@ var ZH_MESSAGES = {
   "reviewView.co_active_background_ai_concurrent_tpl": "⚡ 人机同屏 {v0} · AI 后台 {v1} · ≥2 路并行 {v2}（峰值 {v3} 并发）{v4}",
   "reviewView.concurrent_peak_tpl": " · 并行 {v0}（峰值 {v1} 路）",
   "reviewView.copied_markdown_review": "已复制复盘卡片",
+  "reviewView.copied_ai_plan_today": "已复制今日 AI 规划提示词（含近期时间画像与今日日程），可直接粘贴给任意 AI",
+  "reviewView.copied_ai_plan_tomorrow": "已复制明日 AI 规划提示词（含近期时间画像与明日日程），可直接粘贴给任意 AI",
+  "reviewView.copied_ai_skill": "已复制 nautilus-spiral-planner Skill（SKILL.md）",
+  "reviewView.copy_ai_plan": "🗓 复制 AI 规划提示词",
   "reviewView.copy_markdown": "📋 复制 Markdown",
   "reviewView.cross_day_rollovers_stalled_tasks": "🔁 跨天顺延与卡壳清单",
   "reviewView.d_tpl": "{v0}天",
@@ -845,6 +859,11 @@ var ZH_MESSAGES = {
   "settings.agents_activity": "Agent 与活动",
   "settings.ai_auto_log_placement": "AI 自动记录区域位置",
   "settings.ai_log": "## AI 记录",
+  "settings.ai_planner_copy_skill": "复制 Skill（SKILL.md）",
+  "settings.ai_planner_copy_today": "复制今日规划提示词",
+  "settings.ai_planner_open_doc": "查看 Prompt / Skill 文档",
+  "settings.ai_planner_prompt": "AI 日工作规划提示词 & 本地 Agent Skill",
+  "settings.ai_planner_prompt_desc": "一键复制含历史作息、高产窗口、预估偏差与今日容量的规划提示词粘贴给任意 AI，或查看供 Claude Code / Codex 等本地 Agent 直读插件数据的 Skill 规范",
   "settings.all_other_to_dos": "其余待办",
   "settings.already_saved_enter_it_again": "已经存好了。要换就重新填",
   "settings.apps_that_count_only_in": "在最前面才算的 App",
@@ -1555,6 +1574,8 @@ var EN_MESSAGES = {
   "overview.cmp_start_later_tpl": "started {v0} later",
   "overview.cmp_vol_pct_tpl": "volume {v0}% of usual",
   "overview.collapse": "Collapse",
+  "overview.copy_ai_plan": "🗓 AI Plan",
+  "overview.copy_ai_plan_tip": "Copy AI daily planning prompt with your recent time profile & today's schedule",
   "overview.comma_sep": ", ",
   "overview.cycle_month": "Month",
   "overview.cycle_quarter": "Quarter",
@@ -1645,8 +1666,8 @@ var EN_MESSAGES = {
   "overview.tip_week_ai_bin_tpl": "Week of {v0} AI\n{v1}–{v2}  {v3} / {v4} days with AI",
   "overview.tip_week_bin_tpl": "Week of {v0}  {v1}–{v2}\n{v3} / {v4} days recorded",
   "overview.tip_week_ring_tpl": "Week of {v0} ({v1}d)\nRecorded {v2} · Done {v3}\nMed start {v4} · Med end {v5}",
-  "overview.tl_hint_full": "Blue bars up = your records · Orange down = AI · Green dots = mainline done · Bottom bar = timed vs point · Click month label for full month · Drag or ← → to select day",
-  "overview.tl_hint_short": "Blue = yours · Orange = AI · Drag or ← → to pick day · Click month for full month",
+  "overview.tl_hint_full": "Upper axis: Human records · Lower axis: AI records · Green dots = mainline done · Bottom bar = timed vs point · Click month label for full month · Drag or ← → to select day",
+  "overview.tl_hint_short": "Upper axis: Human records · Lower axis: AI records · Drag or ← → to pick day · Click month for full month",
   "overview.too_few_prior_days": "Too few prior recorded days for a baseline",
   "overview.two_turns_equals": "2 turns =",
   "overview.unit_day": "Day",
@@ -1845,6 +1866,9 @@ var EN_MESSAGES = {
   "plugin.click_open_nautilus_spiral_click": "Click: open Nautilus Spiral · ⌥-click: go to the task in progress in the daily note · ⇧-click: open today's daily note in a split",
   "plugin.clock_duration_only_tpl": "{v0}- ⏱ total {v1}",
   "plugin.compared_estimated_actual_off_by_tpl": "📋 Compared {v0}: estimated {v1} · actual {v2} · off by {v3}",
+  "plugin.copy_ai_plan_today": "Copy AI daily planning prompt for today (with time profile)",
+  "plugin.copy_ai_plan_tomorrow": "Copy AI daily planning prompt for tomorrow (with time profile)",
+  "plugin.copy_ai_planner_skill": "Copy AI daily planner Skill (SKILL.md for local agents)",
   "plugin.could_not_draw_the_spiral": "Could not draw the spiral",
   "plugin.could_not_read_the_daily": "Could not read the daily note.",
   "plugin.current_line_is_not_an": "Current line is not an open manual task",
@@ -2023,6 +2047,11 @@ var EN_MESSAGES = {
   "reviewView.ai_assisted_tasks_ran_longer": "AI-assisted tasks ran longer vs estimates; leave more buffer for iteration.",
   "reviewView.ai_assisted_vs_human_only": "⚡ AI-assisted vs human-only",
   "reviewView.ai_logged": "AI-logged",
+  "reviewView.ai_plan_menu_delegate": "🤖 Send today's plan to primary Agent",
+  "reviewView.ai_plan_menu_skill": "🧩 Copy local Agent Skill (SKILL.md)",
+  "reviewView.ai_plan_menu_today": "📋 Copy today's planning prompt",
+  "reviewView.ai_plan_menu_tomorrow": "📋 Copy tomorrow's planning prompt",
+  "reviewView.ai_plan_task_tpl": "AI daily schedule plan ({v0})",
   "reviewView.ai_tasks": "🤖 AI tasks",
   "reviewView.append_to_journal": "📝 Append to journal",
   "reviewView.appended_review_card_to_today": "Appended review card to today's note",
@@ -2036,6 +2065,10 @@ var EN_MESSAGES = {
   "reviewView.co_active_background_ai_concurrent_tpl": "⚡ Co-active {v0} · Background AI {v1} · Concurrent ≥2 {v2} (peak {v3}){v4}",
   "reviewView.concurrent_peak_tpl": " · concurrent {v0} (peak {v1})",
   "reviewView.copied_markdown_review": "Copied Markdown review",
+  "reviewView.copied_ai_plan_today": "Copied today's AI planning prompt (with recent time profile & schedule) — paste into any AI",
+  "reviewView.copied_ai_plan_tomorrow": "Copied tomorrow's AI planning prompt (with recent time profile & schedule) — paste into any AI",
+  "reviewView.copied_ai_skill": "Copied nautilus-spiral-planner Skill (SKILL.md)",
+  "reviewView.copy_ai_plan": "🗓 Copy AI Plan Prompt",
   "reviewView.copy_markdown": "📋 Copy Markdown",
   "reviewView.cross_day_rollovers_stalled_tasks": "🔁 Cross-day rollovers & stalled tasks",
   "reviewView.d_tpl": "{v0}d",
@@ -2111,6 +2144,11 @@ var EN_MESSAGES = {
   "settings.agents_activity": "Agents & activity",
   "settings.ai_auto_log_placement": "AI auto-log placement",
   "settings.ai_log": "## AI Log",
+  "settings.ai_planner_copy_skill": "Copy Skill (SKILL.md)",
+  "settings.ai_planner_copy_today": "Copy today's prompt",
+  "settings.ai_planner_open_doc": "Open Prompt / Skill guide",
+  "settings.ai_planner_prompt": "AI daily planning prompt & local Agent Skill",
+  "settings.ai_planner_prompt_desc": "Copy a self-contained planning prompt (real rhythm, peak hours, estimate bias & today's capacity) for any AI, or open the companion Skill spec for local agents like Claude Code / Codex",
   "settings.all_other_to_dos": "All other to-dos",
   "settings.already_saved_enter_it_again": "Already saved. Enter it again to replace it",
   "settings.apps_that_count_only_in": "Apps that count only in front",
@@ -11154,7 +11192,7 @@ function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) {
   };
   const driftSource = driftDirs.size ? driftDirs : journaledAiDirs;
   const alignmentDenom = aiSessMinTotal || 1;
-  const summarizeCohort = (list) => {
+  const summarizeCohort2 = (list) => {
     const eSum = list.reduce((n, r) => n + r.est, 0);
     const aSum = list.reduce((n, r) => n + r.actual, 0);
     const cRatios = list.map((r) => r.ratio).sort((a, b) => a - b);
@@ -11239,8 +11277,8 @@ function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) {
       topDriftDirs: [...driftSource.values()].sort((a, b) => b.agentMin - a.agentMin || b.tokens - a.tokens).slice(0, 3)
     },
     assistCompare: {
-      aiAssisted: summarizeCohort(rows.filter((r) => r.aiAssisted)),
-      humanOnly: summarizeCohort(rows.filter((r) => !r.aiAssisted)),
+      aiAssisted: summarizeCohort2(rows.filter((r) => r.aiAssisted)),
+      humanOnly: summarizeCohort2(rows.filter((r) => !r.aiAssisted)),
       aiTrackedCount: trackedAiRows.length,
       aiTrackedAvgMin: trackedAiRows.length ? Math.round(trackedAiRows.reduce((n, r) => n + r.actual, 0) / trackedAiRows.length) : 0,
       humanTrackedCount: trackedHumRows.length,
@@ -11567,7 +11605,7 @@ function extractOverviewDay({
         continue;
       }
       if (!isCountedDoneTask(it)) continue;
-      const auto = isAutoTask(it, autoKeys);
+      const auto = isAutoTask(it, autoKeys) || /🤖/u.test(it.label || "");
       if (it.est > 0 && !auto) {
         const act = resolveTaskActualMinutes(it);
         if (act >= 1) est.push({ l: it.label, est: Math.round(it.est), act: Math.round(act), line: it.line });
@@ -11616,11 +11654,12 @@ function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
     const dt = utc != null ? new Date(utc) : /* @__PURE__ */ new Date();
     const wd = utc != null ? (dt.getUTCDay() + 6) % 7 : 0;
     const allSegs = (src.segs || []).filter((s) => s && s.b > s.a);
-    const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k));
-    const aiTasks = allSegs.filter((s) => s.k === "ai");
+    const isAiSeg = (s) => s.k === "ai" || /🤖/u.test(s.l || "");
+    const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k) && !isAiSeg(s));
+    const aiTasks = allSegs.filter(isAiSeg);
     const ai = (src.ai || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
-    const pts = (src.pts || []).filter((p) => !p.isAi && !/^🤖/u.test(p.l || ""));
-    const aiPts = (src.pts || []).filter((p) => p.isAi || /^🤖/u.test(p.l || ""));
+    const pts = (src.pts || []).filter((p) => !p.isAi && !/🤖/u.test(p.l || ""));
+    const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || ""));
     const starts = [...segs.map((s) => s.a), ...pts.map((p) => p.t)];
     const ends = [...segs.map((s) => s.b), ...pts.map((p) => p.t)];
     const first = starts.length ? Math.min(...starts) : null;
@@ -13435,6 +13474,7 @@ function renderCycle(svg, state) {
   };
   const vmax = Math.max(30, ...slots.filter((x) => x.d).map((x) => metricVal(x.d)));
   const heatCol = state.filter === "ai" ? "var(--naut-ai)" : OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)";
+  const anomalies = state.anomalies || /* @__PURE__ */ new Map();
   for (const { k, d } of slots) {
     if (!d) continue;
     const slotG = svgEl("g", {}, svg, doc);
@@ -13543,7 +13583,6 @@ ${p.l}`
         }, slotG, doc);
       }
     }
-    const anomalies = state.anomalies || /* @__PURE__ */ new Map();
     if (anomalies.has(d.i) && d.i !== state.focus) {
       svgEl("path", {
         d: cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k), frac(k + 1), -CYC_TRACK / 2 - 1),
@@ -14755,6 +14794,14 @@ function mountOverviewPanel(container, plugin) {
     text: t("reviewView.refresh"),
     attr: { type: "button" }
   });
+  const planBtn = bar.createEl("button", {
+    cls: "naut-ov-mini-btn",
+    text: t("overview.copy_ai_plan"),
+    attr: { type: "button", title: t("overview.copy_ai_plan_tip") }
+  });
+  planBtn.onclick = (ev) => {
+    plugin.openAiPlanMenu?.(ev);
+  };
   const tlWrap = root.createDiv({ cls: "naut-ov-tl-wrap" });
   const tlGhost = tlWrap.createDiv({ cls: "naut-ov-tl-ghost" });
   const tlSvg = svgEl("svg", { class: "naut-ov-tl-svg" }, tlWrap, doc);
@@ -15566,6 +15613,8 @@ var SpiralReviewView = class extends OB15.ItemView {
         console.error("[nautilus-spiral] clipboard copy failed", e2);
       }
     };
+    const planBtn = actions.createEl("button", { text: t("reviewView.copy_ai_plan") });
+    planBtn.onclick = (ev) => this.plugin.openAiPlanMenu?.(ev);
     if (typeof deck?.activateDashboard === "function" && deck.settings?.experimentalDashboard !== false) {
       const deckDashBtn = actions.createEl("button", { text: t("reviewView.agent_deck_dashboard") });
       deckDashBtn.onclick = () => deck.activateDashboard();
@@ -16261,13 +16310,17 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
     "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
     "",
-    "### 1. 最近更新的功能（v2.6.8 – v2.6.19）",
+    "### 1. 最近更新的功能（v2.6.8 – v2.8.0）",
     "",
-    "- **日记内嵌只读螺旋图**：在任意日记里运行 **「在日记里插入螺旋图」**，或写入空的 `nautilus-spiral` 代码块，即可在阅读视图与实时预览中直接显示当天螺旋；点击色块或按 `Tab` + `Enter` 可直接跳转到对应任务行。",
-    "- **四页重组设置与本页目录**：设置页拆分为 **「作息与日记」「日历与提醒」「显示与计时」「Agent 与活动」** 四页，顶部带固定页签和实时高亮的 **「本页目录」**，低频微调收进可折叠高级分组。",
+    "- **长程纵览（多日历史复盘工作台）**：在「螺旋复盘」顶栏切换到 **「长程纵览」**，或运行命令 **「打开长程历史纵览（多日钟盘 / 周期螺旋）」**，即可把近 90–400 天日记、番茄钟、Agent 协作与游戏记录统合在一屏做深度复盘（内置增量缓存 `overview-cache.json`，近 90 天秒开并在后台分片补齐 400 天）：包含**顶部工具栏与节律阶段时间线**（上轴：人类记录、下轴：AI 记录；支持 `7 / 30 / 60 / 90 天`、点击月份看整月、拖拽与 `←` / `→` 选日及阶段重命名）、**多日钟盘**（一环一天/一周、缩放平移、可拖拉旋转的「时段窗」、起止中位曲线与内圈半小时频次花瓣）、**周期螺旋**（两圈 = 周/月/季/年）、**对比视图**（5 种对比模式 + 48 槽分时差值雷达与含 `Δ` 列的指标对比表）、**选中日与时段窗卡**（支持 1–5 分自评、批注并追加写入当日日记），以及持久化在 `overview-meta.json` 的**关键发现、进阶洞见与行动建议**。",
+    "- **一键复制 AI 日工作规划提示词 & 本地 Agent Skill**：运行 **`复制给 AI 规划今日日程（含时间消费画像）`**（或明日）或在「螺旋复盘 / 长程纵览 / 设置→复盘与计时」点击 **`🗓 AI 规划`**，自动打包真实作息中位、高产 3 小时窗、分类估时倍率、连续顺延项与当日固定事件/余量到剪贴板，粘贴给任意 AI 即可输出可直接写回日记的螺旋排程；配套独立提示词与 Claude Code / Codex Skill 规范见仓库 `docs/ai-planner-prompt.zh-CN.md`。",
+    "- **螺旋空白/未记录块右键建项、二级菜单、任务置顶与补录实际用时**：在螺旋上右键**未着色的未来空档或过去未记录区间**，可直接按点击时刻新建预定时间任务、固定事件、灵活待办、补记已完成任务、填满当前空档开启独立番茄钟，或设为当日起床/收工时刻；任务右键菜单提供带安全三角悬停保护的**「任务状态」**与**「重要程度」**二级菜单、不改写日记原文的按日**`📌 置顶`**（在列表顶部集中展示并支持一键清空），以及对未计时的已完成任务**补录实际用时**。",
+    "- **六页设置导航、轻量体验预设与自动检查更新**：设置页重构为 **「作息与日记」「日历与提醒」「显示与外观」「复盘与计时」「Agent 与活动」「关于」** 六页（顶部带固定页签与实时高亮的 **「本页目录」**）；可在「显示与外观」顶部一键切换**「预估优先（轻量）」**或**「完整执行与复盘」**预设，在独立「复盘与计时」页配置完整复盘周期、展示模块、自定义偏差原因与 AI 复盘提示词模板，在「关于」页查看学习手册（Wiki）、24 小时自动/手动检查更新及复制脱敏调试信息。",
+    "- **排程预算细化、整块排程与父子清单折叠**：容量区新增实时 **`可排 / 事件`** 双笔预算与「排不下」总账；支持关闭拆段改为**整块排程**；带预估时长或已完成实做的父任务下，无时长子步骤会自动折叠预算并汇总清单进度；`TODO` 关键词解析现已不区分大小写（`todo` / `Todo` / `TODO` 均可识别）。",
+    "- **日记内嵌只读螺旋图**：在任意日记里运行 **「在日记里插入螺旋图」**，或写入空的 `nautilus-spiral` 代码块，即可在阅读视图与实时预览中直接显示当天螺旋，右上角悬浮按钮可快捷切换隐显已完成或打开侧栏螺旋；点击色块或按 `Tab` + `Enter` 可直接跳转到对应任务行。",
     "- **缺日记智能引导与共享模板**：打开插件或复盘时若当天日记不存在，会弹出引导窗选择 **「自动新建」**（支持 Obsidian 日记模板 / 指定库内文件 / 自定义模板含 `{{title}}`、`{{date}}`、`{{time}}`、`{{ai}}` 占位符 / 默认种子）或 **「手动新建」**（静默等待你或 Templater 建好）；若同时启用了 **Agent Deck**，双方自动同步同一套日记策略。",
     "- **顶栏紧凑作息菜单、自定义预设与自动扩框**：点击顶栏日夜小图标即可调整今日实际起床/收工、一键切换内置作息（`常规 07–24` / `晚睡 08–次日04` / `夜猫 08–次日08`）或自定义并保存个人预设；起得更早、睡得更晚或记录超出预设时，螺旋圆盘会自动向外扩圈容纳；新增 `早上 / 下午 / 次日`、跨午夜与英文 AM/PM 区间解析。",
-    "- **外圈引导标签、悬停联动高亮与视觉开关**：宽屏下自动在螺旋外圈展示双行详情卡片或沿轮廓紧凑排布的标签（底部弧段自动向下引出）；鼠标悬停任意弧段或斜纹未记录区时同步高亮引导线并在顶部显示详情；顶栏右侧提供 **`👁 隐藏已完成`**、**`🏷 外圈标签`** 与 **`▾ 折叠螺旋`** 快捷开关。",
+    "- **外圈引导标签 2D 避让、悬停联动高亮与回放字幕**：宽屏下自动在螺旋外圈展示双行详情卡片或沿轮廓 2D 避让排布的紧凑标签（底部弧段自动向下引出）；鼠标悬停任意弧段或斜纹未记录区时同步高亮引导线并在顶部显示详情；回放全天过程时顶部实时显示当前时刻字幕；顶栏右侧提供 **`👁 隐藏已完成`**、**`🏷 外圈标签`** 与 **`▾ 折叠螺旋`** 快捷开关。",
     "- **六维螺旋复盘面板**：支持 **日 / 周 / 月** 切换与周期翻页，一站查看时间账单（主线 / 任务 / 事件 / AI / 未记录）、近 8 周预估校准趋势、主线兑现与跨天顺延清单、人机并行杠杆、24 小时节律热力带、双侧偏差榜单与可持久化原因归因，并支持一键 **`📝 写入今日日记`**、**`📋 复制 Markdown`** 或 **`🤖 交给主力 Agent 复盘`**。",
     "- **轻量化番茄钟与色块右键**：容量区下方直接切换 `15m` / `25m` / `自定义` 并启动，可自动绑定当前进行中的人工 `DOING` 任务，或在列表 / **螺旋盘面色块** 右键直接开启（固定事件支持不改日记的 **独立番茄钟**）；外沿以实线展示已兑现、虚线展示预订且不挤占排程，满 1 分钟自动把 `- ⏱ HH:MM–HH:MM · 共 Xm` 写回任务下方。",
     "- **优先级彩色小方块与简写自动规范**：写 `[#A]` / `[#B]` / `[#C]` 或模糊简写（`todo a`、`todoa`、`[ ] b`、`DOING 14:05 a`、`todos:` 下 `- a`），光标离开该行即自动规范并在编辑器与列表渲染为红 `A` / 琥珀 `B` / 蓝 `C` 小方块（`todo a book` 等英文冠词不会误触发）。",
@@ -16309,13 +16362,13 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "| 写法或操作 | 效果说明 |",
     "|---|---|",
     "| `- 09:30-10:00 事件` / `- TODO 17:30 事项 15m` | **固定事件 / 钉住的待办**：钉在指定时刻，先占位 |",
-    "| `TODO` / `LATER` / `[ ]` + 时长（`20m`、`1.5h`、`半小时`） | **待办**：从「现在」自动流进事件之间的空档；不写时长按默认 15m |",
+    "| `TODO` / `todo` / `LATER` / `[ ]` + 时长（`20m`、`1.5h`、`半小时`） | **待办**（不区分 `TODO` 大小写）：从「现在」自动流进事件之间的空档；不写时长按默认 15m，带预估父任务下的无时长子项会自动折叠预算 |",
     "| `[#A]`（简写 `todo a`） | **主线任务**：优先排程并在顶部与状态栏追踪 |",
     "| `DOING` / `[/]` · `PAUSED` · `WAITING` / `SUSPENDED` · `DONE` / `[x]` | 分别表示：进行中（自动计时）、暂停（仍占位）、搁置（不占容量）、完成 |",
     "| 点击「接下来」左侧圆点 | 一键循环状态：`DONE → SUSPENDED → 原状态`（不跳转日记） |",
-    "| 右键任务行或螺旋色块 | 启动/结束番茄钟、推进进度、切换状态、设置 `A/B/C` 重要程度 |",
+    "| 右键任务行、螺旋色块或空白时段 | 启动/结束番茄钟、二级菜单改状态与 `A/B/C` 重要程度、`📌 置顶`、补录已完成用时，或在空白/未记录时段直接建项与设起止时间 |",
     "| 拖动螺旋两端空心圆点 / 点 `▷` | 微调今日实际起床与收工（5 分钟一格）/ 6 秒回放全天推进过程 |",
-    "| 顶部 `📏` / 列表底部复盘 | 查看「当日预计 vs 实际」与 6 维度日/周/月复盘；可按需开启 macOS / Google 日历只读同步与 macOS 桌面小组件 |",
+    "| 顶部 `📏` / 长程纵览 | 查看 6 维日/周/月复盘与「长程纵览」多日历史洞察；可按需开启 macOS / Google 日历只读同步与 macOS 桌面小组件 |",
     "",
     "> [!tip] 快捷键提示",
     "> 插件默认**不占用任何全局快捷键**；可在 Obsidian **「设置 → 快捷键」** 搜索 **「螺旋日程」** 按需绑定（如快捷面板、用番茄钟开始光标所在任务等）。",
@@ -16327,7 +16380,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "同时安装 **Nautilus Spiral（螺旋日程）** 与 **Agent Deck** 后，你负责写计划与把关，Agent Deck 负责把 AI 会话写进日记，螺旋日程负责排程、计时与全局复盘——**两款插件各司其职、零冲突协作**：",
     "",
     "- **清晰分工、不重复扫盘**：Agent Deck 独占日记中的 AI 写入（支持 21+ 本地助手与自定义 ACP CLI）；螺旋日程直接复用 Agent Deck 提供的全量会话数据源，在内圈按不同颜色绘制各个 Agent 的活跃时段（悬停可定位日记或在 Agent Deck 打开），自动收起面板与弹窗里重叠的汇总信息。",
-    "- **实时状态色与会话直达**：当关联会话处于运行、待检视（`TOREVIEW`）、等你允许（`NEEDOK`）、排队（`QUEUED`）、撞限额（`HITLIMIT`）或报错（`ERRORED`）时，螺旋块和「接下来」同步变色（不会覆盖你手动标的 `PAUSED`/`DONE`）；点击左侧工作流图标或双击螺旋内圈即可跳转对应任务与 Agent Deck 原生会话。",
+    "- **实时状态色、悬停详卡与会话直达**：当关联会话处于运行、待检视（`TOREVIEW`）、等你允许（`NEEDOK`）、排队（`QUEUED`）、撞限额（`HITLIMIT`）或报错（`ERRORED`）时，螺旋块和「接下来」同步变色（不会覆盖你手动标的 `PAUSED`/`DONE`）；悬停或双击螺旋内圈弧线及关联任务块，可在顶部钉住 **Agent 详情浮卡**（直达原对话或原客户端，按 `Esc` 收起），并无缝兼容 Agent Deck 跨天续聊引用标记。",
     "- **同一套日界与模板策略**：Agent Deck 自动跟随螺旋日程的 **「日记日期分界」**（深夜会话准确归入当天）；两款插件共享缺日记引导配置与 `{{ai}}` AI 记录落点。",
     "- **拖拽挂子块 & 交叉协同复盘**：在 Agent Deck 中把会话卡片拖到你的手写任务下挂为缩进 `🤖` 子块并记录 `- ⏱` 时段后：螺旋日程既会把子块 AI 用时上卷进人机拆账与预估复盘，又会自动保护 `🤖` 任务不被人工 `DOING` 上限、超时自动暂停或番茄钟误绑定；在 **螺旋复盘** 中还能直接看到主线对齐与漂移、AI 辅助 vs 纯人工预估准确度、高拉扯返工与多路并行节律，并一键打开 Agent Deck 回顾。",
     "- **镜像任务互通 & 一键让主力 Agent 复盘**：在 Agent Deck 原地看板与日记中使用的 `![[笔记#^块号]]` 镜像任务同样会展开进螺旋排程；在 **六维螺旋复盘** 面板点 **「🤖 交给主力 Agent 复盘」**，可直接把统计摘要写入日记并一键派发给你的主力 Agent 给出改进建议。",
@@ -16353,6 +16406,9 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "| `打开螺旋日程示例与使用指南` | 随时重开这份双语示例与使用指南 |",
     "| `在日记里插入螺旋图` | 在当前日记光标处插入 `nautilus-spiral` 内嵌螺旋代码块 |",
     "| `预估 vs 实际（复盘）` | 打开螺旋复盘并跳转到统计与校准区 |",
+    "| `打开长程历史纵览（多日钟盘 / 周期螺旋）` | 直接切入「长程纵览」多日历史复盘工作台 |",
+    "| `复制给 AI 规划今日日程（含时间消费画像）` | 复制含历史时间消费画像与今日待办/容量的 AI 规划提示词 |",
+    "| `检查螺旋日程更新` | 手动向 GitHub Releases 检查最新版本 |",
     "| `现在怎样：在做的、容量、接下来` | 弹窗速览当前进行中任务、剩余容量与接下来排程 |",
     "| `设置今天的起床 / 收工时间` | 手动输入今日实际起止时刻（如 `10:30`、`次日02:30`） |",
     "| `开始番茄钟` / `用番茄钟开始光标所在任务` | 预订独立番茄钟，或直接绑定编辑器光标所在的任务行 |",
@@ -16366,13 +16422,17 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
     "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
     "",
-    "### 1. What's New (v2.6.8 – v2.6.19)",
+    "### 1. What's New (v2.6.8 – v2.8.0)",
     "",
-    "- **Embedded daily spirals**: Run **Insert spiral chart into daily note** (or add an empty `nautilus-spiral` code block) inside any daily note to render a read-only interactive spiral in both Live Preview and Reading View; click any arc or press `Tab` + `Enter` to jump to its source line.",
-    "- **Reorganized 4-tab settings & sticky TOC**: Settings are cleanly grouped into **Schedule & daily notes**, **Calendars & reminders**, **Display & timing**, and **Agents & activity**, with a sticky **On this page** table of contents and collapsible advanced sections.",
+    "- **Long-Range Overview (multi-day history review workspace)**: Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify 90–400 days of daily notes, Pomodoros, AI collaboration, and games in one workspace (backed by incremental `overview-cache.json`—instant open for the last 90 days with background backfill to 400 days): includes **Toolbar & Rhythm-Phase Timeline** (Upper axis: Human records · Lower axis: AI records; `7 / 30 / 60 / 90 days`, month click, drag & `←` / `→` day selection, phase renaming), **Multi-Day Concentric Dial** (1 ring = 1 day or 1 week, zoom/pan, draggable time window, median start/end curves & 30-min frequency petals), **Cycle Spiral** (2 turns = Week/Month/Quarter/Year), **Compare View** (5 comparison modes + 48-slot time-of-day radar + Δ table), **Selected Day & Time-Window Cards** (1–5 rating, notes with append-to-daily-note), and **Key Findings, Advanced Insights & Action Suggestions** persisted in `overview-meta.json`.",
+    "- **One-click AI daily planning prompt & companion Agent Skill**: Run **Copy AI daily planning prompt for today (with time profile)** (or tomorrow), or click **🗓 AI Plan** in Spiral Review / Long-Range Overview / Settings → Review & timing to copy a self-contained prompt combining real wake/end medians, peak 3h window, category estimate multipliers, multi-day rollovers, and target-day fixed events/capacity—paste into any AI to get copy-ready Nautilus Spiral Markdown, or use the companion Claude Code / Codex Skill spec in `docs/ai-planner-prompt.md`.",
+    "- **Empty-slot right-click entry, submenus, daily task pinning & manual actual time**: Right-click any **uncolored future gap or past unrecorded stretch** on the spiral to create a scheduled task, fixed event, flexible to-do, retroactive completed item, gap-filling Pomodoro, or set today's start/end; task right-click menus add **Task status** and **Priority** submenus (with safe-triangle hover protection), **📌 Pin** (daily pinned group at top of the list without editing your note), and **manual actual-time backfill** on untimed completed tasks.",
+    "- **6-tab settings, lightweight preset & update checks**: Settings are organized into **6 tabs** (**Schedule & daily notes**, **Calendars & reminders**, **Display & appearance**, **Review & timing**, **Agents & activity**, and **About**) with a sticky **On this page** TOC; switch one-click between **Estimate-first (lightweight)** and **Full execution & review** presets, customize review periods/modules/reason tags/AI prompts under **Review & timing**, and access the Wiki, 24h update checks, and sanitized debug info under **About**.",
+    "- **Scheduling budget breakdown, whole-block mode & checklist sub-step folding**: Capacity bar shows live **Schedulable / Events** budgets and overflow totals; optional whole-block scheduling (no splitting); untimed sub-steps under an estimated or timed parent task fold into the parent's budget and roll up progress automatically; `TODO` keyword parsing is case-insensitive (`todo` / `Todo` / `TODO`).",
+    "- **Embedded daily spirals**: Run **Insert spiral chart into daily note** (or add an empty `nautilus-spiral` code block) inside any daily note to render a read-only interactive spiral in both Live Preview and Reading View with top-right floating buttons (toggle hide-done / open sidebar); click any arc or press `Tab` + `Enter` to jump to its source line.",
     "- **Shared missing-daily-note setup wizard**: Opening the spiral or review when today's note is missing offers a clean choice between **Auto-create** (Obsidian Daily Notes template, chosen vault file, custom template supporting `{{title}}`, `{{date}}`, `{{time}}`, `{{ai}}`, or default seed) and **Create manually**—synced automatically with **Agent Deck** when both plugins are active.",
     "- **Compact schedule menu, custom presets & auto-expanding dial**: Click the header sun/moon icon to set today's actual start/end, switch built-in presets (**Regular** `07–24`, **Late night** `08–+1 04`, **Night owl** `08–+1 08`), or save your own custom presets; earlier starts or late-night entries expand the spiral automatically. Improved parsing also handles overnight spans, 12-hour AM/PM ranges, and Chinese time phrases.",
-    "- **Outer callout labels, hover-linked inspection & quick toolbar toggles**: Wide panels display two-line detail cards or compact contour-aligned labels around the spiral rim (dropping below the dial for lower arcs). Hovering any task arc or hatched unrecorded stretch highlights its leader line and shows full details at the top; the right header offers quick toggles for **Hide done**, **Outer labels**, and **Collapse spiral**.",
+    "- **Outer callout labels (2D layout), hover-linked inspection & playback captions**: Wide panels display two-line detail cards or compact contour-aligned labels around the spiral rim (dropping below the dial for lower arcs) with 2D collision avoidance. Hovering any task arc or hatched unrecorded stretch highlights its leader line and shows full details at the top; full-day playback shows live time captions; the right header offers quick toggles for **Hide done**, **Outer labels**, and **Collapse spiral**.",
     "- **6-dimensional Spiral Review dashboard**: Switch between **Day / Week / Month** views for time bills, an 8-week estimation calibration trend, mainline fulfillment & cross-day rollover tracking, human-AI parallel leverage, a 24-hour rhythm heatmap, top under/over-estimates with persistent reason tags, plus one-click **Append to today's note**, **Copy Markdown**, or **Hand over to primary Agent**.",
     "- **Lightweight Pomodoro & spiral-segment right-click**: Pick `15m` / `25m` / `Custom` under the capacity bar to auto-bind your manual `DOING` task, or right-click any task row or **spiral segment** directly (fixed events support a **Standalone Pomodoro** that won't edit your note). Active Pomodoros render as a solid elapsed arc + dashed reservation on the outer rail without pushing tasks back, and ≥1-minute sessions automatically write `- ⏱ HH:MM–HH:MM · total Xm` under the task.",
     "- **A/B/C square badges & fuzzy shorthand normalization**: Write `[#A]` / `[#B]` / `[#C]` or fuzzy shorthands (`todo a`, `todoa`, `[ ] b`, `DOING 14:05 a`, or `- a` under `todos:`); leaving the line auto-normalizes valid shortcuts (without touching phrases like `todo a book`) and renders compact red `A` / amber `B` / blue `C` badges.",
@@ -16414,13 +16474,13 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "| Syntax or action | What it does |",
     "|---|---|",
     "| `- 09:30-10:00 Event` / `- TODO 17:30 Call 15m` | **Fixed event / Pinned to-do**: stays locked to its clock slot |",
-    '| `TODO` / `LATER` / `[ ]` + estimate (`20m`, `1.5h`) | **To-do**: flows from "now" into free gaps (defaults to 15m if omitted) |',
+    '| `TODO` / `todo` / `LATER` / `[ ]` + estimate (`20m`, `1.5h`) | **To-do** (case-insensitive `TODO`): flows from "now" into free gaps (defaults to 15m; untimed sub-steps fold under an estimated parent) |',
     "| `[#A]` (or shorthand `todo a`) | **Mainline**: scheduled first and tracked at the top |",
     "| `DOING` / `[/]` · `PAUSED` · `WAITING` / `SUSPENDED` · `DONE` / `[x]` | In progress (auto-timed), paused (still scheduled), parked (no capacity), done |",
     "| Click status dot in **Up next** | Cycles `DONE → SUSPENDED → original state` without leaving the note |",
-    "| Right-click any task row or spiral arc | Start/stop Pomodoro, step progress, change state, or set `A/B/C` priority |",
+    "| Right-click task, spiral arc, or empty slot | Start/stop Pomodoro, status/priority submenus, `📌 Pin`, backfill actual time on done items, or create items / set bounds from empty slots |",
     "| Drag hollow start/end handles / click `▷` | Adjust today's start/end in 5-min steps / replay the full day in 6 seconds |",
-    "| Header `📏` / bottom review | Open 6-dim Day/Week/Month review; optionally enable macOS/Google Calendar & macOS widgets |",
+    "| Header `📏` / Long-Range Overview | Open 6-dim Day/Week/Month review & multi-day Long-Range Overview; optionally enable macOS/Google Calendar & macOS widgets |",
     "",
     "> [!tip] Hotkeys",
     "> No global hotkeys are bound by default. Open **Obsidian Settings → Hotkeys** and search **Nautilus Spiral** to bind any command you like.",
@@ -16432,7 +16492,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "When you run **Nautilus Spiral** alongside **[Agent Deck](https://github.com/MatsuriMW/obsidian-agent-deck)**, you plan and review while Agent Deck writes AI session logs into your note—cleanly separated with zero duplicate scans:",
     "",
     "- **Clear division of labor**: Agent Deck owns AI session tracking and journal write-backs across 21+ local agents and custom ACP CLIs; Nautilus Spiral reuses Agent Deck's store directly, draws color-coded inner rings for each agent (double-click to jump to the note or open in Agent Deck), and automatically hides overlapping summary widgets.",
-    '- **Live status sync & session jump-back**: Active agent states (`DOING`, `TOREVIEW`, `NEEDOK`, `QUEUED`, `HITLIMIT`, `ERRORED`) sync onto spiral arcs and "Up next" rows without overriding your manual `PAUSED` or `DONE`. Double-click an inner-ring arc to jump to its note line or open the session in Agent Deck.',
+    '- **Live status sync, hover detail card & session jump-back**: Active agent states (`DOING`, `TOREVIEW`, `NEEDOK`, `QUEUED`, `HITLIMIT`, `ERRORED`) sync onto spiral arcs and "Up next" rows without overriding your manual `PAUSED` or `DONE`. Hover or double-click an inner-ring arc or linked task to pin the top **Agent hover detail card** (jump straight to the original conversation or client; press `Esc` to dismiss), with full support for Agent Deck cross-day resumed session markers.',
     "- **Shared day cutoff & note creation policy**: Agent Deck follows Nautilus Spiral's **Daily note cutoff** so late-night coding sessions stay on the right business day, and both plugins share one setup wizard and `{{ai}}` anchor policy.",
     "- **Drag-bound `🤖` child blocks & deepened cross-review**: Dragging a session card onto a manual task in Agent Deck nests it as an indented `🤖` child with `- ⏱`. Spiral rolls those spans into human-vs-AI analytics, diagnoses mainline alignment vs drift, AI-assisted vs human-only estimates, high-turn rework, and parallel rhythm in **Nautilus Review**, and links straight to the Agent Deck Dashboard.",
     "- **Cross-plugin mirrors & AI review handoff**: `![[Note#^block-id]]` mirror tasks stay in sync across Agent Deck boards and Spiral schedules, and **Hand over to primary Agent** in the Spiral Review dashboard writes your review digest and dispatches it straight to your primary agent.",
@@ -16458,6 +16518,9 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "| `Open Nautilus Spiral guide & example note` | Reopen this bilingual guide & example note anytime |",
     "| `Insert spiral chart into daily note` | Insert a `nautilus-spiral` embedded chart block at cursor |",
     "| `Estimate vs actual (review)` | Open Spiral and jump to the review section |",
+    "| `Open long-term history overview (dial / cycle spiral)` | Jump straight into the Long-Range Overview multi-day review workspace |",
+    "| `Copy AI daily planning prompt for today (with time profile)` | Copy an AI planning prompt with recent time profile & today's capacity |",
+    "| `Check Nautilus Spiral for updates` | Manually check GitHub Releases for a newer version |",
     "| `Status now: doing, capacity, up next` | Pop up a quick summary modal of current work and capacity |",
     "| `Set today's start / end of day` | Enter today's actual wake/end hours (e.g. `10:30`, `+1 02:30`) |",
     "| `Start Pomodoro` / `Start Pomodoro on task at cursor` | Start a standalone Pomodoro or bind the task line at cursor |",
@@ -18978,6 +19041,9 @@ function renderReviewSettings(tab, containerEl) {
     promptTa?.setValue("");
     await tab.plugin.saveData(s);
   }));
+  new OB20.Setting(containerEl).setName(t("settings.ai_planner_prompt")).setDesc(t("settings.ai_planner_prompt_desc")).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_today")).onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 }))).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_skill")).onClick(() => tab.plugin.copyAiPlannerSkill?.())).addButton((b) => b.setButtonText(t("settings.ai_planner_open_doc")).onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
+    `${GITHUB_REPO_URL}/blob/main/docs/${isZh() ? "ai-planner-prompt.zh-CN.md" : "ai-planner-prompt.md"}`
+  )));
 }
 
 // src/ui/settings/schedule-section.js
@@ -25857,205 +25923,477 @@ async function openPomodoroTaskLine(plugin, taskRef) {
 }
 
 // src/plugin/review-runner.js
-var OB40 = __toESM(require("obsidian"), 1);
-async function buildDayReviewStatusData(plugin) {
-  const cfg = plugin.settings;
-  const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
-  const { date, dayKey, now, S, E, file, items, plan, C } = day;
-  const d = {
-    date,
-    dayKey,
-    now,
-    S,
-    E,
-    file,
-    doing: [],
-    suspended: [],
-    next: [],
-    over: [],
-    events: [],
-    C,
-    done: 0,
-    open: 0,
-    review: null,
-    ai: null,
-    gaps: null
-  };
-  if (!d.file) return d;
-  const auto = plugin.autoKeys(dayKey);
-  const base = OB40.moment(dayKey, cfg.format).valueOf();
-  const work = (cfg.workLog || {})[dayKey] || {};
-  const open = items.filter((tk) => isScheduledTask(tk) && tk.state === "open");
-  d.doing = open.filter((tk) => tk.doing).map((tk) => {
-    const seg = (work[workKey(tk.label)] || []).find((s) => s[1] == null);
-    return { item: tk, auto: isAutoTask(tk, auto), since: seg ? base + seg[0] * 6e4 : null, spent: tk.spentToday };
-  });
-  d.suspended = plan.suspended;
-  d.next = plan.queue.filter((tk) => !tk.doing && tk.segments.length > tk.workedN).sort((a, b) => a.segments[a.workedN][0] - b.segments[b.workedN][0]).slice(0, 5);
-  d.over = plan.queue.filter((tk) => tk.overflow);
-  d.events = items.filter((i) => i.kind === "event" && i.end > now).sort((a, b) => a.start - b.start).slice(0, 3);
-  d.done = items.filter(isCountedDoneTask).length;
-  d.open = open.length;
-  d.review = cfg.showDayReview !== false ? dayReview(items, cfg, { live: true, auto }).summary : null;
-  d.ai = cfg.showAi !== false ? aiPick((await plugin.aiUsage()).days[dayKey], cfg) : null;
-  const games = cfg.trackGames ? (await plugin.gameLog()).days[dayKey] || [] : [];
-  d.games = games.length ? unionMin(games) : 0;
-  return d;
-}
-async function showDoingAiModal(plugin) {
-  const cfg = plugin.settings;
-  const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: false });
-  if (!day.file) {
-    new OB40.Notice(t("plugin.no_daily_note_for_today"));
-    return;
-  }
-  if (plugin.host?.capabilities?.desktop && !plugin._aiBusy) await plugin.scanAi();
-  const { dayKey: key, now, items } = day;
-  const ai = projectAiDay((await plugin.aiUsage()).days[key], cfg);
-  const doing = items.filter(isActiveDoingTask);
-  const groups = [], matched = /* @__PURE__ */ new Set();
-  for (const tk of doing) {
-    const list = aiFor(tk.worked, ai?.list, tk.label);
-    for (const x of list) if (x.related) matched.add(x.sid);
-    groups.push({ name: `▶ ${tk.label}`, sub: tk.spentToday >= 1 ? t("plugin.today_tpl", { v0: dur(tk.spentToday) }) : "", list });
-  }
-  const live = (ai?.list || []).filter((x) => !matched.has(x.sid) && (x.segs || []).some(([, b]) => b >= now - 15)).map((x) => ({ ...x, related: true, lastAt: Math.max(...x.segs.map(([, b]) => b)) }));
-  if (live.length) {
-    const ids = new Set(live.map((x) => x.sid));
-    for (const g of groups) g.list = g.list.filter((x) => x.related || !ids.has(x.sid));
-    groups.push({ name: t("plugin.sessions_running_now_that_match"), list: live });
-  }
-  if (!doing.length && !live.length) {
-    new OB40.Notice(t("plugin.nothing_in_progress_and_no"));
-    return;
-  }
-  new AiSessionsModal(plugin, t("plugin.what_you_re_doing_agent"), groups).open();
-}
-function getReviewFileCache(plugin) {
-  const cfg = plugin.settings;
-  const maxCache = plugin._revFileCache || (plugin._revFileCache = /* @__PURE__ */ new Map());
-  const cacheSig = `${cfg.format}|${cfg.dayStart}|${cfg.dayEnd}|${cfg.defaultDur}`;
-  if (plugin._revFileSig !== cacheSig) {
-    maxCache.clear();
-    plugin._revFileSig = cacheSig;
-  }
-  return maxCache;
-}
-async function loadCachedDayEstimateRows(plugin, file, dayKey, auto) {
-  const cfg = plugin.settings;
-  const maxCache = getReviewFileCache(plugin);
-  const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
-  const prev = maxCache.get(file.path);
-  if (prev && prev.mtime === file.stat.mtime && prev.workSnap === workSnap) {
-    return prev.rows;
-  }
-  const text = await plugin.app.vault.cachedRead(file);
-  const lines = splitLines(text);
-  const items = parseJournal(text, cfg);
-  applyWork(items, cfg, dayKey, 0, -1, {});
-  const fileRows = extractEstimateRows(items, lines, { dayKey, path: file.path, auto });
-  maxCache.set(file.path, { mtime: file.stat.mtime, workSnap, rows: fileRows });
-  return fileRows;
-}
-async function computeEstimatedVsActualReview(plugin, days) {
-  const cfg = plugin.settings;
-  const rows = [];
-  getReviewFileCache(plugin);
-  for (let i = 0; i < days; i++) {
-    const d = plugin.today().subtract(i, "days");
-    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
-    if (!isVaultFile(f)) continue;
-    const key = d.format(cfg.format);
-    const auto = typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : /* @__PURE__ */ new Set();
-    rows.push(...await loadCachedDayEstimateRows(plugin, f, key, auto));
-    if (i % 5 === 4) await new Promise((r) => setTimeout(r, 0));
-  }
-  return summarizeEstimateRows(rows, days);
-}
-async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
-  const cfg = plugin.settings;
-  const today = plugin.today();
-  let start, end, label;
-  if (mode === "day") {
-    start = today.clone().add(offset, "days").startOf("day");
-    end = start.clone();
-    label = start.format(t("plugin.ddd_mmm_d_yyyy"));
-  } else if (mode === "month") {
-    const m = today.clone().add(offset, "months");
-    start = m.clone().startOf("month");
-    end = m.clone().endOf("month");
-    label = m.format(t("plugin.mmmm_yyyy"));
-  } else {
-    const w = today.clone().add(offset, "weeks");
-    start = w.clone().startOf("isoWeek");
-    end = w.clone().endOf("isoWeek");
-    label = `${start.format("M/D")}–${end.format("M/D")} (${w.isoWeekYear()}-W${pad(w.isoWeek())})`;
-  }
-  if (end.isAfter(today, "day")) end = today.clone();
-  const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
-  const gLog = cfg.trackGames ? await plugin.gameLog() : null;
-  const nowM = OB40.moment();
-  const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
-  const snapshots = [];
-  const autoKeysByDay = {};
-  for (let d = start.clone(); !d.isAfter(end, "day"); d.add(1, "days")) {
-    const dayKey = d.format(cfg.format);
-    const path = plugin.journalPath(d);
-    const f = plugin.app.vault.getAbstractFileByPath(path);
-    const isToday = d.isSame(today, "day");
-    let content = "";
-    if (isVaultFile(f)) {
-      if (isToday) {
-        content = typeof plugin.readEffectiveJournal === "function" ? (await plugin.readEffectiveJournal(f, { live: true })).content : await plugin.readLiveContent(f);
-      } else {
-        content = await plugin.app.vault.cachedRead(f);
+var OB41 = __toESM(require("obsidian"), 1);
+
+// src/core/ai-planner.js
+var AI_ICON = AUTO_MARK.trim();
+var hm7 = (m) => {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+};
+var isAiItem = (it, autoKeys = null) => Boolean(
+  it && (it.auto || String(it.label || "").includes(AI_ICON) || isAutoTask(it, autoKeys))
+);
+var hasHumanTiming = (d) => Boolean(
+  (d?.segs || []).some((s) => s && s.k !== "ai" && !String(s.l || "").includes(AI_ICON) && (s.b || 0) > (s.a || 0)) || (d?.pts || []).some((p) => p && !p.hasSeg && !p.isAi && !String(p.l || "").includes(AI_ICON))
+);
+function findPeakWindow(days, winLenMin = 180) {
+  let bestStart = 0;
+  let bestWeight = 0;
+  for (let ws = 0; ws < 1440; ws += 30) {
+    const w = [ws, (ws + winLenMin) % 1440];
+    let weight = 0;
+    for (const d of days) {
+      for (const s of d.segs || []) {
+        if (s.k === "ai" || String(s.l || "").includes(AI_ICON)) continue;
+        weight += overlapWin(s.a, s.b, w);
+      }
+      for (const p of d.pts || []) {
+        if (!p.hasSeg && !p.isAi && !String(p.l || "").includes(AI_ICON) && inWin(p.t, w)) weight += 15;
       }
     }
-    const calSnap = isVaultFile(f) ? plugin.cal?.cache?.get?.(d.format("YYYY-MM-DD")) || null : null;
-    autoKeysByDay[dayKey] = plugin.autoKeys(dayKey);
-    snapshots.push({
-      dayKey,
-      dateStr: d.format("YYYY-MM-DD"),
-      path: isVaultFile(f) ? f.path : path,
-      content,
-      isToday,
-      now: isToday ? realNow : null,
-      bounds: resolveDayBounds(cfg, dayKey).bounds,
-      workLog: (cfg.workLog || {})[dayKey] || {},
-      mainLog: (cfg.mainLog || {})[dayKey] || null,
-      aiDay: aiPick(aiStore?.days?.[dayKey], cfg),
-      deckBindings: plugin.deckJournalBindings(dayKey, isVaultFile(f) ? f.path : path),
-      gameSegs: gLog?.days?.[dayKey] || [],
-      pomoDone: (cfg.pomodoroHistory || {})[dayKey] || [],
-      pomoInterrupted: (cfg.pomodoroInterrupted || {})[dayKey] || [],
-      calItems: calSnap?.items || []
-    });
-  }
-  const weeklyRows = [];
-  for (let i = 0; i < 56; i++) {
-    const d = today.clone().subtract(i, "days");
-    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
-    if (!isVaultFile(f)) continue;
-    const key = d.format(cfg.format);
-    const wkLabel = `${d.isoWeekYear()}-W${pad(d.isoWeek())}`;
-    const auto = autoKeysByDay[key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : /* @__PURE__ */ new Set());
-    for (const r of await loadCachedDayEstimateRows(plugin, f, key, auto)) {
-      weeklyRows.push({ ...r, weekLabel: wkLabel });
+    if (weight > bestWeight) {
+      bestWeight = weight;
+      bestStart = ws;
     }
   }
-  return buildPeriodReview(snapshots, cfg, {
-    mode,
-    label,
-    reasons: cfg.reviewReasons || {},
-    autoKeysByDay,
-    fullWorkLog: cfg.workLog || {},
-    weeklyRows,
-    hasDeck: Boolean(plugin.agentDeck())
-  });
+  return bestWeight >= 30 ? [bestStart, (bestStart + winLenMin) % 1440] : null;
+}
+function summarizeCohort(days) {
+  return {
+    n: days.length,
+    start: median(days.map((d) => d.first)),
+    end: median(days.map((d) => d.last)),
+    humanMin: median(days.map((d) => d.humanMin).filter((x) => x > 0))
+  };
+}
+function computeCategoryActualMedians(rec) {
+  const byCat = /* @__PURE__ */ new Map();
+  for (const d of rec) {
+    for (const s of d.segs || []) {
+      if (!s || !["main", "plan", "unplan"].includes(s.k) || String(s.l || "").includes(AI_ICON)) continue;
+      const len = Math.round((s.b || 0) - (s.a || 0));
+      if (len <= 0) continue;
+      for (const cat of extractCats(s.l || "")) {
+        if (!byCat.has(cat)) byCat.set(cat, []);
+        byCat.get(cat).push(len);
+      }
+    }
+  }
+  return [...byCat.entries()].filter(([, lens]) => lens.length >= 2).map(([cat, lens]) => ({ cat, n: lens.length, medianMin: Math.round(median(lens) || 0) })).filter((x) => x.medianMin > 0).sort((a, b) => b.n - a.n || b.medianMin - a.medianMin).slice(0, 5);
+}
+function summarizePlanningHistory(days = [], cfg = DEFAULTS, meta = null, { targetDateStr = "" } = {}) {
+  const list = Array.isArray(days) ? days : [];
+  const rec = list.filter((d) => d && d.has && (d.first != null || d.humanMin > 0 || d.doneN > 0));
+  const withSpan = rec.filter((d) => d.first != null && d.last != null);
+  const medianStart = median(withSpan.map((d) => d.first));
+  const medianEnd = median(withSpan.map((d) => d.last));
+  const medianHumanMin = median(rec.map((d) => d.humanMin).filter((x) => x > 0));
+  const avgDonePerDay = rec.length ? rec.reduce((n, d) => n + (d.doneN || 0), 0) / rec.length : 0;
+  const wdDays = withSpan.filter((d) => d.wd < 5);
+  const weDays = withSpan.filter((d) => d.wd >= 5);
+  const weekdaySplit = wdDays.length >= 3 && weDays.length >= 3 ? { weekday: summarizeCohort(wdDays), weekend: summarizeCohort(weDays) } : null;
+  const aiActive = list.filter((d) => (d?.aiMin || 0) > 0);
+  const avgAiMin = aiActive.length ? aiActive.reduce((n, d) => n + d.aiMin, 0) / aiActive.length : 0;
+  const withSegs = rec.filter((d) => (d.segN || 0) > 0 && d.avgLen > 0);
+  const avgSegMin = withSegs.length ? withSegs.reduce((n, d) => n + d.avgLen, 0) / withSegs.length : 0;
+  const fragmentedDays = rec.filter((d) => d.fragmented).length;
+  const humanTimedDays = rec.filter(hasHumanTiming).length;
+  const peakWindow = rec.length ? findPeakWindow(rec, 180) : null;
+  const peakConfidence = peakWindow ? humanTimedDays >= 5 ? "high" : "low" : null;
+  const actualByCat = rec.length ? computeCategoryActualMedians(rec) : [];
+  const latest = list[list.length - 1];
+  const rollovers = [...latest?.rolled || []].filter((o) => o && (o.age || 0) >= 1).sort((a, b) => (b.age || 0) - (a.age || 0)).slice(0, 5).map((o) => ({ label: o.l, days: (o.age || 0) + 1 }));
+  const rawGoals = meta?.goals || {};
+  const goals = {};
+  for (const k of ["start", "end", "mainFrom", "mainTo"]) {
+    if (typeof rawGoals[k] === "string" && rawGoals[k].trim()) goals[k] = rawGoals[k].trim();
+  }
+  const refDate = targetDateStr || latest?.date || "";
+  const ctxCutoff = refDate ? addDaysYmd(refDate, -3) : "";
+  const activeContexts = (meta?.ctx || []).filter((c) => c && c.from && c.to && c.label && (targetDateStr ? c.from <= targetDateStr && c.to >= targetDateStr || c.to >= ctxCutoff && c.from <= refDate : true)).slice(-3).map((c) => ({ from: c.from, to: c.to, label: c.label }));
+  const recentExperiments = (meta?.exps || []).filter((e) => e && e.date && e.text).slice(-3).map((e) => ({ date: e.date, text: e.text }));
+  const recentNotes = [];
+  const lookbackStart = Math.max(0, list.length - 14);
+  for (let i = list.length - 1; i >= lookbackStart && recentNotes.length < 3; i--) {
+    const dt = list[i]?.date;
+    if (!dt) continue;
+    const rating = meta?.ratings?.[dt] ?? null;
+    const note = meta?.notes?.[dt] || "";
+    if (rating != null || note) recentNotes.push({ date: dt, rating, note });
+  }
+  return {
+    windowDays: list.length,
+    recordedDays: rec.length,
+    humanTimedDays,
+    medianStart,
+    medianEnd,
+    medianHumanMin,
+    avgDonePerDay,
+    weekdaySplit,
+    avgAiMin,
+    aiDays: aiActive.length,
+    avgSegMin,
+    fragmentedDays,
+    peakWindow,
+    peakConfidence,
+    actualByCat,
+    rollovers,
+    goals: Object.keys(goals).length ? goals : null,
+    activeContexts,
+    recentExperiments,
+    recentNotes,
+    defaultSchedule: formatScheduleDesc(cfg),
+    dayCutoff: journalDayCutoff(cfg)
+  };
+}
+function fmtTaskTag(it, zh) {
+  const parts = [];
+  if (it.prio) parts.push(`[#${it.prio}]`);
+  if (it.doing) parts.push("DOING");
+  if (it.spentToday >= 1 && it.dur > 0 && it.spentToday >= it.dur) {
+    parts.push(zh ? `已超时（原估 ${dur(it.dur)}，已做 ${dur(it.spentToday)}）` : `overrun (est ${dur(it.dur)}, ${dur(it.spentToday)} spent)`);
+  } else {
+    if (it.dur > 0) parts.push(dur(it.dur));
+    if (it.progress != null) {
+      const pct = Math.round(it.progress * 100);
+      parts.push(zh ? `${pct}%，剩 ${dur(it.remaining)}` : `${pct}%, ${dur(it.remaining)} left`);
+    } else if (it.spentToday >= 1 && it.remaining >= 0 && it.dur > 0 && it.remaining < it.dur) {
+      parts.push(zh ? `已做 ${dur(it.spentToday)}，剩 ${dur(it.remaining)}` : `${dur(it.spentToday)} done, ${dur(it.remaining)} left`);
+    }
+  }
+  if (it.overflow) parts.push(zh ? "排不下" : "overflow");
+  return parts.length ? `（${parts.join(" · ")}）` : "";
+}
+function buildLegendLines(cfg, zh) {
+  const cutoff = journalDayCutoff(cfg);
+  const cutoffStr = `${pad(Math.floor(cutoff))}:00`;
+  if (zh) {
+    return [
+      "## 1. 如何读懂 Nautilus Spiral 时间数据",
+      `- 默认作息：\`${formatScheduleDesc(cfg)}\`；日记换日分界：\`${cutoffStr}\`（凌晨早于分界记为前一天 \`次日 HH:MM\`）。`,
+      "- **估时偏差系数（×倍率）**：`×1.5` 表示该类任务历史上平均比预估多花 50% 时间，排程时请按倍率放大或拆小。",
+      "- **语义标记**：`- HH:MM-HH:MM` 是不可移动的固定事件；`[#A]` 是核心主线；`- ⏱` 为真实分段耗时；`🤖` 为 AI 并行子任务（不占用人类专注容量）。"
+    ];
+  }
+  return [
+    "## 1. How to Read Nautilus Spiral Time Data",
+    `- Default schedule: \`${formatScheduleDesc(cfg)}\`; daily note cutoff: \`${cutoffStr}\` (hours before cutoff count toward the previous day as \`+1 HH:MM\`).`,
+    "- **Estimate multiplier (`×ratio`)**: `×1.5` means this category historically takes 50% longer than estimated—scale or split estimates accordingly.",
+    "- **Markers**: `- HH:MM-HH:MM` are fixed events; `[#A]` is mainline priority; `- ⏱` records actual work spans; `🤖` marks AI-parallel subtasks (zero human focus capacity)."
+  ];
+}
+function appendMetaLines(lines, history, zh) {
+  if (history.activeContexts?.length) {
+    const ctxTxt = history.activeContexts.map((c) => `${c.label}（${c.from.slice(5)}→${c.to.slice(5)}）`).join(zh ? "；" : "; ");
+    lines.push(zh ? `- 当前特殊时段标注：${ctxTxt}。` : `- Active special context: ${ctxTxt}.`);
+  }
+  if (history.recentExperiments?.length) {
+    const expTxt = history.recentExperiments.map((e) => `${e.date.slice(5)} ${e.text}`).join(zh ? "；" : "; ");
+    lines.push(zh ? `- 近期节律调整实验：${expTxt}。` : `- Recent rhythm experiments: ${expTxt}.`);
+  }
+  if (history.recentNotes?.length) {
+    const noteTxt = history.recentNotes.map((n) => {
+      const parts = [n.date.slice(5)];
+      if (n.rating != null) parts.push(`${n.rating}/5`);
+      if (n.note) parts.push(`「${n.note}」`);
+      return parts.join(" ");
+    }).join(zh ? "；" : "; ");
+    lines.push(zh ? `- 近期自评与批注：${noteTxt}。` : `- Recent self-ratings & notes: ${noteTxt}.`);
+  }
+}
+function buildHistoryLines(history, reviewSummary, zh) {
+  const lines = [zh ? "## 2. 我的近期时间消费画像" : "## 2. Recent Time-Consumption Profile"];
+  const hasHistory = history && history.recordedDays > 0;
+  const hasEst = reviewSummary && reviewSummary.n > 0;
+  if (!hasHistory && !hasEst) {
+    lines.push(zh ? "- 历史样本较少（暂无足够连续日记记录），请先按今日剩余容量留出 20% 缓冲来保守排程。" : "- Limited historical data so far; keep a conservative 20% buffer against today's remaining capacity.");
+    return lines;
+  }
+  if (hasHistory) {
+    const spanTxt = history.medianStart != null && history.medianEnd != null ? `${clockDay(history.medianStart)} → ${clockDay(history.medianEnd)}` : zh ? "样本不足" : "N/A";
+    const volTxt = history.medianHumanMin != null ? dur(history.medianHumanMin) : zh ? "样本不足" : "N/A";
+    if (zh) {
+      lines.push(`- 统计窗口：近 ${history.windowDays} 天中 ${history.recordedDays} 天有记录；真实起止中位 \`${spanTxt}\`，日均人类投入中位 \`${volTxt}\`，日均完成 \`${history.avgDonePerDay.toFixed(1)}\` 件。`);
+      if (history.weekdaySplit) {
+        const { weekday: wd, weekend: we } = history.weekdaySplit;
+        lines.push(`- 工作日 vs 周末：工作日（${wd.n} 天）\`${clockDay(wd.start)}→${clockDay(wd.end)}\` 投入 ${wd.humanMin ? dur(wd.humanMin) : "—"}；周末（${we.n} 天）\`${clockDay(we.start)}→${clockDay(we.end)}\` 投入 ${we.humanMin ? dur(we.humanMin) : "—"}。`);
+      }
+      if (history.avgSegMin > 0) {
+        lines.push(`- 专注连续度：单段平均 \`${dur(history.avgSegMin)}\`，碎片化天数 \`${history.fragmentedDays}/${history.recordedDays}\`。`);
+      }
+      if (history.peakWindow) {
+        if (history.peakConfidence === "low") {
+          lines.push(`- 高产 3 小时窗口：\`${hm7(history.peakWindow[0])}–${hm7(history.peakWindow[1])}\`（低置信参考：近 ${history.windowDays} 天仅 ${history.humanTimedDays} 天有人类时段记录，勿据此强推作息或熬夜）。`);
+        } else {
+          lines.push(`- 高产 3 小时窗口：\`${hm7(history.peakWindow[0])}–${hm7(history.peakWindow[1])}\`（优先把高脑力主线放进这段）。`);
+        }
+      }
+      if (history.goals) {
+        const gParts = [];
+        if (history.goals.start) gParts.push(`起手 ≤ ${history.goals.start}`);
+        if (history.goals.end) gParts.push(`收工 ≤ ${history.goals.end}`);
+        if (history.goals.mainFrom && history.goals.mainTo) gParts.push(`主线窗 ${history.goals.mainFrom}–${history.goals.mainTo}`);
+        if (gParts.length) lines.push(`- 个人节律目标：${gParts.join(" · ")}。`);
+      }
+      if (history.aiDays > 0) {
+        lines.push(`- 人机并行：近 ${history.aiDays} 个有 AI 的日子平均 AI 机时 \`${dur(history.avgAiMin)}\`（可把调研、草稿、批量改写拆成 \`🤖\` 并行）。`);
+      }
+    } else {
+      lines.push(`- Window: ${history.recordedDays}/${history.windowDays} active days; real median span \`${spanTxt}\`, median human effort \`${volTxt}/day\`, avg \`${history.avgDonePerDay.toFixed(1)}\` completions/day.`);
+      if (history.weekdaySplit) {
+        const { weekday: wd, weekend: we } = history.weekdaySplit;
+        lines.push(`- Weekdays vs Weekends: weekdays (${wd.n}d) \`${clockDay(wd.start)}→${clockDay(wd.end)}\` ${wd.humanMin ? dur(wd.humanMin) : "—"}; weekends (${we.n}d) \`${clockDay(we.start)}→${clockDay(we.end)}\` ${we.humanMin ? dur(we.humanMin) : "—"}.`);
+      }
+      if (history.avgSegMin > 0) {
+        lines.push(`- Focus continuity: avg block \`${dur(history.avgSegMin)}\`, fragmented days \`${history.fragmentedDays}/${history.recordedDays}\`.`);
+      }
+      if (history.peakWindow) {
+        if (history.peakConfidence === "low") {
+          lines.push(`- Peak 3h window: \`${hm7(history.peakWindow[0])}–${hm7(history.peakWindow[1])}\` (low confidence: only ${history.humanTimedDays}/${history.windowDays} days have human timed records—treat as a rough hint only, not a fixed habit).`);
+        } else {
+          lines.push(`- Peak 3h window: \`${hm7(history.peakWindow[0])}–${hm7(history.peakWindow[1])}\` (reserve this for deep mainline work).`);
+        }
+      }
+      if (history.goals) {
+        const gParts = [];
+        if (history.goals.start) gParts.push(`start ≤ ${history.goals.start}`);
+        if (history.goals.end) gParts.push(`wrap-up ≤ ${history.goals.end}`);
+        if (history.goals.mainFrom && history.goals.mainTo) gParts.push(`mainline ${history.goals.mainFrom}–${history.goals.mainTo}`);
+        if (gParts.length) lines.push(`- Rhythm goals: ${gParts.join(" · ")}.`);
+      }
+      if (history.aiDays > 0) {
+        lines.push(`- AI parallelism: avg \`${dur(history.avgAiMin)}\` AI runtime across ${history.aiDays} days (delegate drafts, research, or batch edits as \`🤖\` subtasks).`);
+      }
+    }
+    appendMetaLines(lines, history, zh);
+  }
+  if (hasEst) {
+    const ratioStr = `×${(reviewSummary.ratio || 1).toFixed(2)}`;
+    if (zh) {
+      lines.push(`- 总体预估准确度（近 ${reviewSummary.days} 天 ${reviewSummary.n} 件）：预计 ${dur(reviewSummary.sumE)} → 实际 ${dur(reviewSummary.sumA)}（整体 \`${ratioStr}\`，低估 ${reviewSummary.over} 件 / 高估 ${reviewSummary.under} 件）。`);
+    } else {
+      lines.push(`- Estimate accuracy (${reviewSummary.n} tasks over ${reviewSummary.days}d): est ${dur(reviewSummary.sumE)} → actual ${dur(reviewSummary.sumA)} (\`${ratioStr}\`, ${reviewSummary.over} underestimated / ${reviewSummary.under} overestimated).`);
+    }
+    if (reviewSummary.cats?.length) {
+      const catList = reviewSummary.cats.map((c) => `\`${c.cat}\` ×${c.ratio.toFixed(2)} (${c.n})`).join(zh ? "、" : ", ");
+      lines.push(zh ? `- 分类偏差倍率：${catList}。` : `- Category multipliers: ${catList}.`);
+    }
+    if (reviewSummary.worst?.length) {
+      const worstList = reviewSummary.worst.map((w) => `${w.label} (${dur(w.est)}→${dur(w.actual)})`).join(zh ? "；" : "; ");
+      lines.push(zh ? `- 近期低估最重：${worstList}。` : `- Most underestimated recently: ${worstList}.`);
+    }
+  } else if (hasHistory) {
+    lines.push(zh ? "- 估时校准：近期暂无可对比的「预估 vs 实际」样本，请直接给出注明为「临时预算」的保守时长，不要编造历史倍率。" : "- Estimate calibration: no comparable estimate-vs-actual samples yet; propose explicit conservative budgets labeled as temporary estimates rather than inventing multipliers.");
+    if (history.actualByCat?.length) {
+      const medList = history.actualByCat.map((c) => `\`${c.cat}\` ${dur(c.medianMin)} (${c.n})`).join(zh ? "、" : ", ");
+      lines.push(zh ? `- 同类任务历史实做中位参考：${medList}。` : `- Historical median actual durations by category: ${medList}.`);
+    }
+  }
+  if (history?.rollovers?.length) {
+    const rollStr = history.rollovers.map((r) => `${r.label} (${zh ? `已顺延 ${r.days} 天` : `${r.days}d`})`).join(zh ? "；" : "; ");
+    lines.push(zh ? `- 连续顺延未完：${rollStr}。` : `- Multi-day rollovers: ${rollStr}.`);
+  }
+  return lines;
+}
+function buildDaySnapshotLines({ targetDateStr, targetLabel, isToday, nowMin, S, E, dayItems, C, autoKeys, zh }) {
+  const dayDesc = targetLabel ? `${targetDateStr}（${targetLabel}）` : targetDateStr;
+  const lines = [zh ? `## 3. 目标日现状（${dayDesc}）` : `## 3. Target Day Snapshot (${dayDesc})`];
+  const winText = S != null && E != null ? clockRange(S, E) : "--:--–--:--";
+  const nowText = isToday && nowMin != null ? ` · ${zh ? "当前时刻" : "Now"} \`${clockDay(nowMin)}\`` : "";
+  if (C) {
+    const remCap = C.overload > 0 ? zh ? `已超载 ${dur(C.overload)}` : `overload ${dur(C.overload)}` : C.unplaced > 0 ? zh ? `碎片排不下 ${dur(C.unplaced)}` : `${dur(C.unplaced)} unplaced` : zh ? `余量 ${dur(C.free)}` : `${dur(C.free)} free`;
+    lines.push(zh ? `- 排程窗口：\`${winText}\`${nowText}；剩余可排 \`${dur(C.available)}\`，固定事件占 \`${dur(C.fixed)}\`，待办需求 \`${dur(C.demand)}\`（${remCap}）。` : `- Scheduling window: \`${winText}\`${nowText}; schedulable left \`${dur(C.available)}\`, events left \`${dur(C.fixed)}\`, open demand \`${dur(C.demand)}\` (${remCap}).`);
+  } else {
+    lines.push(zh ? `- 排程窗口：\`${winText}\`${nowText}。` : `- Scheduling window: \`${winText}\`${nowText}.`);
+  }
+  const items = Array.isArray(dayItems) ? dayItems : [];
+  if (!items.length) {
+    lines.push(zh ? "- 目标日尚未记录任何事件或待办，请直接帮我起草一份合理安排。" : "- No events or tasks logged yet for this day—please draft a realistic schedule from scratch.");
+    return lines;
+  }
+  const events = items.filter((it) => it && it.kind === "event").sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
+  if (events.length) {
+    lines.push(zh ? "- **固定事件**：" : "- **Fixed events**:");
+    for (const ev of events.slice(0, 12)) {
+      lines.push(`  - ${clockRange(ev.start, ev.end)} ${ev.label}${ev.state === "done" ? zh ? "（已结束）" : " (done)" : ""}`);
+    }
+  }
+  const doneHuman = items.filter((it) => isCountedDoneTask(it) && !isAiItem(it, autoKeys));
+  if (doneHuman.length) {
+    const doneSegs = doneHuman.flatMap((it) => resolveTaskWorkSegments(it)).filter((s) => Array.isArray(s) && Number.isFinite(s[0]) && Number.isFinite(s[1]) && s[1] > s[0]);
+    const segUnion = Math.round(unionMin(doneSegs));
+    const doneMin = segUnion > 0 ? segUnion : Math.round(doneHuman.reduce((n, it) => n + Math.max(0, resolveTaskActualMinutes(it) || 0), 0));
+    const sampleTitles = doneHuman.slice(0, 5).map((it) => it.label).join(zh ? "、" : ", ");
+    const more = doneHuman.length > 5 ? zh ? ` 等 ${doneHuman.length} 件` : ` (+${doneHuman.length - 5} more)` : "";
+    lines.push(zh ? `- **今日已完成（已消耗参考）**：共 ${doneHuman.length} 件${doneMin > 0 ? `（累计实做 ${dur(doneMin)}）` : ""}：${sampleTitles}${more}` : `- **Completed today (energy already spent)**: ${doneHuman.length} task(s)${doneMin > 0 ? ` (${dur(doneMin)} logged)` : ""}: ${sampleTitles}${more}`);
+  }
+  const open = items.filter((it) => isScheduledTask(it) && it.state === "open");
+  const humanOpen = open.filter((it) => !isAiItem(it, autoKeys));
+  const aiOpen = open.filter((it) => isAiItem(it, autoKeys));
+  const doing = humanOpen.filter((it) => it.doing);
+  const active = humanOpen.filter((it) => !it.doing && !it.suspended);
+  const parked = humanOpen.filter((it) => it.suspended);
+  if (doing.length) {
+    lines.push(zh ? "- **当前进行中（DOING）**：" : "- **Currently DOING**:");
+    for (const tk of doing.slice(0, 8)) lines.push(`  - ${tk.label}${fmtTaskTag(tk, zh)}`);
+  }
+  if (active.length) {
+    lines.push(zh ? "- **未完成待办**：" : "- **Open to-dos**:");
+    for (const tk of active.slice(0, 18)) lines.push(`  - ${tk.label}${fmtTaskTag(tk, zh)}`);
+  }
+  if (parked.length) {
+    lines.push(zh ? "- **暂缓/等待中（不主动排入）**：" : "- **Parked / Waiting (exclude unless needed)**:");
+    for (const tk of parked.slice(0, 6)) lines.push(`  - ${tk.label}${fmtTaskTag(tk, zh)}`);
+  }
+  if (aiOpen.length) {
+    const activeAi = aiOpen.filter((it) => it.doing).slice(0, 3);
+    const restCount = aiOpen.length - activeAi.length;
+    lines.push(zh ? "- **AI 并行会话（不占人类专注容量）**：" : "- **AI-parallel sessions (zero human capacity)**:");
+    for (const tk of activeAi) {
+      const spent = tk.spentToday >= 1 ? zh ? `（DOING · 已运行 ${dur(tk.spentToday)}）` : ` (DOING · ${dur(tk.spentToday)} elapsed)` : " (DOING)";
+      lines.push(`  - ${tk.label}${spent}`);
+    }
+    if (restCount > 0) {
+      lines.push(zh ? `  - 另有 ${restCount} 条待检视 / 未闭环 ${AI_ICON} 会话` : `  - Plus ${restCount} pending / awaiting-review ${AI_ICON} session(s)`);
+    }
+  }
+  return lines;
+}
+function buildRulesLines(zh) {
+  if (zh) {
+    return [
+      "## 4. 请帮我规划今日工作安排（严格遵守）",
+      "1. **先扣固定事件与真实作息**：不要把任务塞进已占用的事件时间，按我的真实起止与剩余容量留出 **15–20% 缓冲**，超载的任务明确建议推迟或缩范围。",
+      "2. **主线与高产窗对齐**：只保留 **1–3 件 `[#A]` 主线**放进我的高产时段；对于连续顺延的任务，拆成 ≤45m 的可起步第一步。",
+      "3. **按历史倍率校准估时**：对照第 2 节的分类倍率或同类实做中位给出更现实的时长（简要标出「原估 → 校准」或注明「临时预算」）。",
+      "4. **区分人类专注与 AI 并行**：指出哪些可以挂为缩进 `🤖` 子任务让 AI 并行跑，哪些需要我自己连续整块时间处理。",
+      "5. **避免重复贴回 & 规范语法**：对第 3 节里已存在的 `DOING`/待办，直接说明「保留/收束/推迟」建议，不要在代码块里重复新建；**末尾仅把需新增或替换的条目放进可直接复制的螺旋日程代码块**，严格使用以下语法：",
+      "```markdown",
+      "- TODO [#A] 最关键的主线任务 1h",
+      "	- [ ] 可执行的第一步",
+      "- TODO 15:00 需要按点提醒或钉住的待办 30m",
+      "- TODO 普通灵活待办 45m",
+      "```",
+      "",
+      "## 5. 我今天的补充情况（按需填写）",
+      "- 今天额外一定要完成的事：",
+      "- 精力/身体状态或临时约束："
+    ];
+  }
+  return [
+    "## 4. Planning Rules & Output Format",
+    "1. **Respect fixed events & real rhythm**: Never overlap fixed events; leave a **15–20% buffer** within my remaining capacity and explicitly defer or trim overflow tasks.",
+    "2. **Align mainline with peak hours**: Keep **1–3 `[#A]` mainline tasks** inside my peak window; slice multi-day rollovers into a ≤45m concrete first step.",
+    "3. **Calibrate durations by history**: Apply category multipliers or category actual medians from Section 2 (noting `original → calibrated` or labeling temporary budgets).",
+    "4. **Separate deep human work from AI delegation**: Call out tasks that can run in parallel as indented `🤖` AI work vs continuous human focus blocks.",
+    "5. **Avoid duplicating existing tasks & use strict syntax**: For tasks already open in Section 3, state keep/wrap-up/defer advice in prose rather than duplicating them; **put only new or replacement lines inside the copy-ready Markdown block** at the end:",
+    "```markdown",
+    "- TODO [#A] Highest-priority mainline task 1h",
+    "	- [ ] Concrete first sub-step",
+    "- TODO 15:00 Time-pinned to-do 30m",
+    "- TODO Flexible to-do 45m",
+    "```",
+    "",
+    "## 5. Extra Context for Today (optional)",
+    "- Must-do items or new deadlines:",
+    "- Energy level / constraints:"
+  ];
+}
+function formatAiPlanningPrompt({
+  targetDateStr = "",
+  targetLabel = "",
+  isToday = true,
+  nowMin = null,
+  S = null,
+  E = null,
+  cfg = DEFAULTS,
+  dayItems = [],
+  C = null,
+  autoKeys = null,
+  history = null,
+  reviewSummary = null,
+  zh = isZh()
+} = {}) {
+  const title = zh ? `请作为我的务实日程规划助手，根据下面来自 Obsidian **Nautilus Spiral（螺旋日程）** 的真实时间消费数据，帮我合理安排 **${targetDateStr || "今天"}** 的工作计划：` : `Act as a realistic daily work planner. Using my real time-consumption history from Obsidian **Nautilus Spiral**, help me plan **${targetDateStr || "today"}**:`;
+  return [
+    title,
+    "",
+    ...buildLegendLines(cfg, zh),
+    "",
+    ...buildHistoryLines(history, reviewSummary, zh),
+    "",
+    ...buildDaySnapshotLines({ targetDateStr, targetLabel, isToday, nowMin, S, E, dayItems, C, autoKeys, zh }),
+    "",
+    ...buildRulesLines(zh)
+  ].join("\n");
+}
+function buildAiPlannerSkillMarkdown() {
+  return [
+    "---",
+    "name: nautilus-spiral-planner",
+    "description: Read Obsidian Nautilus Spiral daily notes and plugin JSON caches (`overview-cache.json`, `overview-meta.json`, `data.json`, `game-log.json`) or query the live plugin API to interpret historical time consumption and produce realistic daily work plans in Nautilus Spiral Markdown syntax.",
+    "---",
+    "",
+    "# Nautilus Spiral Planner Skill",
+    "",
+    "## 1. Fast Path (Preferred When Obsidian CLI Is Available)",
+    "When Obsidian is running and the `obsidian` CLI is available, prefer fetching the plugin's pre-computed, UI-identical planning context instead of scanning 400 days of JSON manually:",
+    "- Today (`offset: 0`):",
+    "  `obsidian vault=<vaultName> eval code=\"JSON.stringify(await app.plugins.plugins['nautilus-spiral']?.getAiPlanningContext?.({ offset: 0 }))\"`",
+    "- Tomorrow (`offset: 1`, automatically hydrates external calendar events):",
+    "  `obsidian vault=<vaultName> eval code=\"JSON.stringify(await app.plugins.plugins['nautilus-spiral']?.getAiPlanningContext?.({ offset: 1 }))\"`",
+    "",
+    "The returned object contains `{ generatedAt, timezone, targetDate, targetLabel, isToday, now, window, capacity, hasNote, coverage, history, reviewSummary, prompt }` (`coverage` reports `{ windowDays, recordedDays, humanTimedDays }`). You can answer directly from `history`, `capacity`, and `prompt`, and read only the target day's Markdown note if extra line-level context is needed.",
+    "- **Fallback triggers**: If `obsidian eval` returns a non-zero exit code (e.g. exit `134` in sandboxed environments where Electron IPC is blocked), empty stdout / `undefined`, invalid JSON, or a mismatched `targetDate`, immediately fall back to Section 2 offline direct-file reading without retrying or erroring.",
+    "- **Read-only side-effect boundary**: `getAiPlanningContext` only populates in-memory calendar/overview caches when missing and **never** creates or modifies daily notes or `data.json`.",
+    "",
+    "## 2. Offline / Direct File Fallback (Plugin JSONs Are READ-ONLY)",
+    "Inside the user's Obsidian vault (`<vault>`):",
+    "- **Plugin config & caches**: `<vault>/<configDir>/plugins/nautilus-spiral/` (usually `.obsidian/plugins/nautilus-spiral/`):",
+    "  - `data.json` (**READ-ONLY**, never modify):",
+    "    - `config.folder` (daily note folder), `config.format` (Moment date format, e.g. `YYYY-MM-DD` or `YYYY_MM_DD`), `config.dayStart`, `config.dayEnd` (**in hours** — `dayEnd = 32` is valid and means `+1 08:00` next morning), `config.dayCutoff` (hour `0..23`), `config.defaultDur`, `config.splitTasks`",
+    "    - `state.workLog` (`workLog[dayKey][taskKey] = [[startMin, endMin | null], ...]` in **minutes from 00:00**; `null` means an active/unclosed timer—never subtract `null` or assume uninterrupted focus since `startMin`), `state.pinnedTasks`",
+    "  - `overview-cache.json` (`v: 2`, caches **past** days only, up to 400 days — **today is never cached**, and entries may lag behind recent note edits; `mtime` is **epoch milliseconds**, and `line` across `segs`/`pts`/`open`/`est` is **0-based**, so add `1` for human line numbers; always check latest date, `has`, and `mtime`):",
+    '    - `entries["YYYY-MM-DD"].summary`:',
+    "      - `segs`: `[{ a, b, k, l, line }]` — `a`/`b` are **minutes from 00:00** (`>= 1440` occurs both before `dayCutoff` AND for post-midnight spans inside `dayEnd > 24`, even when `dayCutoff = 0`); `k` in `main | plan | unplan | event | game | ai` (**guard**: older cache rows under `unplan` may still carry `🤖` in `l`—exclude `l` containing `🤖` when summing human focus)",
+    "      - `pts`: `[{ t, k, l, line, hasSeg, isAi? }]` — completion timestamps in minutes (`k`: `mainDone | done`)",
+    "      - `ai`: `[[a, b]]` — deduplicated AI wall-clock spans (do **not** sum `summary.ai`, `segs[k=ai]`, and inline `- ⏱` spans together); `aiSessions`: raw logged session/segment counter (check for outlier values before interpreting)",
+    "      - `mainTotal`, `mainDone`, `main`: mainline items; `open`: unfinished items `{ l, line, p?, est? }`",
+    "      - `est`: `[{ l, est, act, line }]` — comparable estimate vs actual minutes for completed human tasks (may be `[]`)",
+    "  - `overview-meta.json` (`v: 1`):",
+    "    - `ratings[YYYY-MM-DD]` (`1..5`), `notes[YYYY-MM-DD]`, `phases`, `ctx` (special context spans), `exps` (rhythm experiments), `goals` (`start`, `end`, `mainFrom`, `mainTo`) (any field may be empty)",
+    "  - `game-log.json` (`v: 2`, optional): `days[dayKey] = [[startMin, endMin, name]]`",
+    "- **Daily notes**: `<vault>/<config.folder>/<formatted-date>.md`",
+    "",
+    "## 3. Journal Markdown Semantics",
+    "- **Human keywords**: `TODO`/`LATER`/`[ ]` (open), `DOING`/`[/]` (active), `PAUSED` (paused, still occupies schedule), `WAITING`/`SUSPENDED` (parked, zero capacity), `DONE`/`[x]` (done), `CANCELLED`/`FAILED`/`[-]` (dropped). Note: `TODO` is case-insensitive.",
+    "- **Agent Deck workflow states**: `TOREVIEW` (awaiting human review), `NEEDOK` (awaiting human permission), `QUEUED`, `HITLIMIT`, `ERRORED`, `DELEGATED` — non-consuming for human focus capacity, though `TOREVIEW` / `NEEDOK` may warrant a short human review slot.",
+    "- **Fixed events**: `- 09:30-10:00 Standup` (immovable).",
+    "- **Time-pinned / scheduled to-dos**: `- TODO 15:00 Reply to client 20m` or `- TODO 15:00-15:30 Task`.",
+    "- **Mainline**: `[#A]` (top 1–3 priorities; `[#B]`/`[#C]` are secondary).",
+    "- **Actual spans**: `- ⏱ HH:MM–HH:MM · 共 Xm` / `total Xm` indented beneath a task. When paused/interrupted, wall-clock span can exceed active sum (`共 Xm` / `total Xm`)—use active `共 Xm` for effort duration and the interval union of spans for clock coverage, never double-counting; if a human line carries AI token tags or an indented `🤖` child, do not fold `🤖` machine time into human focus minutes.",
+    "- **AI parallel items**: lines containing `🤖` are AI-assisted/delegated work; do **not** add human estimates or manual `- ⏱` blocks to pure `🤖` entries.",
+    "- **Day cutoff & overnight**: times earlier than `dayCutoff` or post-midnight spans inside `dayEnd > 24` belong to that journal day (`a >= 1440` in `overview-cache.json`).",
+    "",
+    "## 4. Planning Workflow & Guardrails",
+    "1. Try the **Fast Path** (`getAiPlanningContext`) first; fall back to `data.json` + `overview-cache.json` + `overview-meta.json` when offline, always checking cache freshness (`latest date`, `has`, `mtime`) and reading today's (plus missing/stale recent) daily notes directly.",
+    "2. Distinguish all-record `first`/`last` bounds (which include AI/events/points) from **human-only** segment bounds; never infer sleep schedule directly from `first`/`last`.",
+    '3. Find the busiest 3-hour human window from `segs` (`k` in `main/plan/unplan`, excluding any `l` containing `🤖`). If fewer than 5 days in the window have human timed records (`humanTimedDays < 5`, `peakConfidence === "low"`), downgrade the peak 3-hour window to a low-confidence reference rather than treating a single long day as an established habit.',
+    "4. Compute estimate calibration (`sum(act) / sum(est)`) from `est`; if `est` is empty, report insufficient calibration samples and use historical category actual medians (from `segs`) or explicit **temporary budgets**.",
+    "5. Identify recurring `open` tasks across recent days after stripping carry-over suffixes (`← YYYY-MM-DD`) and status prefixes; mark semantic/reworded matches as candidates rather than exact repeats.",
+    "6. Propose a realistic schedule:",
+    "   - Keep fixed events untouched and reserve a **15–20% capacity buffer**. When computing capacity offline without the Fast Path, merge overlapping fixed events via **interval union** before subtracting from `[max(now, dayStart), dayEnd]`, and count `PAUSED` tasks as still occupying schedulable demand (while `WAITING`/`SUSPENDED` and pure `🤖` entries consume zero human capacity).",
+    "   - Place **1–3 `[#A]` mainlines** inside the peak window; split chronic rollovers into a `<= 45m` first step.",
+    "   - Account for tasks already completed today (energy already spent) and active `meta.ctx` / `meta.exps` / recent notes.",
+    "   - Separate existing open-task advice (keep / wrap up / defer) from new items so pasting the Markdown block into today's note never duplicates capacity.",
+    "7. **Never** edit `data.json`, **never** rewrite past `- ⏱` records, and ask the user before modifying a daily note.",
+    ""
+  ].join("\n");
 }
 
 // src/plugin/overview-service.js
-var OB41 = __toESM(require("obsidian"), 1);
+var OB40 = __toESM(require("obsidian"), 1);
 var CACHE_RETENTION_DAYS = 450;
 var yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
 function overviewCfgSig(cfg = {}) {
@@ -26310,12 +26648,12 @@ async function appendOverviewNoteToJournal(plugin, dateStr, path, noteText) {
       lines.push(line);
       return 1;
     });
-    new OB41.Notice(t("overview.note_written_journal"));
+    new OB40.Notice(t("overview.note_written_journal"));
     await plugin.openLine(file, targetLine);
     return true;
   }
   await plugin.host?.writeClipboard?.(line);
-  new OB41.Notice(t("overview.note_copied_no_journal"));
+  new OB40.Notice(t("overview.note_copied_no_journal"));
   return false;
 }
 async function appendOverviewSuggestionToToday(plugin, markdown) {
@@ -26332,8 +26670,352 @@ async function appendOverviewSuggestionToToday(plugin, markdown) {
     return 1;
   });
   await plugin.openLine(file, targetLine);
-  new OB41.Notice(t("reviewView.appended_review_card_to_today"));
+  new OB40.Notice(t("reviewView.appended_review_card_to_today"));
   return true;
+}
+
+// src/plugin/review-runner.js
+async function buildDayReviewStatusData(plugin) {
+  const cfg = plugin.settings;
+  const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
+  const { date, dayKey, now, S, E, file, items, plan, C } = day;
+  const d = {
+    date,
+    dayKey,
+    now,
+    S,
+    E,
+    file,
+    doing: [],
+    suspended: [],
+    next: [],
+    over: [],
+    events: [],
+    C,
+    done: 0,
+    open: 0,
+    review: null,
+    ai: null,
+    gaps: null
+  };
+  if (!d.file) return d;
+  const auto = plugin.autoKeys(dayKey);
+  const base = OB41.moment(dayKey, cfg.format).valueOf();
+  const work = (cfg.workLog || {})[dayKey] || {};
+  const open = items.filter((tk) => isScheduledTask(tk) && tk.state === "open");
+  d.doing = open.filter((tk) => tk.doing).map((tk) => {
+    const seg = (work[workKey(tk.label)] || []).find((s) => s[1] == null);
+    return { item: tk, auto: isAutoTask(tk, auto), since: seg ? base + seg[0] * 6e4 : null, spent: tk.spentToday };
+  });
+  d.suspended = plan.suspended;
+  d.next = plan.queue.filter((tk) => !tk.doing && tk.segments.length > tk.workedN).sort((a, b) => a.segments[a.workedN][0] - b.segments[b.workedN][0]).slice(0, 5);
+  d.over = plan.queue.filter((tk) => tk.overflow);
+  d.events = items.filter((i) => i.kind === "event" && i.end > now).sort((a, b) => a.start - b.start).slice(0, 3);
+  d.done = items.filter(isCountedDoneTask).length;
+  d.open = open.length;
+  d.review = cfg.showDayReview !== false ? dayReview(items, cfg, { live: true, auto }).summary : null;
+  d.ai = cfg.showAi !== false ? aiPick((await plugin.aiUsage()).days[dayKey], cfg) : null;
+  const games = cfg.trackGames ? (await plugin.gameLog()).days[dayKey] || [] : [];
+  d.games = games.length ? unionMin(games) : 0;
+  return d;
+}
+async function showDoingAiModal(plugin) {
+  const cfg = plugin.settings;
+  const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: false });
+  if (!day.file) {
+    new OB41.Notice(t("plugin.no_daily_note_for_today"));
+    return;
+  }
+  if (plugin.host?.capabilities?.desktop && !plugin._aiBusy) await plugin.scanAi();
+  const { dayKey: key, now, items } = day;
+  const ai = projectAiDay((await plugin.aiUsage()).days[key], cfg);
+  const doing = items.filter(isActiveDoingTask);
+  const groups = [], matched = /* @__PURE__ */ new Set();
+  for (const tk of doing) {
+    const list = aiFor(tk.worked, ai?.list, tk.label);
+    for (const x of list) if (x.related) matched.add(x.sid);
+    groups.push({ name: `▶ ${tk.label}`, sub: tk.spentToday >= 1 ? t("plugin.today_tpl", { v0: dur(tk.spentToday) }) : "", list });
+  }
+  const live = (ai?.list || []).filter((x) => !matched.has(x.sid) && (x.segs || []).some(([, b]) => b >= now - 15)).map((x) => ({ ...x, related: true, lastAt: Math.max(...x.segs.map(([, b]) => b)) }));
+  if (live.length) {
+    const ids = new Set(live.map((x) => x.sid));
+    for (const g of groups) g.list = g.list.filter((x) => x.related || !ids.has(x.sid));
+    groups.push({ name: t("plugin.sessions_running_now_that_match"), list: live });
+  }
+  if (!doing.length && !live.length) {
+    new OB41.Notice(t("plugin.nothing_in_progress_and_no"));
+    return;
+  }
+  new AiSessionsModal(plugin, t("plugin.what_you_re_doing_agent"), groups).open();
+}
+function getReviewFileCache(plugin) {
+  const cfg = plugin.settings;
+  const maxCache = plugin._revFileCache || (plugin._revFileCache = /* @__PURE__ */ new Map());
+  const cacheSig = `${cfg.format}|${cfg.dayStart}|${cfg.dayEnd}|${cfg.defaultDur}`;
+  if (plugin._revFileSig !== cacheSig) {
+    maxCache.clear();
+    plugin._revFileSig = cacheSig;
+  }
+  return maxCache;
+}
+async function loadCachedDayEstimateRows(plugin, file, dayKey, auto) {
+  const cfg = plugin.settings;
+  const maxCache = getReviewFileCache(plugin);
+  const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
+  const prev = maxCache.get(file.path);
+  if (prev && prev.mtime === file.stat.mtime && prev.workSnap === workSnap) {
+    return prev.rows;
+  }
+  const text = await plugin.app.vault.cachedRead(file);
+  const lines = splitLines(text);
+  const items = parseJournal(text, cfg);
+  applyWork(items, cfg, dayKey, 0, -1, {});
+  const fileRows = extractEstimateRows(items, lines, { dayKey, path: file.path, auto });
+  maxCache.set(file.path, { mtime: file.stat.mtime, workSnap, rows: fileRows });
+  return fileRows;
+}
+async function computeEstimatedVsActualReview(plugin, days) {
+  const cfg = plugin.settings;
+  const rows = [];
+  getReviewFileCache(plugin);
+  for (let i = 0; i < days; i++) {
+    const d = plugin.today().subtract(i, "days");
+    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
+    if (!isVaultFile(f)) continue;
+    const key = d.format(cfg.format);
+    const auto = typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : /* @__PURE__ */ new Set();
+    rows.push(...await loadCachedDayEstimateRows(plugin, f, key, auto));
+    if (i % 5 === 4) await new Promise((r) => setTimeout(r, 0));
+  }
+  return summarizeEstimateRows(rows, days);
+}
+async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
+  const cfg = plugin.settings;
+  const today = plugin.today();
+  let start, end, label;
+  if (mode === "day") {
+    start = today.clone().add(offset, "days").startOf("day");
+    end = start.clone();
+    label = start.format(t("plugin.ddd_mmm_d_yyyy"));
+  } else if (mode === "month") {
+    const m = today.clone().add(offset, "months");
+    start = m.clone().startOf("month");
+    end = m.clone().endOf("month");
+    label = m.format(t("plugin.mmmm_yyyy"));
+  } else {
+    const w = today.clone().add(offset, "weeks");
+    start = w.clone().startOf("isoWeek");
+    end = w.clone().endOf("isoWeek");
+    label = `${start.format("M/D")}–${end.format("M/D")} (${w.isoWeekYear()}-W${pad(w.isoWeek())})`;
+  }
+  if (end.isAfter(today, "day")) end = today.clone();
+  const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
+  const gLog = cfg.trackGames ? await plugin.gameLog() : null;
+  const nowM = OB41.moment();
+  const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
+  const snapshots = [];
+  const autoKeysByDay = {};
+  for (let d = start.clone(); !d.isAfter(end, "day"); d.add(1, "days")) {
+    const dayKey = d.format(cfg.format);
+    const path = plugin.journalPath(d);
+    const f = plugin.app.vault.getAbstractFileByPath(path);
+    const isToday = d.isSame(today, "day");
+    let content = "";
+    if (isVaultFile(f)) {
+      if (isToday) {
+        content = typeof plugin.readEffectiveJournal === "function" ? (await plugin.readEffectiveJournal(f, { live: true })).content : await plugin.readLiveContent(f);
+      } else {
+        content = await plugin.app.vault.cachedRead(f);
+      }
+    }
+    const calSnap = isVaultFile(f) ? plugin.cal?.cache?.get?.(d.format("YYYY-MM-DD")) || null : null;
+    autoKeysByDay[dayKey] = plugin.autoKeys(dayKey);
+    snapshots.push({
+      dayKey,
+      dateStr: d.format("YYYY-MM-DD"),
+      path: isVaultFile(f) ? f.path : path,
+      content,
+      isToday,
+      now: isToday ? realNow : null,
+      bounds: resolveDayBounds(cfg, dayKey).bounds,
+      workLog: (cfg.workLog || {})[dayKey] || {},
+      mainLog: (cfg.mainLog || {})[dayKey] || null,
+      aiDay: aiPick(aiStore?.days?.[dayKey], cfg),
+      deckBindings: plugin.deckJournalBindings(dayKey, isVaultFile(f) ? f.path : path),
+      gameSegs: gLog?.days?.[dayKey] || [],
+      pomoDone: (cfg.pomodoroHistory || {})[dayKey] || [],
+      pomoInterrupted: (cfg.pomodoroInterrupted || {})[dayKey] || [],
+      calItems: calSnap?.items || []
+    });
+  }
+  const weeklyRows = [];
+  for (let i = 0; i < 56; i++) {
+    const d = today.clone().subtract(i, "days");
+    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
+    if (!isVaultFile(f)) continue;
+    const key = d.format(cfg.format);
+    const wkLabel = `${d.isoWeekYear()}-W${pad(d.isoWeek())}`;
+    const auto = autoKeysByDay[key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : /* @__PURE__ */ new Set());
+    for (const r of await loadCachedDayEstimateRows(plugin, f, key, auto)) {
+      weeklyRows.push({ ...r, weekLabel: wkLabel });
+    }
+  }
+  return buildPeriodReview(snapshots, cfg, {
+    mode,
+    label,
+    reasons: cfg.reviewReasons || {},
+    autoKeysByDay,
+    fullWorkLog: cfg.workLog || {},
+    weeklyRows,
+    hasDeck: Boolean(plugin.agentDeck())
+  });
+}
+async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
+  const targetDate = plugin.today().clone().add(offset, "days").startOf("day");
+  const dateStr = targetDate.format("YYYY-MM-DD");
+  const hasCal = (typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin)) || (typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin));
+  if (hasCal && plugin.cal?.cache && !plugin.cal.cache.get(dateStr)) {
+    try {
+      await loadCalendarForDate(plugin, targetDate.clone(), dateStr);
+    } catch {
+    }
+  }
+  const targetPath = plugin.journalPath(targetDate);
+  const targetFile = plugin.app?.vault?.getAbstractFileByPath?.(targetPath) || null;
+  const day = await evaluateJournalDay(plugin, {
+    date: targetDate,
+    file: isVaultFile(targetFile) ? targetFile : null,
+    dayRel: offset,
+    live: true,
+    includeMirrors: true,
+    includeCapacity: true
+  });
+  let dayItems = day.items || [];
+  let C = day.C;
+  if (!day.file && hasCal) {
+    dayItems = [...dayItems];
+    mergeCalendarItems(plugin, dayItems, targetDate);
+    if (dayItems.length) {
+      const plan = schedule(dayItems, plugin.settings, day.now, offset, day.bounds);
+      C = capacity(dayItems, plan, plugin.settings, day.now, offset, day.bounds);
+    }
+  }
+  const reviewDays = Math.max(14, Math.min(45, Number(plugin.settings?.reviewDays) || 30));
+  const reviewSummary = await computeEstimatedVsActualReview(plugin, reviewDays).catch(() => null);
+  let history = null;
+  try {
+    const [ov, meta] = await Promise.all([
+      loadOverviewHistory(plugin, { totalDays: 30, initialDays: 30 }),
+      loadOverviewMeta(plugin)
+    ]);
+    if (ov?.model?.days) {
+      history = summarizePlanningHistory(ov.model.days, plugin.settings, meta, { targetDateStr: dateStr });
+    }
+  } catch {
+    history = null;
+  }
+  const targetLabel = day.date.format(t("plugin.ddd_mmm_d_yyyy"));
+  const prompt = formatAiPlanningPrompt({
+    targetDateStr: dateStr,
+    targetLabel,
+    isToday: offset === 0,
+    nowMin: offset === 0 ? day.now : null,
+    S: day.S,
+    E: day.E,
+    cfg: plugin.settings,
+    dayItems,
+    C,
+    autoKeys: typeof plugin.autoKeys === "function" ? plugin.autoKeys(day.dayKey) : null,
+    history,
+    reviewSummary
+  });
+  let timezone = "";
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    timezone = "";
+  }
+  return {
+    generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    timezone,
+    targetDate: dateStr,
+    targetLabel,
+    isToday: offset === 0,
+    now: offset === 0 ? day.now : null,
+    window: { start: day.S, end: day.E },
+    capacity: C,
+    hasNote: Boolean(day.file),
+    coverage: {
+      windowDays: history?.windowDays || 0,
+      recordedDays: history?.recordedDays || 0,
+      humanTimedDays: history?.humanTimedDays || 0
+    },
+    history,
+    reviewSummary,
+    prompt
+  };
+}
+async function copyAiPlanningPrompt(plugin, { offset = 0 } = {}) {
+  try {
+    const { prompt } = await buildAiPlanningContextForDay(plugin, { offset });
+    if (!await plugin.host.writeClipboard(prompt)) throw new Error("clipboard unavailable");
+    new OB41.Notice(t(offset === 1 ? "reviewView.copied_ai_plan_tomorrow" : "reviewView.copied_ai_plan_today"), 5e3);
+    return prompt;
+  } catch (e) {
+    console.error("[nautilus-spiral] copy AI planning prompt failed", e);
+    return null;
+  }
+}
+async function copyAiPlannerSkill(plugin) {
+  try {
+    const skill = buildAiPlannerSkillMarkdown();
+    if (!await plugin.host.writeClipboard(skill)) throw new Error("clipboard unavailable");
+    new OB41.Notice(t("reviewView.copied_ai_skill"), 4e3);
+    return skill;
+  } catch (e) {
+    console.error("[nautilus-spiral] copy AI planner skill failed", e);
+    return null;
+  }
+}
+async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
+  const deck = plugin.agentDeck?.();
+  if (!deck || typeof deck.delegateDrop !== "function") {
+    return copyAiPlanningPrompt(plugin, { offset });
+  }
+  const { prompt, dateStr } = await buildAiPlanningContextForDay(plugin, { offset });
+  const file = typeof plugin.ensureTodayFile === "function" ? await plugin.ensureTodayFile({ manualTrigger: true, missingNoticeKey: "reviewView.today_s_daily_note_does" }) : (() => {
+    const p = plugin.journalPath(plugin.today());
+    const f = plugin.app?.vault?.getAbstractFileByPath?.(p);
+    return isVaultFile(f) ? f : null;
+  })();
+  if (!isVaultFile(file)) return null;
+  const titleLine = `- TODO 📋 ${t("reviewView.ai_plan_task_tpl", { v0: dateStr })}`;
+  let taskLine = 0;
+  await plugin.editFile(file, (lines) => {
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    if (lines.length) lines.push("");
+    taskLine = lines.length;
+    lines.push(titleLine);
+    for (const pl of splitLines(prompt)) {
+      lines.push(pl.trim() ? `	- ${pl.trim()}` : "	");
+    }
+    return 1;
+  });
+  await plugin.openLine(file, taskLine);
+  await deck.delegateDrop(deck.defaultTarget(), { path: file.path, line: taskLine, lineText: titleLine }, null, { newSession: true });
+  return prompt;
+}
+function openAiPlanMenu(plugin, event) {
+  const menu = new OB41.Menu();
+  menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 0 })));
+  menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 1 })));
+  if (typeof plugin.agentDeck?.()?.delegateDrop === "function") {
+    menu.addSeparator();
+    menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_delegate")).onClick(() => delegateAiPlanningPrompt(plugin, { offset: 0 })));
+  }
+  menu.addSeparator();
+  menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_skill")).onClick(() => copyAiPlannerSkill(plugin)));
+  menu.showAtMouseEvent(event);
 }
 
 // src/plugin/widget-bridge.js
@@ -26966,6 +27648,9 @@ var NautilusSpiral = class extends OB43.Plugin {
       ...getHooks().getExtraActions?.(this) || [],
       { id: "review", name: t("plugin.estimate_vs_actual_review"), run: () => this.showReview() },
       { id: "overview", name: t("plugin.open_history_overview"), run: () => this.openReviewView({ tab: "overview" }) },
+      { id: "ai-plan-today", name: t("plugin.copy_ai_plan_today"), run: () => this.copyAiPlanPrompt({ offset: 0 }) },
+      { id: "ai-plan-tomorrow", name: t("plugin.copy_ai_plan_tomorrow"), run: () => this.copyAiPlanPrompt({ offset: 1 }) },
+      { id: "ai-plan-skill", name: t("plugin.copy_ai_planner_skill"), run: () => this.copyAiPlannerSkill() },
       { id: "open", name: t("plugin.open_nautilus_spiral"), run: () => this.activate() },
       { id: "open-guide", name: t("plugin.open_nautilus_spiral_guide_example"), run: () => this.openWelcomeGuide() },
       ...!hostManagesPluginUpdates(this.app) ? [
@@ -27013,9 +27698,9 @@ var NautilusSpiral = class extends OB43.Plugin {
     return list;
   }
   hotkeyText(id) {
-    const hm7 = this.app?.hotkeyManager;
+    const hm8 = this.app?.hotkeyManager;
     const full = `${this.manifest.id}:${id}`;
-    const k = (hm7?.customKeys?.[full] || hm7?.getDefaultHotkeys?.(full) || [])[0];
+    const k = (hm8?.customKeys?.[full] || hm8?.getDefaultHotkeys?.(full) || [])[0];
     if (!k) return "";
     const mod = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘", Meta: "⌘" };
     const order = ["Ctrl", "Alt", "Shift", "Mod", "Meta"];
@@ -27093,6 +27778,21 @@ var NautilusSpiral = class extends OB43.Plugin {
   }
   async computePeriodReview(mode = "week", offset = 0) {
     return computePeriodReviewDashboard(this, mode, offset);
+  }
+  async getAiPlanningContext(opts = {}) {
+    return buildAiPlanningContextForDay(this, opts);
+  }
+  async copyAiPlanPrompt(opts = {}) {
+    return copyAiPlanningPrompt(this, opts);
+  }
+  async copyAiPlannerSkill() {
+    return copyAiPlannerSkill(this);
+  }
+  async delegateAiPlanPrompt(opts = {}) {
+    return delegateAiPlanningPrompt(this, opts);
+  }
+  openAiPlanMenu(event) {
+    return openAiPlanMenu(this, event);
   }
   // ---- Secrets & Keychain ----
   secret(id, value) {
@@ -27873,6 +28573,9 @@ var core = {
   buildPeriodReview,
   formatReviewMarkdown,
   formatReviewAiPrompt,
+  buildAiPlannerSkillMarkdown,
+  formatAiPlanningPrompt,
+  summarizePlanningHistory,
   summarizeEstimateRows,
   extractOverviewDay,
   buildOverviewModel,

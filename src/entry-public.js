@@ -178,6 +178,11 @@ import {
   pomoTimeRange,
 } from "./core/pomodoro.js";
 import {
+  buildAiPlannerSkillMarkdown,
+  formatAiPlanningPrompt,
+  summarizePlanningHistory,
+} from "./core/ai-planner.js";
+import {
   buildPeriodReview,
   calibratedEstimate,
   computeHourlyConcurrency,
@@ -607,6 +612,9 @@ export const core = {
   buildPeriodReview,
   formatReviewMarkdown,
   formatReviewAiPrompt,
+  buildAiPlannerSkillMarkdown,
+  formatAiPlanningPrompt,
+  summarizePlanningHistory,
   summarizeEstimateRows,
   extractOverviewDay,
   buildOverviewModel,

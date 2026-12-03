@@ -1,7 +1,7 @@
 {
   "id": "nautilus-spiral",
   "name": "Nautilus Spiral",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "minAppVersion": "1.4.0",
   "description": "A spiral day planner driven by your daily note: events stay pinned, to-dos flow from now into the free gaps, with Pomodoro, timing reviews, and inner-ring AI session tracking. Interface in English and Chinese.",
   "author": "MatsuriMW",
