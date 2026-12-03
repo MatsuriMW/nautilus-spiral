@@ -78,3 +78,46 @@ jobs:
         run: gh release create "${{ steps.ver.outputs.new }}" main.js manifest.json styles.css --target "$GITHUB_SHA" --title "${{ steps.ver.outputs.new }}" --notes-file notes.md --latest
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Notify Discord changelog
+        if: steps.ver.outputs.skip == 'false'
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
+          TAG: ${{ steps.ver.outputs.new }}
+          REPO: ${{ github.repository }}
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const webhook = process.env.DISCORD_WEBHOOK;
+            if (!webhook) {
+              console.log("DISCORD_CHANGELOG_WEBHOOK not set, skipping.");
+              process.exit(0);
+            }
+            const tag = process.env.TAG;
+            const repo = process.env.REPO;
+            const releaseUrl = `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`;
+
+            let body = fs.existsSync("notes.md") ? fs.readFileSync("notes.md", "utf8").trim() : "";
+            if (body.length > 3800) {
+              body = `${body.slice(0, 3800).trimEnd()}\n…\n\n[查看完整更新日志](${releaseUrl})`;
+            }
+            const res = await fetch(webhook, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                username: "Nautilus Spiral Release",
+                embeds: [{
+                  title: `Nautilus Spiral ${tag}`,
+                  url: releaseUrl,
+                  description: body || "New release published.",
+                  color: 0x2EA043,
+                  footer: { text: `${repo} · ${tag}` },
+                  timestamp: new Date().toISOString(),
+                }],
+              }),
+            });
+            if (!res.ok) {
+              throw new Error(`Discord webhook failed: ${res.status} ${await res.text()}`);
+            }
+          '
