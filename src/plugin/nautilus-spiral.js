@@ -62,6 +62,7 @@ import {
 } from "../editor/widget-id-dom.js";
 import { lucideWatch } from "../ui/dom-helpers.js";
 import { BoundsModal } from "../ui/modals/bounds-modal.js";
+import { ProModal } from "../ui/modals/pro-modal.js";
 import { QuickPanel } from "../ui/modals/quick-panel.js";
 import { StatusModal } from "../ui/modals/status-modal.js";
 import { SpiralReviewView } from "../ui/review/review-view.js";
@@ -127,6 +128,13 @@ import {
   tickMainline,
   tickStatusBar,
 } from "./status-main-controller.js";
+import {
+  activateProLicense,
+  checkProScope,
+  clearProLicense,
+  initProLicense,
+  touchProTrialStart,
+} from "./license-service.js";
 import {
   accessPluginSecret,
   buildPluginDebugInfo,
@@ -333,6 +341,11 @@ export default class NautilusSpiral extends OB.Plugin {
     this.gameLogPath = `${this.manifest.dir}/game-log.json`;
     this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
     this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
+    this.proLicensePath = `${this.manifest.dir}/pro-license.json`;
+    this._proInit = initProLicense(this).catch((e) => {
+      console.error("[nautilus-spiral] pro license init failed", e);
+      return null;
+    });
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1000));
 
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
@@ -584,6 +597,13 @@ export default class NautilusSpiral extends OB.Plugin {
   async appendOverviewDayNote(dateStr, path, noteText) { return appendOverviewNoteToJournal(this, dateStr, path, noteText); }
   async appendOverviewReviewNote(markdown) { return appendOverviewSuggestionToToday(this, markdown); }
   async openDayInSpiral(dateStr) { return openDayInSpiral(this, dateStr); }
+  checkProScope(scope = "review") { return checkProScope(this, scope); }
+  touchProTrialStart() { return touchProTrialStart(this); }
+  async activateProLicense(rawKey) { return activateProLicense(this, rawKey); }
+  async clearProLicense() { return clearProLicense(this); }
+  openProModal(scope = "review", onChanged = null) {
+    new ProModal(this.app, this, { scope, onChanged }).open();
+  }
 
   refreshReviewViews() {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {

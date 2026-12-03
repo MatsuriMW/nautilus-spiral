@@ -282,6 +282,11 @@ export class SpiralSettings extends OB.PluginSettingTab {
     const meta = support.createDiv({ cls: "naut-about-meta" });
     meta.createDiv({ text: t("settings.version_license_tpl", { v0: version }) });
     meta.createDiv({ text: t("settings.about_support_desc") });
+    const pro = this.plugin.checkProScope?.("review");
+    const proNote = pro?.mode === "licensed"
+      ? t("pro.about_licensed_tpl", { v0: pro.updatesUntil })
+      : t("settings.about_pro_preview");
+    meta.createDiv({ cls: "naut-about-pro-note" + (pro?.mode === "licensed" ? " is-active" : ""), text: proNote });
 
     const standaloneUpdates = !hostManagesPluginUpdates(this.app);
     const latestInfo = standaloneUpdates ? this.plugin._latestReleaseInfo : null;
@@ -329,6 +334,8 @@ export class SpiralSettings extends OB.PluginSettingTab {
     roadmapBtn.onclick = () => host.openExternalUrl(ROADMAP_URL);
     const copyBtn = btns.createEl("button", { text: t("settings.copy_debug_info"), attr: { type: "button" } });
     copyBtn.onclick = () => this.plugin.copyDebugInfo?.();
+    const proBtn = btns.createEl("button", { text: t("pro.manage_key_btn"), attr: { type: "button" } });
+    proBtn.onclick = () => this.plugin.openProModal?.("review", () => this.display());
 
     const intro = stack.createDiv({ cls: "naut-about-card naut-about-intro" });
     intro.createDiv({ cls: "naut-about-card-title", text: "Nautilus Spiral" });

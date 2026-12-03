@@ -107,8 +107,10 @@ A walkthrough of Pomodoro timing, multi-segment actual-time logging, and daily r
 
 https://github.com/user-attachments/assets/253781c1-fbfe-43d4-9c41-cc9446c6a369
 
-### Long-Range Overview: Multi-Day History & Rhythm Insights
+### Long-Range Overview: Multi-Day History & Rhythm Insights (Pro · Free during preview)
 Switch to the **Overview** tab in the Spiral Review view, or run **Open long-term history overview (dial / cycle spiral)** from the Command Palette to inspect multi-day patterns across your journals, Pomodoro logs, AI sessions, and optional game logs:
+
+> **Pro Preview**: Daily spiral scheduling, journal logging, Pomodoro, and sidebar **Day review** stay **free forever**. Full 6-dimensional Spiral Review, Long-Range Overview, and AI planning profile export will later unlock via a License Key (**14-day full-featured free trial**; **$9 (Intl) / ¥48 (CN)** early-bird one-time perpetual purchase including 6 months of all version updates—owned versions remain usable forever with no forced renewal), and remain free for everyone during the current preview.
 
 - **Toolbar & Timeline**: Switch between `7 / 30 / 60 / 90` days, click any month tick to view the whole month, or scrub dates via pointer drag and `←` / `→` keys; the top strip segments rhythm phases automatically (left-click to scope a phase, double-click or right-click to rename), overlays special context bands plus outlier/note/rating/experiment markers, and loads the last 90 days instantly from an incremental cache (`overview-cache.json`) while backfilling up to 400 days in the background.
 - **Multi-Day Concentric Dial**: Toggle between **1 day** and **1 week** per ring; zoom and pan with wheel, buttons, `+` / `-` / `0` keys, double-click, or full-width toggle; drag and resize the radial **Time window**, read smoothed start/end median curves with inferred dotted ticks, inspect the inner 48-bin half-hour frequency petals, filter categories or AI lines, overlay calm rhythm goal guides, and hover individual task arcs or per-ring markers.

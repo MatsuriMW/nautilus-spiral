@@ -17,7 +17,7 @@ function loadPluginHarness({ lang = 'zh' } = {}) {
     obOverrides: {
       Plugin: class Plugin {
         constructor() {
-          this.manifest = { id: 'nautilus-spiral', version: '2.6.19', dir: '.obsidian/plugins/nautilus-spiral' };
+          this.manifest = { id: 'nautilus-spiral', version: '2.8.3', dir: '.obsidian/plugins/nautilus-spiral' };
           this.commands = [];
         }
         addCommand(cmd) { this.commands.push(cmd); return cmd; }
@@ -139,23 +139,27 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
   const C = Plugin.core;
 
   // 1. Version helpers & auto-trigger rules
-  assert.deepEqual([...C.parseVersionTuple('2.6.19')], [2, 6, 19]);
-  assert.deepEqual([...C.parseVersionTuple('v2.6')], [2, 6, 0]);
+  assert.deepEqual([...C.parseVersionTuple('2.8.3')], [2, 8, 3]);
+  assert.deepEqual([...C.parseVersionTuple('v2.8')], [2, 8, 0]);
   assert.equal(C.parseVersionTuple(''), null);
-  assert.equal(C.compareVersionTuple('2.6.19', '2.6.18'), 1);
-  assert.equal(C.compareVersionTuple('2.6.19', '2.6.19'), 0);
-  assert.equal(C.compareVersionTuple('2.6.18', '2.6.19'), -1);
+  assert.equal(C.compareVersionTuple('2.8.3', '2.8.2'), 1);
+  assert.equal(C.compareVersionTuple('2.8.3', '2.8.3'), 0);
+  assert.equal(C.compareVersionTuple('2.8.2', '2.8.3'), -1);
 
-  assert.equal(C.shouldAutoOpenWelcomeGuide('2.6.19', ''), true, 'fresh install triggers once');
-  assert.equal(C.shouldAutoOpenWelcomeGuide('2.6.19', undefined), true, 'missing seen version triggers once');
-  assert.equal(C.shouldAutoOpenWelcomeGuide('2.6.19', '2.6.18'), true, 'upgrading from <=2.6.18 triggers once');
-  assert.equal(C.shouldAutoOpenWelcomeGuide('2.6.19', '2.6.19'), false, 'same version does not re-trigger');
-  assert.equal(C.shouldAutoOpenWelcomeGuide('2.6.20', '2.6.19'), false, 'patch upgrade >= floor does not re-trigger without floor bump');
-  assert.equal(C.shouldAutoOpenWelcomeGuide('2.7.0', '2.6.19', { floor: '2.7.0' }), true, 'future floor bump triggers again');
+  assert.equal(C.WELCOME_GUIDE_FLOOR, '2.8.3');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.3', ''), true, 'fresh install triggers once');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.3', undefined), true, 'missing seen version triggers once');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.3', '2.8.0'), true, 'upgrading from 2.8.0 to 2.8.3 triggers once');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.3', '2.8.1'), true, 'upgrading from 2.8.1 to 2.8.3 triggers once');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.3', '2.8.2'), true, 'upgrading from 2.8.2 to 2.8.3 triggers once');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.4', '2.8.1'), true, 'upgrading from 2.8.1 to 2.8.4 triggers once');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.3', '2.8.3'), false, 'same version does not re-trigger');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.8.4', '2.8.3'), false, 'patch upgrade >= floor does not re-trigger without floor bump');
+  assert.equal(C.shouldAutoOpenWelcomeGuide('2.9.0', '2.8.3', { floor: '2.9.0' }), true, 'future floor bump triggers again');
 
   // 2. Bilingual content, ordering, safety invariants, and journal isolation
-  const mdZh = C.buildWelcomeGuideMarkdown({ zh: true, version: '2.6.19' });
-  const mdEn = C.buildWelcomeGuideMarkdown({ zh: false, version: '2.6.19' });
+  const mdZh = C.buildWelcomeGuideMarkdown({ zh: true, version: '2.8.3' });
+  const mdEn = C.buildWelcomeGuideMarkdown({ zh: false, version: '2.8.3' });
 
   for (const [label, md] of [['zh', mdZh], ['en', mdEn]]) {
     assert.ok(md.includes('## 中文指南'), `${label}: includes Chinese section`);
@@ -164,6 +168,29 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('nautilus-spiral'), `${label}: covers embedded daily spiral`);
     assert.ok(md.includes('打开螺旋日程示例与使用指南') && md.includes('Open Nautilus Spiral guide & example note'), `${label}: mentions Command Palette reopen`);
     assert.ok(md.includes('长程纵览') && md.includes('Long-Range Overview'), `${label}: covers Long-Range Overview`);
+    assert.ok(md.includes('Nautilus Spiral Pro') && md.includes('iOS'), `${label}: announces Nautilus Spiral Pro + upcoming iOS unlock`);
+    assert.ok(md.includes('Pro（买断制 + 后续免费更新') && md.includes('One-Time Purchase + Free Updates'), `${label}: highlights one-time purchase + free updates right after Pro`);
+    assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#pro') && md.includes('想体验或支持 Nautilus Spiral Pro') && md.includes('Want to Try or Support Nautilus Spiral Pro'), `${label}: includes explicit Pro purchase callout link`);
+    assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#community'), `${label}: includes user group link`);
+    assert.ok(md.includes('**我们重视付费用户的意见**') && md.includes("**we value paid users' feedback**"), `${label}: emphasizes paid users' feedback in Pro benefits`);
+    assert.ok(md.includes('¥48（国内）/$9（国外）') && md.includes('$9'), `${label}: includes clean pricing copy`);
+    assert.ok(!md.startsWith('# '), `${label}: omits redundant H1 heading below frontmatter`);
+    assert.ok(md.includes('1. **🧭 长程纵览') && md.includes('1. **🧭 Long-Range Overview'), `${label}: formats What's New as numbered outline`);
+    assert.ok(md.includes('\t- ') && md.includes('4. **🖱'), `${label}: uses indented outline sub-bullets and numbering`);
+    assert.ok(md.indexOf('推出 Nautilus Spiral Pro') < md.indexOf('最近更新的功能'), `${label}: places ZH Pro spotlight before What's New`);
+    assert.ok(md.indexOf('Introducing Nautilus Spiral Pro') < md.indexOf("What's New"), `${label}: places EN Pro spotlight before What's New`);
+    for (const imgUrl of [
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-entry.png',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-period.png',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-overview.png',
+    ]) {
+      assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
+    }
+    assert.ok(md.indexOf('螺旋复盘功能图览') < md.indexOf('最近更新的功能'), `${label}: places ZH visual guide above What's New`);
+    assert.ok(md.indexOf('Spiral Review Visual Guide') < md.indexOf("What's New"), `${label}: places EN visual guide above What's New`);
+    assert.equal(md.includes('AGPL-3.0') || md.includes('Ed25519'), false, `${label}: avoids unnecessary technical jargon (AGPL-3.0 / Ed25519) in Pro copy`);
+    assert.ok(md.includes('节奏重心偏心圆') && md.includes('Rhythm Gravity Ring'), `${label}: covers v2.8.2 Rhythm Gravity Ring`);
+    assert.ok(md.includes('## 📏 周复盘') && md.includes('## 📏 Weekly review'), `${label}: includes Spiral Review example showcase`);
     assert.ok(md.includes('复制给 AI 规划今日日程') && md.includes('Copy AI daily planning prompt for today'), `${label}: covers AI planning prompt`);
     assert.ok(md.includes('打开长程历史纵览') && md.includes('Open long-term history overview'), `${label}: lists overview command`);
     assert.ok(md.includes('上轴：人类记录、下轴：AI 记录') && md.includes('Upper axis: Human records · Lower axis: AI records'), `${label}: documents upper/lower timeline axes`);
@@ -191,7 +218,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
   assert.equal(C.WELCOME_GUIDE_PATH.startsWith('Journal/'), false);
   assert.equal(C.formatRegex('YYYY_MM_DD').test(path.basename(C.WELCOME_GUIDE_PATH, '.md')), false);
 
-  // 3. Upgrade path simulation (existing user on <=2.6.18 -> 2.6.19)
+  // 3. Upgrade path simulation (existing user on <2.8.3 -> 2.8.3)
   {
     const { Plugin: P, TFile, scheduledTimeouts } = loadPluginHarness({ lang: 'zh' });
     const saved = [];
@@ -199,7 +226,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     const app = makeFakeApp({ TFile, initialFiles: { [todayNote]: '- TODO 测试\n' } });
     const plugin = new P();
     plugin.app = app;
-    let persisted = { autoOpened: true, folder: '日记', format: 'YYYY_MM_DD', openTodayOnStartup: true, revealOnStartup: true };
+    let persisted = { autoOpened: true, folder: '日记', format: 'YYYY_MM_DD', openTodayOnStartup: true, revealOnStartup: true, welcomeGuideVersion: '2.8.1' };
     plugin.loadData = async () => ({ ...persisted });
     plugin.saveData = async (next) => { persisted = JSON.parse(JSON.stringify(next)); saved.push(persisted.welcomeGuideVersion); };
     const activated = [];
@@ -217,7 +244,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     await startupTimer.fn();
 
     assert.ok(app._files.has(C.WELCOME_GUIDE_PATH), 'upgrade path creates bilingual guide note');
-    assert.equal(persisted.welcomeGuideVersion, '2.6.19', 'persists welcomeGuideVersion after upgrade auto-open');
+    assert.equal(persisted.welcomeGuideVersion, '2.8.3', 'persists welcomeGuideVersion after upgrade auto-open');
     const openedGuideLeaf = app._leaves.find((l) => l.view?.file?.path === C.WELCOME_GUIDE_PATH);
     assert.ok(openedGuideLeaf, 'upgrade path opens guide note in a tab');
     assert.deepEqual({ ...openedGuideLeaf._state }, { mode: 'source', source: false }, 'opens in Live Preview');
@@ -245,26 +272,26 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(app._files.get(C.WELCOME_GUIDE_PATH).content.includes('## 中文指南'));
 
     // Version bump refreshes existing guide file only when it carries guide frontmatter
-    app._files.get(C.WELCOME_GUIDE_PATH).content = '---\nnautilus-spiral-guide: "2.6.18"\n---\nOLD VERSION CONTENT';
-    plugin.settings.welcomeGuideVersion = '2.6.18';
+    app._files.get(C.WELCOME_GUIDE_PATH).content = '---\nnautilus-spiral-guide: "2.8.2"\n---\nOLD VERSION CONTENT';
+    plugin.settings.welcomeGuideVersion = '2.8.2';
     await cmd.callback();
     assert.ok(app._files.get(C.WELCOME_GUIDE_PATH).content.includes('## 中文指南'), 'version upgrade refreshes guide content');
-    assert.equal(persisted.welcomeGuideVersion, '2.6.19');
+    assert.equal(persisted.welcomeGuideVersion, '2.8.3');
 
     // Personal note with frontmatter + body example mentioning nautilus-spiral-guide must also stay untouched
-    const bodyTrap = '---\ntitle: My own doc\n---\n\n```yaml\nnautilus-spiral-guide: "2.6.18"\n```\nKeep my doc';
+    const bodyTrap = '---\ntitle: My own doc\n---\n\n```yaml\nnautilus-spiral-guide: "2.8.2"\n```\nKeep my doc';
     app._files.get(C.WELCOME_GUIDE_PATH).content = bodyTrap;
-    plugin.settings.welcomeGuideVersion = '2.6.18';
+    plugin.settings.welcomeGuideVersion = '2.8.2';
     await cmd.callback();
     assert.equal(app._files.get(C.WELCOME_GUIDE_PATH).content, bodyTrap, 'ownership check only inspects opening frontmatter block');
-    plugin.settings.welcomeGuideVersion = '2.6.19';
+    plugin.settings.welcomeGuideVersion = '2.8.3';
 
     // Personal note without guide frontmatter must survive both first open AND subsequent version upgrades
     app._files.get(C.WELCOME_GUIDE_PATH).content = '# Personal Note\nDo not touch';
-    plugin.settings.welcomeGuideVersion = '2.6.18';
+    plugin.settings.welcomeGuideVersion = '2.8.2';
     await cmd.callback();
     assert.equal(app._files.get(C.WELCOME_GUIDE_PATH).content, '# Personal Note\nDo not touch', 'version bump preserves non-guide personal note');
-    plugin.settings.welcomeGuideVersion = '2.6.19';
+    plugin.settings.welcomeGuideVersion = '2.8.3';
   }
 
   // 4. Fresh-install simulation (no data.json, no today note, unconfigured policy)
@@ -290,7 +317,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     await startupTimer.fn();
 
     assert.equal(persisted.autoOpened, true, 'fresh install marks autoOpened');
-    assert.equal(persisted.welcomeGuideVersion, '2.6.19', 'fresh install persists welcomeGuideVersion');
+    assert.equal(persisted.welcomeGuideVersion, '2.8.3', 'fresh install persists welcomeGuideVersion');
     assert.equal(app._getPromptCalls(), 0, 'fresh install opens bilingual guide without blocking on missing-daily-note modal');
     const guideEntry = app._files.get(C.WELCOME_GUIDE_PATH);
     assert.ok(guideEntry, 'fresh install creates bilingual guide note');

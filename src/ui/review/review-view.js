@@ -107,6 +107,8 @@ export class SpiralReviewView extends OB.ItemView {
       root.empty();
       root.addClass("naut-rev-root");
       root.addClass("is-overview");
+      this.plugin.touchProTrialStart?.();
+      const pro = this.plugin.checkProScope?.("overview");
       const head = root.createDiv({ cls: "naut-rev-head" });
       head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
       const topTabs = head.createDiv({ cls: "naut-rev-seg" });
@@ -114,11 +116,19 @@ export class SpiralReviewView extends OB.ItemView {
         const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
         b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
       }
+      const pill = head.createEl("button", {
+        cls: "naut-rev-pro-pill" + (pro?.mode === "licensed" ? " is-active" : ""),
+        text: pro?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
+        attr: { type: "button", title: t("reviewView.pro_preview_tip") },
+      });
+      pill.onclick = () => this.plugin.openProModal?.("overview", () => this.render({ keepScroll: true }));
       const ovHost = root.createDiv({ cls: "naut-ov-host" });
       this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
       return;
     }
 
+    this.plugin.touchProTrialStart?.();
+    const proPeriod = this.plugin.checkProScope?.("review");
     const data = await this.plugin.computePeriodReview(this.mode, this.offset);
     if (seq !== this._renderSeq) return;
     const cfg = this.plugin.settings;
@@ -134,6 +144,12 @@ export class SpiralReviewView extends OB.ItemView {
       const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
       b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
     }
+    const pill = head.createEl("button", {
+      cls: "naut-rev-pro-pill" + (proPeriod?.mode === "licensed" ? " is-active" : ""),
+      text: proPeriod?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
+      attr: { type: "button", title: t("reviewView.pro_preview_tip") },
+    });
+    pill.onclick = () => this.plugin.openProModal?.("review", () => this.render({ keepScroll: true }));
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
       const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });

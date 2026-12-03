@@ -245,6 +245,7 @@ export async function computePeriodReviewDashboard(plugin, mode = "week", offset
  * or a target offset day, hydrating external calendar events even when no daily note exists yet.
  */
 export async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
+  plugin.checkProScope?.("ai-planner");
   const targetDate = plugin.today().clone().add(offset, "days").startOf("day");
   const dateStr = targetDate.format("YYYY-MM-DD");
   const hasCal = (typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin))

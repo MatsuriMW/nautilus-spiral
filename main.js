@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.8.2 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.8.3 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -669,6 +669,28 @@ var ZH_MESSAGES = {
   "plugin.sleep_short": "，有点少",
   "plugin.sleep_good": "，睡得挺足 👍",
   "plugin.game_tpl": "🎮 游戏 {v0}",
+  "pro.about_licensed_tpl": "Pro 已激活 · 含至 {v0} 期间全部版本更新（已获版本永久可用）。",
+  "pro.activate_btn": "激活 License Key",
+  "pro.activated_notice_tpl": "Pro 已激活（含至 {v0} 的全部更新，已获版本永久可用）",
+  "pro.badge_active": "已激活",
+  "pro.badge_expired": "需更新期",
+  "pro.badge_preview": "公测体验中",
+  "pro.buy_early_bird": "获取早鸟 License Key（¥48（国内）/$9（国外））",
+  "pro.err_empty": "请输入 License Key（NSPRO-…）",
+  "pro.err_invalid_key": "License Key 无效或签名校验未通过，请检查是否完整复制。",
+  "pro.err_update_expired_tpl": "该 Key 包含至 {v0} 的版本更新，当前构建日期为 {v1}（可回退旧版永久使用，或优惠续延更新期）。",
+  "pro.input_label": "输入 License Key",
+  "pro.key_removed": "已移除本地 License Key",
+  "pro.manage_key_btn": "License Key / Pro 权益",
+  "pro.modal_sub": "基础记录、螺旋排程、番茄钟与今日复盘永久免费；六维螺旋复盘、长程纵览与 AI 规划画像为 Pro 能力。",
+  "pro.modal_title": "Nautilus Spiral Pro",
+  "pro.pill_active": "Pro ✓",
+  "pro.remove_key": "移除 Key",
+  "pro.status_invalid": "当前保存的 Key 校验未通过，请重新粘贴有效的 License Key。",
+  "pro.status_licensed_tpl": "已永久激活当前版本，并包含至 {v0} 的全部更新（当前构建：{v1}）。",
+  "pro.status_preview_tpl": "当前处于公测全功能免费体验期（后续开启 14 天试用门控，当前剩余参考：{v0} 天）。",
+  "pro.status_update_expired_tpl": "此 Key 含至 {v0} 的版本更新（当前构建：{v1}）。已购旧版可永久使用。",
+  "pro.terms_note": "早鸟价 ¥48（国内）/$9（国外）：一次买断永久可用，含购买后半年内全部版本更新；纯本地 Ed25519 离线验签，不上传任何日记数据。",
   "review.1_1_tpl": "次日 {v0}–{v1}",
   "review.1_2_tpl": "{v0}–次日{v1}",
   "review.1_identify_which_task_categories": "1) 指出我哪类任务/标签预估系统性偏低或偏高，对比 AI 辅助与纯人工任务的估算偏差；",
@@ -824,6 +846,8 @@ var ZH_MESSAGES = {
   "reviewView.none_1": "暂无条目",
   "reviewView.over_under_estimates_reason_tagging": "⚖️ 双侧偏差榜单与原因归因",
   "reviewView.peak_hours_unrecorded_peaks_tpl": "🔥 高效时段：{v0}    🕳 未记录集中：{v1}",
+  "reviewView.pro_preview_pill": "Pro · 公测体验中",
+  "reviewView.pro_preview_tip": "基础记录、螺旋排程、番茄钟与今日复盘永久免费。\n螺旋复盘与长程纵览为 Pro 功能（当前公测免费开放），后续上线 License Key：享 14 天全功能免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用（含半年内全部版本更新）。",
   "reviewView.ratio": "实际/预估",
   "reviewView.reason_stat_tpl": "{v0} {v1} 次（净偏差 {v2}）",
   "reviewView.reasons": "原因统计：",
@@ -852,6 +876,7 @@ var ZH_MESSAGES = {
   "settings.a_system_sound_name_pop": "系统声音的名字（Pop、Glass、Ping、Tink、Submarine…）或者一个声音文件的路径；空着不响",
   "settings.a_very_soft_synthesized_sound": "开始做、做完、停下、回放起止各一声很轻的合成音。Obsidian 不在最前面时不响；提醒用的提示音在「日历与提醒」页单独设",
   "settings.about": "关于",
+  "settings.about_pro_preview": "Pro 预告：日常记录与排程永久免费；螺旋复盘与长程纵览当前公测免费开放，后续上线 License Key（14 天免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用，含半年内全部版本更新）。",
   "settings.about_support_desc": "先看学习手册（Wiki）系统上手；欢迎在 GitHub Issues 反馈 bug，或在 Roadmap 提交建议并为你期待的方向投票。",
   "settings.about_tagline": "把今天画成一条螺旋：固定事件钉在时刻上，待办从现在起填入空档，串联番茄钟、AI 协作与周期复盘。",
   "settings.active_data_source_agent_deck": "当前数据源：Agent Deck",
@@ -1959,6 +1984,28 @@ var EN_MESSAGES = {
   "plugin.sleep_short": ", a bit short",
   "plugin.sleep_good": ", well rested 👍",
   "plugin.game_tpl": "🎮 Gaming {v0}",
+  "pro.about_licensed_tpl": "Pro active · includes all version updates through {v0} (owned versions work forever).",
+  "pro.activate_btn": "Activate License Key",
+  "pro.activated_notice_tpl": "Pro activated (updates included through {v0}; owned versions work forever)",
+  "pro.badge_active": "Active",
+  "pro.badge_expired": "Update window ended",
+  "pro.badge_preview": "Free preview",
+  "pro.buy_early_bird": "Get Early-Bird Key ($9 (Intl) / ¥48 (CN))",
+  "pro.err_empty": "Please paste your License Key (NSPRO-…).",
+  "pro.err_invalid_key": "Invalid License Key or signature check failed. Make sure the full key was copied.",
+  "pro.err_update_expired_tpl": "This key covers updates through {v0}, while this build is from {v1} (earlier builds work forever).",
+  "pro.input_label": "Enter License Key",
+  "pro.key_removed": "Removed local License Key",
+  "pro.manage_key_btn": "License Key / Pro",
+  "pro.modal_sub": "Daily spiral scheduling, journal logging, Pomodoro, and Day review stay free forever; 6D Review, Long-Range Overview & AI planning are Pro.",
+  "pro.modal_title": "Nautilus Spiral Pro",
+  "pro.pill_active": "Pro ✓",
+  "pro.remove_key": "Remove key",
+  "pro.status_invalid": "Stored License Key failed verification. Please paste a valid key.",
+  "pro.status_licensed_tpl": "Perpetual license active for this build ({v1}); includes all updates through {v0}.",
+  "pro.status_preview_tpl": "Free full-featured preview active (14-day trial gate comes later; local anchor reference: {v0}d left).",
+  "pro.status_update_expired_tpl": "Covers updates through {v0} (this build: {v1}). Builds released within your window remain usable forever.",
+  "pro.terms_note": "Early-bird $9 (Intl) / ¥48 (CN): one-time perpetual purchase with 6 months of all updates. 100% offline Ed25519 verification—no journal data ever leaves your device.",
   "review.1_1_tpl": "+1 {v0}–{v1}",
   "review.1_2_tpl": "{v0}–+1 {v1}",
   "review.1_identify_which_task_categories": "1) Identify which task categories systematically over/under-run estimates, comparing AI-assisted vs human-only work;",
@@ -2114,6 +2161,8 @@ var EN_MESSAGES = {
   "reviewView.none_1": "None",
   "reviewView.over_under_estimates_reason_tagging": "⚖️ Over & under-estimates + reason tagging",
   "reviewView.peak_hours_unrecorded_peaks_tpl": "🔥 Peak hours: {v0}    🕳 Unrecorded peaks: {v1}",
+  "reviewView.pro_preview_pill": "Pro · Preview",
+  "reviewView.pro_preview_tip": "Daily spiral scheduling, journal logging, Pomodoro, and Day review are free forever.\nFull Spiral Review & Long-Range Overview are upcoming Pro features (free during preview): 14-day free trial, $9 (Intl) / ¥48 (CN) early-bird one-time perpetual license (includes 6 months of all version updates).",
   "reviewView.ratio": "Ratio",
   "reviewView.reason_stat_tpl": "{v0} ×{v1} (net {v2})",
   "reviewView.reasons": "Reasons: ",
@@ -2142,6 +2191,7 @@ var EN_MESSAGES = {
   "settings.a_system_sound_name_pop": "A system sound name (Pop, Glass, Ping, Tink, Submarine…) or the path to a sound file; empty = silent",
   "settings.a_very_soft_synthesized_sound": "A very soft synthesized sound for start, done, stop, and the start and end of playback. Silent when Obsidian isn't in front; the reminder sound is set separately under Calendars & reminders",
   "settings.about": "About",
+  "settings.about_pro_preview": "Pro preview: daily logging & scheduling stay free forever. Full Spiral Review & Long-Range Overview are free during preview and will later unlock via License Key (14-day free trial, $9 (Intl) / ¥48 (CN) early-bird perpetual purchase with 6 months of all updates).",
   "settings.about_support_desc": "Start with the Learning handbook (Wiki); report bugs on GitHub Issues, or suggest and vote on upcoming features on the Roadmap.",
   "settings.about_tagline": "See your day as a spiral: fixed events stay pinned while to-dos flow from now into free gaps, with Pomodoro, AI collaboration, and period reviews.",
   "settings.active_data_source_agent_deck": "Active data source: Agent Deck",
@@ -2671,7 +2721,7 @@ function initObsidianLocale(ob = OB) {
 initObsidianLocale(OB);
 
 // src/plugin/nautilus-spiral.js
-var OB43 = __toESM(require("obsidian"), 1);
+var OB44 = __toESM(require("obsidian"), 1);
 
 // src/core/hooks.js
 function createHookRegistry() {
@@ -8982,10 +9032,10 @@ end tell`]);
     if (!this.capabilities.macCalendar) throw new Error("macOS desktop required");
     if (!this._swiftBins.has(name)) {
       this._swiftBins.set(name, (async () => {
-        const fs = this.safeNode("fs"), path = this.safeNode("path"), crypto = this.safeNode("crypto");
+        const fs = this.safeNode("fs"), path = this.safeNode("path"), crypto2 = this.safeNode("crypto");
         const home = this.homedir();
-        if (!fs || !path || !crypto || !home) throw new Error("Desktop Node runtime required");
-        const hash = crypto.createHash("md5").update(src).digest("hex").slice(0, 10);
+        if (!fs || !path || !crypto2 || !home) throw new Error("Desktop Node runtime required");
+        const hash = crypto2.createHash("md5").update(src).digest("hex").slice(0, 10);
         const dir = path.join(home, "Library/Caches/nautilus-spiral");
         const bin = path.join(dir, `${name}-${hash}`);
         if (fs.existsSync(bin)) return bin;
@@ -9115,11 +9165,11 @@ var GoogleCalendar = class _GoogleCalendar {
   }
   async connect(timeout = 300) {
     if (!this.host.clientId() || !this.host.get("secret")) throw new Error(t("ai.fill_in_the_client_id"));
-    const crypto = this.runtimeHost.safeNode("crypto"), http = this.runtimeHost.safeNode("http");
-    if (!crypto || !http) throw new Error("Desktop OAuth requires Node crypto and http");
+    const crypto2 = this.runtimeHost.safeNode("crypto"), http = this.runtimeHost.safeNode("http");
+    if (!crypto2 || !http) throw new Error("Desktop OAuth requires Node crypto and http");
     const b64 = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    const verifier = b64(crypto.randomBytes(48)), state = b64(crypto.randomBytes(16));
-    const challenge = b64(crypto.createHash("sha256").update(verifier).digest());
+    const verifier = b64(crypto2.randomBytes(48)), state = b64(crypto2.randomBytes(16));
+    const challenge = b64(crypto2.createHash("sha256").update(verifier).digest());
     const server = http.createServer();
     await new Promise((ok, bad) => {
       server.once("error", bad);
@@ -10404,14 +10454,310 @@ var BoundsModal = class extends OB9.Modal {
   }
 };
 
-// src/ui/modals/quick-panel.js
+// src/ui/modals/pro-modal.js
 var OB10 = __toESM(require("obsidian"), 1);
-var QuickPanel = class extends OB10.FuzzySuggestModal {
+
+// src/core/license.js
+var PRO_PRODUCT_ID = "ns-pro";
+var PRO_KEY_PREFIX = "NSPRO-";
+var PRO_TRIAL_DAYS = 14;
+var PRO_ENFORCE_LOCK = false;
+var PRO_BUILD_DATE = "2026-12-04";
+var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
+var PRO_PUBLIC_KEY_JWK = Object.freeze({
+  kty: "OKP",
+  crv: "Ed25519",
+  x: "YfFYfOtfrbXsD04tahL8OnjbFKbtBRfIa9ZL4gwd2LE"
+});
+var B64U_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+var B64U_LUT = (() => {
+  const m = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64U_CHARS.length; i++) m[B64U_CHARS.charCodeAt(i)] = i;
+  return m;
+})();
+var YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+var DAY_MS = 864e5;
+function base64UrlDecode(str) {
+  if (typeof str !== "string" || !str.length) return null;
+  const s = str.replace(/=+$/, "");
+  if (s.length % 4 === 1) return null;
+  const outLen = Math.floor(s.length * 3 / 4);
+  const out = new Uint8Array(outLen);
+  let oi = 0;
+  for (let i = 0; i < s.length; i += 4) {
+    const c0 = s.charCodeAt(i);
+    const c1 = s.charCodeAt(i + 1);
+    const c2 = i + 2 < s.length ? s.charCodeAt(i + 2) : -1;
+    const c3 = i + 3 < s.length ? s.charCodeAt(i + 3) : -1;
+    if (c0 > 127 || c1 > 127 || c2 > 127 || c3 > 127) return null;
+    const v0 = B64U_LUT[c0];
+    const v1 = B64U_LUT[c1];
+    const v2 = c2 >= 0 ? B64U_LUT[c2] : 0;
+    const v3 = c3 >= 0 ? B64U_LUT[c3] : 0;
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return null;
+    const n = v0 << 18 | v1 << 12 | v2 << 6 | v3;
+    out[oi++] = n >>> 16 & 255;
+    if (c2 >= 0 && oi < outLen) out[oi++] = n >>> 8 & 255;
+    if (c3 >= 0 && oi < outLen) out[oi++] = n & 255;
+  }
+  return out;
+}
+function parseLicenseKey(raw) {
+  const text = String(raw || "").trim();
+  if (!text.startsWith(PRO_KEY_PREFIX)) return null;
+  const body = text.slice(PRO_KEY_PREFIX.length);
+  const dot = body.indexOf(".");
+  if (dot <= 0 || body.indexOf(".", dot + 1) !== -1) return null;
+  const payloadB64 = body.slice(0, dot);
+  const sigB64 = body.slice(dot + 1);
+  const payloadBytes = base64UrlDecode(payloadB64);
+  const sigBytes = base64UrlDecode(sigB64);
+  if (!payloadBytes || !sigBytes || sigBytes.length !== 64) return null;
+  let payload;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(payloadBytes));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== "object") return null;
+  if (payload.p !== PRO_PRODUCT_ID || payload.v !== 1) return null;
+  if (!YMD_RE.test(String(payload.updatesUntil || ""))) return null;
+  return {
+    key: text,
+    payloadB64,
+    sigBytes,
+    payload,
+    signingInput: `${PRO_KEY_PREFIX}${payloadB64}`
+  };
+}
+async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUILD_DATE, pubKeyJwk = PRO_PUBLIC_KEY_JWK } = {}) {
+  const parsed = parseLicenseKey(raw);
+  if (!parsed) return Object.freeze({ status: "invalid", valid: false, reason: "malformed_key" });
+  if (!subtle || typeof subtle.importKey !== "function" || typeof subtle.verify !== "function") {
+    return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
+  }
+  let ok = false;
+  try {
+    const key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
+    const msgBytes = new TextEncoder().encode(parsed.signingInput);
+    const sigCopy = new Uint8Array(parsed.sigBytes);
+    ok = await subtle.verify("Ed25519", key, sigCopy, msgBytes);
+  } catch {
+    ok = false;
+  }
+  if (!ok) return Object.freeze({ status: "invalid", valid: false, reason: "bad_signature" });
+  const updatesUntil = String(parsed.payload.updatesUntil);
+  const issued = typeof parsed.payload.issued === "string" ? parsed.payload.issued : "";
+  const tier = typeof parsed.payload.tier === "string" ? parsed.payload.tier : "early";
+  const id = typeof parsed.payload.id === "string" ? parsed.payload.id : "";
+  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
+  if (bDate > updatesUntil) {
+    return Object.freeze({
+      status: "update_expired",
+      valid: false,
+      reason: "update_window_ended",
+      updatesUntil,
+      issued,
+      tier,
+      id
+    });
+  }
+  return Object.freeze({
+    status: "active",
+    valid: true,
+    updatesUntil,
+    issued,
+    tier,
+    id,
+    verifiedAt: bDate
+  });
+}
+function computeTrialStatus({ trialStart = null, earliestArtifactMs = null, nowMs = Date.now(), trialDays = PRO_TRIAL_DAYS } = {}) {
+  const candidates = [trialStart, earliestArtifactMs].filter((x) => Number.isFinite(x) && x > 0);
+  if (!candidates.length) {
+    return Object.freeze({ started: false, anchorMs: null, daysUsed: 0, daysLeft: trialDays, expired: false });
+  }
+  const anchorMs = Math.min(...candidates);
+  const elapsedMs = Math.max(0, Number(nowMs) - anchorMs);
+  const daysUsed = Math.floor(elapsedMs / DAY_MS);
+  const daysLeft = Math.max(0, trialDays - daysUsed);
+  return Object.freeze({
+    started: true,
+    anchorMs,
+    daysUsed,
+    daysLeft,
+    expired: elapsedMs >= trialDays * DAY_MS
+  });
+}
+function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUILD_DATE, enforce = PRO_ENFORCE_LOCK } = {}) {
+  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
+  const trialLeft = Number.isFinite(trial?.daysLeft) ? trial.daysLeft : PRO_TRIAL_DAYS;
+  if (grant && grant.valid === true && grant.status === "active" && typeof grant.updatesUntil === "string" && bDate <= grant.updatesUntil && grant.verifiedAt === bDate) {
+    return Object.freeze({
+      allowed: true,
+      mode: "licensed",
+      scope,
+      updatesUntil: grant.updatesUntil,
+      tier: grant.tier || "early",
+      trialDaysLeft: trialLeft,
+      enforced: Boolean(enforce)
+    });
+  }
+  if (grant && grant.status === "update_expired") {
+    return Object.freeze({
+      allowed: !enforce,
+      mode: "update_expired",
+      scope,
+      updatesUntil: grant.updatesUntil || "",
+      tier: grant.tier || "early",
+      trialDaysLeft: trialLeft,
+      enforced: Boolean(enforce)
+    });
+  }
+  if (!enforce) {
+    return Object.freeze({
+      allowed: true,
+      mode: "preview",
+      scope,
+      updatesUntil: "",
+      tier: "",
+      trialDaysLeft: trialLeft,
+      enforced: false
+    });
+  }
+  if (!trial?.started || !trial?.expired) {
+    return Object.freeze({
+      allowed: true,
+      mode: "trial",
+      scope,
+      updatesUntil: "",
+      tier: "",
+      trialDaysLeft: trialLeft,
+      enforced: true
+    });
+  }
+  return Object.freeze({
+    allowed: false,
+    mode: "locked",
+    scope,
+    updatesUntil: "",
+    tier: "",
+    trialDaysLeft: 0,
+    enforced: true
+  });
+}
+
+// src/ui/modals/pro-modal.js
+var ProModal = class extends OB10.Modal {
+  constructor(app, plugin, { scope = "review", onChanged = null } = {}) {
+    super(app);
+    this.plugin = plugin;
+    this.proScope = scope;
+    this.onChanged = onChanged;
+  }
+  onOpen() {
+    this._render();
+  }
+  _statusText(pro, st) {
+    if (pro.mode === "licensed") {
+      return t("pro.status_licensed_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
+    }
+    if (pro.mode === "update_expired") {
+      return t("pro.status_update_expired_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
+    }
+    if (st?.grant?.status === "invalid") {
+      return t("pro.status_invalid");
+    }
+    return t("pro.status_preview_tpl", { v0: pro.trialDaysLeft });
+  }
+  _render() {
+    const { contentEl } = this;
+    contentEl.empty();
+    this.modalEl.addClass("naut-pro-modal");
+    const pro = this.plugin.checkProScope?.(this.proScope) || { mode: "preview", trialDaysLeft: 14, updatesUntil: "" };
+    const st = this.plugin._proState || {};
+    contentEl.createDiv({ cls: "naut-fm-title", text: t("pro.modal_title") });
+    contentEl.createDiv({ cls: "naut-fm-sub", text: t("pro.modal_sub") });
+    const card = contentEl.createDiv({ cls: "naut-pro-card" });
+    const badgeCls = pro.mode === "licensed" ? "naut-pro-badge is-active" : "naut-pro-badge";
+    const badgeKey = pro.mode === "licensed" ? "pro.badge_active" : pro.mode === "update_expired" ? "pro.badge_expired" : "pro.badge_preview";
+    card.createSpan({ cls: badgeCls, text: t(badgeKey) });
+    card.createDiv({ cls: "naut-pro-status", text: this._statusText(pro, st) });
+    card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
+    const msgEl = contentEl.createDiv({ cls: "naut-pro-msg" });
+    contentEl.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
+    const input = contentEl.createEl("textarea", {
+      cls: "naut-pro-input",
+      attr: { rows: "3", spellcheck: "false", placeholder: "NSPRO-..." }
+    });
+    if (st.key) input.value = st.key;
+    const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
+    const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
+    buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
+    if (st.key) {
+      const clearBtn = actions.createEl("button", { text: t("pro.remove_key"), attr: { type: "button" } });
+      clearBtn.onclick = async () => {
+        await this.plugin.clearProLicense?.();
+        this.onChanged?.();
+        this._render();
+        new OB10.Notice(t("pro.key_removed"));
+      };
+    }
+    const spacer = actions.createDiv({ cls: "naut-pro-spacer" });
+    spacer.setAttr("aria-hidden", "true");
+    const activateBtn = actions.createEl("button", { cls: "mod-cta", text: t("pro.activate_btn"), attr: { type: "button" } });
+    const runActivate = async () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        input.addClass("naut-bad-input");
+        msgEl.setText(t("pro.err_empty"));
+        input.focus();
+        return;
+      }
+      activateBtn.disabled = true;
+      try {
+        const res = await this.plugin.activateProLicense?.(raw);
+        if (res?.status === "active") {
+          this.onChanged?.();
+          new OB10.Notice(t("pro.activated_notice_tpl", { v0: res.updatesUntil }));
+          this._render();
+        } else if (res?.status === "update_expired") {
+          this.onChanged?.();
+          msgEl.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
+          this._render();
+        } else {
+          input.addClass("naut-bad-input");
+          msgEl.setText(t("pro.err_invalid_key"));
+        }
+      } finally {
+        activateBtn.disabled = false;
+      }
+    };
+    activateBtn.onclick = runActivate;
+    input.addEventListener("input", () => {
+      input.removeClass("naut-bad-input");
+      msgEl.setText("");
+    });
+    input.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        runActivate();
+      }
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+
+// src/ui/modals/quick-panel.js
+var OB11 = __toESM(require("obsidian"), 1);
+var QuickPanel = class extends OB11.FuzzySuggestModal {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
     this.setPlaceholder(t("modals.nautilus_spiral_what_to_do"));
-    this.view = app.workspace.getActiveViewOfType(OB10.MarkdownView);
+    this.view = app.workspace.getActiveViewOfType(OB11.MarkdownView);
   }
   getItems() {
     return this.plugin.actions().filter((a) => !a.hidden && (!a.when || a.when()) && (!a.editor || this.view));
@@ -10432,8 +10778,8 @@ var QuickPanel = class extends OB10.FuzzySuggestModal {
 };
 
 // src/ui/modals/status-modal.js
-var OB11 = __toESM(require("obsidian"), 1);
-var StatusModal = class extends OB11.Modal {
+var OB12 = __toESM(require("obsidian"), 1);
+var StatusModal = class extends OB12.Modal {
   constructor(app, plugin, data) {
     super(app);
     this.plugin = plugin;
@@ -10455,7 +10801,7 @@ var StatusModal = class extends OB11.Modal {
     };
     const short = (label) => label.replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1").replace(/\s*←\s*\S+\s*$/, "");
     const head = rise(contentEl.createDiv({ cls: "naut-st-head" }));
-    this.clockEl = head.createDiv({ cls: "naut-st-clock", text: OB11.moment().format("HH:mm") });
+    this.clockEl = head.createDiv({ cls: "naut-st-clock", text: OB12.moment().format("HH:mm") });
     const hr = head.createDiv({ cls: "naut-st-headright" });
     hr.createDiv({ cls: "naut-st-date", text: d.date.format(t("modals.dddd_mmm_d")) });
     const frac = Math.max(0, Math.min(1, (d.now - d.S) / (d.E - d.S)));
@@ -10556,7 +10902,7 @@ var StatusModal = class extends OB11.Modal {
     btn(t("modals.open_spiral"), plugin.hotkeyText("open"), () => plugin.activate(), true);
     if (!plugin.agentDeck?.()) btn(t("modals.agent_sessions"), plugin.hotkeyText("doing-ai"), () => plugin.showDoingAi());
     const tick = () => {
-      this.clockEl.setText(OB11.moment().format("HH:mm"));
+      this.clockEl.setText(OB12.moment().format("HH:mm"));
       for (const f of this.timers || []) f();
     };
     tick();
@@ -10569,7 +10915,7 @@ var StatusModal = class extends OB11.Modal {
 };
 
 // src/ui/review/review-view.js
-var OB15 = __toESM(require("obsidian"), 1);
+var OB16 = __toESM(require("obsidian"), 1);
 
 // src/core/review.js
 function resolveReviewReasons(cfg = DEFAULTS) {
@@ -11492,7 +11838,7 @@ ${md}`;
 }
 
 // src/ui/overview/panel.js
-var OB14 = __toESM(require("obsidian"), 1);
+var OB15 = __toESM(require("obsidian"), 1);
 
 // src/core/overview.js
 var OVERVIEW_CACHE_VERSION = 2;
@@ -13832,11 +14178,11 @@ function bindCycleInteractions(svg, callbacks, signal) {
 }
 
 // src/ui/overview/insights.js
-var OB12 = __toESM(require("obsidian"), 1);
+var OB13 = __toESM(require("obsidian"), 1);
 var f16 = (n) => n.toFixed(1);
 function openPhaseRenameModal(app, phase, days, onSave) {
   if (!app || !phase) return;
-  const modal = new OB12.Modal(app);
+  const modal = new OB13.Modal(app);
   modal.titleEl.setText(t("overview.phase_modal_title"));
   modal.contentEl.createDiv({
     cls: "naut-ov-daymeta",
@@ -14026,7 +14372,7 @@ function renderExpCard(cardEl, state, callbacks) {
   addBtn.onclick = () => {
     const date = dInp.value, text = tInp.value.trim();
     if (!date || !text) {
-      new OB12.Notice(t("overview.exp_need_input"));
+      new OB13.Notice(t("overview.exp_need_input"));
       return;
     }
     callbacks.onAddExp?.(date, text);
@@ -14060,7 +14406,7 @@ function renderCtxCard(cardEl, state, callbacks) {
     let from = fromInp.value, to = toInp.value;
     const label = lblInp.value.trim();
     if (!from || !to || !label) {
-      new OB12.Notice(t("overview.ctx_need_input"));
+      new OB13.Notice(t("overview.ctx_need_input"));
       return;
     }
     if (to < from) [from, to] = [to, from];
@@ -14089,7 +14435,7 @@ function renderGoalCard(cardEl, state, callbacks) {
 }
 
 // src/ui/overview/inspector.js
-var OB13 = __toESM(require("obsidian"), 1);
+var OB14 = __toESM(require("obsidian"), 1);
 var f17 = (n) => n.toFixed(1);
 var openNoteLine = (plugin, path, line = 0) => {
   const fl = plugin?.app?.vault?.getAbstractFileByPath?.(path);
@@ -14415,7 +14761,7 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
   saveNoteBtn.onclick = () => {
     const val = ta.value.trim();
     callbacks.onSetNote?.(d.date, val);
-    new OB13.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
+    new OB14.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
   };
   const writeNoteBtn = noteAct.createEl("button", {
     cls: "naut-ov-mini-btn",
@@ -14914,6 +15260,7 @@ function drawLegendIcon(svg, doc, kind) {
   }
 }
 function mountOverviewPanel(container, plugin) {
+  plugin.checkProScope?.("overview");
   const doc = container.ownerDocument;
   const ac = new AbortController();
   const { signal } = ac;
@@ -15432,14 +15779,14 @@ function mountOverviewPanel(container, plugin) {
           const [h, m] = s.split(":").map(Number);
           return Number.isFinite(h) ? (h * 60 + (m || 0)) % 1440 : null;
         }).filter((v) => v != null);
-        new OB14.Notice(t("overview.nudge_applied_tpl", { v0: nudgeStr }));
+        new OB15.Notice(t("overview.nudge_applied_tpl", { v0: nudgeStr }));
         renderAll();
       },
       onAddExp: (date, text) => {
         state.meta.exps.push({ date, text });
         state.meta.exps.sort((a, b) => a.date.localeCompare(b.date));
         persistMeta();
-        new OB14.Notice(t("overview.exp_recorded"));
+        new OB15.Notice(t("overview.exp_recorded"));
         renderAll();
       },
       onFilterAi: () => {
@@ -15641,7 +15988,7 @@ function mountOverviewPanel(container, plugin) {
 }
 
 // src/ui/review/review-view.js
-var SpiralReviewView = class extends OB15.ItemView {
+var SpiralReviewView = class extends OB16.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -15695,7 +16042,7 @@ var SpiralReviewView = class extends OB15.ItemView {
       return 1;
     });
     await this.plugin.openLine(file, targetLine);
-    new OB15.Notice(t("reviewView.appended_review_card_to_today"));
+    new OB16.Notice(t("reviewView.appended_review_card_to_today"));
   }
   async _delegateToAgent(data) {
     const promptText = formatReviewAiPrompt(data, this.plugin.settings);
@@ -15703,7 +16050,7 @@ var SpiralReviewView = class extends OB15.ItemView {
     if (!deck || typeof deck.delegateDrop !== "function") {
       try {
         if (!await this.plugin.host.writeClipboard(promptText)) throw new Error("clipboard unavailable");
-        new OB15.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
+        new OB16.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -15735,6 +16082,8 @@ var SpiralReviewView = class extends OB15.ItemView {
       root.empty();
       root.addClass("naut-rev-root");
       root.addClass("is-overview");
+      this.plugin.touchProTrialStart?.();
+      const pro = this.plugin.checkProScope?.("overview");
       const head2 = root.createDiv({ cls: "naut-rev-head" });
       head2.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
       const topTabs2 = head2.createDiv({ cls: "naut-rev-seg" });
@@ -15747,10 +16096,18 @@ var SpiralReviewView = class extends OB15.ItemView {
           }
         };
       }
+      const pill2 = head2.createEl("button", {
+        cls: "naut-rev-pro-pill" + (pro?.mode === "licensed" ? " is-active" : ""),
+        text: pro?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
+        attr: { type: "button", title: t("reviewView.pro_preview_tip") }
+      });
+      pill2.onclick = () => this.plugin.openProModal?.("overview", () => this.render({ keepScroll: true }));
       const ovHost = root.createDiv({ cls: "naut-ov-host" });
       this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
       return;
     }
+    this.plugin.touchProTrialStart?.();
+    const proPeriod = this.plugin.checkProScope?.("review");
     const data = await this.plugin.computePeriodReview(this.mode, this.offset);
     if (seq !== this._renderSeq) return;
     const cfg = this.plugin.settings;
@@ -15770,6 +16127,12 @@ var SpiralReviewView = class extends OB15.ItemView {
         }
       };
     }
+    const pill = head.createEl("button", {
+      cls: "naut-rev-pro-pill" + (proPeriod?.mode === "licensed" ? " is-active" : ""),
+      text: proPeriod?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
+      attr: { type: "button", title: t("reviewView.pro_preview_tip") }
+    });
+    pill.onclick = () => this.plugin.openProModal?.("review", () => this.render({ keepScroll: true }));
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
       const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });
@@ -15812,7 +16175,7 @@ var SpiralReviewView = class extends OB15.ItemView {
     copyBtn.onclick = async () => {
       try {
         if (!await this.plugin.host.writeClipboard(formatReviewMarkdown(data, cfg))) throw new Error("clipboard unavailable");
-        new OB15.Notice(t("reviewView.copied_markdown_review"));
+        new OB16.Notice(t("reviewView.copied_markdown_review"));
       } catch (e2) {
         console.error("[nautilus-spiral] clipboard copy failed", e2);
       }
@@ -16255,7 +16618,7 @@ var SpiralReviewView = class extends OB15.ItemView {
 };
 
 // src/ui/settings/settings-tab.js
-var OB23 = __toESM(require("obsidian"), 1);
+var OB24 = __toESM(require("obsidian"), 1);
 
 // src/core/update-check.js
 var GITHUB_REPO_URL = "https://github.com/MatsuriMW/nautilus-spiral";
@@ -16401,10 +16764,10 @@ function buildSanitizedDebugInfo({
 }
 
 // src/ui/modals/journal-setup-modal.js
-var OB16 = __toESM(require("obsidian"), 1);
+var OB17 = __toESM(require("obsidian"), 1);
 
 // src/core/welcome-guide.js
-var WELCOME_GUIDE_FLOOR = "2.6.19";
+var WELCOME_GUIDE_FLOOR = "2.8.3";
 var WELCOME_GUIDE_PATH = "Nautilus Spiral/螺旋日程示例 - Nautilus Spiral Guide.md";
 var normalizeSpiralPromptDay = (d) => String(d || "").trim().replace(/\D+/g, "");
 function parseVersionTuple(version) {
@@ -16514,29 +16877,64 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
     "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
     "",
-    "### 1. 最近更新的功能（v2.6.8 – v2.8.0）",
+    "### 🎉🎉🎉 推出 Nautilus Spiral Pro（买断制 + 后续免费更新 · 插件版 + 后续 iOS 版）",
     "",
-    "- **长程纵览（多日历史复盘工作台）**：在「螺旋复盘」顶栏切换到 **「长程纵览」**，或运行命令 **「打开长程历史纵览（多日钟盘 / 周期螺旋）」**，即可把近 90–400 天日记、番茄钟、Agent 协作与游戏记录统合在一屏做深度复盘（内置增量缓存 `overview-cache.json`，近 90 天秒开并在后台分片补齐 400 天）：包含**顶部工具栏与节律阶段时间线**（上轴：人类记录、下轴：AI 记录；支持 `7 / 30 / 60 / 90 天`、点击月份看整月、拖拽与 `←` / `→` 选日及阶段重命名）、**多日钟盘**（一环一天/一周、缩放平移、可拖拉旋转的「时段窗」、起止中位曲线与内圈半小时频次花瓣）、**周期螺旋**（两圈 = 周/月/季/年）、**对比视图**（5 种对比模式 + 48 槽分时差值雷达与含 `Δ` 列的指标对比表）、**选中日与时段窗卡**（支持 1–5 分自评、批注并追加写入当日日记），以及持久化在 `overview-meta.json` 的**关键发现、进阶洞见与行动建议**。",
-    "- **一键复制 AI 日工作规划提示词 & 本地 Agent Skill**：运行 **`复制给 AI 规划今日日程（含时间消费画像）`**（或明日）或在「螺旋复盘 / 长程纵览 / 设置→复盘与计时」点击 **`🗓 AI 规划`**，自动打包真实作息中位、高产 3 小时窗、分类估时倍率、连续顺延项与当日固定事件/余量到剪贴板，粘贴给任意 AI 即可输出可直接写回日记的螺旋排程；配套独立提示词与 Claude Code / Codex Skill 规范见仓库 `docs/ai-planner-prompt.zh-CN.md`。",
-    "- **螺旋空白/未记录块右键建项、二级菜单、任务置顶与补录实际用时**：在螺旋上右键**未着色的未来空档或过去未记录区间**，可直接按点击时刻新建预定时间任务、固定事件、灵活待办、补记已完成任务、填满当前空档开启独立番茄钟，或设为当日起床/收工时刻；任务右键菜单提供带安全三角悬停保护的**「任务状态」**与**「重要程度」**二级菜单、不改写日记原文的按日**`📌 置顶`**（在列表顶部集中展示并支持一键清空），以及对未计时的已完成任务**补录实际用时**。",
-    "- **六页设置导航、轻量体验预设与自动检查更新**：设置页重构为 **「作息与日记」「日历与提醒」「显示与外观」「复盘与计时」「Agent 与活动」「关于」** 六页（顶部带固定页签与实时高亮的 **「本页目录」**）；可在「显示与外观」顶部一键切换**「预估优先（轻量）」**或**「完整执行与复盘」**预设，在独立「复盘与计时」页配置完整复盘周期、展示模块、自定义偏差原因与 AI 复盘提示词模板，在「关于」页查看学习手册（Wiki）、24 小时自动/手动检查更新及复制脱敏调试信息。",
-    "- **排程预算细化、整块排程与父子清单折叠**：容量区新增实时 **`可排 / 事件`** 双笔预算与「排不下」总账；支持关闭拆段改为**整块排程**；带预估时长或已完成实做的父任务下，无时长子步骤会自动折叠预算并汇总清单进度；`TODO` 关键词解析现已不区分大小写（`todo` / `Todo` / `TODO` 均可识别）。",
-    "- **日记内嵌只读螺旋图**：在任意日记里运行 **「在日记里插入螺旋图」**，或写入空的 `nautilus-spiral` 代码块，即可在阅读视图与实时预览中直接显示当天螺旋，右上角悬浮按钮可快捷切换隐显已完成或打开侧栏螺旋；点击色块或按 `Tab` + `Enter` 可直接跳转到对应任务行。",
-    "- **缺日记智能引导与共享模板**：打开插件或复盘时若当天日记不存在，会弹出引导窗选择 **「自动新建」**（支持 Obsidian 日记模板 / 指定库内文件 / 自定义模板含 `{{title}}`、`{{date}}`、`{{time}}`、`{{ai}}` 占位符 / 默认种子）或 **「手动新建」**（静默等待你或 Templater 建好）；若同时启用了 **Agent Deck**，双方自动同步同一套日记策略。",
-    "- **顶栏紧凑作息菜单、自定义预设与自动扩框**：点击顶栏日夜小图标即可调整今日实际起床/收工、一键切换内置作息（`常规 07–24` / `晚睡 08–次日04` / `夜猫 08–次日08`）或自定义并保存个人预设；起得更早、睡得更晚或记录超出预设时，螺旋圆盘会自动向外扩圈容纳；新增 `早上 / 下午 / 次日`、跨午夜与英文 AM/PM 区间解析。",
-    "- **外圈引导标签 2D 避让、悬停联动高亮与回放字幕**：宽屏下自动在螺旋外圈展示双行详情卡片或沿轮廓 2D 避让排布的紧凑标签（底部弧段自动向下引出）；鼠标悬停任意弧段或斜纹未记录区时同步高亮引导线并在顶部显示详情；回放全天过程时顶部实时显示当前时刻字幕；顶栏右侧提供 **`👁 隐藏已完成`**、**`🏷 外圈标签`** 与 **`▾ 折叠螺旋`** 快捷开关。",
-    "- **六维螺旋复盘面板**：支持 **日 / 周 / 月** 切换与周期翻页，一站查看时间账单（主线 / 任务 / 事件 / AI / 未记录）、近 8 周预估校准趋势、主线兑现与跨天顺延清单、人机并行杠杆、24 小时节律热力带、双侧偏差榜单与可持久化原因归因，并支持一键 **`📝 写入今日日记`**、**`📋 复制 Markdown`** 或 **`🤖 交给主力 Agent 复盘`**。",
-    "- **轻量化番茄钟与色块右键**：容量区下方直接切换 `15m` / `25m` / `自定义` 并启动，可自动绑定当前进行中的人工 `DOING` 任务，或在列表 / **螺旋盘面色块** 右键直接开启（固定事件支持不改日记的 **独立番茄钟**）；外沿以实线展示已兑现、虚线展示预订且不挤占排程，满 1 分钟自动把 `- ⏱ HH:MM–HH:MM · 共 Xm` 写回任务下方。",
-    "- **优先级彩色小方块与简写自动规范**：写 `[#A]` / `[#B]` / `[#C]` 或模糊简写（`todo a`、`todoa`、`[ ] b`、`DOING 14:05 a`、`todos:` 下 `- a`），光标离开该行即自动规范并在编辑器与列表渲染为红 `A` / 琥珀 `B` / 蓝 `C` 小方块（`todo a book` 等英文冠词不会误触发）。",
-    "- **快捷推进进度 & 镜像任务同步**：对未完成人工任务按 `Shift+Click`（`Alt+Shift+Click` 回退）或右键菜单按步进（25% / 10%）推进进度直至 `DONE`；用 `![[源笔记#^块号]]` 嵌入日记的镜像任务会自动展开进排程，修改状态/优先级/进度会直接回写源笔记。",
+    "> [!tip] 想体验或支持 Nautilus Spiral Pro？",
+    "> 日常螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘能力，纳入 **Nautilus Spiral Pro**（当前**公测免费开放**中）。",
+    "> - **永久免费**：日常螺旋排程、日记解析、外沿番茄钟、日历只读同步与侧栏「今日复盘」。",
+    "> - **Pro 专属能力**：**六维螺旋复盘** + **7–400 天长程纵览** + **一键 AI 日规划画像**（后续开启 14 天全功能免费试用，输入激活码即可本地离线解锁，不上传任何日记数据）。",
+    "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含半年内全部版本免费更新（无订阅续费），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
+    "> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](https://matsuri.site/portfolio/journal-workflow/#wishlist) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](https://matsuri.site/portfolio/journal-workflow/#community)。",
+    "> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
-    "### 2. 基础使用教程（单独使用螺旋日程）",
+    "### 🌀 螺旋复盘功能图览（入口 · 周期复盘 · 长程纵览）",
     "",
-    "#### 第一步：确认日记目录与作息",
+    "1. **入口在哪**：点击左侧螺旋顶栏右上角的统计图标（或在命令面板运行 `预估 vs 实际（复盘）` / `打开长程历史纵览`），即可打开全屏复盘工作台：",
+    "![螺旋复盘入口：点击左侧螺旋顶栏右上角统计图标](https://matsuri.site/images/nautilus-spiral-guide/guide-review-entry.png)",
+    "2. **周期复盘（日 / 周 / 月六维复盘）**：一屏看清时间账单分布、预估准确度、主线与计划兑现、人机并行杠杆与 24 小时节律热力分布：",
+    "![螺旋复盘 · 周期复盘面板](https://matsuri.site/images/nautilus-spiral-guide/guide-review-period.png)",
+    "3. **长程纵览（7–400 天多日钟盘 & 中心节奏重心环）**：一环一天鸟瞰近月作息漂移、中心节奏重心偏心圆、周期螺旋与多维对比：",
+    "![螺旋复盘 · 长程纵览多日钟盘与中心节奏重心环](https://matsuri.site/images/nautilus-spiral-guide/guide-review-overview.png)",
+    "",
+    "### 👇 1. 最近更新的功能（v2.6.8 – v2.8.x）",
+    "",
+    "1. **🧭 长程纵览与节律重心偏心圆（v2.8.x 核心升级）**",
+    "	- 切换到顶栏 **「长程纵览」** 或运行 **「打开长程历史纵览（多日钟盘 / 周期螺旋）」**，一屏统合近 90–400 天日记、番茄钟、Agent 协作与游戏记录（内置 `overview-cache.json`，90 天秒开、后台分片补齐 400 天）。",
+    "	- **节奏重心偏心圆（v2.8.2）**：30 天钟盘中心新增偏心环、集中度牵引指针与 AI 作息叠加环，悬停或点击外圈单日/周环即柔和压暗其余环，联动内圈 48 槽半小时频次花瓣对比。",
+    "	- **四重分析视图**：节律阶段时间线（`上轴：人类记录、下轴：AI 记录`，支持 `7 / 30 / 60 / 90 天`、点击月份、拖拽选日与阶段重命名）+ 多日钟盘（可拖拉旋转「时段窗」与起止中位曲线）+ 周期螺旋 + 5 种对比视图与 48 槽雷达。",
+    "	- **洞察与日记沉淀**：选中日支持 1–5 分自评与批注追加写入当日日记，关键发现、进阶洞见与行动建议持久化保存在 `overview-meta.json`。",
+    "2. **📏 六维螺旋复盘：看清时间去哪了、为什么总估不准**",
+    "	- **全周期体检**：支持 **日 / 周 / 月** 切换与翻页，一屏看清时间账单、近 8 周预估校准趋势、主线兑现与跨天顺延清单。",
+    "	- **节律与偏差诊断**：24 小时节律热力带、人机并行杠杆、双侧高低估榜单与可持久化原因归因。",
+    "	- **一键沉淀闭环**：支持 **`📝 写入今日日记`**、**`📋 复制 Markdown`** 或 **`🤖 交给主力 Agent 复盘`**。",
+    "3. **🗓 一键复制 AI 日工作规划提示词 & 本地 Agent Skill**",
+    "	- 运行 **`复制给 AI 规划今日日程（含时间消费画像）`**（或明日），或在「螺旋复盘 / 长程纵览 / 设置→复盘与计时」点击 **`🗓 AI 规划`**。",
+    "	- 自动打包真实作息中位、高产 3 小时窗、分类估时倍率、连续顺延项与今日固定事件/余量，粘贴给任意 AI 即可生成直接可写回日记的螺旋排程（配套 Claude Code / Codex Skill 见 `docs/ai-planner-prompt.zh-CN.md`）。",
+    "4. **🖱 盘面右键随手建项、二级菜单、任务置顶与补录实际用时**",
+    "	- **空白/未记录块**右键直建：在螺旋未着色的未来空档或过去未记录区间右键，按点击时刻快速新建预定任务、固定事件、灵活待办、补记已完成项、填满当前空档开番茄钟，或设今日起床/收工时刻。",
+    "	- **防误触二级菜单 & 按日`📌 置顶`**：任务右键菜单内置带安全三角悬停保护的「任务状态」「重要程度」二级菜单；**`📌 置顶`** 不改写日记原文，在列表顶部集中展示并支持一键清空。",
+    "	- **补录实际用时**：忘记开启计时的已完成任务，右键即可补录真实耗时段并纳入复盘。",
+    "5. **🍅 轻量化番茄钟、快捷推进进度与优先级彩色小方块**",
+    "	- **外沿无感番茄钟**：容量区切换 `15m` / `25m` / `自定义`（或右键任务行 / 螺旋色块、在固定事件上开 **独立番茄钟**）；外沿实线显示已专注、虚线显示预订且不挤占后续排程，满 1 分钟自动写回 `- ⏱ HH:MM–HH:MM · 共 Xm`。",
+    "	- **高效交互与镜像同步**：未完成人工任务支持 `Shift+Click`（`Alt+Shift+Click` 回退）按 25%/10% 步进直到 `DONE`；`![[源笔记#^块号]]` 镜像任务修改状态/优先级/进度会直接回写源笔记。",
+    "	- **彩色优先级与简写规范**：`[#A]` / `[#B]` / `[#C]` 与 `todo a` / `todoa` / `[ ] b` 等简写离行自动规范并渲染红 `A` / 琥珀 `B` / 蓝 `C` 方块（`todo a book` 等英文冠词不误触发）。",
+    "6. **🌀 视觉与嵌入升级：外圈 2D 避让标签、回放字幕与日记内嵌螺旋**",
+    "	- **外圈可读性打磨**：宽屏下沿轮廓 2D 避让排布双行详情卡片或紧凑标签（底部弧段自动向下引出）；悬停任意弧段或斜纹未记录区同步高亮引导线与顶部详情；回放全天时顶部实时显示当前时刻字幕，顶栏提供 **`👁 隐藏已完成`**、**`🏷 外圈标签`** 与 **`▾ 折叠螺旋`** 快捷开关。",
+    "	- **日记内嵌只读螺旋**：运行 **「在日记里插入螺旋图」** 或写入空 `nautilus-spiral` 代码块，即可在阅读视图与实时预览中交互预览当天螺旋、一键跳回原任务行。",
+    "7. **⚖️ 精细预算与灵活作息：双笔预算、整块排程与自动扩框**",
+    "	- **预算更清晰**：容量区实时拆分 **`可排 / 事件`** 双笔预算与「排不下」总账；支持整块排程（不拆段）、父任务下无时长子步骤自动折叠预算，以及不区分大小写的 `todo` / `Todo` / `TODO` 识别。",
+    "	- **作息随动不卡死**：顶栏日夜小图标一键切换内置作息（`常规 07–24` / `晚睡 08–次日04` / `夜猫 08–次日08`）或自定义预设；早起、熬夜或记录超出预设时圆盘自动外扩，支持 `早上 / 下午 / 次日` 与 AM/PM 跨午夜区间。",
+    "8. **⚙️ 六页设置导航、轻量预设与缺日记智能引导**",
+    "	- **六页设置导航**：重构为 **「作息与日记」「日历与提醒」「显示与外观」「复盘与计时」「Agent 与活动」「关于」** 六页配固定「本页目录」，支持一键切换**「预估优先（轻量）」**与**「完整执行与复盘」**预设及 24h 自动/手动检查更新。",
+    "	- **缺日记智能引导**：当日记尚未创建时可任选 **「自动新建」**（支持 `{{title}}`、`{{date}}`、`{{time}}`、`{{ai}}` 模板）或 **「手动新建」**，启用 Agent Deck 时双方自动共享配置。",
+    "",
+    "### 🚀 2. 基础使用教程（3 分钟上手）",
+    "",
+    "#### 1）确认日记目录与作息",
     "- 螺旋日程首次启用时会在 **左侧栏** 打开，并自动读取 Obsidian 核心「日记」或 Periodic Notes 的目录与日期格式（可在 **设置 → 作息与日记** 中手动覆盖）。",
     "- 如果你的日常作息不是默认的 `07:00–24:00`（`00:00` 换日），点击螺旋顶栏的 **日夜图标** 选择合适作息或保存自定义预设。",
     "",
-    "#### 第二步：把下面这段练手日程复制到「今天的日记」试试看",
+    "#### 2）把下面这段练手日程复制到「今天的日记」试试看",
     "",
     "```markdown",
     "- 09:30-10:00 晨会同步",
@@ -16562,7 +16960,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "```",
     "````",
     "",
-    "#### 第三步：每天怎么看、怎么点",
+    "#### 3）每天怎么看、怎么点",
     "| 写法或操作 | 效果说明 |",
     "|---|---|",
     "| `- 09:30-10:00 事件` / `- TODO 17:30 事项 15m` | **固定事件 / 钉住的待办**：钉在指定时刻，先占位 |",
@@ -16579,15 +16977,54 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "",
     "---",
     "",
-    "### 3. 与 Agent Deck 联动使用",
+    "### 📏 3. 螺旋复盘示例展示（六维周复盘 + 长程纵览）",
+    "",
+    "在复盘视图点击 **`📝 写入今日日记`** 或 **`📋 复制 Markdown`** 后，会按以下六维结构输出完整复盘摘要（以下示例放在代码块中，不会写入你的真实统计）：",
+    "",
+    "```markdown",
+    "## 📏 周复盘 · 2026-11-23 – 2026-11-29",
+    "",
+    "- **时间账单**：主线 14h20m · 任务 6h15m · 事件 8h30m · AI 协作 9h40m · 未记录 3h10m",
+    "- **预估校准**：12 件已对比（预计 18h30m → 实际 19h55m，×1.08，±20% 命中 9 件）",
+    "- **计划兑现**：主线 5/6（83%） · 计划内 11/14（79%） · 计划外完成 3 · 连续顺延 1 件",
+    "- **人机协同**：纯人工 10h55m · 任务挂 AI 9h40m · 全局墙钟 / Agent 合计 9h40m / 24h15m（×2.5 并行 · 1.84M tok）",
+    "- **专注与碎片**：平均连贯段长 42m · 番茄钟完成/中断 18/2 · 日均事件 2.1 · 日间最大空闲均长 1h50m",
+    "- **计划对齐与漂移**：日记内 88%（主线 62% · 其余计划 26% · AI 记入 91%）· 未关联 12%",
+    "- **估时对照（AI 辅助 vs 纯人工）**：AI 辅助 5 件（×0.92） · 纯人工 7 件（×1.19）",
+    "- **并发节律**：人机同屏 6h20m · AI 后台 3h20m · 并行 5h45m（峰值 4 路）",
+    "- **估短最多的 3 项**：重构多日钟盘绘制（2h→3h10m · 边界用例多）；排查跨日番茄钟写回（30m→55m）",
+    "- **连续顺延清单**：整理周报模板（顺延 4 天）",
+    "- **偏差归因统计**：技术调研未知 3 次 · 外部打断 2 次 · 临时插单 1 次",
+    "",
+    "### 复盘小结",
+    "- 这周做得好：主线上午连贯段稳定保持 40m+，AI 并行杠杆稳定在 ×2.5",
+    "- 下周调整 1 件事：跨模块重构类任务初始预估统一 ×1.3 留余量",
+    "```",
+    "",
+    "> [!tip] 怎么打开螺旋复盘与长程纵览",
+    "> - 点击侧栏螺旋顶部 `📏` 按钮（或运行命令 **`预估 vs 实际（复盘）`**）进入 **周期复盘（日 / 周 / 月）**；点右上角 `Pro` 胶囊可查看权益或激活 License Key。",
+    "> - 切换到顶栏 **「长程纵览」**（或运行 **`打开长程历史纵览（多日钟盘 / 周期螺旋）`**），即可查看 7–400 天同心钟盘、**中心节奏重心偏心圆**、周期螺旋、5 种对比雷达及一键 `🗓 AI 规划` 提示词。",
+    "",
+    "---",
+    "",
+    "### 🤝 4. 与 Agent Deck 联动使用",
     "",
     "同时安装 **Nautilus Spiral（螺旋日程）** 与 **Agent Deck** 后，你负责写计划与把关，Agent Deck 负责把 AI 会话写进日记，螺旋日程负责排程、计时与全局复盘——**两款插件各司其职、零冲突协作**：",
     "",
-    "- **清晰分工、不重复扫盘**：Agent Deck 独占日记中的 AI 写入（支持 21+ 本地助手与自定义 ACP CLI）；螺旋日程直接复用 Agent Deck 提供的全量会话数据源，在内圈按不同颜色绘制各个 Agent 的活跃时段（悬停可定位日记或在 Agent Deck 打开），自动收起面板与弹窗里重叠的汇总信息。",
-    "- **实时状态色、悬停详卡与会话直达**：当关联会话处于运行、待检视（`TOREVIEW`）、等你允许（`NEEDOK`）、排队（`QUEUED`）、撞限额（`HITLIMIT`）或报错（`ERRORED`）时，螺旋块和「接下来」同步变色（不会覆盖你手动标的 `PAUSED`/`DONE`）；悬停或双击螺旋内圈弧线及关联任务块，可在顶部钉住 **Agent 详情浮卡**（直达原对话或原客户端，按 `Esc` 收起），并无缝兼容 Agent Deck 跨天续聊引用标记。",
-    "- **同一套日界与模板策略**：Agent Deck 自动跟随螺旋日程的 **「日记日期分界」**（深夜会话准确归入当天）；两款插件共享缺日记引导配置与 `{{ai}}` AI 记录落点。",
-    "- **拖拽挂子块 & 交叉协同复盘**：在 Agent Deck 中把会话卡片拖到你的手写任务下挂为缩进 `🤖` 子块并记录 `- ⏱` 时段后：螺旋日程既会把子块 AI 用时上卷进人机拆账与预估复盘，又会自动保护 `🤖` 任务不被人工 `DOING` 上限、超时自动暂停或番茄钟误绑定；在 **螺旋复盘** 中还能直接看到主线对齐与漂移、AI 辅助 vs 纯人工预估准确度、高拉扯返工与多路并行节律，并一键打开 Agent Deck 回顾。",
-    "- **镜像任务互通 & 一键让主力 Agent 复盘**：在 Agent Deck 原地看板与日记中使用的 `![[笔记#^块号]]` 镜像任务同样会展开进螺旋排程；在 **六维螺旋复盘** 面板点 **「🤖 交给主力 Agent 复盘」**，可直接把统计摘要写入日记并一键派发给你的主力 Agent 给出改进建议。",
+    "1. **清晰分工、不重复扫盘**",
+    "	- Agent Deck 独占日记中的 AI 写入（支持 21+ 本地助手与自定义 ACP CLI）；螺旋日程直接复用其全量会话数据源，自动收起面板与弹窗里重叠的汇总信息。",
+    "	- 螺旋内圈按不同颜色绘制各个 Agent 的活跃时段，悬停或双击即可定位日记或在 Agent Deck 打开。",
+    "2. **实时状态色、悬停详卡与会话直达**",
+    "	- 关联会话处于运行、待检视（`TOREVIEW`）、等你允许（`NEEDOK`）、排队（`QUEUED`）、撞限额（`HITLIMIT`）或报错（`ERRORED`）时，螺旋块与「接下来」同步变色，但不覆盖手动 `PAUSED`/`DONE`。",
+    "	- 悬停或双击内圈弧线可钉住顶部 **Agent 详情浮卡**（直达原对话或原客户端，按 `Esc` 收起），无缝兼容跨天续聊引用标记。",
+    "3. **同一套日界与模板策略**",
+    "	- Agent Deck 自动跟随螺旋日程的 **「日记日期分界」**（深夜会话准确归入当天），双方共享缺日记引导配置与 `{{ai}}` AI 记录落点。",
+    "4. **拖拽挂子块 & 交叉协同复盘**",
+    "	- 在 Agent Deck 把会话卡片拖到你的手写任务下挂为缩进 `🤖` 子块并记录 `- ⏱` 时段后，AI 用时自动上卷进人机拆账，同时保护 `🤖` 任务不被人工 `DOING` 上限、超时暂停或番茄钟误绑定。",
+    "	- 螺旋复盘中可直接查看主线对齐与漂移、AI 辅助 vs 纯人工预估准确度、高拉扯返工与多路并行节律。",
+    "5. **镜像任务互通 & 一键让主力 Agent 复盘**",
+    "	- Agent Deck 原地看板与日记中使用的 `![[笔记#^块号]]` 镜像任务同样会展开进螺旋排程。",
+    "	- 在 **六维螺旋复盘** 点击 **「🤖 交给主力 Agent 复盘」**，可直接把统计摘要写入日记并派发给主力 Agent 给出改进建议。",
     "",
     "#### 可复制的人机协作日记示例",
     "",
@@ -16602,7 +17039,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "- ![[示例项目笔记#^demo-mirror-task]]",
     "```",
     "",
-    "### 4. 常用命令速查（Command Palette）",
+    "### ⌨️ 5. 常用命令速查（Command Palette）",
     "",
     "| 命令名称 | 用途 |",
     "|---|---|",
@@ -16626,23 +17063,58 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
     "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
     "",
-    "### 1. What's New (v2.6.8 – v2.8.0)",
+    "### 🎉🎉🎉 Introducing Nautilus Spiral Pro (One-Time Purchase + Free Updates · Plugin + Upcoming iOS)",
     "",
-    "- **Long-Range Overview (multi-day history review workspace)**: Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify 90–400 days of daily notes, Pomodoros, AI collaboration, and games in one workspace (backed by incremental `overview-cache.json`—instant open for the last 90 days with background backfill to 400 days): includes **Toolbar & Rhythm-Phase Timeline** (Upper axis: Human records · Lower axis: AI records; `7 / 30 / 60 / 90 days`, month click, drag & `←` / `→` day selection, phase renaming), **Multi-Day Concentric Dial** (1 ring = 1 day or 1 week, zoom/pan, draggable time window, median start/end curves & 30-min frequency petals), **Cycle Spiral** (2 turns = Week/Month/Quarter/Year), **Compare View** (5 comparison modes + 48-slot time-of-day radar + Δ table), **Selected Day & Time-Window Cards** (1–5 rating, notes with append-to-daily-note), and **Key Findings, Advanced Insights & Action Suggestions** persisted in `overview-meta.json`.",
-    "- **One-click AI daily planning prompt & companion Agent Skill**: Run **Copy AI daily planning prompt for today (with time profile)** (or tomorrow), or click **🗓 AI Plan** in Spiral Review / Long-Range Overview / Settings → Review & timing to copy a self-contained prompt combining real wake/end medians, peak 3h window, category estimate multipliers, multi-day rollovers, and target-day fixed events/capacity—paste into any AI to get copy-ready Nautilus Spiral Markdown, or use the companion Claude Code / Codex Skill spec in `docs/ai-planner-prompt.md`.",
-    "- **Empty-slot right-click entry, submenus, daily task pinning & manual actual time**: Right-click any **uncolored future gap or past unrecorded stretch** on the spiral to create a scheduled task, fixed event, flexible to-do, retroactive completed item, gap-filling Pomodoro, or set today's start/end; task right-click menus add **Task status** and **Priority** submenus (with safe-triangle hover protection), **📌 Pin** (daily pinned group at top of the list without editing your note), and **manual actual-time backfill** on untimed completed tasks.",
-    "- **6-tab settings, lightweight preset & update checks**: Settings are organized into **6 tabs** (**Schedule & daily notes**, **Calendars & reminders**, **Display & appearance**, **Review & timing**, **Agents & activity**, and **About**) with a sticky **On this page** TOC; switch one-click between **Estimate-first (lightweight)** and **Full execution & review** presets, customize review periods/modules/reason tags/AI prompts under **Review & timing**, and access the Wiki, 24h update checks, and sanitized debug info under **About**.",
-    "- **Scheduling budget breakdown, whole-block mode & checklist sub-step folding**: Capacity bar shows live **Schedulable / Events** budgets and overflow totals; optional whole-block scheduling (no splitting); untimed sub-steps under an estimated or timed parent task fold into the parent's budget and roll up progress automatically; `TODO` keyword parsing is case-insensitive (`todo` / `Todo` / `TODO`).",
-    "- **Embedded daily spirals**: Run **Insert spiral chart into daily note** (or add an empty `nautilus-spiral` code block) inside any daily note to render a read-only interactive spiral in both Live Preview and Reading View with top-right floating buttons (toggle hide-done / open sidebar); click any arc or press `Tab` + `Enter` to jump to its source line.",
-    "- **Shared missing-daily-note setup wizard**: Opening the spiral or review when today's note is missing offers a clean choice between **Auto-create** (Obsidian Daily Notes template, chosen vault file, custom template supporting `{{title}}`, `{{date}}`, `{{time}}`, `{{ai}}`, or default seed) and **Create manually**—synced automatically with **Agent Deck** when both plugins are active.",
-    "- **Compact schedule menu, custom presets & auto-expanding dial**: Click the header sun/moon icon to set today's actual start/end, switch built-in presets (**Regular** `07–24`, **Late night** `08–+1 04`, **Night owl** `08–+1 08`), or save your own custom presets; earlier starts or late-night entries expand the spiral automatically. Improved parsing also handles overnight spans, 12-hour AM/PM ranges, and Chinese time phrases.",
-    "- **Outer callout labels (2D layout), hover-linked inspection & playback captions**: Wide panels display two-line detail cards or compact contour-aligned labels around the spiral rim (dropping below the dial for lower arcs) with 2D collision avoidance. Hovering any task arc or hatched unrecorded stretch highlights its leader line and shows full details at the top; full-day playback shows live time captions; the right header offers quick toggles for **Hide done**, **Outer labels**, and **Collapse spiral**.",
-    "- **6-dimensional Spiral Review dashboard**: Switch between **Day / Week / Month** views for time bills, an 8-week estimation calibration trend, mainline fulfillment & cross-day rollover tracking, human-AI parallel leverage, a 24-hour rhythm heatmap, top under/over-estimates with persistent reason tags, plus one-click **Append to today's note**, **Copy Markdown**, or **Hand over to primary Agent**.",
-    "- **Lightweight Pomodoro & spiral-segment right-click**: Pick `15m` / `25m` / `Custom` under the capacity bar to auto-bind your manual `DOING` task, or right-click any task row or **spiral segment** directly (fixed events support a **Standalone Pomodoro** that won't edit your note). Active Pomodoros render as a solid elapsed arc + dashed reservation on the outer rail without pushing tasks back, and ≥1-minute sessions automatically write `- ⏱ HH:MM–HH:MM · total Xm` under the task.",
-    "- **A/B/C square badges & fuzzy shorthand normalization**: Write `[#A]` / `[#B]` / `[#C]` or fuzzy shorthands (`todo a`, `todoa`, `[ ] b`, `DOING 14:05 a`, or `- a` under `todos:`); leaving the line auto-normalizes valid shortcuts (without touching phrases like `todo a book`) and renders compact red `A` / amber `B` / blue `C` badges.",
-    "- **Quick progress stepping & mirror block sync**: `Shift+Click` (`Alt+Shift+Click` to step back) or right-click an open manual task to advance progress in 25%/10% increments up to `DONE`. Mirror embeds (`![[Source Note#^block-id]]`) expand into today's schedule and write status, priority, and progress changes back to the source note.",
+    "> [!tip] Want to Try or Support Nautilus Spiral Pro?",
+    "> Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (currently **free during open preview**).",
+    "> - **Free Forever**: Daily spiral scheduling, journal parsing, outer-rail Pomodoro, read-only calendar sync, and sidebar **Day review**.",
+    "> - **Pro Capabilities**: **6-dimensional Spiral Review** + **7–400d Long-Range Overview** + **one-click AI daily planning profile** (14-day full free trial, then unlock offline with your License Key—zero journal data leaves your device).",
+    "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (no subscription), and **unlock both the desktop plugin edition and the upcoming standalone iOS edition**.",
+    "> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) will be prioritized—or join the [User Group](https://matsuri.site/portfolio/journal-workflow/#community) for direct discussion.",
+    "> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
-    "### 2. Getting Started (Standalone Usage)",
+    "### 🌀 Spiral Review Visual Guide (Entry · Period Review · Long-Range Overview)",
+    "",
+    "1. **Where to open**: Click the bar-chart review icon at the top-right of the left Spiral header (or run `Estimate vs actual (review)` / `Open long-term history overview`):",
+    "![Spiral Review entry: click the top-right review icon in the Spiral sidebar](https://matsuri.site/images/nautilus-spiral-guide/guide-review-entry.png)",
+    "2. **Period Review (Day / Week / Month 6D Dashboard)**: Inspect your time budget, estimate calibration, mainline fulfillment, human-AI parallel leverage, and 24-hour rhythm heatmap at a glance:",
+    "![Spiral Review Period Dashboard](https://matsuri.site/images/nautilus-spiral-guide/guide-review-period.png)",
+    "3. **Long-Range Overview (7–400d Concentric Dial & Rhythm Gravity Ring)**: Zoom out across weeks or months with one-ring-per-day spirals, the centered Rhythm Gravity Ring, Cycle Spiral, and multi-mode Compare views:",
+    "![Spiral Review Long-Range Overview Concentric Dial and Rhythm Gravity Ring](https://matsuri.site/images/nautilus-spiral-guide/guide-review-overview.png)",
+    "",
+    "### 👇 1. What's New (v2.6.8 – v2.8.x)",
+    "",
+    "1. **🧭 Long-Range Overview & Rhythm Gravity Ring (v2.8.x Flagship)**",
+    "	- Switch to **Overview** in the header or run **Open long-term history overview (dial / cycle spiral)** to unify 90–400 days of daily notes, Pomodoros, AI collaboration, and games in one workspace (backed by incremental `overview-cache.json`—instant 90-day open with background backfill to 400 days).",
+    "	- **Center Rhythm Gravity Ring (v2.8.2)**: Added the centered gravity ring (`r=35`) with concentration needle and AI dashed overlay; hovering or clicking any outer day/week ring smoothly dims other rings while highlighting the inner 48-slot half-hour petals.",
+    "	- **Four Analytical Lenses**: Rhythm-Phase Timeline (`Upper axis: Human records · Lower axis: AI records`; `7 / 30 / 60 / 90 days`, month jump, drag selection, phase renaming), Multi-Day Concentric Dial (draggable time window + median start/end curves), Cycle Spiral (2 turns = Week/Month/Quarter/Year), and 5-mode Compare View + 48-slot radar.",
+    "	- **Actionable Memory**: Rate selected days (1–5), append notes straight to that day's journal, and persist Key Findings, Advanced Insights & Action Suggestions in `overview-meta.json`.",
+    "2. **📏 6-Dimensional Spiral Review: See Where Time Goes & Calibrate Estimates**",
+    "	- **Full-Period Dashboard**: Switch between **Day / Week / Month** for time bills, an 8-week estimation calibration trend, mainline fulfillment & cross-day rollovers.",
+    "	- **Deep Diagnostics**: 24-hour rhythm heatmap, human-AI parallel leverage, top under/over-estimates, and persistent deviation reason tags.",
+    "	- **Instant Handoff**: One-click **Append to today's note**, **Copy Markdown**, or **Hand over to primary Agent**.",
+    "3. **🗓 One-Click AI Daily Planning Prompt & Companion Agent Skill**",
+    "	- Run **Copy AI daily planning prompt for today (with time profile)** (or tomorrow), or click **🗓 AI Plan** in Spiral Review / Long-Range Overview / Settings → Review & timing.",
+    "	- Bundles real wake/end medians, peak 3h window, category estimate multipliers, rollovers, and today's fixed events/capacity—paste into any AI for copy-ready Nautilus Spiral Markdown (companion Claude Code / Codex Skill in `docs/ai-planner-prompt.md`).",
+    "4. **🖱 Empty-Slot Right-Click Entry, Submenus, Daily Pinning & Time Backfill**",
+    "	- **Empty-slot right-click** creation: Right-click any uncolored future gap or past unrecorded stretch to create a scheduled task, fixed event, flexible to-do, retroactive completed item, gap-filling Pomodoro, or set today's bounds.",
+    "	- **Aim-Safe Submenus & 📌 Pin**: Task menus add **Task status** and **Priority** submenus (safe-triangle hover protection) plus daily **📌 Pin** (pinned group at top of the list without altering your note).",
+    "	- **Retroactive time entry**: Right-click untimed completed tasks for **manual actual-time backfill**.",
+    "5. **🍅 Lightweight Pomodoro, Quick Progress Stepping & A/B/C Badges**",
+    "	- **Zero-Disruption Pomodoro**: Pick `15m` / `25m` / `Custom` under capacity—or right-click any task row / spiral segment (fixed events support a **Standalone Pomodoro**)—rendering a solid elapsed arc + dashed reservation on the outer rail and writing `- ⏱ HH:MM–HH:MM · total Xm` automatically after ≥1 minute.",
+    "	- **Fast Progression & Mirror Sync**: `Shift+Click` (`Alt+Shift+Click` to step back) advances progress in 25%/10% steps up to `DONE`; `![[Source Note#^block-id]]` mirror embeds sync status, priority, and progress changes back to the source note.",
+    "	- **Color Priority Badges & Auto-Normalization**: `[#A]` / `[#B]` / `[#C]` and shorthands (`todo a`, `todoa`, `[ ] b`, `DOING 14:05 a`, or `- a` under `todos:`) auto-normalize on line blur into compact red `A` / amber `B` / blue `C` badges without touching English phrases like `todo a book`.",
+    "6. **🌀 Visual Polish & Embedded Spirals: 2D Outer Callouts, Inspection & Captions**",
+    "	- **Outer Callout Labels & Inspection**: Wide panels arrange two-line detail cards or contour-aligned labels around the spiral rim with 2D collision avoidance (dropping below for lower arcs); hovering arcs or hatched unrecorded stretches highlights leader lines, full-day playback shows live time captions, and the right header adds **Hide done**, **Outer labels**, and **Collapse spiral** toggles.",
+    "	- **Embedded Daily Spirals**: Run **Insert spiral chart into daily note** (or write an empty `nautilus-spiral` fence) to embed a read-only interactive spiral inside Live Preview & Reading View with click-to-jump line navigation.",
+    "7. **⚖️ Granular Budgets & Adaptive Schedule Dial**",
+    "	- **Live Budget Breakdown**: Capacity bar splits **Schedulable / Events** and overflow totals; optional whole-block scheduling, automatic budget folding for untimed checklist children, and case-insensitive `TODO` / `todo` / `Todo` parsing.",
+    "	- **Adaptive Bounds & Presets**: Click the header sun/moon icon to pick built-in presets (**Regular** `07–24`, **Late night** `08–+1 04`, **Night owl** `08–+1 08`) or save custom presets; earlier wakes and late entries expand the spiral automatically across overnight spans and 12-hour AM/PM ranges.",
+    "8. **⚙️ 6-Tab Settings, Lightweight Preset & Shared Missing-Note Wizard**",
+    "	- **6-tab settings**: Reorganized into **Schedule & daily notes**, **Calendars & reminders**, **Display & appearance**, **Review & timing**, **Agents & activity**, and **About** with a sticky **On this page** TOC, one-click **Estimate-first (lightweight)** vs **Full execution & review** presets, and 24h update checks.",
+    "	- **Shared Daily Note Setup**: Missing today's note triggers a clean **Auto-create** (`{{title}}`, `{{date}}`, `{{time}}`, `{{ai}}` templates) or **Create manually** choice—synced automatically with Agent Deck.",
+    "",
+    "### 🚀 2. Getting Started (3-Minute Quickstart)",
     "",
     "#### Step 1: Check your daily notes folder & schedule preset",
     "- On first enable, Nautilus Spiral opens in the **left sidebar** and auto-detects your Obsidian **Daily Notes** or **Periodic Notes** folder and date format (override anytime in **Settings → Schedule & daily notes**).",
@@ -16691,15 +17163,53 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "",
     "---",
     "",
-    "### 3. Working Together with Agent Deck",
+    "### 📏 3. Spiral Review Example Showcase (6D Weekly Review + Long-Range Overview)",
+    "",
+    "Clicking **Append to today's note** or **Copy Markdown** in Spiral Review exports a structured 6-dimensional digest like the fenced example below (kept inside a code block so it never affects your real stats):",
+    "",
+    "```markdown",
+    "## 📏 Weekly review · 2026-11-23 – 2026-11-29",
+    "",
+    "- **Time budget**: Mainline 14h20m · Tasks 6h15m · Events 8h30m · Agents 9h40m · Unrecorded 3h10m",
+    "- **Estimate accuracy**: 12 compared (Est 18h30m → Actual 19h55m, ×1.08, ±20% within 9 items)",
+    "- **Plan fulfillment**: Mainline 5/6 (83%) · Planned 11/14 (79%) · Unplanned done 3 · Stalled 3d+ 1 item",
+    "- **Human vs AI**: Human 10h55m · Task AI 9h40m · Global wall / Agent total 9h40m / 24h15m (×2.5 parallel · 1.84M tok)",
+    "- **Rhythm & fragmentation**: Avg block 42m · Pomodoro done/int 18/2 · Events/day 2.1 · Avg free block 1h50m",
+    "- **Plan alignment**: In-journal 88% (Mainline 62% · Other planned 26% · AI-logged 91%) · Unlinked 12%",
+    "- **AI vs human estimates**: AI-assisted 5 (×0.92) · Human-only 7 (×1.19)",
+    "- **Concurrency rhythm**: Co-active 6h20m · Background AI 3h20m · Concurrent 5h45m (Peak 4)",
+    "- **Most underestimated**: Refactor multi-day dial arcs (2h→3h10m · Edge cases); Debug cross-day Pomodoro writeback (30m→55m)",
+    "- **Rollovers**: Tidy weekly report template (4d)",
+    "- **Deviation reasons**: Unknown scope ×3 · Interruptions ×2 · Unplanned request ×1",
+    "",
+    "### Notes & reflection",
+    "- What worked well: Kept morning mainline blocks above 40m with steady ×2.5 AI parallel leverage",
+    "- One adjustment for next period: Apply a ×1.3 buffer to cross-module refactors upfront",
+    "```",
+    "",
+    "> [!tip] Opening Spiral Review & Long-Range Overview",
+    "> - Click the header `📏` button (or run **Estimate vs actual (review)**) to open **Period review (Day / Week / Month)**, and click the top-right `Pro` pill to view benefits or activate your License Key.",
+    "> - Switch to the **Overview** tab (or run **Open long-term history overview (dial / cycle spiral)**) to explore the 7–400 day concentric dial, center **Rhythm Gravity Ring**, Cycle Spiral, 5 Compare views, and one-click `🗓 AI Plan` prompt.",
+    "",
+    "---",
+    "",
+    "### 🤝 4. Working Together with Agent Deck",
     "",
     "When you run **Nautilus Spiral** alongside **[Agent Deck](https://github.com/MatsuriMW/obsidian-agent-deck)**, you plan and review while Agent Deck writes AI session logs into your note—cleanly separated with zero duplicate scans:",
     "",
-    "- **Clear division of labor**: Agent Deck owns AI session tracking and journal write-backs across 21+ local agents and custom ACP CLIs; Nautilus Spiral reuses Agent Deck's store directly, draws color-coded inner rings for each agent (double-click to jump to the note or open in Agent Deck), and automatically hides overlapping summary widgets.",
-    '- **Live status sync, hover detail card & session jump-back**: Active agent states (`DOING`, `TOREVIEW`, `NEEDOK`, `QUEUED`, `HITLIMIT`, `ERRORED`) sync onto spiral arcs and "Up next" rows without overriding your manual `PAUSED` or `DONE`. Hover or double-click an inner-ring arc or linked task to pin the top **Agent hover detail card** (jump straight to the original conversation or client; press `Esc` to dismiss), with full support for Agent Deck cross-day resumed session markers.',
-    "- **Shared day cutoff & note creation policy**: Agent Deck follows Nautilus Spiral's **Daily note cutoff** so late-night coding sessions stay on the right business day, and both plugins share one setup wizard and `{{ai}}` anchor policy.",
-    "- **Drag-bound `🤖` child blocks & deepened cross-review**: Dragging a session card onto a manual task in Agent Deck nests it as an indented `🤖` child with `- ⏱`. Spiral rolls those spans into human-vs-AI analytics, diagnoses mainline alignment vs drift, AI-assisted vs human-only estimates, high-turn rework, and parallel rhythm in **Nautilus Review**, and links straight to the Agent Deck Dashboard.",
-    "- **Cross-plugin mirrors & AI review handoff**: `![[Note#^block-id]]` mirror tasks stay in sync across Agent Deck boards and Spiral schedules, and **Hand over to primary Agent** in the Spiral Review dashboard writes your review digest and dispatches it straight to your primary agent.",
+    "1. **Clear division of labor**",
+    "	- Agent Deck owns AI session tracking and journal write-backs across 21+ local agents and custom ACP CLIs; Nautilus Spiral reuses its session store directly and automatically hides overlapping summary widgets.",
+    "	- Color-coded inner rings visualize each agent's active spans on the spiral—double-click to jump to the note or open in Agent Deck.",
+    "2. **Live status sync, hover detail card & session jump-back**",
+    '	- Active states (`DOING`, `TOREVIEW`, `NEEDOK`, `QUEUED`, `HITLIMIT`, `ERRORED`) sync onto spiral arcs and "Up next" rows without overriding your manual `PAUSED` or `DONE`.',
+    "	- Hover or double-click an inner-ring arc or linked task to pin the top **Agent hover detail card** (jump straight to the original conversation or client; press `Esc` to dismiss), supporting cross-day resumed session markers.",
+    "3. **Shared day cutoff & note creation policy**",
+    "	- Agent Deck follows Nautilus Spiral's **Daily note cutoff** so late-night coding sessions stay on the right business day, and both plugins share one setup wizard and `{{ai}}` anchor policy.",
+    "4. **Drag-bound `🤖` child blocks & deepened cross-review**",
+    "	- Dragging a session card onto a manual task in Agent Deck nests it as an indented `🤖` child with `- ⏱`; Spiral rolls those spans into human-vs-AI analytics while shielding `🤖` tasks from manual `DOING` limits, auto-pause timeouts, and Pomodoro binding.",
+    "	- **Nautilus Review** diagnoses mainline alignment vs drift, AI-assisted vs human-only estimates, high-turn rework, and parallel rhythm with one-click jump back to Agent Deck.",
+    "5. **Cross-plugin mirrors & AI review handoff**",
+    "	- `![[Note#^block-id]]` mirror tasks stay in sync across Agent Deck boards and Spiral schedules; **Hand over to primary Agent** writes your review digest and dispatches it straight to your primary agent.",
     "",
     "#### Copyable Human + AI Collaboration Example",
     "",
@@ -16714,7 +17224,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "- ![[Example Project Note#^demo-mirror-task]]",
     "```",
     "",
-    "### 4. Command Palette Quick Reference",
+    "### ⌨️ 5. Command Palette Quick Reference",
     "",
     "| Command | Action |",
     "|---|---|",
@@ -16738,8 +17248,6 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "  - guide",
     "---",
     "",
-    `# 螺旋日程示例与使用指南 · Nautilus Spiral Guide & Examples (v${version})`,
-    "",
     zh ? "> 简体中文在前 · [Jump to English Guide](#english-guide)" : "> English first · [跳转到中文指南](#中文指南)",
     ""
   ];
@@ -16755,7 +17263,7 @@ function getSharedJournalPromptState(app) {
   const key = app?.vault?.getName?.() || "__default__";
   return store[key] || (store[key] = { modalPromise: null, dismissedDay: "" });
 }
-var VaultTemplatePickerModal = class extends OB16.FuzzySuggestModal {
+var VaultTemplatePickerModal = class extends OB17.FuzzySuggestModal {
   constructor(app, onChoose) {
     super(app);
     this.onChoose = onChoose;
@@ -16772,7 +17280,7 @@ var VaultTemplatePickerModal = class extends OB16.FuzzySuggestModal {
     this.onChoose?.(file);
   }
 };
-var SpiralJournalSetupModal = class extends OB16.Modal {
+var SpiralJournalSetupModal = class extends OB17.Modal {
   constructor(app, plugin, { day = "", targetPath = "", initialPolicy = null, onResolve = null } = {}) {
     super(app);
     this.plugin = plugin;
@@ -16998,7 +17506,7 @@ async function openStandaloneJournalSetupModal(plugin, { day = "", targetPath = 
 }
 
 // src/ui/settings/activity-section.js
-var OB17 = __toESM(require("obsidian"), 1);
+var OB18 = __toESM(require("obsidian"), 1);
 
 // src/host/unzstd.js
 var dshUnzstd = (() => {
@@ -18671,7 +19179,7 @@ function renderActivitySettings(tab, containerEl) {
     let targetEl = containerEl;
     if (deckStore) {
       const count = Array.isArray(deckStore.enabledAgents) ? deckStore.enabledAgents.length : 0;
-      const deckRow = new OB17.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
+      const deckRow = new OB18.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
       if (typeof tab.app?.setting?.openTabById === "function") {
         deckRow.addButton((b) => b.setButtonText(t("settings.open_agent_deck_settings")).onClick(() => tab.app.setting.openTabById("agent-deck")));
       }
@@ -18684,7 +19192,7 @@ function renderActivitySettings(tab, containerEl) {
       tab.plugin._aiAt = 0;
       tab.plugin.refresh();
     };
-    new OB17.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
+    new OB18.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
       for (const [k, n] of Object.entries(AI_AGENTS)) d.addOption(k, n);
       d.setValue(aiPrimary(s)).onChange(async (v) => {
         s.aiPrimary = v;
@@ -18710,7 +19218,7 @@ function renderActivitySettings(tab, containerEl) {
       const main = k === aiPrimary(s);
       const missingNote = found === false ? t("settings.this_folder_doesn_t_exist") : "";
       const desc = k === "dsh" ? t("settings.port_found_automatically_the_plugin_tpl", { v0: what }) : t("settings.logs_in_tpl", { v0: what, v1: dir, v2: missingNote });
-      new OB17.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
+      new OB18.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
         s.aiAgents = { ...Object.fromEntries(Object.keys(AI_AGENTS).map((a) => [a, aiOn(s).includes(a)])), [k]: v };
         await tab.plugin.saveData(s);
         reset();
@@ -18719,7 +19227,7 @@ function renderActivitySettings(tab, containerEl) {
     }
     if (aiOn(s).includes("dsh")) {
       const options = tab.advancedSettings(targetEl, t("settings.deepseek_harness_connection"));
-      new OB17.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
+      new OB18.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
         s.dshApiPort = Math.max(0, parseInt(v, 10) || 0);
         await tab.plugin.saveData(s);
         reset();
@@ -18770,7 +19278,7 @@ function renderActivitySettings(tab, containerEl) {
         }
       }
       const options = tab.advancedSettings(containerEl, t("settings.customize_game_detection"));
-      new OB17.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
+      new OB18.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
         inp.setPlaceholder("~/Library/Application Support/Steam").setValue(s.steamDir || "").onChange(async (v) => {
           s.steamDir = String(v || "").trim();
           await tab.plugin.saveData(s);
@@ -18786,14 +19294,14 @@ function renderActivitySettings(tab, containerEl) {
 }
 
 // src/ui/settings/calendars-section.js
-var OB18 = __toESM(require("obsidian"), 1);
+var OB19 = __toESM(require("obsidian"), 1);
 function renderCalendarsSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const host = tab.plugin.host || defaultHost;
   const macOS = host.isMacDesktop();
   if (macOS) {
     containerEl.createEl("h3", { text: t("settings.macos_calendar") });
-    new OB18.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
+    new OB19.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
       s.calendar = v;
       tab.plugin.cal.cache.clear();
       await tab.plugin.saveData(s);
@@ -18801,7 +19309,7 @@ function renderCalendarsSettings(tab, containerEl) {
       tab.display();
     }));
     if (s.calendar) {
-      const names = new OB18.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
+      const names = new OB19.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
       names.addButton((b) => b.setButtonText(t("settings.list")).onClick(async () => {
         try {
           const cals = await tab.plugin.cal.call(["--calendars"]);
@@ -18816,7 +19324,7 @@ function renderCalendarsSettings(tab, containerEl) {
   }
   containerEl.createEl("h3", { text: t("settings.google_calendar") });
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
-  new OB18.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
+  new OB19.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
     s.googleCal = v;
     tab.plugin.cal.cache.clear();
     await tab.plugin.saveData(s);
@@ -18825,17 +19333,17 @@ function renderCalendarsSettings(tab, containerEl) {
   }));
   if (s.googleCal) {
     const g = tab.plugin.gcal;
-    new OB18.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
+    new OB19.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
       s.googleClientId = v.trim();
       await tab.plugin.saveData(s);
     }));
-    new OB18.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
+    new OB19.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
       inp.inputEl.type = "password";
       inp.setPlaceholder(tab.plugin.secret("google-secret") ? "••••••••" : "GOCSPX-…").onChange((v) => {
         if (v.trim()) tab.plugin.secret("google-secret", v.trim());
       });
     });
-    const conn = new OB18.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
+    const conn = new OB19.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
     if (g.connected()) {
       conn.addButton((b) => b.setButtonText(t("settings.list_calendars")).onClick(async () => {
         try {
@@ -18857,11 +19365,11 @@ function renderCalendarsSettings(tab, containerEl) {
         b.setDisabled(true).setButtonText(t("settings.waiting_for_authorization_in_the"));
         try {
           await g.connect();
-          new OB18.Notice(t("settings.google_calendar_connected"));
+          new OB19.Notice(t("settings.google_calendar_connected"));
           tab.plugin.cal.cache.clear();
           tab.plugin.refresh();
         } catch (e) {
-          new OB18.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
+          new OB19.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
         }
         tab.display();
       }));
@@ -18887,7 +19395,7 @@ function renderCalendarsSettings(tab, containerEl) {
   const savedWebhook = hasKeychain ? String(tab.plugin.secret("discord-webhook") || "").trim() : "";
   const webhookDesc = (saved) => !hasKeychain ? t("settings.requires_obsidian_1_11_4") : saved ? t("settings.saved_in_system_keychain_not") : t("settings.optional_paste_a_discord_channel");
   let webhookText = null, clearBtn = null;
-  const webhookSetting = new OB18.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
+  const webhookSetting = new OB19.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
   const syncWebhookUi = (saved) => {
     webhookSetting.setDesc(webhookDesc(saved));
     webhookText?.setPlaceholder(saved ? "••••••••" : "https://discord.com/api/webhooks/…");
@@ -18917,11 +19425,11 @@ function renderCalendarsSettings(tab, containerEl) {
   }).addButton((b) => {
     b.setButtonText(t("settings.test")).setDisabled(!hasKeychain).onClick(async () => {
       if (!hasKeychain || !isValidDiscordWebhook(tab.plugin.secret("discord-webhook"))) {
-        new OB18.Notice(t("settings.enter_a_valid_discord_webhook"));
+        new OB19.Notice(t("settings.enter_a_valid_discord_webhook"));
         return;
       }
       const ok = await tab.plugin.toDiscord(t("settings.nautilus_spiral_test_reminder_discord"));
-      new OB18.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
+      new OB19.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
     });
   }).addButton((b) => {
     clearBtn = b;
@@ -18939,7 +19447,7 @@ function renderCalendarsSettings(tab, containerEl) {
 }
 
 // src/ui/settings/controls.js
-var OB19 = __toESM(require("obsidian"), 1);
+var OB20 = __toESM(require("obsidian"), 1);
 function renderSettingsToc(containerEl, toc, header, headings, scrollTop) {
   if (!headings.length) {
     toc.style.display = "none";
@@ -18990,14 +19498,14 @@ function createAdvancedSection(containerEl, label) {
 }
 function addTextSetting(plugin, containerEl, name, desc, key) {
   const s = plugin.settings;
-  return new OB19.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  return new OB20.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = v.trim();
     await plugin.saveData(s);
     plugin.refresh();
   }));
 }
 function addValidatedTextSetting(containerEl, { name, desc, placeholder = "", format, parse, onValid }) {
-  return new OB19.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
+  return new OB20.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
     if (placeholder) inp.setPlaceholder(placeholder);
     inp.setValue(format()).onChange(async (v) => {
       const parsed = parse(v);
@@ -19032,7 +19540,7 @@ function addNumberSetting(plugin, containerEl, name, desc, key, min, max, { afte
 }
 function addToggleSetting(tab, containerEl, name, desc, key, { defaultOn = false, redraw = false, after } = {}) {
   const s = tab.plugin.settings;
-  return new OB19.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
+  return new OB20.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
     s[key] = v;
     await tab.plugin.saveData(s);
     if (after) await after(v);
@@ -19049,7 +19557,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
   after = null
 } = {}) {
   const s = plugin.settings;
-  const setting = new OB19.Setting(containerEl).setName(name).setDesc(desc);
+  const setting = new OB20.Setting(containerEl).setName(name).setDesc(desc);
   const settingEl = setting.settingEl || setting.el;
   const controlEl = setting.controlEl || settingEl;
   settingEl.addClass?.("naut-setting-chips");
@@ -19067,7 +19575,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
       cls: "naut-chips-reset clickable-icon",
       attr: { type: "button", "aria-label": t("settings.restore_default"), title: t("settings.restore_default") }
     });
-    if (typeof OB19.setIcon === "function") OB19.setIcon(resetBtn, "rotate-ccw");
+    if (typeof OB20.setIcon === "function") OB20.setIcon(resetBtn, "rotate-ccw");
     else resetBtn.textContent = "↺";
   }
   let items = splitList(s[key]);
@@ -19186,7 +19694,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
 }
 
 // src/ui/settings/review-section.js
-var OB20 = __toESM(require("obsidian"), 1);
+var OB21 = __toESM(require("obsidian"), 1);
 function renderReviewSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const refreshReview = () => {
@@ -19194,7 +19702,7 @@ function renderReviewSettings(tab, containerEl) {
     tab.plugin.refreshReviewViews?.();
   };
   containerEl.createEl("h3", { text: t("settings.review_sidebar_timing") });
-  new OB20.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
+  new OB21.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
     tab.app?.setting?.close?.();
     tab.plugin.openReviewView?.({ offset: 0 });
   }));
@@ -19206,7 +19714,7 @@ function renderReviewSettings(tab, containerEl) {
     tab.numberSetting(options, t("settings.review_the_last_n_days"), t("settings.the_plugin_keeps_its_own"), "reviewDays", 7, 365, { after: refreshReview });
   }
   containerEl.createEl("h3", { text: t("settings.review_full_view") });
-  new OB20.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
+  new OB21.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
     s.reviewDefaultMode = v;
     await tab.plugin.saveData(s);
     tab.plugin.refresh();
@@ -19228,7 +19736,7 @@ function renderReviewSettings(tab, containerEl) {
     }
   );
   let promptTa = null;
-  const promptSetting = new OB20.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
+  const promptSetting = new OB21.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
   promptSetting.addTextArea((ta) => {
     promptTa = ta;
     ta.setPlaceholder(defaultReviewAiPrompt());
@@ -19245,17 +19753,17 @@ function renderReviewSettings(tab, containerEl) {
     promptTa?.setValue("");
     await tab.plugin.saveData(s);
   }));
-  new OB20.Setting(containerEl).setName(t("settings.ai_planner_prompt")).setDesc(t("settings.ai_planner_prompt_desc")).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_today")).onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 }))).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_skill")).onClick(() => tab.plugin.copyAiPlannerSkill?.())).addButton((b) => b.setButtonText(t("settings.ai_planner_open_doc")).onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
+  new OB21.Setting(containerEl).setName(t("settings.ai_planner_prompt")).setDesc(t("settings.ai_planner_prompt_desc")).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_today")).onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 }))).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_skill")).onClick(() => tab.plugin.copyAiPlannerSkill?.())).addButton((b) => b.setButtonText(t("settings.ai_planner_open_doc")).onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
     `${GITHUB_REPO_URL}/blob/main/docs/${isZh() ? "ai-planner-prompt.zh-CN.md" : "ai-planner-prompt.md"}`
   )));
 }
 
 // src/ui/settings/schedule-section.js
-var OB22 = __toESM(require("obsidian"), 1);
+var OB23 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/schedule-preset-modal.js
-var OB21 = __toESM(require("obsidian"), 1);
-var SchedulePresetModal = class extends OB21.Modal {
+var OB22 = __toESM(require("obsidian"), 1);
+var SchedulePresetModal = class extends OB22.Modal {
   constructor(app, plugin, onDone = null) {
     super(app);
     this.plugin = plugin;
@@ -19397,7 +19905,7 @@ function renderScheduleSettings(tab, containerEl) {
     warnEl.setText(msg);
     warnEl.style.display = msg ? "" : "none";
   };
-  const presetRow = new OB22.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
+  const presetRow = new OB23.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
   const presetBtns = [];
   const syncPresetBtns = () => {
     const cur = matchSchedulePreset(s);
@@ -19462,7 +19970,7 @@ function renderScheduleSettings(tab, containerEl) {
   containerEl.createEl("h3", { text: t("settings.daily_notes") });
   const det = tab.plugin.journalDetect();
   const auto = s.journalAuto !== false;
-  new OB22.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
+  new OB23.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
     v0: det.folder ? det.folder + "/" : t("settings.vault_root"),
     v1: det.format,
     v2: det.from
@@ -19477,7 +19985,7 @@ function renderScheduleSettings(tab, containerEl) {
     tab.plugin.refresh();
     tab.display();
   }));
-  const jt = (name, desc, key) => new OB22.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  const jt = (name, desc, key) => new OB23.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = v.trim();
     s.journalAuto = false;
     await tab.plugin.saveData(s);
@@ -19489,7 +19997,7 @@ function renderScheduleSettings(tab, containerEl) {
   const jp = tab.plugin.getJournalPolicy();
   const hasDeck = !!tab.plugin.agentDeck?.();
   const obsTpl = detectObsidianDailyTemplatePath(tab.app);
-  new OB22.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
+  new OB23.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
     await tab.plugin.updateJournalPolicy({ mode: v, configured: true });
     tab.display();
   })).addButton((b) => b.setButtonText(t("settings.open_setup_wizard")).onClick(async () => {
@@ -19504,19 +20012,19 @@ function renderScheduleSettings(tab, containerEl) {
     tab.display();
   }));
   if (jp.mode !== "manual") {
-    new OB22.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
+    new OB23.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ templateSource: v, configured: true });
       tab.display();
     }));
     if (jp.templateSource === "file") {
-      new OB22.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
+      new OB23.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ templatePath: v.trim(), configured: true });
       })).addButton((b) => b.setButtonText(t("modals.choose_file")).onClick(() => new VaultTemplatePickerModal(tab.app, async (f) => {
         await tab.plugin.updateJournalPolicy({ templatePath: f.path, configured: true });
         tab.display();
       }).open()));
     } else if (jp.templateSource === "custom") {
-      const taSetting = new OB22.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
+      const taSetting = new OB23.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
       taSetting.addTextArea((ta) => {
         ta.setPlaceholder(t("settings.date_date_yyyy_mm_dd"));
         ta.setValue(jp.templateText || "");
@@ -19529,12 +20037,12 @@ function renderScheduleSettings(tab, containerEl) {
     }
   }
   if (hasDeck) {
-    new OB22.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
+    new OB23.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ aiPlacement: v, configured: true });
       tab.display();
     }));
     if (jp.aiPlacement === "after-heading") {
-      new OB22.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
+      new OB23.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ aiAnchorHeading: v.trim(), configured: true });
       }));
     }
@@ -19569,7 +20077,7 @@ function renderScheduleSettings(tab, containerEl) {
 }
 
 // src/ui/settings/settings-tab.js
-var SpiralSettings = class extends OB23.PluginSettingTab {
+var SpiralSettings = class extends OB24.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -19664,7 +20172,7 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
       for (const { p, btn } of expBtns) cur?.id === p.id ? btn.setCta() : btn.removeCta();
     };
     {
-      const expRow = new OB23.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
+      const expRow = new OB24.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
       for (const preset of EXPERIENCE_PRESETS) {
         expRow.addButton((b) => {
           b.setButtonText(preset.name).setTooltip(preset.desc);
@@ -19685,7 +20193,7 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
     this.toggleSetting(containerEl, t("settings.show_unrecorded_time"), t("settings.past_time_with_no_event"), "showUnrecorded", { defaultOn: true, after: syncExpBtns });
     {
       const options = this.advancedSettings(containerEl, t("settings.progress_shortcuts"));
-      new OB23.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
+      new OB24.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
         s.progressStep = Number(v) || 25;
         await this.plugin.saveData(s);
         this.plugin.refresh();
@@ -19713,7 +20221,7 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
           this.plugin.applyColors(containerEl.ownerDocument);
         }
       };
-      new OB23.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
+      new OB24.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
         await set("");
         this.display();
       }));
@@ -19767,7 +20275,7 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
     this.toggleSetting(containerEl, t("settings.show_nautilus_spiral_in_the"), t("settings.expands_the_left_sidebar_and"), "revealOnStartup", { defaultOn: true });
     if (desktop) {
       containerEl.createEl("h3", { text: macOS ? t("settings.macos_widgets_client_bridge") : t("settings.external_client_data_bridge") });
-      new OB23.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
+      new OB24.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
         s.widgets = v;
         this.plugin._widgetText = "";
         this.plugin._widgetUsageCache = null;
@@ -19779,7 +20287,7 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
         this.display();
       }));
       if (s.widgets) {
-        new OB23.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
+        new OB24.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
           s.widgetPlan = v.trim();
           await this.plugin.saveData(s);
           this.plugin.refresh();
@@ -19804,6 +20312,9 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
     const meta = support.createDiv({ cls: "naut-about-meta" });
     meta.createDiv({ text: t("settings.version_license_tpl", { v0: version }) });
     meta.createDiv({ text: t("settings.about_support_desc") });
+    const pro = this.plugin.checkProScope?.("review");
+    const proNote = pro?.mode === "licensed" ? t("pro.about_licensed_tpl", { v0: pro.updatesUntil }) : t("settings.about_pro_preview");
+    meta.createDiv({ cls: "naut-about-pro-note" + (pro?.mode === "licensed" ? " is-active" : ""), text: proNote });
     const standaloneUpdates = !hostManagesPluginUpdates(this.app);
     const latestInfo = standaloneUpdates ? this.plugin._latestReleaseInfo : null;
     if (latestInfo && isNewerVersion(latestInfo.latestVersion, version)) {
@@ -19813,7 +20324,7 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
       updBtn.onclick = () => host.openExternalUrl(latestInfo.url);
     }
     if (standaloneUpdates) {
-      new OB23.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
+      new OB24.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
         s.updateCheck = v;
         await this.plugin.saveData(s);
       }));
@@ -19843,6 +20354,8 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
     roadmapBtn.onclick = () => host.openExternalUrl(ROADMAP_URL);
     const copyBtn = btns.createEl("button", { text: t("settings.copy_debug_info"), attr: { type: "button" } });
     copyBtn.onclick = () => this.plugin.copyDebugInfo?.();
+    const proBtn = btns.createEl("button", { text: t("pro.manage_key_btn"), attr: { type: "button" } });
+    proBtn.onclick = () => this.plugin.openProModal?.("review", () => this.display());
     const intro = stack.createDiv({ cls: "naut-about-card naut-about-intro" });
     intro.createDiv({ cls: "naut-about-card-title", text: "Nautilus Spiral" });
     intro.createDiv({ cls: "naut-about-sub", text: t("settings.about_tagline") });
@@ -19853,7 +20366,7 @@ var SpiralSettings = class extends OB23.PluginSettingTab {
 };
 
 // src/ui/spiral/view.js
-var OB30 = __toESM(require("obsidian"), 1);
+var OB31 = __toESM(require("obsidian"), 1);
 
 // src/core/pinned-tasks.js
 function taskPinKey(item) {
@@ -20126,7 +20639,7 @@ function renderCapacitySection({
 }
 
 // src/ui/spiral/header.js
-var OB24 = __toESM(require("obsidian"), 1);
+var OB25 = __toESM(require("obsidian"), 1);
 function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing }) {
   const head = root.createDiv({ cls: "naut-head" });
   const prev = head.createEl("button", { text: "‹" });
@@ -20150,9 +20663,9 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       cls: "naut-playback naut-head-btn naut-schedule-btn" + (set ? " is-on" : ""),
       attr: { "aria-label": schedPrefix + schedSuffix }
     });
-    if (OB24.setIcon) {
-      OB24.setIcon(schedBtn, "sun-moon");
-      if (!schedBtn.querySelector("svg")) OB24.setIcon(schedBtn, "clock");
+    if (OB25.setIcon) {
+      OB25.setIcon(schedBtn, "sun-moon");
+      if (!schedBtn.querySelector("svg")) OB25.setIcon(schedBtn, "clock");
     } else {
       schedBtn.setText("☀");
     }
@@ -20169,7 +20682,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.hideDoneOnSpiral ? t("spiral.show_completed_segments_on_spiral") : t("spiral.hide_completed_segments_on_spiral")
     }
   });
-  if (OB24.setIcon) OB24.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
+  if (OB25.setIcon) OB25.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
   else hideDoneBtn.setText(cfg.hideDoneOnSpiral ? "🙈" : "👁");
   hideDoneBtn.onclick = () => {
     cfg.hideDoneOnSpiral = !cfg.hideDoneOnSpiral;
@@ -20194,19 +20707,19 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     on: t("spiral.outer_labels_all_including_done_1"),
     off: t("spiral.outer_labels_off")
   };
-  if (OB24.setIcon) OB24.setIcon(labelBtn, "tag");
+  if (OB25.setIcon) OB25.setIcon(labelBtn, "tag");
   else labelBtn.setText("🏷");
   labelBtn.onclick = () => {
     const nextMode = modeNext[curMode] || "auto";
     cfg.showSpiralLabels = nextMode;
     plugin.saveSoon();
-    new OB24.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
+    new OB25.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
     view.render({ force: true });
   };
   labelBtn.oncontextmenu = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const menu = new OB24.Menu();
+    const menu = new OB25.Menu();
     for (const [id, title] of [
       ["auto", t("spiral.auto_all_on_wide_active")],
       ["active", t("spiral.active_events_only_hide_done")],
@@ -20231,7 +20744,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.spiralCollapsed ? t("spiral.expand_spiral_chart") : t("spiral.collapse_spiral_chart_keeps_capacity")
     }
   });
-  if (OB24.setIcon) OB24.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
+  if (OB25.setIcon) OB25.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
   else collapseBtn.setText(cfg.spiralCollapsed ? "▸" : "▾");
   collapseBtn.onclick = () => {
     cfg.spiralCollapsed = !cfg.spiralCollapsed;
@@ -20242,7 +20755,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     cls: "naut-playback",
     attr: { "aria-label": t("spiral.open_full_review_day_week") }
   });
-  if (OB24.setIcon) OB24.setIcon(rvBtn, "bar-chart-2");
+  if (OB25.setIcon) OB25.setIcon(rvBtn, "bar-chart-2");
   else rvBtn.setText("📊");
   rvBtn.onclick = () => plugin.openReviewView(view.offset ? { mode: "day", offset: view.offset } : { offset: 0 });
   const pb = head.createEl("button", {
@@ -20251,18 +20764,18 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": playing ? t("spiral.stop_playback") : t("spiral.play_back_the_whole_day")
     }
   });
-  if (OB24.setIcon) OB24.setIcon(pb, "play");
+  if (OB25.setIcon) OB25.setIcon(pb, "play");
   else pb.setText("⏵");
   pb.onclick = () => view.play();
   return { missingFile: false };
 }
 
 // src/ui/spiral/menus.js
-var OB28 = __toESM(require("obsidian"), 1);
+var OB29 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/actual-time-modal.js
-var OB25 = __toESM(require("obsidian"), 1);
-var ActualTimeModal = class extends OB25.Modal {
+var OB26 = __toESM(require("obsidian"), 1);
+var ActualTimeModal = class extends OB26.Modal {
   constructor(app, plugin, { item, onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -20327,7 +20840,7 @@ var ActualTimeModal = class extends OB25.Modal {
       try {
         await this.onSaved?.(parsed);
         const msg = parsed.kind === "range" ? `⏱ ${clockRange(parsed.start, parsed.end)} · ${dur(parsed.minutes)}` : `⏱ ${dur(parsed.minutes)}`;
-        new OB25.Notice(msg);
+        new OB26.Notice(msg);
         this.close();
       } finally {
         saving = false;
@@ -20354,8 +20867,8 @@ var ActualTimeModal = class extends OB25.Modal {
 };
 
 // src/ui/modals/ai-sessions-modal.js
-var OB26 = __toESM(require("obsidian"), 1);
-var AiSessionsModal = class extends OB26.Modal {
+var OB27 = __toESM(require("obsidian"), 1);
+var AiSessionsModal = class extends OB27.Modal {
   constructor(plugin, title, groups) {
     super(plugin.app);
     this.plugin = plugin;
@@ -20434,7 +20947,7 @@ var AiSessionsModal = class extends OB26.Modal {
     const copyText = async (text) => {
       try {
         if (!await this.plugin.host.writeClipboard(text)) throw new Error("clipboard unavailable");
-        new OB26.Notice(t("modals.copied") + text);
+        new OB27.Notice(t("modals.copied") + text);
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -20475,7 +20988,7 @@ var AiSessionsModal = class extends OB26.Modal {
 };
 
 // src/ui/modals/slot-entry-modal.js
-var OB27 = __toESM(require("obsidian"), 1);
+var OB28 = __toESM(require("obsidian"), 1);
 var RANGE_PRESETS = [
   ["15m", 15],
   ["30m", 30],
@@ -20493,7 +21006,7 @@ function formatRangeInput(start, end) {
   const e = Math.round(end);
   return `${clock(s)}-${s < 1440 && e === 1440 ? "24:00" : clock(e)}`;
 }
-var SpiralSlotEntryModal = class extends OB27.Modal {
+var SpiralSlotEntryModal = class extends OB28.Modal {
   constructor(app, plugin, { block, initialMode = "scheduled", onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -20678,7 +21191,7 @@ var SpiralSlotEntryModal = class extends OB27.Modal {
       saving = true;
       try {
         await this.onSaved?.(res.line);
-        new OB27.Notice(res.line);
+        new OB28.Notice(res.line);
         this.close();
       } finally {
         saving = false;
@@ -21078,7 +21591,7 @@ function singleOpenSinceOf(plugin, dayKey, targetKey) {
 function advanceUpNextProgress(view, file, dayKey, item, delta = 25) {
   const targetKey = resolveTaskOwner(item).key;
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
-    const res = stepProgressLine(cur, delta, OB28.moment().format("HH:mm"), {
+    const res = stepProgressLine(cur, delta, OB29.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey)
     });
@@ -21097,7 +21610,7 @@ function createContextMenu(view, e, headerText = "") {
   e?.preventDefault?.();
   e?.stopPropagation?.();
   view._hideDotTip?.();
-  const menu = new OB28.Menu();
+  const menu = new OB29.Menu();
   if (headerText) {
     menu.addItem((mi) => {
       mi.setTitle(headerText);
@@ -21118,7 +21631,7 @@ function cycleUpNext(view, file, dayKey, item, rowIdx = 0) {
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
     const rawPrev = hold.get(targetLine);
     const prev = rawPrev && (!rawPrev.lastRaw || rawPrev.lastRaw === cur) ? rawPrev : null;
-    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB28.moment().format("HH:mm"), {
+    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB29.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, key)
     });
@@ -21137,7 +21650,7 @@ function setUpNextKeyword(view, file, dayKey, item, kw) {
   const targetKey = resolveTaskOwner(item).key;
   const isToday = !dayKey || typeof view.plugin?.today !== "function" || dayKey === view.plugin.today().format(view.plugin.settings.format);
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => ({
-    nextRaw: toKeyword(cur, target, OB28.moment().format("HH:mm"), {
+    nextRaw: toKeyword(cur, target, OB29.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey),
       isToday
@@ -21642,7 +22155,7 @@ function openEmptyBlockMenu(view, e, file, dayKey, block) {
 }
 
 // src/ui/spiral/pomo-bar.js
-var OB29 = __toESM(require("obsidian"), 1);
+var OB30 = __toESM(require("obsidian"), 1);
 function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
   const pomo = plugin.ensurePomodoro();
   const hist = cfg.pomodoroHistory && cfg.pomodoroHistory[dayKey] || [];
@@ -21714,7 +22227,7 @@ function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
       "aria-label": t("spiral.start_pomodoro")
     }
   });
-  if (OB29.setIcon) OB29.setIcon(go, "play");
+  if (OB30.setIcon) OB30.setIcon(go, "play");
   else go.setText("▶");
   go.onclick = () => plugin.startPomodoro();
   if (hist.length) {
@@ -23177,7 +23690,7 @@ function renderReviewSection({ list, view, plugin }) {
 }
 
 // src/ui/spiral/view.js
-var SpiralView = class extends OB30.ItemView {
+var SpiralView = class extends OB31.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -23375,7 +23888,7 @@ var SpiralView = class extends OB30.ItemView {
     root.removeClass("naut-has-hot");
     const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing });
     if (hdr.missingFile) return;
-    const nowM = OB30.moment();
+    const nowM = OB31.moment();
     const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
     const now = playing ? this._play : realNow;
     const dayRel = playing ? 0 : realRel;
@@ -23711,7 +24224,7 @@ var SpiralView = class extends OB30.ItemView {
 };
 
 // src/plugin/journal-service.js
-var OB31 = __toESM(require("obsidian"), 1);
+var OB32 = __toESM(require("obsidian"), 1);
 function getParsedSpiralJournal(plugin, path, content, cfg = plugin.settings) {
   const cache = plugin.spiralJournalCache || (plugin.spiralJournalCache = /* @__PURE__ */ new Map());
   const sig = JSON.stringify([cfg.dayStart, cfg.dayEnd, cfg.dayCutoff, cfg.defaultDur, cfg.priorityMarkers, cfg.showMain !== false, !!cfg.topLevelBudgetOnly]);
@@ -23762,7 +24275,7 @@ async function evaluateJournalDay(plugin, {
   const targetFile = file !== void 0 ? file : typeof plugin.todayFile === "function" ? plugin.todayFile() : plugin.app?.vault?.getAbstractFileByPath?.(plugin.journalPath(targetDate));
   const dayKey = isVaultFile(targetFile) ? resolveJournalDayKey(plugin, targetFile) : targetDate.format(cfg.format);
   const nowMin = now != null ? now : (() => {
-    const m = OB31.moment();
+    const m = OB32.moment();
     return normalize(m.hours() * 60 + m.minutes(), cfg);
   })();
   const { bounds, start: S, end: E } = resolveDayBounds(cfg, dayKey);
@@ -23950,7 +24463,7 @@ async function applyDaySchedule(plugin, next, label = "") {
   if (cutoffChanged) plugin.app.workspace.trigger("nautilus-spiral:day-cutoff-changed");
   plugin.refresh();
   plugin.refreshCapacity();
-  if (label) new OB31.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
+  if (label) new OB32.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
 }
 function findJournalSourceView(plugin, file) {
   if (!plugin.app?.workspace?.iterateAllLeaves) return null;
@@ -23985,7 +24498,7 @@ async function writeJournalContent(plugin, file, base, next) {
   return plugin.journalQueue.enqueue(file, () => writeJournalUnlocked(plugin, file, base, next), { tag: "write-journal" });
 }
 function getTodayMoment(plugin) {
-  const m = OB31.moment();
+  const m = OB32.moment();
   const cutoff = journalDayCutoff(plugin.settings);
   if (m.hours() * 60 + m.minutes() < cutoff * 60) m.subtract(1, "day");
   return m.startOf("day");
@@ -24141,7 +24654,7 @@ async function ensureOrCreateTodayJournal(plugin, {
     }
     if (!isVaultFile(file)) {
       if (!policy.configured || policy.mode !== "auto") {
-        if (missingNoticeKey) new OB31.Notice(t(missingNoticeKey));
+        if (missingNoticeKey) new OB32.Notice(t(missingNoticeKey));
         return null;
       }
       const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
@@ -24268,7 +24781,7 @@ function mergeCalendarItems(plugin, items, date) {
 }
 
 // src/plugin/doing-controller.js
-var OB32 = __toESM(require("obsidian"), 1);
+var OB33 = __toESM(require("obsidian"), 1);
 function touchDoingKey(plugin, key) {
   var _a;
   const all = (_a = plugin.settings).doingTouch || (_a.doingTouch = {});
@@ -24361,7 +24874,7 @@ async function checkStaleDoing(plugin) {
     {
       [t("plugin.still_working_back_to_doing")]: async () => {
         for (const k of keys) plugin.touch(k);
-        const nowStr = OB32.moment().format("HH:mm");
+        const nowStr = OB33.moment().format("HH:mm");
         await plugin.editTasks(file.path, keys, (line) => toDoing(line, nowStr));
       }
     }
@@ -24433,7 +24946,7 @@ async function handleJournalFileChange(plugin, f) {
 function observeJournalTiming(plugin, file, content, record) {
   var _a, _b;
   const prev = plugin.states.get(file.path);
-  const nowM = OB32.moment();
+  const nowM = OB33.moment();
   const now = normalize(nowM.hours() * 60 + nowM.minutes(), plugin.settings);
   const dayKey = resolveJournalDayKey(plugin, file);
   const isToday = dayKey === plugin.today().format(plugin.settings.format);
@@ -24469,11 +24982,11 @@ function observeJournalTiming(plugin, file, content, record) {
 }
 
 // src/plugin/status-main-controller.js
-var OB34 = __toESM(require("obsidian"), 1);
+var OB35 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/goal-modal.js
-var OB33 = __toESM(require("obsidian"), 1);
-var GoalModal = class extends OB33.Modal {
+var OB34 = __toESM(require("obsidian"), 1);
+var GoalModal = class extends OB34.Modal {
   constructor(app, label, done) {
     super(app);
     this.label = label;
@@ -24540,7 +25053,7 @@ function tickStatusBar(plugin) {
   el.toggle(cfg.statusBar !== false);
   if (cfg.statusBar === false) return;
   const dayKey = plugin.today().format(cfg.format);
-  const base = OB34.moment(dayKey, cfg.format).valueOf();
+  const base = OB35.moment(dayKey, cfg.format).valueOf();
   const over = (ms, min) => min > 0 && ms >= min * 6e4;
   const open = Object.entries((cfg.workLog || {})[dayKey] || {}).map(([k, segs]) => [k, (segs.find((s) => s[1] == null) || [])[0]]).filter(([, a]) => a != null).sort((x, y) => y[1] - x[1]);
   let text, overdue = false, forgotten = false, warning = false;
@@ -24615,7 +25128,7 @@ async function handleStatusBarClick(plugin, ev) {
   if (!ev.altKey && !ev.shiftKey) return plugin.activate();
   const file = plugin.todayFile();
   if (!file) {
-    new OB34.Notice(t("plugin.no_daily_note_for_today"));
+    new OB35.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   let line = 0;
@@ -24683,7 +25196,7 @@ function nudgeMainline(plugin, file, M, key) {
   const cfg = plugin.settings;
   const times = String(cfg.mainNudge || "").split(/[,，、\s]+/).map((x) => parseHourClock(x)).filter((h) => h != null).map((h) => normalize(Math.round(h * 60), cfg));
   if (!times.length) return;
-  const m = OB34.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
+  const m = OB35.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
   const nudged = cfg.mainNudged || (cfg.mainNudged = {});
   for (const k of Object.keys(nudged)) if (k !== key) delete nudged[k];
   const sent = nudged[key] || (nudged[key] = []);
@@ -24723,7 +25236,7 @@ function promptMainlineGoal(plugin, file, label, line = null) {
     try {
       if (!goal) {
         await plugin.editTasks(file.path, [key], toTodo, { filter: (i) => i.doing && i.inheritedFrom == null, hint: line });
-        new OB34.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
+        new OB35.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
         return;
       }
       await plugin.journalQueue.enqueue(file, async () => {
@@ -24752,8 +25265,125 @@ function getMainlineHistory(plugin, date) {
   return out;
 }
 
+// src/plugin/license-service.js
+var LICENSE_FILE_VERSION = 1;
+function subtleOf(plugin) {
+  return plugin?.host?.subtle || (typeof crypto !== "undefined" ? crypto.subtle : null);
+}
+function normalizeRecord(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const key = typeof src.key === "string" ? src.key.trim() : "";
+  const ts = Number(src.trialStart);
+  const trialStart = Number.isFinite(ts) && ts > 0 ? ts : null;
+  return { v: LICENSE_FILE_VERSION, key, trialStart };
+}
+async function probeEarliestArtifactMs(plugin) {
+  const adapter = plugin?.app?.vault?.adapter;
+  if (!adapter || typeof adapter.stat !== "function") return null;
+  const paths = [plugin.overviewCachePath, plugin.overviewMetaPath, plugin.proLicensePath].filter(Boolean);
+  let earliest = null;
+  for (const p of paths) {
+    try {
+      const st = await adapter.stat(p);
+      if (!st) continue;
+      for (const ts of [st.ctime, st.mtime]) {
+        if (Number.isFinite(ts) && ts > 0 && (earliest == null || ts < earliest)) {
+          earliest = ts;
+        }
+      }
+    } catch {
+    }
+  }
+  return earliest;
+}
+async function readStoredRecord(plugin) {
+  if (!plugin?.proLicensePath || !plugin?.host?.readVaultJson || !plugin?.app?.vault?.adapter) {
+    return { v: LICENSE_FILE_VERSION, key: "", trialStart: null };
+  }
+  const raw = await plugin.host.readVaultJson(plugin.app.vault.adapter, plugin.proLicensePath, null);
+  return normalizeRecord(raw);
+}
+async function writeStoredRecord(plugin, rec) {
+  if (!plugin?.proLicensePath || !plugin?.host?.writeVaultJson || !plugin?.app?.vault?.adapter) return false;
+  try {
+    await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.proLicensePath, {
+      v: LICENSE_FILE_VERSION,
+      key: rec.key || "",
+      trialStart: rec.trialStart || null
+    });
+    return true;
+  } catch (e) {
+    console.error("[nautilus-spiral] pro-license write failed", e);
+    return false;
+  }
+}
+async function rebuildProState(plugin, rec, earliestArtifactMs) {
+  const grant = rec.key ? await verifyLicenseKey(rec.key, { subtle: subtleOf(plugin), buildDate: PRO_BUILD_DATE }) : null;
+  const trial = computeTrialStatus({
+    trialStart: rec.trialStart,
+    earliestArtifactMs
+  });
+  const state = Object.freeze({
+    key: rec.key || "",
+    grant,
+    trial,
+    earliestArtifactMs
+  });
+  plugin._proState = state;
+  return state;
+}
+async function initProLicense(plugin) {
+  const [rec, earliest] = await Promise.all([
+    readStoredRecord(plugin),
+    probeEarliestArtifactMs(plugin)
+  ]);
+  return rebuildProState(plugin, rec, earliest);
+}
+async function touchProTrialStart(plugin) {
+  if (!plugin) return null;
+  const cur = plugin._proState || await initProLicense(plugin);
+  if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;
+  const rec = await readStoredRecord(plugin);
+  const now = Date.now();
+  const anchor = Number.isFinite(cur.earliestArtifactMs) && cur.earliestArtifactMs > 0 ? Math.min(now, cur.earliestArtifactMs) : now;
+  rec.trialStart = rec.trialStart ? Math.min(rec.trialStart, anchor) : anchor;
+  await writeStoredRecord(plugin, rec);
+  return rebuildProState(plugin, rec, cur.earliestArtifactMs);
+}
+async function activateProLicense(plugin, rawKey) {
+  const keyText = String(rawKey || "").trim();
+  const res = await verifyLicenseKey(keyText, { subtle: subtleOf(plugin), buildDate: PRO_BUILD_DATE });
+  if (res.status !== "active" && res.status !== "update_expired") {
+    return res;
+  }
+  const cur = plugin._proState || await initProLicense(plugin);
+  const rec = await readStoredRecord(plugin);
+  rec.key = keyText;
+  await writeStoredRecord(plugin, rec);
+  await rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  plugin.refreshReviewViews?.();
+  return res;
+}
+async function clearProLicense(plugin) {
+  const cur = plugin._proState || await initProLicense(plugin);
+  const rec = await readStoredRecord(plugin);
+  rec.key = "";
+  await writeStoredRecord(plugin, rec);
+  const next = await rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  plugin.refreshReviewViews?.();
+  return next;
+}
+function checkProScope(plugin, scope = "review") {
+  const st = plugin?._proState;
+  return evaluateProAccess(st?.grant || null, st?.trial || null, {
+    scope,
+    buildDate: PRO_BUILD_DATE,
+    enforce: PRO_ENFORCE_LOCK
+  });
+}
+
 // src/plugin/lifecycle-tools.js
-var OB35 = __toESM(require("obsidian"), 1);
+var OB36 = __toESM(require("obsidian"), 1);
 function accessPluginSecret(plugin, id, value) {
   var _a;
   const key = `nautilus-spiral-${id}`;
@@ -24838,8 +25468,8 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
   if (plugin._updateCheckPromise) return plugin._updateCheckPromise;
   const run2 = (async () => {
     const fetchJson = async (url) => {
-      if (typeof OB35.requestUrl === "function") {
-        const res2 = await OB35.requestUrl({
+      if (typeof OB36.requestUrl === "function") {
+        const res2 = await OB36.requestUrl({
           url,
           headers: { Accept: "application/vnd.github+json", "User-Agent": "nautilus-spiral" }
         });
@@ -24862,12 +25492,12 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
       if (shouldPromptUpdate(info.latestVersion, info.currentVersion, plugin.settings, { manual })) {
         plugin.promptUpdate(info);
       } else if (manual) {
-        new OB35.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
+        new OB36.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
       }
       return info;
     } catch (e) {
       if (manual && !plugin._unloaded) {
-        new OB35.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
+        new OB36.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
       }
       return null;
     }
@@ -24920,7 +25550,7 @@ function showUpdatePrompt(plugin, info) {
   });
   wrap.appendChild(bar);
   frag.appendChild(wrap);
-  noticeEl = new OB35.Notice(frag, 2e4);
+  noticeEl = new OB36.Notice(frag, 2e4);
 }
 function buildPluginDebugInfo(plugin) {
   return buildSanitizedDebugInfo({
@@ -24928,7 +25558,7 @@ function buildPluginDebugInfo(plugin) {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     platform: plugin.host.platform(),
     locale: getLocale(),
-    obsidianVersion: OB35.apiVersion || "",
+    obsidianVersion: OB36.apiVersion || "",
     hasAgentDeck: Boolean(plugin.agentDeck?.()),
     capabilities: plugin.host.capabilities,
     config: plugin.store.config,
@@ -24943,7 +25573,7 @@ async function copyPluginDebugInfo(plugin) {
   const info = typeof plugin.getDebugInfo === "function" ? plugin.getDebugInfo() : buildPluginDebugInfo(plugin);
   const text = JSON.stringify(info, null, 2);
   const ok = await plugin.host.writeClipboard(text);
-  new OB35.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
+  new OB36.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
   return ok;
 }
 function pruneStoredLogs(plugin) {
@@ -24956,22 +25586,22 @@ function pruneStoredLogs(plugin) {
     [cfg.pinnedTasks || (cfg.pinnedTasks = {}), 45],
     [cfg.mainLog || (cfg.mainLog = {}), 90]
   ]) {
-    const cutoff = OB35.moment().subtract(days, "days");
+    const cutoff = OB36.moment().subtract(days, "days");
     for (const k of Object.keys(store)) {
-      const d = OB35.moment(k, cfg.format, true);
+      const d = OB36.moment(k, cfg.format, true);
       if (!d.isValid() || d.isBefore(cutoff) || !store[k] || !Object.keys(store[k]).length) delete store[k];
     }
   }
-  const reasonCutoff = OB35.moment().subtract(180, "days");
+  const reasonCutoff = OB36.moment().subtract(180, "days");
   for (const rk of Object.keys(cfg.reviewReasons || (cfg.reviewReasons = {}))) {
     const dayPart = rk.split("|")[0] || "";
-    const d = OB35.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
+    const d = OB36.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
     if (d.isValid() && d.isBefore(reasonCutoff, "day")) delete cfg.reviewReasons[rk];
   }
 }
 
 // src/plugin/notifier.js
-var OB36 = __toESM(require("obsidian"), 1);
+var OB37 = __toESM(require("obsidian"), 1);
 async function buildCapacityText(plugin) {
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
   if (!day.file || !day.C) return t("modals.no_daily_note_for_today_tpl", { v0: day.dayKey });
@@ -25007,7 +25637,7 @@ async function buildCapacityText(plugin) {
 async function buildTelegramReport(plugin, title = t("ai.nautilus_spiral")) {
   const date = plugin.today();
   const H = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const nowM = OB36.moment();
+  const nowM = OB37.moment();
   const weekdayNames = "日一二三四五六";
   const head = t("plugin.b_b_tpl", {
     v0: H(title),
@@ -25195,7 +25825,7 @@ Content-Type: image/png\r
         body.set(p, o);
         o += p.length;
       }
-      await OB36.requestUrl({
+      await OB37.requestUrl({
         url: api("sendPhoto"),
         method: "POST",
         contentType: `multipart/form-data; boundary=${boundary}`,
@@ -25208,7 +25838,7 @@ Content-Type: image/png\r
     console.error("[nautilus-spiral] 螺旋图发不出去，只发文字", e);
   }
   if (!text) return sentPhoto;
-  await OB36.requestUrl({
+  await OB37.requestUrl({
     url: api("sendMessage"),
     method: "POST",
     contentType: "application/json",
@@ -25223,7 +25853,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   out.push(t("plugin.done_unfinished_tpl", { v0: done, v1: open }));
   let M = precomputedMain;
   if (!M && plugin.settings.showMain !== false) {
-    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB36.moment(dayKey, plugin.settings.format)));
+    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB37.moment(dayKey, plugin.settings.format)));
     if (isVaultFile(mf)) M = mainOf(await plugin.app.vault.cachedRead(mf));
   }
   if (M && M.total) {
@@ -25239,7 +25869,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   if (plugin.settings.showDayReview !== false) {
     const isToday = dayKey === plugin.today().format(plugin.settings.format);
     if (items.some((i) => i.kind === "task" && i.worked === void 0)) {
-      const m = OB36.moment();
+      const m = OB37.moment();
       applyWork(items, plugin.settings, dayKey, normalize(m.hours() * 60 + m.minutes(), plugin.settings), isToday ? 0 : -1, resolveDayBounds(plugin.settings, dayKey).bounds);
     }
     const s = dayReview(items, plugin.settings, { live: isToday, auto: plugin.autoKeys(dayKey) }).summary;
@@ -25299,7 +25929,7 @@ async function sendDiscordNotification(plugin, text) {
   const webhook = String(plugin.secret("discord-webhook") || "").trim();
   if (isValidDiscordWebhook(webhook)) {
     try {
-      const r = await OB36.requestUrl({
+      const r = await OB37.requestUrl({
         url: webhook,
         method: "POST",
         contentType: "application/json",
@@ -25385,7 +26015,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     row.style.marginTop = "6px";
     row.style.display = "flex";
     row.style.gap = "6px";
-    const notice = new OB36.Notice(frag, 15e3);
+    const notice = new OB37.Notice(frag, 15e3);
     for (const k of actionKeys) {
       const btn = row.appendChild(document.createElement("button"));
       btn.textContent = k;
@@ -25399,7 +26029,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     }
     return;
   }
-  if (!notified) new OB36.Notice(`${title}
+  if (!notified) new OB37.Notice(`${title}
 ${body}`, 8e3);
 }
 function sayNotification(plugin, title, body, file, line) {
@@ -25410,7 +26040,7 @@ ${body}`).then((sent) => {
 }
 
 // src/plugin/ai-cache.js
-var OB37 = __toESM(require("obsidian"), 1);
+var OB38 = __toESM(require("obsidian"), 1);
 function aiCalendarSig(cfg) {
   return `${journalDayCutoff(cfg)}|${cfg.format}`;
 }
@@ -25457,7 +26087,7 @@ async function loadAiFileCache(plugin, ai) {
   }
 }
 function buildAiCachePayload(ai) {
-  const cut = OB37.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
+  const cut = OB38.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
   const files = [];
   for (const [p, fc] of ai.files) {
     const days = [...fc.days].filter(([k]) => k >= cut).map(([k, d]) => [k, { prompts: d.prompts || 0, sess: [...d.sess] }]);
@@ -25813,11 +26443,11 @@ async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs
 }
 
 // src/plugin/pomodoro-controller.js
-var OB39 = __toESM(require("obsidian"), 1);
+var OB40 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/pomodoro-done-modal.js
-var OB38 = __toESM(require("obsidian"), 1);
-var PomodoroDoneModal = class extends OB38.Modal {
+var OB39 = __toESM(require("obsidian"), 1);
+var PomodoroDoneModal = class extends OB39.Modal {
   constructor(app, plugin, rec, opts = {}) {
     super(app);
     this.plugin = plugin;
@@ -25977,7 +26607,7 @@ async function startPomodoroSession(plugin, minutes = null, taskSpec = null) {
         }
         const cur = lines[ln];
         if (cur == null) return 0;
-        const next = toKeyword(cur, "DOING", OB39.moment().format("HH:mm"));
+        const next = toKeyword(cur, "DOING", OB40.moment().format("HH:mm"));
         if (next === cur) return 0;
         lines[ln] = next;
         nextRaw = next;
@@ -26012,14 +26642,14 @@ async function startPomodoroSessionAtCursor(plugin, editor, view) {
   const file = view?.file;
   const todayPath = plugin.journalPath(plugin.today());
   if (!isVaultFile(file) || file.path !== todayPath) {
-    new OB39.Notice(t("plugin.use_this_on_a_task"));
+    new OB40.Notice(t("plugin.use_this_on_a_task"));
     return null;
   }
   const line = editor.getCursor().line;
   const dayKey = plugin.today().format(plugin.settings.format);
   const item = parseJournal(editor.getValue(), plugin.settings).find((i) => i.kind === "task" && i.line === line);
   if (!item || item.state === "done" || isAutoTask(item, plugin.autoKeys(dayKey))) {
-    new OB39.Notice(t("plugin.current_line_is_not_an"));
+    new OB40.Notice(t("plugin.current_line_is_not_an"));
     return null;
   }
   return startPomodoroSession(plugin, null, { file, dayKey, item });
@@ -26080,7 +26710,7 @@ async function completePomodoroSession(plugin) {
   if (!done) return;
   if (!done.task) plugin._pomoModalTask = null;
   const doneLabel = done.task?.label || done.label || "";
-  new OB39.Notice(
+  new OB40.Notice(
     t("plugin.pomodoro_done_tpl", {
       v0: dur(done.minutes),
       v1: doneLabel ? ` · ${doneLabel}` : ""
@@ -26102,7 +26732,7 @@ async function setPomodoroTaskKeywordState(plugin, taskRef, kw) {
   const n = await plugin.editFile(file, (lines) => {
     const cur = lines[targetLine];
     if (cur == null) return 0;
-    const next = toKeyword(cur, kw, OB39.moment().format("HH:mm"), { hasClock });
+    const next = toKeyword(cur, kw, OB40.moment().format("HH:mm"), { hasClock });
     if (next === cur) return 0;
     lines[targetLine] = next;
     nextRaw = next;
@@ -26127,7 +26757,7 @@ async function openPomodoroTaskLine(plugin, taskRef) {
 }
 
 // src/plugin/review-runner.js
-var OB41 = __toESM(require("obsidian"), 1);
+var OB42 = __toESM(require("obsidian"), 1);
 
 // src/core/ai-planner.js
 var AI_ICON = AUTO_MARK.trim();
@@ -26597,7 +27227,7 @@ function buildAiPlannerSkillMarkdown() {
 }
 
 // src/plugin/overview-service.js
-var OB40 = __toESM(require("obsidian"), 1);
+var OB41 = __toESM(require("obsidian"), 1);
 var CACHE_RETENTION_DAYS = 450;
 var yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
 function overviewCfgSig(cfg = {}) {
@@ -26852,12 +27482,12 @@ async function appendOverviewNoteToJournal(plugin, dateStr, path, noteText) {
       lines.push(line);
       return 1;
     });
-    new OB40.Notice(t("overview.note_written_journal"));
+    new OB41.Notice(t("overview.note_written_journal"));
     await plugin.openLine(file, targetLine);
     return true;
   }
   await plugin.host?.writeClipboard?.(line);
-  new OB40.Notice(t("overview.note_copied_no_journal"));
+  new OB41.Notice(t("overview.note_copied_no_journal"));
   return false;
 }
 async function appendOverviewSuggestionToToday(plugin, markdown) {
@@ -26874,7 +27504,7 @@ async function appendOverviewSuggestionToToday(plugin, markdown) {
     return 1;
   });
   await plugin.openLine(file, targetLine);
-  new OB40.Notice(t("reviewView.appended_review_card_to_today"));
+  new OB41.Notice(t("reviewView.appended_review_card_to_today"));
   return true;
 }
 
@@ -26904,7 +27534,7 @@ async function buildDayReviewStatusData(plugin) {
   };
   if (!d.file) return d;
   const auto = plugin.autoKeys(dayKey);
-  const base = OB41.moment(dayKey, cfg.format).valueOf();
+  const base = OB42.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const open = items.filter((tk) => isScheduledTask(tk) && tk.state === "open");
   d.doing = open.filter((tk) => tk.doing).map((tk) => {
@@ -26927,7 +27557,7 @@ async function showDoingAiModal(plugin) {
   const cfg = plugin.settings;
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: false });
   if (!day.file) {
-    new OB41.Notice(t("plugin.no_daily_note_for_today"));
+    new OB42.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   if (plugin.host?.capabilities?.desktop && !plugin._aiBusy) await plugin.scanAi();
@@ -26947,7 +27577,7 @@ async function showDoingAiModal(plugin) {
     groups.push({ name: t("plugin.sessions_running_now_that_match"), list: live });
   }
   if (!doing.length && !live.length) {
-    new OB41.Notice(t("plugin.nothing_in_progress_and_no"));
+    new OB42.Notice(t("plugin.nothing_in_progress_and_no"));
     return;
   }
   new AiSessionsModal(plugin, t("plugin.what_you_re_doing_agent"), groups).open();
@@ -27015,7 +27645,7 @@ async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
   if (end.isAfter(today, "day")) end = today.clone();
   const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
   const gLog = cfg.trackGames ? await plugin.gameLog() : null;
-  const nowM = OB41.moment();
+  const nowM = OB42.moment();
   const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
   const snapshots = [];
   const autoKeysByDay = {};
@@ -27075,6 +27705,7 @@ async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
   });
 }
 async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
+  plugin.checkProScope?.("ai-planner");
   const targetDate = plugin.today().clone().add(offset, "days").startOf("day");
   const dateStr = targetDate.format("YYYY-MM-DD");
   const hasCal = (typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin)) || (typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin));
@@ -27163,7 +27794,7 @@ async function copyAiPlanningPrompt(plugin, { offset = 0 } = {}) {
   try {
     const { prompt } = await buildAiPlanningContextForDay(plugin, { offset });
     if (!await plugin.host.writeClipboard(prompt)) throw new Error("clipboard unavailable");
-    new OB41.Notice(t(offset === 1 ? "reviewView.copied_ai_plan_tomorrow" : "reviewView.copied_ai_plan_today"), 5e3);
+    new OB42.Notice(t(offset === 1 ? "reviewView.copied_ai_plan_tomorrow" : "reviewView.copied_ai_plan_today"), 5e3);
     return prompt;
   } catch (e) {
     console.error("[nautilus-spiral] copy AI planning prompt failed", e);
@@ -27174,7 +27805,7 @@ async function copyAiPlannerSkill(plugin) {
   try {
     const skill = buildAiPlannerSkillMarkdown();
     if (!await plugin.host.writeClipboard(skill)) throw new Error("clipboard unavailable");
-    new OB41.Notice(t("reviewView.copied_ai_skill"), 4e3);
+    new OB42.Notice(t("reviewView.copied_ai_skill"), 4e3);
     return skill;
   } catch (e) {
     console.error("[nautilus-spiral] copy AI planner skill failed", e);
@@ -27210,7 +27841,7 @@ async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
   return prompt;
 }
 function openAiPlanMenu(plugin, event) {
-  const menu = new OB41.Menu();
+  const menu = new OB42.Menu();
   menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 0 })));
   menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 1 })));
   if (typeof plugin.agentDeck?.()?.delegateDrop === "function") {
@@ -27223,7 +27854,7 @@ function openAiPlanMenu(plugin, event) {
 }
 
 // src/plugin/widget-bridge.js
-var OB42 = __toESM(require("obsidian"), 1);
+var OB43 = __toESM(require("obsidian"), 1);
 async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive = false } = {}) {
   const cfg = plugin.settings;
   const vaultName = plugin.app.vault?.getName?.() || "";
@@ -27251,7 +27882,7 @@ async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive
     goal: (goalUnder(lines, tk.line) || {}).text || "",
     link: link(day, "main", tk.label, ids.get(tk.line))
   };
-  const base = OB42.moment(dayKey, cfg.format).valueOf();
+  const base = OB43.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const A = new Set(M ? M.tasks.map((tk) => tk.line) : []);
   const doing = !jf ? null : doingItems.map((i) => {
@@ -27580,7 +28211,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
       hit = parsed.find((i) => isOwnDoingTask(i) && workKey(i.label) === targetKey) || parsed.find((i) => i.kind === "task" && i.state === "open" && workKey(i.label) === targetKey);
     }
     if (!hit) return 0;
-    const nowStr = OB42.moment().format("HH:mm");
+    const nowStr = OB43.moment().format("HH:mm");
     const next = cmd.done ? hit.clock ? toKeyword(lines[hit.line], "DONE", nowStr, { hasClock: true }) : markDone(lines[hit.line], nowStr) : markUndone(lines[hit.line]);
     if (next === lines[hit.line]) return 0;
     lines[hit.line] = next;
@@ -27590,7 +28221,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
 }
 
 // src/plugin/nautilus-spiral.js
-var NautilusSpiral = class extends OB43.Plugin {
+var NautilusSpiral = class extends OB44.Plugin {
   get host() {
     if (!this._host) this._host = defaultHost;
     return this._host;
@@ -27612,7 +28243,7 @@ var NautilusSpiral = class extends OB43.Plugin {
       this._agentDeckBridge = new ObsidianAgentDeckBridge(
         () => this.agentDeck(),
         (dayKey, format) => {
-          const d = OB43.moment(dayKey, format || this.settings?.format, true);
+          const d = OB44.moment(dayKey, format || this.settings?.format, true);
           return d.isValid() ? d.format("YYYY_MM_DD") : "";
         }
       );
@@ -27634,7 +28265,7 @@ var NautilusSpiral = class extends OB43.Plugin {
         this.secret("discord-webhook", legacyWebhook);
       } else if (!hasKeychain && isValidDiscordWebhook(legacyWebhook)) {
         try {
-          new OB43.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
+          new OB44.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
         } catch {
         }
       }
@@ -27656,7 +28287,7 @@ var NautilusSpiral = class extends OB43.Plugin {
       set: (id, value) => this.secret(`google-${id}`, value),
       clientId: () => String(this.settings.googleClientId || "").trim(),
       http: async (req) => {
-        const r = await OB43.requestUrl({ ...req, throw: false });
+        const r = await OB44.requestUrl({ ...req, throw: false });
         let json = null;
         try {
           json = r.json;
@@ -27686,9 +28317,9 @@ var NautilusSpiral = class extends OB43.Plugin {
       applyCommand: (cmd) => this.widgetApply(cmd)
     };
     this.api = createNautilusSpiralApi(this, { schemaVersion: SETTINGS_SCHEMA_VERSION });
-    this.saveSoon = OB43.debounce(() => this.saveData(this.settings), 1e3, true);
+    this.saveSoon = OB44.debounce(() => this.saveData(this.settings), 1e3, true);
     this.journalDetect();
-    this.refresh = OB43.debounce(() => {
+    this.refresh = OB44.debounce(() => {
       if (this.dragging || this._unloaded) return;
       this.views().forEach((v) => v.render());
       for (const embed of this.spiralEmbeds || []) embed.render();
@@ -27698,6 +28329,11 @@ var NautilusSpiral = class extends OB43.Plugin {
     this.gameLogPath = `${this.manifest.dir}/game-log.json`;
     this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
     this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
+    this.proLicensePath = `${this.manifest.dir}/pro-license.json`;
+    this._proInit = initProLicense(this).catch((e) => {
+      console.error("[nautilus-spiral] pro license init failed", e);
+      return null;
+    });
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1e3));
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
     this.registerView(REVIEW_VIEW_TYPE, (leaf) => new SpiralReviewView(leaf, this));
@@ -27744,7 +28380,7 @@ var NautilusSpiral = class extends OB43.Plugin {
     }));
     this.registerEvent(this.app.workspace.on("file-open", (f) => {
       if (!isVaultFile(f) || !inJournalDir(f.path, this.settings.folder, this.settings.format)) return;
-      const d = OB43.moment(this.journalKey(f), this.settings.format, true);
+      const d = OB44.moment(this.journalKey(f), this.settings.format, true);
       if (!d.isValid()) return;
       const offset = d.startOf("day").diff(this.today(), "days");
       for (const v of this.views()) if (v.offset !== offset) v.go(offset);
@@ -27866,7 +28502,7 @@ var NautilusSpiral = class extends OB43.Plugin {
         editor: true,
         run: (editor, view) => {
           if (!this.spiralEmbedDate(view?.file)) {
-            new OB43.Notice(t("plugin.open_a_daily_note_first"));
+            new OB44.Notice(t("plugin.open_a_daily_note_first"));
             return;
           }
           const line = editor.getCursor().line;
@@ -27956,6 +28592,21 @@ var NautilusSpiral = class extends OB43.Plugin {
   }
   async openDayInSpiral(dateStr) {
     return openDayInSpiral(this, dateStr);
+  }
+  checkProScope(scope = "review") {
+    return checkProScope(this, scope);
+  }
+  touchProTrialStart() {
+    return touchProTrialStart(this);
+  }
+  async activateProLicense(rawKey) {
+    return activateProLicense(this, rawKey);
+  }
+  async clearProLicense() {
+    return clearProLicense(this);
+  }
+  openProModal(scope = "review", onChanged = null) {
+    new ProModal(this.app, this, { scope, onChanged }).open();
   }
   refreshReviewViews() {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {
@@ -28204,7 +28855,7 @@ var NautilusSpiral = class extends OB43.Plugin {
   }
   setupWidgetInbox() {
     if (!this.host.capabilities.widgets) return;
-    this.inboxSoon = OB43.debounce(() => this.widgetInbox(), 250, true);
+    this.inboxSoon = OB44.debounce(() => this.widgetInbox(), 250, true);
     this.ensureWidgetInbox();
     if (!this.settings.widgets) return;
     this.widgetInbox();
@@ -28262,7 +28913,7 @@ var NautilusSpiral = class extends OB43.Plugin {
   }
   spiralEmbedDate(file) {
     if (!isVaultFile(file) || file.extension !== "md" || !inJournalDir(file.path, this.settings.folder, this.settings.format)) return null;
-    const date = OB43.moment(this.journalKey(file), this.settings.format, true);
+    const date = OB44.moment(this.journalKey(file), this.settings.format, true);
     return date.isValid() ? date.startOf("day") : null;
   }
   registerSpiralEmbeds() {
@@ -28435,21 +29086,21 @@ var NautilusSpiral = class extends OB43.Plugin {
     if (agent === "dsh") {
       return this.host.openExternalUrl(
         "dsh://open",
-        (e) => new OB43.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+        (e) => new OB44.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
       );
     }
     if (agent === "codex" && sid) {
       const cmd = buildTerminalResumeCommand("codex", sid, session?.cwd, this.host.platform());
       if (this.host.capabilities?.terminalLaunch) return this.host.openInTerminal(cmd, session?.cwd);
       Promise.resolve(this.host.writeClipboard(cmd)).then((ok) => {
-        if (ok) new OB43.Notice(t("modals.copied") + cmd);
+        if (ok) new OB44.Notice(t("modals.copied") + cmd);
       }).catch(() => {
       });
       return true;
     }
     if (sid) {
       Promise.resolve(this.host.writeClipboard(sid)).then((ok) => {
-        if (ok) new OB43.Notice(t("modals.copied") + sid);
+        if (ok) new OB44.Notice(t("modals.copied") + sid);
       }).catch(() => {
       });
       return true;
@@ -28460,7 +29111,7 @@ var NautilusSpiral = class extends OB43.Plugin {
     if (!sid || !/^[0-9a-f-]{36}$/i.test(sid)) return;
     this.host.openExternalUrl(
       `claude://resume?session=${sid}`,
-      (e) => new OB43.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+      (e) => new OB44.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
     );
   }
   sound(name) {

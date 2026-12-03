@@ -1,0 +1,243 @@
+export const PRO_PRODUCT_ID = "ns-pro";
+export const PRO_KEY_PREFIX = "NSPRO-";
+export const PRO_TRIAL_DAYS = 14;
+export const PRO_ENFORCE_LOCK = false;
+export const PRO_BUILD_DATE = "2026-12-04";
+export const PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
+export const PRO_PUBLIC_KEY_JWK = Object.freeze({
+  kty: "OKP",
+  crv: "Ed25519",
+  x: "YfFYfOtfrbXsD04tahL8OnjbFKbtBRfIa9ZL4gwd2LE",
+});
+
+const B64U_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const B64U_LUT = (() => {
+  const m = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64U_CHARS.length; i++) m[B64U_CHARS.charCodeAt(i)] = i;
+  return m;
+})();
+const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86400000;
+
+/**
+ * Encode raw bytes to unpadded base64url without relying on Node `Buffer` or DOM `btoa`.
+ * @param {Uint8Array} bytes
+ * @returns {string}
+ */
+export function base64UrlEncode(bytes) {
+  let out = "";
+  const len = bytes.length;
+  for (let i = 0; i < len; i += 3) {
+    const b0 = bytes[i];
+    const has1 = i + 1 < len;
+    const has2 = i + 2 < len;
+    const b1 = has1 ? bytes[i + 1] : 0;
+    const b2 = has2 ? bytes[i + 2] : 0;
+    const n = (b0 << 16) | (b1 << 8) | b2;
+    out += B64U_CHARS[(n >>> 18) & 63];
+    out += B64U_CHARS[(n >>> 12) & 63];
+    if (has1) out += B64U_CHARS[(n >>> 6) & 63];
+    if (has2) out += B64U_CHARS[n & 63];
+  }
+  return out;
+}
+
+/**
+ * Decode an unpadded base64url string into bytes (returns `null` on invalid input).
+ * @param {string} str
+ * @returns {Uint8Array | null}
+ */
+export function base64UrlDecode(str) {
+  if (typeof str !== "string" || !str.length) return null;
+  const s = str.replace(/=+$/, "");
+  if (s.length % 4 === 1) return null;
+  const outLen = Math.floor((s.length * 3) / 4);
+  const out = new Uint8Array(outLen);
+  let oi = 0;
+  for (let i = 0; i < s.length; i += 4) {
+    const c0 = s.charCodeAt(i);
+    const c1 = s.charCodeAt(i + 1);
+    const c2 = i + 2 < s.length ? s.charCodeAt(i + 2) : -1;
+    const c3 = i + 3 < s.length ? s.charCodeAt(i + 3) : -1;
+    if (c0 > 127 || c1 > 127 || c2 > 127 || c3 > 127) return null;
+    const v0 = B64U_LUT[c0];
+    const v1 = B64U_LUT[c1];
+    const v2 = c2 >= 0 ? B64U_LUT[c2] : 0;
+    const v3 = c3 >= 0 ? B64U_LUT[c3] : 0;
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return null;
+    const n = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3;
+    out[oi++] = (n >>> 16) & 255;
+    if (c2 >= 0 && oi < outLen) out[oi++] = (n >>> 8) & 255;
+    if (c3 >= 0 && oi < outLen) out[oi++] = n & 255;
+  }
+  return out;
+}
+
+/**
+ * Parse and structurally validate an offline Pro license key (`NSPRO-<payload>.<sig>`).
+ * @param {string} raw
+ */
+export function parseLicenseKey(raw) {
+  const text = String(raw || "").trim();
+  if (!text.startsWith(PRO_KEY_PREFIX)) return null;
+  const body = text.slice(PRO_KEY_PREFIX.length);
+  const dot = body.indexOf(".");
+  if (dot <= 0 || body.indexOf(".", dot + 1) !== -1) return null;
+  const payloadB64 = body.slice(0, dot);
+  const sigB64 = body.slice(dot + 1);
+  const payloadBytes = base64UrlDecode(payloadB64);
+  const sigBytes = base64UrlDecode(sigB64);
+  if (!payloadBytes || !sigBytes || sigBytes.length !== 64) return null;
+  let payload;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(payloadBytes));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== "object") return null;
+  if (payload.p !== PRO_PRODUCT_ID || payload.v !== 1) return null;
+  if (!YMD_RE.test(String(payload.updatesUntil || ""))) return null;
+  return {
+    key: text,
+    payloadB64,
+    sigBytes,
+    payload,
+    signingInput: `${PRO_KEY_PREFIX}${payloadB64}`,
+  };
+}
+
+/**
+ * Verify an Ed25519-signed offline Pro license key against the embedded public key and build date.
+ * @param {string} raw
+ * @param {{ subtle?: SubtleCrypto | null, buildDate?: string, pubKeyJwk?: JsonWebKey }} [opts]
+ * @returns {Promise<{ status: string, valid: boolean, reason?: string, updatesUntil?: string, issued?: string, tier?: string, id?: string, verifiedAt?: string }>}
+ */
+export async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUILD_DATE, pubKeyJwk = PRO_PUBLIC_KEY_JWK } = {}) {
+  const parsed = parseLicenseKey(raw);
+  if (!parsed) return Object.freeze({ status: "invalid", valid: false, reason: "malformed_key" });
+  if (!subtle || typeof subtle.importKey !== "function" || typeof subtle.verify !== "function") {
+    return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
+  }
+  let ok = false;
+  try {
+    const key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
+    const msgBytes = new TextEncoder().encode(parsed.signingInput);
+    const sigCopy = new Uint8Array(parsed.sigBytes);
+    ok = await subtle.verify("Ed25519", key, sigCopy, msgBytes);
+  } catch {
+    ok = false;
+  }
+  if (!ok) return Object.freeze({ status: "invalid", valid: false, reason: "bad_signature" });
+
+  const updatesUntil = String(parsed.payload.updatesUntil);
+  const issued = typeof parsed.payload.issued === "string" ? parsed.payload.issued : "";
+  const tier = typeof parsed.payload.tier === "string" ? parsed.payload.tier : "early";
+  const id = typeof parsed.payload.id === "string" ? parsed.payload.id : "";
+  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
+  if (bDate > updatesUntil) {
+    return Object.freeze({
+      status: "update_expired",
+      valid: false,
+      reason: "update_window_ended",
+      updatesUntil,
+      issued,
+      tier,
+      id,
+    });
+  }
+  return Object.freeze({
+    status: "active",
+    valid: true,
+    updatesUntil,
+    issued,
+    tier,
+    id,
+    verifiedAt: bDate,
+  });
+}
+
+/**
+ * Compute 14-day trial progress anchored to the earliest observed timestamp (resists data-reset tampering).
+ * @param {{ trialStart?: number | null, earliestArtifactMs?: number | null, nowMs?: number, trialDays?: number }} [opts]
+ */
+export function computeTrialStatus({ trialStart = null, earliestArtifactMs = null, nowMs = Date.now(), trialDays = PRO_TRIAL_DAYS } = {}) {
+  const candidates = [trialStart, earliestArtifactMs].filter((x) => Number.isFinite(x) && x > 0);
+  if (!candidates.length) {
+    return Object.freeze({ started: false, anchorMs: null, daysUsed: 0, daysLeft: trialDays, expired: false });
+  }
+  const anchorMs = Math.min(...candidates);
+  const elapsedMs = Math.max(0, Number(nowMs) - anchorMs);
+  const daysUsed = Math.floor(elapsedMs / DAY_MS);
+  const daysLeft = Math.max(0, trialDays - daysUsed);
+  return Object.freeze({
+    started: true,
+    anchorMs,
+    daysUsed,
+    daysLeft,
+    expired: elapsedMs >= trialDays * DAY_MS,
+  });
+}
+
+/**
+ * Evaluate scoped Pro access without a single global `isPro()` gate.
+ * @param {{ status?: string, valid?: boolean, updatesUntil?: string, tier?: string, verifiedAt?: string } | null | undefined} grant
+ * @param {{ started?: boolean, daysLeft?: number, expired?: boolean } | null | undefined} trial
+ * @param {{ scope?: string, buildDate?: string, enforce?: boolean }} [opts]
+ */
+export function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUILD_DATE, enforce = PRO_ENFORCE_LOCK } = {}) {
+  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
+  const trialLeft = Number.isFinite(trial?.daysLeft) ? trial.daysLeft : PRO_TRIAL_DAYS;
+  if (grant && grant.valid === true && grant.status === "active" && typeof grant.updatesUntil === "string" && bDate <= grant.updatesUntil && grant.verifiedAt === bDate) {
+    return Object.freeze({
+      allowed: true,
+      mode: "licensed",
+      scope,
+      updatesUntil: grant.updatesUntil,
+      tier: grant.tier || "early",
+      trialDaysLeft: trialLeft,
+      enforced: Boolean(enforce),
+    });
+  }
+  if (grant && grant.status === "update_expired") {
+    return Object.freeze({
+      allowed: !enforce,
+      mode: "update_expired",
+      scope,
+      updatesUntil: grant.updatesUntil || "",
+      tier: grant.tier || "early",
+      trialDaysLeft: trialLeft,
+      enforced: Boolean(enforce),
+    });
+  }
+  if (!enforce) {
+    return Object.freeze({
+      allowed: true,
+      mode: "preview",
+      scope,
+      updatesUntil: "",
+      tier: "",
+      trialDaysLeft: trialLeft,
+      enforced: false,
+    });
+  }
+  if (!trial?.started || !trial?.expired) {
+    return Object.freeze({
+      allowed: true,
+      mode: "trial",
+      scope,
+      updatesUntil: "",
+      tier: "",
+      trialDaysLeft: trialLeft,
+      enforced: true,
+    });
+  }
+  return Object.freeze({
+    allowed: false,
+    mode: "locked",
+    scope,
+    updatesUntil: "",
+    tier: "",
+    trialDaysLeft: 0,
+    enforced: true,
+  });
+}

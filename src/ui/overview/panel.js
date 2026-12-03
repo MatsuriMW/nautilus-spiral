@@ -100,6 +100,7 @@ function drawLegendIcon(svg, doc, kind) {
  * Mount the Multi-Day Overview workspace inside `container`.
  */
 export function mountOverviewPanel(container, plugin) {
+  plugin.checkProScope?.("overview");
   const doc = container.ownerDocument;
   const ac = new AbortController();
   const { signal } = ac;

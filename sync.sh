@@ -78,6 +78,14 @@ if os.path.exists("package-lock.json"):
         lock["packages"][""]["version"] = new_ver
     open("package-lock.json", "w", encoding="utf-8").write(json.dumps(lock, indent=2, ensure_ascii=False) + "\n")
 
+lic_path = "src/core/license.js"
+if os.path.exists(lic_path):
+    today = __import__("datetime").date.today().isoformat()
+    lic_txt = open(lic_path, encoding="utf-8").read()
+    lic_txt2 = re.sub(r'(export const PRO_BUILD_DATE = ")[^"]*(")', rf'\g<1>{today}\g<2>', lic_txt)
+    if lic_txt2 != lic_txt:
+        open(lic_path, "w", encoding="utf-8").write(lic_txt2)
+
 print("版本号 →", new_ver)
 PY
   # 用新版本号重新打双目标、发布前校验、防泄漏检查、复跑全量测试并同步主库
