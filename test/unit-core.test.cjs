@@ -74,6 +74,34 @@ function walkJsFiles(dir) {
   setLocale("zh");
   const cfg = { ...constants.DEFAULTS, dayStart: 8, dayEnd: 24, dayCutoff: 0, folder: "日记", format: "YYYY-MM-DD" };
 
+  // Daily notes can use TODO in any case, including for pinned tasks.
+  for (const keyword of ["todo", "Todo", "tOdO"]) {
+    assert.deepEqual(
+      journal.parseJournal(`- ${keyword} 10:30 Send an email 20min`, cfg),
+      journal.parseJournal("- TODO 10:30 Send an email 20min", cfg),
+    );
+    assert.deepEqual(
+      journal.parseJournal(`- ${keyword} Draft notes 20m`, cfg),
+      journal.parseJournal("- TODO Draft notes 20m", cfg),
+    );
+    assert.equal(journalEdits.toDoing(`- ${keyword} Draft notes 20m`, "09:15"), "- DOING 09:15 Draft notes 20m");
+    assert.deepEqual(journalEdits.kwLine(`- ${keyword} Draft notes 20m`), { kw: "TODO", body: "Draft notes 20m" });
+    assert.deepEqual(journal.openTasks(`- ${keyword} Draft notes 20m`), journal.openTasks("- TODO Draft notes 20m"));
+    assert.equal(journalEdits.todoDone(`- ${keyword} Draft notes 20m`), "- DONE Draft notes 20m");
+    assert.equal(
+      journalEdits.planDone(`- ${keyword} Ship v2 📅 2026-12-05`, true, "2026-12-03"),
+      "- DONE Ship v2 📅 2026-12-05 ✅ 2026-12-03",
+    );
+    assert.deepEqual(
+      journalEdits.kwLineChange(`- ${keyword.slice(0, 3)} Draft notes`, `- ${keyword} Draft notes`),
+      { body: "Draft notes", from: "", to: "TODO" },
+    );
+    assert.equal(journalEdits.kwLineChange(`- ${keyword} Draft notes`, "- TODO Draft notes"), null);
+  }
+  assert.deepEqual(journal.parseJournal("- todoist export 20m\n- doing Draft notes 20m", cfg), []);
+  assert.deepEqual(journal.openTasks("- todoist export 20m\n- doing Draft notes 20m"), []);
+  assert.equal(journalEdits.todoDone("- todoist export 20m"), "- todoist export 20m");
+
   const late = { ...cfg, dayEnd: 28, dayCutoff: 4 };
   const dawnSleep = journal.parseJournal("- 02:46–09:42 😴 睡觉", late)[0];
   assert.deepEqual([dawnSleep.kind, dawnSleep.start, dawnSleep.end], ["event", 166, 582], "sleep crossing 04:00 uses this journal's calendar morning");

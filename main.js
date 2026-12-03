@@ -2335,7 +2335,7 @@ function getReviewReasons() {
 }
 var REVIEW_REASONS = getReviewReasons();
 var REVIEW_REASON_MAP = Object.fromEntries(REVIEW_REASONS.map((r) => [r.id, r.label]));
-var KW_ALT = "TODO|DOING|LATER|NOW|PAUSED|TOREVIEW|HITLIMIT|NEEDOK|QUEUED|ERRORED|DELEGATED|WAITING|WAIT|SUSPENDED|IN-PROGRESS|DONE|CANCELED|CANCELLED|FAILED|YES|NO|MAYBE";
+var KW_ALT = "[Tt][Oo][Dd][Oo]|DOING|LATER|NOW|PAUSED|TOREVIEW|HITLIMIT|NEEDOK|QUEUED|ERRORED|DELEGATED|WAITING|WAIT|SUSPENDED|IN-PROGRESS|DONE|CANCELED|CANCELLED|FAILED|YES|NO|MAYBE";
 var AGENT_KW_RE = /^(TOREVIEW|HITLIMIT|NEEDOK|QUEUED|ERRORED|DELEGATED)$/;
 var KW_STATUS = {
   TODO: "todo",
@@ -4022,7 +4022,7 @@ function kwLine(raw) {
   if (ps) s = `${ps.kw} [#${ps.prio}] ${ps.rest}`;
   const m = KW_LINE_RE.exec(s);
   if (m) {
-    kw = m[1];
+    kw = m[1].toUpperCase();
     s = s.slice(m[0].length);
   }
   if ((cb || m) && !PRIO_TAG_RE.test(stripInlineCode(s))) {
@@ -4053,7 +4053,7 @@ function kwLineChange(oldRaw, newRaw) {
   if (a.body === b.body) return { body: b.body, from: a.kw, to: b.kw };
   if (!a.kw && b.kw && a.body.endsWith(b.body)) {
     const typed = a.body.slice(0, a.body.length - b.body.length).trim();
-    if (typed && b.kw.startsWith(typed)) return { body: b.body, from: "", to: b.kw };
+    if (typed && b.kw.startsWith(b.kw === "TODO" ? typed.toUpperCase() : typed)) return { body: b.body, from: "", to: b.kw };
   }
   return null;
 }
@@ -4106,11 +4106,11 @@ function markUndone(raw) {
 function planDone(raw, done, day) {
   return withLineCr(raw, (clean) => {
     let s = clean.replace(/\s*✅\uFE0F?\s*\d{4}-\d{2}-\d{2}/u, "");
-    s = s.replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[[ xX]\]/, (x, a) => `${a}[${done ? "x" : " "}]`).replace(/^(\s*(?:[-*+]|\d+[.)])\s+)(?:TODO|DOING|DONE)\s+/, (x, a) => `${a}${done ? "DONE" : "TODO"} `);
+    s = s.replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[[ xX]\]/, (x, a) => `${a}[${done ? "x" : " "}]`).replace(/^(\s*(?:[-*+]|\d+[.)])\s+)(?:[Tt][Oo][Dd][Oo]|DOING|DONE)\s+/, (x, a) => `${a}${done ? "DONE" : "TODO"} `);
     return done ? `${s.replace(/\s+$/, "")} ✅ ${day}` : s;
   });
 }
-var OPEN_TASK_RE = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\*\*\d{1,2}[:：]\d{2}\*\*\s*)?)(TODO|LATER|\[ \])\s+(.*)$/;
+var OPEN_TASK_RE = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\*\*\d{1,2}[:：]\d{2}\*\*\s*)?)([Tt][Oo][Dd][Oo]|LATER|\[ \])\s+(.*)$/;
 var todoDone = (raw) => withLineCr(raw, (s) => s.replace(OPEN_TASK_RE, (x, a, k, rest) => `${a}${k === "[ ]" ? "[x]" : "DONE"} ${rest}`));
 function formatEntryRange(start, end) {
   const s = Math.round(start);
