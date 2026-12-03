@@ -11,7 +11,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/MatsuriMW/nautilus-spiral?color=ef5b5b&label=release)](https://github.com/MatsuriMW/nautilus-spiral/releases)
 
-[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [User Guide](./docs/guide.md) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
+[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [Documentation (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
 
 </div>
 
@@ -42,7 +42,7 @@ The interface switches automatically between English and Chinese based on Obsidi
 
 Recent updates introduce the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
 
-- **Long-Range Overview (Multi-Day History Review)**: Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify up to 400 days of journals across six integrated modules: **Toolbar & Timeline**, **Multi-Day Concentric Dial**, **Cycle Spiral (Week/Month/Quarter/Year)**, **Compare View**, **Selected Day & Time-Window Cards**, and **Findings, Insights & Persistence**.
+- [**Long-Range Overview (Multi-Day History Review)**](#long-range-overview-multi-day-history--rhythm-insights): Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify up to 400 days of journals across six integrated modules: **Toolbar & Timeline**, **Multi-Day Concentric Dial**, **Cycle Spiral (Week/Month/Quarter/Year)**, **Compare View**, **Selected Day & Time-Window Cards**, and **Findings, Insights & Persistence**.
 - **Outer spiral callout labels**: Two-line detail cards and compact contour-aligned labels automatically stack along the spiral rim—or drop below the dial for lower-arc blocks—to stay collision-free even on dense multi-agent days.
 - **Hover-linked inspection**: Hovering any task arc or hatched unrecorded gap highlights its leader line and reveals the exact time span, duration, and project summary in the top bar.
 - **Unified sidebar & 6-dimensional review**: Toggle outer labels or switch custom schedule presets from the header toolbar, track combined human + AI collaboration time and tokens, and review estimation accuracy, time bills, 8-week calibration trends, 24-hour rhythms, and multi-day rollovers—or hand the review straight to your primary AI agent.
@@ -103,11 +103,6 @@ Recent updates introduce the **Long-Range Overview (multi-day history review wor
 - **Reserved time on the spiral**: An active Pomodoro renders on the spiral's outer rail as a **solid arc for elapsed time + dashed arc with a hollow end dot for the unrealized reservation**, without pushing scheduled tasks back, and clicking/right-clicking the outer rail jumps to the bound task or stops it; completed rounds stay as subtle arcs.
 - **Fast status, priority & empty-slot actions**: Click a task's status dot in "Up next" to cycle `DONE → SUSPENDED → original state`; right-click tasks in "Up next", "Mainline", "Won't fit", "Parked", or directly on open task segments on the spiral to start/stop a Pomodoro, pick a human status (`TODO` / `DOING` / `DONE` / `PAUSED` / `WAITING` / `SUSPENDED` / `CANCELLED`), or set priority (`[#A]` / `[#B]` / `[#C]` / clear) via safe-triangle cascading submenus. Right-clicking **uncolored free slots or unrecorded gaps on the spiral** lets you create scheduled tasks, fixed events, or flexible to-dos at the clicked time, backfill completed tasks, start/fill a Pomodoro on the current free slot, or set day start/end bounds.
 
-<p align="center">
-  <img src="./assets/pomodoro.png" width="360" alt="Active Pomodoro bar and spiral outer rail showing elapsed solid arc and unrealized dashed reservation">
-  <img src="./assets/upnext-menu.png" width="360" alt="Up Next context menu with human statuses, A/B/C priority, and Start Pomodoro">
-</p>
-
 A walkthrough of Pomodoro timing, multi-segment actual-time logging, and daily review (English captions):
 
 https://github.com/user-attachments/assets/253781c1-fbfe-43d4-9c41-cc9446c6a369
@@ -121,6 +116,27 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
 - **Compare View**: Compare **Current vs Previous**, **Weekdays vs Weekends**, **Two Rhythm Phases** (with arbitrary dropdown selectors), **Before vs After Change**, or **Context vs Normal** side by side with two mini concentric dials, a 48-bin polar time-of-day delta chart, and a multi-metric table with signed `Δ` columns.
 - **Selected Day & Time-Window Cards**: Displays the focused day's mini spiral (layered over a subtle recent-typical baseline), itemized timeline list, plan fulfillment & rollover streak, focus fragmentation, 1–5 self-rating, and local review note with one-click jump to journal/line, sidebar spiral sync, or journal append; toggling **Time window** adds a 6-metric card with period-over-period delta arrows.
 - **Findings, Insights & Persistence**: The top **Key Findings** strip surfaces prioritized shifts with inline sparklines and one-click focus, phase comparison, or highlight actions (including **Restore range**); **Show advanced** reveals **Habit Correlations**, **Rhythm Experiments**, **Special Contexts**, and **Rhythm Goals**, while **Action Suggestions** can select peak windows on the dial, apply updated mainline nudges directly, log an experiment, or append markdown summaries to today's review. All annotations and goals persist in `overview-meta.json` inside the plugin folder.
+- **One-Click AI Daily Planning Prompt & Agent Skill**: Run **Copy AI daily planning prompt for today (with time profile)** (or tomorrow), or click **🗓 AI Plan** in Review / Overview to copy your real median rhythm, peak 3h window, category estimate multipliers, rollovers, and target-day capacity for any chat AI; local agent users can use the companion Skill spec in [AI Daily Planning Prompt & Agent Skill](./docs/ai-planner-prompt.md).
+
+<p align="center">
+  <img src="./assets/overview-dial.png" width="840" alt="Long-Range Overview workspace showing multi-day phase timeline, Key Findings sparklines, 30-day concentric dial with median curves and inner frequency petals, and the Selected Day inspector card" />
+</p>
+<p align="center"><b>Multi-Day Concentric Dial &amp; Selected Day Inspector</b> — rhythm phase timeline, key findings with sparklines, 30-day concentric dial, and per-day breakdown.</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./assets/overview-cycle.png" width="420" alt="Cycle Spiral in Week mode wrapping seven days into a continuous two-turn spiral with task arcs, completion dots, and focus highlight" />
+      <br />
+      <sub><b>Cycle Spiral (Week / Month / Quarter / Year)</b> — continuous two-turn period spiral matching the daily dial grammar</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./assets/overview-compare.png" width="420" alt="Compare View showing dual 30-day concentric dials, a 48-bin polar time-of-day delta chart, and a multi-metric delta table" />
+      <br />
+      <sub><b>Compare View</b> — side-by-side concentric dials, 48-bin hourly delta radar, and signed <code>Δ</code> metric table</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -150,7 +166,7 @@ Use regular bullet items and the spiral updates live:
 - **Mainline**: Tag 1–3 key items with `[#A]` (or shorthand `todo a`), or right-click any item in "Up next" to set its priority.
 - **Adjust today's hours**: Drag the hollow start/end handles on the spiral—or click the sun/moon schedule icon at the top to set today's start/end, switch presets, or customize your own. Presets act only as defaults; earlier or later entries automatically expand the spiral.
 
-> No global hotkeys are bound by default; assign any command you want in Obsidian Settings → Hotkeys. See the [User guide](./docs/guide.md) for more details.
+> No global hotkeys are bound by default; assign any command you want in Obsidian Settings → Hotkeys. See the [Wiki documentation](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) for more details.
 
 ---
 
