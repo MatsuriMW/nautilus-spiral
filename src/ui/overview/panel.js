@@ -67,6 +67,9 @@ function drawLegendIcon(svg, doc, kind) {
     svgEl("line", { x1: 1, y1: 11, x2: 1, y2: 2, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
     svgEl("line", { x1: 6, y1: 11, x2: 6, y2: 5, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
     svgEl("line", { x1: 11, y1: 11, x2: 11, y2: 7, stroke: "var(--naut-task)", "stroke-width": 3 }, svg, doc);
+  } else if (kind === "gravity") {
+    svgEl("circle", { cx: 6.8, cy: 5.2, r: 3.8, fill: "var(--naut-task)", "fill-opacity": 0.08, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 1 }, svg, doc);
+    svgEl("circle", { cx: 9.5, cy: 2.5, r: 1.3, fill: "var(--naut-task)", opacity: 0.75 }, svg, doc);
   } else if (kind === "anom") {
     svgEl("circle", { cx: 6, cy: 6, r: 3, fill: "var(--naut-orange)", opacity: 0.78 }, svg, doc);
   } else if (kind === "frag") {
@@ -416,6 +419,7 @@ export function mountOverviewPanel(container, plugin) {
         [t("overview.legend_start"), "start"],
         [t("overview.legend_end"), "end"],
         [t("overview.legend_petal"), "petal"],
+        [t("overview.legend_gravity"), "gravity"],
         [t("overview.legend_anom"), "anom"],
         [t("overview.legend_frag"), "frag"],
         [t("overview.legend_inferred"), "inferred"],

@@ -1,6 +1,7 @@
 import { t } from "../../i18n/index.js";
 import {
   OVERVIEW_KIND_MAP,
+  aiHalfHourHist,
   angle24,
   arcPath24,
   groupDialUnits,
@@ -14,6 +15,7 @@ import {
 import { parseGoalMin } from "../../core/overview-analysis.js";
 import { dur, pad } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
+import { renderDialGravity, syncDialGravityHighlight, syncDialGravityWin } from "./gravity.js";
 
 const DIAL_C = 320;
 const DIAL_RIN = 96;
@@ -63,6 +65,7 @@ function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
       line.classList.toggle("is-in-win", Boolean(win && inWin(b * 30 + 15, win)));
     }
   }
+  syncDialGravityWin(winLayer.ownerSVGElement || winLayer.parentNode, Boolean(win));
   if (!win) return;
 
   const [ws, we] = win;
@@ -133,6 +136,8 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   const meta = state.meta || {};
   const goals = meta.goals || {};
   const cfg = state.cfg || {};
+  const hasFocusDim = !mini && Boolean(state.dialFocusDim) && U.some((u) => u.days.some((d) => d.i === state.focus));
+  svg.classList.toggle("has-ring-focus", hasFocusDim);
 
   const base = svgEl("g", { "data-layer": "base" }, svg, doc);
   const petalsLayer = svgEl("g", { "data-layer": "petals" }, svg, doc);
@@ -154,23 +159,11 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const a = angle24(h * 60);
     const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + (h % 2 ? 10 : 16), a);
-    svgEl("line", {
-      x1: f1(x1),
-      y1: f1(y1),
-      x2: f1(x2),
-      y2: f1(y2),
-      class: h % 6 ? "naut-ov-tick" : "naut-ov-tick is-major",
-    }, base, doc);
+    svgEl("line", { x1: f1(x1), y1: f1(y1), x2: f1(x2), y2: f1(y2), class: h % 6 ? "naut-ov-tick" : "naut-ov-tick is-major" }, base, doc);
     if (h % 2 === 0) {
       const [gx, gy] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
       const [gx2, gy2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
-      svgEl("line", {
-        x1: f1(gx),
-        y1: f1(gy),
-        x2: f1(gx2),
-        y2: f1(gy2),
-        class: h % 6 ? "naut-ov-grid" : "naut-ov-grid is-major",
-      }, base, doc);
+      svgEl("line", { x1: f1(gx), y1: f1(gy), x2: f1(gx2), y2: f1(gy2), class: h % 6 ? "naut-ov-grid" : "naut-ov-grid is-major" }, base, doc);
       const [tx, ty] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 40, a);
       const hLbl = svgEl("text", { x: f1(tx), y: f1(ty + 4), class: mini ? "naut-ov-hour-lbl is-mini" : "naut-ov-hour-lbl" }, base, doc);
       hLbl.textContent = String(h);
@@ -246,7 +239,9 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const r = rOf(k);
     const d0 = u.days[0];
     const recorded = u.days.some((d) => d.humanMin || d.doneN);
-    const ringG = svgEl("g", {}, base, doc);
+    const isFocusRing = !mini && u.days.some((d) => d.i === state.focus);
+    const ringG = svgEl("g", { class: "naut-ov-ring-g" + (hasFocusDim ? (isFocusRing ? " is-focus" : " is-dim") : "") }, base, doc);
+    const segW = hasFocusDim && isFocusRing ? Math.min(10, sw * 1.25) : sw;
     ringG.dataset.ringIdx = String(u.days[u.days.length - 1].i);
     ringG.dataset.r = f1(r);
     ringG.dataset.w = f1(w);
@@ -291,7 +286,8 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     if (!weekly) {
       const d = d0;
       const nextFirst = allDays[d.i + 1]?.first;
-      if (d.last != null && nextFirst != null && nextFirst + 1440 - d.last >= 240) {
+      const restGap = d.last != null && nextFirst != null ? nextFirst + 1440 - d.last : 0;
+      if (restGap >= 240 && restGap < 1440) {
         const sleepPath = arcPath24(DIAL_C, DIAL_C, r, d.last, nextFirst + 1440);
         if (sleepPath) {
           svgEl("path", {
@@ -350,7 +346,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         svgEl("path", {
           d: sp,
           stroke: K.color,
-          "stroke-width": f1(sw),
+          "stroke-width": f1(segW),
           fill: "none",
           opacity: segOn(sg.k) ? "1" : "0.1",
           class: "hit",
@@ -410,7 +406,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         svgEl("path", {
           d: ap,
           stroke: col,
-          "stroke-width": f1(w * 0.8),
+          "stroke-width": f1(w * (hasFocusDim && isFocusRing ? 0.92 : 0.8)),
           fill: "none",
           opacity: (0.12 + (0.88 * c) / u.days.length).toFixed(2),
           class: "hit",
@@ -512,7 +508,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       dl.textContent = d0.date.slice(5).replace("-", "/");
     }
 
-    if (!mini && u.days.some((d) => d.i === state.focus)) {
+    if (isFocusRing) {
       svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f1(r), "stroke-width": f1(w), class: "naut-ov-ring-focus-band" }, focusLayer, doc);
       svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f1(r - w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
       svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f1(r + w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
@@ -588,6 +584,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   }
   const hmax = Math.max(1, ...hist);
   const PETAL = 24;
+  const aiHist = showAi && state.filter !== "ai" ? aiHalfHourHist(days) : null;
   hist.forEach((v, bin) => {
     if (!v) return;
     const len = (v / hmax) * PETAL;
@@ -603,7 +600,10 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       "data-tip": t("overview.tip_petal_tpl", { v0: hm(bin * 30), v1: hm(bin * 30 + 30), v2: v, v3: days.length }),
     }, petalsLayer, doc);
     line.dataset.bin = String(bin);
+    if (aiHist?.[bin] > 0) line.dataset.ai = "1";
   });
+
+  renderDialGravity(base, { hist, aiHist, state, mini, doc, dialC: DIAL_C, hm });
 
   if (days.length) {
     const centerDates = svgEl("text", {
@@ -616,6 +616,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
 
   if (!mini) {
     renderWindowOverlay(winLayer, petalsLayer, state, doc);
+    syncDialGravityHighlight(svg, state.activeGravity || null, null);
     applyDialZoom(svg, state, zoomLabEl);
   }
 }
@@ -625,6 +626,13 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
  */
 export function bindDialInteractions(svg, state, callbacks, signal) {
   let drag = null;
+  let hoverGravity = null;
+  const clearRingFocusDim = () => {
+    if (!state.dialFocusDim) return;
+    state.dialFocusDim = false;
+    svg.classList.remove("has-ring-focus");
+    for (const g of svg.querySelectorAll(".naut-ov-ring-g")) g.classList.remove("is-focus", "is-dim");
+  };
 
   const svgPoint = (ev) => {
     const ctm = svg.getScreenCTM?.();
@@ -667,11 +675,13 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
     } else {
       const ringEl = target?.closest?.("[data-ring-idx]");
       const ringIdx = ringEl ? Number(ringEl.dataset.ringIdx) : null;
+      const gravEl = target?.closest?.("[data-gravity-kind]");
       drag = {
         kind: "maybe",
         x: e.clientX,
         y: e.clientY,
         ring: ringIdx,
+        gravity: gravEl?.dataset?.gravityKind || null,
         c: [state.zoom.cx, state.zoom.cy],
       };
     }
@@ -716,6 +726,12 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
     if (tt) callbacks.onShowTip?.(e, tt.dataset.tip);
     else callbacks.onHideTip?.();
 
+    const gKind = e.target?.closest?.("[data-gravity-kind]")?.dataset?.gravityKind || null;
+    if (gKind !== hoverGravity) {
+      hoverGravity = gKind;
+      syncDialGravityHighlight(svg, state.activeGravity || null, hoverGravity);
+    }
+
     const hov = svg.querySelector('[data-layer="hover"]');
     const ring = e.target?.closest?.("[data-ring-idx]");
     if (hov) {
@@ -735,8 +751,23 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
     if (!drag) return;
     const d = drag;
     drag = null;
-    if (d.kind === "maybe" && d.ring != null) {
-      callbacks.onPickDay?.(d.ring);
+    if (d.kind === "maybe") {
+      if (d.gravity) {
+        clearRingFocusDim();
+        state.activeGravity = state.activeGravity === d.gravity ? null : d.gravity;
+        syncDialGravityHighlight(svg, state.activeGravity, hoverGravity);
+        return;
+      }
+      if (state.activeGravity) {
+        state.activeGravity = null;
+        syncDialGravityHighlight(svg, null, hoverGravity);
+      }
+      if (d.ring != null) {
+        state.dialFocusDim = !(state.dialFocusDim && d.ring === state.focus);
+        callbacks.onPickDay?.(d.ring);
+      } else {
+        clearRingFocusDim();
+      }
     }
   };
 
@@ -744,6 +775,10 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
   svg.addEventListener("pointercancel", () => { drag = null; }, { signal });
   svg.addEventListener("pointerleave", () => {
     callbacks.onHideTip?.();
+    if (hoverGravity) {
+      hoverGravity = null;
+      syncDialGravityHighlight(svg, state.activeGravity || null, null);
+    }
     const hov = svg.querySelector('[data-layer="hover"]');
     if (hov) hov.style.display = "none";
   }, { signal });

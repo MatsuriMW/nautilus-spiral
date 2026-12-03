@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.8.1 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.8.2 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -322,6 +322,7 @@ var ZH_MESSAGES = {
   "overview.legend_ds": "螺旋起点",
   "overview.legend_end": "收尾：浅刻度 + 虚线",
   "overview.legend_frag": "内侧点线 = 这天偏断续",
+  "overview.legend_gravity": "中心偏心环 = 活跃重心与集中度",
   "overview.legend_inferred": "点线刻度 = 推测（只有完成时刻）",
   "overview.legend_missing": "斜线 = 没有日记 / 还没到",
   "overview.legend_nudge": "主线提醒",
@@ -372,6 +373,10 @@ var ZH_MESSAGES = {
   "overview.tip_done_main": "完成（主线）",
   "overview.tip_drag_win": "拖动旋转时段窗",
   "overview.tip_frag_day_tpl": "{v0} 断续：{v1} 段，平均 {v2}，{v3}% 不到 15 分钟",
+  "overview.tip_gravity_ai_even_tpl": "AI 节律重心：全天较分散 · 集中度 {v0}%",
+  "overview.tip_gravity_ai_tpl": "AI 节律重心：约 {v0} · 集中度 {v1}%\n虚线环为 AI 活跃重心，可与人类重心对照是否错峰并行",
+  "overview.tip_gravity_even_tpl": "节律重心：全天较分散 · 集中度 {v0}%",
+  "overview.tip_gravity_tpl": "节律重心：约 {v0} · 集中度 {v1}%\n圆环向活跃重心偏移，越偏心表示作息越集中",
   "overview.tip_inferred_pt": "推测：这天只有完成时刻，没有记时长",
   "overview.tip_main_nudge_tpl": "主线提醒 {v0}",
   "overview.tip_petal_tpl": "{v0}–{v1}\n{v2} / {v3} 天有记录",
@@ -1607,6 +1612,7 @@ var EN_MESSAGES = {
   "overview.legend_ds": "Spiral start",
   "overview.legend_end": "End: faint tick + dashed",
   "overview.legend_frag": "Inner dotted = fragmented day",
+  "overview.legend_gravity": "Inner offset ring = rhythm center & focus",
   "overview.legend_inferred": "Dotted tick = inferred (completion time only)",
   "overview.legend_missing": "Hatched = no note / future",
   "overview.legend_nudge": "Mainline nudge",
@@ -1657,6 +1663,10 @@ var EN_MESSAGES = {
   "overview.tip_done_main": "Done (Mainline)",
   "overview.tip_drag_win": "Drag to rotate time window",
   "overview.tip_frag_day_tpl": "{v0} fragmented: {v1} segments, avg {v2}, {v3}% under 15m",
+  "overview.tip_gravity_ai_even_tpl": "AI rhythm center: evenly spread · Focus {v0}%",
+  "overview.tip_gravity_ai_tpl": "AI rhythm center: ~{v0} · Focus {v1}%\nDashed ring shows AI active peak to compare overlap vs off-peak leverage",
+  "overview.tip_gravity_even_tpl": "Rhythm center: evenly spread · Focus {v0}%",
+  "overview.tip_gravity_tpl": "Rhythm center: ~{v0} · Focus {v1}%\nRing shifts toward active peak; greater offset means a tighter routine",
   "overview.tip_inferred_pt": "Inferred: completion time only, no duration logged",
   "overview.tip_main_nudge_tpl": "Mainline nudge {v0}",
   "overview.tip_petal_tpl": "{v0}–{v1}\n{v2} / {v3} days recorded",
@@ -11891,21 +11901,71 @@ var f1 = (n) => n.toFixed(1);
 var angle24 = (m) => (m % 1440 + 1440) % 1440 / 1440 * 2 * Math.PI - Math.PI / 2;
 var polarPoint = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 function arcPath24(cx, cy, r, m1, m2) {
-  const span = Math.min(1439.9, m2 - m1);
+  if (!Number.isFinite(m1) || !Number.isFinite(m2) || !(r > 0)) return "";
+  const span = Math.min(1440, m2 - m1);
   if (span <= 0) return "";
   const [x1, y1] = polarPoint(cx, cy, r, angle24(m1));
+  if (span >= 720) {
+    const [xm, ym] = polarPoint(cx, cy, r, angle24(m1 + span / 2));
+    const [x22, y22] = span >= 1440 ? [x1, y1] : polarPoint(cx, cy, r, angle24(m1 + span));
+    return `M${f1(x1)},${f1(y1)}A${f1(r)},${f1(r)} 0 0 1 ${f1(xm)},${f1(ym)}A${f1(r)},${f1(r)} 0 0 1 ${f1(x22)},${f1(y22)}`;
+  }
   const [x2, y2] = polarPoint(cx, cy, r, angle24(m1 + span));
-  return `M${f1(x1)},${f1(y1)}A${r},${r} 0 ${span > 720 ? 1 : 0} 1 ${f1(x2)},${f1(y2)}`;
+  return `M${f1(x1)},${f1(y1)}A${f1(r)},${f1(r)} 0 0 1 ${f1(x2)},${f1(y2)}`;
 }
 function sectorPath24(cx, cy, r1, r2, m1, m2) {
-  const span = Math.min(1439.9, m2 - m1);
+  if (!Number.isFinite(m1) || !Number.isFinite(m2) || !(r2 > 0) || r1 < 0) return "";
+  const span = Math.min(1440, m2 - m1);
   if (span <= 0) return "";
-  const lg = span > 720 ? 1 : 0;
   const [a, b] = polarPoint(cx, cy, r2, angle24(m1));
+  const [g, h] = polarPoint(cx, cy, r1, angle24(m1));
+  if (span >= 720) {
+    const [am, bm] = polarPoint(cx, cy, r2, angle24(m1 + span / 2));
+    const [c2, d2] = span >= 1440 ? [a, b] : polarPoint(cx, cy, r2, angle24(m1 + span));
+    const [e2, f2] = span >= 1440 ? [g, h] : polarPoint(cx, cy, r1, angle24(m1 + span));
+    const [em, fm] = polarPoint(cx, cy, r1, angle24(m1 + span / 2));
+    return `M${f1(a)},${f1(b)}A${f1(r2)},${f1(r2)} 0 0 1 ${f1(am)},${f1(bm)}A${f1(r2)},${f1(r2)} 0 0 1 ${f1(c2)},${f1(d2)}L${f1(e2)},${f1(f2)}A${f1(r1)},${f1(r1)} 0 0 0 ${f1(em)},${f1(fm)}A${f1(r1)},${f1(r1)} 0 0 0 ${f1(g)},${f1(h)}Z`;
+  }
   const [c, d] = polarPoint(cx, cy, r2, angle24(m1 + span));
   const [e, f] = polarPoint(cx, cy, r1, angle24(m1 + span));
-  const [g, h] = polarPoint(cx, cy, r1, angle24(m1));
-  return `M${f1(a)},${f1(b)}A${r2},${r2} 0 ${lg} 1 ${f1(c)},${f1(d)}L${f1(e)},${f1(f)}A${r1},${r1} 0 ${lg} 0 ${f1(g)},${f1(h)}Z`;
+  return `M${f1(a)},${f1(b)}A${f1(r2)},${f1(r2)} 0 0 1 ${f1(c)},${f1(d)}L${f1(e)},${f1(f)}A${f1(r1)},${f1(r1)} 0 0 0 ${f1(g)},${f1(h)}Z`;
+}
+function computeRhythmGravity(hist) {
+  if (!Array.isArray(hist) || hist.length < 48) return null;
+  let total = 0;
+  let sx = 0;
+  let sy = 0;
+  for (let b = 0; b < 48; b++) {
+    const w = Number(hist[b]) || 0;
+    if (!(w > 0)) continue;
+    const a = angle24(b * 30 + 15);
+    total += w;
+    sx += w * Math.cos(a);
+    sy += w * Math.sin(a);
+  }
+  if (!(total > 0)) return null;
+  const dx = sx / total;
+  const dy = sy / total;
+  const concentration = Math.min(1, Math.hypot(dx, dy));
+  const angle = Math.atan2(dy, dx);
+  let norm = angle + Math.PI / 2;
+  if (norm < 0) norm += 2 * Math.PI;
+  const meanMin = Math.round(norm / (2 * Math.PI) * 1440) % 1440;
+  return { meanMin, angle, concentration, dx, dy };
+}
+function aiHalfHourHist(days = []) {
+  const hist = new Array(48).fill(0);
+  for (const d of days) {
+    const hit = /* @__PURE__ */ new Set();
+    for (const [a, b] of d?.ai || []) {
+      for (const bin of halfHourBinsForSeg(a, b)) hit.add(bin);
+    }
+    for (const sg of d?.aiTasks || []) {
+      for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+    }
+    for (const bin of hit) hist[bin]++;
+  }
+  return hist;
 }
 function cycleSpiralPoint(cx, cy, r0, r1, f, off = 0) {
   const r = r0 - f * (r0 - r1) + off;
@@ -12521,11 +12581,120 @@ function formatOverviewSuggestionMarkdown(rangeDays, sugg) {
   - ${sugg.why}`;
 }
 
+// src/ui/overview/gravity.js
+var GRAVITY_R = 35;
+var GRAVITY_MAX_OFF = 22;
+var f12 = (n) => n.toFixed(1);
+function renderDialGravity(baseLayer, { hist, aiHist = null, state, mini = false, doc, dialC, hm: hm8 }) {
+  const primary = computeRhythmGravity(hist);
+  const ai = aiHist ? computeRhythmGravity(aiHist) : null;
+  if (!primary && !ai) return;
+  svgEl("circle", { cx: dialC, cy: dialC, r: f12(GRAVITY_R), class: "naut-ov-gravity-ref" }, baseLayer, doc);
+  const drawRing = (g, kind, isSecondaryAi) => {
+    const isAiVisual = isSecondaryAi || state.filter === "ai";
+    const off = Math.sqrt(g.concentration) * GRAVITY_MAX_OFF;
+    const cos = Math.cos(g.angle);
+    const sin = Math.sin(g.angle);
+    const gx = dialC + cos * off;
+    const gy = dialC + sin * off;
+    const pct = Math.round(g.concentration * 100);
+    const hasDir = g.concentration >= 0.05;
+    const tip = isSecondaryAi ? hasDir ? t("overview.tip_gravity_ai_tpl", { v0: hm8(g.meanMin), v1: pct }) : t("overview.tip_gravity_ai_even_tpl", { v0: pct }) : hasDir ? t("overview.tip_gravity_tpl", { v0: hm8(g.meanMin), v1: pct }) : t("overview.tip_gravity_even_tpl", { v0: pct });
+    const gEl = svgEl("g", {
+      class: "naut-ov-gravity-g" + (isAiVisual ? " is-ai" : "") + (isSecondaryAi ? " is-secondary" : "") + (state.activeGravity === kind ? " is-active" : "")
+    }, baseLayer, doc);
+    gEl.dataset.gravityKind = kind;
+    gEl.dataset.meanMin = String(g.meanMin);
+    gEl.dataset.conc = g.concentration.toFixed(3);
+    svgEl("circle", { cx: f12(gx), cy: f12(gy), r: f12(GRAVITY_R), class: "naut-ov-gravity-ring" }, gEl, doc);
+    svgEl("circle", { cx: f12(gx), cy: f12(gy), r: f12(GRAVITY_R), class: "naut-ov-gravity-hit hit", "data-tip": tip }, gEl, doc);
+    if (hasDir) {
+      const ax = gx + GRAVITY_R * cos;
+      const ay = gy + GRAVITY_R * sin;
+      const needleLen = mini ? 3.5 : 5.5;
+      svgEl("line", {
+        x1: f12(ax),
+        y1: f12(ay),
+        x2: f12(gx + (GRAVITY_R + needleLen) * cos),
+        y2: f12(gy + (GRAVITY_R + needleLen) * sin),
+        class: "naut-ov-gravity-needle hit",
+        "data-tip": tip
+      }, gEl, doc);
+      svgEl("circle", {
+        cx: f12(ax),
+        cy: f12(ay),
+        r: mini ? "1.8" : "2.3",
+        class: "naut-ov-gravity-dot hit",
+        "data-tip": tip
+      }, gEl, doc);
+    }
+    return tip;
+  };
+  if (ai) drawRing(ai, "ai", true);
+  const primaryTip = primary ? drawRing(primary, "primary", false) : "";
+  if (!mini && primary) {
+    const pct = Math.round(primary.concentration * 100);
+    const lbl = svgEl("text", {
+      x: dialC,
+      y: dialC + 11,
+      class: "naut-ov-gravity-lbl hit" + (state.filter === "ai" ? " is-ai" : ""),
+      "data-tip": primaryTip
+    }, baseLayer, doc);
+    lbl.dataset.gravityKind = "primary";
+    lbl.textContent = primary.concentration >= 0.05 ? `◎ ${hm8(primary.meanMin)} · ${pct}%` : `◎ ${pct}%`;
+    if (state.win) lbl.style.display = "none";
+  }
+}
+function syncDialGravityHighlight(svg, activeKind, hoverKind = null) {
+  for (const el of svg.querySelectorAll(".naut-ov-gravity-g")) {
+    el.classList.toggle("is-active", el.dataset.gravityKind === activeKind);
+  }
+  const eff = hoverKind || activeKind || null;
+  svg.querySelector(".naut-ov-gravity-ref")?.classList.toggle("is-lit", Boolean(eff));
+  svg.querySelector(".naut-ov-gravity-lbl")?.classList.toggle("is-lit", eff === "primary");
+  const petals = [...svg.querySelectorAll(".naut-ov-petal")];
+  for (const p of petals) p.classList.remove("is-grav-lit", "is-grav-dim", "is-grav-ai");
+  if (!eff) return;
+  const gEl = svg.querySelector(`.naut-ov-gravity-g[data-gravity-kind="${eff}"]`);
+  if (!gEl) return;
+  const meanMin = Number(gEl.dataset.meanMin);
+  const conc = Number(gEl.dataset.conc);
+  const isAiRing = gEl.classList.contains("is-ai");
+  if (conc < 0.05) {
+    for (const p of petals) {
+      p.classList.add("is-grav-lit");
+      if (isAiRing) p.classList.add("is-grav-ai");
+    }
+    return;
+  }
+  const inCore = (p) => {
+    const b = Number(p.dataset?.bin);
+    if (!Number.isFinite(b)) return false;
+    const mid = b * 30 + 15;
+    const d = Math.abs(mid - meanMin);
+    return Math.min(d, 1440 - d) <= 240;
+  };
+  let litSet = new Set(petals.filter((p) => inCore(p) && (eff !== "ai" || p.dataset.ai === "1")));
+  if (!litSet.size && eff === "ai") litSet = new Set(petals.filter(inCore));
+  for (const p of petals) {
+    if (litSet.has(p)) {
+      p.classList.add("is-grav-lit");
+      if (isAiRing) p.classList.add("is-grav-ai");
+    } else {
+      p.classList.add("is-grav-dim");
+    }
+  }
+}
+function syncDialGravityWin(svg, hasWin) {
+  const lbl = svg?.querySelector?.(".naut-ov-gravity-lbl");
+  if (lbl) lbl.style.display = hasWin ? "none" : "";
+}
+
 // src/ui/overview/dial.js
 var DIAL_C = 320;
 var DIAL_RIN = 96;
 var DIAL_ROUT = 262;
-var f12 = (n) => n.toFixed(1);
+var f13 = (n) => n.toFixed(1);
 function hm2(m) {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
@@ -12553,7 +12722,7 @@ function applyDialZoom(svg, state, zoomLabEl = null) {
   const size = 640 / z.k;
   z.cx = Math.min(640 - size / 2, Math.max(size / 2, z.cx));
   z.cy = Math.min(640 - size / 2, Math.max(size / 2, z.cy));
-  svg.setAttribute("viewBox", `${f12(z.cx - size / 2)} ${f12(z.cy - size / 2)} ${f12(size)} ${f12(size)}`);
+  svg.setAttribute("viewBox", `${f13(z.cx - size / 2)} ${f13(z.cy - size / 2)} ${f13(size)} ${f13(size)}`);
   if (zoomLabEl) zoomLabEl.setText(`${Math.round(z.k * 100)}%`);
 }
 function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
@@ -12566,6 +12735,7 @@ function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
       line.classList.toggle("is-in-win", Boolean(win && inWin(b * 30 + 15, win)));
     }
   }
+  syncDialGravityWin(winLayer.ownerSVGElement || winLayer.parentNode, Boolean(win));
   if (!win) return;
   const [ws, we] = win;
   const wEnd = ws + winLen([ws, we]);
@@ -12588,8 +12758,8 @@ function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
   for (const [m, hid] of [[ws, "h0"], [we, "h1"]]) {
     const [x, y] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 15, angle24(m));
     const h = svgEl("circle", {
-      cx: f12(x),
-      cy: f12(y),
+      cx: f13(x),
+      cy: f13(y),
       r: 6.5,
       class: "naut-ov-win-handle",
       "data-h": hid,
@@ -12623,6 +12793,8 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   const meta = state.meta || {};
   const goals = meta.goals || {};
   const cfg = state.cfg || {};
+  const hasFocusDim = !mini && Boolean(state.dialFocusDim) && U.some((u) => u.days.some((d) => d.i === state.focus));
+  svg.classList.toggle("has-ring-focus", hasFocusDim);
   const base = svgEl("g", { "data-layer": "base" }, svg, doc);
   const petalsLayer = svgEl("g", { "data-layer": "petals" }, svg, doc);
   const focusLayer = svgEl("g", { "data-layer": "focus" }, svg, doc);
@@ -12640,25 +12812,13 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const a = angle24(h * 60);
     const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + (h % 2 ? 10 : 16), a);
-    svgEl("line", {
-      x1: f12(x1),
-      y1: f12(y1),
-      x2: f12(x2),
-      y2: f12(y2),
-      class: h % 6 ? "naut-ov-tick" : "naut-ov-tick is-major"
-    }, base, doc);
+    svgEl("line", { x1: f13(x1), y1: f13(y1), x2: f13(x2), y2: f13(y2), class: h % 6 ? "naut-ov-tick" : "naut-ov-tick is-major" }, base, doc);
     if (h % 2 === 0) {
       const [gx, gy] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
       const [gx2, gy2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
-      svgEl("line", {
-        x1: f12(gx),
-        y1: f12(gy),
-        x2: f12(gx2),
-        y2: f12(gy2),
-        class: h % 6 ? "naut-ov-grid" : "naut-ov-grid is-major"
-      }, base, doc);
+      svgEl("line", { x1: f13(gx), y1: f13(gy), x2: f13(gx2), y2: f13(gy2), class: h % 6 ? "naut-ov-grid" : "naut-ov-grid is-major" }, base, doc);
       const [tx, ty] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 40, a);
-      const hLbl = svgEl("text", { x: f12(tx), y: f12(ty + 4), class: mini ? "naut-ov-hour-lbl is-mini" : "naut-ov-hour-lbl" }, base, doc);
+      const hLbl = svgEl("text", { x: f13(tx), y: f13(ty + 4), class: mini ? "naut-ov-hour-lbl is-mini" : "naut-ov-hour-lbl" }, base, doc);
       hLbl.textContent = String(h);
     }
   }
@@ -12668,10 +12828,10 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 26, a);
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
     svgEl("line", {
-      x1: f12(x1),
-      y1: f12(y1),
-      x2: f12(x2),
-      y2: f12(y2),
+      x1: f13(x1),
+      y1: f13(y1),
+      x2: f13(x2),
+      y2: f13(y2),
       class: "naut-ov-ds-line",
       "data-tip": t("overview.tip_spiral_start_tpl", { v0: hm2(ds) })
     }, base, doc);
@@ -12681,7 +12841,7 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       const a = angle24(m);
       const [x, y] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 20, a);
       const g = svgEl("g", {
-        transform: `translate(${f12(x)},${f12(y)}) rotate(${f12(a * 180 / Math.PI + 90)})`,
+        transform: `translate(${f13(x)},${f13(y)}) rotate(${f13(a * 180 / Math.PI + 90)})`,
         class: "hit",
         "data-tip": t("overview.tip_main_nudge_tpl", { v0: hm2(m) })
       }, base, doc);
@@ -12696,15 +12856,15 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 26, a);
     const [tx, ty] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 52, a);
     svgEl("line", {
-      x1: f12(x1),
-      y1: f12(y1),
-      x2: f12(x2),
-      y2: f12(y2),
+      x1: f13(x1),
+      y1: f13(y1),
+      x2: f13(x2),
+      y2: f13(y2),
       class: "naut-ov-goal-line hit",
       "data-tip": `${t(wordKey)} ${hm2(gm)}`
     }, base, doc);
     if (!mini) {
-      const gt = svgEl("text", { x: f12(tx), y: f12(ty + 3), class: "naut-ov-goal-lbl" }, base, doc);
+      const gt = svgEl("text", { x: f13(tx), y: f13(ty + 3), class: "naut-ov-goal-lbl" }, base, doc);
       gt.textContent = t(wordKey);
     }
   }
@@ -12728,21 +12888,23 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const r = rOf(k);
     const d0 = u.days[0];
     const recorded = u.days.some((d) => d.humanMin || d.doneN);
-    const ringG = svgEl("g", {}, base, doc);
+    const isFocusRing = !mini && u.days.some((d) => d.i === state.focus);
+    const ringG = svgEl("g", { class: "naut-ov-ring-g" + (hasFocusDim ? isFocusRing ? " is-focus" : " is-dim" : "") }, base, doc);
+    const segW = hasFocusDim && isFocusRing ? Math.min(10, sw * 1.25) : sw;
     ringG.dataset.ringIdx = String(u.days[u.days.length - 1].i);
-    ringG.dataset.r = f12(r);
-    ringG.dataset.w = f12(w);
+    ringG.dataset.r = f13(r);
+    ringG.dataset.w = f13(w);
     if (!mini && u.days.some((d) => state.hl?.has(d.i))) {
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r), "stroke-width": f12(w), class: "naut-ov-ring-hl" }, ringG, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r), "stroke-width": f13(w), class: "naut-ov-ring-hl" }, ringG, doc);
     }
     svgEl("circle", {
       cx: DIAL_C,
       cy: DIAL_C,
-      r: f12(r),
+      r: f13(r),
       class: "naut-ov-ring-track" + (recorded ? "" : " is-empty")
     }, ringG, doc);
     if (!weekly && d0.wd === 0) {
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r - w / 2), class: "naut-ov-week-sep" }, ringG, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r - w / 2), class: "naut-ov-week-sep" }, ringG, doc);
     }
     const anomTxt = !weekly && anomalies.has(d0.i) ? `
 ⚑ ${anomalies.get(d0.i).join("；")}` : "";
@@ -12757,22 +12919,23 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     svgEl("circle", {
       cx: DIAL_C,
       cy: DIAL_C,
-      r: f12(r),
+      r: f13(r),
       fill: "none",
       stroke: "transparent",
-      "stroke-width": f12(Math.max(w, 4)),
+      "stroke-width": f13(Math.max(w, 4)),
       class: "hit naut-ov-ring-hit",
       "data-tip": tipTxt
     }, ringG, doc);
     if (!weekly) {
       const d = d0;
       const nextFirst = allDays[d.i + 1]?.first;
-      if (d.last != null && nextFirst != null && nextFirst + 1440 - d.last >= 240) {
+      const restGap = d.last != null && nextFirst != null ? nextFirst + 1440 - d.last : 0;
+      if (restGap >= 240 && restGap < 1440) {
         const sleepPath = arcPath24(DIAL_C, DIAL_C, r, d.last, nextFirst + 1440);
         if (sleepPath) {
           svgEl("path", {
             d: sleepPath,
-            "stroke-width": f12(Math.max(1, w * 0.9)),
+            "stroke-width": f13(Math.max(1, w * 0.9)),
             class: "naut-ov-rest-arc"
           }, ringG, doc);
         }
@@ -12799,7 +12962,7 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
             svgEl("path", {
               d: ap,
               stroke: "var(--naut-ai)",
-              "stroke-width": f12(state.filter === "ai" ? Math.max(1, w * 0.45) : Math.max(0.6, w * 0.16)),
+              "stroke-width": f13(state.filter === "ai" ? Math.max(1, w * 0.45) : Math.max(0.6, w * 0.16)),
               fill: "none"
             }, ringG, doc);
           }
@@ -12810,7 +12973,7 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
             svgEl("path", {
               d: ap,
               stroke: "var(--naut-ai)",
-              "stroke-width": f12(state.filter === "ai" ? sw * 0.8 : Math.max(0.7, sw * 0.25)),
+              "stroke-width": f13(state.filter === "ai" ? sw * 0.8 : Math.max(0.7, sw * 0.25)),
               fill: "none",
               class: "hit",
               "data-tip": `${d.date}  ${hm2(sg.a)}–${hm2(sg.b)}  AI
@@ -12826,7 +12989,7 @@ ${sg.l}`
         svgEl("path", {
           d: sp,
           stroke: K.color,
-          "stroke-width": f12(sw),
+          "stroke-width": f13(segW),
           fill: "none",
           opacity: segOn(sg.k) ? "1" : "0.1",
           class: "hit",
@@ -12838,9 +13001,9 @@ ${sg.l}`
         const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(p.t));
         const isMain = p.k === "mainDone";
         svgEl("circle", {
-          cx: f12(x),
-          cy: f12(y),
-          r: f12(isMain ? Math.max(2.4, Math.min(4, w * 0.55)) : Math.max(1.8, Math.min(3.4, w * 0.45))),
+          cx: f13(x),
+          cy: f13(y),
+          r: f13(isMain ? Math.max(2.4, Math.min(4, w * 0.55)) : Math.max(1.8, Math.min(3.4, w * 0.45))),
           fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
           class: "naut-ov-pt hit",
           opacity: ptOn(p) ? "1" : "0.1",
@@ -12852,7 +13015,7 @@ ${p.l}`
         for (const p of d.aiPts) {
           const [x, y] = polarPoint(DIAL_C, DIAL_C, r - w * 0.3, angle24(p.t));
           svgEl("path", {
-            d: `M${f12(x - ptZ * 0.6)},${f12(y - ptZ * 0.8)}L${f12(x + ptZ * 0.8)},${f12(y)}L${f12(x - ptZ * 0.6)},${f12(y + ptZ * 0.8)}Z`,
+            d: `M${f13(x - ptZ * 0.6)},${f13(y - ptZ * 0.8)}L${f13(x + ptZ * 0.8)},${f13(y)}L${f13(x - ptZ * 0.6)},${f13(y + ptZ * 0.8)}Z`,
             fill: "var(--naut-ai)",
             class: "hit",
             "data-tip": `${d.date}  ${hm2(p.t)} AI
@@ -12883,7 +13046,7 @@ ${p.l}`
         svgEl("path", {
           d: ap,
           stroke: col,
-          "stroke-width": f12(w * 0.8),
+          "stroke-width": f13(w * (hasFocusDim && isFocusRing ? 0.92 : 0.8)),
           fill: "none",
           opacity: (0.12 + 0.88 * c / u.days.length).toFixed(2),
           class: "hit",
@@ -12911,7 +13074,7 @@ ${p.l}`
           svgEl("path", {
             d: ap,
             stroke: "var(--naut-ai)",
-            "stroke-width": f12(Math.max(0.6, w * 0.16)),
+            "stroke-width": f13(Math.max(0.6, w * 0.16)),
             fill: "none",
             opacity: (0.15 + 0.85 * c / u.days.length).toFixed(2),
             class: "hit",
@@ -12931,8 +13094,8 @@ ${p.l}`
             if (p.k !== "mainDone") continue;
             const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(p.t));
             svgEl("circle", {
-              cx: f12(x),
-              cy: f12(y),
+              cx: f13(x),
+              cy: f13(y),
               r: "3.4",
               fill: OVERVIEW_KIND_MAP.main.color,
               class: "naut-ov-pt hit",
@@ -12946,9 +13109,9 @@ ${p.l}`
     if (!weekly && !mini && anomalies.has(d0.i)) {
       const [ax, ay] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.03);
       svgEl("circle", {
-        cx: f12(ax),
-        cy: f12(ay),
-        r: f12(Math.max(1.5, Math.min(2.6, w * 0.34))),
+        cx: f13(ax),
+        cy: f13(ay),
+        r: f13(Math.max(1.5, Math.min(2.6, w * 0.34))),
         class: "naut-ov-ring-anom-dot hit",
         "data-tip": `${d0.date}
 ⚑ ${anomalies.get(d0.i).join("；")}`
@@ -12957,9 +13120,9 @@ ${p.l}`
     if (!weekly && !mini && meta.notes?.[d0.date]) {
       const [nx, ny] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.07);
       const nt = svgEl("text", {
-        x: f12(nx),
-        y: f12(ny + 3),
-        "font-size": f12(Math.max(7, Math.min(10, w * 1.3))),
+        x: f13(nx),
+        y: f13(ny + 3),
+        "font-size": f13(Math.max(7, Math.min(10, w * 1.3))),
         class: "naut-ov-ring-note hit",
         "data-tip": `${d0.date}  ${t("overview.note_label")}：${meta.notes[d0.date]}`
       }, ringG, doc);
@@ -12969,9 +13132,9 @@ ${p.l}`
       const rt = meta.ratings[d0.date];
       const [rx, ry] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.12);
       svgEl("circle", {
-        cx: f12(rx),
-        cy: f12(ry),
-        r: f12(Math.max(1.6, Math.min(3, w * 0.4))),
+        cx: f13(rx),
+        cy: f13(ry),
+        r: f13(Math.max(1.6, Math.min(3, w * 0.4))),
         opacity: (0.2 + 0.16 * rt).toFixed(2),
         class: "naut-ov-ring-rate hit",
         "data-tip": t("overview.tip_rating_tpl", { v0: d0.date, v1: rt })
@@ -12979,13 +13142,13 @@ ${p.l}`
     }
     if (!mini && (!weekly && d0.wd === 0 || weekly && k % 2 === (N - 1) % 2)) {
       const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) + 0.035);
-      const dl = svgEl("text", { x: f12(x), y: f12(y + 2.5), class: "naut-ov-ring-date" }, ringG, doc);
+      const dl = svgEl("text", { x: f13(x), y: f13(y + 2.5), class: "naut-ov-ring-date" }, ringG, doc);
       dl.textContent = d0.date.slice(5).replace("-", "/");
     }
-    if (!mini && u.days.some((d) => d.i === state.focus)) {
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r), "stroke-width": f12(w), class: "naut-ov-ring-focus-band" }, focusLayer, doc);
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r - w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f12(r + w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+    if (isFocusRing) {
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r), "stroke-width": f13(w), class: "naut-ov-ring-focus-band" }, focusLayer, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r - w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r + w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
     }
   });
   const drawCurve = (fn, srcKey, isEndCurve, word) => {
@@ -13002,11 +13165,11 @@ ${p.l}`
         for (let j = 1; j <= 8; j++) {
           const frac = j / 8;
           const [px, py] = polarPoint(DIAL_C, DIAL_C, rOf(prev.k + frac * (k - prev.k)), angle24(prev.m + frac * (m - prev.m)));
-          pathD += `L${f12(px)},${f12(py)}`;
+          pathD += `L${f13(px)},${f13(py)}`;
         }
       } else {
         const [x, y] = polarPoint(DIAL_C, DIAL_C, rOf(k), angle24(m));
-        pathD += `M${f12(x)},${f12(y)}`;
+        pathD += `M${f13(x)},${f13(y)}`;
       }
       prev = { k, m };
     });
@@ -13025,11 +13188,11 @@ ${p.l}`
       const inferred = !weekly && U[k].d[srcKey] === "pt";
       const who = weekly ? t("overview.week_of_tpl", { v0: U[k].days[0].date.slice(5) }) : U[k].days[0].date.slice(5);
       svgEl("line", {
-        x1: f12(x1),
-        y1: f12(y1),
-        x2: f12(x2),
-        y2: f12(y2),
-        "stroke-width": f12(Math.max(1.4, Math.min(2.4, w * 0.35))),
+        x1: f13(x1),
+        y1: f13(y1),
+        x2: f13(x2),
+        y2: f13(y2),
+        "stroke-width": f13(Math.max(1.4, Math.min(2.4, w * 0.35))),
         class: "naut-ov-curve-tick hit" + (isEndCurve ? " is-end" : "") + (inferred ? " is-inferred" : ""),
         "data-tip": `${who}  ${word} ${hm2(m)}${inferred ? `
 ${t("overview.tip_inferred_pt")}` : ""}`
@@ -13054,6 +13217,7 @@ ${t("overview.tip_inferred_pt")}` : ""}`
   }
   const hmax = Math.max(1, ...hist);
   const PETAL = 24;
+  const aiHist = showAi && state.filter !== "ai" ? aiHalfHourHist(days) : null;
   hist.forEach((v, bin) => {
     if (!v) return;
     const len = v / hmax * PETAL;
@@ -13061,15 +13225,17 @@ ${t("overview.tip_inferred_pt")}` : ""}`
     const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 8, angle24(mid));
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 8 - len, angle24(mid));
     const line = svgEl("line", {
-      x1: f12(x1),
-      y1: f12(y1),
-      x2: f12(x2),
-      y2: f12(y2),
+      x1: f13(x1),
+      y1: f13(y1),
+      x2: f13(x2),
+      y2: f13(y2),
       class: "naut-ov-petal hit" + (!mini && state.win && inWin(mid, state.win) ? " is-in-win" : ""),
       "data-tip": t("overview.tip_petal_tpl", { v0: hm2(bin * 30), v1: hm2(bin * 30 + 30), v2: v, v3: days.length })
     }, petalsLayer, doc);
     line.dataset.bin = String(bin);
+    if (aiHist?.[bin] > 0) line.dataset.ai = "1";
   });
+  renderDialGravity(base, { hist, aiHist, state, mini, doc, dialC: DIAL_C, hm: hm2 });
   if (days.length) {
     const centerDates = svgEl("text", {
       x: DIAL_C,
@@ -13080,11 +13246,19 @@ ${t("overview.tip_inferred_pt")}` : ""}`
   }
   if (!mini) {
     renderWindowOverlay(winLayer, petalsLayer, state, doc);
+    syncDialGravityHighlight(svg, state.activeGravity || null, null);
     applyDialZoom(svg, state, zoomLabEl);
   }
 }
 function bindDialInteractions(svg, state, callbacks, signal) {
   let drag = null;
+  let hoverGravity = null;
+  const clearRingFocusDim = () => {
+    if (!state.dialFocusDim) return;
+    state.dialFocusDim = false;
+    svg.classList.remove("has-ring-focus");
+    for (const g of svg.querySelectorAll(".naut-ov-ring-g")) g.classList.remove("is-focus", "is-dim");
+  };
   const svgPoint = (ev) => {
     const ctm = svg.getScreenCTM?.();
     if (ctm && typeof svg.createSVGPoint === "function") {
@@ -13123,11 +13297,13 @@ function bindDialInteractions(svg, state, callbacks, signal) {
     } else {
       const ringEl = target?.closest?.("[data-ring-idx]");
       const ringIdx = ringEl ? Number(ringEl.dataset.ringIdx) : null;
+      const gravEl = target?.closest?.("[data-gravity-kind]");
       drag = {
         kind: "maybe",
         x: e.clientX,
         y: e.clientY,
         ring: ringIdx,
+        gravity: gravEl?.dataset?.gravityKind || null,
         c: [state.zoom.cx, state.zoom.cy]
       };
     }
@@ -13169,14 +13345,19 @@ function bindDialInteractions(svg, state, callbacks, signal) {
     const tt = e.target?.closest?.("[data-tip]");
     if (tt) callbacks.onShowTip?.(e, tt.dataset.tip);
     else callbacks.onHideTip?.();
+    const gKind = e.target?.closest?.("[data-gravity-kind]")?.dataset?.gravityKind || null;
+    if (gKind !== hoverGravity) {
+      hoverGravity = gKind;
+      syncDialGravityHighlight(svg, state.activeGravity || null, hoverGravity);
+    }
     const hov = svg.querySelector('[data-layer="hover"]');
     const ring = e.target?.closest?.("[data-ring-idx]");
     if (hov) {
       if (ring) {
         const r = Number(ring.dataset.r);
         const w = Number(ring.dataset.w);
-        hov.children[0]?.setAttribute("r", f12(r - w / 2));
-        hov.children[1]?.setAttribute("r", f12(r + w / 2));
+        hov.children[0]?.setAttribute("r", f13(r - w / 2));
+        hov.children[1]?.setAttribute("r", f13(r + w / 2));
         hov.style.display = "";
       } else {
         hov.style.display = "none";
@@ -13187,8 +13368,23 @@ function bindDialInteractions(svg, state, callbacks, signal) {
     if (!drag) return;
     const d = drag;
     drag = null;
-    if (d.kind === "maybe" && d.ring != null) {
-      callbacks.onPickDay?.(d.ring);
+    if (d.kind === "maybe") {
+      if (d.gravity) {
+        clearRingFocusDim();
+        state.activeGravity = state.activeGravity === d.gravity ? null : d.gravity;
+        syncDialGravityHighlight(svg, state.activeGravity, hoverGravity);
+        return;
+      }
+      if (state.activeGravity) {
+        state.activeGravity = null;
+        syncDialGravityHighlight(svg, null, hoverGravity);
+      }
+      if (d.ring != null) {
+        state.dialFocusDim = !(state.dialFocusDim && d.ring === state.focus);
+        callbacks.onPickDay?.(d.ring);
+      } else {
+        clearRingFocusDim();
+      }
     }
   };
   svg.addEventListener("pointerup", finishDrag, { signal });
@@ -13197,6 +13393,10 @@ function bindDialInteractions(svg, state, callbacks, signal) {
   }, { signal });
   svg.addEventListener("pointerleave", () => {
     callbacks.onHideTip?.();
+    if (hoverGravity) {
+      hoverGravity = null;
+      syncDialGravityHighlight(svg, state.activeGravity || null, null);
+    }
     const hov = svg.querySelector('[data-layer="hover"]');
     if (hov) hov.style.display = "none";
   }, { signal });
@@ -13213,7 +13413,7 @@ var CMP_MODES = [
   { id: "exp", labelKey: "overview.cmp_mode_exp" },
   { id: "ctx", labelKey: "overview.cmp_mode_ctx" }
 ];
-var f13 = (n) => n.toFixed(1);
+var f14 = (n) => n.toFixed(1);
 var hm3 = (m) => {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
@@ -13228,7 +13428,7 @@ function drawDeltaPolar(svg, cmpSum, an, bn) {
   svgEl("circle", { cx: C, cy: C, r: R - 90, class: "naut-ov-cmp-ring is-dashed" }, svg, doc);
   for (let h = 0; h < 24; h += 2) {
     const [tx, ty] = polarPoint(C, C, R + 118, angle24(h * 60));
-    const lbl = svgEl("text", { x: f13(tx), y: f13(ty + 5), class: "naut-ov-cmp-hour" }, svg, doc);
+    const lbl = svgEl("text", { x: f14(tx), y: f14(ty + 5), class: "naut-ov-cmp-hour" }, svg, doc);
     lbl.textContent = String(h);
   }
   cmpSum.shareDiff.forEach((d, b) => {
@@ -13238,10 +13438,10 @@ function drawDeltaPolar(svg, cmpSum, an, bn) {
     const [x1, y1] = polarPoint(C, C, R, angle24(mid));
     const [x2, y2] = polarPoint(C, C, R + len, angle24(mid));
     svgEl("line", {
-      x1: f13(x1),
-      y1: f13(y1),
-      x2: f13(x2),
-      y2: f13(y2),
+      x1: f14(x1),
+      y1: f14(y1),
+      x2: f14(x2),
+      y2: f14(y2),
       class: (d > 0 ? "naut-ov-cmp-bar is-more" : "naut-ov-cmp-bar is-less") + " hit",
       "data-tip": t("overview.cmp_polar_tip_tpl", {
         v0: hm3(b * 30),
@@ -13363,7 +13563,7 @@ var CYC_C = 320;
 var CYC_R0 = 248;
 var CYC_R1 = 112;
 var CYC_TRACK = 30;
-var f14 = (n) => n.toFixed(1);
+var f15 = (n) => n.toFixed(1);
 var hatchSeq = 0;
 function hm4(m) {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
@@ -13424,16 +13624,16 @@ function renderCycle(svg, state) {
     const [x1, y1] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, -CYC_TRACK / 2);
     const [x2, y2] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, CYC_TRACK / 2 + (strong ? 6 : 0));
     svgEl("line", {
-      x1: f14(x1),
-      y1: f14(y1),
-      x2: f14(x2),
-      y2: f14(y2),
+      x1: f15(x1),
+      y1: f15(y1),
+      x2: f15(x2),
+      y2: f15(y2),
       class: strong ? "naut-ov-cyc-tick is-strong" : "naut-ov-cyc-tick"
     }, svg, doc);
   };
   const drawLbl = (f, txt, cls) => {
     const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, CYC_TRACK / 2 + 16);
-    const el = svgEl("text", { x: f14(x), y: f14(y + 3.5), class: cls }, svg, doc);
+    const el = svgEl("text", { x: f15(x), y: f15(y + 3.5), class: cls }, svg, doc);
     el.textContent = txt;
   };
   for (const sl of slots) {
@@ -13509,7 +13709,7 @@ function renderCycle(svg, state) {
               d: ap,
               fill: "none",
               stroke: "var(--naut-ai)",
-              "stroke-width": f14(CYC_TRACK * 0.35),
+              "stroke-width": f15(CYC_TRACK * 0.35),
               class: "hit",
               "data-tip": `${d.date}  ${hm4(sg.a)}–${hm4(sg.b)}  AI
 ${sg.l}`
@@ -13536,8 +13736,8 @@ ${sg.l}`
         const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, p.t));
         const isMain = p.k === "mainDone";
         svgEl("circle", {
-          cx: f14(x),
-          cy: f14(y),
+          cx: f15(x),
+          cy: f15(y),
           r: isMain ? "4.6" : "2.5",
           fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
           opacity: ptOn(p) ? "1" : "0.1",
@@ -13575,8 +13775,8 @@ ${p.l}`
       if (d.mainDone && (state.filter === "all" || state.filter === "main")) {
         const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k + 0.5));
         svgEl("circle", {
-          cx: f14(x),
-          cy: f14(y),
+          cx: f15(x),
+          cy: f15(y),
           r: "3.4",
           fill: OVERVIEW_KIND_MAP.main.color,
           class: "naut-ov-pt"
@@ -13606,7 +13806,7 @@ ${p.l}`
   }
   for (const f of [0, 1]) {
     const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f);
-    svgEl("circle", { cx: f14(x), cy: f14(y), r: 7, class: "naut-ov-cyc-knob" }, svg, doc);
+    svgEl("circle", { cx: f15(x), cy: f15(y), r: 7, class: "naut-ov-cyc-knob" }, svg, doc);
   }
   const titleEl = svgEl("text", { x: CYC_C, y: CYC_C + 4, class: "naut-ov-cyc-title" }, svg, doc);
   titleEl.textContent = title;
@@ -13633,7 +13833,7 @@ function bindCycleInteractions(svg, callbacks, signal) {
 
 // src/ui/overview/insights.js
 var OB12 = __toESM(require("obsidian"), 1);
-var f15 = (n) => n.toFixed(1);
+var f16 = (n) => n.toFixed(1);
 function openPhaseRenameModal(app, phase, days, onSave) {
   if (!app || !phase) return;
   const modal = new OB12.Modal(app);
@@ -13682,13 +13882,13 @@ function appendSparkline(parent, doc, vals, flags = []) {
       pen = false;
       return;
     }
-    d += `${pen ? "L" : "M"}${f15(i * sx)},${f15(yOf(v))}`;
+    d += `${pen ? "L" : "M"}${f16(i * sx)},${f16(yOf(v))}`;
     pen = true;
   });
   if (d) svgEl("path", { d, class: "naut-ov-spark-line" }, svg, doc);
   vals.forEach((v, i) => {
     if (flags[i] && v != null) {
-      svgEl("circle", { cx: f15(i * sx), cy: f15(yOf(v)), r: "2.4", class: "naut-ov-spark-dot" }, svg, doc);
+      svgEl("circle", { cx: f16(i * sx), cy: f16(yOf(v)), r: "2.4", class: "naut-ov-spark-dot" }, svg, doc);
     }
   });
 }
@@ -13890,7 +14090,7 @@ function renderGoalCard(cardEl, state, callbacks) {
 
 // src/ui/overview/inspector.js
 var OB13 = __toESM(require("obsidian"), 1);
-var f16 = (n) => n.toFixed(1);
+var f17 = (n) => n.toFixed(1);
 var openNoteLine = (plugin, path, line = 0) => {
   const fl = plugin?.app?.vault?.getAbstractFileByPath?.(path);
   if (isVaultFile(fl)) plugin.openLine(fl, line);
@@ -14023,18 +14223,18 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
     const [x1, y1] = geom.pt(m, -8.5);
     const [x2, y2] = geom.pt(m, 8.5);
     svgEl("line", {
-      x1: f16(x1),
-      y1: f16(y1),
-      x2: f16(x2),
-      y2: f16(y2),
+      x1: f17(x1),
+      y1: f17(y1),
+      x2: f17(x2),
+      y2: f17(y2),
       class: "naut-ov-dsp-tick"
     }, svg, doc);
   }
   for (let h = 0; h < 12; h++) {
     const a = h / 12 * 2 * Math.PI - Math.PI / 2;
     const lbl = svgEl("text", {
-      x: f16(geom.c + 158 * Math.cos(a)),
-      y: f16(geom.c + 158 * Math.sin(a) + 3),
+      x: f17(geom.c + 158 * Math.cos(a)),
+      y: f17(geom.c + 158 * Math.sin(a) + 3),
       class: "naut-ov-dsp-hour"
     }, svg, doc);
     lbl.textContent = String(h === 0 ? 12 : h);
@@ -14078,8 +14278,8 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
     const [x, y] = geom.pt(p.t, 0);
     const isMain = p.k === "mainDone";
     const ptEl = svgEl("circle", {
-      cx: f16(x),
-      cy: f16(y),
+      cx: f17(x),
+      cy: f17(y),
       r: isMain ? "4.6" : "2.5",
       fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
       class: "naut-ov-pt" + (p.line != null && d.has ? " hit" : "")
@@ -14685,6 +14885,9 @@ function drawLegendIcon(svg, doc, kind) {
     svgEl("line", { x1: 1, y1: 11, x2: 1, y2: 2, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
     svgEl("line", { x1: 6, y1: 11, x2: 6, y2: 5, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
     svgEl("line", { x1: 11, y1: 11, x2: 11, y2: 7, stroke: "var(--naut-task)", "stroke-width": 3 }, svg, doc);
+  } else if (kind === "gravity") {
+    svgEl("circle", { cx: 6.8, cy: 5.2, r: 3.8, fill: "var(--naut-task)", "fill-opacity": 0.08, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 1 }, svg, doc);
+    svgEl("circle", { cx: 9.5, cy: 2.5, r: 1.3, fill: "var(--naut-task)", opacity: 0.75 }, svg, doc);
   } else if (kind === "anom") {
     svgEl("circle", { cx: 6, cy: 6, r: 3, fill: "var(--naut-orange)", opacity: 0.78 }, svg, doc);
   } else if (kind === "frag") {
@@ -15027,6 +15230,7 @@ function mountOverviewPanel(container, plugin) {
         [t("overview.legend_start"), "start"],
         [t("overview.legend_end"), "end"],
         [t("overview.legend_petal"), "petal"],
+        [t("overview.legend_gravity"), "gravity"],
         [t("overview.legend_anom"), "anom"],
         [t("overview.legend_frag"), "frag"],
         [t("overview.legend_inferred"), "inferred"],

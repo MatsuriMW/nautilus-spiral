@@ -499,22 +499,87 @@ export const angle24 = (m) => ((((m % 1440) + 1440) % 1440) / 1440) * 2 * Math.P
 export const polarPoint = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 
 export function arcPath24(cx, cy, r, m1, m2) {
-  const span = Math.min(1439.9, m2 - m1);
+  if (!Number.isFinite(m1) || !Number.isFinite(m2) || !(r > 0)) return "";
+  const span = Math.min(1440, m2 - m1);
   if (span <= 0) return "";
   const [x1, y1] = polarPoint(cx, cy, r, angle24(m1));
+  if (span >= 720) {
+    const [xm, ym] = polarPoint(cx, cy, r, angle24(m1 + span / 2));
+    const [x2, y2] = span >= 1440 ? [x1, y1] : polarPoint(cx, cy, r, angle24(m1 + span));
+    return `M${f1(x1)},${f1(y1)}A${f1(r)},${f1(r)} 0 0 1 ${f1(xm)},${f1(ym)}A${f1(r)},${f1(r)} 0 0 1 ${f1(x2)},${f1(y2)}`;
+  }
   const [x2, y2] = polarPoint(cx, cy, r, angle24(m1 + span));
-  return `M${f1(x1)},${f1(y1)}A${r},${r} 0 ${span > 720 ? 1 : 0} 1 ${f1(x2)},${f1(y2)}`;
+  return `M${f1(x1)},${f1(y1)}A${f1(r)},${f1(r)} 0 0 1 ${f1(x2)},${f1(y2)}`;
 }
 
 export function sectorPath24(cx, cy, r1, r2, m1, m2) {
-  const span = Math.min(1439.9, m2 - m1);
+  if (!Number.isFinite(m1) || !Number.isFinite(m2) || !(r2 > 0) || r1 < 0) return "";
+  const span = Math.min(1440, m2 - m1);
   if (span <= 0) return "";
-  const lg = span > 720 ? 1 : 0;
   const [a, b] = polarPoint(cx, cy, r2, angle24(m1));
+  const [g, h] = polarPoint(cx, cy, r1, angle24(m1));
+  if (span >= 720) {
+    const [am, bm] = polarPoint(cx, cy, r2, angle24(m1 + span / 2));
+    const [c, d] = span >= 1440 ? [a, b] : polarPoint(cx, cy, r2, angle24(m1 + span));
+    const [e, f] = span >= 1440 ? [g, h] : polarPoint(cx, cy, r1, angle24(m1 + span));
+    const [em, fm] = polarPoint(cx, cy, r1, angle24(m1 + span / 2));
+    return (
+      `M${f1(a)},${f1(b)}A${f1(r2)},${f1(r2)} 0 0 1 ${f1(am)},${f1(bm)}A${f1(r2)},${f1(r2)} 0 0 1 ${f1(c)},${f1(d)}` +
+      `L${f1(e)},${f1(f)}A${f1(r1)},${f1(r1)} 0 0 0 ${f1(em)},${f1(fm)}A${f1(r1)},${f1(r1)} 0 0 0 ${f1(g)},${f1(h)}Z`
+    );
+  }
   const [c, d] = polarPoint(cx, cy, r2, angle24(m1 + span));
   const [e, f] = polarPoint(cx, cy, r1, angle24(m1 + span));
-  const [g, h] = polarPoint(cx, cy, r1, angle24(m1));
-  return `M${f1(a)},${f1(b)}A${r2},${r2} 0 ${lg} 1 ${f1(c)},${f1(d)}L${f1(e)},${f1(f)}A${r1},${r1} 0 ${lg} 0 ${f1(g)},${f1(h)}Z`;
+  return `M${f1(a)},${f1(b)}A${f1(r2)},${f1(r2)} 0 0 1 ${f1(c)},${f1(d)}L${f1(e)},${f1(f)}A${f1(r1)},${f1(r1)} 0 0 0 ${f1(g)},${f1(h)}Z`;
+}
+
+/**
+ * Compute circular mean direction and concentration (R in [0, 1]) from 48 half-hour histogram bins.
+ * @param {number[]} hist
+ * @returns {{ meanMin: number, angle: number, concentration: number, dx: number, dy: number } | null}
+ */
+export function computeRhythmGravity(hist) {
+  if (!Array.isArray(hist) || hist.length < 48) return null;
+  let total = 0;
+  let sx = 0;
+  let sy = 0;
+  for (let b = 0; b < 48; b++) {
+    const w = Number(hist[b]) || 0;
+    if (!(w > 0)) continue;
+    const a = angle24(b * 30 + 15);
+    total += w;
+    sx += w * Math.cos(a);
+    sy += w * Math.sin(a);
+  }
+  if (!(total > 0)) return null;
+  const dx = sx / total;
+  const dy = sy / total;
+  const concentration = Math.min(1, Math.hypot(dx, dy));
+  const angle = Math.atan2(dy, dx);
+  let norm = angle + Math.PI / 2;
+  if (norm < 0) norm += 2 * Math.PI;
+  const meanMin = Math.round((norm / (2 * Math.PI)) * 1440) % 1440;
+  return { meanMin, angle, concentration, dx, dy };
+}
+
+/**
+ * Count days with AI activity in each of the 48 half-hour bins across `days`.
+ * @param {Array<{ ai?: Array<[number, number]>, aiTasks?: Array<{ a: number, b: number }> }>} days
+ * @returns {number[]}
+ */
+export function aiHalfHourHist(days = []) {
+  const hist = new Array(48).fill(0);
+  for (const d of days) {
+    const hit = new Set();
+    for (const [a, b] of d?.ai || []) {
+      for (const bin of halfHourBinsForSeg(a, b)) hit.add(bin);
+    }
+    for (const sg of d?.aiTasks || []) {
+      for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+    }
+    for (const bin of hit) hist[bin]++;
+  }
+  return hist;
 }
 
 export function cycleSpiralPoint(cx, cy, r0, r1, f, off = 0) {

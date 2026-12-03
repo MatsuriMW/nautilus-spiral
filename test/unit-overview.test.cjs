@@ -306,5 +306,60 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(d.doneN, 0);
   }
 
+  // 7. arcPath24 & sectorPath24 split >= 720m spans into two large-arc=0 segments to avoid SVG center-shift singularity.
+  {
+    assert.equal(overview.arcPath24(320, 320, 140, 895, 895), "");
+    assert.equal(overview.arcPath24(320, 320, 0, 0, 100), "");
+    const small = overview.arcPath24(320, 320, 140, 600, 660);
+    assert.equal((small.match(/A/g) || []).length, 1);
+    assert.ok(!/ 1 1 /.test(small));
+
+    for (const [m1, m2] of [[895, 895 + 1500], [900, 900 + 1439.9], [0, 720]]) {
+      const full = overview.arcPath24(320, 320, 140, m1, m2);
+      assert.equal((full.match(/A/g) || []).length, 2, `span ${m2 - m1} should split into two arcs`);
+      assert.ok(!/ 1 1 /.test(full), `span ${m2 - m1} must not use large-arc-flag=1`);
+    }
+
+    const sec = overview.sectorPath24(320, 320, 92, 266, 0, 1440);
+    assert.equal((sec.match(/A/g) || []).length, 4);
+    assert.ok(!/ 1 [01] /.test(sec));
+  }
+
+  // 8. computeRhythmGravity computes circular mean time and concentration across 48 half-hour bins.
+  {
+    assert.equal(overview.computeRhythmGravity(new Array(48).fill(0)), null);
+
+    const single = new Array(48).fill(0);
+    single[2] = 5; // 01:00-01:30 -> midpoint 01:15 (75m)
+    const g1 = overview.computeRhythmGravity(single);
+    assert.equal(g1.meanMin, 75);
+    assert.ok(g1.concentration > 0.99);
+
+    const midnight = new Array(48).fill(0);
+    midnight[46] = 3; // 23:15
+    midnight[1] = 3;  // 00:45 -> symmetric around 00:00
+    const g2 = overview.computeRhythmGravity(midnight);
+    assert.equal(g2.meanMin, 0);
+    assert.ok(g2.concentration > 0.9);
+
+    const even = new Array(48).fill(2);
+    const g3 = overview.computeRhythmGravity(even);
+    assert.ok(g3.concentration < 0.01);
+  }
+
+  // 9. aiHalfHourHist deduplicates overlapping d.ai and d.aiTasks within the same day and sums across days.
+  {
+    const emptyHist = overview.aiHalfHourHist([]);
+    assert.equal(emptyHist.length, 48);
+    assert.equal(emptyHist.reduce((a, b) => a + b, 0), 0);
+
+    const h = overview.aiHalfHourHist([
+      { ai: [[600, 645]], aiTasks: [{ a: 615, b: 650 }] }, // covers bins 20 and 21 once for day 1
+      { ai: [[600, 620]], aiTasks: [] },                   // covers bin 20 for day 2
+    ]);
+    assert.equal(h[20], 2);
+    assert.equal(h[21], 1);
+  }
+
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, and Phase 2 analytics verified");
 })();
