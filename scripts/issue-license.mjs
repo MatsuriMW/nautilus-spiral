@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  PRO_ACTIVATION_URL,
   PRO_BUILD_DATE,
   PRO_KEY_PREFIX,
   PRO_PRODUCT_ID,
@@ -13,8 +14,25 @@ import {
 } from "../src/core/license.js";
 
 const KEYCHAIN_SERVICE = "nautilus-spiral-license-ed25519";
+const KEYCHAIN_ONLINE_ADMIN_SERVICE = "nautilus-spiral-online-admin";
 const KEYCHAIN_ACCOUNT = "MatsuriMW";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function readOnlineAdminToken() {
+  if (process.env.NAUTILUS_LICENSE_ADMIN_TOKEN) {
+    return process.env.NAUTILUS_LICENSE_ADMIN_TOKEN;
+  }
+  if (process.platform !== "darwin") return "";
+  try {
+    return execFileSync(
+      "security",
+      ["find-generic-password", "-s", KEYCHAIN_ONLINE_ADMIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    ).trim();
+  } catch {
+    return "";
+  }
+}
 
 function parseArgs(argv) {
   const positional = [];
@@ -201,6 +219,29 @@ async function signLicense({ privJwk, tier = "early", days = 183, until = "", no
 
 async function main() {
   const { cmd, arg1, flags } = parseArgs(process.argv.slice(2));
+  if (cmd === "issue-online") {
+    const token = readOnlineAdminToken();
+    if (!token || typeof flags.order !== "string" || typeof flags.buyer !== "string") {
+      throw new Error("Usage: with NAUTILUS_LICENSE_ADMIN_TOKEN set (or stored in macOS Keychain), run issue-online --order <payment-id> --buyer <purchase-email> [--until YYYY-MM-DD]");
+    }
+    const response = await fetch(PRO_ACTIVATION_URL, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "issue",
+        order: flags.order,
+        email: flags.buyer,
+        updatesUntil: typeof flags.until === "string" ? flags.until : undefined,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error("Online allocation failed (HTTP " + response.status + ")");
+    const { code, updatesUntil } = await response.json();
+    if (!/^NSR-[A-Za-z0-9_-]{43}$/.test(code)) throw new Error("Online activation service returned an invalid code");
+    console.log(code);
+    console.error("Updates through " + updatesUntil);
+    return;
+  }
   if (cmd === "init") {
     let exists = false;
     try {
@@ -366,6 +407,7 @@ async function main() {
     "Commands:",
     "  init [--force]                                    Generate Ed25519 keypair into macOS Keychain",
     "  issue [--days 183] [--until YYYY-MM-DD] [--tier early] [--buyer x] [--channel wechat] [--note txt] [--ledger f.jsonl] [--reply zh|en]",
+    "  issue-online --order <payment-id> --buyer <purchase-email> [--until YYYY-MM-DD]",
     "                                                    Issue, self-verify, optionally log & print reply",
     "  batch --count <N> [--days 210] [--out keys.txt] [--ledger f.jsonl]",
     "                                                    Generate N unique keys for card-code delivery",

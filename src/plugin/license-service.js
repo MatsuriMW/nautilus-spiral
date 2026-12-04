@@ -184,9 +184,10 @@ export function checkProScope(plugin, scope = "review") {
       gateStartDate: PRO_GATE_START_DATE,
     })
     : null;
-  return evaluateProAccess(st?.grant || null, liveTrial, {
+  const local = evaluateProAccess(st?.grant || null, liveTrial, {
     scope,
     buildDate: PRO_BUILD_DATE,
     enforce: PRO_ENFORCE_LOCK,
   });
+  return local.mode !== "licensed" && plugin?._onlinePro ? { ...local, ...plugin._onlinePro } : local;
 }

@@ -1,6 +1,8 @@
 import * as OB from "obsidian";
 import { PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
 import { t } from "../../i18n/index.js";
+import { ONLINE_PRO_KEY } from "../../host/pro-activation.js";
+import { OnlineProModal } from "./online-pro-modal.js";
 
 /**
  * Format label, CSS class, and tooltip text for the Review header Pro status pill across all access modes.
@@ -8,6 +10,10 @@ import { t } from "../../i18n/index.js";
  */
 export function formatProPillMeta(pro) {
   const mode = pro?.mode || "preview";
+  if (pro?.reason) {
+    const title = t(pro.reason === "device_unbound" ? "pro.online_unbound" : "pro.online_unavailable");
+    return { text: t("pro.online_pending"), cls: "naut-rev-pro-pill is-locked", title };
+  }
   if (mode === "licensed") {
     return {
       text: t("pro.pill_active"),
@@ -62,10 +68,16 @@ export class ProModal extends OB.Modal {
   }
 
   onOpen() {
+    this._closed = false;
     this._render();
+    this.plugin.refreshOnlinePro?.().then(() => {
+      if (!this._closed) this._render();
+    });
   }
 
   _statusText(pro, st) {
+    if (pro.reason === "device_unbound") return t("pro.online_unbound");
+    if (pro.reason === "service_unavailable") return t("pro.online_unavailable");
     if (pro.mode === "licensed") {
       return t("pro.status_licensed_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
     }
@@ -87,6 +99,7 @@ export class ProModal extends OB.Modal {
   }
 
   _badgeMeta(pro) {
+    if (pro.reason) return { cls: "naut-pro-badge is-locked", text: t("pro.online_pending") };
     if (pro.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
     if (pro.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
     if (pro.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
@@ -130,6 +143,14 @@ export class ProModal extends OB.Modal {
     const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
     const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
+    const openOnline = (code = "") => {
+      this.close();
+      new OnlineProModal(this.plugin, { code, onChanged: this.onChanged }).open();
+    };
+    if (this.plugin.proActivation) {
+      const onlineBtn = actions.createEl("button", { text: t("pro.online_title"), attr: { type: "button" } });
+      onlineBtn.onclick = () => openOnline();
+    }
 
     if (st.key) {
       const clearBtn = actions.createEl("button", { text: t("pro.remove_key"), attr: { type: "button" } });
@@ -154,6 +175,10 @@ export class ProModal extends OB.Modal {
         input.addClass("naut-bad-input");
         msgEl.setText(t("pro.err_empty"));
         input.focus();
+        return;
+      }
+      if (ONLINE_PRO_KEY.test(raw) && this.plugin.proActivation) {
+        openOnline(raw);
         return;
       }
       activateBtn.disabled = true;
@@ -191,6 +216,7 @@ export class ProModal extends OB.Modal {
   }
 
   onClose() {
+    this._closed = true;
     this.contentEl.empty();
   }
 }

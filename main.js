@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.8.7 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.8.8 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -691,6 +691,28 @@ var ZH_MESSAGES = {
   "pro.err_empty": "请输入 License Key（NSPRO-…）",
   "pro.err_invalid_key": "License Key 无效或签名校验未通过，请检查是否完整复制。",
   "pro.err_save": "无法保存授权变更。请检查当前库的插件目录是否可写，然后重试。",
+  "pro.online_bind": "激活当前设备",
+  "pro.online_current_device_tpl": "{v0}（当前设备）",
+  "pro.online_device": "未命名设备",
+  "pro.online_devices": "已激活设备（最多两台）",
+  "pro.online_email": "购买时使用的邮箱",
+  "pro.online_err_code": "验证码错误或已失效，请检查或重新发送。",
+  "pro.online_err_expired": "验证会话已过期，请重新打开窗口验证邮箱。",
+  "pro.online_err_input": "请输入在线兑换码和购买邮箱。",
+  "pro.online_err_limit": "已绑定两台设备。请先解绑一台，再激活当前设备。",
+  "pro.online_err_owner": "兑换码和购买邮箱未匹配，请核对购买邮件。",
+  "pro.online_err_wait": "验证码刚发送，请一分钟后重试。",
+  "pro.online_key": "在线兑换码",
+  "pro.online_otp": "邮件验证码",
+  "pro.online_pending": "Pro · 待验证",
+  "pro.online_resend": "重发验证码",
+  "pro.online_send": "发送验证码",
+  "pro.online_sent": "验证码已发到购买邮箱。",
+  "pro.online_title": "在线激活和设备管理",
+  "pro.online_unavailable": "暂时无法确认在线授权，请检查网络后重试。",
+  "pro.online_unbind": "解绑",
+  "pro.online_unbound": "当前设备已解绑。验证购买邮箱后可重新激活。",
+  "pro.online_verify": "验证邮箱",
   "pro.err_update_expired_tpl": "该 Key 包含至 {v0} 的版本更新，当前构建日期为 {v1}（可回退旧版永久使用，或优惠续延更新期）。",
   "pro.input_label": "输入 License Key",
   "pro.key_removed": "已移除本地 License Key",
@@ -2031,6 +2053,28 @@ var EN_MESSAGES = {
   "pro.err_empty": "Please paste your License Key (NSPRO-…).",
   "pro.err_invalid_key": "Invalid License Key or signature check failed. Make sure the full key was copied.",
   "pro.err_save": "Could not save the license change. Check that the plugin folder in this vault is writable and try again.",
+  "pro.online_bind": "Activate this device",
+  "pro.online_current_device_tpl": "{v0} (this device)",
+  "pro.online_device": "Unnamed device",
+  "pro.online_devices": "Activated devices (maximum two)",
+  "pro.online_email": "Purchase email address",
+  "pro.online_err_code": "The verification code is incorrect or expired. Check the code or request a new one.",
+  "pro.online_err_expired": "This verification session expired. Reopen the window to verify again.",
+  "pro.online_err_input": "Enter the online redemption code and purchase email.",
+  "pro.online_err_limit": "Two devices are already registered. Unlink one to activate this device.",
+  "pro.online_err_owner": "The redemption code and purchase email do not match. Check your purchase email.",
+  "pro.online_err_wait": "A code was just sent. Try again in one minute.",
+  "pro.online_key": "Online redemption code",
+  "pro.online_otp": "Email verification code",
+  "pro.online_pending": "Pro · Verification needed",
+  "pro.online_resend": "Resend code",
+  "pro.online_send": "Send code",
+  "pro.online_sent": "A code was sent to the purchase email.",
+  "pro.online_title": "Online activation and devices",
+  "pro.online_unavailable": "Could not check the online license. Check your connection and try again.",
+  "pro.online_unbind": "Unlink",
+  "pro.online_unbound": "This device is unlinked. Verify the purchase email to activate it again.",
+  "pro.online_verify": "Verify email",
   "pro.err_update_expired_tpl": "This key covers updates through {v0}, while this build is from {v1} (earlier builds work forever).",
   "pro.input_label": "Enter License Key",
   "pro.key_removed": "Removed local License Key",
@@ -2771,7 +2815,7 @@ function initObsidianLocale(ob = OB) {
 initObsidianLocale(OB);
 
 // src/plugin/nautilus-spiral.js
-var OB44 = __toESM(require("obsidian"), 1);
+var OB45 = __toESM(require("obsidian"), 1);
 
 // src/core/hooks.js
 function createHookRegistry() {
@@ -9509,6 +9553,318 @@ function registerPluginStyles(plugin, mainDocument = globalThis.document) {
   });
 }
 
+// src/host/pro-activation.js
+var import_obsidian = require("obsidian");
+
+// src/core/license.js
+var PRO_PRODUCT_ID = "ns-pro";
+var PRO_KEY_PREFIX = "NSPRO-";
+var PRO_TRIAL_DAYS = 14;
+var PRO_TRIAL_TRIGGER_OPENS = 2;
+var PRO_ENFORCE_LOCK = true;
+var PRO_GATE_START_DATE = "2026-12-04";
+var PRO_BUILD_DATE = "2026-12-04";
+var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
+var PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
+var PRO_PUBLIC_KEY_JWK = Object.freeze({
+  kty: "OKP",
+  crv: "Ed25519",
+  x: "YfFYfOtfrbXsD04tahL8OnjbFKbtBRfIa9ZL4gwd2LE"
+});
+var B64U_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+var B64U_LUT = (() => {
+  const m = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64U_CHARS.length; i++) m[B64U_CHARS.charCodeAt(i)] = i;
+  return m;
+})();
+var YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
+var DAY_MS = 864e5;
+function base64UrlDecode(str) {
+  if (typeof str !== "string" || !str.length) return null;
+  const s = str.replace(/=+$/, "");
+  if (s.length % 4 === 1) return null;
+  const outLen = Math.floor(s.length * 3 / 4);
+  const out = new Uint8Array(outLen);
+  let oi = 0;
+  for (let i = 0; i < s.length; i += 4) {
+    const c0 = s.charCodeAt(i);
+    const c1 = s.charCodeAt(i + 1);
+    const c2 = i + 2 < s.length ? s.charCodeAt(i + 2) : -1;
+    const c3 = i + 3 < s.length ? s.charCodeAt(i + 3) : -1;
+    if (c0 > 127 || c1 > 127 || c2 > 127 || c3 > 127) return null;
+    const v0 = B64U_LUT[c0];
+    const v1 = B64U_LUT[c1];
+    const v2 = c2 >= 0 ? B64U_LUT[c2] : 0;
+    const v3 = c3 >= 0 ? B64U_LUT[c3] : 0;
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return null;
+    const n = v0 << 18 | v1 << 12 | v2 << 6 | v3;
+    out[oi++] = n >>> 16 & 255;
+    if (c2 >= 0 && oi < outLen) out[oi++] = n >>> 8 & 255;
+    if (c3 >= 0 && oi < outLen) out[oi++] = n & 255;
+  }
+  return out;
+}
+function parseLicenseKey(raw) {
+  const text = String(raw || "").trim();
+  if (!text.startsWith(PRO_KEY_PREFIX)) return null;
+  const body = text.slice(PRO_KEY_PREFIX.length);
+  const dot = body.indexOf(".");
+  if (dot <= 0 || body.indexOf(".", dot + 1) !== -1) return null;
+  const payloadB64 = body.slice(0, dot);
+  const sigB64 = body.slice(dot + 1);
+  const payloadBytes = base64UrlDecode(payloadB64);
+  const sigBytes = base64UrlDecode(sigB64);
+  if (!payloadBytes || !sigBytes || sigBytes.length !== 64) return null;
+  let payload;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(payloadBytes));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== "object") return null;
+  if (payload.p !== PRO_PRODUCT_ID || payload.v !== 1) return null;
+  if (!YMD_RE.test(String(payload.updatesUntil || ""))) return null;
+  return {
+    key: text,
+    payloadB64,
+    sigBytes,
+    payload,
+    signingInput: `${PRO_KEY_PREFIX}${payloadB64}`
+  };
+}
+async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUILD_DATE, pubKeyJwk = PRO_PUBLIC_KEY_JWK } = {}) {
+  const parsed = parseLicenseKey(raw);
+  if (!parsed) return Object.freeze({ status: "invalid", valid: false, reason: "malformed_key" });
+  if (!subtle || typeof subtle.importKey !== "function" || typeof subtle.verify !== "function") {
+    return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
+  }
+  let ok = false;
+  try {
+    const key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
+    const msgBytes = new TextEncoder().encode(parsed.signingInput);
+    const sigCopy = new Uint8Array(parsed.sigBytes);
+    ok = await subtle.verify("Ed25519", key, sigCopy, msgBytes);
+  } catch {
+    ok = false;
+  }
+  if (!ok) return Object.freeze({ status: "invalid", valid: false, reason: "bad_signature" });
+  const updatesUntil = String(parsed.payload.updatesUntil);
+  const issued = typeof parsed.payload.issued === "string" ? parsed.payload.issued : "";
+  const tier = typeof parsed.payload.tier === "string" ? parsed.payload.tier : "early";
+  const id = typeof parsed.payload.id === "string" ? parsed.payload.id : "";
+  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
+  if (bDate > updatesUntil) {
+    return Object.freeze({
+      status: "update_expired",
+      valid: false,
+      reason: "update_window_ended",
+      updatesUntil,
+      issued,
+      tier,
+      id
+    });
+  }
+  return Object.freeze({
+    status: "active",
+    valid: true,
+    updatesUntil,
+    issued,
+    tier,
+    id,
+    verifiedAt: bDate
+  });
+}
+function parseYmdUtcMs(ymd) {
+  const s = String(ymd || "").trim();
+  if (!YMD_RE.test(s)) return null;
+  const [y, m, d] = s.split("-").map(Number);
+  const ms = Date.UTC(y, m - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return ms;
+}
+function computeTrialStatus({
+  trialStart = null,
+  reviewOpens = 0,
+  hasRecord = false,
+  earliestArtifactMs = null,
+  nowMs = Date.now(),
+  trialDays = PRO_TRIAL_DAYS,
+  gateStartDate = PRO_GATE_START_DATE
+} = {}) {
+  const opens = Number.isFinite(Number(reviewOpens)) && Number(reviewOpens) >= 0 ? Math.floor(Number(reviewOpens)) : 0;
+  let rawAnchorMs = null;
+  if (Number.isFinite(trialStart) && trialStart > 0) {
+    rawAnchorMs = Math.min(Number(trialStart), Number(nowMs));
+  } else if (!hasRecord && Number.isFinite(earliestArtifactMs) && earliestArtifactMs > 0) {
+    rawAnchorMs = Number(earliestArtifactMs);
+  }
+  if (rawAnchorMs == null) {
+    return Object.freeze({
+      started: false,
+      anchorMs: null,
+      daysUsed: 0,
+      daysLeft: trialDays,
+      expired: false,
+      reviewOpens: opens
+    });
+  }
+  const gateStartMs = parseYmdUtcMs(gateStartDate);
+  const anchorMs = gateStartMs != null ? Math.max(rawAnchorMs, gateStartMs) : rawAnchorMs;
+  const elapsedMs = Math.max(0, Number(nowMs) - anchorMs);
+  const daysUsed = Math.floor(elapsedMs / DAY_MS);
+  const daysLeft = Math.max(0, trialDays - daysUsed);
+  return Object.freeze({
+    started: true,
+    anchorMs,
+    daysUsed,
+    daysLeft,
+    expired: elapsedMs >= trialDays * DAY_MS,
+    reviewOpens: Math.max(opens, PRO_TRIAL_TRIGGER_OPENS)
+  });
+}
+function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUILD_DATE, enforce = PRO_ENFORCE_LOCK } = {}) {
+  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
+  const trialLeft = Number.isFinite(trial?.daysLeft) ? trial.daysLeft : PRO_TRIAL_DAYS;
+  const trialStarted = Boolean(trial?.started);
+  if (grant && grant.valid === true && grant.status === "active" && typeof grant.updatesUntil === "string" && bDate <= grant.updatesUntil && grant.verifiedAt === bDate) {
+    return Object.freeze({
+      allowed: true,
+      mode: "licensed",
+      scope,
+      updatesUntil: grant.updatesUntil,
+      tier: grant.tier || "early",
+      trialDaysLeft: trialLeft,
+      trialStarted,
+      enforced: Boolean(enforce)
+    });
+  }
+  if (grant && grant.status === "update_expired") {
+    return Object.freeze({
+      allowed: !enforce,
+      mode: "update_expired",
+      scope,
+      updatesUntil: grant.updatesUntil || "",
+      tier: grant.tier || "early",
+      trialDaysLeft: trialLeft,
+      trialStarted,
+      enforced: Boolean(enforce)
+    });
+  }
+  if (!enforce) {
+    return Object.freeze({
+      allowed: true,
+      mode: "preview",
+      scope,
+      updatesUntil: "",
+      tier: "",
+      trialDaysLeft: trialLeft,
+      trialStarted,
+      enforced: false
+    });
+  }
+  if (!trialStarted || !trial?.expired) {
+    return Object.freeze({
+      allowed: true,
+      mode: "trial",
+      scope,
+      updatesUntil: "",
+      tier: "",
+      trialDaysLeft: trialLeft,
+      trialStarted,
+      enforced: true
+    });
+  }
+  return Object.freeze({
+    allowed: false,
+    mode: "locked",
+    scope,
+    updatesUntil: "",
+    tier: "",
+    trialDaysLeft: 0,
+    trialStarted: true,
+    enforced: true
+  });
+}
+
+// src/host/pro-activation.js
+var ONLINE_PRO_KEY = /^NSR-[A-Za-z0-9_-]{43}$/;
+async function send(action, fields, token) {
+  const r = await (0, import_obsidian.requestUrl)({
+    url: PRO_ACTIVATION_URL,
+    method: "POST",
+    contentType: "application/json",
+    headers: token ? { Authorization: "Bearer " + token } : {},
+    body: JSON.stringify({ action, ...fields }),
+    throw: false
+  });
+  if (r.status !== 200) {
+    let reason;
+    try {
+      reason = r.json?.error;
+    } catch {
+    }
+    throw Object.assign(new Error(reason || "service_unavailable"), { code: reason || "service_unavailable", status: r.status });
+  }
+  return r.json;
+}
+function createProActivationClient(host) {
+  const dir = host.appCacheDir();
+  const bindingPath = dir && host.pathJoin(dir, "pro-activation-v1.json");
+  const devicePath = dir && host.pathJoin(dir, "pro-device-v1.id");
+  async function localDevice() {
+    if (!devicePath) throw new Error("storage_error");
+    const fs = host.safeNode("fs").promises;
+    const { randomBytes, randomUUID } = host.safeNode("crypto");
+    const candidate = randomBytes(24).toString("base64url");
+    const tmp = devicePath + "." + randomUUID();
+    await fs.mkdir(dir, { recursive: true, mode: 448 });
+    await fs.writeFile(tmp, candidate, { mode: 384, flag: "wx" });
+    try {
+      try {
+        await fs.link(tmp, devicePath);
+      } catch (error) {
+        if (error.code !== "EEXIST") throw error;
+      }
+      return (await fs.readFile(devicePath, "utf8")).trim();
+    } finally {
+      await fs.unlink(tmp).catch(() => {
+      });
+    }
+  }
+  return {
+    read: () => bindingPath ? host.readJsonFile(bindingPath, null) : Promise.resolve(null),
+    request: (code, email) => send("request", { code, email }),
+    verify: (challenge, otp) => send("verify", { challenge, otp }),
+    devices: (token) => send("devices", {}, token),
+    unbind: (token, device) => send("unbind", { device }, token),
+    check: ({ license, device, token }) => send("check", { license, device }, token),
+    async bind(login, code, email) {
+      let device;
+      try {
+        device = await localDevice();
+      } catch {
+        throw Object.assign(new Error("storage_error"), { code: "storage_error" });
+      }
+      const name = host.safeNode("os")?.hostname() || "";
+      const issued = await send("bind", { device, name }, login);
+      const binding = { ...issued, email, code };
+      const fs = host.safeNode("fs").promises;
+      const tmp = bindingPath + "." + host.safeNode("crypto").randomUUID();
+      try {
+        await fs.writeFile(tmp, JSON.stringify(binding), { mode: 384, flag: "wx" });
+        await fs.rename(tmp, bindingPath);
+      } catch {
+        throw Object.assign(new Error("storage_error"), { code: "storage_error" });
+      } finally {
+        await fs.unlink(tmp).catch(() => {
+        });
+      }
+      return binding;
+    }
+  };
+}
+
 // src/host/sound.js
 var audioCtx = null;
 function blip(name, volume = SOUND_VOLUME, doc = typeof document !== "undefined" ? document : null) {
@@ -10554,241 +10910,147 @@ var BoundsModal = class extends OB9.Modal {
 };
 
 // src/ui/modals/pro-modal.js
-var OB10 = __toESM(require("obsidian"), 1);
+var OB11 = __toESM(require("obsidian"), 1);
 
-// src/core/license.js
-var PRO_PRODUCT_ID = "ns-pro";
-var PRO_KEY_PREFIX = "NSPRO-";
-var PRO_TRIAL_DAYS = 14;
-var PRO_TRIAL_TRIGGER_OPENS = 2;
-var PRO_ENFORCE_LOCK = true;
-var PRO_GATE_START_DATE = "2026-12-04";
-var PRO_BUILD_DATE = "2026-12-04";
-var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
-var PRO_PUBLIC_KEY_JWK = Object.freeze({
-  kty: "OKP",
-  crv: "Ed25519",
-  x: "YfFYfOtfrbXsD04tahL8OnjbFKbtBRfIa9ZL4gwd2LE"
-});
-var B64U_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-var B64U_LUT = (() => {
-  const m = new Int16Array(128).fill(-1);
-  for (let i = 0; i < B64U_CHARS.length; i++) m[B64U_CHARS.charCodeAt(i)] = i;
-  return m;
-})();
-var YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
-var DAY_MS = 864e5;
-function base64UrlDecode(str) {
-  if (typeof str !== "string" || !str.length) return null;
-  const s = str.replace(/=+$/, "");
-  if (s.length % 4 === 1) return null;
-  const outLen = Math.floor(s.length * 3 / 4);
-  const out = new Uint8Array(outLen);
-  let oi = 0;
-  for (let i = 0; i < s.length; i += 4) {
-    const c0 = s.charCodeAt(i);
-    const c1 = s.charCodeAt(i + 1);
-    const c2 = i + 2 < s.length ? s.charCodeAt(i + 2) : -1;
-    const c3 = i + 3 < s.length ? s.charCodeAt(i + 3) : -1;
-    if (c0 > 127 || c1 > 127 || c2 > 127 || c3 > 127) return null;
-    const v0 = B64U_LUT[c0];
-    const v1 = B64U_LUT[c1];
-    const v2 = c2 >= 0 ? B64U_LUT[c2] : 0;
-    const v3 = c3 >= 0 ? B64U_LUT[c3] : 0;
-    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return null;
-    const n = v0 << 18 | v1 << 12 | v2 << 6 | v3;
-    out[oi++] = n >>> 16 & 255;
-    if (c2 >= 0 && oi < outLen) out[oi++] = n >>> 8 & 255;
-    if (c3 >= 0 && oi < outLen) out[oi++] = n & 255;
+// src/ui/modals/online-pro-modal.js
+var OB10 = __toESM(require("obsidian"), 1);
+var ERROR_MESSAGES = {
+  license_not_found: "pro.online_err_owner",
+  invalid_verification_code: "pro.online_err_code",
+  resend_wait: "pro.online_err_wait",
+  device_limit: "pro.online_err_limit",
+  email_verification_required: "pro.online_err_expired",
+  storage_error: "pro.err_save"
+};
+var OnlineProModal = class extends OB10.Modal {
+  constructor(plugin, { code = "", onChanged = null } = {}) {
+    super(plugin.app);
+    this.plugin = plugin;
+    this.client = plugin.proActivation;
+    this.code = code;
+    this.onChanged = onChanged;
+    this.email = "";
+    this.challenge = "";
+    this.otp = "";
+    this.token = "";
+    this.devices = [];
+    this.closed = false;
   }
-  return out;
-}
-function parseLicenseKey(raw) {
-  const text = String(raw || "").trim();
-  if (!text.startsWith(PRO_KEY_PREFIX)) return null;
-  const body = text.slice(PRO_KEY_PREFIX.length);
-  const dot = body.indexOf(".");
-  if (dot <= 0 || body.indexOf(".", dot + 1) !== -1) return null;
-  const payloadB64 = body.slice(0, dot);
-  const sigB64 = body.slice(dot + 1);
-  const payloadBytes = base64UrlDecode(payloadB64);
-  const sigBytes = base64UrlDecode(sigB64);
-  if (!payloadBytes || !sigBytes || sigBytes.length !== 64) return null;
-  let payload;
-  try {
-    payload = JSON.parse(new TextDecoder().decode(payloadBytes));
-  } catch {
-    return null;
+  async onOpen() {
+    const binding = await this.client.read();
+    this.email = binding?.email || "";
+    this.code || (this.code = binding?.code || "");
+    this.currentDevice = binding?.device || "";
+    if (!this.closed) this.render();
   }
-  if (!payload || typeof payload !== "object") return null;
-  if (payload.p !== PRO_PRODUCT_ID || payload.v !== 1) return null;
-  if (!YMD_RE.test(String(payload.updatesUntil || ""))) return null;
-  return {
-    key: text,
-    payloadB64,
-    sigBytes,
-    payload,
-    signingInput: `${PRO_KEY_PREFIX}${payloadB64}`
-  };
-}
-async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUILD_DATE, pubKeyJwk = PRO_PUBLIC_KEY_JWK } = {}) {
-  const parsed = parseLicenseKey(raw);
-  if (!parsed) return Object.freeze({ status: "invalid", valid: false, reason: "malformed_key" });
-  if (!subtle || typeof subtle.importKey !== "function" || typeof subtle.verify !== "function") {
-    return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
+  onClose() {
+    this.closed = true;
+    this.contentEl.empty();
   }
-  let ok = false;
-  try {
-    const key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
-    const msgBytes = new TextEncoder().encode(parsed.signingInput);
-    const sigCopy = new Uint8Array(parsed.sigBytes);
-    ok = await subtle.verify("Ed25519", key, sigCopy, msgBytes);
-  } catch {
-    ok = false;
-  }
-  if (!ok) return Object.freeze({ status: "invalid", valid: false, reason: "bad_signature" });
-  const updatesUntil = String(parsed.payload.updatesUntil);
-  const issued = typeof parsed.payload.issued === "string" ? parsed.payload.issued : "";
-  const tier = typeof parsed.payload.tier === "string" ? parsed.payload.tier : "early";
-  const id = typeof parsed.payload.id === "string" ? parsed.payload.id : "";
-  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
-  if (bDate > updatesUntil) {
-    return Object.freeze({
-      status: "update_expired",
-      valid: false,
-      reason: "update_window_ended",
-      updatesUntil,
-      issued,
-      tier,
-      id
+  field(label, field, attrs = {}) {
+    const row = this.contentEl.createEl("label", { cls: "naut-pro-lbl", text: t(label) });
+    const input = row.createEl("input", { cls: "naut-pro-input", attr: attrs });
+    input.value = this[field];
+    input.addEventListener("input", () => {
+      this[field] = input.value;
     });
+    return input;
   }
-  return Object.freeze({
-    status: "active",
-    valid: true,
-    updatesUntil,
-    issued,
-    tier,
-    id,
-    verifiedAt: bDate
-  });
-}
-function parseYmdUtcMs(ymd) {
-  const s = String(ymd || "").trim();
-  if (!YMD_RE.test(s)) return null;
-  const [y, m, d] = s.split("-").map(Number);
-  const ms = Date.UTC(y, m - 1, d);
-  const dt = new Date(ms);
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
-  return ms;
-}
-function computeTrialStatus({
-  trialStart = null,
-  reviewOpens = 0,
-  hasRecord = false,
-  earliestArtifactMs = null,
-  nowMs = Date.now(),
-  trialDays = PRO_TRIAL_DAYS,
-  gateStartDate = PRO_GATE_START_DATE
-} = {}) {
-  const opens = Number.isFinite(Number(reviewOpens)) && Number(reviewOpens) >= 0 ? Math.floor(Number(reviewOpens)) : 0;
-  let rawAnchorMs = null;
-  if (Number.isFinite(trialStart) && trialStart > 0) {
-    rawAnchorMs = Math.min(Number(trialStart), Number(nowMs));
-  } else if (!hasRecord && Number.isFinite(earliestArtifactMs) && earliestArtifactMs > 0) {
-    rawAnchorMs = Number(earliestArtifactMs);
+  action(parent, key, action, cta = false) {
+    const button = parent.createEl("button", { cls: cta ? "mod-cta" : void 0, text: t(key), attr: { type: "button" } });
+    button.onclick = async () => {
+      if (this.busy) return;
+      this.busy = true;
+      button.disabled = true;
+      this.message.setText("");
+      try {
+        await action();
+      } catch (error) {
+        this.message.setText(t(ERROR_MESSAGES[error.code] || "pro.online_unavailable"));
+      } finally {
+        this.busy = false;
+        button.disabled = false;
+      }
+    };
   }
-  if (rawAnchorMs == null) {
-    return Object.freeze({
-      started: false,
-      anchorMs: null,
-      daysUsed: 0,
-      daysLeft: trialDays,
-      expired: false,
-      reviewOpens: opens
-    });
+  async updateDevices() {
+    const result = await this.client.devices(this.token);
+    this.devices = result.devices;
+    if (!this.closed) this.render();
   }
-  const gateStartMs = parseYmdUtcMs(gateStartDate);
-  const anchorMs = gateStartMs != null ? Math.max(rawAnchorMs, gateStartMs) : rawAnchorMs;
-  const elapsedMs = Math.max(0, Number(nowMs) - anchorMs);
-  const daysUsed = Math.floor(elapsedMs / DAY_MS);
-  const daysLeft = Math.max(0, trialDays - daysUsed);
-  return Object.freeze({
-    started: true,
-    anchorMs,
-    daysUsed,
-    daysLeft,
-    expired: elapsedMs >= trialDays * DAY_MS,
-    reviewOpens: Math.max(opens, PRO_TRIAL_TRIGGER_OPENS)
-  });
-}
-function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUILD_DATE, enforce = PRO_ENFORCE_LOCK } = {}) {
-  const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
-  const trialLeft = Number.isFinite(trial?.daysLeft) ? trial.daysLeft : PRO_TRIAL_DAYS;
-  const trialStarted = Boolean(trial?.started);
-  if (grant && grant.valid === true && grant.status === "active" && typeof grant.updatesUntil === "string" && bDate <= grant.updatesUntil && grant.verifiedAt === bDate) {
-    return Object.freeze({
-      allowed: true,
-      mode: "licensed",
-      scope,
-      updatesUntil: grant.updatesUntil,
-      tier: grant.tier || "early",
-      trialDaysLeft: trialLeft,
-      trialStarted,
-      enforced: Boolean(enforce)
-    });
+  async changed() {
+    const access = await this.plugin.refreshOnlinePro();
+    this.plugin.refreshReviewViews?.();
+    this.onChanged?.();
+    return access;
   }
-  if (grant && grant.status === "update_expired") {
-    return Object.freeze({
-      allowed: !enforce,
-      mode: "update_expired",
-      scope,
-      updatesUntil: grant.updatesUntil || "",
-      tier: grant.tier || "early",
-      trialDaysLeft: trialLeft,
-      trialStarted,
-      enforced: Boolean(enforce)
-    });
+  render() {
+    this.contentEl.empty();
+    this.modalEl.addClass("naut-pro-modal");
+    this.contentEl.createDiv({ cls: "naut-fm-title", text: t("pro.online_title") });
+    this.message = this.contentEl.createDiv({ cls: "naut-pro-msg", attr: { role: "status" } });
+    if (this.token) {
+      const list = this.contentEl.createDiv({ cls: "naut-pro-card" });
+      list.createDiv({ text: t("pro.online_devices") });
+      for (const device of this.devices) {
+        const row = list.createDiv({ cls: "naut-pro-actions" });
+        const name = device.name || t("pro.online_device");
+        row.createSpan({ text: device.id === this.currentDevice ? t("pro.online_current_device_tpl", { v0: name }) : name });
+        this.action(row, "pro.online_unbind", async () => {
+          await this.client.unbind(this.token, device.id);
+          await this.updateDevices();
+          await this.changed();
+        });
+      }
+      const actions2 = this.contentEl.createDiv({ cls: "naut-pro-actions" });
+      this.action(actions2, "pro.online_bind", async () => {
+        await this.client.bind(this.token, this.code, this.email);
+        const access = await this.changed();
+        if (access?.mode === "update_expired") {
+          new OB10.Notice(t("pro.status_update_expired_tpl", { v0: access.updatesUntil, v1: PRO_BUILD_DATE }));
+        } else if (access?.mode === "licensed") {
+          new OB10.Notice(t("pro.activated_notice_tpl", { v0: access.updatesUntil }));
+        }
+        this.close();
+      }, true);
+      return;
+    }
+    const codeInput = this.field("pro.online_key", "code", { spellcheck: "false", autocomplete: "off" });
+    const emailInput = this.field("pro.online_email", "email", { type: "email", autocomplete: "email" });
+    if (this.challenge) {
+      codeInput.readOnly = true;
+      emailInput.readOnly = true;
+      this.field("pro.online_otp", "otp", { autocomplete: "one-time-code", inputmode: "numeric", maxlength: "6" });
+    }
+    const actions = this.contentEl.createDiv({ cls: "naut-pro-actions" });
+    this.action(actions, this.challenge ? "pro.online_resend" : "pro.online_send", async () => {
+      this.code = this.code.trim();
+      this.email = this.email.trim();
+      if (!ONLINE_PRO_KEY.test(this.code) || !this.email || !emailInput.validity.valid) {
+        this.message.setText(t("pro.online_err_input"));
+        return;
+      }
+      const result = await this.client.request(this.code, this.email);
+      this.challenge = result.challenge;
+      this.otp = "";
+      this.render();
+      this.message.setText(t("pro.online_sent"));
+    }, !this.challenge);
+    if (this.challenge) this.action(actions, "pro.online_verify", async () => {
+      const result = await this.client.verify(this.challenge, this.otp.trim());
+      this.token = result.token;
+      await this.updateDevices();
+    }, true);
   }
-  if (!enforce) {
-    return Object.freeze({
-      allowed: true,
-      mode: "preview",
-      scope,
-      updatesUntil: "",
-      tier: "",
-      trialDaysLeft: trialLeft,
-      trialStarted,
-      enforced: false
-    });
-  }
-  if (!trialStarted || !trial?.expired) {
-    return Object.freeze({
-      allowed: true,
-      mode: "trial",
-      scope,
-      updatesUntil: "",
-      tier: "",
-      trialDaysLeft: trialLeft,
-      trialStarted,
-      enforced: true
-    });
-  }
-  return Object.freeze({
-    allowed: false,
-    mode: "locked",
-    scope,
-    updatesUntil: "",
-    tier: "",
-    trialDaysLeft: 0,
-    trialStarted: true,
-    enforced: true
-  });
-}
+};
 
 // src/ui/modals/pro-modal.js
 function formatProPillMeta(pro) {
   const mode = pro?.mode || "preview";
+  if (pro?.reason) {
+    const title = t(pro.reason === "device_unbound" ? "pro.online_unbound" : "pro.online_unavailable");
+    return { text: t("pro.online_pending"), cls: "naut-rev-pro-pill is-locked", title };
+  }
   if (mode === "licensed") {
     return {
       text: t("pro.pill_active"),
@@ -10830,7 +11092,7 @@ function formatProPillMeta(pro) {
     title: t("reviewView.pro_preview_tip")
   };
 }
-var ProModal = class extends OB10.Modal {
+var ProModal = class extends OB11.Modal {
   constructor(app, plugin, { scope = "review", onChanged = null } = {}) {
     super(app);
     this.plugin = plugin;
@@ -10838,9 +11100,15 @@ var ProModal = class extends OB10.Modal {
     this.onChanged = onChanged;
   }
   onOpen() {
+    this._closed = false;
     this._render();
+    this.plugin.refreshOnlinePro?.().then(() => {
+      if (!this._closed) this._render();
+    });
   }
   _statusText(pro, st) {
+    if (pro.reason === "device_unbound") return t("pro.online_unbound");
+    if (pro.reason === "service_unavailable") return t("pro.online_unavailable");
     if (pro.mode === "licensed") {
       return t("pro.status_licensed_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
     }
@@ -10859,6 +11127,7 @@ var ProModal = class extends OB10.Modal {
     return t("pro.status_preview_tpl", { v0: pro.trialDaysLeft });
   }
   _badgeMeta(pro) {
+    if (pro.reason) return { cls: "naut-pro-badge is-locked", text: t("pro.online_pending") };
     if (pro.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
     if (pro.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
     if (pro.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
@@ -10893,6 +11162,14 @@ var ProModal = class extends OB10.Modal {
     const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
     const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
+    const openOnline = (code = "") => {
+      this.close();
+      new OnlineProModal(this.plugin, { code, onChanged: this.onChanged }).open();
+    };
+    if (this.plugin.proActivation) {
+      const onlineBtn = actions.createEl("button", { text: t("pro.online_title"), attr: { type: "button" } });
+      onlineBtn.onclick = () => openOnline();
+    }
     if (st.key) {
       const clearBtn = actions.createEl("button", { text: t("pro.remove_key"), attr: { type: "button" } });
       clearBtn.onclick = async () => {
@@ -10902,7 +11179,7 @@ var ProModal = class extends OB10.Modal {
         }
         this.onChanged?.();
         this._render();
-        new OB10.Notice(t("pro.key_removed"));
+        new OB11.Notice(t("pro.key_removed"));
       };
     }
     const spacer = actions.createDiv({ cls: "naut-pro-spacer" });
@@ -10916,12 +11193,16 @@ var ProModal = class extends OB10.Modal {
         input.focus();
         return;
       }
+      if (ONLINE_PRO_KEY.test(raw) && this.plugin.proActivation) {
+        openOnline(raw);
+        return;
+      }
       activateBtn.disabled = true;
       try {
         const res = await this.plugin.activateProLicense?.(raw);
         if (res?.status === "active") {
           this.onChanged?.();
-          new OB10.Notice(t("pro.activated_notice_tpl", { v0: res.updatesUntil }));
+          new OB11.Notice(t("pro.activated_notice_tpl", { v0: res.updatesUntil }));
           this._render();
         } else if (res?.status === "update_expired") {
           this.onChanged?.();
@@ -10950,18 +11231,19 @@ var ProModal = class extends OB10.Modal {
     });
   }
   onClose() {
+    this._closed = true;
     this.contentEl.empty();
   }
 };
 
 // src/ui/modals/quick-panel.js
-var OB11 = __toESM(require("obsidian"), 1);
-var QuickPanel = class extends OB11.FuzzySuggestModal {
+var OB12 = __toESM(require("obsidian"), 1);
+var QuickPanel = class extends OB12.FuzzySuggestModal {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
     this.setPlaceholder(t("modals.nautilus_spiral_what_to_do"));
-    this.view = app.workspace.getActiveViewOfType(OB11.MarkdownView);
+    this.view = app.workspace.getActiveViewOfType(OB12.MarkdownView);
   }
   getItems() {
     return this.plugin.actions().filter((a) => !a.hidden && (!a.when || a.when()) && (!a.editor || this.view));
@@ -10982,8 +11264,8 @@ var QuickPanel = class extends OB11.FuzzySuggestModal {
 };
 
 // src/ui/modals/status-modal.js
-var OB12 = __toESM(require("obsidian"), 1);
-var StatusModal = class extends OB12.Modal {
+var OB13 = __toESM(require("obsidian"), 1);
+var StatusModal = class extends OB13.Modal {
   constructor(app, plugin, data) {
     super(app);
     this.plugin = plugin;
@@ -11005,7 +11287,7 @@ var StatusModal = class extends OB12.Modal {
     };
     const short = (label) => label.replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1").replace(/\s*←\s*\S+\s*$/, "");
     const head = rise(contentEl.createDiv({ cls: "naut-st-head" }));
-    this.clockEl = head.createDiv({ cls: "naut-st-clock", text: OB12.moment().format("HH:mm") });
+    this.clockEl = head.createDiv({ cls: "naut-st-clock", text: OB13.moment().format("HH:mm") });
     const hr = head.createDiv({ cls: "naut-st-headright" });
     hr.createDiv({ cls: "naut-st-date", text: d.date.format(t("modals.dddd_mmm_d")) });
     const frac = Math.max(0, Math.min(1, (d.now - d.S) / (d.E - d.S)));
@@ -11106,7 +11388,7 @@ var StatusModal = class extends OB12.Modal {
     btn(t("modals.open_spiral"), plugin.hotkeyText("open"), () => plugin.activate(), true);
     if (!plugin.agentDeck?.()) btn(t("modals.agent_sessions"), plugin.hotkeyText("doing-ai"), () => plugin.showDoingAi());
     const tick = () => {
-      this.clockEl.setText(OB12.moment().format("HH:mm"));
+      this.clockEl.setText(OB13.moment().format("HH:mm"));
       for (const f of this.timers || []) f();
     };
     tick();
@@ -11119,7 +11401,7 @@ var StatusModal = class extends OB12.Modal {
 };
 
 // src/ui/review/review-view.js
-var OB16 = __toESM(require("obsidian"), 1);
+var OB17 = __toESM(require("obsidian"), 1);
 
 // src/core/review.js
 function resolveReviewReasons(cfg = DEFAULTS) {
@@ -12042,7 +12324,7 @@ ${md}`;
 }
 
 // src/ui/overview/panel.js
-var OB15 = __toESM(require("obsidian"), 1);
+var OB16 = __toESM(require("obsidian"), 1);
 
 // src/core/overview.js
 var OVERVIEW_CACHE_VERSION = 2;
@@ -14382,11 +14664,11 @@ function bindCycleInteractions(svg, callbacks, signal) {
 }
 
 // src/ui/overview/insights.js
-var OB13 = __toESM(require("obsidian"), 1);
+var OB14 = __toESM(require("obsidian"), 1);
 var f16 = (n) => n.toFixed(1);
 function openPhaseRenameModal(app, phase, days, onSave) {
   if (!app || !phase) return;
-  const modal = new OB13.Modal(app);
+  const modal = new OB14.Modal(app);
   modal.titleEl.setText(t("overview.phase_modal_title"));
   modal.contentEl.createDiv({
     cls: "naut-ov-daymeta",
@@ -14576,7 +14858,7 @@ function renderExpCard(cardEl, state, callbacks) {
   addBtn.onclick = () => {
     const date = dInp.value, text = tInp.value.trim();
     if (!date || !text) {
-      new OB13.Notice(t("overview.exp_need_input"));
+      new OB14.Notice(t("overview.exp_need_input"));
       return;
     }
     callbacks.onAddExp?.(date, text);
@@ -14610,7 +14892,7 @@ function renderCtxCard(cardEl, state, callbacks) {
     let from = fromInp.value, to = toInp.value;
     const label = lblInp.value.trim();
     if (!from || !to || !label) {
-      new OB13.Notice(t("overview.ctx_need_input"));
+      new OB14.Notice(t("overview.ctx_need_input"));
       return;
     }
     if (to < from) [from, to] = [to, from];
@@ -14639,7 +14921,7 @@ function renderGoalCard(cardEl, state, callbacks) {
 }
 
 // src/ui/overview/inspector.js
-var OB14 = __toESM(require("obsidian"), 1);
+var OB15 = __toESM(require("obsidian"), 1);
 var f17 = (n) => n.toFixed(1);
 var openNoteLine = (plugin, path, line = 0) => {
   const fl = plugin?.app?.vault?.getAbstractFileByPath?.(path);
@@ -14965,7 +15247,7 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
   saveNoteBtn.onclick = () => {
     const val = ta.value.trim();
     callbacks.onSetNote?.(d.date, val);
-    new OB14.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
+    new OB15.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
   };
   const writeNoteBtn = noteAct.createEl("button", {
     cls: "naut-ov-mini-btn",
@@ -16056,14 +16338,14 @@ function mountOverviewPanel(container, plugin) {
           const [h, m] = s.split(":").map(Number);
           return Number.isFinite(h) ? (h * 60 + (m || 0)) % 1440 : null;
         }).filter((v) => v != null);
-        new OB15.Notice(t("overview.nudge_applied_tpl", { v0: nudgeStr }));
+        new OB16.Notice(t("overview.nudge_applied_tpl", { v0: nudgeStr }));
         renderAll();
       },
       onAddExp: (date, text) => {
         state.meta.exps.push({ date, text });
         state.meta.exps.sort((a, b) => a.date.localeCompare(b.date));
         persistMeta();
-        new OB15.Notice(t("overview.exp_recorded"));
+        new OB16.Notice(t("overview.exp_recorded"));
         renderAll();
       },
       onFilterAi: () => {
@@ -16265,7 +16547,7 @@ function mountOverviewPanel(container, plugin) {
 }
 
 // src/ui/review/review-view.js
-var SpiralReviewView = class extends OB16.ItemView {
+var SpiralReviewView = class extends OB17.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -16320,7 +16602,7 @@ var SpiralReviewView = class extends OB16.ItemView {
       return 1;
     });
     await this.plugin.openLine(file, targetLine);
-    new OB16.Notice(t("reviewView.appended_review_card_to_today"));
+    new OB17.Notice(t("reviewView.appended_review_card_to_today"));
   }
   async _delegateToAgent(data) {
     const promptText = formatReviewAiPrompt(data, this.plugin.settings);
@@ -16328,7 +16610,7 @@ var SpiralReviewView = class extends OB16.ItemView {
     if (!deck || typeof deck.delegateDrop !== "function") {
       try {
         if (!await this.plugin.host.writeClipboard(promptText)) throw new Error("clipboard unavailable");
-        new OB16.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
+        new OB17.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -16386,7 +16668,7 @@ var SpiralReviewView = class extends OB16.ItemView {
     });
     card.createDiv({
       cls: "naut-pro-lock-desc",
-      text: expired ? t("pro.lock_desc_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE }) : t("pro.lock_desc")
+      text: expired ? t("pro.lock_desc_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE }) : pro.reason === "device_unbound" ? t("pro.online_unbound") : pro.reason === "service_unavailable" ? t("pro.online_unavailable") : t("pro.lock_desc")
     });
     const actions = card.createDiv({ cls: "naut-pro-lock-actions" });
     const actBtn = actions.createEl("button", {
@@ -16403,6 +16685,8 @@ var SpiralReviewView = class extends OB16.ItemView {
   }
   async render({ keepScroll = false } = {}) {
     const seq = this._renderSeq = (this._renderSeq || 0) + 1;
+    await this.plugin.refreshOnlinePro?.();
+    if (seq !== this._renderSeq) return;
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
     if (this.tab === "overview") {
@@ -16480,7 +16764,7 @@ var SpiralReviewView = class extends OB16.ItemView {
     copyBtn.onclick = async () => {
       try {
         if (!await this.plugin.host.writeClipboard(formatReviewMarkdown(data, cfg))) throw new Error("clipboard unavailable");
-        new OB16.Notice(t("reviewView.copied_markdown_review"));
+        new OB17.Notice(t("reviewView.copied_markdown_review"));
       } catch (e2) {
         console.error("[nautilus-spiral] clipboard copy failed", e2);
       }
@@ -16923,7 +17207,7 @@ var SpiralReviewView = class extends OB16.ItemView {
 };
 
 // src/ui/settings/settings-tab.js
-var OB24 = __toESM(require("obsidian"), 1);
+var OB25 = __toESM(require("obsidian"), 1);
 
 // src/core/update-check.js
 var GITHUB_REPO_URL = "https://github.com/MatsuriMW/nautilus-spiral";
@@ -17069,7 +17353,7 @@ function buildSanitizedDebugInfo({
 }
 
 // src/ui/modals/journal-setup-modal.js
-var OB17 = __toESM(require("obsidian"), 1);
+var OB18 = __toESM(require("obsidian"), 1);
 
 // src/core/welcome-guide.js
 var WELCOME_GUIDE_FLOOR = "2.8.3";
@@ -17592,7 +17876,7 @@ function getSharedJournalPromptState(app) {
   const key = app?.vault?.getName?.() || "__default__";
   return store[key] || (store[key] = { modalPromise: null, dismissedDay: "" });
 }
-var VaultTemplatePickerModal = class extends OB17.FuzzySuggestModal {
+var VaultTemplatePickerModal = class extends OB18.FuzzySuggestModal {
   constructor(app, onChoose) {
     super(app);
     this.onChoose = onChoose;
@@ -17609,7 +17893,7 @@ var VaultTemplatePickerModal = class extends OB17.FuzzySuggestModal {
     this.onChoose?.(file);
   }
 };
-var SpiralJournalSetupModal = class extends OB17.Modal {
+var SpiralJournalSetupModal = class extends OB18.Modal {
   constructor(app, plugin, { day = "", targetPath = "", initialPolicy = null, onResolve = null } = {}) {
     super(app);
     this.plugin = plugin;
@@ -17835,7 +18119,7 @@ async function openStandaloneJournalSetupModal(plugin, { day = "", targetPath = 
 }
 
 // src/ui/settings/activity-section.js
-var OB18 = __toESM(require("obsidian"), 1);
+var OB19 = __toESM(require("obsidian"), 1);
 
 // src/host/unzstd.js
 var dshUnzstd = (() => {
@@ -19508,7 +19792,7 @@ function renderActivitySettings(tab, containerEl) {
     let targetEl = containerEl;
     if (deckStore) {
       const count = Array.isArray(deckStore.enabledAgents) ? deckStore.enabledAgents.length : 0;
-      const deckRow = new OB18.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
+      const deckRow = new OB19.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
       if (typeof tab.app?.setting?.openTabById === "function") {
         deckRow.addButton((b) => b.setButtonText(t("settings.open_agent_deck_settings")).onClick(() => tab.app.setting.openTabById("agent-deck")));
       }
@@ -19521,7 +19805,7 @@ function renderActivitySettings(tab, containerEl) {
       tab.plugin._aiAt = 0;
       tab.plugin.refresh();
     };
-    new OB18.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
+    new OB19.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
       for (const [k, n] of Object.entries(AI_AGENTS)) d.addOption(k, n);
       d.setValue(aiPrimary(s)).onChange(async (v) => {
         s.aiPrimary = v;
@@ -19547,7 +19831,7 @@ function renderActivitySettings(tab, containerEl) {
       const main = k === aiPrimary(s);
       const missingNote = found === false ? t("settings.this_folder_doesn_t_exist") : "";
       const desc = k === "dsh" ? t("settings.port_found_automatically_the_plugin_tpl", { v0: what }) : t("settings.logs_in_tpl", { v0: what, v1: dir, v2: missingNote });
-      new OB18.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
+      new OB19.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
         s.aiAgents = { ...Object.fromEntries(Object.keys(AI_AGENTS).map((a) => [a, aiOn(s).includes(a)])), [k]: v };
         await tab.plugin.saveData(s);
         reset();
@@ -19556,7 +19840,7 @@ function renderActivitySettings(tab, containerEl) {
     }
     if (aiOn(s).includes("dsh")) {
       const options = tab.advancedSettings(targetEl, t("settings.deepseek_harness_connection"));
-      new OB18.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
+      new OB19.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
         s.dshApiPort = Math.max(0, parseInt(v, 10) || 0);
         await tab.plugin.saveData(s);
         reset();
@@ -19607,7 +19891,7 @@ function renderActivitySettings(tab, containerEl) {
         }
       }
       const options = tab.advancedSettings(containerEl, t("settings.customize_game_detection"));
-      new OB18.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
+      new OB19.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
         inp.setPlaceholder("~/Library/Application Support/Steam").setValue(s.steamDir || "").onChange(async (v) => {
           s.steamDir = String(v || "").trim();
           await tab.plugin.saveData(s);
@@ -19623,14 +19907,14 @@ function renderActivitySettings(tab, containerEl) {
 }
 
 // src/ui/settings/calendars-section.js
-var OB19 = __toESM(require("obsidian"), 1);
+var OB20 = __toESM(require("obsidian"), 1);
 function renderCalendarsSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const host = tab.plugin.host || defaultHost;
   const macOS = host.isMacDesktop();
   if (macOS) {
     containerEl.createEl("h3", { text: t("settings.macos_calendar") });
-    new OB19.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
+    new OB20.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
       s.calendar = v;
       tab.plugin.cal.cache.clear();
       await tab.plugin.saveData(s);
@@ -19638,7 +19922,7 @@ function renderCalendarsSettings(tab, containerEl) {
       tab.display();
     }));
     if (s.calendar) {
-      const names = new OB19.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
+      const names = new OB20.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
       names.addButton((b) => b.setButtonText(t("settings.list")).onClick(async () => {
         try {
           const cals = await tab.plugin.cal.call(["--calendars"]);
@@ -19653,7 +19937,7 @@ function renderCalendarsSettings(tab, containerEl) {
   }
   containerEl.createEl("h3", { text: t("settings.google_calendar") });
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
-  new OB19.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
+  new OB20.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
     s.googleCal = v;
     tab.plugin.cal.cache.clear();
     await tab.plugin.saveData(s);
@@ -19662,17 +19946,17 @@ function renderCalendarsSettings(tab, containerEl) {
   }));
   if (s.googleCal) {
     const g = tab.plugin.gcal;
-    new OB19.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
+    new OB20.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
       s.googleClientId = v.trim();
       await tab.plugin.saveData(s);
     }));
-    new OB19.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
+    new OB20.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
       inp.inputEl.type = "password";
       inp.setPlaceholder(tab.plugin.secret("google-secret") ? "••••••••" : "GOCSPX-…").onChange((v) => {
         if (v.trim()) tab.plugin.secret("google-secret", v.trim());
       });
     });
-    const conn = new OB19.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
+    const conn = new OB20.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
     if (g.connected()) {
       conn.addButton((b) => b.setButtonText(t("settings.list_calendars")).onClick(async () => {
         try {
@@ -19694,11 +19978,11 @@ function renderCalendarsSettings(tab, containerEl) {
         b.setDisabled(true).setButtonText(t("settings.waiting_for_authorization_in_the"));
         try {
           await g.connect();
-          new OB19.Notice(t("settings.google_calendar_connected"));
+          new OB20.Notice(t("settings.google_calendar_connected"));
           tab.plugin.cal.cache.clear();
           tab.plugin.refresh();
         } catch (e) {
-          new OB19.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
+          new OB20.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
         }
         tab.display();
       }));
@@ -19724,7 +20008,7 @@ function renderCalendarsSettings(tab, containerEl) {
   const savedWebhook = hasKeychain ? String(tab.plugin.secret("discord-webhook") || "").trim() : "";
   const webhookDesc = (saved) => !hasKeychain ? t("settings.requires_obsidian_1_11_4") : saved ? t("settings.saved_in_system_keychain_not") : t("settings.optional_paste_a_discord_channel");
   let webhookText = null, clearBtn = null;
-  const webhookSetting = new OB19.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
+  const webhookSetting = new OB20.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
   const syncWebhookUi = (saved) => {
     webhookSetting.setDesc(webhookDesc(saved));
     webhookText?.setPlaceholder(saved ? "••••••••" : "https://discord.com/api/webhooks/…");
@@ -19754,11 +20038,11 @@ function renderCalendarsSettings(tab, containerEl) {
   }).addButton((b) => {
     b.setButtonText(t("settings.test")).setDisabled(!hasKeychain).onClick(async () => {
       if (!hasKeychain || !isValidDiscordWebhook(tab.plugin.secret("discord-webhook"))) {
-        new OB19.Notice(t("settings.enter_a_valid_discord_webhook"));
+        new OB20.Notice(t("settings.enter_a_valid_discord_webhook"));
         return;
       }
       const ok = await tab.plugin.toDiscord(t("settings.nautilus_spiral_test_reminder_discord"));
-      new OB19.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
+      new OB20.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
     });
   }).addButton((b) => {
     clearBtn = b;
@@ -19776,7 +20060,7 @@ function renderCalendarsSettings(tab, containerEl) {
 }
 
 // src/ui/settings/controls.js
-var OB20 = __toESM(require("obsidian"), 1);
+var OB21 = __toESM(require("obsidian"), 1);
 function renderSettingsToc(containerEl, toc, header, headings, scrollTop) {
   if (!headings.length) {
     toc.style.display = "none";
@@ -19827,14 +20111,14 @@ function createAdvancedSection(containerEl, label) {
 }
 function addTextSetting(plugin, containerEl, name, desc, key) {
   const s = plugin.settings;
-  return new OB20.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  return new OB21.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = v.trim();
     await plugin.saveData(s);
     plugin.refresh();
   }));
 }
 function addValidatedTextSetting(containerEl, { name, desc, placeholder = "", format, parse, onValid }) {
-  return new OB20.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
+  return new OB21.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
     if (placeholder) inp.setPlaceholder(placeholder);
     inp.setValue(format()).onChange(async (v) => {
       const parsed = parse(v);
@@ -19869,7 +20153,7 @@ function addNumberSetting(plugin, containerEl, name, desc, key, min, max, { afte
 }
 function addToggleSetting(tab, containerEl, name, desc, key, { defaultOn = false, redraw = false, after } = {}) {
   const s = tab.plugin.settings;
-  return new OB20.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
+  return new OB21.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
     s[key] = v;
     await tab.plugin.saveData(s);
     if (after) await after(v);
@@ -19886,7 +20170,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
   after = null
 } = {}) {
   const s = plugin.settings;
-  const setting = new OB20.Setting(containerEl).setName(name).setDesc(desc);
+  const setting = new OB21.Setting(containerEl).setName(name).setDesc(desc);
   const settingEl = setting.settingEl || setting.el;
   const controlEl = setting.controlEl || settingEl;
   settingEl.addClass?.("naut-setting-chips");
@@ -19904,7 +20188,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
       cls: "naut-chips-reset clickable-icon",
       attr: { type: "button", "aria-label": t("settings.restore_default"), title: t("settings.restore_default") }
     });
-    if (typeof OB20.setIcon === "function") OB20.setIcon(resetBtn, "rotate-ccw");
+    if (typeof OB21.setIcon === "function") OB21.setIcon(resetBtn, "rotate-ccw");
     else resetBtn.textContent = "↺";
   }
   let items = splitList(s[key]);
@@ -20023,7 +20307,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
 }
 
 // src/ui/settings/review-section.js
-var OB21 = __toESM(require("obsidian"), 1);
+var OB22 = __toESM(require("obsidian"), 1);
 function renderReviewSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const refreshReview = () => {
@@ -20031,7 +20315,7 @@ function renderReviewSettings(tab, containerEl) {
     tab.plugin.refreshReviewViews?.();
   };
   containerEl.createEl("h3", { text: t("settings.review_sidebar_timing") });
-  new OB21.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
+  new OB22.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
     tab.app?.setting?.close?.();
     tab.plugin.openReviewView?.({ offset: 0 });
   }));
@@ -20043,7 +20327,7 @@ function renderReviewSettings(tab, containerEl) {
     tab.numberSetting(options, t("settings.review_the_last_n_days"), t("settings.the_plugin_keeps_its_own"), "reviewDays", 7, 365, { after: refreshReview });
   }
   containerEl.createEl("h3", { text: t("settings.review_full_view") });
-  new OB21.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
+  new OB22.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
     s.reviewDefaultMode = v;
     await tab.plugin.saveData(s);
     tab.plugin.refresh();
@@ -20065,7 +20349,7 @@ function renderReviewSettings(tab, containerEl) {
     }
   );
   let promptTa = null;
-  const promptSetting = new OB21.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
+  const promptSetting = new OB22.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
   promptSetting.addTextArea((ta) => {
     promptTa = ta;
     ta.setPlaceholder(defaultReviewAiPrompt());
@@ -20082,17 +20366,17 @@ function renderReviewSettings(tab, containerEl) {
     promptTa?.setValue("");
     await tab.plugin.saveData(s);
   }));
-  new OB21.Setting(containerEl).setName(t("settings.ai_planner_prompt")).setDesc(t("settings.ai_planner_prompt_desc")).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_today")).onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 }))).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_skill")).onClick(() => tab.plugin.copyAiPlannerSkill?.())).addButton((b) => b.setButtonText(t("settings.ai_planner_open_doc")).onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
+  new OB22.Setting(containerEl).setName(t("settings.ai_planner_prompt")).setDesc(t("settings.ai_planner_prompt_desc")).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_today")).onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 }))).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_skill")).onClick(() => tab.plugin.copyAiPlannerSkill?.())).addButton((b) => b.setButtonText(t("settings.ai_planner_open_doc")).onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
     `${GITHUB_REPO_URL}/blob/main/docs/${isZh() ? "ai-planner-prompt.zh-CN.md" : "ai-planner-prompt.md"}`
   )));
 }
 
 // src/ui/settings/schedule-section.js
-var OB23 = __toESM(require("obsidian"), 1);
+var OB24 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/schedule-preset-modal.js
-var OB22 = __toESM(require("obsidian"), 1);
-var SchedulePresetModal = class extends OB22.Modal {
+var OB23 = __toESM(require("obsidian"), 1);
+var SchedulePresetModal = class extends OB23.Modal {
   constructor(app, plugin, onDone = null) {
     super(app);
     this.plugin = plugin;
@@ -20234,7 +20518,7 @@ function renderScheduleSettings(tab, containerEl) {
     warnEl.setText(msg);
     warnEl.style.display = msg ? "" : "none";
   };
-  const presetRow = new OB23.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
+  const presetRow = new OB24.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
   const presetBtns = [];
   const syncPresetBtns = () => {
     const cur = matchSchedulePreset(s);
@@ -20299,7 +20583,7 @@ function renderScheduleSettings(tab, containerEl) {
   containerEl.createEl("h3", { text: t("settings.daily_notes") });
   const det = tab.plugin.journalDetect();
   const auto = s.journalAuto !== false;
-  new OB23.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
+  new OB24.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
     v0: det.folder ? det.folder + "/" : t("settings.vault_root"),
     v1: det.format,
     v2: det.from
@@ -20314,7 +20598,7 @@ function renderScheduleSettings(tab, containerEl) {
     tab.plugin.refresh();
     tab.display();
   }));
-  const jt = (name, desc, key) => new OB23.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  const jt = (name, desc, key) => new OB24.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = v.trim();
     s.journalAuto = false;
     await tab.plugin.saveData(s);
@@ -20326,7 +20610,7 @@ function renderScheduleSettings(tab, containerEl) {
   const jp = tab.plugin.getJournalPolicy();
   const hasDeck = !!tab.plugin.agentDeck?.();
   const obsTpl = detectObsidianDailyTemplatePath(tab.app);
-  new OB23.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
+  new OB24.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
     await tab.plugin.updateJournalPolicy({ mode: v, configured: true });
     tab.display();
   })).addButton((b) => b.setButtonText(t("settings.open_setup_wizard")).onClick(async () => {
@@ -20341,19 +20625,19 @@ function renderScheduleSettings(tab, containerEl) {
     tab.display();
   }));
   if (jp.mode !== "manual") {
-    new OB23.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
+    new OB24.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ templateSource: v, configured: true });
       tab.display();
     }));
     if (jp.templateSource === "file") {
-      new OB23.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
+      new OB24.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ templatePath: v.trim(), configured: true });
       })).addButton((b) => b.setButtonText(t("modals.choose_file")).onClick(() => new VaultTemplatePickerModal(tab.app, async (f) => {
         await tab.plugin.updateJournalPolicy({ templatePath: f.path, configured: true });
         tab.display();
       }).open()));
     } else if (jp.templateSource === "custom") {
-      const taSetting = new OB23.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
+      const taSetting = new OB24.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
       taSetting.addTextArea((ta) => {
         ta.setPlaceholder(t("settings.date_date_yyyy_mm_dd"));
         ta.setValue(jp.templateText || "");
@@ -20366,12 +20650,12 @@ function renderScheduleSettings(tab, containerEl) {
     }
   }
   if (hasDeck) {
-    new OB23.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
+    new OB24.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ aiPlacement: v, configured: true });
       tab.display();
     }));
     if (jp.aiPlacement === "after-heading") {
-      new OB23.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
+      new OB24.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ aiAnchorHeading: v.trim(), configured: true });
       }));
     }
@@ -20406,7 +20690,7 @@ function renderScheduleSettings(tab, containerEl) {
 }
 
 // src/ui/settings/settings-tab.js
-var SpiralSettings = class extends OB24.PluginSettingTab {
+var SpiralSettings = class extends OB25.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -20501,7 +20785,7 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
       for (const { p, btn } of expBtns) cur?.id === p.id ? btn.setCta() : btn.removeCta();
     };
     {
-      const expRow = new OB24.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
+      const expRow = new OB25.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
       for (const preset of EXPERIENCE_PRESETS) {
         expRow.addButton((b) => {
           b.setButtonText(preset.name).setTooltip(preset.desc);
@@ -20522,7 +20806,7 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
     this.toggleSetting(containerEl, t("settings.show_unrecorded_time"), t("settings.past_time_with_no_event"), "showUnrecorded", { defaultOn: true, after: syncExpBtns });
     {
       const options = this.advancedSettings(containerEl, t("settings.progress_shortcuts"));
-      new OB24.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
+      new OB25.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
         s.progressStep = Number(v) || 25;
         await this.plugin.saveData(s);
         this.plugin.refresh();
@@ -20550,7 +20834,7 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
           this.plugin.applyColors(containerEl.ownerDocument);
         }
       };
-      new OB24.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
+      new OB25.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
         await set("");
         this.display();
       }));
@@ -20604,7 +20888,7 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
     this.toggleSetting(containerEl, t("settings.show_nautilus_spiral_in_the"), t("settings.expands_the_left_sidebar_and"), "revealOnStartup", { defaultOn: true });
     if (desktop) {
       containerEl.createEl("h3", { text: macOS ? t("settings.macos_widgets_client_bridge") : t("settings.external_client_data_bridge") });
-      new OB24.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
+      new OB25.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
         s.widgets = v;
         this.plugin._widgetText = "";
         this.plugin._widgetUsageCache = null;
@@ -20616,7 +20900,7 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
         this.display();
       }));
       if (s.widgets) {
-        new OB24.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
+        new OB25.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
           s.widgetPlan = v.trim();
           await this.plugin.saveData(s);
           this.plugin.refresh();
@@ -20666,7 +20950,7 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
       updBtn.onclick = () => host.openExternalUrl(latestInfo.url);
     }
     if (standaloneUpdates) {
-      new OB24.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
+      new OB25.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
         s.updateCheck = v;
         await this.plugin.saveData(s);
       }));
@@ -20708,7 +20992,7 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
 };
 
 // src/ui/spiral/view.js
-var OB31 = __toESM(require("obsidian"), 1);
+var OB32 = __toESM(require("obsidian"), 1);
 
 // src/core/pinned-tasks.js
 function taskPinKey(item) {
@@ -20981,7 +21265,7 @@ function renderCapacitySection({
 }
 
 // src/ui/spiral/header.js
-var OB25 = __toESM(require("obsidian"), 1);
+var OB26 = __toESM(require("obsidian"), 1);
 function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing }) {
   const head = root.createDiv({ cls: "naut-head" });
   const prev = head.createEl("button", { text: "‹" });
@@ -21005,9 +21289,9 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       cls: "naut-playback naut-head-btn naut-schedule-btn" + (set ? " is-on" : ""),
       attr: { "aria-label": schedPrefix + schedSuffix }
     });
-    if (OB25.setIcon) {
-      OB25.setIcon(schedBtn, "sun-moon");
-      if (!schedBtn.querySelector("svg")) OB25.setIcon(schedBtn, "clock");
+    if (OB26.setIcon) {
+      OB26.setIcon(schedBtn, "sun-moon");
+      if (!schedBtn.querySelector("svg")) OB26.setIcon(schedBtn, "clock");
     } else {
       schedBtn.setText("☀");
     }
@@ -21024,7 +21308,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.hideDoneOnSpiral ? t("spiral.show_completed_segments_on_spiral") : t("spiral.hide_completed_segments_on_spiral")
     }
   });
-  if (OB25.setIcon) OB25.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
+  if (OB26.setIcon) OB26.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
   else hideDoneBtn.setText(cfg.hideDoneOnSpiral ? "🙈" : "👁");
   hideDoneBtn.onclick = () => {
     cfg.hideDoneOnSpiral = !cfg.hideDoneOnSpiral;
@@ -21049,19 +21333,19 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     on: t("spiral.outer_labels_all_including_done_1"),
     off: t("spiral.outer_labels_off")
   };
-  if (OB25.setIcon) OB25.setIcon(labelBtn, "tag");
+  if (OB26.setIcon) OB26.setIcon(labelBtn, "tag");
   else labelBtn.setText("🏷");
   labelBtn.onclick = () => {
     const nextMode = modeNext[curMode] || "auto";
     cfg.showSpiralLabels = nextMode;
     plugin.saveSoon();
-    new OB25.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
+    new OB26.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
     view.render({ force: true });
   };
   labelBtn.oncontextmenu = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const menu = new OB25.Menu();
+    const menu = new OB26.Menu();
     for (const [id, title] of [
       ["auto", t("spiral.auto_all_on_wide_active")],
       ["active", t("spiral.active_events_only_hide_done")],
@@ -21086,7 +21370,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.spiralCollapsed ? t("spiral.expand_spiral_chart") : t("spiral.collapse_spiral_chart_keeps_capacity")
     }
   });
-  if (OB25.setIcon) OB25.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
+  if (OB26.setIcon) OB26.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
   else collapseBtn.setText(cfg.spiralCollapsed ? "▸" : "▾");
   collapseBtn.onclick = () => {
     cfg.spiralCollapsed = !cfg.spiralCollapsed;
@@ -21097,7 +21381,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     cls: "naut-playback",
     attr: { "aria-label": t("spiral.open_full_review_day_week") }
   });
-  if (OB25.setIcon) OB25.setIcon(rvBtn, "bar-chart-2");
+  if (OB26.setIcon) OB26.setIcon(rvBtn, "bar-chart-2");
   else rvBtn.setText("📊");
   rvBtn.onclick = () => plugin.openReviewView(view.offset ? { mode: "day", offset: view.offset } : { offset: 0 });
   const pb = head.createEl("button", {
@@ -21106,18 +21390,18 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": playing ? t("spiral.stop_playback") : t("spiral.play_back_the_whole_day")
     }
   });
-  if (OB25.setIcon) OB25.setIcon(pb, "play");
+  if (OB26.setIcon) OB26.setIcon(pb, "play");
   else pb.setText("⏵");
   pb.onclick = () => view.play();
   return { missingFile: false };
 }
 
 // src/ui/spiral/menus.js
-var OB29 = __toESM(require("obsidian"), 1);
+var OB30 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/actual-time-modal.js
-var OB26 = __toESM(require("obsidian"), 1);
-var ActualTimeModal = class extends OB26.Modal {
+var OB27 = __toESM(require("obsidian"), 1);
+var ActualTimeModal = class extends OB27.Modal {
   constructor(app, plugin, { item, onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -21182,7 +21466,7 @@ var ActualTimeModal = class extends OB26.Modal {
       try {
         await this.onSaved?.(parsed);
         const msg = parsed.kind === "range" ? `⏱ ${clockRange(parsed.start, parsed.end)} · ${dur(parsed.minutes)}` : `⏱ ${dur(parsed.minutes)}`;
-        new OB26.Notice(msg);
+        new OB27.Notice(msg);
         this.close();
       } finally {
         saving = false;
@@ -21209,8 +21493,8 @@ var ActualTimeModal = class extends OB26.Modal {
 };
 
 // src/ui/modals/ai-sessions-modal.js
-var OB27 = __toESM(require("obsidian"), 1);
-var AiSessionsModal = class extends OB27.Modal {
+var OB28 = __toESM(require("obsidian"), 1);
+var AiSessionsModal = class extends OB28.Modal {
   constructor(plugin, title, groups) {
     super(plugin.app);
     this.plugin = plugin;
@@ -21289,7 +21573,7 @@ var AiSessionsModal = class extends OB27.Modal {
     const copyText = async (text) => {
       try {
         if (!await this.plugin.host.writeClipboard(text)) throw new Error("clipboard unavailable");
-        new OB27.Notice(t("modals.copied") + text);
+        new OB28.Notice(t("modals.copied") + text);
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -21330,7 +21614,7 @@ var AiSessionsModal = class extends OB27.Modal {
 };
 
 // src/ui/modals/slot-entry-modal.js
-var OB28 = __toESM(require("obsidian"), 1);
+var OB29 = __toESM(require("obsidian"), 1);
 var RANGE_PRESETS = [
   ["15m", 15],
   ["30m", 30],
@@ -21348,7 +21632,7 @@ function formatRangeInput(start, end) {
   const e = Math.round(end);
   return `${clock(s)}-${s < 1440 && e === 1440 ? "24:00" : clock(e)}`;
 }
-var SpiralSlotEntryModal = class extends OB28.Modal {
+var SpiralSlotEntryModal = class extends OB29.Modal {
   constructor(app, plugin, { block, initialMode = "scheduled", onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -21533,7 +21817,7 @@ var SpiralSlotEntryModal = class extends OB28.Modal {
       saving = true;
       try {
         await this.onSaved?.(res.line);
-        new OB28.Notice(res.line);
+        new OB29.Notice(res.line);
         this.close();
       } finally {
         saving = false;
@@ -21933,7 +22217,7 @@ function singleOpenSinceOf(plugin, dayKey, targetKey) {
 function advanceUpNextProgress(view, file, dayKey, item, delta = 25) {
   const targetKey = resolveTaskOwner(item).key;
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
-    const res = stepProgressLine(cur, delta, OB29.moment().format("HH:mm"), {
+    const res = stepProgressLine(cur, delta, OB30.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey)
     });
@@ -21952,7 +22236,7 @@ function createContextMenu(view, e, headerText = "") {
   e?.preventDefault?.();
   e?.stopPropagation?.();
   view._hideDotTip?.();
-  const menu = new OB29.Menu();
+  const menu = new OB30.Menu();
   if (headerText) {
     menu.addItem((mi) => {
       mi.setTitle(headerText);
@@ -21973,7 +22257,7 @@ function cycleUpNext(view, file, dayKey, item, rowIdx = 0) {
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
     const rawPrev = hold.get(targetLine);
     const prev = rawPrev && (!rawPrev.lastRaw || rawPrev.lastRaw === cur) ? rawPrev : null;
-    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB29.moment().format("HH:mm"), {
+    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB30.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, key)
     });
@@ -21992,7 +22276,7 @@ function setUpNextKeyword(view, file, dayKey, item, kw) {
   const targetKey = resolveTaskOwner(item).key;
   const isToday = !dayKey || typeof view.plugin?.today !== "function" || dayKey === view.plugin.today().format(view.plugin.settings.format);
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => ({
-    nextRaw: toKeyword(cur, target, OB29.moment().format("HH:mm"), {
+    nextRaw: toKeyword(cur, target, OB30.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey),
       isToday
@@ -22497,7 +22781,7 @@ function openEmptyBlockMenu(view, e, file, dayKey, block) {
 }
 
 // src/ui/spiral/pomo-bar.js
-var OB30 = __toESM(require("obsidian"), 1);
+var OB31 = __toESM(require("obsidian"), 1);
 function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
   const pomo = plugin.ensurePomodoro();
   const hist = cfg.pomodoroHistory && cfg.pomodoroHistory[dayKey] || [];
@@ -22569,7 +22853,7 @@ function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
       "aria-label": t("spiral.start_pomodoro")
     }
   });
-  if (OB30.setIcon) OB30.setIcon(go, "play");
+  if (OB31.setIcon) OB31.setIcon(go, "play");
   else go.setText("▶");
   go.onclick = () => plugin.startPomodoro();
   if (hist.length) {
@@ -24032,7 +24316,7 @@ function renderReviewSection({ list, view, plugin }) {
 }
 
 // src/ui/spiral/view.js
-var SpiralView = class extends OB31.ItemView {
+var SpiralView = class extends OB32.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -24230,7 +24514,7 @@ var SpiralView = class extends OB31.ItemView {
     root.removeClass("naut-has-hot");
     const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing });
     if (hdr.missingFile) return;
-    const nowM = OB31.moment();
+    const nowM = OB32.moment();
     const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
     const now = playing ? this._play : realNow;
     const dayRel = playing ? 0 : realRel;
@@ -24566,7 +24850,7 @@ var SpiralView = class extends OB31.ItemView {
 };
 
 // src/plugin/journal-service.js
-var OB32 = __toESM(require("obsidian"), 1);
+var OB33 = __toESM(require("obsidian"), 1);
 function getParsedSpiralJournal(plugin, path, content, cfg = plugin.settings) {
   const cache = plugin.spiralJournalCache || (plugin.spiralJournalCache = /* @__PURE__ */ new Map());
   const sig = JSON.stringify([cfg.dayStart, cfg.dayEnd, cfg.dayCutoff, cfg.defaultDur, cfg.priorityMarkers, cfg.showMain !== false, !!cfg.topLevelBudgetOnly]);
@@ -24617,7 +24901,7 @@ async function evaluateJournalDay(plugin, {
   const targetFile = file !== void 0 ? file : typeof plugin.todayFile === "function" ? plugin.todayFile() : plugin.app?.vault?.getAbstractFileByPath?.(plugin.journalPath(targetDate));
   const dayKey = isVaultFile(targetFile) ? resolveJournalDayKey(plugin, targetFile) : targetDate.format(cfg.format);
   const nowMin = now != null ? now : (() => {
-    const m = OB32.moment();
+    const m = OB33.moment();
     return normalize(m.hours() * 60 + m.minutes(), cfg);
   })();
   const { bounds, start: S, end: E } = resolveDayBounds(cfg, dayKey);
@@ -24805,7 +25089,7 @@ async function applyDaySchedule(plugin, next, label = "") {
   if (cutoffChanged) plugin.app.workspace.trigger("nautilus-spiral:day-cutoff-changed");
   plugin.refresh();
   plugin.refreshCapacity();
-  if (label) new OB32.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
+  if (label) new OB33.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
 }
 function findJournalSourceView(plugin, file) {
   if (!plugin.app?.workspace?.iterateAllLeaves) return null;
@@ -24840,7 +25124,7 @@ async function writeJournalContent(plugin, file, base, next) {
   return plugin.journalQueue.enqueue(file, () => writeJournalUnlocked(plugin, file, base, next), { tag: "write-journal" });
 }
 function getTodayMoment(plugin) {
-  const m = OB32.moment();
+  const m = OB33.moment();
   const cutoff = journalDayCutoff(plugin.settings);
   if (m.hours() * 60 + m.minutes() < cutoff * 60) m.subtract(1, "day");
   return m.startOf("day");
@@ -24996,7 +25280,7 @@ async function ensureOrCreateTodayJournal(plugin, {
     }
     if (!isVaultFile(file)) {
       if (!policy.configured || policy.mode !== "auto") {
-        if (missingNoticeKey) new OB32.Notice(t(missingNoticeKey));
+        if (missingNoticeKey) new OB33.Notice(t(missingNoticeKey));
         return null;
       }
       const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
@@ -25123,7 +25407,7 @@ function mergeCalendarItems(plugin, items, date) {
 }
 
 // src/plugin/doing-controller.js
-var OB33 = __toESM(require("obsidian"), 1);
+var OB34 = __toESM(require("obsidian"), 1);
 function touchDoingKey(plugin, key) {
   var _a;
   const all = (_a = plugin.settings).doingTouch || (_a.doingTouch = {});
@@ -25216,7 +25500,7 @@ async function checkStaleDoing(plugin) {
     {
       [t("plugin.still_working_back_to_doing")]: async () => {
         for (const k of keys) plugin.touch(k);
-        const nowStr = OB33.moment().format("HH:mm");
+        const nowStr = OB34.moment().format("HH:mm");
         await plugin.editTasks(file.path, keys, (line) => toDoing(line, nowStr));
       }
     }
@@ -25288,7 +25572,7 @@ async function handleJournalFileChange(plugin, f) {
 function observeJournalTiming(plugin, file, content, record) {
   var _a, _b;
   const prev = plugin.states.get(file.path);
-  const nowM = OB33.moment();
+  const nowM = OB34.moment();
   const now = normalize(nowM.hours() * 60 + nowM.minutes(), plugin.settings);
   const dayKey = resolveJournalDayKey(plugin, file);
   const isToday = dayKey === plugin.today().format(plugin.settings.format);
@@ -25324,11 +25608,11 @@ function observeJournalTiming(plugin, file, content, record) {
 }
 
 // src/plugin/status-main-controller.js
-var OB35 = __toESM(require("obsidian"), 1);
+var OB36 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/goal-modal.js
-var OB34 = __toESM(require("obsidian"), 1);
-var GoalModal = class extends OB34.Modal {
+var OB35 = __toESM(require("obsidian"), 1);
+var GoalModal = class extends OB35.Modal {
   constructor(app, label, done) {
     super(app);
     this.label = label;
@@ -25395,7 +25679,7 @@ function tickStatusBar(plugin) {
   el.toggle(cfg.statusBar !== false);
   if (cfg.statusBar === false) return;
   const dayKey = plugin.today().format(cfg.format);
-  const base = OB35.moment(dayKey, cfg.format).valueOf();
+  const base = OB36.moment(dayKey, cfg.format).valueOf();
   const over = (ms, min) => min > 0 && ms >= min * 6e4;
   const open = Object.entries((cfg.workLog || {})[dayKey] || {}).map(([k, segs]) => [k, (segs.find((s) => s[1] == null) || [])[0]]).filter(([, a]) => a != null).sort((x, y) => y[1] - x[1]);
   let text, overdue = false, forgotten = false, warning = false;
@@ -25470,7 +25754,7 @@ async function handleStatusBarClick(plugin, ev) {
   if (!ev.altKey && !ev.shiftKey) return plugin.activate();
   const file = plugin.todayFile();
   if (!file) {
-    new OB35.Notice(t("plugin.no_daily_note_for_today"));
+    new OB36.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   let line = 0;
@@ -25538,7 +25822,7 @@ function nudgeMainline(plugin, file, M, key) {
   const cfg = plugin.settings;
   const times = String(cfg.mainNudge || "").split(/[,，、\s]+/).map((x) => parseHourClock(x)).filter((h) => h != null).map((h) => normalize(Math.round(h * 60), cfg));
   if (!times.length) return;
-  const m = OB35.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
+  const m = OB36.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
   const nudged = cfg.mainNudged || (cfg.mainNudged = {});
   for (const k of Object.keys(nudged)) if (k !== key) delete nudged[k];
   const sent = nudged[key] || (nudged[key] = []);
@@ -25578,7 +25862,7 @@ function promptMainlineGoal(plugin, file, label, line = null) {
     try {
       if (!goal) {
         await plugin.editTasks(file.path, [key], toTodo, { filter: (i) => i.doing && i.inheritedFrom == null, hint: line });
-        new OB35.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
+        new OB36.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
         return;
       }
       await plugin.journalQueue.enqueue(file, async () => {
@@ -25748,15 +26032,43 @@ function checkProScope(plugin, scope = "review") {
     earliestArtifactMs: st.earliestArtifactMs ?? null,
     gateStartDate: PRO_GATE_START_DATE
   }) : null;
-  return evaluateProAccess(st?.grant || null, liveTrial, {
+  const local = evaluateProAccess(st?.grant || null, liveTrial, {
     scope,
     buildDate: PRO_BUILD_DATE,
     enforce: PRO_ENFORCE_LOCK
   });
+  return local.mode !== "licensed" && plugin?._onlinePro ? { ...local, ...plugin._onlinePro } : local;
+}
+
+// src/plugin/online-license.js
+function refreshOnlineLicense(plugin) {
+  if (plugin._proState?.grant?.status === "active") return Promise.resolve(null);
+  if (!plugin.proActivation) return Promise.resolve(null);
+  if (plugin._onlineProCheck) return plugin._onlineProCheck;
+  const run2 = async () => {
+    const binding = await plugin.proActivation.read();
+    if (!binding) {
+      plugin._onlinePro = null;
+      return null;
+    }
+    try {
+      const { updatesUntil } = await plugin.proActivation.check(binding);
+      const allowed = PRO_BUILD_DATE <= updatesUntil;
+      plugin._onlinePro = { allowed, mode: allowed ? "licensed" : "update_expired", updatesUntil };
+    } catch (error) {
+      const reason = error?.code === "device_unbound" ? "device_unbound" : "service_unavailable";
+      plugin._onlinePro = { allowed: false, mode: "locked", reason };
+    }
+    return plugin._onlinePro;
+  };
+  plugin._onlineProCheck = run2().finally(() => {
+    plugin._onlineProCheck = null;
+  });
+  return plugin._onlineProCheck;
 }
 
 // src/plugin/lifecycle-tools.js
-var OB36 = __toESM(require("obsidian"), 1);
+var OB37 = __toESM(require("obsidian"), 1);
 function accessPluginSecret(plugin, id, value) {
   var _a;
   const key = `nautilus-spiral-${id}`;
@@ -25841,8 +26153,8 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
   if (plugin._updateCheckPromise) return plugin._updateCheckPromise;
   const run2 = (async () => {
     const fetchJson = async (url) => {
-      if (typeof OB36.requestUrl === "function") {
-        const res2 = await OB36.requestUrl({
+      if (typeof OB37.requestUrl === "function") {
+        const res2 = await OB37.requestUrl({
           url,
           headers: { Accept: "application/vnd.github+json", "User-Agent": "nautilus-spiral" }
         });
@@ -25865,12 +26177,12 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
       if (shouldPromptUpdate(info.latestVersion, info.currentVersion, plugin.settings, { manual })) {
         plugin.promptUpdate(info);
       } else if (manual) {
-        new OB36.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
+        new OB37.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
       }
       return info;
     } catch (e) {
       if (manual && !plugin._unloaded) {
-        new OB36.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
+        new OB37.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
       }
       return null;
     }
@@ -25923,7 +26235,7 @@ function showUpdatePrompt(plugin, info) {
   });
   wrap.appendChild(bar);
   frag.appendChild(wrap);
-  noticeEl = new OB36.Notice(frag, 2e4);
+  noticeEl = new OB37.Notice(frag, 2e4);
 }
 function buildPluginDebugInfo(plugin) {
   return buildSanitizedDebugInfo({
@@ -25931,7 +26243,7 @@ function buildPluginDebugInfo(plugin) {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     platform: plugin.host.platform(),
     locale: getLocale(),
-    obsidianVersion: OB36.apiVersion || "",
+    obsidianVersion: OB37.apiVersion || "",
     hasAgentDeck: Boolean(plugin.agentDeck?.()),
     capabilities: plugin.host.capabilities,
     config: plugin.store.config,
@@ -25946,7 +26258,7 @@ async function copyPluginDebugInfo(plugin) {
   const info = typeof plugin.getDebugInfo === "function" ? plugin.getDebugInfo() : buildPluginDebugInfo(plugin);
   const text = JSON.stringify(info, null, 2);
   const ok = await plugin.host.writeClipboard(text);
-  new OB36.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
+  new OB37.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
   return ok;
 }
 function pruneStoredLogs(plugin) {
@@ -25959,22 +26271,22 @@ function pruneStoredLogs(plugin) {
     [cfg.pinnedTasks || (cfg.pinnedTasks = {}), 45],
     [cfg.mainLog || (cfg.mainLog = {}), 90]
   ]) {
-    const cutoff = OB36.moment().subtract(days, "days");
+    const cutoff = OB37.moment().subtract(days, "days");
     for (const k of Object.keys(store)) {
-      const d = OB36.moment(k, cfg.format, true);
+      const d = OB37.moment(k, cfg.format, true);
       if (!d.isValid() || d.isBefore(cutoff) || !store[k] || !Object.keys(store[k]).length) delete store[k];
     }
   }
-  const reasonCutoff = OB36.moment().subtract(180, "days");
+  const reasonCutoff = OB37.moment().subtract(180, "days");
   for (const rk of Object.keys(cfg.reviewReasons || (cfg.reviewReasons = {}))) {
     const dayPart = rk.split("|")[0] || "";
-    const d = OB36.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
+    const d = OB37.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
     if (d.isValid() && d.isBefore(reasonCutoff, "day")) delete cfg.reviewReasons[rk];
   }
 }
 
 // src/plugin/notifier.js
-var OB37 = __toESM(require("obsidian"), 1);
+var OB38 = __toESM(require("obsidian"), 1);
 async function buildCapacityText(plugin) {
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
   if (!day.file || !day.C) return t("modals.no_daily_note_for_today_tpl", { v0: day.dayKey });
@@ -26010,7 +26322,7 @@ async function buildCapacityText(plugin) {
 async function buildTelegramReport(plugin, title = t("ai.nautilus_spiral")) {
   const date = plugin.today();
   const H = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const nowM = OB37.moment();
+  const nowM = OB38.moment();
   const weekdayNames = "日一二三四五六";
   const head = t("plugin.b_b_tpl", {
     v0: H(title),
@@ -26198,7 +26510,7 @@ Content-Type: image/png\r
         body.set(p, o);
         o += p.length;
       }
-      await OB37.requestUrl({
+      await OB38.requestUrl({
         url: api("sendPhoto"),
         method: "POST",
         contentType: `multipart/form-data; boundary=${boundary}`,
@@ -26211,7 +26523,7 @@ Content-Type: image/png\r
     console.error("[nautilus-spiral] 螺旋图发不出去，只发文字", e);
   }
   if (!text) return sentPhoto;
-  await OB37.requestUrl({
+  await OB38.requestUrl({
     url: api("sendMessage"),
     method: "POST",
     contentType: "application/json",
@@ -26226,7 +26538,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   out.push(t("plugin.done_unfinished_tpl", { v0: done, v1: open }));
   let M = precomputedMain;
   if (!M && plugin.settings.showMain !== false) {
-    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB37.moment(dayKey, plugin.settings.format)));
+    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB38.moment(dayKey, plugin.settings.format)));
     if (isVaultFile(mf)) M = mainOf(await plugin.app.vault.cachedRead(mf));
   }
   if (M && M.total) {
@@ -26242,7 +26554,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   if (plugin.settings.showDayReview !== false) {
     const isToday = dayKey === plugin.today().format(plugin.settings.format);
     if (items.some((i) => i.kind === "task" && i.worked === void 0)) {
-      const m = OB37.moment();
+      const m = OB38.moment();
       applyWork(items, plugin.settings, dayKey, normalize(m.hours() * 60 + m.minutes(), plugin.settings), isToday ? 0 : -1, resolveDayBounds(plugin.settings, dayKey).bounds);
     }
     const s = dayReview(items, plugin.settings, { live: isToday, auto: plugin.autoKeys(dayKey) }).summary;
@@ -26302,7 +26614,7 @@ async function sendDiscordNotification(plugin, text) {
   const webhook = String(plugin.secret("discord-webhook") || "").trim();
   if (isValidDiscordWebhook(webhook)) {
     try {
-      const r = await OB37.requestUrl({
+      const r = await OB38.requestUrl({
         url: webhook,
         method: "POST",
         contentType: "application/json",
@@ -26388,7 +26700,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     row.style.marginTop = "6px";
     row.style.display = "flex";
     row.style.gap = "6px";
-    const notice = new OB37.Notice(frag, 15e3);
+    const notice = new OB38.Notice(frag, 15e3);
     for (const k of actionKeys) {
       const btn = row.appendChild(document.createElement("button"));
       btn.textContent = k;
@@ -26402,7 +26714,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     }
     return;
   }
-  if (!notified) new OB37.Notice(`${title}
+  if (!notified) new OB38.Notice(`${title}
 ${body}`, 8e3);
 }
 function sayNotification(plugin, title, body, file, line) {
@@ -26413,7 +26725,7 @@ ${body}`).then((sent) => {
 }
 
 // src/plugin/ai-cache.js
-var OB38 = __toESM(require("obsidian"), 1);
+var OB39 = __toESM(require("obsidian"), 1);
 function aiCalendarSig(cfg) {
   return `${journalDayCutoff(cfg)}|${cfg.format}`;
 }
@@ -26460,7 +26772,7 @@ async function loadAiFileCache(plugin, ai) {
   }
 }
 function buildAiCachePayload(ai) {
-  const cut = OB38.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
+  const cut = OB39.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
   const files = [];
   for (const [p, fc] of ai.files) {
     const days = [...fc.days].filter(([k]) => k >= cut).map(([k, d]) => [k, { prompts: d.prompts || 0, sess: [...d.sess] }]);
@@ -26816,11 +27128,11 @@ async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs
 }
 
 // src/plugin/pomodoro-controller.js
-var OB40 = __toESM(require("obsidian"), 1);
+var OB41 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/pomodoro-done-modal.js
-var OB39 = __toESM(require("obsidian"), 1);
-var PomodoroDoneModal = class extends OB39.Modal {
+var OB40 = __toESM(require("obsidian"), 1);
+var PomodoroDoneModal = class extends OB40.Modal {
   constructor(app, plugin, rec, opts = {}) {
     super(app);
     this.plugin = plugin;
@@ -26980,7 +27292,7 @@ async function startPomodoroSession(plugin, minutes = null, taskSpec = null) {
         }
         const cur = lines[ln];
         if (cur == null) return 0;
-        const next = toKeyword(cur, "DOING", OB40.moment().format("HH:mm"));
+        const next = toKeyword(cur, "DOING", OB41.moment().format("HH:mm"));
         if (next === cur) return 0;
         lines[ln] = next;
         nextRaw = next;
@@ -27015,14 +27327,14 @@ async function startPomodoroSessionAtCursor(plugin, editor, view) {
   const file = view?.file;
   const todayPath = plugin.journalPath(plugin.today());
   if (!isVaultFile(file) || file.path !== todayPath) {
-    new OB40.Notice(t("plugin.use_this_on_a_task"));
+    new OB41.Notice(t("plugin.use_this_on_a_task"));
     return null;
   }
   const line = editor.getCursor().line;
   const dayKey = plugin.today().format(plugin.settings.format);
   const item = parseJournal(editor.getValue(), plugin.settings).find((i) => i.kind === "task" && i.line === line);
   if (!item || item.state === "done" || isAutoTask(item, plugin.autoKeys(dayKey))) {
-    new OB40.Notice(t("plugin.current_line_is_not_an"));
+    new OB41.Notice(t("plugin.current_line_is_not_an"));
     return null;
   }
   return startPomodoroSession(plugin, null, { file, dayKey, item });
@@ -27083,7 +27395,7 @@ async function completePomodoroSession(plugin) {
   if (!done) return;
   if (!done.task) plugin._pomoModalTask = null;
   const doneLabel = done.task?.label || done.label || "";
-  new OB40.Notice(
+  new OB41.Notice(
     t("plugin.pomodoro_done_tpl", {
       v0: dur(done.minutes),
       v1: doneLabel ? ` · ${doneLabel}` : ""
@@ -27105,7 +27417,7 @@ async function setPomodoroTaskKeywordState(plugin, taskRef, kw) {
   const n = await plugin.editFile(file, (lines) => {
     const cur = lines[targetLine];
     if (cur == null) return 0;
-    const next = toKeyword(cur, kw, OB40.moment().format("HH:mm"), { hasClock });
+    const next = toKeyword(cur, kw, OB41.moment().format("HH:mm"), { hasClock });
     if (next === cur) return 0;
     lines[targetLine] = next;
     nextRaw = next;
@@ -27130,7 +27442,7 @@ async function openPomodoroTaskLine(plugin, taskRef) {
 }
 
 // src/plugin/review-runner.js
-var OB42 = __toESM(require("obsidian"), 1);
+var OB43 = __toESM(require("obsidian"), 1);
 
 // src/core/ai-planner.js
 var AI_ICON = AUTO_MARK.trim();
@@ -27600,7 +27912,7 @@ function buildAiPlannerSkillMarkdown() {
 }
 
 // src/plugin/overview-service.js
-var OB41 = __toESM(require("obsidian"), 1);
+var OB42 = __toESM(require("obsidian"), 1);
 var CACHE_RETENTION_DAYS = 450;
 var yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
 function overviewCfgSig(cfg = {}) {
@@ -27855,12 +28167,12 @@ async function appendOverviewNoteToJournal(plugin, dateStr, path, noteText) {
       lines.push(line);
       return 1;
     });
-    new OB41.Notice(t("overview.note_written_journal"));
+    new OB42.Notice(t("overview.note_written_journal"));
     await plugin.openLine(file, targetLine);
     return true;
   }
   await plugin.host?.writeClipboard?.(line);
-  new OB41.Notice(t("overview.note_copied_no_journal"));
+  new OB42.Notice(t("overview.note_copied_no_journal"));
   return false;
 }
 async function appendOverviewSuggestionToToday(plugin, markdown) {
@@ -27877,7 +28189,7 @@ async function appendOverviewSuggestionToToday(plugin, markdown) {
     return 1;
   });
   await plugin.openLine(file, targetLine);
-  new OB41.Notice(t("reviewView.appended_review_card_to_today"));
+  new OB42.Notice(t("reviewView.appended_review_card_to_today"));
   return true;
 }
 
@@ -27907,7 +28219,7 @@ async function buildDayReviewStatusData(plugin) {
   };
   if (!d.file) return d;
   const auto = plugin.autoKeys(dayKey);
-  const base = OB42.moment(dayKey, cfg.format).valueOf();
+  const base = OB43.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const open = items.filter((tk) => isScheduledTask(tk) && tk.state === "open");
   d.doing = open.filter((tk) => tk.doing).map((tk) => {
@@ -27930,7 +28242,7 @@ async function showDoingAiModal(plugin) {
   const cfg = plugin.settings;
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: false });
   if (!day.file) {
-    new OB42.Notice(t("plugin.no_daily_note_for_today"));
+    new OB43.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   if (plugin.host?.capabilities?.desktop && !plugin._aiBusy) await plugin.scanAi();
@@ -27950,7 +28262,7 @@ async function showDoingAiModal(plugin) {
     groups.push({ name: t("plugin.sessions_running_now_that_match"), list: live });
   }
   if (!doing.length && !live.length) {
-    new OB42.Notice(t("plugin.nothing_in_progress_and_no"));
+    new OB43.Notice(t("plugin.nothing_in_progress_and_no"));
     return;
   }
   new AiSessionsModal(plugin, t("plugin.what_you_re_doing_agent"), groups).open();
@@ -28018,7 +28330,7 @@ async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
   if (end.isAfter(today, "day")) end = today.clone();
   const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
   const gLog = cfg.trackGames ? await plugin.gameLog() : null;
-  const nowM = OB42.moment();
+  const nowM = OB43.moment();
   const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
   const snapshots = [];
   const autoKeysByDay = {};
@@ -28163,21 +28475,23 @@ async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
     prompt
   };
 }
-function enforceAiPlannerProAccess(plugin) {
+async function enforceAiPlannerProAccess(plugin) {
+  await plugin?.refreshOnlinePro?.();
   const pro = plugin?.checkProScope?.("ai-planner");
   if (pro && pro.allowed === false) {
-    new OB42.Notice(t(pro.mode === "update_expired" ? "pro.ai_planner_expired_notice" : "pro.ai_planner_locked_notice"), 5e3);
+    const message = pro.reason === "device_unbound" ? "pro.online_unbound" : pro.reason === "service_unavailable" ? "pro.online_unavailable" : pro.mode === "update_expired" ? "pro.ai_planner_expired_notice" : "pro.ai_planner_locked_notice";
+    new OB43.Notice(t(message), 5e3);
     plugin.openProModal?.("ai-planner");
     return false;
   }
   return true;
 }
 async function copyAiPlanningPrompt(plugin, { offset = 0 } = {}) {
-  if (!enforceAiPlannerProAccess(plugin)) return null;
+  if (!await enforceAiPlannerProAccess(plugin)) return null;
   try {
     const { prompt } = await buildAiPlanningContextForDay(plugin, { offset });
     if (!await plugin.host.writeClipboard(prompt)) throw new Error("clipboard unavailable");
-    new OB42.Notice(t(offset === 1 ? "reviewView.copied_ai_plan_tomorrow" : "reviewView.copied_ai_plan_today"), 5e3);
+    new OB43.Notice(t(offset === 1 ? "reviewView.copied_ai_plan_tomorrow" : "reviewView.copied_ai_plan_today"), 5e3);
     return prompt;
   } catch (e) {
     console.error("[nautilus-spiral] copy AI planning prompt failed", e);
@@ -28188,7 +28502,7 @@ async function copyAiPlannerSkill(plugin) {
   try {
     const skill = buildAiPlannerSkillMarkdown();
     if (!await plugin.host.writeClipboard(skill)) throw new Error("clipboard unavailable");
-    new OB42.Notice(t("reviewView.copied_ai_skill"), 4e3);
+    new OB43.Notice(t("reviewView.copied_ai_skill"), 4e3);
     return skill;
   } catch (e) {
     console.error("[nautilus-spiral] copy AI planner skill failed", e);
@@ -28196,7 +28510,7 @@ async function copyAiPlannerSkill(plugin) {
   }
 }
 async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
-  if (!enforceAiPlannerProAccess(plugin)) return null;
+  if (!await enforceAiPlannerProAccess(plugin)) return null;
   const deck = plugin.agentDeck?.();
   if (!deck || typeof deck.delegateDrop !== "function") {
     return copyAiPlanningPrompt(plugin, { offset });
@@ -28225,7 +28539,7 @@ async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
   return prompt;
 }
 function openAiPlanMenu(plugin, event) {
-  const menu = new OB42.Menu();
+  const menu = new OB43.Menu();
   menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 0 })));
   menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 1 })));
   if (typeof plugin.agentDeck?.()?.delegateDrop === "function") {
@@ -28238,7 +28552,7 @@ function openAiPlanMenu(plugin, event) {
 }
 
 // src/plugin/widget-bridge.js
-var OB43 = __toESM(require("obsidian"), 1);
+var OB44 = __toESM(require("obsidian"), 1);
 async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive = false } = {}) {
   const cfg = plugin.settings;
   const vaultName = plugin.app.vault?.getName?.() || "";
@@ -28266,7 +28580,7 @@ async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive
     goal: (goalUnder(lines, tk.line) || {}).text || "",
     link: link(day, "main", tk.label, ids.get(tk.line))
   };
-  const base = OB43.moment(dayKey, cfg.format).valueOf();
+  const base = OB44.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const A = new Set(M ? M.tasks.map((tk) => tk.line) : []);
   const doing = !jf ? null : doingItems.map((i) => {
@@ -28595,7 +28909,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
       hit = parsed.find((i) => isOwnDoingTask(i) && workKey(i.label) === targetKey) || parsed.find((i) => i.kind === "task" && i.state === "open" && workKey(i.label) === targetKey);
     }
     if (!hit) return 0;
-    const nowStr = OB43.moment().format("HH:mm");
+    const nowStr = OB44.moment().format("HH:mm");
     const next = cmd.done ? hit.clock ? toKeyword(lines[hit.line], "DONE", nowStr, { hasClock: true }) : markDone(lines[hit.line], nowStr) : markUndone(lines[hit.line]);
     if (next === lines[hit.line]) return 0;
     lines[hit.line] = next;
@@ -28605,7 +28919,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
 }
 
 // src/plugin/nautilus-spiral.js
-var NautilusSpiral = class extends OB44.Plugin {
+var NautilusSpiral = class extends OB45.Plugin {
   get host() {
     if (!this._host) this._host = defaultHost;
     return this._host;
@@ -28627,7 +28941,7 @@ var NautilusSpiral = class extends OB44.Plugin {
       this._agentDeckBridge = new ObsidianAgentDeckBridge(
         () => this.agentDeck(),
         (dayKey, format) => {
-          const d = OB44.moment(dayKey, format || this.settings?.format, true);
+          const d = OB45.moment(dayKey, format || this.settings?.format, true);
           return d.isValid() ? d.format("YYYY_MM_DD") : "";
         }
       );
@@ -28649,7 +28963,7 @@ var NautilusSpiral = class extends OB44.Plugin {
         this.secret("discord-webhook", legacyWebhook);
       } else if (!hasKeychain && isValidDiscordWebhook(legacyWebhook)) {
         try {
-          new OB44.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
+          new OB45.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
         } catch {
         }
       }
@@ -28672,7 +28986,7 @@ var NautilusSpiral = class extends OB44.Plugin {
       set: (id, value) => this.secret(`google-${id}`, value),
       clientId: () => String(this.settings.googleClientId || "").trim(),
       http: async (req) => {
-        const r = await OB44.requestUrl({ ...req, throw: false });
+        const r = await OB45.requestUrl({ ...req, throw: false });
         let json = null;
         try {
           json = r.json;
@@ -28702,9 +29016,9 @@ var NautilusSpiral = class extends OB44.Plugin {
       applyCommand: (cmd) => this.widgetApply(cmd)
     };
     this.api = createNautilusSpiralApi(this, { schemaVersion: SETTINGS_SCHEMA_VERSION });
-    this.saveSoon = OB44.debounce(() => this.saveData(this.settings), 1e3, true);
+    this.saveSoon = OB45.debounce(() => this.saveData(this.settings), 1e3, true);
     this.journalDetect();
-    this.refresh = OB44.debounce(() => {
+    this.refresh = OB45.debounce(() => {
       if (this.dragging || this._unloaded) return;
       this.views().forEach((v) => v.render());
       for (const embed of this.spiralEmbeds || []) embed.render();
@@ -28719,6 +29033,12 @@ var NautilusSpiral = class extends OB44.Plugin {
       console.error("[nautilus-spiral] pro license init failed", e);
       return null;
     });
+    this.registerInterval(window.setInterval(async () => {
+      if (!this._onlinePro) return;
+      const previous = this._onlinePro;
+      const current = await refreshOnlineLicense(this);
+      if (previous.allowed !== current?.allowed || previous.reason !== current?.reason) this.refreshReviewViews();
+    }, 6e4));
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1e3));
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
     this.registerView(REVIEW_VIEW_TYPE, (leaf) => new SpiralReviewView(leaf, this));
@@ -28765,7 +29085,7 @@ var NautilusSpiral = class extends OB44.Plugin {
     }));
     this.registerEvent(this.app.workspace.on("file-open", (f) => {
       if (!isVaultFile(f) || !inJournalDir(f.path, this.settings.folder, this.settings.format)) return;
-      const d = OB44.moment(this.journalKey(f), this.settings.format, true);
+      const d = OB45.moment(this.journalKey(f), this.settings.format, true);
       if (!d.isValid()) return;
       const offset = d.startOf("day").diff(this.today(), "days");
       for (const v of this.views()) if (v.offset !== offset) v.go(offset);
@@ -28887,7 +29207,7 @@ var NautilusSpiral = class extends OB44.Plugin {
         editor: true,
         run: (editor, view) => {
           if (!this.spiralEmbedDate(view?.file)) {
-            new OB44.Notice(t("plugin.open_a_daily_note_first"));
+            new OB45.Notice(t("plugin.open_a_daily_note_first"));
             return;
           }
           const line = editor.getCursor().line;
@@ -28983,6 +29303,13 @@ var NautilusSpiral = class extends OB44.Plugin {
   }
   checkProScope(scope = "review") {
     return checkProScope(this, scope);
+  }
+  get proActivation() {
+    if (!this._proActivation) this._proActivation = createProActivationClient(this.host);
+    return this._proActivation;
+  }
+  refreshOnlinePro() {
+    return refreshOnlineLicense(this);
   }
   touchProTrialStart() {
     return touchProTrialStart(this);
@@ -29243,7 +29570,7 @@ var NautilusSpiral = class extends OB44.Plugin {
   }
   setupWidgetInbox() {
     if (!this.host.capabilities.widgets) return;
-    this.inboxSoon = OB44.debounce(() => this.widgetInbox(), 250, true);
+    this.inboxSoon = OB45.debounce(() => this.widgetInbox(), 250, true);
     this.ensureWidgetInbox();
     if (!this.settings.widgets) return;
     this.widgetInbox();
@@ -29301,7 +29628,7 @@ var NautilusSpiral = class extends OB44.Plugin {
   }
   spiralEmbedDate(file) {
     if (!isVaultFile(file) || file.extension !== "md" || !inJournalDir(file.path, this.settings.folder, this.settings.format)) return null;
-    const date = OB44.moment(this.journalKey(file), this.settings.format, true);
+    const date = OB45.moment(this.journalKey(file), this.settings.format, true);
     return date.isValid() ? date.startOf("day") : null;
   }
   registerSpiralEmbeds() {
@@ -29474,21 +29801,21 @@ var NautilusSpiral = class extends OB44.Plugin {
     if (agent === "dsh") {
       return this.host.openExternalUrl(
         "dsh://open",
-        (e) => new OB44.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+        (e) => new OB45.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
       );
     }
     if (agent === "codex" && sid) {
       const cmd = buildTerminalResumeCommand("codex", sid, session?.cwd, this.host.platform());
       if (this.host.capabilities?.terminalLaunch) return this.host.openInTerminal(cmd, session?.cwd);
       Promise.resolve(this.host.writeClipboard(cmd)).then((ok) => {
-        if (ok) new OB44.Notice(t("modals.copied") + cmd);
+        if (ok) new OB45.Notice(t("modals.copied") + cmd);
       }).catch(() => {
       });
       return true;
     }
     if (sid) {
       Promise.resolve(this.host.writeClipboard(sid)).then((ok) => {
-        if (ok) new OB44.Notice(t("modals.copied") + sid);
+        if (ok) new OB45.Notice(t("modals.copied") + sid);
       }).catch(() => {
       });
       return true;
@@ -29499,7 +29826,7 @@ var NautilusSpiral = class extends OB44.Plugin {
     if (!sid || !/^[0-9a-f-]{36}$/i.test(sid)) return;
     this.host.openExternalUrl(
       `claude://resume?session=${sid}`,
-      (e) => new OB44.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+      (e) => new OB45.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
     );
   }
   sound(name) {

@@ -6,6 +6,7 @@ export const PRO_ENFORCE_LOCK = true;
 export const PRO_GATE_START_DATE = "2026-12-04";
 export const PRO_BUILD_DATE = "2026-12-04";
 export const PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
+export const PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
 export const PRO_PUBLIC_KEY_JWK = Object.freeze({
   kty: "OKP",
   crv: "Ed25519",

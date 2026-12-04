@@ -196,6 +196,7 @@ const NODE_GLOBALS = {
   clearInterval: "readonly",
   URL: "readonly",
   fetch: "readonly",
+  AbortSignal: "readonly",
   TextEncoder: "readonly",
   TextDecoder: "readonly",
 };

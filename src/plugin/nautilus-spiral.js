@@ -48,6 +48,7 @@ import { defaultHost } from "../host/desktop-adapter.js";
 import { buildTerminalResumeCommand, clearHostTimeout, hostManagesPluginUpdates, setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { registerPluginStyles } from "../host/plugin-styles.js";
+import { createProActivationClient } from "../host/pro-activation.js";
 import { blip } from "../host/sound.js";
 import { registerSpiralEmbedsPlugin } from "../editor/embed-spiral.js";
 import { createKwLiveExtension } from "../editor/kw-live.js";
@@ -136,6 +137,7 @@ import {
   initProLicense,
   touchProTrialStart,
 } from "./license-service.js";
+import { refreshOnlineLicense } from "./online-license.js";
 import {
   accessPluginSecret,
   buildPluginDebugInfo,
@@ -348,6 +350,12 @@ export default class NautilusSpiral extends OB.Plugin {
       console.error("[nautilus-spiral] pro license init failed", e);
       return null;
     });
+    this.registerInterval(window.setInterval(async () => {
+      if (!this._onlinePro) return;
+      const previous = this._onlinePro;
+      const current = await refreshOnlineLicense(this);
+      if (previous.allowed !== current?.allowed || previous.reason !== current?.reason) this.refreshReviewViews();
+    }, 60_000));
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1000));
 
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
@@ -603,6 +611,11 @@ export default class NautilusSpiral extends OB.Plugin {
   async appendOverviewReviewNote(markdown) { return appendOverviewSuggestionToToday(this, markdown); }
   async openDayInSpiral(dateStr) { return openDayInSpiral(this, dateStr); }
   checkProScope(scope = "review") { return checkProScope(this, scope); }
+  get proActivation() {
+    if (!this._proActivation) this._proActivation = createProActivationClient(this.host);
+    return this._proActivation;
+  }
+  refreshOnlinePro() { return refreshOnlineLicense(this); }
   touchProTrialStart() { return touchProTrialStart(this); }
   async activateProLicense(rawKey) { return activateProLicense(this, rawKey); }
   async clearProLicense() { return clearProLicense(this); }

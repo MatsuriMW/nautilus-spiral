@@ -341,10 +341,14 @@ export async function buildAiPlanningPromptForDay(plugin, { offset = 0 } = {}) {
   return { prompt: ctx.prompt, dateStr: ctx.targetDate, hasNote: ctx.hasNote };
 }
 
-function enforceAiPlannerProAccess(plugin) {
+async function enforceAiPlannerProAccess(plugin) {
+  await plugin?.refreshOnlinePro?.();
   const pro = plugin?.checkProScope?.("ai-planner");
   if (pro && pro.allowed === false) {
-    new OB.Notice(t(pro.mode === "update_expired" ? "pro.ai_planner_expired_notice" : "pro.ai_planner_locked_notice"), 5000);
+    const message = pro.reason === "device_unbound" ? "pro.online_unbound"
+      : pro.reason === "service_unavailable" ? "pro.online_unavailable"
+        : pro.mode === "update_expired" ? "pro.ai_planner_expired_notice" : "pro.ai_planner_locked_notice";
+    new OB.Notice(t(message), 5000);
     plugin.openProModal?.("ai-planner");
     return false;
   }
@@ -355,7 +359,7 @@ function enforceAiPlannerProAccess(plugin) {
  * Generate and copy the AI daily planning prompt for today (`offset = 0`) or another day.
  */
 export async function copyAiPlanningPrompt(plugin, { offset = 0 } = {}) {
-  if (!enforceAiPlannerProAccess(plugin)) return null;
+  if (!(await enforceAiPlannerProAccess(plugin))) return null;
   try {
     const { prompt } = await buildAiPlanningContextForDay(plugin, { offset });
     if (!(await plugin.host.writeClipboard(prompt))) throw new Error("clipboard unavailable");
@@ -386,7 +390,7 @@ export async function copyAiPlannerSkill(plugin) {
  * Delegate today's daily planning prompt directly to the primary Agent Deck agent (or fall back to clipboard).
  */
 export async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
-  if (!enforceAiPlannerProAccess(plugin)) return null;
+  if (!(await enforceAiPlannerProAccess(plugin))) return null;
   const deck = plugin.agentDeck?.();
   if (!deck || typeof deck.delegateDrop !== "function") {
     return copyAiPlanningPrompt(plugin, { offset });

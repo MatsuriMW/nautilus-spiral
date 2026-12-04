@@ -135,7 +135,9 @@ export class SpiralReviewView extends OB.ItemView {
       cls: "naut-pro-lock-desc",
       text: expired
         ? t("pro.lock_desc_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
-        : t("pro.lock_desc"),
+        : pro.reason === "device_unbound"
+          ? t("pro.online_unbound")
+          : pro.reason === "service_unavailable" ? t("pro.online_unavailable") : t("pro.lock_desc"),
     });
     const actions = card.createDiv({ cls: "naut-pro-lock-actions" });
     const actBtn = actions.createEl("button", {
@@ -153,6 +155,8 @@ export class SpiralReviewView extends OB.ItemView {
 
   async render({ keepScroll = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
+    await this.plugin.refreshOnlinePro?.();
+    if (seq !== this._renderSeq) return;
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
 

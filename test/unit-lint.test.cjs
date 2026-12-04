@@ -83,6 +83,9 @@ async function lintText(eslint, code, relPath) {
   const dotObsidianMsgs = await lintText(eslint, 'export const p = ".obsidian/plugins/nautilus-spiral/data.json";\n', "src/plugin/nautilus-spiral.js");
   assert.ok(dotObsidianMsgs.some((m) => m.ruleId === "no-restricted-syntax" && m.message.includes(".obsidian")), "must reject hardcoded .obsidian path literals");
 
+  const abortSignalAllowed = await lintText(eslint, "export const sig = AbortSignal.timeout(1000);\n", "scripts/issue-license.mjs");
+  assert.equal(abortSignalAllowed.filter((m) => m.ruleId === "no-undef").length, 0, "scripts must allow Node global AbortSignal");
+
   console.log("PASS ESLint AST review guards (direct + optional-chaining + cross-platform + import barriers + timers + allowlists)");
 
   // 2. Adversarial unit tests on scripts/lint-arch.mjs helpers
