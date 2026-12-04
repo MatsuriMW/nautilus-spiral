@@ -232,4 +232,4 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
 
 后续规划与功能需求整理在 [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist)，欢迎提出建议或为你想要的功能投票。也可以在 Twitter 上关注进展与反馈问题：[@Matsurimywaifu](https://x.com/Matsurimywaifu)。
 
-采用 [GNU AGPL v3.0 或更高版本](LICENSE)（`AGPL-3.0-or-later`）开源许可。
+采用 [GNU AGPL v3.0 或更高版本](LICENSE)（`AGPL-3.0-or-later`）开源许可；代码贡献约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。

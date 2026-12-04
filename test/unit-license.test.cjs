@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const { webcrypto } = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { ROOT_DIR } = require("./helpers.cjs");
@@ -7,6 +9,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
 (async () => {
   const lic = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/license.js")).href);
   const svc = await import(pathToFileURL(path.join(ROOT_DIR, "src/plugin/license-service.js")).href);
+  const cli = await import(pathToFileURL(path.join(ROOT_DIR, "scripts/issue-license.mjs")).href);
 
   // 1. base64UrlEncode / Decode round-trip & malformed rejection
   {
@@ -321,5 +324,33 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(gated.mode, "locked");
   }
 
-  console.log("PASS unit-license: Ed25519 sign/verify, 2nd-open trial, PRO_GATE_START_DATE grandfathering, anti-reset & scoped access verified");
+  // 6. License CLI ledger append, lookup, bilingual delivery reply & scrypt+AES-256-GCM key backup
+  {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "naut-lic-test-"));
+    try {
+      const ledgerPath = path.join(tmpDir, "ledger.jsonl");
+      cli.appendLedgerRecords(ledgerPath, [
+        { issued: "2026-12-04", id: "1122aabb", tier: "early", updatesUntil: "2027-06-05", buyer: "alice@example.com", channel: "wechat", note: "batch1", key: "NSPRO-foo.bar" },
+        { issued: "2026-12-04", id: "3344ccdd", tier: "founder", updatesUntil: "2099-12-31", buyer: "bob@example.com", channel: "email", note: "", key: "NSPRO-baz.qux" },
+      ]);
+      assert.equal(cli.searchLedgerRecords(ledgerPath, "ALICE").length, 1);
+      assert.equal(cli.searchLedgerRecords(ledgerPath, "wechat")[0].id, "1122aabb");
+      assert.equal(cli.searchLedgerRecords(ledgerPath, "").length, 2);
+
+      const zhMsg = cli.formatDeliveryReply("zh", { key: "NSPRO-demo", updatesUntil: "2027-06-05" });
+      const enMsg = cli.formatDeliveryReply("en", { key: "NSPRO-demo", updatesUntil: "2027-06-05" });
+      assert.ok(zhMsg.includes("2027-06-05") && zhMsg.includes("klauschen2799@gmail.com"));
+      assert.ok(enMsg.includes("2027-06-05") && enMsg.includes("klauschen2799@gmail.com"));
+
+      const fakeJwk = { kty: "OKP", crv: "Ed25519", x: lic.PRO_PUBLIC_KEY_JWK.x, d: "test-private-scalar" };
+      const enc = cli.encryptPrivateKeyEnvelope(fakeJwk, "strong-passphrase-123");
+      const dec = cli.decryptPrivateKeyEnvelope(enc, "strong-passphrase-123");
+      assert.deepEqual(dec, fakeJwk);
+      assert.throws(() => cli.decryptPrivateKeyEnvelope(enc, "wrong-passphrase"));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  console.log("PASS unit-license: Ed25519 sign/verify, 2nd-open trial, PRO_GATE_START_DATE grandfathering, CLI ledger/backup & scoped access verified");
 })();

@@ -232,4 +232,4 @@ You can also ask in [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral
 
 Planned features and requests live on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist)—feel free to suggest ideas or vote. You can also follow updates and share feedback on Twitter: [@Matsurimywaifu](https://x.com/Matsurimywaifu).
 
-Licensed under [GNU AGPL v3.0 or later](LICENSE) (`AGPL-3.0-or-later`).
+Licensed under [GNU AGPL v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). Contributions are governed by [CONTRIBUTING.md](CONTRIBUTING.md).
