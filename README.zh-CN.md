@@ -11,7 +11,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/MatsuriMW/nautilus-spiral?color=ef5b5b&label=release)](https://github.com/MatsuriMW/nautilus-spiral/releases)
 
-[**安装插件**](#快速开始安装与使用) · [What's New](#whats-new) · [功能文档 (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki) · [与 Agent Deck 联动](#与-agent-deck-联动) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [用户群](#用户群) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
+[**安装插件**](#快速开始安装与使用) · [What's New](#whats-new) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [功能文档 (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki) · [与 Agent Deck 联动](#与-agent-deck-联动) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [用户群](#用户群) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
 
 </div>
 
@@ -30,6 +30,7 @@ https://github.com/user-attachments/assets/1e0967bc-d498-456a-9d82-46750d761c08
 ## 目录
 
 - [What's New](#whats-new)
+- [Nautilus Spiral Pro](#nautilus-spiral-pro)
 - [它有什么功能](#它有什么功能)
 - [快速开始：安装与使用](#快速开始安装与使用)
 - [与 Agent Deck 联动](#与-agent-deck-联动)
@@ -139,6 +140,31 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
     </td>
   </tr>
 </table>
+
+---
+
+## Nautilus Spiral Pro
+
+日常螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘能力，纳入 **Nautilus Spiral Pro**（当前**公测免费开放**中）。
+
+- **永久免费**：
+  - 日常螺旋排程
+  - 日记解析
+  - 外沿番茄钟
+  - 日历只读同步与侧栏「今日复盘」
+  - ……
+- **Pro 专属能力**：
+  - 六维螺旋复盘
+  - 7–400 天长程纵览
+  - 一键 AI 日规划画像
+  - 完整清晰的长期日记复盘
+  - 对作息节律、精力高峰的洞察
+  - 3D 信息展示图（制作中）
+  - ……
+- **买断制 + 后续免费更新**：早鸟价 **¥48（国内）/$9（国外）** 一次买断永久可用，含半年内全部版本免费更新（无订阅续费；后续开启 14 天免费试用，输入激活码本地离线解锁、不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。
+- **我们重视付费用户的意见**：欢迎在 [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) 提建议享优先考虑，或加入 [用户群](#用户群) 直接沟通。
+
+👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**
 
 ---
 

@@ -11,7 +11,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/MatsuriMW/nautilus-spiral?color=ef5b5b&label=release)](https://github.com/MatsuriMW/nautilus-spiral/releases)
 
-[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [Documentation (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
+[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [Documentation (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
 
 </div>
 
@@ -30,6 +30,7 @@ The interface switches automatically between English and Chinese based on Obsidi
 ## Contents
 
 - [What's New](#whats-new)
+- [Nautilus Spiral Pro](#nautilus-spiral-pro)
 - [What It Does](#what-it-does)
 - [Quick Start: Install & Use](#quick-start-install--use)
 - [Works with Agent Deck](#works-with-agent-deck)
@@ -139,6 +140,31 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
     </td>
   </tr>
 </table>
+
+---
+
+## Nautilus Spiral Pro
+
+Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (currently **free during open preview**).
+
+- **Free Forever**:
+  - Daily spiral scheduling
+  - Journal parsing
+  - Outer-rail Pomodoro
+  - Read-only calendar sync & sidebar **Day review**
+  - ...
+- **Pro Capabilities**:
+  - 6-dimensional Spiral Review
+  - 7–400d Long-Range Overview
+  - One-click AI daily planning profile
+  - Clear, complete long-term journal review
+  - Insights into daily rhythm & peak energy windows
+  - 3D visual analytics view (in progress)
+  - ...
+- **One-Time Purchase + Free Updates**: Early-bird **$9** one-time perpetual purchase (no subscription; includes 6 months of free version updates; 14-day free trial later, unlock offline with your License Key—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**.
+- **We value paid users' feedback**: Share ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
+
+👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**
 
 ---
 
