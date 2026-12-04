@@ -169,7 +169,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('打开螺旋日程示例与使用指南') && md.includes('Open Nautilus Spiral guide & example note'), `${label}: mentions Command Palette reopen`);
     assert.ok(md.includes('长程纵览') && md.includes('Long-Range Overview'), `${label}: covers Long-Range Overview`);
     assert.ok(md.includes('Nautilus Spiral Pro') && md.includes('iOS'), `${label}: announces Nautilus Spiral Pro + upcoming iOS unlock`);
-    assert.ok(md.includes('Pro（买断制 + 后续免费更新') && md.includes('One-Time Purchase + Free Updates'), `${label}: highlights one-time purchase + free updates right after Pro`);
+    assert.ok(md.includes('Pro（买断制 · 含半年免费更新') && md.includes('One-Time Purchase · 6 Months Free Updates'), `${label}: highlights one-time purchase with 6 months free updates right after Pro`);
     assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#pro') && md.includes('想体验或支持 Nautilus Spiral Pro') && md.includes('Want to Try or Support Nautilus Spiral Pro'), `${label}: includes explicit Pro purchase callout link`);
     assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#community'), `${label}: includes user group link`);
     assert.ok(md.includes('**我们重视付费用户的意见**') && md.includes("**we value paid users' feedback**"), `${label}: emphasizes paid users' feedback in Pro benefits`);

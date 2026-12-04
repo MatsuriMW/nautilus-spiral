@@ -3,6 +3,54 @@ import { PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
 import { t } from "../../i18n/index.js";
 
 /**
+ * Format label, CSS class, and tooltip text for the Review header Pro status pill across all access modes.
+ * @param {{ mode?: string, updatesUntil?: string, trialDaysLeft?: number, trialStarted?: boolean } | null | undefined} pro
+ */
+export function formatProPillMeta(pro) {
+  const mode = pro?.mode || "preview";
+  if (mode === "licensed") {
+    return {
+      text: t("pro.pill_active"),
+      cls: "naut-rev-pro-pill is-active",
+      title: t("pro.status_licensed_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE }),
+    };
+  }
+  if (mode === "update_expired") {
+    return {
+      text: t("pro.pill_expired"),
+      cls: "naut-rev-pro-pill is-locked",
+      title: t("pro.status_update_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE }),
+    };
+  }
+  if (mode === "locked") {
+    return {
+      text: t("pro.pill_locked"),
+      cls: "naut-rev-pro-pill is-locked",
+      title: t("pro.status_locked"),
+    };
+  }
+  if (mode === "trial") {
+    if (!pro?.trialStarted) {
+      return {
+        text: t("pro.pill_trial_first"),
+        cls: "naut-rev-pro-pill",
+        title: t("pro.status_trial_first"),
+      };
+    }
+    return {
+      text: t("pro.pill_trial_tpl", { v0: pro.trialDaysLeft ?? 14 }),
+      cls: "naut-rev-pro-pill",
+      title: t("pro.status_trial_tpl", { v0: pro.trialDaysLeft ?? 14 }),
+    };
+  }
+  return {
+    text: t("reviewView.pro_preview_pill"),
+    cls: "naut-rev-pro-pill",
+    title: t("reviewView.pro_preview_tip"),
+  };
+}
+
+/**
  * Modal for inspecting Pro preview/license status, opening the purchase page, and activating an offline key.
  */
 export class ProModal extends OB.Modal {
@@ -27,7 +75,30 @@ export class ProModal extends OB.Modal {
     if (st?.grant?.status === "invalid") {
       return t("pro.status_invalid");
     }
+    if (pro.mode === "locked") {
+      return t("pro.status_locked");
+    }
+    if (pro.mode === "trial") {
+      return pro.trialStarted
+        ? t("pro.status_trial_tpl", { v0: pro.trialDaysLeft })
+        : t("pro.status_trial_first");
+    }
     return t("pro.status_preview_tpl", { v0: pro.trialDaysLeft });
+  }
+
+  _badgeMeta(pro) {
+    if (pro.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
+    if (pro.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
+    if (pro.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
+    if (pro.mode === "trial") {
+      return {
+        cls: "naut-pro-badge",
+        text: pro.trialStarted
+          ? t("pro.badge_trial_tpl", { v0: pro.trialDaysLeft })
+          : t("pro.badge_trial_first"),
+      };
+    }
+    return { cls: "naut-pro-badge", text: t("pro.badge_preview") };
   }
 
   _render() {
@@ -42,13 +113,8 @@ export class ProModal extends OB.Modal {
     contentEl.createDiv({ cls: "naut-fm-sub", text: t("pro.modal_sub") });
 
     const card = contentEl.createDiv({ cls: "naut-pro-card" });
-    const badgeCls = pro.mode === "licensed" ? "naut-pro-badge is-active" : "naut-pro-badge";
-    const badgeKey = pro.mode === "licensed"
-      ? "pro.badge_active"
-      : pro.mode === "update_expired"
-        ? "pro.badge_expired"
-        : "pro.badge_preview";
-    card.createSpan({ cls: badgeCls, text: t(badgeKey) });
+    const badge = this._badgeMeta(pro);
+    card.createSpan({ cls: badge.cls, text: badge.text });
     card.createDiv({ cls: "naut-pro-status", text: this._statusText(pro, st) });
     card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
 

@@ -428,9 +428,55 @@ const { DEFAULTS } = C;
       await op.openReviewView({ mode: 'month', offset: -1 });
       assert.equal(mockView.mode, 'month');
       assert.equal(mockView.offset, -1);
+
+      // 8. Pro 试用/更新期门控 UI 与 AI 规划拦截验证
+      const lockedPlugin = Object.create(Plugin.prototype);
+      let computePeriodCalls = 0;
+      let openedModalScope = null;
+      let clipboardWrites = 0;
+      let touchCalls = 0;
+      lockedPlugin.settings = { ...DEFAULTS };
+      lockedPlugin.computePeriodReview = async () => { computePeriodCalls++; return null; };
+      lockedPlugin.touchProTrialStart = async () => { touchCalls++; };
+      lockedPlugin.openProModal = (scope) => { openedModalScope = scope; };
+      lockedPlugin.host = {
+        ...lockedPlugin.host,
+        async writeClipboard() { clipboardWrites++; return true; },
+        openExternalUrl() {},
+      };
+      lockedPlugin.checkProScope = (scope) => ({
+        allowed: false,
+        mode: scope === 'overview' ? 'update_expired' : 'locked',
+        scope,
+        updatesUntil: '2026-11-01',
+        trialDaysLeft: 0,
+        trialStarted: true,
+        enforced: true,
+      });
+      const lockedView = new C.SpiralReviewView({ view: null }, lockedPlugin);
+      lockedView.app = { vault: { getAbstractFileByPath: () => null } };
+      lockedView.contentEl = makeMockEl('div');
+      await lockedView.onOpen();
+      assert.equal(touchCalls, 1, 'onOpen records a panel open');
+      assert.equal(computePeriodCalls, 0, 'locked period tab skips computePeriodReview');
+      const lockCards = [];
+      walk(lockedView.contentEl, (n) => { if (n.hasClass?.('naut-pro-lock')) lockCards.push(n); });
+      assert.equal(lockCards.length, 1, 'locked period tab renders Pro lock card');
+
+      lockedView.tab = 'overview';
+      await lockedView.render();
+      assert.equal(touchCalls, 1, 'switching tabs inside render() does not double-count review opens');
+      const ovLockCards = [];
+      walk(lockedView.contentEl, (n) => { if (n.hasClass?.('naut-pro-lock')) ovLockCards.push(n); });
+      assert.equal(ovLockCards.length, 1, 'locked overview tab renders Pro lock card');
+
+      const aiRes = await lockedPlugin.copyAiPlanPrompt({ offset: 0 });
+      assert.equal(aiRes, null, 'locked AI planner prompt returns null');
+      assert.equal(clipboardWrites, 0, 'locked AI planner never writes clipboard');
+      assert.equal(openedModalScope, 'ai-planner', 'locked AI planner opens ProModal with ai-planner scope');
     } finally {
       ctx.document = prevDoc;
     }
   }
-  console.log('PASS 7. 复盘默认周期、卡片显隐、自定义归因胶囊与 openReviewView 验证通过');
+  console.log('PASS 7-8. 复盘默认周期、卡片显隐、自定义归因胶囊、openReviewView 与 Pro 门控 UI/AI 拦截验证通过');
 })();

@@ -27,7 +27,7 @@ import {
   renderSuggestionsCard,
 } from "./insights.js";
 import { renderFocusedDay, renderWindowCard } from "./inspector.js";
-import { bindTimelineInteractions, monthOfRange, renderTimeline } from "./timeline.js";
+import { bindTimelineInteractions, monthOfRange, mountRangeSelector, renderTimeline } from "./timeline.js";
 
 const CYCLE_MODES = [
   { id: "week", labelKey: "overview.cycle_week" },
@@ -40,7 +40,6 @@ const RANGE_OPTIONS = [
   { n: 7, labelKey: "overview.range_7" },
   { n: 30, labelKey: "overview.range_30" },
   { n: 60, labelKey: "overview.range_60" },
-  { n: 90, labelKey: "overview.range_90" },
 ];
 
 function appendLegendGlyph(parent, doc, kind) {
@@ -119,7 +118,7 @@ export function mountOverviewPanel(container, plugin) {
     cmpPhaseA: null,
     cmpPhaseB: null,
     cmpCtx: 0,
-    N: 30,
+    N: 7,
     end: 0,
     focus: 0,
     filter: "all",
@@ -174,17 +173,15 @@ export function mountOverviewPanel(container, plugin) {
   const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
 
   const rangeSeg = bar.createSpan({ cls: "naut-ov-seg" });
-  rangeSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.range_label") });
-  const rangeBtns = RANGE_OPTIONS.map((opt) => {
-    const b = rangeSeg.createEl("button", { text: t(opt.labelKey), attr: { type: "button" } });
-    b.onclick = () => {
-      state.N = opt.n;
-      state.unit = opt.n >= 90 ? "week" : "day";
+  const rangeCtrl = mountRangeSelector(rangeSeg, {
+    presets: RANGE_OPTIONS,
+    onSelect: (n) => {
+      state.N = n;
+      state.unit = n >= 90 ? "week" : "day";
       const days = state.model?.days || [];
       if (days.length && state.focus < state.end - state.N + 1) state.focus = state.end;
       renderAll();
-    };
-    return { n: opt.n, el: b };
+    },
   });
 
   const refreshBtn = bar.createEl("button", {
@@ -462,7 +459,8 @@ export function mountOverviewPanel(container, plugin) {
       const last = Math.max(...dayIndices);
       const first = Math.min(...dayIndices);
       state.end = last;
-      state.N = [7, 30, 60, 90].find((n) => n >= last - first + 1) || 90;
+      const span = Math.max(1, last - first + 1);
+      state.N = [7, 30, 60].find((n) => n >= span) || Math.min(state.totalDays || 400, span);
       state.unit = state.N >= 90 ? "week" : "day";
       state.view = "dial";
     }
@@ -485,7 +483,7 @@ export function mountOverviewPanel(container, plugin) {
     cycTabBtn.classList.toggle("is-on", state.view === "cyc");
     cmpTabBtn.classList.toggle("is-on", state.view === "cmp");
     const mon = monthOfRange(days, state.end, state.N);
-    for (const r of rangeBtns) r.el.classList.toggle("is-on", !mon && state.N === r.n);
+    rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
 
     mainGrid.classList.toggle("is-full", state.full);
     dialWrap.style.display = state.view === "dial" ? "" : "none";

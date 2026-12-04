@@ -108,12 +108,12 @@ A walkthrough of Pomodoro timing, multi-segment actual-time logging, and daily r
 
 https://github.com/user-attachments/assets/253781c1-fbfe-43d4-9c41-cc9446c6a369
 
-### Long-Range Overview: Multi-Day History & Rhythm Insights (Pro · Free during preview)
+### Long-Range Overview: Multi-Day History & Rhythm Insights (Pro · 14-day free trial)
 Switch to the **Overview** tab in the Spiral Review view, or run **Open long-term history overview (dial / cycle spiral)** from the Command Palette to inspect multi-day patterns across your journals, Pomodoro logs, AI sessions, and optional game logs:
 
-> **Pro Preview**: Daily spiral scheduling, journal logging, Pomodoro, and sidebar **Day review** stay **free forever**. Full 6-dimensional Spiral Review, Long-Range Overview, and AI planning profile export will later unlock via a License Key (**14-day full-featured free trial**; **$9 (Intl) / ¥48 (CN)** early-bird one-time perpetual purchase including 6 months of all version updates—owned versions remain usable forever with no forced renewal), and remain free for everyone during the current preview.
+> **Pro License**: Daily spiral scheduling, journal logging, Pomodoro, and sidebar **Day review** stay **free forever**. Full 6-dimensional Spiral Review, Long-Range Overview, and AI planning profile export come with a **14-day full free trial** starting on your **2nd Review open**, and unlock permanently via License Key (**$9** early-bird one-time perpetual purchase including **6 months of free version updates**—owned versions remain usable forever with no forced renewal).
 
-- **Toolbar & Timeline**: Switch between `7 / 30 / 60 / 90` days, click any month tick to view the whole month, or scrub dates via pointer drag and `←` / `→` keys; the top strip segments rhythm phases automatically (left-click to scope a phase, double-click or right-click to rename), overlays special context bands plus outlier/note/rating/experiment markers, and loads the last 90 days instantly from an incremental cache (`overview-cache.json`) while backfilling up to 400 days in the background.
+- **Toolbar & Timeline**: Opens to the last 7 days by default; switch presets (`7 / 30 / 60` days) or enter a **Custom** day count (`1–400` days), click any month tick to view the whole month, or scrub dates via pointer drag and `←` / `→` keys; the top strip segments rhythm phases automatically (left-click to scope a phase, double-click or right-click to rename), overlays special context bands plus outlier/note/rating/experiment markers, and loads the last 90 days instantly from an incremental cache (`overview-cache.json`) while backfilling up to 400 days in the background.
 - **Multi-Day Concentric Dial**: Toggle between **1 day** and **1 week** per ring; zoom and pan with wheel, buttons, `+` / `-` / `0` keys, double-click, or full-width toggle; drag and resize the radial **Time window**, read smoothed start/end median curves with inferred dotted ticks, inspect the inner 48-bin half-hour frequency petals, filter categories or AI lines, overlay calm rhythm goal guides, and hover individual task arcs or per-ring markers.
 - **Cycle Spiral**: Wraps **Week / Month / Quarter / Year** into a continuous two-turn spiral matching the daily dial grammar with `‹` / `›` period stepping—showing full task arcs and completion dots in Week mode, intensity arcs in Month/Quarter/Year modes, and hatched patterns for missing journal days.
 - **Compare View**: Compare **Current vs Previous**, **Weekdays vs Weekends**, **Two Rhythm Phases** (with arbitrary dropdown selectors), **Before vs After Change**, or **Context vs Normal** side by side with two mini concentric dials, a 48-bin polar time-of-day delta chart, and a multi-metric table with signed `Δ` columns.
@@ -145,7 +145,7 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
 
 ## Nautilus Spiral Pro
 
-Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (currently **free during open preview**).
+Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (includes a **14-day full free trial** starting on your 2nd Review open).
 
 - **Free Forever**:
   - Daily spiral scheduling
@@ -161,7 +161,7 @@ Daily spiral scheduling stays **free forever**; deep multi-day analytics that tu
   - Insights into daily rhythm & peak energy windows
   - 3D visual analytics view (in progress)
   - ...
-- **One-Time Purchase + Free Updates**: Early-bird **$9** one-time perpetual purchase (no subscription; includes 6 months of free version updates; 14-day free trial later, unlock offline with your License Key—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**.
+- **One-Time Purchase (6 Months Free Updates)**: Early-bird **$9** one-time perpetual purchase (no subscription; includes **6 months of free version updates**, owned versions remain usable forever; 14-day free trial starting on your 2nd Review open, unlock offline with your License Key—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**.
 - **We value paid users' feedback**: Share ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
 
 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**

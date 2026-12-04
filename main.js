@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.8.5 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.8.6 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -350,7 +350,10 @@ var ZH_MESSAGES = {
   "overview.range_30": "30天",
   "overview.range_60": "60天",
   "overview.range_7": "7天",
-  "overview.range_90": "90天",
+  "overview.range_custom": "自定义",
+  "overview.range_custom_days_tpl": "{v0}天",
+  "overview.range_custom_placeholder": "天数",
+  "overview.range_custom_tip": "自定义天数范围（1–{v0} 天），回车确认",
   "overview.range_label": "范围",
   "overview.range_month_tpl": "{v0} 年 {v1} 月 · {v2} 天",
   "overview.range_span_tpl": "{v0} → {v1} · {v2} 天",
@@ -670,27 +673,48 @@ var ZH_MESSAGES = {
   "plugin.sleep_good": "，睡得挺足 👍",
   "plugin.game_tpl": "🎮 游戏 {v0}",
   "pro.about_licensed_tpl": "Pro 已激活 · 含至 {v0} 期间全部版本更新（已获版本永久可用）。",
+  "pro.about_locked": "Pro 试用已结束：日常排程与今日复盘仍永久免费，点击下方激活 License Key 解锁复盘与长程纵览。",
+  "pro.about_trial_first": "Pro 试用未开始计时：首次打开复盘面板免费体验，从第 2 次打开起享 14 天全功能免费试用。",
+  "pro.about_trial_tpl": "Pro 14 天试用中（剩余 {v0} 天）：买断制（含半年免费更新），一次解锁插件版 + 后续 iOS 版。",
+  "pro.about_update_expired_tpl": "Pro 更新期已至 {v0}：已购旧版可永久使用，或激活新 Key 解锁当前新版。",
   "pro.activate_btn": "激活 License Key",
   "pro.activated_notice_tpl": "Pro 已激活（含至 {v0} 的全部更新，已获版本永久可用）",
+  "pro.ai_planner_expired_notice": "当前 License Key 的更新期已结束，请激活新 Key 或使用更新期内的版本继续使用 AI 日工作规划画像。",
+  "pro.ai_planner_locked_notice": "Pro 14 天试用已结束，请先激活 License Key 以继续使用 AI 日工作规划画像。",
   "pro.badge_active": "已激活",
   "pro.badge_expired": "需更新期",
+  "pro.badge_locked": "试用已结束",
   "pro.badge_preview": "公测体验中",
+  "pro.badge_trial_first": "首次免费体验",
+  "pro.badge_trial_tpl": "14 天试用中 · 剩 {v0} 天",
   "pro.buy_early_bird": "获取早鸟 License Key（¥48（国内）/$9（国外））",
   "pro.err_empty": "请输入 License Key（NSPRO-…）",
   "pro.err_invalid_key": "License Key 无效或签名校验未通过，请检查是否完整复制。",
   "pro.err_update_expired_tpl": "该 Key 包含至 {v0} 的版本更新，当前构建日期为 {v1}（可回退旧版永久使用，或优惠续延更新期）。",
   "pro.input_label": "输入 License Key",
   "pro.key_removed": "已移除本地 License Key",
+  "pro.lock_activate_btn": "输入 License Key 激活",
+  "pro.lock_desc": "日常螺旋排程、日记解析、外沿番茄钟与侧栏「今日复盘」永久免费。六维螺旋复盘、7–400 天长程纵览与一键 AI 日规划画像属于 Nautilus Spiral Pro（买断制 · 含半年免费更新，到期后已购版本永久可用；含桌面插件版 + 后续 iOS 版）。",
+  "pro.lock_desc_expired_tpl": "当前激活码包含至 {v0} 的版本更新（当前版本构建于 {v1}）。你可以继续永久使用更新期内的已购版本，或激活新的 License Key 获取新版更新。",
+  "pro.lock_title": "14 天免费试用已结束",
+  "pro.lock_title_expired": "此 Key 的更新期已结束",
   "pro.manage_key_btn": "License Key / Pro 权益",
   "pro.modal_sub": "基础记录、螺旋排程、番茄钟与今日复盘永久免费；六维螺旋复盘、长程纵览与 AI 规划画像为 Pro 能力。",
   "pro.modal_title": "Nautilus Spiral Pro",
   "pro.pill_active": "Pro ✓",
+  "pro.pill_expired": "Pro · 需更新期",
+  "pro.pill_locked": "Pro · 试用已结束",
+  "pro.pill_trial_first": "Pro · 首次体验",
+  "pro.pill_trial_tpl": "Pro 试用 · 剩 {v0} 天",
   "pro.remove_key": "移除 Key",
   "pro.status_invalid": "当前保存的 Key 校验未通过，请重新粘贴有效的 License Key。",
   "pro.status_licensed_tpl": "已永久激活当前版本，并包含至 {v0} 的全部更新（当前构建：{v1}）。",
-  "pro.status_preview_tpl": "当前处于公测全功能免费体验期（后续开启 14 天试用门控，当前剩余参考：{v0} 天）。",
+  "pro.status_locked": "14 天免费试用已结束。日常螺旋排程、番茄钟与侧栏「今日复盘」依然永久免费；输入买断 License Key 即可继续使用六维复盘、长程纵览与 AI 日规划。",
+  "pro.status_preview_tpl": "当前处于公测全功能免费体验期（后续开启「第 2 次打开复盘面板起算 14 天试用」，当前剩余参考：{v0} 天）。",
+  "pro.status_trial_first": "本次为首次打开复盘面板，不计入试用天数；从第 2 次打开复盘面板起开始计算 14 天全功能免费试用，随时可输入买断 License Key 永久解锁。",
+  "pro.status_trial_tpl": "当前处于 14 天全功能免费试用期（剩余 {v0} 天）；随时可输入买断 License Key 永久解锁。",
   "pro.status_update_expired_tpl": "此 Key 含至 {v0} 的版本更新（当前构建：{v1}）。已购旧版可永久使用。",
-  "pro.terms_note": "早鸟价 ¥48（国内）/$9（国外）：一次买断永久可用，含购买后半年内全部版本更新；纯本地 Ed25519 离线验签，不上传任何日记数据。",
+  "pro.terms_note": "早鸟价 ¥48（国内）/$9（国外）：一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用）；纯本地离线验签，不上传任何日记数据。",
   "review.1_1_tpl": "次日 {v0}–{v1}",
   "review.1_2_tpl": "{v0}–次日{v1}",
   "review.1_identify_which_task_categories": "1) 指出我哪类任务/标签预估系统性偏低或偏高，对比 AI 辅助与纯人工任务的估算偏差；",
@@ -847,7 +871,7 @@ var ZH_MESSAGES = {
   "reviewView.over_under_estimates_reason_tagging": "⚖️ 双侧偏差榜单与原因归因",
   "reviewView.peak_hours_unrecorded_peaks_tpl": "🔥 高效时段：{v0}    🕳 未记录集中：{v1}",
   "reviewView.pro_preview_pill": "Pro · 公测体验中",
-  "reviewView.pro_preview_tip": "基础记录、螺旋排程、番茄钟与今日复盘永久免费。\n螺旋复盘与长程纵览为 Pro 功能（当前公测免费开放），后续上线 License Key：享 14 天全功能免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用（含半年内全部版本更新）。",
+  "reviewView.pro_preview_tip": "基础记录、螺旋排程、番茄钟与今日复盘永久免费。\n螺旋复盘与长程纵览为 Pro 功能：第 2 次打开复盘面板起享 14 天全功能免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用（含半年免费更新，到期后已购版本永久可用）。",
   "reviewView.ratio": "实际/预估",
   "reviewView.reason_stat_tpl": "{v0} {v1} 次（净偏差 {v2}）",
   "reviewView.reasons": "原因统计：",
@@ -876,7 +900,7 @@ var ZH_MESSAGES = {
   "settings.a_system_sound_name_pop": "系统声音的名字（Pop、Glass、Ping、Tink、Submarine…）或者一个声音文件的路径；空着不响",
   "settings.a_very_soft_synthesized_sound": "开始做、做完、停下、回放起止各一声很轻的合成音。Obsidian 不在最前面时不响；提醒用的提示音在「日历与提醒」页单独设",
   "settings.about": "关于",
-  "settings.about_pro_preview": "Pro 预告：日常记录与排程永久免费；螺旋复盘与长程纵览当前公测免费开放，后续上线 License Key（14 天免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用，含半年内全部版本更新）。",
+  "settings.about_pro_preview": "Pro 权益：日常记录与排程永久免费；第 2 次打开复盘面板起享 14 天全功能免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用（含半年免费更新，到期后已购版本永久可用）。",
   "settings.about_support_desc": "先看学习手册（Wiki）系统上手；欢迎在 GitHub Issues 反馈 bug，或在 Roadmap 提交建议并为你期待的方向投票。",
   "settings.about_tagline": "把今天画成一条螺旋：固定事件钉在时刻上，待办从现在起填入空档，串联番茄钟、AI 协作与周期复盘。",
   "settings.active_data_source_agent_deck": "当前数据源：Agent Deck",
@@ -1665,7 +1689,10 @@ var EN_MESSAGES = {
   "overview.range_30": "30d",
   "overview.range_60": "60d",
   "overview.range_7": "7d",
-  "overview.range_90": "90d",
+  "overview.range_custom": "Custom",
+  "overview.range_custom_days_tpl": "{v0}d",
+  "overview.range_custom_placeholder": "Days",
+  "overview.range_custom_tip": "Custom day range (1–{v0} days), press Enter",
   "overview.range_label": "Range",
   "overview.range_month_tpl": "{v0}-{v1} · {v2} days",
   "overview.range_span_tpl": "{v0} → {v1} · {v2} days",
@@ -1985,27 +2012,48 @@ var EN_MESSAGES = {
   "plugin.sleep_good": ", well rested 👍",
   "plugin.game_tpl": "🎮 Gaming {v0}",
   "pro.about_licensed_tpl": "Pro active · includes all version updates through {v0} (owned versions work forever).",
+  "pro.about_locked": "Pro trial ended: daily scheduling and Day review stay free forever. Activate a License Key below to unlock Review & Overview.",
+  "pro.about_trial_first": "Pro trial not started yet: your first open of the Review panel is a free look; the 14-day full trial starts on your 2nd open.",
+  "pro.about_trial_tpl": "Pro 14-day trial active ({v0} days left): one-time purchase (6 months of free updates), unlocking both the plugin and upcoming iOS edition.",
+  "pro.about_update_expired_tpl": "Pro update window ended {v0}: earlier releases work forever, or activate a new key for this build.",
   "pro.activate_btn": "Activate License Key",
   "pro.activated_notice_tpl": "Pro activated (updates included through {v0}; owned versions work forever)",
+  "pro.ai_planner_expired_notice": "Your License Key update window has ended. Activate a new key or use an earlier release within your window for AI daily planning.",
+  "pro.ai_planner_locked_notice": "Pro 14-day trial ended — activate a License Key to continue using AI daily planning.",
   "pro.badge_active": "Active",
   "pro.badge_expired": "Update window ended",
+  "pro.badge_locked": "Trial ended",
   "pro.badge_preview": "Free preview",
-  "pro.buy_early_bird": "Get Early-Bird Key ($9 (Intl) / ¥48 (CN))",
+  "pro.badge_trial_first": "First-open preview",
+  "pro.badge_trial_tpl": "14-day trial · {v0}d left",
+  "pro.buy_early_bird": "Get Early-Bird Key ($9)",
   "pro.err_empty": "Please paste your License Key (NSPRO-…).",
   "pro.err_invalid_key": "Invalid License Key or signature check failed. Make sure the full key was copied.",
   "pro.err_update_expired_tpl": "This key covers updates through {v0}, while this build is from {v1} (earlier builds work forever).",
   "pro.input_label": "Enter License Key",
   "pro.key_removed": "Removed local License Key",
+  "pro.lock_activate_btn": "Activate License Key",
+  "pro.lock_desc": "Daily spiral scheduling, journal logging, outer-rim Pomodoro, and sidebar Day review stay free forever. 6D Spiral Review, 7–400d Long-Range Overview, and AI daily planning belong to Nautilus Spiral Pro (one-time purchase · 6 months of free updates; owned versions work forever; unlocks both the plugin and upcoming iOS edition).",
+  "pro.lock_desc_expired_tpl": "Your License Key covers updates through {v0} (this build is from {v1}). Earlier releases within your window remain usable forever, or activate a new License Key for newer builds.",
+  "pro.lock_title": "14-Day Free Trial Ended",
+  "pro.lock_title_expired": "License Update Window Ended",
   "pro.manage_key_btn": "License Key / Pro",
   "pro.modal_sub": "Daily spiral scheduling, journal logging, Pomodoro, and Day review stay free forever; 6D Review, Long-Range Overview & AI planning are Pro.",
   "pro.modal_title": "Nautilus Spiral Pro",
   "pro.pill_active": "Pro ✓",
+  "pro.pill_expired": "Pro · Update needed",
+  "pro.pill_locked": "Pro · Trial ended",
+  "pro.pill_trial_first": "Pro · First look",
+  "pro.pill_trial_tpl": "Pro Trial · {v0}d left",
   "pro.remove_key": "Remove key",
   "pro.status_invalid": "Stored License Key failed verification. Please paste a valid key.",
   "pro.status_licensed_tpl": "Perpetual license active for this build ({v1}); includes all updates through {v0}.",
-  "pro.status_preview_tpl": "Free full-featured preview active (14-day trial gate comes later; local anchor reference: {v0}d left).",
+  "pro.status_locked": "Your 14-day free trial has ended. Daily spiral scheduling, Pomodoro, and sidebar Day review stay free forever. Activate a one-time License Key to continue using 6D Spiral Review, Long-Range Overview, and AI daily planning.",
+  "pro.status_preview_tpl": "Free full-featured preview active (14-day trial starting on 2nd Review open comes later; local reference: {v0}d left).",
+  "pro.status_trial_first": "This is your first open of the Review panel and does not start the timer. Your 14-day full free trial begins on your 2nd open, and you can activate a one-time License Key anytime.",
+  "pro.status_trial_tpl": "You are in your 14-day full free trial ({v0} days left). Activate a one-time License Key anytime to unlock permanently.",
   "pro.status_update_expired_tpl": "Covers updates through {v0} (this build: {v1}). Builds released within your window remain usable forever.",
-  "pro.terms_note": "Early-bird $9 (Intl) / ¥48 (CN): one-time perpetual purchase with 6 months of all updates. 100% offline Ed25519 verification—no journal data ever leaves your device.",
+  "pro.terms_note": "Early-bird $9: one-time perpetual purchase with 6 months of free version updates (owned versions work forever). 100% offline verification—no journal data ever leaves your device.",
   "review.1_1_tpl": "+1 {v0}–{v1}",
   "review.1_2_tpl": "{v0}–+1 {v1}",
   "review.1_identify_which_task_categories": "1) Identify which task categories systematically over/under-run estimates, comparing AI-assisted vs human-only work;",
@@ -2162,7 +2210,7 @@ var EN_MESSAGES = {
   "reviewView.over_under_estimates_reason_tagging": "⚖️ Over & under-estimates + reason tagging",
   "reviewView.peak_hours_unrecorded_peaks_tpl": "🔥 Peak hours: {v0}    🕳 Unrecorded peaks: {v1}",
   "reviewView.pro_preview_pill": "Pro · Preview",
-  "reviewView.pro_preview_tip": "Daily spiral scheduling, journal logging, Pomodoro, and Day review are free forever.\nFull Spiral Review & Long-Range Overview are upcoming Pro features (free during preview): 14-day free trial, $9 (Intl) / ¥48 (CN) early-bird one-time perpetual license (includes 6 months of all version updates).",
+  "reviewView.pro_preview_tip": "Daily spiral scheduling, journal logging, Pomodoro, and Day review are free forever.\nFull Spiral Review & Long-Range Overview are Pro features: 14-day free trial starting on your 2nd Review open; $9 early-bird one-time perpetual purchase (includes 6 months of free updates; owned versions work forever).",
   "reviewView.ratio": "Ratio",
   "reviewView.reason_stat_tpl": "{v0} ×{v1} (net {v2})",
   "reviewView.reasons": "Reasons: ",
@@ -2191,7 +2239,7 @@ var EN_MESSAGES = {
   "settings.a_system_sound_name_pop": "A system sound name (Pop, Glass, Ping, Tink, Submarine…) or the path to a sound file; empty = silent",
   "settings.a_very_soft_synthesized_sound": "A very soft synthesized sound for start, done, stop, and the start and end of playback. Silent when Obsidian isn't in front; the reminder sound is set separately under Calendars & reminders",
   "settings.about": "About",
-  "settings.about_pro_preview": "Pro preview: daily logging & scheduling stay free forever. Full Spiral Review & Long-Range Overview are free during preview and will later unlock via License Key (14-day free trial, $9 (Intl) / ¥48 (CN) early-bird perpetual purchase with 6 months of all updates).",
+  "settings.about_pro_preview": "Pro: daily logging & scheduling stay free forever. 14-day full free trial starts on your 2nd Review open; $9 early-bird one-time perpetual purchase (6 months of free updates; owned versions work forever).",
   "settings.about_support_desc": "Start with the Learning handbook (Wiki); report bugs on GitHub Issues, or suggest and vote on upcoming features on the Roadmap.",
   "settings.about_tagline": "See your day as a spiral: fixed events stay pinned while to-dos flow from now into free gaps, with Pomodoro, AI collaboration, and period reviews.",
   "settings.active_data_source_agent_deck": "Active data source: Agent Deck",
@@ -10461,7 +10509,9 @@ var OB10 = __toESM(require("obsidian"), 1);
 var PRO_PRODUCT_ID = "ns-pro";
 var PRO_KEY_PREFIX = "NSPRO-";
 var PRO_TRIAL_DAYS = 14;
-var PRO_ENFORCE_LOCK = false;
+var PRO_TRIAL_TRIGGER_OPENS = 2;
+var PRO_ENFORCE_LOCK = true;
+var PRO_GATE_START_DATE = "2026-12-04";
 var PRO_BUILD_DATE = "2026-12-04";
 var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 var PRO_PUBLIC_KEY_JWK = Object.freeze({
@@ -10572,12 +10622,43 @@ async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUILD_DATE
     verifiedAt: bDate
   });
 }
-function computeTrialStatus({ trialStart = null, earliestArtifactMs = null, nowMs = Date.now(), trialDays = PRO_TRIAL_DAYS } = {}) {
-  const candidates = [trialStart, earliestArtifactMs].filter((x) => Number.isFinite(x) && x > 0);
-  if (!candidates.length) {
-    return Object.freeze({ started: false, anchorMs: null, daysUsed: 0, daysLeft: trialDays, expired: false });
+function parseYmdUtcMs(ymd) {
+  const s = String(ymd || "").trim();
+  if (!YMD_RE.test(s)) return null;
+  const [y, m, d] = s.split("-").map(Number);
+  const ms = Date.UTC(y, m - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return ms;
+}
+function computeTrialStatus({
+  trialStart = null,
+  reviewOpens = 0,
+  hasRecord = false,
+  earliestArtifactMs = null,
+  nowMs = Date.now(),
+  trialDays = PRO_TRIAL_DAYS,
+  gateStartDate = PRO_GATE_START_DATE
+} = {}) {
+  const opens = Number.isFinite(Number(reviewOpens)) && Number(reviewOpens) >= 0 ? Math.floor(Number(reviewOpens)) : 0;
+  let rawAnchorMs = null;
+  if (Number.isFinite(trialStart) && trialStart > 0) {
+    rawAnchorMs = Math.min(Number(trialStart), Number(nowMs));
+  } else if (!hasRecord && Number.isFinite(earliestArtifactMs) && earliestArtifactMs > 0) {
+    rawAnchorMs = Number(earliestArtifactMs);
   }
-  const anchorMs = Math.min(...candidates);
+  if (rawAnchorMs == null) {
+    return Object.freeze({
+      started: false,
+      anchorMs: null,
+      daysUsed: 0,
+      daysLeft: trialDays,
+      expired: false,
+      reviewOpens: opens
+    });
+  }
+  const gateStartMs = parseYmdUtcMs(gateStartDate);
+  const anchorMs = gateStartMs != null ? Math.max(rawAnchorMs, gateStartMs) : rawAnchorMs;
   const elapsedMs = Math.max(0, Number(nowMs) - anchorMs);
   const daysUsed = Math.floor(elapsedMs / DAY_MS);
   const daysLeft = Math.max(0, trialDays - daysUsed);
@@ -10586,12 +10667,14 @@ function computeTrialStatus({ trialStart = null, earliestArtifactMs = null, nowM
     anchorMs,
     daysUsed,
     daysLeft,
-    expired: elapsedMs >= trialDays * DAY_MS
+    expired: elapsedMs >= trialDays * DAY_MS,
+    reviewOpens: Math.max(opens, PRO_TRIAL_TRIGGER_OPENS)
   });
 }
 function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUILD_DATE, enforce = PRO_ENFORCE_LOCK } = {}) {
   const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
   const trialLeft = Number.isFinite(trial?.daysLeft) ? trial.daysLeft : PRO_TRIAL_DAYS;
+  const trialStarted = Boolean(trial?.started);
   if (grant && grant.valid === true && grant.status === "active" && typeof grant.updatesUntil === "string" && bDate <= grant.updatesUntil && grant.verifiedAt === bDate) {
     return Object.freeze({
       allowed: true,
@@ -10600,6 +10683,7 @@ function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUI
       updatesUntil: grant.updatesUntil,
       tier: grant.tier || "early",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: Boolean(enforce)
     });
   }
@@ -10611,6 +10695,7 @@ function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUI
       updatesUntil: grant.updatesUntil || "",
       tier: grant.tier || "early",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: Boolean(enforce)
     });
   }
@@ -10622,10 +10707,11 @@ function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUI
       updatesUntil: "",
       tier: "",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: false
     });
   }
-  if (!trial?.started || !trial?.expired) {
+  if (!trialStarted || !trial?.expired) {
     return Object.freeze({
       allowed: true,
       mode: "trial",
@@ -10633,6 +10719,7 @@ function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUI
       updatesUntil: "",
       tier: "",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: true
     });
   }
@@ -10643,11 +10730,55 @@ function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUI
     updatesUntil: "",
     tier: "",
     trialDaysLeft: 0,
+    trialStarted: true,
     enforced: true
   });
 }
 
 // src/ui/modals/pro-modal.js
+function formatProPillMeta(pro) {
+  const mode = pro?.mode || "preview";
+  if (mode === "licensed") {
+    return {
+      text: t("pro.pill_active"),
+      cls: "naut-rev-pro-pill is-active",
+      title: t("pro.status_licensed_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
+    };
+  }
+  if (mode === "update_expired") {
+    return {
+      text: t("pro.pill_expired"),
+      cls: "naut-rev-pro-pill is-locked",
+      title: t("pro.status_update_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
+    };
+  }
+  if (mode === "locked") {
+    return {
+      text: t("pro.pill_locked"),
+      cls: "naut-rev-pro-pill is-locked",
+      title: t("pro.status_locked")
+    };
+  }
+  if (mode === "trial") {
+    if (!pro?.trialStarted) {
+      return {
+        text: t("pro.pill_trial_first"),
+        cls: "naut-rev-pro-pill",
+        title: t("pro.status_trial_first")
+      };
+    }
+    return {
+      text: t("pro.pill_trial_tpl", { v0: pro.trialDaysLeft ?? 14 }),
+      cls: "naut-rev-pro-pill",
+      title: t("pro.status_trial_tpl", { v0: pro.trialDaysLeft ?? 14 })
+    };
+  }
+  return {
+    text: t("reviewView.pro_preview_pill"),
+    cls: "naut-rev-pro-pill",
+    title: t("reviewView.pro_preview_tip")
+  };
+}
 var ProModal = class extends OB10.Modal {
   constructor(app, plugin, { scope = "review", onChanged = null } = {}) {
     super(app);
@@ -10668,7 +10799,25 @@ var ProModal = class extends OB10.Modal {
     if (st?.grant?.status === "invalid") {
       return t("pro.status_invalid");
     }
+    if (pro.mode === "locked") {
+      return t("pro.status_locked");
+    }
+    if (pro.mode === "trial") {
+      return pro.trialStarted ? t("pro.status_trial_tpl", { v0: pro.trialDaysLeft }) : t("pro.status_trial_first");
+    }
     return t("pro.status_preview_tpl", { v0: pro.trialDaysLeft });
+  }
+  _badgeMeta(pro) {
+    if (pro.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
+    if (pro.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
+    if (pro.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
+    if (pro.mode === "trial") {
+      return {
+        cls: "naut-pro-badge",
+        text: pro.trialStarted ? t("pro.badge_trial_tpl", { v0: pro.trialDaysLeft }) : t("pro.badge_trial_first")
+      };
+    }
+    return { cls: "naut-pro-badge", text: t("pro.badge_preview") };
   }
   _render() {
     const { contentEl } = this;
@@ -10679,9 +10828,8 @@ var ProModal = class extends OB10.Modal {
     contentEl.createDiv({ cls: "naut-fm-title", text: t("pro.modal_title") });
     contentEl.createDiv({ cls: "naut-fm-sub", text: t("pro.modal_sub") });
     const card = contentEl.createDiv({ cls: "naut-pro-card" });
-    const badgeCls = pro.mode === "licensed" ? "naut-pro-badge is-active" : "naut-pro-badge";
-    const badgeKey = pro.mode === "licensed" ? "pro.badge_active" : pro.mode === "update_expired" ? "pro.badge_expired" : "pro.badge_preview";
-    card.createSpan({ cls: badgeCls, text: t(badgeKey) });
+    const badge = this._badgeMeta(pro);
+    card.createSpan({ cls: badge.cls, text: badge.text });
     card.createDiv({ cls: "naut-pro-status", text: this._statusText(pro, st) });
     card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
     const msgEl = contentEl.createDiv({ cls: "naut-pro-msg" });
@@ -14894,6 +15042,81 @@ function monthOfRange(days, end, n) {
   const nxt = days[b.i + 1];
   return !nxt || nxt.date.slice(0, 7) !== key ? key : null;
 }
+function clampCustomRangeDays(raw, maxDays = 400) {
+  const v = Number.parseInt(String(raw ?? "").trim(), 10);
+  if (!Number.isFinite(v) || v < 1) return null;
+  const hi = Math.max(1, Math.floor(Number(maxDays) || 400));
+  return Math.max(1, Math.min(hi, v));
+}
+function mountRangeSelector(rangeSeg, { presets, onSelect }) {
+  rangeSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.range_label") });
+  let curN = presets[0]?.n ?? 7;
+  let curMax = 400;
+  let editing = false;
+  const presetSet = new Set(presets.map((p) => p.n));
+  const presetBtns = presets.map((opt) => {
+    const b = rangeSeg.createEl("button", { text: t(opt.labelKey), attr: { type: "button" } });
+    b.onclick = () => {
+      closeEdit(false);
+      onSelect(opt.n);
+    };
+    return { n: opt.n, el: b };
+  });
+  const customBtn = rangeSeg.createEl("button", {
+    text: t("overview.range_custom"),
+    attr: { type: "button", title: t("overview.range_custom_tip", { v0: curMax }) }
+  });
+  const input = rangeSeg.createEl("input", {
+    cls: "naut-ov-range-input is-hidden",
+    attr: {
+      type: "number",
+      min: "1",
+      max: String(curMax),
+      inputmode: "numeric",
+      placeholder: t("overview.range_custom_placeholder")
+    }
+  });
+  function closeEdit(commit) {
+    if (!editing) return;
+    editing = false;
+    input.classList.add("is-hidden");
+    customBtn.classList.remove("is-hidden");
+    if (commit) {
+      const next = clampCustomRangeDays(input.value, curMax);
+      if (next != null) onSelect(next);
+    }
+  }
+  customBtn.onclick = () => {
+    editing = true;
+    input.value = String(curN);
+    input.setAttribute("max", String(curMax));
+    customBtn.classList.add("is-hidden");
+    input.classList.remove("is-hidden");
+    input.focus?.();
+    input.select?.();
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      closeEdit(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeEdit(false);
+    }
+  });
+  input.addEventListener("blur", () => closeEdit(true));
+  return {
+    sync({ n, isMonth = false, maxDays = 400 }) {
+      curN = n;
+      curMax = Math.max(1, Math.floor(Number(maxDays) || 400));
+      for (const p of presetBtns) p.el.classList.toggle("is-on", !isMonth && n === p.n);
+      const isCustom = !isMonth && !presetSet.has(n);
+      customBtn.classList.toggle("is-on", isCustom);
+      customBtn.setText(isCustom ? t("overview.range_custom_days_tpl", { v0: n }) : t("overview.range_custom"));
+      customBtn.setAttribute("title", t("overview.range_custom_tip", { v0: curMax }));
+    }
+  };
+}
 function fitPhaseLabel(text, maxPx) {
   if (!text || maxPx < 18) return "";
   const charW = (ch) => ch.charCodeAt(0) > 255 ? 9.5 : 5.5;
@@ -15205,8 +15428,7 @@ var CYCLE_MODES = [
 var RANGE_OPTIONS = [
   { n: 7, labelKey: "overview.range_7" },
   { n: 30, labelKey: "overview.range_30" },
-  { n: 60, labelKey: "overview.range_60" },
-  { n: 90, labelKey: "overview.range_90" }
+  { n: 60, labelKey: "overview.range_60" }
 ];
 function appendLegendGlyph(parent, doc, kind) {
   const svg = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12", class: "naut-ov-glyph" }, parent, doc);
@@ -15278,7 +15500,7 @@ function mountOverviewPanel(container, plugin) {
     cmpPhaseA: null,
     cmpPhaseB: null,
     cmpCtx: 0,
-    N: 30,
+    N: 7,
     end: 0,
     focus: 0,
     filter: "all",
@@ -15327,17 +15549,15 @@ function mountOverviewPanel(container, plugin) {
   const cmpTabBtn = viewSeg.createEl("button", { text: t("overview.view_cmp"), attr: { type: "button" } });
   const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
   const rangeSeg = bar.createSpan({ cls: "naut-ov-seg" });
-  rangeSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.range_label") });
-  const rangeBtns = RANGE_OPTIONS.map((opt) => {
-    const b = rangeSeg.createEl("button", { text: t(opt.labelKey), attr: { type: "button" } });
-    b.onclick = () => {
-      state.N = opt.n;
-      state.unit = opt.n >= 90 ? "week" : "day";
+  const rangeCtrl = mountRangeSelector(rangeSeg, {
+    presets: RANGE_OPTIONS,
+    onSelect: (n) => {
+      state.N = n;
+      state.unit = n >= 90 ? "week" : "day";
       const days = state.model?.days || [];
       if (days.length && state.focus < state.end - state.N + 1) state.focus = state.end;
       renderAll();
-    };
-    return { n: opt.n, el: b };
+    }
   });
   const refreshBtn = bar.createEl("button", {
     cls: "naut-ov-mini-btn",
@@ -15618,7 +15838,8 @@ function mountOverviewPanel(container, plugin) {
       const last = Math.max(...dayIndices);
       const first = Math.min(...dayIndices);
       state.end = last;
-      state.N = [7, 30, 60, 90].find((n) => n >= last - first + 1) || 90;
+      const span = Math.max(1, last - first + 1);
+      state.N = [7, 30, 60].find((n) => n >= span) || Math.min(state.totalDays || 400, span);
       state.unit = state.N >= 90 ? "week" : "day";
       state.view = "dial";
     }
@@ -15637,7 +15858,7 @@ function mountOverviewPanel(container, plugin) {
     cycTabBtn.classList.toggle("is-on", state.view === "cyc");
     cmpTabBtn.classList.toggle("is-on", state.view === "cmp");
     const mon = monthOfRange(days, state.end, state.N);
-    for (const r of rangeBtns) r.el.classList.toggle("is-on", !mon && state.N === r.n);
+    rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
     mainGrid.classList.toggle("is-full", state.full);
     dialWrap.style.display = state.view === "dial" ? "" : "none";
     cycSvg.style.display = state.view === "cyc" ? "" : "none";
@@ -16014,6 +16235,7 @@ var SpiralReviewView = class extends OB16.ItemView {
     }
   }
   async onOpen() {
+    await this.plugin.touchProTrialStart?.();
     await this.render();
   }
   async onClose() {
@@ -16073,48 +16295,7 @@ var SpiralReviewView = class extends OB16.ItemView {
     await this.plugin.openLine(file, taskLine);
     await deck.delegateDrop(deck.defaultTarget(), { path: file.path, line: taskLine, lineText: titleLine }, null, { newSession: true });
   }
-  async render({ keepScroll = false } = {}) {
-    const seq = this._renderSeq = (this._renderSeq || 0) + 1;
-    const root = this.contentEl;
-    const prevScroll = keepScroll ? root.scrollTop : 0;
-    if (this.tab === "overview") {
-      this._cleanupOverview();
-      root.empty();
-      root.addClass("naut-rev-root");
-      root.addClass("is-overview");
-      this.plugin.touchProTrialStart?.();
-      const pro = this.plugin.checkProScope?.("overview");
-      const head2 = root.createDiv({ cls: "naut-rev-head" });
-      head2.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
-      const topTabs2 = head2.createDiv({ cls: "naut-rev-seg" });
-      for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
-        const b = topTabs2.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
-        b.onclick = () => {
-          if (this.tab !== tbId) {
-            this.tab = tbId;
-            this.render();
-          }
-        };
-      }
-      const pill2 = head2.createEl("button", {
-        cls: "naut-rev-pro-pill" + (pro?.mode === "licensed" ? " is-active" : ""),
-        text: pro?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
-        attr: { type: "button", title: t("reviewView.pro_preview_tip") }
-      });
-      pill2.onclick = () => this.plugin.openProModal?.("overview", () => this.render({ keepScroll: true }));
-      const ovHost = root.createDiv({ cls: "naut-ov-host" });
-      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
-      return;
-    }
-    this.plugin.touchProTrialStart?.();
-    const proPeriod = this.plugin.checkProScope?.("review");
-    const data = await this.plugin.computePeriodReview(this.mode, this.offset);
-    if (seq !== this._renderSeq) return;
-    const cfg = this.plugin.settings;
-    this._cleanupOverview();
-    root.empty();
-    root.addClass("naut-rev-root");
-    root.removeClass?.("is-overview");
+  _renderHeader(root, pro, scope) {
     const head = root.createDiv({ cls: "naut-rev-head" });
     head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
     const topTabs = head.createDiv({ cls: "naut-rev-seg" });
@@ -16127,12 +16308,80 @@ var SpiralReviewView = class extends OB16.ItemView {
         }
       };
     }
+    const pillMeta = formatProPillMeta(pro);
     const pill = head.createEl("button", {
-      cls: "naut-rev-pro-pill" + (proPeriod?.mode === "licensed" ? " is-active" : ""),
-      text: proPeriod?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
-      attr: { type: "button", title: t("reviewView.pro_preview_tip") }
+      cls: pillMeta.cls,
+      text: pillMeta.text,
+      attr: { type: "button", title: pillMeta.title }
     });
-    pill.onclick = () => this.plugin.openProModal?.("review", () => this.render({ keepScroll: true }));
+    pill.onclick = () => this.plugin.openProModal?.(scope, () => this.render({ keepScroll: true }));
+    return head;
+  }
+  _renderProLockCard(root, pro, scope) {
+    const expired = pro?.mode === "update_expired";
+    const card = root.createDiv({ cls: "naut-pro-lock" });
+    card.createSpan({
+      cls: "naut-pro-badge is-locked",
+      text: t(expired ? "pro.badge_expired" : "pro.badge_locked")
+    });
+    card.createDiv({
+      cls: "naut-pro-lock-title",
+      text: t(expired ? "pro.lock_title_expired" : "pro.lock_title")
+    });
+    card.createDiv({
+      cls: "naut-pro-lock-desc",
+      text: expired ? t("pro.lock_desc_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE }) : t("pro.lock_desc")
+    });
+    const actions = card.createDiv({ cls: "naut-pro-lock-actions" });
+    const actBtn = actions.createEl("button", {
+      cls: "mod-cta",
+      text: t("pro.lock_activate_btn"),
+      attr: { type: "button" }
+    });
+    actBtn.onclick = () => this.plugin.openProModal?.(scope, () => this.render({ keepScroll: true }));
+    const buyBtn = actions.createEl("button", {
+      text: t("pro.buy_early_bird"),
+      attr: { type: "button" }
+    });
+    buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
+  }
+  async render({ keepScroll = false } = {}) {
+    const seq = this._renderSeq = (this._renderSeq || 0) + 1;
+    const root = this.contentEl;
+    const prevScroll = keepScroll ? root.scrollTop : 0;
+    if (this.tab === "overview") {
+      this._cleanupOverview();
+      root.empty();
+      root.addClass("naut-rev-root");
+      root.addClass("is-overview");
+      const pro = this.plugin.checkProScope?.("overview");
+      this._renderHeader(root, pro, "overview");
+      if (pro && pro.allowed === false) {
+        this._renderProLockCard(root, pro, "overview");
+        return;
+      }
+      const ovHost = root.createDiv({ cls: "naut-ov-host" });
+      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
+      return;
+    }
+    const proPeriod = this.plugin.checkProScope?.("review");
+    if (proPeriod && proPeriod.allowed === false) {
+      this._cleanupOverview();
+      root.empty();
+      root.addClass("naut-rev-root");
+      root.removeClass?.("is-overview");
+      this._renderHeader(root, proPeriod, "review");
+      this._renderProLockCard(root, proPeriod, "review");
+      return;
+    }
+    const data = await this.plugin.computePeriodReview(this.mode, this.offset);
+    if (seq !== this._renderSeq) return;
+    const cfg = this.plugin.settings;
+    this._cleanupOverview();
+    root.empty();
+    root.addClass("naut-rev-root");
+    root.removeClass?.("is-overview");
+    const head = this._renderHeader(root, proPeriod, "review");
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
       const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });
@@ -16877,10 +17126,10 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
     "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
     "",
-    "### 🎉🎉🎉 推出 Nautilus Spiral Pro（买断制 + 后续免费更新 · 插件版 + 后续 iOS 版）",
+    "### 🎉🎉🎉 推出 Nautilus Spiral Pro（买断制 · 含半年免费更新 · 插件版 + 后续 iOS 版）",
     "",
     "> [!tip] 想体验或支持 Nautilus Spiral Pro？",
-    "> 日常螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘能力，纳入 **Nautilus Spiral Pro**（当前**公测免费开放**中）。",
+    "> 日常螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘能力，纳入 **Nautilus Spiral Pro**（从第 2 次打开复盘面板起享 **14 天全功能免费试用**）。",
     "> - **永久免费**：",
     ">   - 日常螺旋排程",
     ">   - 日记解析",
@@ -16895,7 +17144,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     ">   - 对作息节律、精力高峰的洞察",
     ">   - 3D 信息展示图（制作中）",
     ">   - ……",
-    "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含半年内全部版本免费更新（无订阅续费），后续开启 14 天免费试用、输入激活码本地离线解锁（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
+    "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用、不强制续费）；从第 2 次打开复盘面板起享 14 天全功能免费试用，输入激活码本地离线解锁（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
     "> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](https://matsuri.site/portfolio/journal-workflow/#wishlist) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](https://matsuri.site/portfolio/journal-workflow/#community)。",
     "> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
@@ -16913,7 +17162,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "1. **🧭 长程纵览与节律重心偏心圆（v2.8.x 核心升级）**",
     "	- 切换到顶栏 **「长程纵览」** 或运行 **「打开长程历史纵览（多日钟盘 / 周期螺旋）」**，一屏统合近 90–400 天日记、番茄钟、Agent 协作与游戏记录（内置 `overview-cache.json`，90 天秒开、后台分片补齐 400 天）。",
     "	- **节奏重心偏心圆（v2.8.2）**：30 天钟盘中心新增偏心环、集中度牵引指针与 AI 作息叠加环，悬停或点击外圈单日/周环即柔和压暗其余环，联动内圈 48 槽半小时频次花瓣对比。",
-    "	- **四重分析视图**：节律阶段时间线（`上轴：人类记录、下轴：AI 记录`，支持 `7 / 30 / 60 / 90 天`、点击月份、拖拽选日与阶段重命名）+ 多日钟盘（可拖拉旋转「时段窗」与起止中位曲线）+ 周期螺旋 + 5 种对比视图与 48 槽雷达。",
+    "	- **四重分析视图**：节律阶段时间线（`上轴：人类记录、下轴：AI 记录`，默认 7 天，支持 `7 / 30 / 60 天` 及自定义天数、点击月份、拖拽选日与阶段重命名）+ 多日钟盘（可拖拉旋转「时段窗」与起止中位曲线）+ 周期螺旋 + 5 种对比视图与 48 槽雷达。",
     "	- **洞察与日记沉淀**：选中日支持 1–5 分自评与批注追加写入当日日记，关键发现、进阶洞见与行动建议持久化保存在 `overview-meta.json`。",
     "2. **📏 六维螺旋复盘：看清时间去哪了、为什么总估不准**",
     "	- **全周期体检**：支持 **日 / 周 / 月** 切换与翻页，一屏看清时间账单、近 8 周预估校准趋势、主线兑现与跨天顺延清单。",
@@ -17075,10 +17324,10 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
     "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
     "",
-    "### 🎉🎉🎉 Introducing Nautilus Spiral Pro (One-Time Purchase + Free Updates · Plugin + Upcoming iOS)",
+    "### 🎉🎉🎉 Introducing Nautilus Spiral Pro (One-Time Purchase · 6 Months Free Updates · Plugin + Upcoming iOS)",
     "",
     "> [!tip] Want to Try or Support Nautilus Spiral Pro?",
-    "> Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (currently **free during open preview**).",
+    "> Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (**14-day full free trial** starting on your 2nd Review open).",
     "> - **Free Forever**:",
     ">   - Daily spiral scheduling",
     ">   - Journal parsing",
@@ -17093,7 +17342,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     ">   - Insights into daily rhythm & peak energy windows",
     ">   - 3D visual analytics view (in progress)",
     ">   - ...",
-    "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (no subscription; 14-day free trial later, unlock offline with your License Key—zero journal data leaves your device), and **unlock both the desktop plugin edition and the upcoming standalone iOS edition**.",
+    "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (owned versions remain usable forever with no forced renewal). Includes a 14-day full free trial starting on your 2nd Review open, unlocks offline with your License Key (zero journal data leaves your device), and **unlocks both the desktop plugin edition and the upcoming standalone iOS edition**.",
     "> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) will be prioritized—or join the [User Group](https://matsuri.site/portfolio/journal-workflow/#community) for direct discussion.",
     "> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
@@ -17111,7 +17360,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "1. **🧭 Long-Range Overview & Rhythm Gravity Ring (v2.8.x Flagship)**",
     "	- Switch to **Overview** in the header or run **Open long-term history overview (dial / cycle spiral)** to unify 90–400 days of daily notes, Pomodoros, AI collaboration, and games in one workspace (backed by incremental `overview-cache.json`—instant 90-day open with background backfill to 400 days).",
     "	- **Center Rhythm Gravity Ring (v2.8.2)**: Added the centered gravity ring (`r=35`) with concentration needle and AI dashed overlay; hovering or clicking any outer day/week ring smoothly dims other rings while highlighting the inner 48-slot half-hour petals.",
-    "	- **Four Analytical Lenses**: Rhythm-Phase Timeline (`Upper axis: Human records · Lower axis: AI records`; `7 / 30 / 60 / 90 days`, month jump, drag selection, phase renaming), Multi-Day Concentric Dial (draggable time window + median start/end curves), Cycle Spiral (2 turns = Week/Month/Quarter/Year), and 5-mode Compare View + 48-slot radar.",
+    "	- **Four Analytical Lenses**: Rhythm-Phase Timeline (`Upper axis: Human records · Lower axis: AI records`; default 7d, `7 / 30 / 60 days` or custom days, month jump, drag selection, phase renaming), Multi-Day Concentric Dial (draggable time window + median start/end curves), Cycle Spiral (2 turns = Week/Month/Quarter/Year), and 5-mode Compare View + 48-slot radar.",
     "	- **Actionable Memory**: Rate selected days (1–5), append notes straight to that day's journal, and persist Key Findings, Advanced Insights & Action Suggestions in `overview-meta.json`.",
     "2. **📏 6-Dimensional Spiral Review: See Where Time Goes & Calibrate Estimates**",
     "	- **Full-Period Dashboard**: Switch between **Day / Week / Month** for time bills, an 8-week estimation calibration trend, mainline fulfillment & cross-day rollovers.",
@@ -20337,8 +20586,21 @@ var SpiralSettings = class extends OB24.PluginSettingTab {
     meta.createDiv({ text: t("settings.version_license_tpl", { v0: version }) });
     meta.createDiv({ text: t("settings.about_support_desc") });
     const pro = this.plugin.checkProScope?.("review");
-    const proNote = pro?.mode === "licensed" ? t("pro.about_licensed_tpl", { v0: pro.updatesUntil }) : t("settings.about_pro_preview");
-    meta.createDiv({ cls: "naut-about-pro-note" + (pro?.mode === "licensed" ? " is-active" : ""), text: proNote });
+    let proNote = t("settings.about_pro_preview");
+    let proNoteCls = "naut-about-pro-note";
+    if (pro?.mode === "licensed") {
+      proNote = t("pro.about_licensed_tpl", { v0: pro.updatesUntil });
+      proNoteCls += " is-active";
+    } else if (pro?.mode === "update_expired") {
+      proNote = t("pro.about_update_expired_tpl", { v0: pro.updatesUntil });
+      proNoteCls += " is-locked";
+    } else if (pro?.mode === "locked") {
+      proNote = t("pro.about_locked");
+      proNoteCls += " is-locked";
+    } else if (pro?.mode === "trial") {
+      proNote = pro.trialStarted ? t("pro.about_trial_tpl", { v0: pro.trialDaysLeft }) : t("pro.about_trial_first");
+    }
+    meta.createDiv({ cls: proNoteCls, text: proNote });
     const standaloneUpdates = !hostManagesPluginUpdates(this.app);
     const latestInfo = standaloneUpdates ? this.plugin._latestReleaseInfo : null;
     if (latestInfo && isNewerVersion(latestInfo.latestVersion, version)) {
@@ -25295,11 +25557,14 @@ function subtleOf(plugin) {
   return plugin?.host?.subtle || (typeof crypto !== "undefined" ? crypto.subtle : null);
 }
 function normalizeRecord(raw) {
-  const src = raw && typeof raw === "object" ? raw : {};
+  const exists = Boolean(raw && typeof raw === "object");
+  const src = exists ? raw : {};
   const key = typeof src.key === "string" ? src.key.trim() : "";
   const ts = Number(src.trialStart);
   const trialStart = Number.isFinite(ts) && ts > 0 ? ts : null;
-  return { v: LICENSE_FILE_VERSION, key, trialStart };
+  const rawOpens = Number.isFinite(Number(src.reviewOpens)) && Number(src.reviewOpens) >= 0 ? Math.floor(Number(src.reviewOpens)) : 0;
+  const reviewOpens = trialStart != null ? Math.max(rawOpens, PRO_TRIAL_TRIGGER_OPENS) : rawOpens;
+  return { exists, v: LICENSE_FILE_VERSION, key, trialStart, reviewOpens };
 }
 async function probeEarliestArtifactMs(plugin) {
   const adapter = plugin?.app?.vault?.adapter;
@@ -25322,7 +25587,7 @@ async function probeEarliestArtifactMs(plugin) {
 }
 async function readStoredRecord(plugin) {
   if (!plugin?.proLicensePath || !plugin?.host?.readVaultJson || !plugin?.app?.vault?.adapter) {
-    return { v: LICENSE_FILE_VERSION, key: "", trialStart: null };
+    return { exists: false, v: LICENSE_FILE_VERSION, key: "", trialStart: null, reviewOpens: 0 };
   }
   const raw = await plugin.host.readVaultJson(plugin.app.vault.adapter, plugin.proLicensePath, null);
   return normalizeRecord(raw);
@@ -25333,7 +25598,8 @@ async function writeStoredRecord(plugin, rec) {
     await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.proLicensePath, {
       v: LICENSE_FILE_VERSION,
       key: rec.key || "",
-      trialStart: rec.trialStart || null
+      trialStart: rec.trialStart || null,
+      reviewOpens: Number(rec.reviewOpens) || 0
     });
     return true;
   } catch (e) {
@@ -25345,10 +25611,16 @@ async function rebuildProState(plugin, rec, earliestArtifactMs) {
   const grant = rec.key ? await verifyLicenseKey(rec.key, { subtle: subtleOf(plugin), buildDate: PRO_BUILD_DATE }) : null;
   const trial = computeTrialStatus({
     trialStart: rec.trialStart,
-    earliestArtifactMs
+    reviewOpens: rec.reviewOpens,
+    hasRecord: Boolean(rec.exists),
+    earliestArtifactMs,
+    gateStartDate: PRO_GATE_START_DATE
   });
   const state = Object.freeze({
     key: rec.key || "",
+    trialStart: rec.trialStart ?? null,
+    reviewOpens: Number(rec.reviewOpens) || 0,
+    hasRecord: Boolean(rec.exists),
     grant,
     trial,
     earliestArtifactMs
@@ -25365,14 +25637,27 @@ async function initProLicense(plugin) {
 }
 async function touchProTrialStart(plugin) {
   if (!plugin) return null;
-  const cur = plugin._proState || await initProLicense(plugin);
-  if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;
-  const rec = await readStoredRecord(plugin);
-  const now = Date.now();
-  const anchor = Number.isFinite(cur.earliestArtifactMs) && cur.earliestArtifactMs > 0 ? Math.min(now, cur.earliestArtifactMs) : now;
-  rec.trialStart = rec.trialStart ? Math.min(rec.trialStart, anchor) : anchor;
-  await writeStoredRecord(plugin, rec);
-  return rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  if (plugin._proTouchPromise) return plugin._proTouchPromise;
+  const run2 = async () => {
+    const cur = plugin._proState || await initProLicense(plugin);
+    if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;
+    const rec = await readStoredRecord(plugin);
+    if (!rec.exists && Number.isFinite(cur.earliestArtifactMs) && cur.earliestArtifactMs > 0) {
+      rec.reviewOpens = PRO_TRIAL_TRIGGER_OPENS;
+      rec.trialStart = cur.earliestArtifactMs;
+    } else if (rec.trialStart == null) {
+      rec.reviewOpens = (rec.reviewOpens || 0) + 1;
+      if (rec.reviewOpens >= PRO_TRIAL_TRIGGER_OPENS) {
+        rec.trialStart = Date.now();
+      }
+    }
+    await writeStoredRecord(plugin, rec);
+    return rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
+  };
+  plugin._proTouchPromise = run2().finally(() => {
+    plugin._proTouchPromise = null;
+  });
+  return plugin._proTouchPromise;
 }
 async function activateProLicense(plugin, rawKey) {
   const keyText = String(rawKey || "").trim();
@@ -25384,7 +25669,7 @@ async function activateProLicense(plugin, rawKey) {
   const rec = await readStoredRecord(plugin);
   rec.key = keyText;
   await writeStoredRecord(plugin, rec);
-  await rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
   plugin.refreshReviewViews?.();
   return res;
 }
@@ -25393,13 +25678,20 @@ async function clearProLicense(plugin) {
   const rec = await readStoredRecord(plugin);
   rec.key = "";
   await writeStoredRecord(plugin, rec);
-  const next = await rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  const next = await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
   plugin.refreshReviewViews?.();
   return next;
 }
 function checkProScope(plugin, scope = "review") {
   const st = plugin?._proState;
-  return evaluateProAccess(st?.grant || null, st?.trial || null, {
+  const liveTrial = st ? computeTrialStatus({
+    trialStart: st.trialStart ?? null,
+    reviewOpens: st.reviewOpens ?? 0,
+    hasRecord: Boolean(st.hasRecord),
+    earliestArtifactMs: st.earliestArtifactMs ?? null,
+    gateStartDate: PRO_GATE_START_DATE
+  }) : null;
+  return evaluateProAccess(st?.grant || null, liveTrial, {
     scope,
     buildDate: PRO_BUILD_DATE,
     enforce: PRO_ENFORCE_LOCK
@@ -27814,7 +28106,17 @@ async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
     prompt
   };
 }
+function enforceAiPlannerProAccess(plugin) {
+  const pro = plugin?.checkProScope?.("ai-planner");
+  if (pro && pro.allowed === false) {
+    new OB42.Notice(t(pro.mode === "update_expired" ? "pro.ai_planner_expired_notice" : "pro.ai_planner_locked_notice"), 5e3);
+    plugin.openProModal?.("ai-planner");
+    return false;
+  }
+  return true;
+}
 async function copyAiPlanningPrompt(plugin, { offset = 0 } = {}) {
+  if (!enforceAiPlannerProAccess(plugin)) return null;
   try {
     const { prompt } = await buildAiPlanningContextForDay(plugin, { offset });
     if (!await plugin.host.writeClipboard(prompt)) throw new Error("clipboard unavailable");
@@ -27837,6 +28139,7 @@ async function copyAiPlannerSkill(plugin) {
   }
 }
 async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
+  if (!enforceAiPlannerProAccess(plugin)) return null;
   const deck = plugin.agentDeck?.();
   if (!deck || typeof deck.delegateDrop !== "function") {
     return copyAiPlanningPrompt(plugin, { offset });
@@ -28582,12 +28885,15 @@ var NautilusSpiral = class extends OB44.Plugin {
   async openReviewView({ mode, offset = 0, tab } = {}) {
     if (!this.app?.workspace) return null;
     const leaves = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
+    const isNewLeaf = !leaves.length;
+    const wasActive = Boolean(leaves[0] && this.app.workspace.activeLeaf === leaves[0]);
     const leaf = leaves[0] || this.app.workspace.getLeaf("tab");
     if (!leaf) return null;
     await leaf.setViewState({ type: REVIEW_VIEW_TYPE, active: true });
     const valid = (m) => m === "day" || m === "week" || m === "month";
     const resolvedMode = valid(mode) ? mode : valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week";
     if (leaf.view instanceof SpiralReviewView) {
+      if (!isNewLeaf && !wasActive) await this.touchProTrialStart();
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
       leaf.view.offset = offset;

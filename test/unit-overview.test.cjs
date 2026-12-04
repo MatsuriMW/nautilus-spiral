@@ -1,7 +1,15 @@
 const assert = require("node:assert/strict");
+const { registerHooks } = require("node:module");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { ROOT_DIR } = require("./helpers.cjs");
+const { ROOT_DIR, makeMockEl } = require("./helpers.cjs");
+
+registerHooks({
+  resolve(specifier, ctx, next) {
+    if (specifier === "obsidian") return { shortCircuit: true, url: "data:text/javascript,export default {};" };
+    return next(specifier, ctx);
+  },
+});
 
 (async () => {
   const [
@@ -9,11 +17,13 @@ const { ROOT_DIR } = require("./helpers.cjs");
     constants,
     overview,
     overviewAnalysis,
+    timelineUi,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-analysis.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline.js")).href),
   ]);
 
   setLocale("zh");
@@ -361,5 +371,77 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(h[21], 1);
   }
 
-  console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, and Phase 2 analytics verified");
+  // 10. Overview range selector: 7/30/60 presets (no 90) + inline custom day input and clamping.
+  {
+    assert.equal(timelineUi.clampCustomRangeDays("14"), 14);
+    assert.equal(timelineUi.clampCustomRangeDays("999", 400), 400);
+    assert.equal(timelineUi.clampCustomRangeDays("0"), null);
+    assert.equal(timelineUi.clampCustomRangeDays("-3"), null);
+    assert.equal(timelineUi.clampCustomRangeDays(""), null);
+    assert.equal(timelineUi.clampCustomRangeDays("abc"), null);
+
+    const makeEvtEl = (tag = "div", opts = {}) => {
+      const el = makeMockEl(tag, opts);
+      const listeners = new Map();
+      el.addEventListener = (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      };
+      el.dispatchEvent = (type, ev = {}) => {
+        for (const fn of listeners.get(type) || []) fn({ preventDefault() {}, ...ev });
+      };
+      el.createEl = (t, o = {}) => {
+        const c = makeEvtEl(t, o);
+        el.children.push(c);
+        return c;
+      };
+      el.createSpan = (o = {}) => el.createEl("span", o);
+      return el;
+    };
+
+    const seg = makeEvtEl("span");
+    const picked = [];
+    const ctrl = timelineUi.mountRangeSelector(seg, {
+      presets: [
+        { n: 7, labelKey: "overview.range_7" },
+        { n: 30, labelKey: "overview.range_30" },
+        { n: 60, labelKey: "overview.range_60" },
+      ],
+      onSelect: (n) => picked.push(n),
+    });
+
+    const buttons = seg.children.filter((c) => c.tag === "button");
+    const input = seg.children.find((c) => c.tag === "input");
+    assert.deepEqual(buttons.map((b) => b.text), ["7天", "30天", "60天", "自定义"]);
+    const customBtn = buttons[3];
+
+    ctrl.sync({ n: 7, isMonth: false, maxDays: 400 });
+    assert.equal(buttons[0].classList.contains("is-on"), true);
+    assert.equal(customBtn.classList.contains("is-on"), false);
+    assert.equal(customBtn.text, "自定义");
+
+    // Enter commits clamped custom range
+    customBtn.onclick();
+    assert.equal(customBtn.classList.contains("is-hidden"), true);
+    assert.equal(input.classList.contains("is-hidden"), false);
+    assert.equal(input.value, "7");
+    input.value = "120";
+    input.dispatchEvent("keydown", { key: "Enter" });
+    assert.deepEqual(picked, [120]);
+    assert.equal(input.classList.contains("is-hidden"), true);
+
+    ctrl.sync({ n: 120, isMonth: false, maxDays: 400 });
+    assert.equal(buttons[0].classList.contains("is-on"), false);
+    assert.equal(customBtn.classList.contains("is-on"), true);
+    assert.equal(customBtn.text, "120天");
+
+    // Escape cancels without committing
+    customBtn.onclick();
+    input.value = "45";
+    input.dispatchEvent("keydown", { key: "Escape" });
+    assert.deepEqual(picked, [120]);
+    assert.equal(input.classList.contains("is-hidden"), true);
+  }
+
+  console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, and Phase 2 analytics verified");
 })();

@@ -40,6 +40,100 @@ export function monthOfRange(days, end, n) {
   return !nxt || nxt.date.slice(0, 7) !== key ? key : null;
 }
 
+/**
+ * Clamp user-entered custom range day count into `[1, maxDays]`, or `null` if invalid.
+ * @param {string | number} raw
+ * @param {number} [maxDays]
+ * @returns {number | null}
+ */
+export function clampCustomRangeDays(raw, maxDays = 400) {
+  const v = Number.parseInt(String(raw ?? "").trim(), 10);
+  if (!Number.isFinite(v) || v < 1) return null;
+  const hi = Math.max(1, Math.floor(Number(maxDays) || 400));
+  return Math.max(1, Math.min(hi, v));
+}
+
+/**
+ * Mount preset range buttons plus an inline custom day-count editor inside `rangeSeg`.
+ * @param {HTMLElement} rangeSeg
+ * @param {{ presets: Array<{ n: number, labelKey: string }>, onSelect: (n: number) => void }} opts
+ */
+export function mountRangeSelector(rangeSeg, { presets, onSelect }) {
+  rangeSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.range_label") });
+  let curN = presets[0]?.n ?? 7;
+  let curMax = 400;
+  let editing = false;
+  const presetSet = new Set(presets.map((p) => p.n));
+
+  const presetBtns = presets.map((opt) => {
+    const b = rangeSeg.createEl("button", { text: t(opt.labelKey), attr: { type: "button" } });
+    b.onclick = () => {
+      closeEdit(false);
+      onSelect(opt.n);
+    };
+    return { n: opt.n, el: b };
+  });
+
+  const customBtn = rangeSeg.createEl("button", {
+    text: t("overview.range_custom"),
+    attr: { type: "button", title: t("overview.range_custom_tip", { v0: curMax }) },
+  });
+  const input = rangeSeg.createEl("input", {
+    cls: "naut-ov-range-input is-hidden",
+    attr: {
+      type: "number",
+      min: "1",
+      max: String(curMax),
+      inputmode: "numeric",
+      placeholder: t("overview.range_custom_placeholder"),
+    },
+  });
+
+  function closeEdit(commit) {
+    if (!editing) return;
+    editing = false;
+    input.classList.add("is-hidden");
+    customBtn.classList.remove("is-hidden");
+    if (commit) {
+      const next = clampCustomRangeDays(input.value, curMax);
+      if (next != null) onSelect(next);
+    }
+  }
+
+  customBtn.onclick = () => {
+    editing = true;
+    input.value = String(curN);
+    input.setAttribute("max", String(curMax));
+    customBtn.classList.add("is-hidden");
+    input.classList.remove("is-hidden");
+    input.focus?.();
+    input.select?.();
+  };
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      closeEdit(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeEdit(false);
+    }
+  });
+  input.addEventListener("blur", () => closeEdit(true));
+
+  return {
+    sync({ n, isMonth = false, maxDays = 400 }) {
+      curN = n;
+      curMax = Math.max(1, Math.floor(Number(maxDays) || 400));
+      for (const p of presetBtns) p.el.classList.toggle("is-on", !isMonth && n === p.n);
+      const isCustom = !isMonth && !presetSet.has(n);
+      customBtn.classList.toggle("is-on", isCustom);
+      customBtn.setText(isCustom ? t("overview.range_custom_days_tpl", { v0: n }) : t("overview.range_custom"));
+      customBtn.setAttribute("title", t("overview.range_custom_tip", { v0: curMax }));
+    },
+  };
+}
+
 function fitPhaseLabel(text, maxPx) {
   if (!text || maxPx < 18) return "";
   const charW = (ch) => (ch.charCodeAt(0) > 255 ? 9.5 : 5.5);

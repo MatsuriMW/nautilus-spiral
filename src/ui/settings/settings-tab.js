@@ -283,10 +283,23 @@ export class SpiralSettings extends OB.PluginSettingTab {
     meta.createDiv({ text: t("settings.version_license_tpl", { v0: version }) });
     meta.createDiv({ text: t("settings.about_support_desc") });
     const pro = this.plugin.checkProScope?.("review");
-    const proNote = pro?.mode === "licensed"
-      ? t("pro.about_licensed_tpl", { v0: pro.updatesUntil })
-      : t("settings.about_pro_preview");
-    meta.createDiv({ cls: "naut-about-pro-note" + (pro?.mode === "licensed" ? " is-active" : ""), text: proNote });
+    let proNote = t("settings.about_pro_preview");
+    let proNoteCls = "naut-about-pro-note";
+    if (pro?.mode === "licensed") {
+      proNote = t("pro.about_licensed_tpl", { v0: pro.updatesUntil });
+      proNoteCls += " is-active";
+    } else if (pro?.mode === "update_expired") {
+      proNote = t("pro.about_update_expired_tpl", { v0: pro.updatesUntil });
+      proNoteCls += " is-locked";
+    } else if (pro?.mode === "locked") {
+      proNote = t("pro.about_locked");
+      proNoteCls += " is-locked";
+    } else if (pro?.mode === "trial") {
+      proNote = pro.trialStarted
+        ? t("pro.about_trial_tpl", { v0: pro.trialDaysLeft })
+        : t("pro.about_trial_first");
+    }
+    meta.createDiv({ cls: proNoteCls, text: proNote });
 
     const standaloneUpdates = !hostManagesPluginUpdates(this.app);
     const latestInfo = standaloneUpdates ? this.plugin._latestReleaseInfo : null;

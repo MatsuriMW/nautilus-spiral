@@ -1,7 +1,9 @@
 export const PRO_PRODUCT_ID = "ns-pro";
 export const PRO_KEY_PREFIX = "NSPRO-";
 export const PRO_TRIAL_DAYS = 14;
-export const PRO_ENFORCE_LOCK = false;
+export const PRO_TRIAL_TRIGGER_OPENS = 2;
+export const PRO_ENFORCE_LOCK = true;
+export const PRO_GATE_START_DATE = "2026-12-04";
 export const PRO_BUILD_DATE = "2026-12-04";
 export const PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 export const PRO_PUBLIC_KEY_JWK = Object.freeze({
@@ -157,15 +159,55 @@ export async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUI
 }
 
 /**
- * Compute 14-day trial progress anchored to the earliest observed timestamp (resists data-reset tampering).
- * @param {{ trialStart?: number | null, earliestArtifactMs?: number | null, nowMs?: number, trialDays?: number }} [opts]
+ * Parse a strict `YYYY-MM-DD` string into UTC midnight milliseconds, or `null` if empty/invalid.
+ * @param {string} ymd
+ * @returns {number | null}
  */
-export function computeTrialStatus({ trialStart = null, earliestArtifactMs = null, nowMs = Date.now(), trialDays = PRO_TRIAL_DAYS } = {}) {
-  const candidates = [trialStart, earliestArtifactMs].filter((x) => Number.isFinite(x) && x > 0);
-  if (!candidates.length) {
-    return Object.freeze({ started: false, anchorMs: null, daysUsed: 0, daysLeft: trialDays, expired: false });
+export function parseYmdUtcMs(ymd) {
+  const s = String(ymd || "").trim();
+  if (!YMD_RE.test(s)) return null;
+  const [y, m, d] = s.split("-").map(Number);
+  const ms = Date.UTC(y, m - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return ms;
+}
+
+/**
+ * Compute 14-day trial progress starting from the 2nd Review open, with anti-reset fallback
+ * and optional `gateStartDate` grandfathering for preview users.
+ * @param {{ trialStart?: number | null, reviewOpens?: number, hasRecord?: boolean, earliestArtifactMs?: number | null, nowMs?: number, trialDays?: number, gateStartDate?: string }} [opts]
+ */
+export function computeTrialStatus({
+  trialStart = null,
+  reviewOpens = 0,
+  hasRecord = false,
+  earliestArtifactMs = null,
+  nowMs = Date.now(),
+  trialDays = PRO_TRIAL_DAYS,
+  gateStartDate = PRO_GATE_START_DATE,
+} = {}) {
+  const opens = Number.isFinite(Number(reviewOpens)) && Number(reviewOpens) >= 0
+    ? Math.floor(Number(reviewOpens))
+    : 0;
+  let rawAnchorMs = null;
+  if (Number.isFinite(trialStart) && trialStart > 0) {
+    rawAnchorMs = Math.min(Number(trialStart), Number(nowMs));
+  } else if (!hasRecord && Number.isFinite(earliestArtifactMs) && earliestArtifactMs > 0) {
+    rawAnchorMs = Number(earliestArtifactMs);
   }
-  const anchorMs = Math.min(...candidates);
+  if (rawAnchorMs == null) {
+    return Object.freeze({
+      started: false,
+      anchorMs: null,
+      daysUsed: 0,
+      daysLeft: trialDays,
+      expired: false,
+      reviewOpens: opens,
+    });
+  }
+  const gateStartMs = parseYmdUtcMs(gateStartDate);
+  const anchorMs = gateStartMs != null ? Math.max(rawAnchorMs, gateStartMs) : rawAnchorMs;
   const elapsedMs = Math.max(0, Number(nowMs) - anchorMs);
   const daysUsed = Math.floor(elapsedMs / DAY_MS);
   const daysLeft = Math.max(0, trialDays - daysUsed);
@@ -175,6 +217,7 @@ export function computeTrialStatus({ trialStart = null, earliestArtifactMs = nul
     daysUsed,
     daysLeft,
     expired: elapsedMs >= trialDays * DAY_MS,
+    reviewOpens: Math.max(opens, PRO_TRIAL_TRIGGER_OPENS),
   });
 }
 
@@ -187,6 +230,7 @@ export function computeTrialStatus({ trialStart = null, earliestArtifactMs = nul
 export function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUILD_DATE, enforce = PRO_ENFORCE_LOCK } = {}) {
   const bDate = YMD_RE.test(String(buildDate || "")) ? String(buildDate) : PRO_BUILD_DATE;
   const trialLeft = Number.isFinite(trial?.daysLeft) ? trial.daysLeft : PRO_TRIAL_DAYS;
+  const trialStarted = Boolean(trial?.started);
   if (grant && grant.valid === true && grant.status === "active" && typeof grant.updatesUntil === "string" && bDate <= grant.updatesUntil && grant.verifiedAt === bDate) {
     return Object.freeze({
       allowed: true,
@@ -195,6 +239,7 @@ export function evaluateProAccess(grant, trial, { scope = "review", buildDate = 
       updatesUntil: grant.updatesUntil,
       tier: grant.tier || "early",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: Boolean(enforce),
     });
   }
@@ -206,6 +251,7 @@ export function evaluateProAccess(grant, trial, { scope = "review", buildDate = 
       updatesUntil: grant.updatesUntil || "",
       tier: grant.tier || "early",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: Boolean(enforce),
     });
   }
@@ -217,10 +263,11 @@ export function evaluateProAccess(grant, trial, { scope = "review", buildDate = 
       updatesUntil: "",
       tier: "",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: false,
     });
   }
-  if (!trial?.started || !trial?.expired) {
+  if (!trialStarted || !trial?.expired) {
     return Object.freeze({
       allowed: true,
       mode: "trial",
@@ -228,6 +275,7 @@ export function evaluateProAccess(grant, trial, { scope = "review", buildDate = 
       updatesUntil: "",
       tier: "",
       trialDaysLeft: trialLeft,
+      trialStarted,
       enforced: true,
     });
   }
@@ -238,6 +286,7 @@ export function evaluateProAccess(grant, trial, { scope = "review", buildDate = 
     updatesUntil: "",
     tier: "",
     trialDaysLeft: 0,
+    trialStarted: true,
     enforced: true,
   });
 }

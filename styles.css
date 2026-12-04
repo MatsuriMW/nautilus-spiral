@@ -861,19 +861,19 @@ span.naut-block-id-hidden { display: none; }
 .naut-rev-pro-pill {
   font: inherit;
   font-size: var(--naut-font-xs);
-  color: var(--naut-pro-sage);
-  border: 1px solid color-mix(in srgb, var(--naut-pro-sage) 30%, var(--naut-border));
+  color: var(--naut-text-muted);
+  border: 1px solid var(--naut-border);
   border-radius: 999px;
   padding: 2px 9px;
-  background: color-mix(in srgb, var(--naut-pro-sage) 8%, var(--naut-bg-2));
+  background: var(--naut-bg-2);
   box-shadow: none;
   cursor: pointer;
   transition: border-color .15s, color .15s, background-color .15s;
 }
 .naut-rev-pro-pill:hover {
-  border-color: color-mix(in srgb, var(--naut-pro-sage) 55%, var(--naut-border));
-  color: var(--naut-pro-sage);
-  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));
+  border-color: var(--naut-text-faint);
+  color: var(--naut-text);
+  background: var(--naut-hover-bg);
 }
 .naut-rev-pro-pill.is-active {
   color: var(--naut-pro-sage);
@@ -881,6 +881,23 @@ span.naut-block-id-hidden { display: none; }
   background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));
   font-weight: 600;
 }
+.naut-rev-pro-pill.is-locked {
+  color: var(--naut-text-muted);
+  border-color: var(--naut-border);
+  background: var(--naut-hover-bg);
+  font-weight: 500;
+}
+.naut-pro-lock {
+  max-width: 540px;
+  margin: 32px auto;
+  padding: 20px 22px;
+  border: 1px solid var(--naut-border);
+  border-radius: 12px;
+  background: var(--naut-bg-2);
+}
+.naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }
+.naut-pro-lock-desc { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; }
+.naut-pro-lock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 .naut-pro-modal { width: min(500px, 92vw); }
 .naut-pro-card {
   padding: 12px 14px;
@@ -894,15 +911,21 @@ span.naut-block-id-hidden { display: none; }
   font-size: var(--naut-font-xs);
   padding: 1px 8px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--naut-pro-sage) 30%, var(--naut-border));
-  color: var(--naut-pro-sage);
-  background: color-mix(in srgb, var(--naut-pro-sage) 8%, var(--naut-bg));
+  border: 1px solid var(--naut-border);
+  color: var(--naut-text-muted);
+  background: var(--naut-bg);
   margin-bottom: 6px;
 }
 .naut-pro-badge.is-active {
   color: var(--naut-pro-sage);
   border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));
   background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));
+  font-weight: 600;
+}
+.naut-pro-badge.is-locked {
+  color: var(--naut-text-muted);
+  border-color: var(--naut-border);
+  background: var(--naut-hover-bg);
   font-weight: 600;
 }
 .naut-pro-status { font-size: var(--naut-font-sm); color: var(--naut-text); line-height: 1.5; }
@@ -1092,6 +1115,7 @@ span.naut-block-id-hidden { display: none; }
 .naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }
 .naut-about-pro-note { color: var(--naut-text-muted); }
 .naut-about-pro-note.is-active { color: var(--naut-green); font-weight: 600; }
+.naut-about-pro-note.is-locked { color: var(--naut-text-muted); font-weight: 500; }
 .naut-about-update-banner {
   display: flex;
   align-items: center;
@@ -1156,6 +1180,18 @@ span.naut-block-id-hidden { display: none; }
   background: var(--naut-hover-bg);
 }
 .naut-ov-seg button:disabled { opacity: 0.35; cursor: default; }
+.naut-ov-range-input {
+  width: 58px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--naut-accent);
+  border-radius: 6px;
+  background: var(--naut-bg);
+  color: var(--naut-text);
+  font-size: var(--naut-font-sm);
+  font-variant-numeric: tabular-nums;
+}
+.naut-ov-range-input.is-hidden, .naut-ov-seg button.is-hidden { display: none; }
 .naut-ov-period-lbl { padding: 2px 6px; font-size: var(--naut-font-sm); color: var(--naut-text); }
 
 .naut-ov-tl-wrap { position: relative; height: 160px; user-select: none; margin-top: 4px; }

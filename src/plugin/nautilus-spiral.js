@@ -570,6 +570,8 @@ export default class NautilusSpiral extends OB.Plugin {
   async openReviewView({ mode, offset = 0, tab } = {}) {
     if (!this.app?.workspace) return null;
     const leaves = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
+    const isNewLeaf = !leaves.length;
+    const wasActive = Boolean(leaves[0] && this.app.workspace.activeLeaf === leaves[0]);
     const leaf = leaves[0] || this.app.workspace.getLeaf("tab");
     if (!leaf) return null;
     await leaf.setViewState({ type: REVIEW_VIEW_TYPE, active: true });
@@ -578,6 +580,7 @@ export default class NautilusSpiral extends OB.Plugin {
       ? mode
       : (valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week");
     if (leaf.view instanceof SpiralReviewView) {
+      if (!isNewLeaf && !wasActive) await this.touchProTrialStart();
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
       leaf.view.offset = offset;

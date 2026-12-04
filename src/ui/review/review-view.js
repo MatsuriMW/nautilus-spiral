@@ -3,11 +3,13 @@ import { t } from "../../i18n/index.js";
 import { fmtTok } from "../../core/ai-core.js";
 import { REVIEW_VIEW_TYPE } from "../../core/constants.js";
 import { getHooks } from "../../core/hooks.js";
+import { PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
 import { formatReviewAiPrompt, formatReviewMarkdown, resolveReviewReasonLabel, resolveReviewReasons } from "../../core/review.js";
 import { cleanLabel, dur, pad, signed } from "../../core/time.js";
 import { splitLines } from "../../core/tokens.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { svgEl } from "../dom-helpers.js";
+import { formatProPillMeta } from "../modals/pro-modal.js";
 import { mountOverviewPanel } from "../overview/panel.js";
 
 /**
@@ -35,7 +37,10 @@ export class SpiralReviewView extends OB.ItemView {
     }
   }
 
-  async onOpen() { await this.render(); }
+  async onOpen() {
+    await this.plugin.touchProTrialStart?.();
+    await this.render();
+  }
   async onClose() {
     this._cleanupOverview();
     this.contentEl.empty();
@@ -97,6 +102,55 @@ export class SpiralReviewView extends OB.ItemView {
     await deck.delegateDrop(deck.defaultTarget(), { path: file.path, line: taskLine, lineText: titleLine }, null, { newSession: true });
   }
 
+  _renderHeader(root, pro, scope) {
+    const head = root.createDiv({ cls: "naut-rev-head" });
+    head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
+    const topTabs = head.createDiv({ cls: "naut-rev-seg" });
+    for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
+      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
+      b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
+    }
+    const pillMeta = formatProPillMeta(pro);
+    const pill = head.createEl("button", {
+      cls: pillMeta.cls,
+      text: pillMeta.text,
+      attr: { type: "button", title: pillMeta.title },
+    });
+    pill.onclick = () => this.plugin.openProModal?.(scope, () => this.render({ keepScroll: true }));
+    return head;
+  }
+
+  _renderProLockCard(root, pro, scope) {
+    const expired = pro?.mode === "update_expired";
+    const card = root.createDiv({ cls: "naut-pro-lock" });
+    card.createSpan({
+      cls: "naut-pro-badge is-locked",
+      text: t(expired ? "pro.badge_expired" : "pro.badge_locked"),
+    });
+    card.createDiv({
+      cls: "naut-pro-lock-title",
+      text: t(expired ? "pro.lock_title_expired" : "pro.lock_title"),
+    });
+    card.createDiv({
+      cls: "naut-pro-lock-desc",
+      text: expired
+        ? t("pro.lock_desc_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
+        : t("pro.lock_desc"),
+    });
+    const actions = card.createDiv({ cls: "naut-pro-lock-actions" });
+    const actBtn = actions.createEl("button", {
+      cls: "mod-cta",
+      text: t("pro.lock_activate_btn"),
+      attr: { type: "button" },
+    });
+    actBtn.onclick = () => this.plugin.openProModal?.(scope, () => this.render({ keepScroll: true }));
+    const buyBtn = actions.createEl("button", {
+      text: t("pro.buy_early_bird"),
+      attr: { type: "button" },
+    });
+    buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
+  }
+
   async render({ keepScroll = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
     const root = this.contentEl;
@@ -107,28 +161,28 @@ export class SpiralReviewView extends OB.ItemView {
       root.empty();
       root.addClass("naut-rev-root");
       root.addClass("is-overview");
-      this.plugin.touchProTrialStart?.();
       const pro = this.plugin.checkProScope?.("overview");
-      const head = root.createDiv({ cls: "naut-rev-head" });
-      head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
-      const topTabs = head.createDiv({ cls: "naut-rev-seg" });
-      for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
-        const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
-        b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
+      this._renderHeader(root, pro, "overview");
+      if (pro && pro.allowed === false) {
+        this._renderProLockCard(root, pro, "overview");
+        return;
       }
-      const pill = head.createEl("button", {
-        cls: "naut-rev-pro-pill" + (pro?.mode === "licensed" ? " is-active" : ""),
-        text: pro?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
-        attr: { type: "button", title: t("reviewView.pro_preview_tip") },
-      });
-      pill.onclick = () => this.plugin.openProModal?.("overview", () => this.render({ keepScroll: true }));
       const ovHost = root.createDiv({ cls: "naut-ov-host" });
       this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
       return;
     }
 
-    this.plugin.touchProTrialStart?.();
     const proPeriod = this.plugin.checkProScope?.("review");
+    if (proPeriod && proPeriod.allowed === false) {
+      this._cleanupOverview();
+      root.empty();
+      root.addClass("naut-rev-root");
+      root.removeClass?.("is-overview");
+      this._renderHeader(root, proPeriod, "review");
+      this._renderProLockCard(root, proPeriod, "review");
+      return;
+    }
+
     const data = await this.plugin.computePeriodReview(this.mode, this.offset);
     if (seq !== this._renderSeq) return;
     const cfg = this.plugin.settings;
@@ -137,19 +191,7 @@ export class SpiralReviewView extends OB.ItemView {
     root.addClass("naut-rev-root");
     root.removeClass?.("is-overview");
 
-    const head = root.createDiv({ cls: "naut-rev-head" });
-    head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
-    const topTabs = head.createDiv({ cls: "naut-rev-seg" });
-    for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
-      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
-      b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
-    }
-    const pill = head.createEl("button", {
-      cls: "naut-rev-pro-pill" + (proPeriod?.mode === "licensed" ? " is-active" : ""),
-      text: proPeriod?.mode === "licensed" ? t("pro.pill_active") : t("reviewView.pro_preview_pill"),
-      attr: { type: "button", title: t("reviewView.pro_preview_tip") },
-    });
-    pill.onclick = () => this.plugin.openProModal?.("review", () => this.render({ keepScroll: true }));
+    const head = this._renderHeader(root, proPeriod, "review");
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
       const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });

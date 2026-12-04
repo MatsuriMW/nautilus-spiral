@@ -6,6 +6,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
 
 (async () => {
   const lic = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/license.js")).href);
+  const svc = await import(pathToFileURL(path.join(ROOT_DIR, "src/plugin/license-service.js")).href);
 
   // 1. base64UrlEncode / Decode round-trip & malformed rejection
   {
@@ -99,37 +100,100 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal((await lic.verifyLicenseKey("not-a-key", { subtle: webcrypto.subtle })).reason, "malformed_key");
   }
 
-  // 3. computeTrialStatus anti-reset cross-anchor behavior
+  // 3. computeTrialStatus 2nd-open semantics, anti-reset fallback, and PRO_GATE_START_DATE grandfathering
   {
+    const DAY_MS = 86400000;
     const now = Date.UTC(2026, 11, 20);
     const t0 = lic.computeTrialStatus({ nowMs: now });
     assert.equal(t0.started, false);
     assert.equal(t0.daysLeft, 14);
     assert.equal(t0.expired, false);
+    assert.equal(t0.reviewOpens, 0);
 
-    // Cleared trialStart (null) still anchored by 16-day-old overview-cache artifact -> expired
-    const oldArtifact = now - 16 * 86400000;
-    const t1 = lic.computeTrialStatus({ trialStart: null, earliestArtifactMs: oldArtifact, nowMs: now });
+    // 1st open recorded (hasRecord=true, trialStart=null) with existing overview artifact does NOT start countdown
+    const tFirstOpen = lic.computeTrialStatus({
+      trialStart: null,
+      reviewOpens: 1,
+      hasRecord: true,
+      earliestArtifactMs: now - 16 * DAY_MS,
+      nowMs: now,
+    });
+    assert.equal(tFirstOpen.started, false);
+    assert.equal(tFirstOpen.reviewOpens, 1);
+    assert.equal(tFirstOpen.daysLeft, 14);
+    assert.equal(tFirstOpen.expired, false);
+
+    // Cleared pro-license.json (hasRecord=false, trialStart=null) with 16-day-old artifact triggers anti-reset -> expired
+    const oldArtifact = now - 16 * DAY_MS;
+    const t1 = lic.computeTrialStatus({
+      trialStart: null,
+      hasRecord: false,
+      earliestArtifactMs: oldArtifact,
+      nowMs: now,
+      gateStartDate: "",
+    });
     assert.equal(t1.started, true);
     assert.equal(t1.anchorMs, oldArtifact);
     assert.equal(t1.daysLeft, 0);
     assert.equal(t1.expired, true);
 
-    // 5 days used -> 9 days left
+    // Explicit 2nd-open trialStart is NOT backdated to an earlier overview-cache.json from the 1st free open
     const t2 = lic.computeTrialStatus({
-      trialStart: now - 2 * 86400000,
-      earliestArtifactMs: now - 5 * 86400000,
+      trialStart: now - 2 * DAY_MS,
+      reviewOpens: 2,
+      hasRecord: true,
+      earliestArtifactMs: now - 5 * DAY_MS,
       nowMs: now,
     });
-    assert.equal(t2.daysUsed, 5);
-    assert.equal(t2.daysLeft, 9);
+    assert.equal(t2.started, true);
+    assert.equal(t2.daysUsed, 2);
+    assert.equal(t2.daysLeft, 12);
     assert.equal(t2.expired, false);
+
+    // Grandfathering via PRO_GATE_START_DATE gives old preview users a full 14-day trial from gate launch
+    assert.equal(lic.parseYmdUtcMs(""), null);
+    assert.equal(lic.parseYmdUtcMs("2026-02-30"), null);
+    const gateDate = "2027-01-01";
+    const gateMs = lic.parseYmdUtcMs(gateDate);
+    assert.equal(gateMs, Date.UTC(2027, 0, 1));
+
+    const gfStart = lic.computeTrialStatus({
+      trialStart: Date.UTC(2026, 10, 1),
+      hasRecord: true,
+      nowMs: gateMs,
+      gateStartDate: gateDate,
+    });
+    assert.equal(gfStart.anchorMs, gateMs);
+    assert.equal(gfStart.daysLeft, 14);
+    assert.equal(gfStart.expired, false);
+
+    const gfAfter14 = lic.computeTrialStatus({
+      trialStart: null,
+      hasRecord: false,
+      earliestArtifactMs: Date.UTC(2026, 10, 1),
+      nowMs: gateMs + 14 * DAY_MS,
+      gateStartDate: gateDate,
+    });
+    assert.equal(gfAfter14.anchorMs, gateMs);
+    assert.equal(gfAfter14.daysLeft, 0);
+    assert.equal(gfAfter14.expired, true);
+
+    const newAfterGate = lic.computeTrialStatus({
+      trialStart: gateMs + 5 * DAY_MS,
+      hasRecord: true,
+      nowMs: gateMs + 8 * DAY_MS,
+      gateStartDate: gateDate,
+    });
+    assert.equal(newAfterGate.anchorMs, gateMs + 5 * DAY_MS);
+    assert.equal(newAfterGate.daysUsed, 3);
+    assert.equal(newAfterGate.daysLeft, 11);
   }
 
   // 4. evaluateProAccess scoped checks in preview (enforce=false) and enforced (enforce=true) modes
   {
     const activeGrant = { status: "active", valid: true, updatesUntil: "2027-06-05", tier: "early", verifiedAt: "2026-12-04" };
     const expiredGrant = { status: "update_expired", valid: false, updatesUntil: "2026-11-01", tier: "early" };
+    const unstartedTrial = { started: false, daysLeft: 14, expired: false };
     const expiredTrial = { started: true, daysLeft: 0, expired: true };
     const freshTrial = { started: true, daysLeft: 10, expired: false };
 
@@ -149,10 +213,17 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(p3.allowed, false);
     assert.equal(p3.mode, "locked");
 
-    // Active trial allowed under enforce=true
+    // 1st-open pre-trial (started=false) stays allowed with trialStarted=false
+    const pFirst = lic.evaluateProAccess(null, unstartedTrial, { scope: "review", buildDate: "2026-12-04", enforce: true });
+    assert.equal(pFirst.allowed, true);
+    assert.equal(pFirst.mode, "trial");
+    assert.equal(pFirst.trialStarted, false);
+
+    // Active trial allowed under enforce=true with trialStarted=true
     const p4 = lic.evaluateProAccess(null, freshTrial, { scope: "overview", buildDate: "2026-12-04", enforce: true });
     assert.equal(p4.allowed, true);
     assert.equal(p4.mode, "trial");
+    assert.equal(p4.trialStarted, true);
 
     // Update-expired key blocked on newer build when enforce=true
     const p5 = lic.evaluateProAccess(expiredGrant, expiredTrial, { scope: "review", buildDate: "2026-12-04", enforce: true });
@@ -160,5 +231,95 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(p5.mode, "update_expired");
   }
 
-  console.log("PASS unit-license: Ed25519 sign/verify, tamper resistance, update window, anti-reset trial anchor, and scoped access verified");
+  // 5. license-service.js 2nd-open counter, concurrency coalescing, and anti-reset persistence
+  {
+    const files = new Map();
+    const stats = new Map();
+    let writes = 0;
+    const adapter = {
+      async stat(p) { return stats.get(p) || null; },
+      async read(p) {
+        if (!files.has(p)) throw new Error("ENOENT");
+        return files.get(p);
+      },
+      async write(p, s) { files.set(p, s); },
+    };
+    const plugin = {
+      proLicensePath: "cfg/pro-license.json",
+      overviewCachePath: "cfg/overview-cache.json",
+      overviewMetaPath: "cfg/overview-meta.json",
+      app: { vault: { adapter } },
+      host: {
+        subtle: webcrypto.subtle,
+        async readVaultJson(ad, p, fb = null) {
+          try { return JSON.parse(await ad.read(p)); } catch { return fb; }
+        },
+        async writeVaultJson(ad, p, data) {
+          writes += 1;
+          await ad.write(p, JSON.stringify(data));
+          return true;
+        },
+      },
+    };
+
+    const s0 = await svc.initProLicense(plugin);
+    assert.equal(s0.hasRecord, false);
+    assert.equal(s0.reviewOpens, 0);
+    assert.equal(s0.trial.started, false);
+
+    // 1st open records reviewOpens=1 without starting countdown
+    const s1 = await svc.touchProTrialStart(plugin);
+    assert.equal(s1.hasRecord, true);
+    assert.equal(s1.reviewOpens, 1);
+    assert.equal(s1.trial.started, false);
+    assert.equal(s1.trialStart, null);
+    assert.equal(writes, 1);
+
+    // Even if overview-cache.json gets created during the 1st open, reloading before 2nd open stays unstarted
+    const sixteenDaysAgo = Date.now() - 16 * 86400000;
+    stats.set(plugin.overviewCachePath, { ctime: sixteenDaysAgo, mtime: sixteenDaysAgo });
+    const sReload = await svc.initProLicense(plugin);
+    assert.equal(sReload.trial.started, false);
+    assert.equal(sReload.reviewOpens, 1);
+
+    // Concurrent 2nd open coalesces cleanly to reviewOpens=2 and starts trial once
+    const [s2a, s2b] = await Promise.all([svc.touchProTrialStart(plugin), svc.touchProTrialStart(plugin)]);
+    assert.equal(writes, 2);
+    assert.equal(s2a.reviewOpens, 2);
+    assert.equal(s2b.reviewOpens, 2);
+    assert.equal(s2a.trial.started, true);
+    assert.equal(s2a.trial.daysLeft, 14);
+    assert.ok(Number.isFinite(s2a.trialStart));
+
+    // 3rd open does not write or reset anchor
+    const s3 = await svc.touchProTrialStart(plugin);
+    assert.equal(writes, 2);
+    assert.equal(s3.trialStart, s2a.trialStart);
+
+    // Deleting pro-license.json while old overview-cache.json exists triggers anti-reset
+    // and applies PRO_GATE_START_DATE grandfathering for preview-era artifacts.
+    assert.equal(lic.PRO_ENFORCE_LOCK, true);
+    assert.equal(lic.PRO_GATE_START_DATE, "2026-12-04");
+    const gateMs = lic.parseYmdUtcMs(lic.PRO_GATE_START_DATE);
+    files.delete(plugin.proLicensePath);
+    const sReset = await svc.initProLicense(plugin);
+    assert.equal(sReset.hasRecord, false);
+    assert.equal(sReset.trial.started, true);
+    assert.equal(sReset.trial.anchorMs, gateMs);
+    assert.equal(sReset.trial.daysLeft, 14);
+    assert.equal(sReset.trial.expired, false);
+
+    // 14 days after PRO_GATE_START_DATE, default evaluateProAccess (enforced) locks access.
+    const tLocked = lic.computeTrialStatus({
+      trialStart: null,
+      hasRecord: false,
+      earliestArtifactMs: sixteenDaysAgo,
+      nowMs: gateMs + 14 * 86400000,
+    });
+    const gated = lic.evaluateProAccess(null, tLocked, { scope: "review" });
+    assert.equal(gated.allowed, false);
+    assert.equal(gated.mode, "locked");
+  }
+
+  console.log("PASS unit-license: Ed25519 sign/verify, 2nd-open trial, PRO_GATE_START_DATE grandfathering, anti-reset & scoped access verified");
 })();

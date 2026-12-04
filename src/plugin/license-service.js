@@ -1,6 +1,8 @@
 import {
   PRO_BUILD_DATE,
   PRO_ENFORCE_LOCK,
+  PRO_GATE_START_DATE,
+  PRO_TRIAL_TRIGGER_OPENS,
   computeTrialStatus,
   evaluateProAccess,
   verifyLicenseKey,
@@ -13,11 +15,16 @@ function subtleOf(plugin) {
 }
 
 function normalizeRecord(raw) {
-  const src = raw && typeof raw === "object" ? raw : {};
+  const exists = Boolean(raw && typeof raw === "object");
+  const src = exists ? raw : {};
   const key = typeof src.key === "string" ? src.key.trim() : "";
   const ts = Number(src.trialStart);
   const trialStart = Number.isFinite(ts) && ts > 0 ? ts : null;
-  return { v: LICENSE_FILE_VERSION, key, trialStart };
+  const rawOpens = Number.isFinite(Number(src.reviewOpens)) && Number(src.reviewOpens) >= 0
+    ? Math.floor(Number(src.reviewOpens))
+    : 0;
+  const reviewOpens = trialStart != null ? Math.max(rawOpens, PRO_TRIAL_TRIGGER_OPENS) : rawOpens;
+  return { exists, v: LICENSE_FILE_VERSION, key, trialStart, reviewOpens };
 }
 
 /**
@@ -46,7 +53,7 @@ export async function probeEarliestArtifactMs(plugin) {
 
 async function readStoredRecord(plugin) {
   if (!plugin?.proLicensePath || !plugin?.host?.readVaultJson || !plugin?.app?.vault?.adapter) {
-    return { v: LICENSE_FILE_VERSION, key: "", trialStart: null };
+    return { exists: false, v: LICENSE_FILE_VERSION, key: "", trialStart: null, reviewOpens: 0 };
   }
   const raw = await plugin.host.readVaultJson(plugin.app.vault.adapter, plugin.proLicensePath, null);
   return normalizeRecord(raw);
@@ -59,6 +66,7 @@ async function writeStoredRecord(plugin, rec) {
       v: LICENSE_FILE_VERSION,
       key: rec.key || "",
       trialStart: rec.trialStart || null,
+      reviewOpens: Number(rec.reviewOpens) || 0,
     });
     return true;
   } catch (e) {
@@ -73,10 +81,16 @@ async function rebuildProState(plugin, rec, earliestArtifactMs) {
     : null;
   const trial = computeTrialStatus({
     trialStart: rec.trialStart,
+    reviewOpens: rec.reviewOpens,
+    hasRecord: Boolean(rec.exists),
     earliestArtifactMs,
+    gateStartDate: PRO_GATE_START_DATE,
   });
   const state = Object.freeze({
     key: rec.key || "",
+    trialStart: rec.trialStart ?? null,
+    reviewOpens: Number(rec.reviewOpens) || 0,
+    hasRecord: Boolean(rec.exists),
     grant,
     trial,
     earliestArtifactMs,
@@ -97,20 +111,31 @@ export async function initProLicense(plugin) {
 }
 
 /**
- * Record the user's first visit to Pro review/overview surfaces if no trial anchor exists yet.
+ * Record a distinct Review/Overview panel open; starts the 14-day trial on the 2nd open.
  */
 export async function touchProTrialStart(plugin) {
   if (!plugin) return null;
-  const cur = plugin._proState || (await initProLicense(plugin));
-  if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;
-  const rec = await readStoredRecord(plugin);
-  const now = Date.now();
-  const anchor = Number.isFinite(cur.earliestArtifactMs) && cur.earliestArtifactMs > 0
-    ? Math.min(now, cur.earliestArtifactMs)
-    : now;
-  rec.trialStart = rec.trialStart ? Math.min(rec.trialStart, anchor) : anchor;
-  await writeStoredRecord(plugin, rec);
-  return rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  if (plugin._proTouchPromise) return plugin._proTouchPromise;
+  const run = async () => {
+    const cur = plugin._proState || (await initProLicense(plugin));
+    if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;
+    const rec = await readStoredRecord(plugin);
+    if (!rec.exists && Number.isFinite(cur.earliestArtifactMs) && cur.earliestArtifactMs > 0) {
+      rec.reviewOpens = PRO_TRIAL_TRIGGER_OPENS;
+      rec.trialStart = cur.earliestArtifactMs;
+    } else if (rec.trialStart == null) {
+      rec.reviewOpens = (rec.reviewOpens || 0) + 1;
+      if (rec.reviewOpens >= PRO_TRIAL_TRIGGER_OPENS) {
+        rec.trialStart = Date.now();
+      }
+    }
+    await writeStoredRecord(plugin, rec);
+    return rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
+  };
+  plugin._proTouchPromise = run().finally(() => {
+    plugin._proTouchPromise = null;
+  });
+  return plugin._proTouchPromise;
 }
 
 /**
@@ -126,7 +151,7 @@ export async function activateProLicense(plugin, rawKey) {
   const rec = await readStoredRecord(plugin);
   rec.key = keyText;
   await writeStoredRecord(plugin, rec);
-  await rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
   plugin.refreshReviewViews?.();
   return res;
 }
@@ -139,7 +164,7 @@ export async function clearProLicense(plugin) {
   const rec = await readStoredRecord(plugin);
   rec.key = "";
   await writeStoredRecord(plugin, rec);
-  const next = await rebuildProState(plugin, rec, cur.earliestArtifactMs);
+  const next = await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
   plugin.refreshReviewViews?.();
   return next;
 }
@@ -149,7 +174,16 @@ export async function clearProLicense(plugin) {
  */
 export function checkProScope(plugin, scope = "review") {
   const st = plugin?._proState;
-  return evaluateProAccess(st?.grant || null, st?.trial || null, {
+  const liveTrial = st
+    ? computeTrialStatus({
+      trialStart: st.trialStart ?? null,
+      reviewOpens: st.reviewOpens ?? 0,
+      hasRecord: Boolean(st.hasRecord),
+      earliestArtifactMs: st.earliestArtifactMs ?? null,
+      gateStartDate: PRO_GATE_START_DATE,
+    })
+    : null;
+  return evaluateProAccess(st?.grant || null, liveTrial, {
     scope,
     buildDate: PRO_BUILD_DATE,
     enforce: PRO_ENFORCE_LOCK,
