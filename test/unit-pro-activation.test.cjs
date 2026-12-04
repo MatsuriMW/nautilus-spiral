@@ -3,8 +3,9 @@ const assert = require("node:assert/strict");
 (async () => {
   const { createActivationService } = await import("../services/pro-activation/service.mjs");
   const { refreshOnlineLicense } = await import("../src/plugin/online-license.js");
-  const { checkProScope } = await import("../src/plugin/license-service.js");
-  const { PRO_BUILD_DATE } = await import("../src/core/license.js");
+  const { activateProLicense, checkProScope } = await import("../src/plugin/license-service.js");
+  const { PRO_BUILD_DATE, PRO_KEY_PREFIX, base64UrlEncode } = await import("../src/core/license.js");
+  const { webcrypto } = require("node:crypto");
   const data = new Map();
   let now = Date.UTC(2026, 11, 4);
   const messages = [];
@@ -100,6 +101,58 @@ const assert = require("node:assert/strict");
   plugin.proActivation.check = () => assert.fail("a valid legacy key does not trigger an online check");
   await refreshOnlineLicense(plugin);
   assert.equal(checkProScope(plugin, "review").tier, "founder");
+
+  // Cold-start race: _proInit pending resolves to active local NSPRO grant while _onlinePro had stale/unbound state
+  let resolveInit;
+  const racePlugin = {
+    _proState: null,
+    _onlinePro: { allowed: false, mode: "locked", reason: "device_unbound" },
+    _proInit: new Promise(res => { resolveInit = res; }),
+    proActivation: {
+      read: () => assert.fail("cold start with active local key must not read online binding"),
+      check: () => assert.fail("cold start with active local key must not check online service"),
+    },
+  };
+  const pendingRefresh = refreshOnlineLicense(racePlugin);
+  racePlugin._proState = {
+    grant: { status: "active", valid: true, verifiedAt: PRO_BUILD_DATE, updatesUntil: "2099-12-31", tier: "founder" },
+  };
+  resolveInit(racePlugin._proState);
+  assert.equal(await pendingRefresh, null);
+  assert.equal(racePlugin._onlinePro, null);
+  for (const scope of ["review", "overview", "ai-planner"]) {
+    const res = checkProScope(racePlugin, scope);
+    assert.equal(res.allowed, true);
+    assert.equal(res.mode, "licensed");
+  }
+
+  // Switching from locked/unbound online binding to a local NSPRO key clears _onlinePro immediately
+  const kp = await webcrypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const pubJwk = await webcrypto.subtle.exportKey("jwk", kp.publicKey);
+  const payloadB64 = base64UrlEncode(new TextEncoder().encode(JSON.stringify({
+    p: "ns-pro", v: 1, tier: "founder", issued: "2026-12-04", updatesUntil: "2099-12-31", id: "local99",
+  })));
+  const msg = `${PRO_KEY_PREFIX}${payloadB64}`;
+  const sig = new Uint8Array(await webcrypto.subtle.sign("Ed25519", kp.privateKey, new TextEncoder().encode(msg)));
+  const localKey = `${msg}.${base64UrlEncode(sig)}`;
+  let savedRec = null;
+  const switchPlugin = {
+    proLicensePath: "cfg/pro-license.json",
+    app: { vault: { adapter: {} } },
+    _onlinePro: { allowed: false, mode: "locked", reason: "service_unavailable" },
+    host: {
+      subtle: {
+        importKey: (format, _emb, ...args) => webcrypto.subtle.importKey(format, pubJwk, ...args),
+        verify: (...args) => webcrypto.subtle.verify(...args),
+      },
+      readVaultJson: async () => savedRec,
+      writeVaultJson: async (_ad, _p, data) => { savedRec = data; return true; },
+    },
+  };
+  assert.equal((await activateProLicense(switchPlugin, localKey)).status, "active");
+  assert.equal(switchPlugin._onlinePro, null);
+  assert.equal(checkProScope(switchPlugin, "review").mode, "licensed");
+  assert.equal(checkProScope(switchPlugin, "review").allowed, true);
 
   const { default: handle } = await import("../services/pro-activation/api/nautilus-license.mjs");
   const settings = {

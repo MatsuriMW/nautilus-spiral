@@ -1,10 +1,16 @@
 import { PRO_BUILD_DATE } from "../core/license.js";
 
 export function refreshOnlineLicense(plugin) {
-  if (plugin._proState?.grant?.status === "active") return Promise.resolve(null);
-  if (!plugin.proActivation) return Promise.resolve(null);
   if (plugin._onlineProCheck) return plugin._onlineProCheck;
   const run = async () => {
+    if (plugin._proInit) {
+      try { await plugin._proInit; } catch { /* Logged during init. */ }
+    }
+    if (plugin._proState?.grant?.status === "active") {
+      plugin._onlinePro = null;
+      return null;
+    }
+    if (!plugin.proActivation) return null;
     const binding = await plugin.proActivation.read();
     if (!binding) {
       plugin._onlinePro = null;

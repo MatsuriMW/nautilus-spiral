@@ -131,6 +131,33 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(record.key, validKey);
     assert.equal((await svc.initProLicense(plugin)).grant.status, "active");
 
+    // Multi-line wrapped / whitespace-padded key verifies cleanly and saves canonical single-line form
+    const wrappedKey = `  ${validKey.slice(0, 48)}\n  ${validKey.slice(48, 120)}\r\n${validKey.slice(120)}  `;
+    assert.equal((await svc.activateProLicense(plugin, wrappedKey)).status, "active");
+    assert.equal(record.key, validKey);
+
+    // Submitting an invalid/tampered key while licensed does NOT overwrite stored key or revoke license
+    const prevKey = record.key;
+    assert.equal((await svc.activateProLicense(plugin, tampered)).status, "invalid");
+    assert.equal(record.key, prevKey);
+    assert.equal(svc.checkProScope(plugin, "review").mode, "licensed");
+
+    // touchProTrialStart with an active local key and trialStart=null performs 0 writes
+    let touchWrites = 0;
+    const activeNoTrialPlugin = {
+      proLicensePath: "cfg/pro-license.json",
+      app: { vault: { adapter: {} } },
+      host: {
+        subtle: plugin.host.subtle,
+        readVaultJson: async () => ({ v: 1, key: validKey, trialStart: null, reviewOpens: 0 }),
+        writeVaultJson: async () => { touchWrites += 1; return true; },
+      },
+    };
+    const stNoTrial = await svc.initProLicense(activeNoTrialPlugin);
+    assert.equal(stNoTrial.grant.status, "active");
+    await svc.touchProTrialStart(activeNoTrialPlugin);
+    assert.equal(touchWrites, 0);
+
     writable = false;
     assert.equal(await svc.clearProLicense(plugin), null);
     assert.equal(svc.checkProScope(plugin).mode, "licensed");

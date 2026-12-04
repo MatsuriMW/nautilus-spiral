@@ -81,7 +81,7 @@ export function base64UrlDecode(str) {
  * @param {string} raw
  */
 export function parseLicenseKey(raw) {
-  const text = String(raw || "").trim();
+  const text = String(raw || "").replace(/\s+/g, "");
   if (!text.startsWith(PRO_KEY_PREFIX)) return null;
   const body = text.slice(PRO_KEY_PREFIX.length);
   const dot = body.indexOf(".");

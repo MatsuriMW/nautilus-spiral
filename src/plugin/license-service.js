@@ -5,6 +5,7 @@ import {
   PRO_TRIAL_TRIGGER_OPENS,
   computeTrialStatus,
   evaluateProAccess,
+  parseLicenseKey,
   verifyLicenseKey,
 } from "../core/license.js";
 
@@ -117,6 +118,7 @@ export async function touchProTrialStart(plugin) {
   if (plugin._proTouchPromise) return plugin._proTouchPromise;
   const run = async () => {
     const cur = plugin._proState || (await initProLicense(plugin));
+    if (cur.grant?.status === "active") return cur;
     if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;
     const rec = await readStoredRecord(plugin);
     if (!rec.exists && Number.isFinite(cur.earliestArtifactMs) && cur.earliestArtifactMs > 0) {
@@ -141,7 +143,8 @@ export async function touchProTrialStart(plugin) {
  * Cryptographically verify and persist a user-supplied `NSPRO-...` license key.
  */
 export async function activateProLicense(plugin, rawKey) {
-  const keyText = String(rawKey || "").trim();
+  const parsed = parseLicenseKey(rawKey);
+  const keyText = parsed ? parsed.key : String(rawKey || "").trim();
   const res = await verifyLicenseKey(keyText, { subtle: subtleOf(plugin), buildDate: PRO_BUILD_DATE });
   if (res.status !== "active" && res.status !== "update_expired") {
     return res;
@@ -153,6 +156,7 @@ export async function activateProLicense(plugin, rawKey) {
     return { status: "storage_error", valid: false };
   }
   await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
+  if (res.status === "active") plugin._onlinePro = null;
   plugin.refreshReviewViews?.();
   return res;
 }

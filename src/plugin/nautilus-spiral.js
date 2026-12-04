@@ -346,7 +346,10 @@ export default class NautilusSpiral extends OB.Plugin {
     this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
     this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
     this.proLicensePath = `${this.manifest.dir}/pro-license.json`;
-    this._proInit = initProLicense(this).catch((e) => {
+    this._proInit = initProLicense(this).then((state) => {
+      if (state?.grant?.status === "active") this.refreshReviewViews();
+      return state;
+    }).catch((e) => {
       console.error("[nautilus-spiral] pro license init failed", e);
       return null;
     });

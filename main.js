@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.8.8 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.8.9 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -9605,7 +9605,7 @@ function base64UrlDecode(str) {
   return out;
 }
 function parseLicenseKey(raw) {
-  const text = String(raw || "").trim();
+  const text = String(raw || "").replace(/\s+/g, "");
   if (!text.startsWith(PRO_KEY_PREFIX)) return null;
   const body = text.slice(PRO_KEY_PREFIX.length);
   const dot = body.indexOf(".");
@@ -25979,6 +25979,7 @@ async function touchProTrialStart(plugin) {
   if (plugin._proTouchPromise) return plugin._proTouchPromise;
   const run2 = async () => {
     const cur = plugin._proState || await initProLicense(plugin);
+    if (cur.grant?.status === "active") return cur;
     if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;
     const rec = await readStoredRecord(plugin);
     if (!rec.exists && Number.isFinite(cur.earliestArtifactMs) && cur.earliestArtifactMs > 0) {
@@ -25999,7 +26000,8 @@ async function touchProTrialStart(plugin) {
   return plugin._proTouchPromise;
 }
 async function activateProLicense(plugin, rawKey) {
-  const keyText = String(rawKey || "").trim();
+  const parsed = parseLicenseKey(rawKey);
+  const keyText = parsed ? parsed.key : String(rawKey || "").trim();
   const res = await verifyLicenseKey(keyText, { subtle: subtleOf(plugin), buildDate: PRO_BUILD_DATE });
   if (res.status !== "active" && res.status !== "update_expired") {
     return res;
@@ -26011,6 +26013,7 @@ async function activateProLicense(plugin, rawKey) {
     return { status: "storage_error", valid: false };
   }
   await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
+  if (res.status === "active") plugin._onlinePro = null;
   plugin.refreshReviewViews?.();
   return res;
 }
@@ -26042,10 +26045,19 @@ function checkProScope(plugin, scope = "review") {
 
 // src/plugin/online-license.js
 function refreshOnlineLicense(plugin) {
-  if (plugin._proState?.grant?.status === "active") return Promise.resolve(null);
-  if (!plugin.proActivation) return Promise.resolve(null);
   if (plugin._onlineProCheck) return plugin._onlineProCheck;
   const run2 = async () => {
+    if (plugin._proInit) {
+      try {
+        await plugin._proInit;
+      } catch {
+      }
+    }
+    if (plugin._proState?.grant?.status === "active") {
+      plugin._onlinePro = null;
+      return null;
+    }
+    if (!plugin.proActivation) return null;
     const binding = await plugin.proActivation.read();
     if (!binding) {
       plugin._onlinePro = null;
@@ -29029,7 +29041,10 @@ var NautilusSpiral = class extends OB45.Plugin {
     this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
     this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
     this.proLicensePath = `${this.manifest.dir}/pro-license.json`;
-    this._proInit = initProLicense(this).catch((e) => {
+    this._proInit = initProLicense(this).then((state) => {
+      if (state?.grant?.status === "active") this.refreshReviewViews();
+      return state;
+    }).catch((e) => {
       console.error("[nautilus-spiral] pro license init failed", e);
       return null;
     });
