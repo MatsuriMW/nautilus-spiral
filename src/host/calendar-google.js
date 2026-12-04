@@ -13,6 +13,35 @@ export class GoogleCalendar {
 
   connected() { return !!this.host.get("refresh"); }
 
+  _refreshKey(crypto) {
+    const os = this.runtimeHost.safeNode("os");
+    const seed = (os?.hostname?.() || "") + (os?.homedir?.() || "") + (this.host.clientId() || "");
+    return crypto.createHash("sha256").update(seed).digest();
+  }
+
+  _encryptRefresh(token) {
+    const crypto = this.runtimeHost.safeNode("crypto");
+    if (!crypto || !token) return token || "";
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", this._refreshKey(crypto), iv);
+    const enc = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+    return "enc:" + Buffer.concat([iv, cipher.getAuthTag(), enc]).toString("base64");
+  }
+
+  _decryptRefresh(stored) {
+    if (!stored) return "";
+    if (!stored.startsWith("enc:")) return stored;
+    const crypto = this.runtimeHost.safeNode("crypto");
+    if (!crypto) return "";
+    try {
+      const buf = Buffer.from(stored.slice(4), "base64");
+      const iv = buf.subarray(0, 12), tag = buf.subarray(12, 28), data = buf.subarray(28);
+      const decipher = crypto.createDecipheriv("aes-256-gcm", this._refreshKey(crypto), iv);
+      decipher.setAuthTag(tag);
+      return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+    } catch { return ""; }
+  }
+
   authUrl(redirect, challenge, state) {
     const q = new URLSearchParams({
       client_id: this.host.clientId(),
@@ -67,7 +96,7 @@ export class GoogleCalendar {
         }).toString(),
       });
       if (r.status !== 200 || !r.json.refresh_token) throw new Error(t("ai.could_not_exchange_the_token") + ((r.json && (r.json.error_description || r.json.error)) || r.status));
-      this.host.set("refresh", r.json.refresh_token);
+      this.host.set("refresh", this._encryptRefresh(r.json.refresh_token));
       this.access = { token: r.json.access_token, until: Date.now() + (r.json.expires_in - 60) * 1000 };
       this.cals = null;
     } finally { server.close(); }
@@ -77,7 +106,7 @@ export class GoogleCalendar {
 
   async token() {
     if (this.access && Date.now() < this.access.until) return this.access.token;
-    const refresh = this.host.get("refresh");
+    const refresh = this._decryptRefresh(this.host.get("refresh"));
     if (!refresh) throw new Error(t("ai.no_google_account_connected_yet"));
     const r = await this.host.http({
       url: "https://oauth2.googleapis.com/token",
