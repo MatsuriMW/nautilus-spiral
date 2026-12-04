@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { DEFAULT_SOURCE, loadBuiltBundle } = require("./helpers.cjs");
 
 function makeDomEl(tag = "div", opts = {}) {
@@ -94,12 +96,29 @@ const findByCls = (node, cls) => {
   return hits;
 };
 
+function withStyleSheets(doc = {}) {
+  const createElement = doc.createElement || makeDomEl;
+  const head = makeDomEl("head");
+  Object.defineProperty(doc, "styleSheets", {
+    get: () => head.children.map((ownerNode) => ({ ownerNode, disabled: false })),
+  });
+  return Object.assign(doc, {
+    head,
+    getElementById: (id) => head.children.find((el) => el.id === id) || null,
+    createElement(tag) {
+      const node = createElement(tag);
+      node.remove = () => { head.children = head.children.filter((child) => child !== node); };
+      return node;
+    },
+  });
+}
+
 (async () => {
   const openedModals = [];
   const notices = [];
   const notifications = [];
   const builtMenus = [];
-  const fakeDoc = {
+  const fakeDoc = withStyleSheets({
     documentElement: makeDomEl("html"),
     body: makeDomEl("body"),
     createComment: () => ({}),
@@ -108,10 +127,15 @@ const findByCls = (node, cls) => {
     querySelectorAll: () => [],
     addEventListener: () => {},
     removeEventListener: () => {},
-  };
+  });
+  const mutationObservers = new Map();
   const fakeWin = {
     document: fakeDoc,
-    MutationObserver: class { observe() {} disconnect() {} },
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(target) { this.target = target; mutationObservers.set(target, this); }
+      disconnect() { mutationObservers.delete(this.target); }
+    },
     setInterval: () => 1,
     clearInterval: () => {},
     setTimeout: () => 1,
@@ -763,7 +787,13 @@ const findByCls = (node, cls) => {
     p.actions = () => [];
     p.pruneLogs = () => {};
     p.app.vault.on = () => ({});
-    p.app.workspace.on = () => ({});
+    const workspaceHooks = new Map();
+    p.app.workspace.on = (name, callback) => {
+      const callbacks = workspaceHooks.get(name) || [];
+      callbacks.push(callback);
+      workspaceHooks.set(name, callbacks);
+      return {};
+    };
     p.app.workspace.onLayoutReady = () => {};
     p.manifest = { id: "nautilus-spiral", dir: "plugins/nautilus-spiral" };
     p.loadData = async () => null;
@@ -772,12 +802,13 @@ const findByCls = (node, cls) => {
     p.priorityBadgeExtension = () => [];
     p.mainSliderExtension = () => [];
     p.app.vault.configDir = "cfg";
+    const onUnload = [];
     const protoPlugin = Object.create(Plugin.prototype);
     Object.assign(protoPlugin, {
       app: p.app,
       settings: p.settings,
       manifest: p.manifest,
-      register: () => {},
+      register: (callback) => onUnload.push(callback),
       registerInterval: () => {},
       registerEvent: () => {},
       registerView: () => {},
@@ -807,6 +838,34 @@ const findByCls = (node, cls) => {
     protoPlugin.agentDeck = () => null;
     protoPlugin.detectJournal = () => {};
     await protoPlugin.onload();
+    const css = fs.readFileSync(path.join(path.dirname(DEFAULT_SOURCE), "styles.css"), "utf8");
+    assert.deepEqual(fakeDoc.head.children.map((el) => el.textContent), [css], "onload restores the bundled styles when the host sheet is missing");
+
+    const nativeStyle = fakeDoc.createElement("style");
+    nativeStyle.textContent = css;
+    fakeDoc.head.appendChild(nativeStyle);
+    const emitWorkspace = (name, ...args) => workspaceHooks.get(name)?.forEach((callback) => callback(...args));
+    mutationObservers.get(fakeDoc.head)?.callback();
+    assert.equal(fakeDoc.head.children.length, 1, "fallback is removed when Obsidian attaches its stylesheet after onload");
+    assert.equal(fakeDoc.head.children[0], nativeStyle);
+    nativeStyle.textContent = ".naut-track { fill: black; }";
+    emitWorkspace("css-change");
+    emitWorkspace("css-change");
+    assert.deepEqual(fakeDoc.head.children.map((el) => el.textContent), [nativeStyle.textContent, css], "mismatched CSS is followed by one current copy");
+
+    const popoutDoc = withStyleSheets({ body: makeDomEl("body"), querySelectorAll: () => [] });
+    const popout = { doc: popoutDoc, win: { ...fakeWin, document: popoutDoc } };
+    popoutDoc.defaultView = popout.win;
+    emitWorkspace("window-open", popout);
+    assert.deepEqual(popoutDoc.head.children.map((el) => el.textContent), [css], "popout gets its own fallback sheet");
+    emitWorkspace("window-close", popout);
+    assert.equal(popoutDoc.head.children.length, 0, "closing the popout removes its fallback sheet");
+    assert.equal(mutationObservers.has(popoutDoc.head), false);
+    for (const cleanup of onUnload) cleanup();
+    assert.deepEqual(fakeDoc.head.children, [nativeStyle], "unload removes only the fallback");
+    assert.equal(mutationObservers.has(fakeDoc.head), false);
+    nativeStyle.remove();
+
     assert.ok(typeof protoHandler === "function", "onload registers nautilus-open protocol handler");
     await protoHandler({ note: blockNotePath, kind: "todo", text: "真目标", id: "nw-abc" });
     assert.deepEqual(openedLines, [[blockNotePath, 3]], "nautilus-open skips ^nw-abc inside fenced code block and opens line 3");

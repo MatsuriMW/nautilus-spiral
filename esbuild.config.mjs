@@ -55,6 +55,8 @@ const jsOptions = {
   minify: false,
   legalComments: "inline",
   sourcemap: false,
+  alias: { "nautilus-styles.css": path.resolve(cssSource) },
+  loader: { ".css": "text" },
   external: [
     "obsidian",
     "electron",

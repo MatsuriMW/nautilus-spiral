@@ -101,6 +101,42 @@ const { ROOT_DIR } = require("./helpers.cjs");
 
     // Malformed strings rejected safely
     assert.equal((await lic.verifyLicenseKey("not-a-key", { subtle: webcrypto.subtle })).reason, "malformed_key");
+
+    // Activation and removal take effect only after the vault accepts the write.
+    let record = null;
+    let writable = false;
+    const plugin = {
+      proLicensePath: "cfg/pro-license.json",
+      app: { vault: { adapter: {} } },
+      host: {
+        subtle: {
+          importKey: (format, _embeddedKey, ...args) => webcrypto.subtle.importKey(format, pubJwk, ...args),
+          verify: (...args) => webcrypto.subtle.verify(...args),
+        },
+        readVaultJson: async () => record,
+        async writeVaultJson(_adapter, _path, data) {
+          if (!writable) return false;
+          record = data;
+          return true;
+        },
+      },
+    };
+    const initial = await svc.initProLicense(plugin);
+    assert.equal((await svc.activateProLicense(plugin, validKey)).status, "storage_error");
+    assert.equal(plugin._proState, initial);
+    assert.equal(record, null);
+
+    writable = true;
+    assert.equal((await svc.activateProLicense(plugin, validKey)).status, "active");
+    assert.equal(record.key, validKey);
+    assert.equal((await svc.initProLicense(plugin)).grant.status, "active");
+
+    writable = false;
+    assert.equal(await svc.clearProLicense(plugin), null);
+    assert.equal(svc.checkProScope(plugin).mode, "licensed");
+    writable = true;
+    assert.equal((await svc.clearProLicense(plugin)).key, "");
+    assert.equal(record.key, "");
   }
 
   // 3. computeTrialStatus 2nd-open semantics, anti-reset fallback, and PRO_GATE_START_DATE grandfathering

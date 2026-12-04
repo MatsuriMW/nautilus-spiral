@@ -47,6 +47,7 @@ import { MacCalendar } from "../host/calendar-mac.js";
 import { defaultHost } from "../host/desktop-adapter.js";
 import { buildTerminalResumeCommand, clearHostTimeout, hostManagesPluginUpdates, setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
+import { registerPluginStyles } from "../host/plugin-styles.js";
 import { blip } from "../host/sound.js";
 import { registerSpiralEmbedsPlugin } from "../editor/embed-spiral.js";
 import { createKwLiveExtension } from "../editor/kw-live.js";
@@ -284,6 +285,7 @@ export default class NautilusSpiral extends OB.Plugin {
     }
     if (mig.meta.needsSave) await this.saveData(this.settings);
     this.ensurePomodoro();
+    registerPluginStyles(this);
     this.applyColors();
     lucideWatch(this, window);
     this.registerEvent(this.app.workspace.on("window-open", (w) => {

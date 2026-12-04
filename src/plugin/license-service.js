@@ -62,13 +62,12 @@ async function readStoredRecord(plugin) {
 async function writeStoredRecord(plugin, rec) {
   if (!plugin?.proLicensePath || !plugin?.host?.writeVaultJson || !plugin?.app?.vault?.adapter) return false;
   try {
-    await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.proLicensePath, {
+    return await plugin.host.writeVaultJson(plugin.app.vault.adapter, plugin.proLicensePath, {
       v: LICENSE_FILE_VERSION,
       key: rec.key || "",
       trialStart: rec.trialStart || null,
       reviewOpens: Number(rec.reviewOpens) || 0,
     });
-    return true;
   } catch (e) {
     console.error("[nautilus-spiral] pro-license write failed", e);
     return false;
@@ -129,7 +128,7 @@ export async function touchProTrialStart(plugin) {
         rec.trialStart = Date.now();
       }
     }
-    await writeStoredRecord(plugin, rec);
+    if (!(await writeStoredRecord(plugin, rec))) return cur;
     return rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
   };
   plugin._proTouchPromise = run().finally(() => {
@@ -150,7 +149,9 @@ export async function activateProLicense(plugin, rawKey) {
   const cur = plugin._proState || (await initProLicense(plugin));
   const rec = await readStoredRecord(plugin);
   rec.key = keyText;
-  await writeStoredRecord(plugin, rec);
+  if (!(await writeStoredRecord(plugin, rec))) {
+    return { status: "storage_error", valid: false };
+  }
   await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
   plugin.refreshReviewViews?.();
   return res;
@@ -163,7 +164,7 @@ export async function clearProLicense(plugin) {
   const cur = plugin._proState || (await initProLicense(plugin));
   const rec = await readStoredRecord(plugin);
   rec.key = "";
-  await writeStoredRecord(plugin, rec);
+  if (!(await writeStoredRecord(plugin, rec))) return null;
   const next = await rebuildProState(plugin, { ...rec, exists: true }, cur.earliestArtifactMs);
   plugin.refreshReviewViews?.();
   return next;

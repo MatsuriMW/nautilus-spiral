@@ -650,6 +650,7 @@ export const ZH_MESSAGES = {
   "pro.buy_early_bird": "获取早鸟 License Key（¥48（国内）/$9（国外））",
   "pro.err_empty": "请输入 License Key（NSPRO-…）",
   "pro.err_invalid_key": "License Key 无效或签名校验未通过，请检查是否完整复制。",
+  "pro.err_save": "无法保存授权变更。请检查当前库的插件目录是否可写，然后重试。",
   "pro.err_update_expired_tpl": "该 Key 包含至 {v0} 的版本更新，当前构建日期为 {v1}（可回退旧版永久使用，或优惠续延更新期）。",
   "pro.input_label": "输入 License Key",
   "pro.key_removed": "已移除本地 License Key",

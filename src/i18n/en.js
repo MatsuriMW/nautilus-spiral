@@ -650,6 +650,7 @@ export const EN_MESSAGES = {
   "pro.buy_early_bird": "Get Early-Bird Key ($9)",
   "pro.err_empty": "Please paste your License Key (NSPRO-…).",
   "pro.err_invalid_key": "Invalid License Key or signature check failed. Make sure the full key was copied.",
+  "pro.err_save": "Could not save the license change. Check that the plugin folder in this vault is writable and try again.",
   "pro.err_update_expired_tpl": "This key covers updates through {v0}, while this build is from {v1} (earlier builds work forever).",
   "pro.input_label": "Enter License Key",
   "pro.key_removed": "Removed local License Key",

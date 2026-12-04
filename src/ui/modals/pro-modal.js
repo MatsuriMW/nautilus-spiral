@@ -134,7 +134,10 @@ export class ProModal extends OB.Modal {
     if (st.key) {
       const clearBtn = actions.createEl("button", { text: t("pro.remove_key"), attr: { type: "button" } });
       clearBtn.onclick = async () => {
-        await this.plugin.clearProLicense?.();
+        if (!(await this.plugin.clearProLicense?.())) {
+          msgEl.setText(t("pro.err_save"));
+          return;
+        }
         this.onChanged?.();
         this._render();
         new OB.Notice(t("pro.key_removed"));
@@ -164,6 +167,8 @@ export class ProModal extends OB.Modal {
           this.onChanged?.();
           msgEl.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
           this._render();
+        } else if (res?.status === "storage_error") {
+          msgEl.setText(t("pro.err_save"));
         } else {
           input.addClass("naut-bad-input");
           msgEl.setText(t("pro.err_invalid_key"));
