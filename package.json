@@ -1,6 +1,6 @@
 {
   "name": "nautilus-spiral",
-  "version": "2.8.9",
+  "version": "2.8.10",
   "description": "See your day as a spiral — Obsidian plugin combining calendar events, markdown tasks, Pomodoro, AI sessions, and period reviews.",
   "type": "module",
   "scripts": {

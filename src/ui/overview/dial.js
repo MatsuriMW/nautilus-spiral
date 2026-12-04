@@ -243,6 +243,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const ringG = svgEl("g", { class: "naut-ov-ring-g" + (hasFocusDim ? (isFocusRing ? " is-focus" : " is-dim") : "") }, base, doc);
     const segW = hasFocusDim && isFocusRing ? Math.min(10, sw * 1.25) : sw;
     ringG.dataset.ringIdx = String(u.days[u.days.length - 1].i);
+    ringG.dataset.unitK = String(k);
     ringG.dataset.r = f1(r);
     ringG.dataset.w = f1(w);
 
@@ -538,6 +539,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     if (pathD) {
       svgEl("path", {
         d: pathD,
+        pathLength: "1",
         class: "naut-ov-curve" + (isEndCurve ? " is-end" : ""),
         "pointer-events": "none",
       }, base, doc);
@@ -555,6 +557,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         x2: f1(x2),
         y2: f1(y2),
         "stroke-width": f1(Math.max(1.4, Math.min(2.4, w * 0.35))),
+        "data-unit-k": String(k),
         class: "naut-ov-curve-tick hit" + (isEndCurve ? " is-end" : "") + (inferred ? " is-inferred" : ""),
         "data-tip": `${who}  ${word} ${hm(m)}${inferred ? `\n${t("overview.tip_inferred_pt")}` : ""}`,
       }, base, doc);

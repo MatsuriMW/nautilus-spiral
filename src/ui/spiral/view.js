@@ -333,6 +333,10 @@ export class SpiralView extends OB.ItemView {
       }
       return item.label ? deckByKey.get(workKey(item.label)) || null : null;
     };
+    const sessionStateOf = (sid) => {
+      if (!sid || dayRel !== 0 || playing) return null;
+      return stateOf(sid) || this.plugin._ai?.live?.get(sid)?.state || null;
+    };
     const autoKeys = this.plugin.autoKeys(dayKey);
     this._sessionCtx = { file, dayKey, journalLines, deckBindings, aiDay: ai, aiOf, autoKeys, agentDeck };
 
@@ -363,6 +367,7 @@ export class SpiralView extends OB.ItemView {
       agentCatalog: catalog,
       gameDay: games,
       deckStateOf,
+      sessionStateOf,
       aiOf,
       containerW,
       debugSpiralLabels: this.plugin.debugSpiralLabels,

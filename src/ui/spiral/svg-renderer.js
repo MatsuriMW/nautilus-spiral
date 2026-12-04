@@ -214,14 +214,42 @@ export function renderSpiralSvg({
   const timedPaths = [];
   const timedDots = [];
   for (const arcData of scene.agentTrack.arcs) {
+    const agentCls = arcData.knownAgent ? ` naut-by-${arcData.agentKey}` : "";
     const vis = late(svgEl("path", {
       d: arcData.d,
-      class: `naut-ai ${arcData.knownAgent ? `naut-by-${arcData.agentKey}` : ""}`,
+      class: `naut-ai${agentCls}${arcData.isLive ? " is-live" : ""}`,
       pathLength: 1,
     }, svg), arcData.start);
     if (arcData.useAntigravityGradient && agGradId) vis.style.stroke = `url(#${agGradId})`;
     else if (!arcData.knownAgent) vis.style.stroke = arcData.agentColor;
     timedPaths.push([vis, arcData.start, arcData.end]);
+    if (arcData.isLive) {
+      const flow = svgEl("path", {
+        d: arcData.d,
+        class: `naut-ai-flow${agentCls}`,
+        pathLength: 1,
+      }, svg);
+      if (arcData.useAntigravityGradient && agGradId) flow.style.stroke = `url(#${agGradId})`;
+      else if (!arcData.knownAgent) flow.style.stroke = arcData.agentColor;
+      if (arcData.headPt) {
+        const halo = svgEl("circle", {
+          cx: arcData.headPt.x,
+          cy: arcData.headPt.y,
+          r: 2.2,
+          class: `naut-ai-live-halo${agentCls}`,
+        }, svg);
+        const dot = svgEl("circle", {
+          cx: arcData.headPt.x,
+          cy: arcData.headPt.y,
+          r: 2.1,
+          class: `naut-ai-live-dot${agentCls}`,
+        }, svg);
+        if (!arcData.knownAgent) {
+          halo.style.fill = arcData.agentColor;
+          dot.style.fill = arcData.agentColor;
+        }
+      }
+    }
     const hit = fat(arcData.d, vis);
     hit.classList.add("is-clickable");
     bindAgentArcHover({
@@ -362,6 +390,10 @@ export function renderSpiralSvg({
     if (pa.reservedD) {
       const vis = svgEl("path", { d: pa.reservedD, class: "naut-pomo-plan" }, svg);
       bindActivePomo(hov(fat(pa.reservedD, vis), pa.hoverTime, pa.title, pa.sub), true);
+    }
+    if (pa.nowDot) {
+      svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.5, class: "naut-pomo-now-halo" }, svg);
+      svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.2, class: "naut-pomo-now-dot" }, svg);
     }
     if (pa.endDot) {
       const dot = svgEl("circle", { cx: pa.endDot.cx, cy: pa.endDot.cy, r: 2.8, class: "naut-pomo-end-dot" }, svg);

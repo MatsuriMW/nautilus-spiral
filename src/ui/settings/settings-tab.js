@@ -282,24 +282,41 @@ export class SpiralSettings extends OB.PluginSettingTab {
     const meta = support.createDiv({ cls: "naut-about-meta" });
     meta.createDiv({ text: t("settings.version_license_tpl", { v0: version }) });
     meta.createDiv({ text: t("settings.about_support_desc") });
-    const pro = this.plugin.checkProScope?.("review");
-    let proNote = t("settings.about_pro_preview");
-    let proNoteCls = "naut-about-pro-note";
-    if (pro?.mode === "licensed") {
-      proNote = t("pro.about_licensed_tpl", { v0: pro.updatesUntil });
-      proNoteCls += " is-active";
-    } else if (pro?.mode === "update_expired") {
-      proNote = t("pro.about_update_expired_tpl", { v0: pro.updatesUntil });
-      proNoteCls += " is-locked";
-    } else if (pro?.mode === "locked") {
-      proNote = t("pro.about_locked");
-      proNoteCls += " is-locked";
-    } else if (pro?.mode === "trial") {
-      proNote = pro.trialStarted
-        ? t("pro.about_trial_tpl", { v0: pro.trialDaysLeft })
-        : t("pro.about_trial_first");
+    const proNoteEl = meta.createDiv({ cls: "naut-about-pro-note" });
+    const renderProNote = () => {
+      const pro = this.plugin.checkProScope?.("review");
+      let proNote = t("settings.about_pro_preview");
+      let proNoteCls = "naut-about-pro-note";
+      if (pro?.reason === "device_unbound") {
+        proNote = t("pro.online_unbound");
+        proNoteCls += " is-locked";
+      } else if (pro?.reason === "service_unavailable") {
+        proNote = t("pro.online_unavailable");
+        proNoteCls += " is-locked";
+      } else if (pro?.mode === "licensed") {
+        proNote = t("pro.about_licensed_tpl", { v0: pro.updatesUntil });
+        proNoteCls += " is-active";
+      } else if (pro?.mode === "update_expired") {
+        proNote = t("pro.about_update_expired_tpl", { v0: pro.updatesUntil });
+        proNoteCls += " is-locked";
+      } else if (pro?.mode === "locked") {
+        proNote = t("pro.about_locked");
+        proNoteCls += " is-locked";
+      } else if (pro?.mode === "trial") {
+        proNote = pro.trialStarted
+          ? t("pro.about_trial_tpl", { v0: pro.trialDaysLeft })
+          : t("pro.about_trial_first");
+      }
+      proNoteEl.className = proNoteCls;
+      proNoteEl.setText(proNote);
+      return pro;
+    };
+    const initialPro = renderProNote();
+    if (initialPro?.mode !== "licensed" && this.plugin.refreshOnlinePro) {
+      this.plugin.refreshOnlinePro().then(() => {
+        if (proNoteEl.isConnected) renderProNote();
+      }).catch(() => {});
     }
-    meta.createDiv({ cls: proNoteCls, text: proNote });
 
     const standaloneUpdates = !hostManagesPluginUpdates(this.app);
     const latestInfo = standaloneUpdates ? this.plugin._latestReleaseInfo : null;

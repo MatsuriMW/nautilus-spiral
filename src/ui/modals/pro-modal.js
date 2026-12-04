@@ -177,8 +177,9 @@ export class ProModal extends OB.Modal {
         input.focus();
         return;
       }
-      if (ONLINE_PRO_KEY.test(raw) && this.plugin.proActivation) {
-        openOnline(raw);
+      const compact = raw.replace(/\s+/g, "");
+      if (ONLINE_PRO_KEY.test(compact) && this.plugin.proActivation) {
+        openOnline(compact);
         return;
       }
       activateBtn.disabled = true;

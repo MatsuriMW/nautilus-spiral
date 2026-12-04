@@ -138,3 +138,69 @@ export function syncDialGravityWin(svg, hasWin) {
   const lbl = svg?.querySelector?.(".naut-ov-gravity-lbl");
   if (lbl) lbl.style.display = hasWin ? "none" : "";
 }
+
+/**
+ * Update existing center gravity rings, needles, and readout in place during dial playback.
+ */
+export function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm, mini = false, hasWin = false }) {
+  if (!svg) return;
+  const needleLen = mini ? 3.5 : 5.5;
+  const syncKind = (kind, g) => {
+    const gEl = svg.querySelector(`.naut-ov-gravity-g[data-gravity-kind="${kind}"]`);
+    if (!gEl) return;
+    if (!g) {
+      gEl.style.display = "none";
+      return;
+    }
+    gEl.style.display = "";
+    const off = Math.sqrt(g.concentration) * GRAVITY_MAX_OFF;
+    const cos = Math.cos(g.angle);
+    const sin = Math.sin(g.angle);
+    const gx = dialC + cos * off;
+    const gy = dialC + sin * off;
+    const hasDir = g.concentration >= 0.05;
+    gEl.dataset.meanMin = String(g.meanMin);
+    gEl.dataset.conc = g.concentration.toFixed(3);
+    for (const c of gEl.querySelectorAll(".naut-ov-gravity-ring, .naut-ov-gravity-hit")) {
+      c.setAttribute("cx", f1(gx));
+      c.setAttribute("cy", f1(gy));
+    }
+    const needle = gEl.querySelector(".naut-ov-gravity-needle");
+    const dot = gEl.querySelector(".naut-ov-gravity-dot");
+    const ax = gx + GRAVITY_R * cos;
+    const ay = gy + GRAVITY_R * sin;
+    if (needle) {
+      if (hasDir) {
+        needle.style.display = "";
+        needle.setAttribute("x1", f1(ax));
+        needle.setAttribute("y1", f1(ay));
+        needle.setAttribute("x2", f1(gx + (GRAVITY_R + needleLen) * cos));
+        needle.setAttribute("y2", f1(gy + (GRAVITY_R + needleLen) * sin));
+      } else {
+        needle.style.display = "none";
+      }
+    }
+    if (dot) {
+      if (hasDir) {
+        dot.style.display = "";
+        dot.setAttribute("cx", f1(ax));
+        dot.setAttribute("cy", f1(ay));
+      } else {
+        dot.style.display = "none";
+      }
+    }
+  };
+  syncKind("primary", primary);
+  syncKind("ai", ai);
+
+  const lbl = svg.querySelector(".naut-ov-gravity-lbl");
+  if (lbl) {
+    if (!primary || hasWin) {
+      lbl.style.display = "none";
+    } else {
+      lbl.style.display = "";
+      const pct = Math.round(primary.concentration * 100);
+      lbl.textContent = primary.concentration >= 0.05 ? `◎ ${hm(primary.meanMin)} · ${pct}%` : `◎ ${pct}%`;
+    }
+  }
+}

@@ -443,5 +443,51 @@ registerHooks({
     assert.equal(input.classList.contains("is-hidden"), true);
   }
 
+  // 11. Dial growth-ring playback frames, duration, and ease curve.
+  {
+    assert.deepEqual(overview.buildDialPlaybackFrames([]), []);
+    assert.equal(overview.dialPlaybackDurationMs(7), 2640);
+    assert.equal(overview.dialPlaybackDurationMs(30), 5400);
+    assert.equal(overview.dialPlaybackDurationMs(60), 7200);
+    assert.equal(overview.dialPlaybackEase(0), 0);
+    assert.equal(overview.dialPlaybackEase(1), 1);
+    assert.ok(overview.dialPlaybackEase(0.5) > 0.45 && overview.dialPlaybackEase(0.5) < 0.55);
+
+    const sampleDays = [
+      {
+        date: "2026-11-01",
+        segs: [{ k: "plan", a: 540, b: 600 }],
+        pts: [{ t: 605, k: "done" }],
+        ai: [[540, 570]],
+        aiTasks: [],
+      },
+      {
+        date: "2026-11-02",
+        segs: [{ k: "plan", a: 540, b: 600 }, { k: "main", a: 840, b: 900 }],
+        pts: [{ t: 905, k: "mainDone" }],
+        ai: [],
+        aiTasks: [{ a: 840, b: 870 }],
+      },
+    ];
+    const units = overview.groupDialUnits(sampleDays, "day");
+    const frames = overview.buildDialPlaybackFrames(units, { filter: "all", showAi: true });
+    assert.equal(frames.length, 2);
+    assert.equal(frames[0].endDate, "2026-11-01");
+    assert.equal(frames[0].hist[18], 1);
+    assert.equal(frames[0].hist[28], 0);
+    assert.equal(frames[1].endDate, "2026-11-02");
+    assert.equal(frames[1].hist[18], 2);
+    assert.equal(frames[1].hist[28], 1);
+    assert.equal(frames[1].aiHist[18], 1);
+    assert.equal(frames[1].aiHist[28], 1);
+    assert.ok(frames[1].primary && Number.isFinite(frames[1].primary.meanMin));
+    assert.ok(frames[1].ai && Number.isFinite(frames[1].ai.meanMin));
+
+    const aiOnlyFrames = overview.buildDialPlaybackFrames(units, { filter: "ai", showAi: true });
+    assert.equal(aiOnlyFrames[1].aiHist, null);
+    assert.equal(aiOnlyFrames[1].hist[18], 1);
+    assert.equal(aiOnlyFrames[1].hist[28], 1);
+  }
+
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, and Phase 2 analytics verified");
 })();

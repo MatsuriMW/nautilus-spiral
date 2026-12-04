@@ -167,6 +167,54 @@ function walkJsFiles(dir) {
   assert.ok(scene.gameTrack.length === 1);
   assert.ok(scene.pomodoro.history.length === 1);
   assert.ok(scene.pomodoro.active && scene.pomodoro.active.elapsedD && scene.pomodoro.active.reservedD, "pomodoro active splits elapsed + reserved cleanly");
+  assert.ok(scene.pomodoro.active.nowDot && Number.isFinite(scene.pomodoro.active.nowDot.cx) && Number.isFinite(scene.pomodoro.active.nowDot.cy), "pomodoro active exposes live nowDot coordinates");
+
+  const liveScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    dateShortLabel: "11/28",
+    weekdayLabel: "周六",
+    items,
+    orphans,
+    plan,
+    cfg,
+    bounds: {},
+    now: 12 * 60,
+    dayRel: 0,
+    playing: false,
+    sessionStateOf: (sid) => (sid === "s_live" ? "run" : "quiet"),
+    aiDay: {
+      wall: 45,
+      agent: 45,
+      out: 1000,
+      segs: [[9 * 60, 9 * 60 + 20], [11 * 60 + 50, 12 * 60]],
+      by: { claude: { wall: 45, segs: [[9 * 60, 9 * 60 + 20], [11 * 60 + 50, 12 * 60]] } },
+      list: [
+        { sid: "s_old", agent: "claude", min: 20, segs: [[9 * 60, 9 * 60 + 20]] },
+        { sid: "s_live", agent: "claude", min: 10, segs: [[11 * 60 + 50, 12 * 60]] },
+      ],
+    },
+    containerW: 480,
+  });
+  assert.equal(liveScene.agentTrack.arcs[0].isLive, false, "stale morning AI arc is not marked live");
+  assert.equal(liveScene.agentTrack.arcs[0].headPt, null);
+  assert.equal(liveScene.agentTrack.arcs[1].isLive, true, "active running AI tail arc is marked live");
+  assert.ok(liveScene.agentTrack.arcs[1].headPt && Number.isFinite(liveScene.agentTrack.arcs[1].headPt.x) && Number.isFinite(liveScene.agentTrack.arcs[1].headPt.y));
+  const pastLiveScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-27",
+    dateShortLabel: "11/27",
+    weekdayLabel: "周五",
+    items,
+    orphans,
+    plan,
+    cfg,
+    bounds: {},
+    now: 12 * 60,
+    dayRel: -1,
+    playing: false,
+    sessionStateOf: () => "run",
+    aiDay: { wall: 10, segs: [[11 * 60 + 50, 12 * 60]], by: { claude: { wall: 10, segs: [[11 * 60 + 50, 12 * 60]] } }, list: [{ sid: "s_live", agent: "claude", min: 10, segs: [[11 * 60 + 50, 12 * 60]] }] },
+  });
+  assert.equal(pastLiveScene.agentTrack.arcs[0].isLive, false, "past days never emit live AI shimmer");
   assert.equal(scene.showLabels, true);
   assert.ok(scene.labelsLayout.placed.length >= 2, "outer labels placed automatically in ViewModel");
   assert.ok(scene.capacity.demand > 0);

@@ -154,6 +154,52 @@ const assert = require("node:assert/strict");
   assert.equal(checkProScope(switchPlugin, "review").mode, "licensed");
   assert.equal(checkProScope(switchPlugin, "review").allowed, true);
 
+  // Malformed server payload (e.g. captive portal HTTP 200 JSON without valid YYYY-MM-DD updatesUntil)
+  // must report service_unavailable instead of falsely locking as update_expired.
+  const portalPlugin = {
+    proActivation: {
+      read: async () => replacement,
+      check: async () => ({ ok: true }),
+    },
+  };
+  await refreshOnlineLicense(portalPlugin);
+  assert.equal(checkProScope(portalPlugin, "review").mode, "locked");
+  assert.equal(checkProScope(portalPlugin, "review").reason, "service_unavailable");
+
+  // Online key with expired update window (< PRO_BUILD_DATE) blocks access as update_expired
+  const expiredOnlinePlugin = {
+    proActivation: {
+      read: async () => replacement,
+      check: async () => ({ updatesUntil: "2026-01-01" }),
+    },
+  };
+  await refreshOnlineLicense(expiredOnlinePlugin);
+  assert.equal(checkProScope(expiredOnlinePlugin, "review").allowed, false);
+  assert.equal(checkProScope(expiredOnlinePlugin, "review").mode, "update_expired");
+
+  // Online key overrides an expired local 14-day trial across all Pro scopes
+  const expiredTrialOnlinePlugin = {
+    _proState: {
+      key: "",
+      trialStart: Date.UTC(2026, 11, 4),
+      reviewOpens: 5,
+      hasRecord: true,
+      grant: null,
+      earliestArtifactMs: null,
+    },
+    proActivation: {
+      read: async () => replacement,
+      check: async () => ({ updatesUntil: "2027-07-01" }),
+    },
+  };
+  await refreshOnlineLicense(expiredTrialOnlinePlugin);
+  for (const scope of ["review", "overview", "ai-planner"]) {
+    const res = checkProScope(expiredTrialOnlinePlugin, scope);
+    assert.equal(res.allowed, true);
+    assert.equal(res.mode, "licensed");
+    assert.equal(res.updatesUntil, "2027-07-01");
+  }
+
   const { default: handle } = await import("../services/pro-activation/api/nautilus-license.mjs");
   const settings = {
     KV_REST_API_URL: "https://redis.example.test",
@@ -209,4 +255,73 @@ const assert = require("node:assert/strict");
     }
   }
   console.log("PASS pro-activation: unique order allocation, email verification, concurrent device limit, replacement and revocation");
+
+  const { createHmac } = require("node:crypto");
+  const { createCreemWebhookHandler } = await import("../services/pro-activation/api/creem-webhook.mjs");
+  const deliveredEmails = [];
+  let failNextDelivery = false;
+  const webhookSecret = "creem-test-webhook-secret-32-bytes";
+  const webhook = createCreemWebhookHandler({
+    webhookSecret,
+    productId: "prod_nautilus_pro",
+    store,
+    issueLicense: ({ order, email }) => call("issue", { order, email }, "test-only-admin-secret-with-32-bytes"),
+    sendLicenseEmail: async (payload) => {
+      if (failNextDelivery) {
+        failNextDelivery = false;
+        throw new Error("transient resend error");
+      }
+      deliveredEmails.push(payload);
+    },
+  });
+  const signCreem = (body) => createHmac("sha256", webhookSecret).update(body).digest("hex");
+  const sendWebhook = (bodyObj, sigOverride) => {
+    const raw = JSON.stringify(bodyObj);
+    const sig = sigOverride ?? signCreem(raw);
+    return webhook(new Request("https://matsuri.site/api/creem-webhook", {
+      method: "POST",
+      headers: { "creem-signature": sig, "Content-Type": "application/json" },
+      body: raw,
+    }));
+  };
+
+  assert.equal((await sendWebhook({ eventType: "checkout.completed" }, "deadbeef")).status, 401);
+  const ignoredEvt = await sendWebhook({ eventType: "refund.created", object: { id: "ref_1" } });
+  assert.equal(ignoredEvt.status, 200);
+  assert.equal((await ignoredEvt.json()).ignored, true);
+
+  const otherProdEvt = await sendWebhook({
+    eventType: "checkout.completed",
+    object: { id: "ch_other", product_id: "prod_unrelated", order: { id: "ord_other" }, customer: { email: buyer } },
+  });
+  assert.equal(otherProdEvt.status, 200);
+  assert.equal((await otherProdEvt.json()).ignored, true);
+
+  const validCheckout = {
+    id: "evt_1",
+    eventType: "checkout.completed",
+    object: {
+      id: "ch_123",
+      product_id: "prod_nautilus_pro",
+      order: { id: "ord_creem_1001" },
+      customer: { email: "CreemBuyer@Example.test" },
+    },
+  };
+  failNextDelivery = true;
+  assert.equal((await sendWebhook(validCheckout)).status, 503, "transient email error must trigger retry and roll back delivery marker");
+  assert.equal(deliveredEmails.length, 0);
+
+  const okWebhook = await sendWebhook(validCheckout);
+  assert.equal(okWebhook.status, 200);
+  assert.equal((await okWebhook.json()).delivered, true);
+  assert.equal(deliveredEmails.length, 1);
+  assert.equal(deliveredEmails[0].email, "creembuyer@example.test");
+  assert.match(deliveredEmails[0].code, /^NSR-[A-Za-z0-9_-]{43}$/);
+
+  const dupWebhook = await sendWebhook(validCheckout);
+  assert.equal(dupWebhook.status, 200);
+  assert.equal((await dupWebhook.json()).duplicate, true);
+  assert.equal(deliveredEmails.length, 1, "duplicate webhook must not re-send code email");
+
+  console.log("PASS creem-webhook: signature check, product filter, idempotent allocation, transient rollback, duplicate suppression");
 })().catch(error => { console.error(error); process.exitCode = 1; });

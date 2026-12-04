@@ -158,6 +158,27 @@ const { ROOT_DIR } = require("./helpers.cjs");
     await svc.touchProTrialStart(activeNoTrialPlugin);
     assert.equal(touchWrites, 0);
 
+    // touchProTrialStart awaits in-flight _proInit instead of double-initializing and performs 0 writes for active key
+    let initReads = 0;
+    let resolveInFlight;
+    const inFlightPlugin = {
+      proLicensePath: "cfg/pro-license.json",
+      app: { vault: { adapter: {} } },
+      host: {
+        subtle: plugin.host.subtle,
+        readVaultJson: async () => { initReads += 1; return { v: 1, key: validKey, trialStart: null, reviewOpens: 0 }; },
+        writeVaultJson: async () => { touchWrites += 1; return true; },
+      },
+    };
+    inFlightPlugin._proInit = new Promise((res) => { resolveInFlight = res; });
+    const pendingTouch = svc.touchProTrialStart(inFlightPlugin);
+    inFlightPlugin._proState = stNoTrial;
+    resolveInFlight(stNoTrial);
+    const touched = await pendingTouch;
+    assert.equal(touched.grant.status, "active");
+    assert.equal(initReads, 0);
+    assert.equal(touchWrites, 0);
+
     writable = false;
     assert.equal(await svc.clearProLicense(plugin), null);
     assert.equal(svc.checkProScope(plugin).mode, "licensed");

@@ -117,6 +117,9 @@ export async function touchProTrialStart(plugin) {
   if (!plugin) return null;
   if (plugin._proTouchPromise) return plugin._proTouchPromise;
   const run = async () => {
+    if (!plugin._proState && plugin._proInit) {
+      try { await plugin._proInit; } catch { /* Logged during init. */ }
+    }
     const cur = plugin._proState || (await initProLicense(plugin));
     if (cur.grant?.status === "active") return cur;
     if (cur.trial?.started && Number.isFinite(cur.trial.anchorMs)) return cur;

@@ -602,3 +602,83 @@ export function cycleSpiralPath(cx, cy, r0, r1, f1Frac, f2Frac, off = 0) {
 export function daySpiralGeometry(ds = 420) {
   return spiralGeometry(ds, ds + 1440);
 }
+
+/**
+ * Duration (ms) for multi-day concentric dial growth-ring playback.
+ * @param {number} ringCount
+ * @returns {number}
+ */
+export function dialPlaybackDurationMs(ringCount) {
+  const n = Math.max(1, Number(ringCount) || 1);
+  return Math.min(7200, Math.max(2600, 1800 + n * 120));
+}
+
+/**
+ * Smooth ease curve matching the daily spiral playback feel.
+ * @param {number} p
+ * @returns {number}
+ */
+export function dialPlaybackEase(p) {
+  const t = Math.min(1, Math.max(0, Number(p) || 0));
+  return 0.35 * t + 0.65 * (0.5 - 0.5 * Math.cos(Math.PI * t));
+}
+
+/**
+ * Precompute cumulative 48-bin petal & rhythm-gravity frames per concentric dial unit.
+ * @param {Array<{ days: Array<Record<string, any>> }>} units
+ * @param {{ filter?: string, showAi?: boolean }} [opts]
+ */
+export function buildDialPlaybackFrames(units, { filter = "all", showAi = false } = {}) {
+  if (!Array.isArray(units) || !units.length) return [];
+  const segOn = (k) => filter === "all" || filter === k;
+  const ptOn = (p) => filter === "all" || filter === "done" || (p.k === "mainDone" && filter === "main");
+  const wantAiHist = Boolean(showAi && filter !== "ai");
+  const hist = new Array(48).fill(0);
+  const aiHist = wantAiHist ? new Array(48).fill(0) : null;
+  const frames = [];
+
+  for (let k = 0; k < units.length; k++) {
+    const days = units[k]?.days || [];
+    for (const d of days) {
+      const hit = new Set();
+      const segs = filter === "ai"
+        ? [...(d.ai || []).map(([a, b]) => ({ a, b })), ...(d.aiTasks || [])]
+        : filter === "done"
+          ? []
+          : (d.segs || []).filter((x) => segOn(x.k));
+      for (const sg of segs) {
+        for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+      }
+      if (filter !== "ai") {
+        for (const p of d.pts || []) {
+          if (ptOn(p)) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
+        }
+      }
+      for (const bin of hit) hist[bin]++;
+
+      if (aiHist) {
+        const aiHit = new Set();
+        for (const [a, b] of d.ai || []) {
+          for (const bin of halfHourBinsForSeg(a, b)) aiHit.add(bin);
+        }
+        for (const sg of d.aiTasks || []) {
+          for (const bin of halfHourBinsForSeg(sg.a, sg.b)) aiHit.add(bin);
+        }
+        for (const bin of aiHit) aiHist[bin]++;
+      }
+    }
+    const lastDay = days[days.length - 1] || {};
+    const histSnap = [...hist];
+    const aiSnap = aiHist ? [...aiHist] : null;
+    frames.push({
+      ringCount: k + 1,
+      endDate: lastDay.date || "",
+      hist: histSnap,
+      hmax: Math.max(1, ...histSnap),
+      primary: computeRhythmGravity(histSnap),
+      aiHist: aiSnap,
+      ai: aiSnap ? computeRhythmGravity(aiSnap) : null,
+    });
+  }
+  return frames;
+}

@@ -124,6 +124,7 @@ export function describePlaybackMoment(simNow, { items = [], plan = null, orphan
  * @property {Record<string, any> | null} [agentCatalog]
  * @property {Array<[number, number, string]>} [gameDay]
  * @property {(sid: string) => (string | null)} [deckStateOf]
+ * @property {(sid: string) => (string | null)} [sessionStateOf]
  * @property {(label: string) => Array<Record<string, any>>} [aiOf]
  * @property {number} [containerW]
  * @property {boolean} [debugSpiralLabels]
@@ -153,6 +154,7 @@ export function buildSpiralScene({
   agentCatalog = null,
   gameDay = [],
   deckStateOf = () => null,
+  sessionStateOf = () => null,
   aiOf = () => [],
   containerW = 0,
   debugSpiralLabels = false,
@@ -277,6 +279,11 @@ export function buildSpiralScene({
       const d = arc(a, endMin, -11.5 - laneStep * lane);
       if (!d) continue;
       const sessions = aiSegmentSessions(aiDay?.list || [], k, a, b);
+      const isLive = dayRel === 0
+        && !playing
+        && sessions.some((s) => sessionStateOf(s.sid) === "run")
+        && (b >= now - 15 || (a <= now && now <= endMin + 2));
+      const headRaw = isLive ? pt(Math.min(endMin, Math.max(a, now)), -11.5 - laneStep * lane) : null;
       agentArcs.push({
         agentKey: k,
         agentName: aName,
@@ -290,6 +297,8 @@ export function buildSpiralScene({
         d,
         delayMs: delayMs(a),
         sessions,
+        isLive,
+        headPt: headRaw ? { x: +headRaw[0].toFixed(2), y: +headRaw[1].toFixed(2) } : null,
       });
     }
   });
@@ -515,6 +524,7 @@ export function buildSpiralScene({
     const elapsedD = sp.elapsed && sp.elapsed[1] - sp.elapsed[0] >= 0.3 ? arc(sp.elapsed[0], sp.elapsed[1], POMO_RING_OFFSET) : null;
     const reservedD = sp.reserved && sp.reserved[1] - sp.reserved[0] >= 0.3 ? arc(sp.reserved[0], sp.reserved[1], POMO_RING_OFFSET) : null;
     const endDotPt = b0 >= S && b0 <= E ? pt(b0, POMO_RING_OFFSET) : null;
+    const nowDotPt = now >= a0 && now <= b0 ? pt(now, POMO_RING_OFFSET) : null;
     pomoActiveScene = {
       range: r,
       minutes: activePomo.minutes,
@@ -523,6 +533,7 @@ export function buildSpiralScene({
       sub,
       elapsedD,
       reservedD,
+      nowDot: nowDotPt ? { cx: +nowDotPt[0].toFixed(2), cy: +nowDotPt[1].toFixed(2) } : null,
       endDot: endDotPt ? { cx: endDotPt[0], cy: endDotPt[1] } : null,
       task: activePomo.task || null,
     };

@@ -17,6 +17,7 @@ import { svgEl } from "../dom-helpers.js";
 import { renderCompareView } from "./compare.js";
 import { bindCycleInteractions, renderCycle } from "./cycle.js";
 import { applyDialZoom, bindDialInteractions, renderDial } from "./dial.js";
+import { createDialPlayback } from "./playback.js";
 import {
   openPhaseRenameModal,
   renderCorrCard,
@@ -230,6 +231,7 @@ export function mountOverviewPanel(container, plugin) {
   const zFullBtn = zoomBar.createEl("button", { text: "⤢", attr: { type: "button", title: t("overview.zoom_full") } });
 
   const dialSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-dial-svg" }, dialWrap, doc);
+  const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, state, plugin, signal });
   const cmpWrap = stage.createDiv({ cls: "naut-ov-cmp-wrap" });
   const cycSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cyc-svg" }, stage, doc);
 
@@ -468,6 +470,7 @@ export function mountOverviewPanel(container, plugin) {
   };
 
   const renderAll = () => {
+    dialPlayback.stop();
     const days = state.model?.days || [];
     if (!days.length) return;
     state.focus = Math.max(0, Math.min(days.length - 1, state.focus));
@@ -778,6 +781,7 @@ export function mountOverviewPanel(container, plugin) {
 
   return {
     destroy() {
+      dialPlayback.stop();
       ac.abort();
       if (resizeTimer) clearHostTimeout(resizeTimer);
       tipEl.remove();

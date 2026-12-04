@@ -118,7 +118,7 @@ export class OnlineProModal extends OB.Modal {
     }
     const actions = this.contentEl.createDiv({ cls: "naut-pro-actions" });
     this.action(actions, this.challenge ? "pro.online_resend" : "pro.online_send", async () => {
-      this.code = this.code.trim();
+      this.code = this.code.replace(/\s+/g, "");
       this.email = this.email.trim();
       if (!ONLINE_PRO_KEY.test(this.code) || !this.email || !emailInput.validity.valid) {
         this.message.setText(t("pro.online_err_input"));

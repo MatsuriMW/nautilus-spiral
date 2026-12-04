@@ -343,6 +343,8 @@ export async function buildAiPlanningPromptForDay(plugin, { offset = 0 } = {}) {
 
 async function enforceAiPlannerProAccess(plugin) {
   await plugin?.refreshOnlinePro?.();
+  const before = plugin?.checkProScope?.("ai-planner");
+  if (before?.mode !== "licensed") await plugin?.touchProTrialStart?.();
   const pro = plugin?.checkProScope?.("ai-planner");
   if (pro && pro.allowed === false) {
     const message = pro.reason === "device_unbound" ? "pro.online_unbound"

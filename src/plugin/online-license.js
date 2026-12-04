@@ -18,6 +18,9 @@ export function refreshOnlineLicense(plugin) {
     }
     try {
       const { updatesUntil } = await plugin.proActivation.check(binding);
+      if (typeof updatesUntil !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(updatesUntil)) {
+        throw new Error("service_unavailable");
+      }
       const allowed = PRO_BUILD_DATE <= updatesUntil;
       plugin._onlinePro = { allowed, mode: allowed ? "licensed" : "update_expired", updatesUntil };
     } catch (error) {
