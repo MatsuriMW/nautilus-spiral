@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { normalizeSpiralJournalPolicy } from "../../core/constants.js";
+import { trimSlash } from "../../core/tokens.js";
 import {
   detectObsidianDailyTemplatePath,
   normalizeSpiralPromptDay,
@@ -154,7 +155,7 @@ export class SpiralJournalSetupModal extends OB.Modal {
       } else if (this.state.templateSource === "file") {
         const row = s2.createDiv({ cls: "naut-jsetup-filerow" });
         const inp = row.createEl("input", { type: "text", value: this.state.templatePath, attr: { placeholder: t("modals.template_path_e_g_templates") } });
-        inp.oninput = () => { this.state.templatePath = inp.value.trim(); this.refreshHints(); };
+        inp.oninput = () => { this.state.templatePath = trimSlash(inp.value); this.refreshHints(); };
         const pick = row.createEl("button", { text: t("modals.choose_file"), attr: { type: "button" } });
         pick.onclick = () => new VaultTemplatePickerModal(this.app, (f) => { this.state.templatePath = f.path; this.render(); this.refreshHints(); }).open();
       } else if (this.state.templateSource === "custom") {

@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 
 (async () => {
   const { createActivationService } = await import("../services/pro-activation/service.mjs");
-  const { refreshOnlineLicense } = await import("../src/plugin/online-license.js");
+  const { refreshOnlineLicense, clearOnlineLicense, ONLINE_PRO_OFFLINE_GRACE_MS } = await import("../src/plugin/online-license.js");
   const { activateProLicense, checkProScope } = await import("../src/plugin/license-service.js");
   const { PRO_BUILD_DATE, PRO_KEY_PREFIX, base64UrlEncode } = await import("../src/core/license.js");
   const { webcrypto } = require("node:crypto");
@@ -155,7 +155,7 @@ const assert = require("node:assert/strict");
   assert.equal(checkProScope(switchPlugin, "review").allowed, true);
 
   // Malformed server payload (e.g. captive portal HTTP 200 JSON without valid YYYY-MM-DD updatesUntil)
-  // must report service_unavailable instead of falsely locking as update_expired.
+  // must report service_unavailable instead of falsely locking as update_expired, while protecting active trials.
   const portalPlugin = {
     proActivation: {
       read: async () => replacement,
@@ -163,8 +163,10 @@ const assert = require("node:assert/strict");
     },
   };
   await refreshOnlineLicense(portalPlugin);
-  assert.equal(checkProScope(portalPlugin, "review").mode, "locked");
-  assert.equal(checkProScope(portalPlugin, "review").reason, "service_unavailable");
+  assert.equal(portalPlugin._onlinePro.mode, "locked");
+  assert.equal(portalPlugin._onlinePro.reason, "service_unavailable");
+  assert.equal(checkProScope(portalPlugin, "review").mode, "trial");
+  assert.equal(checkProScope(portalPlugin, "review").allowed, true);
 
   // Online key with expired update window (< PRO_BUILD_DATE) blocks access as update_expired
   const expiredOnlinePlugin = {
@@ -198,6 +200,144 @@ const assert = require("node:assert/strict");
     assert.equal(res.allowed, true);
     assert.equal(res.mode, "licensed");
     assert.equal(res.updatesUntil, "2027-07-01");
+  }
+
+  // Offline grace: verified binding tolerates network outage for 7 days, expires afterwards, never applies on device_unbound
+  {
+    const baseMs = Date.UTC(2026, 11, 7, 12, 0, 0);
+    let savedBinding = { ...replacement, updatesUntil: "2027-07-01", lastCheckedAt: baseMs };
+    let cleared = false;
+    const gracePlugin = {
+      proActivation: {
+        read: async () => savedBinding,
+        save: async (b) => { savedBinding = b; return true; },
+        clear: async () => { cleared = true; savedBinding = null; return true; },
+        check: async () => { throw Object.assign(new Error("service_unavailable"), { code: "service_unavailable" }); },
+      },
+    };
+    await refreshOnlineLicense(gracePlugin, { nowMs: baseMs + 3 * 86_400_000 });
+    const gOk = checkProScope(gracePlugin, "review");
+    assert.equal(gOk.allowed, true);
+    assert.equal(gOk.mode, "licensed");
+    assert.equal(gOk.offlineGrace, true);
+
+    await refreshOnlineLicense(gracePlugin, { nowMs: baseMs + ONLINE_PRO_OFFLINE_GRACE_MS + 60_000 });
+    assert.equal(gracePlugin._onlinePro.allowed, false);
+    assert.equal(gracePlugin._onlinePro.mode, "locked");
+    assert.equal(gracePlugin._onlinePro.reason, "service_unavailable");
+
+    // Active 14-day trial must NOT be locked out by transient service_unavailable
+    const trialProtectedPlugin = {
+      _proState: {
+        key: "",
+        trialStart: baseMs,
+        reviewOpens: 2,
+        hasRecord: true,
+        grant: null,
+        earliestArtifactMs: null,
+      },
+      _onlinePro: { allowed: false, mode: "locked", reason: "service_unavailable" },
+    };
+    assert.equal(checkProScope(trialProtectedPlugin, "review").mode, "trial");
+    assert.equal(checkProScope(trialProtectedPlugin, "review").allowed, true);
+
+    // Explicit device_unbound bypasses offline grace immediately
+    gracePlugin.proActivation.read = async () => ({ ...replacement, updatesUntil: "2027-07-01", lastCheckedAt: baseMs });
+    gracePlugin.proActivation.check = async () => { throw Object.assign(new Error("device_unbound"), { code: "device_unbound" }); };
+    await refreshOnlineLicense(gracePlugin, { nowMs: baseMs + 1000 });
+    assert.equal(checkProScope(gracePlugin, "review").allowed, false);
+    assert.equal(checkProScope(gracePlugin, "review").reason, "device_unbound");
+
+    assert.equal(await clearOnlineLicense(gracePlugin), true);
+    assert.equal(cleared, true);
+    assert.equal(gracePlugin._onlinePro, null);
+  }
+
+  // Throttling via maxAgeMs + non-transient revocation codes (license_not_found/invalid_license/invalid_device) bypass grace
+  {
+    let checkCalls = 0;
+    const baseMs = Date.UTC(2026, 11, 7, 12, 0, 0);
+    const cachedPlugin = {
+      proActivation: {
+        read: async () => ({ ...replacement, updatesUntil: "2027-07-01", lastCheckedAt: baseMs }),
+        save: async () => true,
+        check: async () => { checkCalls++; return { updatesUntil: "2027-07-01" }; },
+      },
+    };
+    await refreshOnlineLicense(cachedPlugin, { nowMs: baseMs });
+    assert.equal(checkCalls, 1);
+    await refreshOnlineLicense(cachedPlugin, { nowMs: baseMs + 10_000, maxAgeMs: 55_000 });
+    assert.equal(checkCalls, 1, "maxAgeMs skips redundant network check within window");
+    await refreshOnlineLicense(cachedPlugin, { nowMs: baseMs + 10_000 });
+    assert.equal(checkCalls, 2, "default maxAgeMs=0 forces fresh check");
+
+    for (const code of ["license_not_found", "invalid_license", "invalid_device"]) {
+      cachedPlugin.proActivation.check = async () => { throw Object.assign(new Error(code), { code }); };
+      await refreshOnlineLicense(cachedPlugin, { nowMs: baseMs + 20_000 });
+      const res = checkProScope(cachedPlugin, "review");
+      assert.equal(res.allowed, false, `${code} must lock access immediately`);
+      assert.equal(res.reason, "device_unbound", `${code} maps to device_unbound without 7-day grace`);
+    }
+  }
+
+  // Multi-byte UTF-8 token of matching .length (43 chars, 86 bytes) must not throw RangeError in timingSafeEqual
+  {
+    const utf8Token = "é".repeat(43);
+    await assert.rejects(call("issue", order, utf8Token), { status: 401 });
+    await assert.rejects(call("check", { license: firstDevice.license, device: firstDevice.device }, utf8Token), { status: 401 });
+    await assert.rejects(call("verify", { challenge: "a".repeat(43), otp: "123456" }), { status: 401 });
+  }
+
+  // Host pro-activation client handles HTML 200 captive portal cleanly and exposes read-only deviceId()
+  {
+    const os = require("node:os");
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const { loadBuiltBundle } = require("./helpers.cjs");
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "naut-pro-client-"));
+    try {
+      const bundle = loadBuiltBundle(path.join(__dirname, "..", "main.js"), {
+        obOverrides: {
+          requestUrl: async () => ({
+            status: 200,
+            get json() { throw new SyntaxError("Unexpected token '<'"); },
+          }),
+        },
+        appendCode: "module.exports.__proClientTest = { createProActivationClient };",
+      });
+      const { createProActivationClient } = bundle.ctx.module.exports.__proClientTest;
+      const host = new bundle.core.HostAdapter({ platform: { isDesktopApp: true, isMacOS: true }, nodeRequire: require });
+      host.appDataDir = () => tmpDir;
+      host.appCacheDir = () => tmpDir;
+      const client = createProActivationClient(host);
+      assert.equal(await client.deviceId(), "", "deviceId() returns empty without creating files");
+      assert.equal(fs.readdirSync(tmpDir).length, 0);
+      const devId = "existingDeviceId_0123456789abcdef";
+      fs.writeFileSync(path.join(tmpDir, "pro-device-v1.id"), devId, "utf8");
+      assert.equal(await client.deviceId(), devId);
+      await assert.rejects(client.check({ license: "l", device: devId, token: "t" }), { code: "service_unavailable" });
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  // Server request() rolls back resend cooldown + challenge when email delivery transiently fails
+  {
+    let failMail = true;
+    const mailService = createActivationService({
+      secret: "test-only-signing-secret-with-32-bytes",
+      adminToken: "test-only-admin-secret-with-32-bytes",
+      store,
+      sendCode: async (email, otp) => {
+        if (failMail) throw new Error("resend_down");
+        messages.push({ email, otp });
+      },
+    });
+    const issued2 = await mailService({ action: "issue", order: "wechat:mail-retry-1", email: buyer, updatesUntil: "2027-07-01" }, "test-only-admin-secret-with-32-bytes");
+    await assert.rejects(mailService({ action: "request", code: issued2.code, email: buyer }), /resend_down/);
+    failMail = false;
+    const retried = await mailService({ action: "request", code: issued2.code, email: buyer });
+    assert.ok(retried.challenge, "immediate retry succeeds after sendCode failure rolls back 60s lock");
   }
 
   const { default: handle } = await import("../services/pro-activation/api/nautilus-license.mjs");
@@ -286,6 +426,7 @@ const assert = require("node:assert/strict");
   };
 
   assert.equal((await sendWebhook({ eventType: "checkout.completed" }, "deadbeef")).status, 401);
+  assert.equal((await sendWebhook({ eventType: "checkout.completed" }, "é".repeat(64))).status, 401);
   const ignoredEvt = await sendWebhook({ eventType: "refund.created", object: { id: "ref_1" } });
   assert.equal(ignoredEvt.status, 200);
   assert.equal((await ignoredEvt.json()).ignored, true);

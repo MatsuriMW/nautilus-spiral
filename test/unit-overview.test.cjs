@@ -16,12 +16,16 @@ registerHooks({
     { setLocale },
     constants,
     overview,
+    overview3d,
+    cycle25d,
     overviewAnalysis,
     timelineUi,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-3d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-analysis.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline.js")).href),
   ]);
@@ -487,6 +491,299 @@ registerHooks({
     assert.equal(aiOnlyFrames[1].aiHist, null);
     assert.equal(aiOnlyFrames[1].hist[18], 1);
     assert.equal(aiOnlyFrames[1].hist[28], 1);
+  }
+
+  // 12. 2.5D Multi-Day Relief Dial helpers, curve fitting, floor histogram, ground picking, and mesh invariants.
+  {
+    assert.deepEqual(overview3d.subdivideArcMinutes(60, 90, 15), [60, 75, 90]);
+
+    const chains = overview3d.buildDial3dCurves([
+      { d: { first: 500, last: 1000 } },
+      { d: { first: 510, last: 1010 } },
+      { d: { first: 520, last: 1020 } },
+      { d: { first: null, last: null } },
+      { d: { first: 900, last: 1100 } },
+    ], false);
+    assert.equal(chains.first.length, 2);
+    assert.ok(chains.first[0].length > 3, "Catmull-Rom subdivides continuous runs");
+    assert.equal(chains.firstByUnit.length, 5);
+    assert.equal(chains.firstByUnit[3], null);
+
+    const floorUnits = [
+      { days: [{ segs: [{ k: "plan", a: 1380, b: 1470 }], pts: [], ai: [], aiTasks: [] }] },
+      { days: [{ segs: [{ k: "plan", a: 1390, b: 1480 }], pts: [], ai: [], aiTasks: [] }] },
+      { days: [{ segs: [], pts: [], ai: [], aiTasks: [] }] },
+      { days: [{ segs: [{ k: "plan", a: 540, b: 660 }], pts: [], ai: [], aiTasks: [] }] },
+    ];
+    const floorHist = overview3d.computeFloorDensityHist(floorUnits.flatMap((u) => u.days), { filter: "all" });
+    assert.equal(floorHist.hmax, 2);
+    assert.equal(floorHist.hist[46], 2);
+
+    const hit = overview3d.pickNearest3dHit(100, 100, [
+      { x: 103, y: 100, depth: -10, dayIdx: 1 },
+      { x: 103.5, y: 100, depth: 20, dayIdx: 2 },
+    ]);
+    assert.equal(hit.dayIdx, 2, "prefers closer depth within 1.5px tie");
+    assert.equal(overview3d.pickNearest3dHit(100, 100, [{ x: 130, y: 100, depth: 0, dayIdx: 1 }]), null);
+
+    // 12b. 2.5D Multi-Day Relief Dial pan/unproject & mesh invariants.
+    const camZoom1 = overview3d.clampOverview25dCam({ yaw: 0, zoom: 1, panX: 120, panY: -90 });
+    assert.equal(camZoom1.panX, 0);
+    assert.equal(camZoom1.panY, 0);
+    const camHigh = overview3d.clampOverview25dCam({ yaw: 7, zoom: 9, panX: 5000, panY: -5000, angle: "high" });
+    assert.equal(camHigh.angle, "high");
+    assert.equal(camHigh.zoom, overview3d.OVERVIEW_25D_ZOOM_MAX);
+    assert.ok(camHigh.panX > 0 && camHigh.panX <= (camHigh.zoom - 1) * 280);
+    assert.ok(camHigh.panY < 0 && camHigh.panY >= -(camHigh.zoom - 1) * 280);
+    assert.ok(camHigh.yaw >= -Math.PI && camHigh.yaw <= Math.PI);
+    assert.equal(overview3d.clampOverview25dCam({ angle: "bogus" }).angle, "iso");
+
+    const projOpts = { cx: 300, cy: 300, pitch: 0.68, cosY: Math.cos(0.7), sinY: Math.sin(0.7), zoom: 1.8, panX: 35, panY: -22 };
+    const [px25, py25] = overview3d.projectOverview25d(125, -75, 0, projOpts);
+    const [gx25, gy25] = overview3d.unprojectOverview25d(px25, py25, projOpts);
+    assert.ok(Math.abs(gx25 - 125) < 1e-8 && Math.abs(gy25 + 75) < 1e-8, "2.5D overview ground unprojection round-trips with yaw+zoom+pan");
+
+    const projPt = overview3d.projectOverview25d(100, 0, 20, { cx: 300, cy: 300, pitch: 0.68, cosY: 1, sinY: 0, zoom: 1 });
+    assert.deepEqual(projPt, [400, 280]);
+
+    const reliefDays = [
+      {
+        i: 0, date: "2026-11-28", wd: 6, has: true, humanMin: 180, aiMin: 90, doneN: 2, mainDone: 1, mainTotal: 1, first: 540, last: 1200,
+        segs: [
+          { a: 540, b: 660, k: "main", l: "核心重构" },
+          { a: 1260, b: 1320, k: "game", l: "休息一局" },
+        ],
+        pts: [{ t: 660, k: "mainDone", l: "核心重构" }],
+        ai: [[560, 640], [580, 630]],
+        aiProj: [
+          { a: 560, b: 640, p: "p1" },
+          { a: 580, b: 630, p: "p1" },
+        ],
+      },
+      {
+        i: 1, date: "2026-12-01", wd: 2, has: true, humanMin: 120, aiMin: 0, doneN: 1, mainDone: 0, mainTotal: 0, first: 600, last: 720,
+        segs: [{ a: 600, b: 720, k: "plan", l: "常规推进" }],
+        pts: [{ t: 720, k: "done", l: "常规推进" }],
+        ai: [],
+      },
+    ];
+    const dailyUnits = overview.groupDialUnits(reliefDays, "day");
+    const reliefAiPal = overview.buildAiProjectPalette(reliefDays);
+    const reliefAnom = new Map([[0, ["起晚了"]]]);
+    const reliefMesh = overview3d.buildOverviewReliefMesh(dailyUnits, {
+      days: reliefDays,
+      weekly: false,
+      filter: "all",
+      showAi: true,
+      aiProjPal: reliefAiPal,
+      anomalies: reliefAnom,
+      angle: "iso",
+    });
+    assert.equal(reliefMesh.rings.length, dailyUnits.length);
+    assert.ok(reliefMesh.rings[0].r < reliefMesh.rings[1].r, "oldest inside, newest outside");
+    assert.ok(reliefMesh.runs.length >= 2);
+    assert.ok(reliefMesh.runs[0].hitPts.length >= 3, "dial runs expose dense hit points");
+    assert.ok(reliefMesh.runs.some((r) => r.zTop.some((z) => z > 0)), "extruded prisms have non-zero height");
+    const stackedDialAi = reliefMesh.runs.find((r) => r.colorKey === "ai" && r.dayIdx === 0);
+    assert.ok(stackedDialAi && stackedDialAi.zBot instanceof Float64Array, "dial AI stacked run has zBot");
+    assert.ok(stackedDialAi.zBot.some((zb, idx) => zb > 0 && stackedDialAi.zTop[idx] >= zb), "dial AI sits atop human layer");
+    assert.ok(reliefMesh.flatRibbons.some((rb) => rb.isGame === true), "game span stays flat");
+    assert.ok(!reliefMesh.runs.some((r) => r.colorKey === "game"), "game span is not extruded");
+    const anomDot = reliefMesh.dots.find((d) => d.colorKey === "orange" && d.dayIdx === 0);
+    assert.ok(anomDot && anomDot.tip.includes("起晚了"), "anomaly dot carries tooltip text");
+    assert.ok(reliefMesh.curves.first[0].every((pt) => Number.isFinite(pt.k)), "curves preserve unit index k for playback");
+    assert.equal(reliefMesh.ruler.mode, "load");
+    assert.deepEqual(reliefMesh.ruler.ticks.map((tk) => tk.label), ["1×", "2×", "3×"]);
+    assert.ok(reliefMesh.hullBaseSamples.length >= 48);
+    assert.deepEqual(reliefMesh.centerMeta, { count: 2, weekly: false, startDate: "2026-11-28", endDate: "2026-12-01" });
+
+    const [hitR0x, hitR0y] = overview3d.dial3dPolarXY(reliefMesh.rings[0].r, 300);
+    const [hitR1x, hitR1y] = overview3d.dial3dPolarXY(reliefMesh.rings[1].r, 900);
+    assert.equal(overview3d.pickOverviewDialGround(hitR0x, hitR0y, reliefMesh)?.dayIdx, 0);
+    assert.equal(overview3d.pickOverviewDialGround(hitR1x, hitR1y, reliefMesh)?.dayIdx, 1);
+    assert.equal(overview3d.pickOverviewDialGround(10, 10, reliefMesh), null);
+
+    const weekUnits = overview.groupDialUnits(reliefDays, "week");
+    const weekMesh = overview3d.buildOverviewReliefMesh(weekUnits, {
+      days: reliefDays,
+      weekly: true,
+      filter: "all",
+      showAi: true,
+      aiProjPal: reliefAiPal,
+      angle: "high",
+      formatWeekBinTip: (d0, bin, cnt, denom) => `bin:${bin}:${cnt}/${denom}:${d0.date}`,
+    });
+    assert.equal(weekMesh.weekly, true);
+    assert.equal(weekMesh.rings.length, weekUnits.length);
+    assert.ok(weekMesh.runs.length >= 1);
+    assert.ok(weekMesh.runs.every((r) => r.alphaScale === 1), "weekly ribbons are opaque");
+    const week0HumanRuns = weekMesh.runs.filter((r) => r.unitIdx === 0 && r.colorKey === "plan");
+    assert.equal(week0HumanRuns.length, 1, "contiguous weekly active bins merge into one smooth run");
+    assert.ok(week0HumanRuns[0].hitPts.length >= 4 && week0HumanRuns[0].hitPts.every((hp) => typeof hp[3] === "string" && hp[3].includes("bin:")), "merged weekly run keeps per-bin tooltips");
+    assert.equal(weekMesh.ruler.mode, "density");
+    assert.deepEqual(weekMesh.ruler.ticks.map((tk) => tk.label), ["25%", "50%", "100%"]);
+    const stackedWeekAi = weekMesh.runs.find((r) => r.colorKey === "ai" && r.zBot.some((zb) => zb > 0));
+    assert.ok(stackedWeekAi && stackedWeekAi.zTop.every((zt, idx) => zt >= stackedWeekAi.zBot[idx]), "weekly dial stacks AI atop human bins");
+  }
+
+  // 13. AI project extraction, cross-agent project merging, Top-6 palette, and 3D project filtering.
+  {
+    assert.equal(overview.extractAiProjectName("🤖 「nautilus-spiral」->「新增 3D 视图」"), "nautilus-spiral");
+    assert.equal(overview.extractAiProjectName("「agent-deck」→「修复同步」"), "agent-deck");
+    assert.equal(overview.extractAiProjectName("「?」->「misc」"), "");
+    assert.equal(overview.extractAiProjectName("普通任务没有项目名"), "");
+
+    const rawMixed = overview.extractOverviewDay({
+      dateStr: "2026-12-01",
+      dayKey: "2026-12-01",
+      has: true,
+      content: "- DONE 🤖 「nautilus-spiral」->「修样式」\n  - ⏱ 10:15–10:45\n",
+      cfg,
+      aiDay: {
+        segs: [[600, 660]],
+        sessions: 2,
+        list: [
+          { agent: "claude", dir: "nautilus-spiral", segs: [[600, 640]] },
+          { agent: "codex", dir: "nautilus-spiral", segs: [[620, 660]] },
+          { agent: "claude", dir: "other-app", segs: [[720, 750]] },
+        ],
+      },
+    });
+    assert.deepEqual(
+      rawMixed.aiProj,
+      [
+        { a: 600, b: 660, p: "nautilus-spiral" },
+        { a: 720, b: 750, p: "other-app" },
+      ],
+      "merges overlapping claude + codex sessions by project (not by agent)",
+    );
+
+    const model = overview.buildOverviewModel([
+      rawMixed,
+      {
+        date: "2026-12-02",
+        has: true,
+        segs: [],
+        pts: [],
+        ai: [[600, 620]],
+        aiProj: [
+          { a: 600, b: 620, p: "p2" },
+          { a: 630, b: 650, p: "p3" },
+          { a: 660, b: 680, p: "p4" },
+          { a: 690, b: 710, p: "p5" },
+          { a: 720, b: 740, p: "p6" },
+          { a: 750, b: 770, p: "p7" },
+          { a: 780, b: 795, p: "" },
+        ],
+      },
+    ], cfg);
+
+    const pal = overview.buildAiProjectPalette(model.days, 6);
+    assert.equal(pal.top.length, 6);
+    assert.equal(pal.top[0].key, "nautilus-spiral");
+    assert.equal(pal.top[0].min, 60, "unions overlapping aiProj + aiTasks on same project");
+    assert.equal(pal.top[0].token, "--naut-proj-0");
+    assert.equal(pal.resolve("p7").key, overview.AI_PROJ_OTHER_KEY);
+    assert.equal(pal.otherCount, 2, "8 named projects -> top 6 + 2 remaining (p6, p7)");
+    assert.equal(pal.otherMin, 55, "folds rank>=6 (p6 20m + p7 20m) + untagged (15m)");
+    assert.equal(pal.matches("nautilus-spiral", "nautilus-spiral"), true);
+    assert.equal(pal.matches("other-app", "nautilus-spiral"), false);
+    assert.equal(pal.matches("p7", overview.AI_PROJ_OTHER_KEY), true);
+
+    const fHistAll = overview3d.computeFloorDensityHist(model.days, { filter: "ai" });
+    const fHistFiltered = overview3d.computeFloorDensityHist(model.days, {
+      filter: "ai",
+      aiProjFilter: "other-app",
+      aiProjPal: pal,
+    });
+    assert.equal(fHistAll.hist[20], 2);
+    assert.equal(fHistFiltered.hist[20], 0);
+    assert.equal(fHistFiltered.hist[24], 1);
+  }
+
+  // 14. 2.5D Cycle Spiral geometry & relief mesh (week fine mode & month coarse mode).
+  {
+    const [sx0, sy0] = cycle25d.cycleSpiralXY(0, 0);
+    assert.ok(Math.abs(sx0) < 1e-6 && Math.abs(sy0 + cycle25d.CYCLE_25D_R0) < 1e-6);
+    const [sx1, sy1] = cycle25d.cycleSpiralXY(1, 0);
+    assert.ok(Math.abs(sx1) < 1e-6 && Math.abs(sy1 + cycle25d.CYCLE_25D_R1) < 1e-6);
+
+    const cycDays = [
+      {
+        i: 0, date: "2026-12-01", wd: 1, has: true, vol: 200, humanMin: 180, aiMin: 80, doneN: 2, mainDone: 1, mainTotal: 1, first: 540, last: 1200,
+        segs: [
+          { a: 540, b: 660, k: "main", l: "核心推进" },
+          { a: 1260, b: 1320, k: "game", l: "游戏休息" },
+        ],
+        pts: [{ t: 660, k: "mainDone", l: "核心推进" }],
+        ai: [[560, 640]],
+        aiProj: [{ a: 560, b: 640, p: "nautilus-spiral" }],
+        aiTasks: [{ a: 600, b: 640, l: "Agent fix", p: "nautilus-spiral" }],
+        aiPts: [{ t: 640, p: "nautilus-spiral" }],
+      },
+      {
+        i: 1, date: "2026-12-03", wd: 3, has: true, vol: 90, humanMin: 90, aiMin: 0, doneN: 1, mainDone: 0, mainTotal: 0, first: 600, last: 690,
+        segs: [{ a: 600, b: 690, k: "plan", l: "例行迭代" }],
+        pts: [{ t: 690, k: "done", l: "例行迭代" }],
+        ai: [], aiProj: [], aiTasks: [], aiPts: [],
+      },
+      {
+        i: 2, date: "2026-12-04", wd: 4, has: true, vol: 0, humanMin: 0, aiMin: 60, doneN: 0, mainDone: 0, mainTotal: 0, first: null, last: null,
+        segs: [], pts: [],
+        ai: [[720, 780]], aiProj: [{ a: 720, b: 780, p: "nautilus-spiral" }], aiTasks: [], aiPts: [],
+      },
+    ];
+    const cycIdxMap = new Map(cycDays.map((d) => [d.date, d.i]));
+    const palCyc = overview.buildAiProjectPalette(cycDays);
+
+    const weekPeriod = overview.computeCyclePeriod(cycDays, cycIdxMap, 0, "week");
+    const weekMesh = cycle25d.buildCycleReliefMesh(weekPeriod, {
+      filter: "all",
+      showAi: true,
+      aiProjPal: palCyc,
+      focusDayIdx: 0,
+      angle: "iso",
+      formatTickLabel: (sl) => ({ text: String(sl.dom), size: "md", weekend: sl.wd >= 5, f: (sl.k + 0.5) / weekPeriod.len }),
+    });
+    assert.equal(weekMesh.kind, "cycle");
+    assert.equal(weekMesh.cycle, "week");
+    assert.ok(weekMesh.runs.some((r) => r.colorKey === "main" && r.zTop.some((z) => z > 0)), "week human span extruded");
+    const weekAiStacked = weekMesh.runs.find((r) => r.colorKey === "ai" && r.dayIdx === 0);
+    assert.ok(weekAiStacked && weekAiStacked.zBot.some((zb, idx) => zb > 0 && weekAiStacked.zTop[idx] >= zb), "week AI stacks atop overlapping human load");
+    const weekAiOnly = weekMesh.runs.find((r) => r.colorKey === "ai" && r.dayIdx === 2);
+    assert.ok(weekAiOnly && weekAiOnly.zBot.every((zb) => zb === 0) && weekAiOnly.zTop.some((zt) => zt > 0), "week AI-only span rises from ground");
+    assert.ok(weekMesh.flatRibbons.some((rb) => rb.isGame === true), "week game span stays flat");
+    assert.ok(weekMesh.missingRibbons.length >= 1, "unrecorded week slots create missing hatches");
+    assert.deepEqual(weekMesh.ruler.ticks.map((t0) => t0.label), ["1×", "2×", "3×"]);
+    assert.equal(weekMesh.knobs.length, 2);
+
+    const monthPeriod = overview.computeCyclePeriod(cycDays, cycIdxMap, 0, "month");
+    const monthMesh = cycle25d.buildCycleReliefMesh(monthPeriod, {
+      filter: "all",
+      showAi: true,
+      focusDayIdx: 0,
+      angle: "high",
+      formatTickLabel: (sl) => ({ text: String(sl.dom), size: "sm", weekend: sl.wd >= 5, f: (sl.k + 0.5) / monthPeriod.len }),
+      formatRulerVal: (v) => `${Math.round(v)}m`,
+    });
+    assert.equal(monthMesh.kind, "cycle");
+    assert.equal(monthMesh.cycle, "month");
+    const mHuman0 = monthMesh.runs.find((r) => r.colorKey === "plan" && r.dayIdx === 0);
+    const mAi0 = monthMesh.runs.find((r) => r.colorKey === "ai" && r.dayIdx === 0);
+    const mAiOnly = monthMesh.runs.find((r) => r.colorKey === "ai" && r.dayIdx === 2);
+    assert.ok(mHuman0 && mHuman0.zBot[0] === 0 && mHuman0.zTop[0] > 0);
+    assert.ok(monthMesh.runs.every((r) => r.ox instanceof Float64Array && r.oy instanceof Float64Array && r.ix instanceof Float64Array && r.iy instanceof Float64Array && r.zBot instanceof Float64Array && r.ox.length === r.m + 1), "every coarse run has ox/oy/ix/iy/zBot Float64Arrays");
+    assert.ok(mAi0 && Math.abs(mAi0.zBot[0] - mHuman0.zTop[0]) < 1e-6 && mAi0.zTop[0] > mAi0.zBot[0], "month stacks AI right on top of human layer");
+    assert.ok(mAiOnly && mAiOnly.zBot[0] === 0 && mAiOnly.zTop[0] > 0, "month AI-only day rises from ground");
+    assert.ok(monthMesh.dots.some((dt) => dt.colorKey === "main" && dt.dayIdx === 0), "month mainDone dot elevated");
+    assert.equal(monthMesh.ruler.mode, "volume");
+    assert.equal(monthMesh.ruler.ticks.length, 3);
+    assert.ok(monthMesh.ruler.ticks[2].baseZ >= monthMesh.ruler.ticks[0].baseZ);
+
+    const day0Slot = weekPeriod.slots.find((sl) => sl.d?.i === 0);
+    const [cycGx, cycGy] = cycle25d.cycleSpiralXY((day0Slot.k + 0.5) / weekPeriod.len, 0);
+    assert.equal(cycle25d.pickCycleGround(cycGx, cycGy, weekMesh)?.dayIdx, 0);
+    assert.equal(cycle25d.pickCycleGround(0, 0, weekMesh), null);
   }
 
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, and Phase 2 analytics verified");

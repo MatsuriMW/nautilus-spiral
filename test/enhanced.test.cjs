@@ -751,9 +751,18 @@ const { DEFAULTS } = C;
     const makeDomEl = (tag = 'div', opts = {}) => {
       const el = makeMockEl(tag, opts);
       const wrap = (node) => {
-        if (!node.addEventListener) node.addEventListener = () => {};
+        const listeners = {};
+        node._listeners = listeners;
+        if (!node.addEventListener) node.addEventListener = (type, fn) => { (listeners[type] ||= []).push(fn); };
         if (!node.querySelector) node.querySelector = () => null;
+        if (!node.querySelectorAll) node.querySelectorAll = () => [];
         if (!node.focus) node.focus = () => {};
+        if (!node.replaceChildren) node.replaceChildren = () => { node.children = []; };
+        if (!node.getAttribute) node.getAttribute = (k) => node.attrs?.[k] ?? null;
+        if (!node.removeAttribute) node.removeAttribute = (k) => { if (node.attrs) delete node.attrs[k]; };
+        if (!node.getBoundingClientRect) node.getBoundingClientRect = () => ({ left: 0, top: 0, width: 320, height: 280 });
+        if (!node.setPointerCapture) node.setPointerCapture = () => {};
+        if (node.ownerDocument === undefined) node.ownerDocument = fakeDoc;
         if (node.parentElement === undefined) node.parentElement = null;
         const origCreateEl = node.createEl.bind(node);
         node.createEl = (t, o = {}) => {
@@ -767,18 +776,42 @@ const { DEFAULTS } = C;
       };
       return wrap(el);
     };
+    const rafQueue = [];
+    const timerQueue = [];
+    const makeFakeCtx = () => ({
+      setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+      beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, arc() {}, fill() {}, stroke() {},
+      setLineDash() {}, fillText() {}, createPattern() { return {}; },
+      createLinearGradient() { return { addColorStop() {} }; },
+    });
     const fakeDoc = {
-      createComment: () => ({}),
-      createElement: (t) => makeDomEl(t),
+      addEventListener: () => {},
+      createComment: () => ({ style: { getPropertyValue: () => '', setProperty: () => {} } }),
+      createElement: (t) => {
+        const el = makeDomEl(t);
+        if (t === 'canvas') el.getContext = () => makeFakeCtx();
+        return el;
+      },
+      createElementNS: (_ns, t) => makeDomEl(t),
     };
-    const fakeWin = { setInterval: () => 1, clearInterval: () => {}, setTimeout: () => 1, clearTimeout: () => {} };
+    const fakeWin = {
+      devicePixelRatio: 2,
+      matchMedia: () => ({ matches: false }),
+      getComputedStyle: () => ({ getPropertyValue: () => '', fontFamily: 'sans-serif', fontSize: '12px', fill: '#333', stroke: '#333', opacity: '1' }),
+      requestAnimationFrame: (cb) => { rafQueue.push(cb); return rafQueue.length; },
+      cancelAnimationFrame: (id) => { if (id > 0 && rafQueue[id - 1]) rafQueue[id - 1] = null; },
+      setInterval: () => 1,
+      clearInterval: () => {},
+      setTimeout: (cb) => { timerQueue.push(cb); return timerQueue.length; },
+      clearTimeout: (id) => { if (id > 0 && timerQueue[id - 1]) timerQueue[id - 1] = null; },
+    };
     const { Plugin: P6, core: C6, OB: OB6 } = loadBuiltBundle(DEFAULT_SOURCE, {
       lang: 'zh',
       defaultDate: new Date(2026, 10, 27, 10, 0, 0),
       fixedHHmm: '10:00',
       onModalOpen: (m) => { openedModals.push(m); },
       onNotice: (msg) => { notices.push(msg); },
-      extraGlobals: { document: fakeDoc, window: fakeWin },
+      extraGlobals: { document: fakeDoc, window: fakeWin, AbortController, performance },
     });
 
     const makeTestPlugin = (initialFiles, extraCfg = {}) => {
@@ -991,7 +1024,7 @@ const { DEFAULTS } = C;
       };
       const findByCls = (node, cls) => {
         const hits = [];
-        if (String(node.cls || '').split(/\s+/).includes(cls)) hits.push(node);
+        if (String(node.cls || node.attrs?.class || '').split(/\s+/).includes(cls)) hits.push(node);
         for (const c of node.children || []) hits.push(...findByCls(c, cls));
         return hits;
       };
@@ -1075,7 +1108,7 @@ const { DEFAULTS } = C;
 
       const findByCls = (node, cls) => {
         const hits = [];
-        if (String(node.cls || '').split(/\s+/).includes(cls)) hits.push(node);
+        if (String(node.cls || node.attrs?.class || '').split(/\s+/).includes(cls)) hits.push(node);
         for (const c of node.children || []) hits.push(...findByCls(c, cls));
         return hits;
       };
@@ -1094,6 +1127,430 @@ const { DEFAULTS } = C;
       assert.ok(rowTexts.some((t) => t.includes('背单词x10') && t.includes('09:34–09:45')), `single-segment done row shows range: ${rowTexts}`);
       assert.ok(rowTexts.some((t) => t.includes('今日备研') && t.includes('次日 01:05')), `multi-segment done row shows final clockDay: ${rowTexts}`);
       assert.ok(rowTexts.some((t) => t.includes('吃午饭') && t.includes('13:12')), `untimed done row keeps doneTimes clockDay: ${rowTexts}`);
+    }
+
+    // 6e. renderSpiralSvg caches view.resolveTaskSessions per unique seg.item across all 2.5D slices
+    {
+      const dailyPath = '日记/2026-11-27.md';
+      const { p } = makeTestPlugin(
+        {
+          [dailyPath]: '- DONE 09:00-11:00 长时段任务\n',
+        },
+        {
+          folder: '日记',
+          format: 'YYYY-MM-DD',
+          dayStart: 8,
+          dayEnd: 12,
+          dayCutoff: 0,
+          spiralDepth25d: true,
+          spiralCollapsed: false,
+          showSpiralLabels: 'off',
+          hideDoneOnSpiral: false,
+          showPomodoro: false,
+          showDayReview: false,
+          showReview: false,
+          showAi: false,
+          trackGames: false,
+        },
+      );
+      p.reviewData = () => null;
+      p.mainHistory = () => [];
+      p.aiDayData = async () => null;
+      p.gameDayData = async () => [];
+      p.ensurePomodoro = () => (p.settings.pomodoro ||= { preset: '25', customMinutes: 45, active: null });
+
+      const root = makeDomEl('div');
+      root.clientWidth = 420;
+      const view = Object.create(C6.SpiralView.prototype);
+      view.app = p.app;
+      view.plugin = p;
+      view.offset = 0;
+      view.containerEl = { children: [null, root] };
+      view._clearPomoTimer = () => {};
+      view._hideDotTip = () => {};
+      view._taskPriority = C6.taskPriority;
+
+      const findByCls = (node, cls) => {
+        const hits = [];
+        if (String(node.cls || node.attrs?.class || '').split(/\s+/).includes(cls)) hits.push(node);
+        for (const c of node.children || []) hits.push(...findByCls(c, cls));
+        return hits;
+      };
+      let resolveCalls = 0;
+      const origResolve = C6.SpiralView.prototype.resolveTaskSessions;
+      view.resolveTaskSessions = function (...args) {
+        resolveCalls++;
+        return origResolve.apply(this, args);
+      };
+
+      await view.render({ force: true });
+      const seg3dEls = findByCls(root, 'naut-seg-3d');
+      assert.ok(seg3dEls.length >= 10, `expected >= 10 2.5D slices for 2h segment, got ${seg3dEls.length}`);
+      const baseLayer = findByCls(root, 'naut-layer-base')[0];
+      const centerG = baseLayer && findByCls(baseLayer, 'naut-25d-center-g')[0];
+      assert.ok(centerG, '2.5D mode mounts .naut-25d-center-g inside .naut-layer-base underneath 3D slices');
+      assert.ok(String(centerG.attrs?.transform || '').includes('scale(1 0.6800)'), '2.5D center date group tilts with pitch without rotation');
+      assert.equal(findByCls(centerG, 'naut-center').length, 1, '2.5D center date renders inside .naut-25d-center-g');
+      assert.equal(resolveCalls, 2, `resolveTaskSessions called once for task row + once across all ${seg3dEls.length} 2.5D slices`);
+
+      // Drag rotation activates Canvas proxy with zero resolveTaskSessions calls, then settles back to SVG
+      const stage = findByCls(root, 'naut-svg-stage')[0];
+      assert.ok(stage && stage._listeners?.pointerdown?.length, '2.5D stage binds pointer listeners');
+      const fire = (type, ev) => { for (const fn of stage._listeners[type] || []) fn(ev); };
+      fire('pointerdown', { button: 0, pointerId: 1, clientX: 160, clientY: 140, target: {} });
+      fire('pointermove', { pointerId: 1, clientX: 190, clientY: 140 });
+      for (const cb of rafQueue.splice(0)) if (cb) cb(16);
+      assert.equal(stage.classList.contains('is-25d-canvas-active'), true, 'drag rotation activates Canvas 2D proxy');
+      assert.equal(resolveCalls, 2, 'drag rotation makes zero resolveTaskSessions calls');
+      fire('pointerup', { pointerId: 1 });
+      for (let step = 0; step < 80 && (rafQueue.length || timerQueue.length); step++) {
+        for (const cb of rafQueue.splice(0)) if (cb) cb(16 * (step + 2));
+        for (const cb of timerQueue.splice(0)) if (cb) cb();
+      }
+      assert.equal(stage.classList.contains('is-25d-canvas-active'), false, 'settling deactivates Canvas proxy and restores SVG');
+      assert.equal(resolveCalls, 2, 'settling SVG sync reuses cached segSessions (still 2 calls total)');
+
+      // Exiting 2.5D -> 2D flattens in-place (preserving yaw), while refresh and date change reset 2D to 0 deg
+      const rotatedYaw = view._spiral25dCam?.yaw || 0;
+      assert.ok(Math.abs(rotatedYaw) > 0.05, `expected non-zero rotated yaw before 2D exit, got ${rotatedYaw}`);
+      const drainMorph = () => {
+        const tBase = performance.now();
+        for (let step = 0; step < 50 && rafQueue.length; step++) {
+          const ts = tBase + 16 * (step + 1);
+          for (const cb of rafQueue.splice(0)) if (cb) cb(ts);
+        }
+      };
+      view.toggleDepth25d();
+      drainMorph();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(p.settings.spiralDepth25d, false, 'exiting 2.5D switches mode back to 2D');
+      assert.equal(view._spiral25dCam, null, 'exiting 2.5D clears cached 2.5D camera');
+      assert.ok(Math.abs((view._flat2dYaw || 0) - rotatedYaw) < 1e-6, 'exiting 2.5D preserves yaw in transient _flat2dYaw');
+      const hourPos = (node) => findByCls(node, 'naut-hour').map((el) => [Number(el.attrs?.x), Number(el.attrs?.y)]);
+      const rotHourPos = hourPos(root);
+      assert.ok(rotHourPos.length > 0, 'rotated 2D spiral renders hour labels');
+
+      // Refreshing 2D resets _flat2dYaw back to default 0 deg
+      await view.render();
+      assert.equal(view._flat2dYaw, 0, 'refreshing 2D resets transient _flat2dYaw to 0');
+      const defHourPos = hourPos(root);
+      assert.ok(
+        rotHourPos.some(([x, y], idx) => Math.hypot(x - defHourPos[idx][0], y - defHourPos[idx][1]) > 1),
+        'rotated 2D hour positions differ from default 0 deg 2D spiral',
+      );
+
+      // Entering 2.5D from a rotated 2D view carries the yaw cleanly, and date switching clears it
+      view._flat2dYaw = rotatedYaw;
+      await view.toggleDepth25d();
+      drainMorph();
+      await Promise.resolve();
+      assert.ok(Math.abs((view._spiral25dCam?.yaw || 0) - rotatedYaw) < 1e-6, 'entering 2.5D inherits transient _flat2dYaw');
+      assert.equal(view._flat2dYaw, 0, 'entering 2.5D clears _flat2dYaw');
+      view.toggleDepth25d();
+      drainMorph();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.ok(Math.abs((view._flat2dYaw || 0) - rotatedYaw) < 1e-6, 'second 2.5D exit retains rotated yaw again');
+      await view.go(-1);
+      assert.equal(view._flat2dYaw, 0, 'switching date clears transient _flat2dYaw');
+      await view.go(0);
+      assert.deepEqual(hourPos(root), defHourPos, 'returning to date renders default 0 deg 2D spiral');
+
+      // Windows hardening checks in 2.5D: middle-click autoscroll preventDefault, Shift+wheel yaw, lostpointercapture recovery
+      await view.toggleDepth25d();
+      drainMorph();
+      const stage2 = findByCls(root, 'naut-svg-stage')[0];
+      const fire2 = (type, ev) => { for (const fn of stage2._listeners[type] || []) fn(ev); };
+      let midPrevented = false;
+      fire2('mousedown', { button: 1, preventDefault: () => { midPrevented = true; } });
+      assert.equal(midPrevented, true, 'middle mousedown prevents Windows Chromium autoscroll');
+
+      let wheelPrevented = false;
+      fire2('wheel', {
+        deltaX: 0, deltaY: 120, deltaMode: 0, shiftKey: true, ctrlKey: false,
+        clientX: 100, clientY: 130,
+        preventDefault: () => { wheelPrevented = true; },
+      });
+      for (let step = 0; step < 50 && (rafQueue.length || timerQueue.length); step++) {
+        for (const cb of rafQueue.splice(0)) if (cb) cb(performance.now() + 16 * (step + 1));
+        for (const cb of timerQueue.splice(0)) if (cb) cb();
+      }
+      assert.equal(wheelPrevented, true, 'Shift+wheel inside hull captures wheel event');
+      assert.ok(Math.abs(view._spiral25dCam?.yaw || 0) > 0.05, 'Shift+wheel rotates yaw');
+      assert.equal(view._spiral25dCam?.zoom, 1, 'Shift+wheel does not alter zoom');
+
+      fire2('pointerdown', { button: 0, pointerId: 9, clientX: 160, clientY: 140, target: {} });
+      fire2('pointermove', { pointerId: 9, clientX: 185, clientY: 140 });
+      assert.equal(stage2.classList.contains('is-dragging'), true, 'drag activates is-dragging class');
+      fire2('lostpointercapture', { pointerId: 9 });
+      assert.equal(stage2.classList.contains('is-dragging'), false, 'lostpointercapture recovers is-dragging state');
+      for (let step = 0; step < 80 && (rafQueue.length || timerQueue.length); step++) {
+        for (const cb of rafQueue.splice(0)) if (cb) cb(16 * (step + 2));
+        for (const cb of timerQueue.splice(0)) if (cb) cb();
+      }
+    }
+
+    // 6f. Past-day (offset = -1) rotated 2D reset bypasses pastRenderKey cache; reduced-motion exit preserves yaw
+    {
+      const ymdYesterday = '2026-11-26';
+      const ymdToday = '2026-11-27';
+      const { p } = makeTestPlugin(
+        {
+          [`日记/${ymdYesterday}.md`]: '- DONE 09:00-10:30 昨日回顾\n',
+          [`日记/${ymdToday}.md`]: '- DONE 09:00-10:30 今日推进\n',
+        },
+        {
+          folder: '日记',
+          format: 'YYYY-MM-DD',
+          dayStart: 8,
+          dayEnd: 12,
+          dayCutoff: 0,
+          spiralDepth25d: true,
+          spiralCollapsed: false,
+          showSpiralLabels: 'off',
+          hideDoneOnSpiral: false,
+          showPomodoro: false,
+          showDayReview: false,
+          showReview: false,
+          showAi: false,
+          trackGames: false,
+        },
+      );
+      p.reviewData = () => null;
+      p.mainHistory = () => [];
+      p.aiDayData = async () => null;
+      p.gameDayData = async () => [];
+      p.ensurePomodoro = () => (p.settings.pomodoro ||= { preset: '25', customMinutes: 45, active: null });
+
+      const root = makeDomEl('div');
+      root.clientWidth = 420;
+      Object.defineProperty(root, 'childElementCount', { get: () => root.children.length });
+      const view = Object.create(C6.SpiralView.prototype);
+      view.app = p.app;
+      view.plugin = p;
+      view.offset = -1;
+      view.containerEl = { children: [null, root] };
+      view._clearPomoTimer = () => {};
+      view._hideDotTip = () => {};
+      view._taskPriority = C6.taskPriority;
+
+      const findByCls = (node, cls) => {
+        const hits = [];
+        if (String(node.cls || node.attrs?.class || '').split(/\s+/).includes(cls)) hits.push(node);
+        for (const c of node.children || []) hits.push(...findByCls(c, cls));
+        return hits;
+      };
+      const hourPos = (node) => findByCls(node, 'naut-hour').map((el) => [Number(el.attrs?.x), Number(el.attrs?.y)]);
+      const drain = () => {
+        const tBase = performance.now();
+        for (let step = 0; step < 60 && (rafQueue.length || timerQueue.length); step++) {
+          for (const cb of rafQueue.splice(0)) if (cb) cb(tBase + 16 * (step + 1));
+          for (const cb of timerQueue.splice(0)) if (cb) cb();
+        }
+      };
+
+      await view.render({ force: true });
+      const stage = findByCls(root, 'naut-svg-stage')[0];
+      const fire = (type, ev) => { for (const fn of stage._listeners[type] || []) fn(ev); };
+      fire('pointerdown', { button: 0, pointerId: 21, clientX: 160, clientY: 140, target: {} });
+      fire('pointermove', { pointerId: 21, clientX: 205, clientY: 140 });
+      fire('pointerup', { pointerId: 21 });
+      drain();
+      const rotYaw = view._spiral25dCam?.yaw || 0;
+      assert.ok(Math.abs(rotYaw) > 0.05, `past-day 2.5D yaw rotated (${rotYaw})`);
+
+      view.toggleDepth25d();
+      drain();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(p.settings.spiralDepth25d, false);
+      assert.ok(Math.abs((view._flat2dYaw || 0) - rotYaw) < 1e-6, 'past-day exit keeps rotated _flat2dYaw');
+      assert.ok(view._lastPastRenderKey, 'past-day exit records _lastPastRenderKey');
+      const rotPos = hourPos(root);
+
+      // Non-forced render() on cached past day must bypass _lastPastRenderKey early-return when resetFlat2d is true
+      await view.render();
+      assert.equal(view._flat2dYaw, 0, 'non-forced past-day render() resets _flat2dYaw despite matching pastRenderKey');
+      const resetPos = hourPos(root);
+      assert.ok(
+        rotPos.some(([x, y], idx) => Math.hypot(x - resetPos[idx][0], y - resetPos[idx][1]) > 1),
+        'past-day non-forced refresh restores unrotated 0 deg 2D hour positions',
+      );
+
+      // Reduced-motion exit completes immediately without RAF and preserves rotated yaw in _flat2dYaw
+      p.settings.spiralDepth25d = true;
+      await view.render({ force: true });
+      const stageRm = findByCls(root, 'naut-svg-stage')[0];
+      for (const fn of stageRm._listeners.pointerdown || []) fn({ button: 0, pointerId: 22, clientX: 160, clientY: 140, target: {} });
+      for (const fn of stageRm._listeners.pointermove || []) fn({ pointerId: 22, clientX: 205, clientY: 140 });
+      for (const fn of stageRm._listeners.pointerup || []) fn({ pointerId: 22 });
+      drain();
+      const rmYaw = view._spiral25dCam?.yaw || 0;
+      assert.ok(Math.abs(rmYaw) > 0.05);
+
+      const prevMatchMedia = fakeWin.matchMedia;
+      fakeWin.matchMedia = (q) => ({ matches: String(q).includes('prefers-reduced-motion'), addEventListener() {}, removeEventListener() {} });
+      try {
+        rafQueue.length = 0;
+        const exitPromise = view.toggleDepth25d();
+        assert.equal(rafQueue.length, 0, 'prefers-reduced-motion exit morph schedules zero RAF frames');
+        await exitPromise;
+        assert.equal(p.settings.spiralDepth25d, false);
+        assert.ok(Math.abs((view._flat2dYaw || 0) - rmYaw) < 1e-6, 'reduced-motion exit still carries yaw into _flat2dYaw');
+      } finally {
+        fakeWin.matchMedia = prevMatchMedia;
+      }
+
+      // 6g. Main Spiral 2.5D Pro gate: expired fallback -> 2D, modal/notice on toggle, synchronous OFF, live license unlock
+      {
+        const openedModals = [];
+        const notices = [];
+        let touchCount = 0;
+        p._proState = {
+          key: '',
+          trialStart: Date.now() - 20 * 86400000,
+          reviewOpens: 2,
+          hasRecord: true,
+          grant: null,
+          trial: { started: true, daysLeft: 0, expired: true, reviewOpens: 2 },
+          earliestArtifactMs: null,
+        };
+        p.checkProScope = (scope) => ({
+          allowed: p._proState?.grant?.status === 'active',
+          mode: p._proState?.grant?.status === 'active' ? 'licensed' : 'locked',
+          scope,
+          trialDaysLeft: 0,
+          trialStarted: true,
+          updatesUntil: p._proState?.grant?.updatesUntil || '',
+        });
+        p.refreshOnlinePro = async () => {};
+        p.touchProTrialStart = async () => { touchCount++; };
+        p.notifyProNotice = (key) => { notices.push(key); };
+        p.openProModal = (scope, onChanged) => { openedModals.push({ scope, onChanged }); };
+
+        // Persisted spiralDepth25d=true gracefully renders flat 2D while trial is locked
+        p.settings.spiralDepth25d = true;
+        await view.render({ force: true });
+        assert.equal(findByCls(root, 'naut-seg-3d').length, 0, 'expired trial falls back to flat 2D even if spiralDepth25d=true');
+        const depthBtnLocked = findByCls(root, 'naut-head-btn').find((b) => String(b.attrs?.['aria-pressed'] || '') === 'false');
+        assert.ok(depthBtnLocked, 'header 2.5D button reflects effective 2D state when locked');
+
+        // Attempting to enable 2.5D opens ProModal("spiral-25d") and keeps flat 2D
+        p.settings.spiralDepth25d = false;
+        const gateRes = await view.toggleDepth25d();
+        assert.equal(gateRes, null);
+        assert.equal(p.settings.spiralDepth25d, false);
+        assert.equal(touchCount, 1);
+        assert.deepEqual(notices, ['pro.spiral_25d_locked_notice']);
+        assert.equal(openedModals.length, 1);
+        assert.equal(openedModals[0].scope, 'spiral-25d');
+
+        // Right-clicking 2.5D button while locked also hits Pro gate instead of silently switching to 2.5D
+        await depthBtnLocked.oncontextmenu?.({ preventDefault() {} });
+        assert.equal(p.settings.spiralDepth25d, false);
+        assert.equal(openedModals.length, 2);
+
+        // Activating license unlocks Main Spiral 2.5D cleanly on re-render
+        p._proState = { ...p._proState, grant: { status: 'active', valid: true, updatesUntil: '2099-12-31' } };
+        await view.toggleDepth25d();
+        drain();
+        assert.equal(p.settings.spiralDepth25d, true);
+        assert.ok(findByCls(root, 'naut-seg-3d').length >= 10, 'licensed user enables 2.5D Main Spiral segments');
+
+        // Turning 2.5D OFF stays synchronous and never calls touchProTrialStart or openProModal
+        const modalCountBeforeOff = openedModals.length;
+        const touchCountBeforeOff = touchCount;
+        view.toggleDepth25d();
+        drain();
+        await Promise.resolve();
+        assert.equal(p.settings.spiralDepth25d, false);
+        assert.equal(openedModals.length, modalCountBeforeOff);
+        assert.equal(touchCount, touchCountBeforeOff);
+      }
+    }
+  }
+
+  // 7. Past-day cache signatures & legacy setting migration/compatibility
+  {
+    const today = makeMoment('2026-11-27');
+    assert.equal(C.isPastDate(makeMoment('2026-11-26'), today), true);
+    assert.equal(C.isPastDate(makeMoment('2026-11-27'), today), false);
+    assert.equal(C.isPastDate(makeMoment('2026-11-28'), today), false);
+
+    const baseCfg = {
+      dayStart: 8, dayEnd: 24, dayCutoff: 4, defaultDur: 30,
+      showMain: true, showAi: true, trackGames: true, showUnrecorded: true,
+      dayBounds: {}, doneTimes: {}, workLog: {},
+    };
+    const c1 = C.pastDayComputeSig({ dayKey: '2026_11_26', content: '- DONE 写代码', cfg: baseCfg, cal: null });
+    const c2 = C.pastDayComputeSig({ dayKey: '2026_11_26', content: '- DONE 写代码并补测', cfg: baseCfg, cal: null });
+    assert.notEqual(c1, c2);
+    const r1 = C.pastDayRenderSig({ computeSig: c1, cfg: baseCfg, aiDay: { wall: 10, out: 100, fresh: 200, cached: 50, calls: 2, sessions: 1 }, gameDay: null, deckCount: 1 });
+    const r2 = C.pastDayRenderSig({ computeSig: c1, cfg: baseCfg, aiDay: { wall: 20, out: 100, fresh: 200, cached: 50, calls: 2, sessions: 1 }, gameDay: null, deckCount: 1 });
+    const r3 = C.pastDayRenderSig({ computeSig: c1, cfg: baseCfg, aiDay: { wall: 10, out: 100, fresh: 200, cached: 50, calls: 2, sessions: 1 }, gameDay: null, deckCount: 1, pinnedKeys: ['任务 3'] });
+    assert.notEqual(r1, r2);
+    assert.notEqual(r1, r3, 'pastDayRenderSig must invalidate when pinnedKeys change');
+
+    let calLoads = [];
+    const pCal = Object.create(Plugin.prototype);
+    pCal.settings = { ...DEFAULTS, calendar: true, googleCal: false };
+    pCal.gcal = { connected: () => false };
+    pCal.today = () => makeMoment('2026-11-27');
+    pCal.cal = { cache: new Map(), busy: new Set() };
+    pCal.loadCalendar = (_date, key) => calLoads.push(key);
+    const oldTs = Date.now() - 600_000;
+    pCal.cal.cache.set('2026-11-26', { at: oldTs, items: [], allDay: [] });
+    pCal.calendarFor(makeMoment('2026-11-26'));
+    assert.deepEqual(calLoads, [], 'past day valid calendar cache does not reload after 120s');
+    pCal.cal.cache.set('2026-11-25', { at: oldTs, items: [], allDay: [], error: 'timeout' });
+    pCal.calendarFor(makeMoment('2026-11-25'));
+    assert.deepEqual(calLoads, ['2026-11-25'], 'past day errored calendar cache retries');
+    pCal.cal.cache.set('2026-11-27', { at: oldTs, items: [], allDay: [] });
+    pCal.calendarFor(makeMoment('2026-11-27'));
+    assert.deepEqual(calLoads, ['2026-11-25', '2026-11-27'], 'today calendar cache refreshes after 120s');
+
+    let scanCalls = 0;
+    pCal.aiStore = { days: { '2026_11_26': { wall: 15 } } };
+    pCal._aiAt = 0;
+    pCal._aiBusy = false;
+    pCal.scanAi = () => { scanCalls++; };
+    pCal.aiCalendar = () => '4|YYYY_MM_DD';
+    await pCal.aiUsage({ skipScan: true });
+    assert.equal(scanCalls, 0, 'past day aiUsage({ skipScan: true }) skips scanAi');
+    await pCal.aiUsage();
+    assert.equal(scanCalls, 1, 'today aiUsage() runs scanAi when stale');
+
+    // Legacy removed/retired settings stripped while preserving agentStatus & showAi; enforce ignores 吃饭/锻炼
+    const retiredKeys = ['autoLog', 'focus', 'focusMinutes', 'autoCreateJournal', 'autoLogCli', 'breakApps', 'dirLog'];
+    const legacy = Object.create(Plugin.prototype);
+    const legacyPayload = { agentStatus: false, showAi: true };
+    for (const k of retiredKeys) legacyPayload[k] = `legacy-${k}`;
+    legacy.loadData = async () => ({ ...legacyPayload });
+    let savedLegacy;
+    legacy.saveData = async (data) => { savedLegacy = { ...data }; };
+    const stop = new Error('settings loaded');
+    legacy.applyColors = () => { throw stop; };
+    await assert.rejects(() => legacy.onload(), (e) => e === stop);
+    for (const k of retiredKeys) {
+      assert.equal(k in DEFAULTS, false);
+      assert.equal(k in legacy.settings, false, `legacy ${k} is discarded`);
+      assert.equal(k in savedLegacy, false, `removed setting ${k} is not persisted`);
+    }
+    assert.equal(legacy.settings.agentStatus, false, 'agentStatus is preserved for Agent Deck compatibility');
+    assert.equal(legacy.settings.showAi, true, 'read-only AI display is preserved');
+    const pEnf = Object.create(Plugin.prototype);
+    pEnf.settings = { ...DEFAULTS, doingLimit: 0 };
+    pEnf.todayFile = () => ({ path: 'today.md' });
+    pEnf.autoKeys = () => new Set();
+    pEnf.touch = () => {};
+    pEnf.goalCheck = () => {};
+    pEnf.aiWork = () => () => false;
+    pEnf.editTasks = () => { throw new Error('must not edit tasks'); };
+    for (const word of ['吃饭', '锻炼']) {
+      const md = `- DOING 写稿 30分钟\n- ${word}`;
+      await pEnf.enforce({ path: 'today.md', basename: 'today' }, md, new Map([['写稿', { doing: true }]]));
+      assert.ok(C.parseJournal(md, pEnf.settings).some((t) => t.doing));
     }
   }
 

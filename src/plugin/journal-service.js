@@ -19,7 +19,7 @@ import {
 import { settleDoneTasks } from "../core/timing-rules.js";
 import { applyWork, capacity, clipWorkedToMinute, schedule } from "../core/schedule.js";
 import { fmtDate, journalDayCutoff, normalize, resolveDayBounds, workKey } from "../core/time.js";
-import { findBlockIdLine, joinFolder, splitLines } from "../core/tokens.js";
+import { findBlockIdLine, joinFolder, splitLines, trimSlash } from "../core/tokens.js";
 import {
   detectObsidianDailyTemplatePath,
   expandSpiralTemplateVars,
@@ -351,8 +351,12 @@ export function getJournalPath(plugin, m) {
 }
 
 export function getJournalKey(plugin, file) {
-  const prefix = plugin.settings.folder ? plugin.settings.folder + "/" : "";
-  return file.path?.startsWith(prefix) ? file.path.slice(prefix.length, -3) : "";
+  const folder = trimSlash(plugin.settings.folder);
+  const p = trimSlash(file?.path);
+  if (!/\.md$/i.test(p)) return "";
+  const prefix = folder ? folder + "/" : "";
+  if (prefix && !p.startsWith(prefix)) return "";
+  return p.slice(prefix.length, -3);
 }
 
 export function detectAndSyncJournalConfig(plugin) {

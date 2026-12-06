@@ -38,7 +38,10 @@ export class SpiralReviewView extends OB.ItemView {
   }
 
   async onOpen() {
-    await this.plugin.touchProTrialStart?.();
+    await this.plugin.refreshOnlinePro?.();
+    if (this.plugin.checkProScope?.("review")?.mode !== "licensed") {
+      await this.plugin.touchProTrialStart?.();
+    }
     await this.render();
   }
   async onClose() {
@@ -122,14 +125,15 @@ export class SpiralReviewView extends OB.ItemView {
 
   _renderProLockCard(root, pro, scope) {
     const expired = pro?.mode === "update_expired";
+    const onlineReason = pro?.reason === "device_unbound" || pro?.reason === "service_unavailable";
     const card = root.createDiv({ cls: "naut-pro-lock" });
     card.createSpan({
       cls: "naut-pro-badge is-locked",
-      text: t(expired ? "pro.badge_expired" : "pro.badge_locked"),
+      text: t(onlineReason ? "pro.online_pending" : expired ? "pro.badge_expired" : "pro.badge_locked"),
     });
     card.createDiv({
       cls: "naut-pro-lock-title",
-      text: t(expired ? "pro.lock_title_expired" : "pro.lock_title"),
+      text: t(onlineReason ? "pro.online_title" : expired ? "pro.lock_title_expired" : "pro.lock_title"),
     });
     card.createDiv({
       cls: "naut-pro-lock-desc",
@@ -153,9 +157,9 @@ export class SpiralReviewView extends OB.ItemView {
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
   }
 
-  async render({ keepScroll = false } = {}) {
+  async render({ keepScroll = false, forceOnlineCheck = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
-    await this.plugin.refreshOnlinePro?.();
+    await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: 55_000 });
     if (seq !== this._renderSeq) return;
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
@@ -217,7 +221,7 @@ export class SpiralReviewView extends OB.ItemView {
     const actions = head.createDiv({ cls: "naut-rev-actions" });
     const deck = this.plugin.agentDeck();
     const refreshBtn = actions.createEl("button", { text: t("reviewView.refresh") });
-    refreshBtn.onclick = () => this.render({ keepScroll: true });
+    refreshBtn.onclick = () => this.render({ keepScroll: true, forceOnlineCheck: true });
     const writeBtn = actions.createEl("button", { text: t("reviewView.append_to_journal") });
     writeBtn.onclick = () => this._writeToTodayJournal(data);
     const copyBtn = actions.createEl("button", { text: t("reviewView.copy_markdown") });

@@ -145,7 +145,7 @@ export function renderActivitySettings(tab, containerEl) {
         .setName(t("settings.steam_dir"))
         .setDesc(t("settings.steam_dir_desc"))
         .addText((inp) => {
-          inp.setPlaceholder("~/Library/Application Support/Steam").setValue(s.steamDir || "").onChange(async (v) => {
+          inp.setPlaceholder(macOS ? "~/Library/Application Support/Steam" : "C:\\Program Files (x86)\\Steam").setValue(s.steamDir || "").onChange(async (v) => {
             s.steamDir = String(v || "").trim();
             await tab.plugin.saveData(s);
             updateSteamStatus();

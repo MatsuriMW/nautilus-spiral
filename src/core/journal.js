@@ -275,21 +275,22 @@ export function detectJournal(app, cfg) {
   const auto = cfg.journalAuto !== false;
   const key = `${auto}|${cfg.folder}|${cfg.format}`;
   if (_jdet && _jdet.app === app && _jdet.key === key && Date.now() - _jdet.at < 60e3) return _jdet;
+  const normFmt = (v) => String(v || "").trim().replace(/\\/g, "/");
   let hit = null;
   if (auto) {
     try {
       const dn = app?.internalPlugins?.getPluginById?.("daily-notes");
-      if (dn?.enabled) hit = { folder: trimSlash(dn.instance?.options?.folder), format: String(dn.instance?.options?.format || "YYYY-MM-DD"), from: t("journal.obsidian_daily_notes") };
+      if (dn?.enabled) hit = { folder: trimSlash(dn.instance?.options?.folder), format: normFmt(dn.instance?.options?.format) || "YYYY-MM-DD", from: t("journal.obsidian_daily_notes") };
     } catch { /* ignore */ }
     if (!hit) {
       try {
         const pn = app?.plugins?.plugins?.["periodic-notes"]?.settings?.daily;
-        if (pn?.enabled) hit = { folder: trimSlash(pn.folder), format: String(pn.format || "YYYY-MM-DD"), from: "Periodic Notes" };
+        if (pn?.enabled) hit = { folder: trimSlash(pn.folder), format: normFmt(pn.format) || "YYYY-MM-DD", from: "Periodic Notes" };
       } catch { /* ignore */ }
     }
     if (!hit) {
       let files = [];
-      try { files = (app?.vault?.getFiles?.() || []).map((f) => f.path.replace(/\.md$/, "")); } catch { files = []; }
+      try { files = (app?.vault?.getFiles?.() || []).map((f) => trimSlash(f.path).replace(/\.md$/i, "")); } catch { files = []; }
       if (files.length) {
         const set = new Set(files), cands = [];
         for (const fmt of GUESS_FORMATS) {
@@ -323,7 +324,7 @@ export function detectJournal(app, cfg) {
   const fallbackFolder = trimSlash(cfg.folder);
   const out = {
     folder: hit ? hit.folder : fallbackFolder,
-    format: hit ? hit.format : String(cfg.format || "").trim() || "YYYY-MM-DD",
+    format: hit ? hit.format : normFmt(cfg.format) || "YYYY-MM-DD",
     from: hit ? hit.from : auto ? t("journal.default") : t("journal.set_manually"),
   };
   _jdet = { ...out, key, app, at: Date.now() };

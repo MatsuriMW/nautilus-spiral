@@ -98,6 +98,9 @@ export function migrateSettingsPayload(raw, defaults = createDefaults()) {
 
   mergedFlat.aiAgents = Object.assign({}, defaults.aiAgents, mergedFlat.aiAgents);
   if (!mergedFlat.colors || typeof mergedFlat.colors !== "object") mergedFlat.colors = {};
+  mergedFlat.folder = trimSlash(mergedFlat.folder);
+  mergedFlat.format = String(mergedFlat.format || "").trim().replace(/\\/g, "/") || "YYYY-MM-DD";
+  mergedFlat.widgetPlan = trimSlash(mergedFlat.widgetPlan);
 
   const rawJournalPolicy = rawConfig?.journalPolicy && typeof rawConfig.journalPolicy === "object"
     ? rawConfig.journalPolicy

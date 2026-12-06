@@ -3,7 +3,7 @@ import { ganttOf, goalUnder, mainNext, mainOf, markDone, markUndone, openTasks, 
 import { isAutoTask } from "../core/schedule.js";
 import { isOwnDoingTask } from "../core/task-semantics.js";
 import { resolveDayBounds, workKey } from "../core/time.js";
-import { splitLines } from "../core/tokens.js";
+import { splitLines, trimSlash } from "../core/tokens.js";
 import { clearHostTimeout, setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { WIDGETS_JSON_SCHEMA, normalizeWidgetInboxCommand } from "../protocol/contracts.js";
@@ -24,9 +24,10 @@ export async function buildWidgetClientSnapshot(plugin, { writeIds = false, incl
 
   const day = plugin.journalPath(today);
   const jf = plugin.todayFile();
-  let plan = plugin.app.vault.getAbstractFileByPath(cfg.widgetPlan);
-  if (writeIds && !plan && /\.md$/.test(cfg.widgetPlan) && plugin._planTried !== cfg.widgetPlan) {
-    plan = await plugin.createPlan(cfg.widgetPlan);
+  const planPath = trimSlash(cfg.widgetPlan);
+  let plan = planPath ? plugin.app.vault.getAbstractFileByPath(planPath) : null;
+  if (writeIds && !plan && /\.md$/i.test(planPath) && plugin._planTried !== planPath) {
+    plan = await plugin.createPlan(planPath);
   }
   const content = jf ? await plugin.readLiveContent(jf) : "";
   const lines = splitLines(content);
@@ -87,7 +88,7 @@ export async function buildWidgetClientSnapshot(plugin, { writeIds = false, incl
     },
     doing,
     todo,
-    planPath: cfg.widgetPlan,
+    planPath,
     plan: isVaultFile(plan)
       ? {
         title: plan.basename,
@@ -207,11 +208,13 @@ export function triggerWidgetReload(plugin) {
 }
 
 export async function createPlanNote(plugin, path) {
-  plugin._planTried = path;
+  const cleanPath = trimSlash(path);
+  plugin._planTried = cleanPath;
+  if (!cleanPath) return null;
   try {
-    const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+    const dir = cleanPath.includes("/") ? cleanPath.slice(0, cleanPath.lastIndexOf("/")) : "";
     if (dir && !plugin.app.vault.getAbstractFileByPath(dir)) await plugin.app.vault.createFolder(dir);
-    return await plugin.app.vault.create(path, planTemplate(plugin.today()));
+    return await plugin.app.vault.create(cleanPath, planTemplate(plugin.today()));
   } catch (e) {
     console.error("[螺旋日程] 新建计划笔记失败", e);
     return null;
@@ -345,7 +348,7 @@ export async function applyWidgetCommand(plugin, rawCmd) {
   const cfg = plugin.settings, now = plugin.today().format("YYYY-MM-DD");
   if (cmd.kind === "todo") {
     const i = cmd.ref.indexOf(":");
-    const f = plugin.app.vault.getAbstractFileByPath(cmd.ref.slice(i + 1));
+    const f = i >= 0 ? plugin.app.vault.getAbstractFileByPath(trimSlash(cmd.ref.slice(i + 1))) : null;
     if (i < 0 || !isVaultFile(f) || !cmd.done) return false;
     await plugin.editFile(f, (lines) => {
       const base = lines.join("\n"), list = openTasks(base);
@@ -358,7 +361,8 @@ export async function applyWidgetCommand(plugin, rawCmd) {
     return true;
   }
   if (cmd.kind === "plan") {
-    const f = plugin.app.vault.getAbstractFileByPath(cfg.widgetPlan);
+    const planPath = trimSlash(cfg.widgetPlan);
+    const f = planPath ? plugin.app.vault.getAbstractFileByPath(planPath) : null;
     if (!isVaultFile(f)) return false;
     await plugin.editFile(f, (lines) => {
       const r = ganttOf(lines.join("\n")).find((x) => x.label === cmd.text);

@@ -1,17 +1,19 @@
 import pluginStyles from "nautilus-styles.css";
 
 const FALLBACK_STYLE_ID = "nautilus-spiral-fallback-styles";
+const normCss = (s) => String(s || "").replace(/\r\n?/g, "\n");
 
 /** Keep the build's stylesheet available in each Obsidian window. */
 export function registerPluginStyles(plugin, mainDocument = globalThis.document) {
   if (!mainDocument?.head) return;
   const { workspace } = plugin.app;
   const documents = new Map();
+  const normPluginStyles = normCss(pluginStyles);
 
   const syncStyles = (doc) => {
     const fallback = doc.getElementById(FALLBACK_STYLE_ID);
     const nativeStyles = Array.from(doc.styleSheets).some((sheet) => (
-      sheet.ownerNode !== fallback && !sheet.disabled && sheet.ownerNode?.textContent === pluginStyles
+      sheet.ownerNode !== fallback && !sheet.disabled && normCss(sheet.ownerNode?.textContent) === normPluginStyles
     ));
     if (nativeStyles) {
       fallback?.remove();

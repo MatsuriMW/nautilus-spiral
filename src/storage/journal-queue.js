@@ -1,3 +1,5 @@
+import { normPath } from "../core/path-utils.js";
+
 /**
  * Serialized per-file transaction queue for journal and source-note write-backs.
  * Prevents lost updates and races across concurrent Pomodoro flushes, Up Next
@@ -12,8 +14,8 @@ export class JournalWriteQueue {
 
   normalizeKey(fileOrPath) {
     if (!fileOrPath) return "__global__";
-    if (typeof fileOrPath === "string") return fileOrPath;
-    return String(fileOrPath.path || fileOrPath.name || "__global__");
+    if (typeof fileOrPath === "string") return normPath(fileOrPath);
+    return normPath(fileOrPath.path || fileOrPath.name || "__global__");
   }
 
   /**

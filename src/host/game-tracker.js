@@ -1,3 +1,4 @@
+import { normPath, stripOuterQuotes } from "../core/path-utils.js";
 import {
   parseSteamAppManifest,
   parseSteamGameProcessLog,
@@ -8,19 +9,24 @@ import {
  * Candidate Steam root folders for the active desktop platform.
  */
 export function candidateSteamRoots(host, customSteamDir = "") {
+  const plat = host.platform();
+  const rootKey = (p) => {
+    const norm = normPath(p).replace(/\/+$/, "");
+    return plat === "win32" ? norm.toLowerCase() : norm;
+  };
   const roots = [];
   const seen = new Set();
   const push = (p) => {
-    const val = String(p || "").trim();
-    if (!val || seen.has(val)) return;
-    seen.add(val);
+    const val = stripOuterQuotes(p);
+    const key = rootKey(val);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
     roots.push(val);
   };
 
-  const custom = String(customSteamDir || "").trim();
+  const custom = stripOuterQuotes(customSteamDir);
   if (custom) push(host.expandHome(custom));
 
-  const plat = host.platform();
   const home = host.homedir();
   if (plat === "darwin") {
     if (home) push(host.pathJoin(home, "Library", "Application Support", "Steam"));
@@ -33,8 +39,12 @@ export function candidateSteamRoots(host, customSteamDir = "") {
     push("C:\\Program Files\\Steam");
     push("D:\\Steam");
     push("E:\\Steam");
+    push("F:\\Steam");
+    push("G:\\Steam");
     push("D:\\Program Files (x86)\\Steam");
     push("E:\\Program Files (x86)\\Steam");
+    push("D:\\Games\\Steam");
+    push("E:\\Games\\Steam");
   } else {
     if (home) {
       push(host.pathJoin(home, ".local", "share", "Steam"));
@@ -67,14 +77,20 @@ export async function readSteamAppNames(host, steamRoot) {
   const names = {};
   if (!host?.capabilities?.hasFs || !steamRoot) return names;
 
+  const plat = host.platform?.() || "";
+  const libKey = (p) => {
+    const norm = normPath(p).replace(/\/+$/, "");
+    return plat === "win32" ? norm.toLowerCase() : norm;
+  };
   const libs = [steamRoot];
-  const seenLibs = new Set([steamRoot]);
+  const seenLibs = new Set([libKey(steamRoot)]);
   const vdfPath = host.pathJoin(steamRoot, "steamapps", "libraryfolders.vdf");
   try {
     const vdfText = await host.readTextFile(vdfPath);
     for (const p of parseSteamVdfLibraryPaths(vdfText)) {
-      if (!seenLibs.has(p)) {
-        seenLibs.add(p);
+      const k = libKey(p);
+      if (k && !seenLibs.has(k)) {
+        seenLibs.add(k);
         libs.push(p);
       }
     }

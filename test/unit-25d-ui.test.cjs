@@ -1,0 +1,694 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+const ROOT_DIR = path.resolve(__dirname, "..");
+
+function makeFakeDom() {
+  const docListeners = new Map();
+  const winListeners = new Map();
+  let dpr = 2;
+  let reducedMotion = false;
+  let nextRafId = 1;
+  const rafQueue = new Map();
+  const mqlListeners = new Map();
+
+  const attachListenerHost = (map, target) => {
+    target.addEventListener = (type, fn, opts) => {
+      if (opts?.signal?.aborted) return;
+      const list = map.get(type) || [];
+      const entry = { fn, once: Boolean(opts?.once) };
+      list.push(entry);
+      map.set(type, list);
+      if (opts?.signal) {
+        opts.signal.addEventListener("abort", () => {
+          const cur = map.get(type);
+          if (cur) map.set(type, cur.filter((x) => x !== entry));
+        }, { once: true });
+      }
+    };
+    target.removeEventListener = (type, fn) => {
+      const cur = map.get(type);
+      if (cur) map.set(type, cur.filter((x) => x.fn !== fn));
+    };
+    target.dispatch = (type, ev = {}) => {
+      const list = [...(map.get(type) || [])];
+      for (const entry of list) {
+        if (entry.once) target.removeEventListener(type, entry.fn);
+        entry.fn(ev);
+      }
+    };
+  };
+
+  const makeEl = (tag = "div") => {
+    const classSet = new Set();
+    const listeners = new Map();
+    const attrs = {};
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      children: [],
+      parentElement: null,
+      ownerDocument: null,
+      textContent: "",
+      title: "",
+      clientWidth: 640,
+      width: 640,
+      height: 640,
+      isConnected: true,
+      style: { display: "", cursor: "" },
+      attrs,
+      set className(val) {
+        classSet.clear();
+        for (const c of String(val || "").split(/\s+/).filter(Boolean)) classSet.add(c);
+      },
+      get className() {
+        return [...classSet].join(" ");
+      },
+      classList: {
+        add(...cs) { for (const c of cs) if (c) classSet.add(c); },
+        remove(...cs) { for (const c of cs) classSet.delete(c); },
+        toggle(c, force) {
+          if (force === undefined) force = !classSet.has(c);
+          if (force) classSet.add(c);
+          else classSet.delete(c);
+        },
+        contains(c) { return classSet.has(c); },
+      },
+      appendChild(child) {
+        child.parentElement = el;
+        el.children.push(child);
+        return child;
+      },
+      replaceChildren(...nodes) {
+        el.children = [];
+        for (const n of nodes) el.appendChild(n);
+      },
+      contains(target) {
+        if (!target) return false;
+        if (target === el) return true;
+        return el.children.some((c) => c.contains?.(target));
+      },
+      setAttribute(k, v) { attrs[k] = String(v); },
+      getAttribute(k) { return attrs[k] ?? null; },
+      setText(t) { el.textContent = String(t ?? ""); },
+      createSpan(opts = {}) {
+        const sp = makeEl("span");
+        if (opts.cls) sp.className = opts.cls;
+        if (opts.text != null) sp.textContent = String(opts.text);
+        return el.appendChild(sp);
+      },
+      createEl(t, opts = {}) {
+        const c = makeEl(t);
+        if (opts.cls) c.className = opts.cls;
+        if (opts.text != null) c.textContent = String(opts.text);
+        for (const [k, v] of Object.entries(opts.attr || {})) c.setAttribute(k, v);
+        return el.appendChild(c);
+      },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 640, height: 640 }),
+      setPointerCapture() {},
+    };
+    attachListenerHost(listeners, el);
+    return el;
+  };
+
+  const doc = {
+    createElement(tag) {
+      const el = makeEl(tag);
+      el.ownerDocument = doc;
+      return el;
+    },
+  };
+  attachListenerHost(docListeners, doc);
+
+  const win = {
+    get devicePixelRatio() { return dpr; },
+    set devicePixelRatio(v) { dpr = v; },
+    get reducedMotion() { return reducedMotion; },
+    set reducedMotion(v) { reducedMotion = Boolean(v); },
+    matchMedia(query) {
+      const q = String(query || "");
+      const mql = {
+        media: q,
+        get matches() {
+          if (q.includes("prefers-reduced-motion")) return reducedMotion;
+          return true;
+        },
+        addEventListener(type, fn, opts) {
+          const list = mqlListeners.get(q) || [];
+          const entry = { type, fn, once: Boolean(opts?.once) };
+          list.push(entry);
+          mqlListeners.set(q, list);
+        },
+        removeEventListener(type, fn) {
+          const list = mqlListeners.get(q);
+          if (list) mqlListeners.set(q, list.filter((e) => !(e.type === type && e.fn === fn)));
+        },
+      };
+      return mql;
+    },
+    triggerResolutionChange(query) {
+      const list = [...(mqlListeners.get(query) || [])];
+      for (const entry of list) {
+        if (entry.type !== "change") continue;
+        if (entry.once) mqlListeners.set(query, (mqlListeners.get(query) || []).filter((e) => e !== entry));
+        entry.fn({ matches: false });
+      }
+    },
+    getComputedStyle: () => ({
+      fontFamily: "Inter, 'Microsoft YaHei', sans-serif",
+      getPropertyValue: () => "",
+    }),
+    requestAnimationFrame(cb) {
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      rafQueue.delete(id);
+    },
+    flushRaf(steps = 80) {
+      let ran = 0;
+      const base = 1000;
+      while (rafQueue.size && ran < steps) {
+        const batch = [...rafQueue.entries()];
+        rafQueue.clear();
+        for (const [, cb] of batch) {
+          ran++;
+          cb(base + ran * 16);
+        }
+      }
+      return ran;
+    },
+    pendingRafCount: () => rafQueue.size,
+  };
+  attachListenerHost(winListeners, win);
+  doc.defaultView = win;
+
+  return { doc, win, makeEl };
+}
+
+function makeInstrumentedCanvasCtx() {
+  const textCalls = [];
+  const fillCalls = [];
+  let pathOps = [];
+  const stateStack = [];
+  let globalAlpha = 1;
+  let fillStyle = "#000000";
+  let textAlign = "left";
+  let font = "10px sans-serif";
+
+  const ctx = {
+    get globalAlpha() { return globalAlpha; },
+    set globalAlpha(v) { globalAlpha = v; },
+    get fillStyle() { return fillStyle; },
+    set fillStyle(v) { fillStyle = v; },
+    get textAlign() { return textAlign; },
+    set textAlign(v) { textAlign = v; },
+    get font() { return font; },
+    set font(v) { font = v; },
+    setTransform() {},
+    clearRect() {},
+    save() { stateStack.push({ globalAlpha, fillStyle, textAlign, font }); },
+    restore() {
+      const prev = stateStack.pop();
+      if (prev) {
+        globalAlpha = prev.globalAlpha;
+        fillStyle = prev.fillStyle;
+        textAlign = prev.textAlign;
+        font = prev.font;
+      }
+    },
+    translate() {},
+    scale() {},
+    setLineDash() {},
+    beginPath() { pathOps = []; },
+    moveTo() { pathOps.push("M"); },
+    lineTo() { pathOps.push("L"); },
+    closePath() { pathOps.push("Z"); },
+    arc() { pathOps.push("A"); },
+    fill() {
+      fillCalls.push({
+        ops: pathOps.join(""),
+        globalAlpha,
+        fillStyle,
+      });
+    },
+    stroke() {},
+    strokeText() {},
+    measureText(text) {
+      return { width: String(text || "").length * 6.5 };
+    },
+    fillText(text, x, y) {
+      textCalls.push({
+        text: String(text),
+        x,
+        y,
+        textAlign,
+        width: String(text || "").length * 6.5,
+      });
+    },
+  };
+  return { ctx, textCalls, fillCalls };
+}
+
+(async () => {
+  const [
+    { setLocale },
+    cameraMod,
+    primitivesMod,
+    popoverMod,
+    overviewMod,
+    overview3dMod,
+    dial3dMod,
+    dial3dRenderMod,
+  ] = await Promise.all([
+    import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/camera-25d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/canvas-25d-primitives.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/help-popover-25d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-3d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d-render.js")).href),
+  ]);
+  setLocale("zh");
+
+  // 1. camera-25d: auxclick, window.blur, zoomed pan vs Shift+drag yaw, dblclick, reduced-motion
+  {
+    const { doc, win } = makeFakeDom();
+    const targetEl = doc.createElement("canvas");
+    const ac = new AbortController();
+    let clickCalls = 0;
+    let dblClickCalls = 0;
+    const changes = [];
+    const camCtrl = cameraMod.createTurntable25dController({
+      targetEl,
+      win,
+      signal: ac.signal,
+      initialCam: { yaw: 0, zoom: 1, panX: 0, panY: 0 },
+      clampCam: overview3dMod.clampOverview25dCam,
+      center: overview3dMod.DIAL_3D_CENTER,
+      toSceneCoords: (ev) => [ev.clientX, ev.clientY],
+      onChange: (cam, meta) => changes.push({ cam: { ...cam }, ...meta }),
+      onClick: () => { clickCalls++; },
+      onDblClick: () => {
+        dblClickCalls++;
+        camCtrl.animateTo({ toYaw: 0, toZoom: 1, toPanX: 0, toPanY: 0, durMs: 300 });
+      },
+    });
+
+    // auxclick(button=1) prevents middle-click autoscroll
+    let auxPrevented = false;
+    targetEl.dispatch("auxclick", { button: 1, preventDefault: () => { auxPrevented = true; } });
+    assert.equal(auxPrevented, true, "auxclick(button=1) calls preventDefault()");
+
+    // pointerdown -> pointermove -> window.blur clears is-dragging without firing onClick
+    targetEl.dispatch("pointerdown", { button: 0, pointerId: 1, clientX: 300, clientY: 300 });
+    targetEl.dispatch("pointermove", { pointerId: 1, clientX: 340, clientY: 300, shiftKey: false });
+    assert.equal(targetEl.classList.contains("is-dragging"), true);
+    win.dispatch("blur", {});
+    assert.equal(targetEl.classList.contains("is-dragging"), false, "window.blur clears is-dragging");
+    assert.equal(clickCalls, 0, "window.blur cleanup does not trigger onClick");
+    win.flushRaf();
+
+    // When zoomed (>1.02), plain drag pans; Shift+drag rotates yaw
+    camCtrl.setCam({ yaw: 0, zoom: 2.0, panX: 0, panY: 0 }, { notify: false });
+    targetEl.dispatch("pointerdown", { button: 0, pointerId: 2, clientX: 200, clientY: 200 });
+    targetEl.dispatch("pointermove", { pointerId: 2, clientX: 230, clientY: 215, shiftKey: false });
+    assert.notEqual(camCtrl.getCam().panX, 0, "zoomed plain drag pans X");
+    assert.notEqual(camCtrl.getCam().panY, 0, "zoomed plain drag pans Y");
+    assert.equal(camCtrl.getCam().yaw, 0, "zoomed plain drag does not rotate yaw");
+    targetEl.dispatch("pointerup", { pointerId: 2 });
+
+    const panBeforeShift = { x: camCtrl.getCam().panX, y: camCtrl.getCam().panY };
+    targetEl.dispatch("pointerdown", { button: 0, pointerId: 3, clientX: 200, clientY: 200 });
+    targetEl.dispatch("pointermove", { pointerId: 3, clientX: 240, clientY: 200, shiftKey: true });
+    assert.notEqual(camCtrl.getCam().yaw, 0, "zoomed Shift+drag rotates yaw");
+    assert.equal(camCtrl.getCam().panX, panBeforeShift.x, "Shift+drag does not alter panX");
+    assert.equal(camCtrl.getCam().panY, panBeforeShift.y, "Shift+drag does not alter panY");
+    targetEl.dispatch("pointerup", { pointerId: 3 });
+    win.flushRaf();
+
+    // dblclick resets camera
+    targetEl.dispatch("dblclick", {});
+    assert.equal(dblClickCalls, 1);
+    win.flushRaf();
+    assert.deepEqual(
+      { yaw: camCtrl.getCam().yaw, zoom: camCtrl.getCam().zoom, panX: camCtrl.getCam().panX, panY: camCtrl.getCam().panY },
+      { yaw: 0, zoom: 1, panX: 0, panY: 0 },
+      "dblclick resets camera to origin",
+    );
+
+    // prefers-reduced-motion: animateTo / steerZoom / steerYaw / inertia complete with zero RAFs
+    win.reducedMotion = true;
+    let doneCam = null;
+    camCtrl.animateTo({ toYaw: 0.75, toZoom: 1.5, durMs: 300, onDone: (c) => { doneCam = c; } });
+    assert.equal(win.pendingRafCount(), 0, "reduced-motion animateTo schedules zero RAFs");
+    assert.ok(doneCam && Math.abs(doneCam.yaw - 0.75) < 1e-6 && doneCam.zoom === 1.5);
+
+    camCtrl.steerZoom(1.5, [320, 320]);
+    assert.equal(win.pendingRafCount(), 0, "reduced-motion steerZoom schedules zero RAFs");
+    assert.ok(camCtrl.getCam().zoom > 1.5);
+
+    const yawBefore = camCtrl.getCam().yaw;
+    camCtrl.steerYaw(0.25);
+    assert.equal(win.pendingRafCount(), 0, "reduced-motion steerYaw schedules zero RAFs");
+    assert.ok(Math.abs(camCtrl.getCam().yaw - (yawBefore + 0.25)) < 1e-6);
+
+    camCtrl.setCam({ yaw: 0, zoom: 1, panX: 0, panY: 0 }, { notify: false });
+    targetEl.dispatch("pointerdown", { button: 0, pointerId: 4, clientX: 200, clientY: 200 });
+    targetEl.dispatch("pointermove", { pointerId: 4, clientX: 245, clientY: 200, shiftKey: false });
+    targetEl.dispatch("pointerup", { pointerId: 4 });
+    assert.equal(win.pendingRafCount(), 0, "reduced-motion pointerup skips inertia RAF");
+
+    ac.abort();
+    camCtrl.destroy();
+  }
+
+  // 2. canvas-25d-primitives: observeDprChange & resolveCanvasFontFamily
+  {
+    const { win } = makeFakeDom();
+    const ac = new AbortController();
+    let dprChanges = 0;
+    win.devicePixelRatio = 1.25;
+    primitivesMod.observeDprChange(win, ac.signal, () => { dprChanges++; });
+    win.devicePixelRatio = 2;
+    win.triggerResolutionChange("(resolution: 1.25dppx)");
+    assert.equal(dprChanges, 1, "observeDprChange fires callback when resolution changes");
+    win.devicePixelRatio = 1.5;
+    win.triggerResolutionChange("(resolution: 2dppx)");
+    assert.equal(dprChanges, 2, "observeDprChange re-arms for new DPR");
+    ac.abort();
+    win.triggerResolutionChange("(resolution: 1.5dppx)");
+    assert.equal(dprChanges, 2, "observeDprChange stops firing after signal.abort()");
+
+    assert.equal(primitivesMod.resolveCanvasFontFamily({ fontFamily: "'Segoe UI', sans-serif" }), "'Segoe UI', sans-serif");
+    assert.equal(primitivesMod.resolveCanvasFontFamily({ fontFamily: "" }), "system-ui, sans-serif");
+    assert.equal(primitivesMod.resolveCanvasFontFamily({ fontFamily: "inherit" }), "system-ui, sans-serif");
+  }
+
+  // 3. help-popover-25d: toggle, aria-expanded, inside-click, outside-click, Escape, refreshIfOpen
+  {
+    const { doc } = makeFakeDom();
+    const btnParent = doc.createElement("div");
+    const popParent = doc.createElement("div");
+    const ac = new AbortController();
+    let ver = 1;
+    const popCtrl = popoverMod.mount25dHelpPopover({
+      btnParent,
+      popParent,
+      btnClass: "help-btn",
+      activeClass: "is-open",
+      popClass: "help-pop",
+      btnTitle: "读图指南",
+      getContent: () => ({
+        title: `Title v${ver}`,
+        rows: [["Key", `Row v${ver}`]],
+        foot: "Gestures",
+      }),
+      signal: ac.signal,
+    });
+    assert.equal(popCtrl.btn.getAttribute("aria-expanded"), "false");
+    assert.equal(popCtrl.isOpen(), false);
+
+    // No-op when closed
+    ver = 2;
+    popCtrl.refreshIfOpen();
+    assert.equal(popCtrl.pop.children.length, 0);
+
+    // Click toggles open
+    popCtrl.btn.dispatch("click", { stopPropagation() {} });
+    assert.equal(popCtrl.isOpen(), true);
+    assert.equal(popCtrl.btn.getAttribute("aria-expanded"), "true");
+    assert.equal(popCtrl.pop.style.display, "block");
+    assert.ok(popCtrl.pop.children[0].textContent.includes("Title v2"));
+
+    // refreshIfOpen updates open content
+    ver = 3;
+    popCtrl.refreshIfOpen();
+    assert.ok(popCtrl.pop.children[0].textContent.includes("Title v3"));
+
+    // Inside click keeps open
+    doc.dispatch("pointerdown", { target: popCtrl.pop.children[0] });
+    assert.equal(popCtrl.isOpen(), true, "inside pointerdown keeps help popover open");
+
+    // Outside click closes
+    doc.dispatch("pointerdown", { target: doc.createElement("div") });
+    assert.equal(popCtrl.isOpen(), false, "outside pointerdown closes help popover");
+    assert.equal(popCtrl.btn.getAttribute("aria-expanded"), "false");
+
+    // Escape closes
+    popCtrl.btn.dispatch("click", { stopPropagation() {} });
+    assert.equal(popCtrl.isOpen(), true);
+    doc.dispatch("keydown", { key: "Escape" });
+    assert.equal(popCtrl.isOpen(), false, "Escape closes help popover");
+    ac.abort();
+  }
+
+  // 4. Overview 2.5D controller & renderer: modes, focus toggle/clear, angular dead-zone picking,
+  //    opaque prism fills (globalAlpha === 1), ruler label spacing >= 10.5px, ring date collision avoidance
+  {
+    const daysRaw = [];
+    for (let i = 0; i < 30; i++) {
+      const dNum = i + 1;
+      const dateStr = `2026-11-${String(dNum).padStart(2, "0")}`;
+      const wd = new Date(2026, 10, dNum).getDay();
+      daysRaw.push({
+        date: dateStr,
+        wd,
+        has: i % 3 !== 0,
+        humanMin: i % 3 !== 0 ? 240 + (i % 4) * 60 : 0,
+        aiMin: i % 3 !== 0 ? 120 + (i % 3) * 45 : 0,
+        doneN: i % 3 !== 0 ? 3 : 0,
+        mainDone: i % 6 === 1 ? 1 : 0,
+        mainTotal: i % 6 === 1 ? 1 : 0,
+        listed: 4,
+        first: i % 3 !== 0 ? 540 : null,
+        last: i % 3 !== 0 ? 1260 : null,
+        segs: i % 3 !== 0
+          ? [
+            { a: 540, b: 690, k: "main", l: `主线-${i}` },
+            { a: 840, b: 960, k: "plan", l: `计划-${i}` },
+            { a: 1200, b: 1260, k: "game", l: `游戏-${i}` },
+          ]
+          : [],
+        pts: i % 3 !== 0 ? [{ t: 690, k: "mainDone", l: `完成-${i}` }] : [],
+        ai: i % 3 !== 0 ? [[560, 660]] : [],
+        aiTasks: [],
+        aiPts: [],
+        aiProjects: {},
+        goals: [690],
+        nudges: [600],
+        spans: [[540, 690], [840, 960]],
+        loadBins: Array.from({ length: 48 }, (_v, b) => (b >= 18 && b <= 32 ? 2.5 : b === 40 ? 1 : 0)),
+      });
+    }
+    const model = overviewMod.buildOverviewModel(daysRaw);
+    const { doc, win } = makeFakeDom();
+    win.reducedMotion = true;
+    const dialWrap = doc.createElement("div");
+    const dialSvg = doc.createElement("svg");
+    const cycSvg = doc.createElement("svg");
+    const zoomLab = doc.createElement("span");
+    const subbar = doc.createElement("div");
+    const ac = new AbortController();
+
+    const state = {
+      model,
+      view: "dial",
+      dial3d: false,
+      dialFocusDim: false,
+      cycle: "quarter",
+      N: 30,
+      end: 29,
+      focus: 29,
+      filter: "all",
+      win: [14 * 60, 17 * 60],
+      aiLine: true,
+      aiProjFilter: null,
+      unit: "day",
+      hl: null,
+      meta: { phases: {}, anomalies: {}, ratings: {}, notes: {}, exps: [], ctx: [], goals: {} },
+    };
+
+    const { ctx, textCalls, fillCalls } = makeInstrumentedCanvasCtx();
+    let modeChanges = 0;
+    const pickedDays = [];
+    const ctrl = dial3dMod.createDial3dController({
+      dialWrap,
+      dialSvg,
+      cycSvg,
+      state,
+      signal: ac.signal,
+      onPickDay: (idx) => { state.focus = idx; pickedDays.push(idx); },
+      onShowTip: () => {},
+      onHideTip: () => {},
+      onModeChange: () => { modeChanges++; },
+      render2d: () => {},
+      renderCycle2d: () => ({ title: "2026 Q4", slots: [] }),
+    });
+
+    const canvas = dialWrap.children.find((c) => c.tagName === "CANVAS");
+    assert.ok(canvas, "dial-3d creates canvas element");
+    canvas.getContext = () => ctx;
+
+    // mountToggle + setMode(true) + iso/high buttons + setMode(false)
+    ctrl.mountToggle(subbar);
+    const segBtns = subbar.children[0].children;
+    assert.equal(segBtns.length, 2);
+    segBtns[1].onclick(); // Switch to 2.5D
+    win.flushRaf();
+    assert.equal(state.dial3d, true);
+    assert.equal(dialWrap.classList.contains("is-3d"), true);
+    assert.ok(modeChanges >= 1);
+
+    const presetsBar = dialWrap.children.find((c) => c.className === "naut-ov-3d-presets");
+    const [isoBtn, highBtn] = presetsBar.children;
+    highBtn.dispatch("click", {});
+    assert.equal(highBtn.classList.contains("is-on"), true);
+    assert.equal(isoBtn.classList.contains("is-on"), false);
+    isoBtn.dispatch("click", {});
+    assert.equal(isoBtn.classList.contains("is-on"), true);
+
+    // Build hitList via render() and test click-ring toggle + same-ring untoggle + blank clear + dead-zone hit
+    fillCalls.length = 0;
+    textCalls.length = 0;
+    ctrl.render(zoomLab);
+    // Find ring-10 day center via polar coordinates projected at morph=1, iso pitch, yaw=0, zoom=1
+    const meshDay = overview3dMod.buildOverviewReliefMesh(
+      overviewMod.groupDialUnits(state.model.days, "day"),
+      {
+        days: state.model.days,
+        weekly: false,
+        ds: state.model.dayStartMin ?? 420,
+        filter: "all",
+        showAi: true,
+      },
+    );
+    const runDay28 = meshDay.runs.find((r) => r.dayIdx === 28 && r.hitPts.length);
+    assert.ok(runDay28, "day 28 prism has projected hitPts");
+    const hp28 = runDay28.hitPts[runDay28.hitPts.length - 1];
+    const [sx28, sy28] = overview3dMod.projectOverview25d(hp28[0], hp28[1], hp28[2], {
+      cx: overview3dMod.DIAL_3D_CENTER,
+      cy: overview3dMod.DIAL_3D_CENTER,
+      pitch: overview3dMod.OVERVIEW_25D_PITCH_ISO,
+      cosY: 1,
+      sinY: 0,
+      zoom: 1,
+    });
+    const clickCanvas = (x, y) => {
+      canvas.dispatch("pointerdown", { button: 0, pointerId: 10, clientX: x, clientY: y });
+      canvas.dispatch("pointerup", { button: 0, pointerId: 10, clientX: x, clientY: y });
+    };
+    clickCanvas(sx28, sy28);
+    assert.equal(state.focus, 28, "clicking day 28 prism picks day 28");
+    assert.equal(state.dialFocusDim, true, "clicking ring turns on dialFocusDim");
+    // Clicking same focused ring again toggles dialFocusDim off
+    clickCanvas(sx28, sy28);
+    assert.equal(state.dialFocusDim, false, "clicking focused ring again toggles dialFocusDim off");
+    // Re-focus ring, then click outside blank ground -> clears dialFocusDim
+    clickCanvas(sx28, sy28);
+    assert.equal(state.dialFocusDim, true);
+    clickCanvas(5, 5);
+    assert.equal(state.dialFocusDim, false, "clicking blank space clears dialFocusDim");
+
+    // Angular dead-zone click (03:00 empty hour gap on ring 13) hits via unprojectOverview25d
+    const ringW = (overview3dMod.DIAL_3D_R_OUT_2D - overview3dMod.DIAL_3D_R_IN_2D) / meshDay.rings.length;
+    const rDead = overview3dMod.DIAL_3D_R_IN_2D + (13 + 0.5) * ringW;
+    const [gxDead, gyDead] = overview3dMod.dial3dPolarXY(rDead, 180);
+    const [sxDead, syDead] = overview3dMod.projectOverview25d(gxDead, gyDead, 0, {
+      cx: overview3dMod.DIAL_3D_CENTER,
+      cy: overview3dMod.DIAL_3D_CENTER,
+      pitch: overview3dMod.OVERVIEW_25D_PITCH_ISO,
+      cosY: 1,
+      sinY: 0,
+      zoom: 1,
+    });
+    pickedDays.length = 0;
+    clickCanvas(sxDead, syDead);
+    assert.equal(pickedDays[0], meshDay.rings[13].dayIndices[0], "blank angular dead-zone on ring picks via unprojectOverview25d");
+
+    // Render all 4 modes + dialFocusDim=true + playback frame directly with instrumented ctx
+    const assertFrameInvariants = (label, { checkOpaque = true } = {}) => {
+      if (checkOpaque) {
+        const quadFills = fillCalls.filter((f) => f.ops === "MLLLZ");
+        assert.ok(quadFills.length > 0, `${label}: renders prism quad fills`);
+        assert.equal(
+          quadFills.every((f) => Math.abs(f.globalAlpha - 1) < 1e-6),
+          true,
+          `${label}: all beveled prism quads render opaque (globalAlpha === 1)`,
+        );
+      }
+      // Ruler ticks are drawn left-aligned at x = rl.x + 7 (mesh.ruler.x = 20 -> x = 27)
+      const rulerTickYs = textCalls
+        .filter((t) => t.textAlign === "left" && Math.abs(t.x - 27) < 0.5)
+        .map((t) => t.y)
+        .sort((a, b) => a - b);
+      assert.ok(rulerTickYs.length >= 2, `${label}: renders >= 2 non-collapsed ruler ticks`);
+      for (let i = 1; i < rulerTickYs.length; i++) {
+        assert.ok(
+          rulerTickYs[i] - rulerTickYs[i - 1] >= 10.5 - 1e-6,
+          `${label}: ruler tick labels keep >= 10.5px spacing (${rulerTickYs})`,
+        );
+      }
+      // Ring date labels must not collide vertically + horizontally
+      const dateLabels = textCalls.filter((t) => /^\d{2}\/\d{2}$/.test(t.text) && (t.textAlign === "left" || t.textAlign === "right"));
+      for (let i = 0; i < dateLabels.length; i++) {
+        const a = dateLabels[i];
+        const ax0 = a.textAlign === "right" ? a.x - a.width : a.x;
+        const ax1 = ax0 + a.width;
+        for (let j = i + 1; j < dateLabels.length; j++) {
+          const b = dateLabels[j];
+          const bx0 = b.textAlign === "right" ? b.x - b.width : b.x;
+          const bx1 = bx0 + b.width;
+          const overlaps = Math.abs(a.y - b.y) < 10.5 && ax0 < bx1 && bx0 < ax1;
+          assert.equal(overlaps, false, `${label}: ring date labels ${a.text} & ${b.text} must not overlap`);
+        }
+      }
+    };
+
+    const modes = [
+      { label: "dial+day", view: "dial", unit: "day", cycle: "quarter", focusDim: false },
+      { label: "dial+day+focusDim", view: "dial", unit: "day", cycle: "quarter", focusDim: true },
+      { label: "dial+week", view: "dial", unit: "week", cycle: "quarter", focusDim: false },
+      { label: "cyc+week", view: "cyc", unit: "day", cycle: "week", focusDim: false },
+      { label: "cyc+quarter", view: "cyc", unit: "day", cycle: "quarter", focusDim: false },
+    ];
+    for (const m of modes) {
+      state.view = m.view;
+      state.unit = m.unit;
+      state.cycle = m.cycle;
+      state.dialFocusDim = m.focusDim;
+      fillCalls.length = 0;
+      textCalls.length = 0;
+      ctrl.render(zoomLab);
+      assertFrameInvariants(m.label, { checkOpaque: true });
+    }
+
+    // Playback frame rendering in dial+day
+    state.view = "dial";
+    state.unit = "day";
+    state.dialFocusDim = false;
+    const pbUnits = overviewMod.groupDialUnits(state.model.days, "day");
+    const pbFrames = overviewMod.buildDialPlaybackFrames(pbUnits, { filter: "all", showAi: true });
+    fillCalls.length = 0;
+    textCalls.length = 0;
+    ctrl.beginPlayback(pbUnits, pbFrames);
+    ctrl.updatePlayback(0.6, Math.floor(pbUnits.length * 0.6), pbFrames[Math.floor(pbFrames.length * 0.6)]);
+    assert.ok(textCalls.some((t) => t.text.includes("→")), "playback frame renders progress span label");
+    ctrl.endPlayback();
+
+    // setMode(false) transitions cleanly back to 2D
+    segBtns[0].onclick();
+    assert.equal(state.dial3d, false);
+    assert.equal(dialWrap.classList.contains("is-3d"), false);
+
+    ctrl.destroy();
+    ac.abort();
+  }
+
+  console.log("PASS unit-25d-ui: shared 2.5D camera, DPR observer, help popover & Overview 2.5D UI verified");
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

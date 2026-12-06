@@ -428,7 +428,12 @@ export {
   searchLedgerRecords,
 };
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const isCliEntry = process.argv[1] && (
+  process.platform === "win32"
+    ? path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()
+    : path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+);
+if (isCliEntry) {
   main().catch((err) => {
     console.error(err?.message || err);
     process.exit(1);

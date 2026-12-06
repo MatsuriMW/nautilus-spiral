@@ -6,17 +6,36 @@ import { isCountedDoneTask, isReviewItem, statusCls, taskStatus } from "./journa
 import { pomoSplit, pomoTimeRange } from "./pomodoro.js";
 import { capacity, pastGaps } from "./schedule.js";
 import {
+  SPIRAL_25D_MAX_Z,
+  SPIRAL_25D_MAX_Z_HIGH,
+  SPIRAL_25D_PITCH,
+  SPIRAL_25D_PITCH_HIGH,
   SPIRAL_LANES,
+  buildSpiral25dStack,
+  buildSpiralWorkloadProfile,
+  clampSpiral25dCam,
+  computeConvexHull2d,
   computeSpiralLabelScale,
   computeSpiralViewBox,
   fallbackSpiralMeasure,
   forEachSpiralSegment,
   layoutSpiralLabels,
+  projectSpiral25d,
   resolveSpiralLabelPolicy,
+  scaleHull2d,
   spiralGeometry,
   spiralSegmentPath,
   spiralTaskSpans,
 } from "./spiral-math.js";
+import {
+  buildMesh25d,
+  buildSpiral25dSliceSkeleton,
+  projectHull25dPoints,
+  projectMesh25d,
+  projectSpiral25dSlices,
+  sampleRawHull25d,
+  sampleRawSpiralPolyline,
+} from "./spiral-25d.js";
 import { clock, clockDay, clockRange, computeSpiralBounds, dur, workKey } from "./time.js";
 
 const truncText = (s, n) => {
@@ -121,6 +140,10 @@ export function describePlaybackMoment(simNow, { items = [], plan = null, orphan
  * @property {number} [dayRel]
  * @property {boolean} [playing]
  * @property {Record<string, any> | null} [aiDay]
+ * @property {Array<[number, number, number]> | null} [aiPulses]
+ * @property {number[]} [notePulses]
+ * @property {{ yaw?: number, zoom?: number } | null} [cam25d]
+ * @property {number} [yaw2d]
  * @property {Record<string, any> | null} [agentCatalog]
  * @property {Array<[number, number, string]>} [gameDay]
  * @property {(sid: string) => (string | null)} [deckStateOf]
@@ -130,6 +153,82 @@ export function describePlaybackMoment(simNow, { items = [], plan = null, orphan
  * @property {boolean} [debugSpiralLabels]
  * @property {((fontScale: number) => ((txt: string, kind: string) => number)) | null} [measureLabels]
  */
+
+/**
+ * Split overlapping 2D time segments into non-overlapping radial sub-bands across the 17px track.
+ * Non-overlapping segments retain `laneOffset: 0` and `strokeWidth: null` (default full 17px width).
+ * @param {Array<{ a: number, b: number, item?: any }>} rawSegs
+ */
+function assignSpiral2dOverlapLanes(rawSegs = []) {
+  const TRACK_W = 17;
+  const GAP = 1.2;
+  const n = rawSegs.length;
+  /** @type {Array<{ laneOffset: number, strokeWidth: number | null, hoverStrokeWidth: number | null, dotStrokeWidth: number | null, bandW: number, overlapLanes: number, overlapLane: number }>} */
+  const out = Array.from({ length: n }, () => ({
+    laneOffset: 0,
+    strokeWidth: null,
+    hoverStrokeWidth: null,
+    dotStrokeWidth: null,
+    bandW: TRACK_W,
+    overlapLanes: 1,
+    overlapLane: 0,
+  }));
+  const overlaps = (i, j) => Math.min(rawSegs[i].b, rawSegs[j].b) - Math.max(rawSegs[i].a, rawSegs[j].a) > 0.5;
+  const visited = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (visited[i]) continue;
+    const queue = [i];
+    const cluster = [];
+    visited[i] = 1;
+    for (let head = 0; head < queue.length; head++) {
+      const cur = queue[head];
+      cluster.push(cur);
+      for (let k = 0; k < n; k++) {
+        if (!visited[k] && overlaps(cur, k)) {
+          visited[k] = 1;
+          queue.push(k);
+        }
+      }
+    }
+    if (cluster.length < 2) continue;
+    cluster.sort((xi, xj) => {
+      const x = rawSegs[xi], y = rawSegs[xj];
+      return ((y.b - y.a) - (x.b - x.a))
+        || (x.a - y.a)
+        || ((x.item?.indent || 0) - (y.item?.indent || 0))
+        || (xi - xj);
+    });
+    const laneGroups = [];
+    const laneOf = new Map();
+    for (const idx of cluster) {
+      let lane = 0;
+      while (lane < laneGroups.length && laneGroups[lane].some((o) => overlaps(idx, o))) lane++;
+      if (!laneGroups[lane]) laneGroups[lane] = [];
+      laneGroups[lane].push(idx);
+      laneOf.set(idx, lane);
+    }
+    const lanes = laneGroups.length;
+    if (lanes <= 1) continue;
+    const bandW = Math.max(3, (TRACK_W - GAP * (lanes - 1)) / lanes);
+    const totalW = bandW * lanes + GAP * (lanes - 1);
+    const sw = +bandW.toFixed(2);
+    const hsw = +(bandW + Math.min(2.2, Math.max(1.2, bandW * 0.25))).toFixed(2);
+    const dsw = +Math.max(2.5, bandW - 1.5).toFixed(2);
+    for (const idx of cluster) {
+      const lane = laneOf.get(idx) ?? 0;
+      out[idx] = {
+        laneOffset: +(-totalW / 2 + bandW / 2 + lane * (bandW + GAP)).toFixed(2),
+        strokeWidth: sw,
+        hoverStrokeWidth: hsw,
+        dotStrokeWidth: dsw,
+        bandW: sw,
+        overlapLanes: lanes,
+        overlapLane: lane,
+      };
+    }
+  }
+  return out;
+}
 
 /**
  * Pure declarative scene builder (ViewModel) for the spiral dial, inner agent/game tracks,
@@ -151,6 +250,10 @@ export function buildSpiralScene({
   dayRel = 0,
   playing = false,
   aiDay = null,
+  aiPulses = null,
+  notePulses = [],
+  cam25d = null,
+  yaw2d = 0,
   agentCatalog = null,
   gameDay = [],
   deckStateOf = () => null,
@@ -189,7 +292,34 @@ export function buildSpiralScene({
 
   const spiralBounds = computeSpiralBounds(cfg, bounds, daySpans);
   const { S, E } = spiralBounds;
-  const geom = spiralGeometry(S, E);
+  const depth25d = !!cfg?.spiralDepth25d;
+  const flatYaw2d = !depth25d && Number.isFinite(yaw2d) ? yaw2d : 0;
+  const rawGeom = spiralGeometry(S, E, flatYaw2d);
+  const angle25d = cfg?.spiral25dAngle === "high" ? "high" : "iso";
+  const pitch25d = angle25d === "high" ? SPIRAL_25D_PITCH_HIGH : SPIRAL_25D_PITCH;
+  const maxZ25d = angle25d === "high" ? SPIRAL_25D_MAX_Z_HIGH : SPIRAL_25D_MAX_Z;
+  const activeCam25d = depth25d ? clampSpiral25dCam(cam25d || { yaw: 0, zoom: 1 }) : { yaw: 0, zoom: 1 };
+  const makeCamGeom = (cam) => {
+    const yaw = cam.yaw || 0;
+    const zoom = cam.zoom || 1;
+    const projPt = (t, dr = 0, z = 0) => {
+      const [rx, ry] = rawGeom.pt(t, dr);
+      return projectSpiral25d(rx, ry, z, { c: rawGeom.c, pitch: pitch25d, yaw, zoom: 1 });
+    };
+    const projArc = (a, b, dr = 0, z = 0) => {
+      const sa = Math.max(a, S);
+      const sb = Math.min(b, E);
+      if (sb <= sa) return null;
+      const n = Math.max(1, Math.ceil((sb - sa) / 2));
+      let d = "";
+      for (let i = 0; i <= n; i++) {
+        d += (i ? " L " : "M ") + projPt(sa + (sb - sa) * i / n, dr, z).map((v) => v.toFixed(2)).join(" ");
+      }
+      return d;
+    };
+    return { ...rawGeom, pt: projPt, arc: projArc, rawPt: rawGeom.pt, depth25d: true, pitch: pitch25d, cam25d: { yaw, zoom } };
+  };
+  const geom = depth25d ? makeCamGeom(activeCam25d) : rawGeom;
   const { size, c, ang, rad, pt, arc } = geom;
 
   const delayMs = (at) => Math.round(20 + (260 * (Math.min(Math.max(at, S), E) - S)) / (E - S));
@@ -199,7 +329,9 @@ export function buildSpiralScene({
     debug: debugSpiralLabels,
   });
   const showLabels = !playing && labelPolicy.show;
-  const defaultViewBox = showLabels ? "-135 -40 590 400" : `0 0 ${size} ${size}`;
+  const defaultViewBox = showLabels
+    ? (depth25d ? (angle25d === "high" ? "-135 -40 590 385" : "-135 -40 590 360") : "-135 -40 590 400")
+    : (depth25d ? (angle25d === "high" ? "0 -4 320 308" : "0 4 320 278") : `0 0 ${size} ${size}`);
 
   const tracks = {
     mainPath: arc(S1, E1),
@@ -220,7 +352,7 @@ export function buildSpiralScene({
     ticks.push({ hour: h, displayHour: h % 24, minute, x, y, notch, delayMs: delayMs(minute) });
   }
 
-  const computeGapsAndSlots = (curPlan, simNow, precomputedGaps = null) => {
+  const computeGapsAndSlots = (curPlan, simNow, precomputedGaps = null, arcFn = arc) => {
     const upto = dayRel === 0 ? Math.min(Math.max(simNow, S1), E1) : dayRel < 0 ? E1 : S1;
     const gList = precomputedGaps ?? (cfg.showUnrecorded !== false ? pastGaps(S1, E1, upto, [
       ...items.filter((i) => i.kind === "event").map((e) => [e.start, e.end]),
@@ -237,30 +369,17 @@ export function buildSpiralScene({
     ]) : []);
     const gapEls = [];
     for (const [a, b] of gList) {
-      const d = arc(a, b);
+      const d = arcFn(a, b);
       if (!d) continue;
-      gapEls.push({
-        start: a,
-        end: b,
-        d,
-        hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`,
-        hoverText: t("spiral.not_recorded"),
-      });
+      gapEls.push({ start: a, end: b, d, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: t("spiral.not_recorded") });
     }
     const slotEls = [];
     if (dayRel >= 0) {
       for (const [a, b] of curPlan.free || []) {
-        const d = b - a >= 1 ? arc(a, b) : null;
+        const d = b - a >= 1 ? arcFn(a, b) : null;
         if (!d) continue;
         const isNow = dayRel === 0 && a <= simNow && simNow < b;
-        slotEls.push({
-          start: a,
-          end: b,
-          d,
-          isNow,
-          hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`,
-          hoverText: isNow ? t("spiral.free_now") : t("spiral.free_slot"),
-        });
+        slotEls.push({ start: a, end: b, d, isNow, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: isNow ? t("spiral.free_now") : t("spiral.free_slot") });
       }
     }
     return { gaps: gapEls, slots: slotEls, rawGaps: gList };
@@ -337,17 +456,108 @@ export function buildSpiralScene({
 
   const aiName = (x) => x.title || (x.text || "").split(" / ")[0].slice(0, 40) || x.dir;
 
-  const computeSegments = (curPlan, simNow) => {
+  let workloadCache = null;
+  const makeWorkload = (curPlan, simNow) => {
+    if (!depth25d) return null;
+    if (workloadCache && workloadCache.plan === curPlan && workloadCache.now === simNow) return workloadCache.wl;
+    const pomoRanges = pomoHistItems
+      .map(({ r }) => [Math.max(S, r[0]), Math.min(E, playing ? Math.min(r[1], simNow) : r[1])])
+      .filter(([pa, pb]) => pb > pa);
+    if (activePomoRange) {
+      const sp = pomoSplit(Math.max(S, activePomoRange[0]), Math.min(E, activePomoRange[1]), simNow);
+      if (sp.elapsed && sp.elapsed[1] > sp.elapsed[0]) pomoRanges.push(sp.elapsed);
+    }
+    const reviewArcs = (reviewTrackData.arcs || []).map((rv) => [rv.start, rv.end]);
+    const wl = buildSpiralWorkloadProfile({
+      S,
+      E,
+      items,
+      plan: curPlan,
+      orphans,
+      aiDay,
+      aiPulses,
+      notePulses,
+      pomoRanges,
+      reviewArcs,
+      now: simNow,
+      dayRel,
+      playing,
+    });
+    workloadCache = { plan: curPlan, now: simNow, wl };
+    return wl;
+  };
+
+  const layoutLabels = (labelCandidates, segments) => {
+    if (!showLabels) return null;
+    const estVbW = labelPolicy.narrow ? 470 : 540;
+    const svgAvailW = containerW > 24 ? containerW - 24 : containerW;
+    let fontScale = computeSpiralLabelScale(svgAvailW, estVbW);
+    let measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
+    let placed = layoutSpiralLabels(labelCandidates, {
+      cx: c,
+      cy: c,
+      measure,
+      containerW,
+      fontScale,
+      includeDone: labelPolicy.includeDone,
+    });
+    const peakZ = depth25d ? segments.reduce((m, s) => Math.max(m, s.maxZ25d || 0), 0) : 0;
+    const vbOpts = depth25d
+      ? { minY: Math.min(-10, Math.floor(64 - peakZ - 26)), maxY: Math.ceil(c + 162 * pitch25d + 14) }
+      : undefined;
+    let viewBox = computeSpiralViewBox(placed, vbOpts);
+    const refinedScale = computeSpiralLabelScale(svgAvailW, viewBox.w);
+    if (Math.abs(refinedScale - fontScale) >= 0.05) {
+      fontScale = refinedScale;
+      measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
+      placed = layoutSpiralLabels(labelCandidates, {
+        cx: c,
+        cy: c,
+        measure,
+        containerW,
+        fontScale,
+        includeDone: labelPolicy.includeDone,
+      });
+      viewBox = computeSpiralViewBox(placed, vbOpts);
+    }
+    return { fontScale, placed, viewBox };
+  };
+
+  let initialWorkload = null;
+  let cachedSegSeeds = null;
+  let labelAnchorSeeds = null;
+  const computeSegments = (curPlan, simNow, cam = activeCam25d, camGeom = geom, captureSeeds = false) => {
+    const workload = depth25d ? makeWorkload(curPlan, simNow) : null;
+    if (depth25d && !initialWorkload && simNow === now && curPlan === plan) initialWorkload = workload;
+    const fPt = camGeom.pt;
+    const fArc = camGeom.arc;
     const segments = [];
+    const segSeeds = captureSeeds ? [] : null;
     const labelSegsByItem = new Map();
+    const rawSegs = [];
     forEachSpiralSegment(items, curPlan, orphans, {
       hideDone: cfg.hideDoneOnSpiral,
       playing,
       now: simNow,
       dayRel,
     }, (a, b, cls, item) => {
-      const laneOff = SPIRAL_LANES[item.lane] ?? 0;
-      const d = spiralSegmentPath(a, b, laneOff, rad, arc);
+      const d0 = spiralSegmentPath(a, b, 0, rad, fArc);
+      if (!d0) return;
+      const isUnworkedFuture = (item.kind === "task" && item.state === "open" && !cls.includes("naut-worked"))
+        || (item.kind === "event" && item.state !== "done" && (dayRel > 0 || (dayRel === 0 && a >= simNow)));
+      const extruded = depth25d && !item.game && !isUnworkedFuture;
+      const activeEnd = item.kind === "event" && item.state !== "done" && dayRel === 0 ? Math.min(b, simNow) : b;
+      rawSegs.push({ a, b, cls, item, d0, extruded, activeEnd });
+    });
+
+    const lanes2d = depth25d ? null : assignSpiral2dOverlapLanes(rawSegs);
+    const stack25d = depth25d ? buildSpiral25dStack(rawSegs, { geom: rawGeom, workload, maxZ: maxZ25d }) : null;
+    rawSegs.forEach(({ a, b, cls, item, d0, extruded, activeEnd }, segIdx) => {
+      const lane2d = lanes2d ? lanes2d[segIdx] : null;
+      const laneOff = depth25d
+        ? (extruded ? 0 : (SPIRAL_LANES[item.lane] ?? 0))
+        : (lane2d?.laneOffset ?? 0);
+      const d = laneOff ? spiralSegmentPath(a, b, laneOff, rad, fArc) : d0;
       if (!d) return;
       const deckSt = deckStateOf(item);
       const kwCls = statusCls(item, "naut-kw-", deckSt);
@@ -360,7 +570,25 @@ export function buildSpiralScene({
         ? t("spiral.parent_tpl", { v0: truncText(item.inheritedLabel, 14) })
         : "";
       const segLabel = workKey(item.label);
-      segments.push({
+      const skeleton = depth25d
+        ? buildSpiral25dSliceSkeleton({
+          start: a,
+          end: b,
+          laneOffset: laneOff,
+          extruded,
+          activeEnd,
+          geom: rawGeom,
+          workload,
+          stackRuns: stack25d?.runsFor(segIdx) || null,
+          maxZ: maxZ25d,
+        })
+        : null;
+      const slices25d = skeleton
+        ? projectSpiral25dSlices(skeleton, { c, pitch: pitch25d, yaw: cam.yaw, zoom: 1 })
+        : null;
+      const segMaxZ25d = skeleton ? skeleton.maxZ25d : 0;
+      const hasBand2d = !depth25d && lane2d?.strokeWidth != null;
+      const segObj = {
         start: a,
         end: b,
         cls,
@@ -371,29 +599,71 @@ export function buildSpiralScene({
         hasProgressDots: item.kind === "task" && item.state === "open" && item.progress > 0 && item.progress < 1 && !cls.includes("naut-worked"),
         delayMs: delayMs(a),
         laneOffset: laneOff,
+        ...(hasBand2d ? {
+          strokeWidth: lane2d.strokeWidth,
+          hoverStrokeWidth: lane2d.hoverStrokeWidth,
+          dotStrokeWidth: lane2d.dotStrokeWidth,
+          overlapLanes: lane2d.overlapLanes,
+          overlapLane: lane2d.overlapLane,
+        } : {}),
         d,
+        ...(slices25d ? { slices25d, maxZ25d: segMaxZ25d } : {}),
         item,
         hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`,
         hoverText: segLabel,
         hoverSub,
         menuHeader: `${truncText(segLabel, 24)} · ${clockRange(a, b)}${parentHint}`,
-      });
+      };
+      segments.push(segObj);
+      if (segSeeds) {
+        const kSeg = (2 * Math.PI * rad((a + b) / 2)) / 720;
+        const gap = (b - a) * kSeg > 6 ? 0.8 / kSeg : 0;
+        segSeeds.push({
+          segIdx: segSeeds.length,
+          staticSeg: segObj,
+          pts: sampleRawSpiralPolyline(rawGeom, S, E, a + gap, b - gap, laneOff),
+          skeleton,
+          maxZ25d: segMaxZ25d,
+        });
+      }
       if (showLabels && (item.kind === "task" || item.kind === "event") && item.label) {
         let recs = labelSegsByItem.get(item);
         if (!recs) labelSegsByItem.set(item, recs = []);
-        recs.push({ a, b, laneOff });
+        const bandW = hasBand2d ? lane2d.bandW : 17;
+        recs.push({ a, b, laneOff, bandW, extruded, activeEnd, segIdx });
       }
     });
 
     const labelCandidates = [];
+    const nextLabelSeeds = captureSeeds && showLabels ? [] : null;
     if (showLabels) {
       for (const [item, rawRecs] of labelSegsByItem) {
         const sorted = [...rawRecs].sort((x, y) => x.a - y.a);
         const merged = [];
         for (const r of sorted) {
           const prev = merged[merged.length - 1];
-          if (prev && r.a - prev.b <= 15) prev.b = Math.max(prev.b, r.b);
-          else merged.push({ a: r.a, b: r.b, laneOff: r.laneOff });
+          if (prev && r.a - prev.b <= 15) {
+            if ((r.b - r.a) > (prev.maxSpan || 0)) {
+              prev.maxSpan = r.b - r.a;
+              prev.segIdx = r.segIdx;
+              prev.laneOff = r.laneOff;
+              prev.bandW = r.bandW;
+            }
+            prev.b = Math.max(prev.b, r.b);
+            prev.extruded = prev.extruded || r.extruded;
+            prev.activeEnd = Math.max(prev.activeEnd ?? prev.b, r.activeEnd ?? r.b);
+          } else {
+            merged.push({
+              a: r.a,
+              b: r.b,
+              laneOff: r.laneOff,
+              bandW: r.bandW,
+              extruded: r.extruded,
+              activeEnd: r.activeEnd,
+              segIdx: r.segIdx,
+              maxSpan: r.b - r.a,
+            });
+          }
         }
         let best = merged[0], spanSum = 0;
         for (const m of merged) {
@@ -402,10 +672,15 @@ export function buildSpiralScene({
         }
         const visA = Math.max(best.a, S), visB = Math.min(best.b, E);
         const mid = visB > visA ? (visA + visB) / 2 : (best.a + best.b) / 2;
-        const [ax, ay] = pt(mid, best.laneOff + 8.5);
+        const anchorZ = depth25d && best.extruded && workload && mid <= (best.activeEnd ?? best.b) + 1e-6
+          ? (stack25d ? stack25d.topAt(best.segIdx, mid) : workload.heightAt(mid, { maxZ: maxZ25d }))
+          : 0;
+        const [ax, ay] = depth25d
+          ? fPt(mid, best.laneOff + 8.5, anchorZ)
+          : fPt(mid, best.laneOff + (best.bandW ?? 17) / 2);
         const deckSt = deckStateOf(item);
         const relLbl = aiOf(item).filter((x) => x.related);
-        labelCandidates.push({
+        const candObj = {
           item,
           start: best.a,
           end: best.b,
@@ -415,7 +690,7 @@ export function buildSpiralScene({
           isMirror: !!item.mirror,
           progress: item.progress,
           doing: !!item.doing && dayRel === 0,
-          midAngle: ang(mid),
+          midAngle: depth25d ? ang(mid) + (cam.yaw || 0) : ang(mid),
           segR: rad(mid) + best.laneOff,
           anchorX: ax,
           anchorY: ay,
@@ -432,51 +707,27 @@ export function buildSpiralScene({
           parentHint: item.inheritedFrom != null && item.inheritedLabel
             ? t("spiral.parent_tpl", { v0: truncText(item.inheritedLabel, 14) })
             : "",
-        });
+        };
+        labelCandidates.push(candObj);
+        if (nextLabelSeeds) {
+          const [rawAx, rawAy] = rawGeom.pt(mid, best.laneOff + 8.5);
+          nextLabelSeeds.push({ candObj, midAngle0: ang(mid), rawAx, rawAy, anchorZ });
+        }
       }
     }
 
-    let labelsLayout = null;
-    if (showLabels) {
-      const estVbW = labelPolicy.narrow ? 470 : 540;
-      const svgAvailW = containerW > 24 ? containerW - 24 : containerW;
-      let fontScale = computeSpiralLabelScale(svgAvailW, estVbW);
-      let measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
-      let placed = layoutSpiralLabels(labelCandidates, {
-        cx: c,
-        cy: c,
-        measure,
-        containerW,
-        fontScale,
-        includeDone: labelPolicy.includeDone,
-      });
-      let viewBox = computeSpiralViewBox(placed);
-      const refinedScale = computeSpiralLabelScale(svgAvailW, viewBox.w);
-      if (Math.abs(refinedScale - fontScale) >= 0.05) {
-        fontScale = refinedScale;
-        measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
-        placed = layoutSpiralLabels(labelCandidates, {
-          cx: c,
-          cy: c,
-          measure,
-          containerW,
-          fontScale,
-          includeDone: labelPolicy.includeDone,
-        });
-        viewBox = computeSpiralViewBox(placed);
-      }
-      labelsLayout = { fontScale, placed, viewBox };
-    }
-
-    return { segments, labelCandidates, labelsLayout };
+    if (segSeeds) cachedSegSeeds = segSeeds;
+    if (nextLabelSeeds) labelAnchorSeeds = nextLabelSeeds;
+    return { segments, labelCandidates, labelsLayout: layoutLabels(labelCandidates, segments) };
   };
 
-  const initialSegments = computeSegments(plan, now);
+  const initialSegments = computeSegments(plan, now, activeCam25d, geom, depth25d);
 
   const logs = [];
   for (const l of items.filter((i) => i.kind === "log")) {
     if (l.start < S || l.start > E) continue;
-    const [x, y] = pt(l.start);
+    const logZ = depth25d && initialWorkload ? initialWorkload.heightAt(l.start, { maxZ: maxZ25d }) + 2 : 0;
+    const [x, y] = depth25d ? pt(l.start, 0, logZ) : pt(l.start);
     logs.push({
       start: l.start,
       x,
@@ -539,18 +790,38 @@ export function buildSpiralScene({
     };
   }
 
-  const computeNowHand = (simNow) => {
+  const computeNowHand = (simNow, cam = activeCam25d, camGeom = geom) => {
     if (!(dayRel === 0 && simNow >= S && simNow <= E)) return null;
     const nr = rad(simNow), ca = Math.cos(ang(simNow)), sa = Math.sin(ang(simNow));
-    const [px, py] = pt(simNow);
-    const trailD = playing && simNow > S1 + 0.5 ? arc(Math.max(S1, simNow - 48), simNow) : "";
+    const fPt = camGeom.pt;
+    const fArc = camGeom.arc;
+    const [px, py] = fPt(simNow);
+    const trailD = playing && simNow > S1 + 0.5 ? fArc(Math.max(S1, simNow - 48), simNow) : "";
+    if (!depth25d) {
+      return {
+        x1: +(c + 27 * ca).toFixed(2),
+        y1: +(c + 27 * sa).toFixed(2),
+        x2: +(c + (nr + 11.5) * ca).toFixed(2),
+        y2: +(c + (nr + 9) * sa).toFixed(2),
+        px: +px.toFixed(2),
+        py: +py.toFixed(2),
+        trailD: trailD || "",
+      };
+    }
+    const [x1, y1] = projectSpiral25d(c + 27 * ca, c + 27 * sa, 0, { c, pitch: pitch25d, yaw: cam.yaw, zoom: 1 });
+    const [x2, y2] = projectSpiral25d(c + (nr + 11.5) * ca, c + (nr + 9) * sa, 0, { c, pitch: pitch25d, yaw: cam.yaw, zoom: 1 });
+    const wl = playing ? makeWorkload(plan, simNow) : initialWorkload;
+    const nowZ = Math.max(12, (wl ? wl.heightAt(simNow, { maxZ: maxZ25d }) : 0) + 6);
+    const [topX, topY] = fPt(simNow, 0, nowZ);
     return {
-      x1: +(c + 27 * ca).toFixed(2),
-      y1: +(c + 27 * sa).toFixed(2),
-      x2: +(c + (nr + 11.5) * ca).toFixed(2),
-      y2: +(c + (nr + 9) * sa).toFixed(2),
-      px: +px.toFixed(2),
-      py: +py.toFixed(2),
+      x1: +x1.toFixed(2),
+      y1: +y1.toFixed(2),
+      x2: +x2.toFixed(2),
+      y2: +y2.toFixed(2),
+      baseX: +px.toFixed(2),
+      baseY: +py.toFixed(2),
+      px: +topX.toFixed(2),
+      py: +topY.toFixed(2),
       trailD: trailD || "",
     };
   };
@@ -612,8 +883,148 @@ export function buildSpiralScene({
 
   const palette = Object.fromEntries(Object.entries(COLORS).map(([k, [label, hex]]) => [k, { label, color: (cfg.colors && cfg.colors[k]) || hex }]));
 
+  const buildRuler25d = (cam = activeCam25d) => {
+    if (!depth25d || !initialWorkload) return null;
+    const y0 = +(c + 125 * pitch25d).toFixed(2);
+    return {
+      x: 10,
+      y0,
+      ticks: [1, 2, 3].map((mult) => {
+        const baseZ = initialWorkload.heightForLoad(mult, { maxZ: maxZ25d });
+        const pz = baseZ * (cam.zoom || 1);
+        return { mult, label: `${mult}×`, baseZ: +baseZ.toFixed(2), z: +pz.toFixed(2), y: +(y0 - pz).toFixed(2) };
+      }),
+    };
+  };
+
+  const initialPeakZ = depth25d ? initialSegments.segments.reduce((m, s) => Math.max(m, s.maxZ25d || 0), 0) : 0;
+  const hullBaseSamples = depth25d ? sampleRawHull25d(rawGeom, S, E) : null;
+  const buildHull2d = (cam, _camGeom, peakZ) => {
+    if (!depth25d || !hullBaseSamples) return [];
+    const yaw = cam?.yaw || 0;
+    return computeConvexHull2d(projectHull25dPoints(hullBaseSamples, {
+      c,
+      pitch: pitch25d,
+      cosY: Math.cos(yaw),
+      sinY: Math.sin(yaw),
+      peakZ,
+    }));
+  };
+
+  const ruler25d = buildRuler25d(activeCam25d);
+  const mesh25d = depth25d
+    ? buildMesh25d({
+      c, pitch: pitch25d, maxZ: maxZ25d, angle25d, showLabels, S, E, S1, E1, dayRel, now, playing,
+      rawGeom, rad, ang, initialWorkload, tracks, ticks,
+      gaps: initialGapsSlots.gaps, slots: initialGapsSlots.slots,
+      agentTrack, agentArcs, laneStep, laneOffset, gameTrack, reviewTrackData,
+      cachedSegSeeds, labelAnchorSeeds, logs, pomoHistory, pomoActiveScene, activePomoRange,
+      activePomoSplit: activePomoRange ? pomoSplit(Math.max(S, activePomoRange[0]), Math.min(E, activePomoRange[1]), now) : null,
+      handles, center, ruler25d, peakZ: initialPeakZ, hullBaseSamples,
+    })
+    : null;
+
+  const project25dFrame = (nextCam, curPlan = plan, simNow = now) => {
+    const cam = clampSpiral25dCam(nextCam);
+    const fGeom = makeCamGeom(cam);
+    if (mesh25d && curPlan === plan && simNow === now) {
+      const fast = projectMesh25d(mesh25d, cam, { computeHull: computeConvexHull2d });
+      const fastLabels = showLabels ? layoutLabels(fast.labelCandidates, fast.segments) : null;
+      const lockedLabels = fastLabels && initialSegments.labelsLayout?.viewBox
+        ? { ...fastLabels, viewBox: initialSegments.labelsLayout.viewBox }
+        : fastLabels;
+      return {
+        cam25d: cam,
+        geometry: fGeom,
+        defaultViewBox,
+        ...fast,
+        labelsLayout: lockedLabels,
+        center,
+        ruler25d: buildRuler25d(cam),
+        hull2d: scaleHull2d(fast.baseHull2d, cam.zoom, c),
+      };
+    }
+    const fPt = fGeom.pt;
+    const fArc = fGeom.arc;
+    const fTracks = { mainPath: fArc(S1, E1), offBeforePath: S1 > S ? fArc(S, S1) : null, offAfterPath: E1 < E ? fArc(E1, E) : null };
+    const fTicks = [];
+    for (let h = Math.ceil(S / 60); h <= E / 60; h++) {
+      const minute = h * 60;
+      const [x, y] = fPt(minute, 16);
+      let notch = null;
+      if (minute > S1 && minute < E1) {
+        const [x1, y1] = fPt(minute, -8.5);
+        const [x2, y2] = fPt(minute, 8.5);
+        notch = { x1: +x1.toFixed(2), y1: +y1.toFixed(2), x2: +x2.toFixed(2), y2: +y2.toFixed(2) };
+      }
+      fTicks.push({ hour: h, displayHour: h % 24, minute, x, y, notch, delayMs: delayMs(minute) });
+    }
+    const { gaps: fGaps, slots: fSlots } = computeGapsAndSlots(curPlan, simNow, initialGapsSlots.rawGaps, fArc);
+    const fAgentArcs = agentArcs.map((arcData) => {
+      const dr = -11.5 - laneStep * arcData.lane;
+      const d = fArc(arcData.start, arcData.end, dr) || arcData.d;
+      const headRaw = arcData.isLive ? fPt(Math.min(arcData.end, Math.max(arcData.start, simNow)), dr) : null;
+      return { ...arcData, d, headPt: headRaw ? { x: +headRaw[0].toFixed(2), y: +headRaw[1].toFixed(2) } : null };
+    });
+    const fGameTrack = gameTrack.map((gm) => ({ ...gm, d: fArc(gm.start, gm.end, laneOffset - 1.5) || gm.d }));
+    const fReviewTrack = getHooks().buildSpiralReviewTrack?.({ items, arc: fArc, laneOffset, delayMs }) || reviewTrackData;
+    const fSegsRes = computeSegments(curPlan, simNow, cam, fGeom);
+    const fLogs = logs.map((lg) => {
+      const logZ = initialWorkload ? initialWorkload.heightAt(lg.start, { maxZ: maxZ25d }) + 2 : 0;
+      const [x, y] = fPt(lg.start, 0, logZ);
+      return { ...lg, x, y };
+    });
+    const fPomoHist = pomoHistory.map((ph) => ({ ...ph, d: fArc(ph.start, ph.end, POMO_RING_OFFSET) || ph.d }));
+    let fPomoActive = pomoActiveScene;
+    if (activePomo && activePomoRange && pomoActiveScene) {
+      const a0 = Math.max(S, activePomoRange[0]), b0 = Math.min(E, activePomoRange[1]);
+      const sp = pomoSplit(a0, b0, simNow);
+      const endDotPt = b0 >= S && b0 <= E ? fPt(b0, POMO_RING_OFFSET) : null;
+      const nowDotPt = simNow >= a0 && simNow <= b0 ? fPt(simNow, POMO_RING_OFFSET) : null;
+      fPomoActive = {
+        ...pomoActiveScene,
+        elapsedD: sp.elapsed && sp.elapsed[1] - sp.elapsed[0] >= 0.3 ? fArc(sp.elapsed[0], sp.elapsed[1], POMO_RING_OFFSET) : null,
+        reservedD: sp.reserved && sp.reserved[1] - sp.reserved[0] >= 0.3 ? fArc(sp.reserved[0], sp.reserved[1], POMO_RING_OFFSET) : null,
+        nowDot: nowDotPt ? { cx: +nowDotPt[0].toFixed(2), cy: +nowDotPt[1].toFixed(2) } : null,
+        endDot: endDotPt ? { cx: endDotPt[0], cy: endDotPt[1] } : null,
+      };
+    }
+    const fHandles = handles.map((hd) => {
+      const [x, y] = fPt(hd.t0);
+      return { ...hd, x, y };
+    });
+    const peakZ = fSegsRes.segments.reduce((m, s) => Math.max(m, s.maxZ25d || 0), 0);
+    const baseHull = buildHull2d(cam, fGeom, peakZ);
+    const lockedLabels = fSegsRes.labelsLayout && initialSegments.labelsLayout?.viewBox
+      ? { ...fSegsRes.labelsLayout, viewBox: initialSegments.labelsLayout.viewBox }
+      : fSegsRes.labelsLayout;
+    return {
+      cam25d: cam, geometry: fGeom, defaultViewBox, tracks: fTracks, ticks: fTicks, gaps: fGaps, slots: fSlots,
+      agentTrack: { ...agentTrack, arcs: fAgentArcs }, gameTrack: fGameTrack, reviewTrack: fReviewTrack,
+      segments: fSegsRes.segments, labelCandidates: fSegsRes.labelCandidates, labelsLayout: lockedLabels,
+      logs: fLogs, pomodoro: { history: fPomoHist, active: fPomoActive },
+      nowHand: computeNowHand(simNow, cam, fGeom), handles: fHandles, center,
+      ruler25d: buildRuler25d(cam), baseHull2d: baseHull, hull2d: scaleHull2d(baseHull, cam.zoom, c),
+    };
+  };
+
+  const baseHull2d = depth25d ? buildHull2d(activeCam25d, geom, initialPeakZ) : null;
+  const hull2d = baseHull2d ? scaleHull2d(baseHull2d, activeCam25d.zoom, c) : null;
+
   return {
     dayKey,
+    ...(depth25d
+      ? {
+        depth25d: true,
+        angle25d,
+        cam25d: activeCam25d,
+        ruler25d,
+        baseHull2d,
+        hull2d,
+        mesh25d,
+        reproject25d: (nextCam, simNow = now, curPlan = plan) => project25dFrame(nextCam, curPlan, simNow),
+      }
+      : {}),
     bounds: spiralBounds,
     geometry: geom,
     labelPolicy,

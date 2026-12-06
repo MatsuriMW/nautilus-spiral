@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.8.10 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.9.0 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -274,10 +274,18 @@ var ZH_MESSAGES = {
   "modals.your_block_for_is_complete_tpl": "刚才预订给「{v0}」的 {v1} 已经走完，已写入实际用时。要标为 DONE、先停下还是再来一轮？",
   "modals.your_block_is_complete_and_tpl": "预订的 {v0} 已经兑现，已记入今天的番茄轨迹。",
   "overview.added_today": "当天新增",
+  "overview.ai_proj_label": "AI 项目",
+  "overview.ai_proj_other": "其他",
+  "overview.ai_proj_other_tpl": "其他 ({v0})",
+  "overview.ai_proj_untagged": "未归类",
   "overview.bigcount_rec_tpl": "{v0} / {v1} 天有记录",
   "overview.bigcount_win_tpl": "{v0} / {v1} 天在时段窗内有记录",
   "overview.caption_cyc_coarse_tpl": "两圈 = 一{v0}，从外圈顶上开始、顺时针往里走，和日螺旋一样；每天一格，颜色越深当天的量越多",
   "overview.caption_cyc_week_tpl": "两圈 = 一{v0}，从外圈顶上开始、顺时针往里走，和日螺旋一样；轨道上画的是每一段记录",
+  "overview.cam_iso": "等轴",
+  "overview.cam_iso_tip": "2.5D 等轴视角（默认立体纵深）",
+  "overview.cam_side": "俯视",
+  "overview.cam_side_tip": "高俯视视角（更易读时刻与环带）",
   "overview.caption_dial_day": "角度 = 钟点 · 一环 = 一天 · 外圈 = 最近",
   "overview.caption_dial_week": "角度 = 钟点 · 一环 = 一周（颜色越深，越多天在这个时段有记录）",
   "overview.cmp_about_same": "差不多",
@@ -308,6 +316,27 @@ var ZH_MESSAGES = {
   "overview.focus_summary_tpl": "{v0} 段，平均 {v1}，{v2}% 不到 15 分钟",
   "overview.fragmented_suffix": "（偏断续）",
   "overview.fulfill_pct_tpl": "（兑现 {v0}%）",
+  "overview.help_3d_btn": "查看 2.5D 读图说明",
+  "overview.help_3d_cyc_coarse_height": "当日记录总量，底层为人工、顶层为 AI 机时（月按日、季/年以条柱对比各日忙闲）",
+  "overview.help_3d_cyc_coarse_path": "两圈弧长 = 整段周期（从外圈正上方顺时针向内收束），每格代表一天",
+  "overview.help_3d_cyc_week_height": "各时段瞬时工作负载 + 同期 AI 并发；标尺 1×–3× 表示负荷倍数",
+  "overview.help_3d_cyc_week_path": "两圈弧长 = 本周 7 天连续时间流（从外圈正上方顺时针向内），每天再按 24 小时展开",
+  "overview.help_3d_dial_circ": "绕圆一圈 = 一天 24 小时（顺时针对应 0 点到 24 点）",
+  "overview.help_3d_dial_day_height": "各时刻同时推进的工作负载（底人工 + 顶 AI 并发）；标尺 1×–3× 表示负荷倍数",
+  "overview.help_3d_dial_day_rad": "从内圈向外一环 = 一天（内早外新，最外圈是最近一天）",
+  "overview.help_3d_dial_week_height": "该周内有多少天在此时段有记录（底人工 + 顶 AI）；标尺 25%–100% 表示周内覆盖率",
+  "overview.help_3d_dial_week_rad": "从内圈向外一环 = 一周（内早外新，越靠外越近）",
+  "overview.help_3d_gestures": "操作：拖拽旋转（放大后直接拖可平移、按住 Shift 仍旋转）· 滚轮缩放（Shift+滚轮旋转）· 双击复位 · 点击圆环聚焦当日",
+  "overview.help_3d_k_circ": "周长",
+  "overview.help_3d_k_height": "高度",
+  "overview.help_3d_k_layer": "叠层",
+  "overview.help_3d_k_path": "弧长",
+  "overview.help_3d_k_rad": "半径",
+  "overview.help_3d_layer_desc": "底部实体 = 人工记录，白色缝线之上 = AI 并发；地面虚线扁带 = 游戏或筛选外记录（不拔高）",
+  "overview.help_3d_title_cyc_coarse": "2.5D 周期螺旋（按日聚合）怎么看",
+  "overview.help_3d_title_cyc_week": "2.5D 周期螺旋（周视图）怎么看",
+  "overview.help_3d_title_dial_day": "2.5D 多日钟盘（按天）怎么看",
+  "overview.help_3d_title_dial_week": "2.5D 多日钟盘（按周）怎么看",
   "overview.hidden_ai_tasks_tpl": "另有 {v0} 段 AI 任务（打开「显示 AI 线」可见）",
   "overview.intl_locale": "zh-CN",
   "overview.journal_without_time_paren": "（有日记，但没写时间）",
@@ -319,6 +348,7 @@ var ZH_MESSAGES = {
   "overview.kind_plan": "计划内",
   "overview.kind_unplan": "计划外",
   "overview.last_record": "最后一条记录",
+  "overview.legend_ai_stack": "叠层：底人工 + 顶 AI 并发",
   "overview.legend_ds": "螺旋起点",
   "overview.legend_end": "收尾：浅刻度 + 虚线",
   "overview.legend_frag": "内侧点线 = 这天偏断续",
@@ -328,10 +358,14 @@ var ZH_MESSAGES = {
   "overview.legend_nudge": "主线提醒",
   "overview.legend_petal": "中心花瓣 = 多少天在这个半小时有记录",
   "overview.legend_start": "起始：短刻度 = 当天第一条记录，实线 = 3 日中位",
+  "overview.legend_start_3d": "地面实/虚线 = 起止时间趋势",
+  "overview.legend_win_3d": "蓝扇区 = 已开启时段窗（切回 2D 可拖拽调整）",
   "overview.legend_win_drag": "拖外圈蓝弧旋转时段窗，拖圆钮调宽窄",
   "overview.legend_win_off": "打开「时段窗」可统计任意时段",
   "overview.loading_history_tpl": "正在补载更早历史 ({v0}/{v1}天)…",
   "overview.main_pips_tpl": "主线 {v0}",
+  "overview.mode_2d": "2D",
+  "overview.mode_3d": "2.5D",
   "overview.month_short_tpl": "{v0}月",
   "overview.month_title_tpl": "{v0} 月",
   "overview.more_items_tpl": "…还有 {v0} 件",
@@ -360,6 +394,9 @@ var ZH_MESSAGES = {
   "overview.range_span_tpl": "{v0} → {v1} · {v2} 天",
   "overview.ring_equals": "一环 =",
   "overview.rollover_days_tpl": "顺延 {v0} 天",
+  "overview.ruler_density": "周内覆盖",
+  "overview.ruler_load": "瞬时负荷",
+  "overview.ruler_volume": "当日总量",
   "overview.selected_day": "选中的一天",
   "overview.show_ai_line": "显示 AI 线",
   "overview.stat_active_days": "天在这个时段有记录",
@@ -370,6 +407,8 @@ var ZH_MESSAGES = {
   "overview.stat_frag_segs": "不足 15 分钟的碎片段",
   "overview.stop_growth": "停止回放（Space）",
   "overview.time_window": "时段窗",
+  "overview.tip_ai_proj_chip_tpl": "点击仅高亮「{v0}」的 AI 轨（{v1} 天 · 累计 {v2}）",
+  "overview.tip_ai_proj_other": "点击仅高亮其余项目的 AI 轨",
   "overview.tip_click_month_tpl": "点击查看 {v0} 整月的多日钟盘",
   "overview.tip_day_main_tpl": "主线 {v0}/{v1}",
   "overview.tip_day_span_tpl": "{v0} 开始 → {v1} 收尾",
@@ -384,6 +423,7 @@ var ZH_MESSAGES = {
   "overview.tip_gravity_tpl": "节律重心：约 {v0} · 集中度 {v1}%\n圆环向活跃重心偏移，越偏心表示作息越集中",
   "overview.tip_inferred_pt": "推测：这天只有完成时刻，没有记时长",
   "overview.tip_main_nudge_tpl": "主线提醒 {v0}",
+  "overview.tip_mode_3d": "切换 2.5D 立体浮雕视图（高度映射工作负载/AI 并发密度）",
   "overview.tip_petal_tpl": "{v0}–{v1}\n{v2} / {v3} 天有记录",
   "overview.tip_plan_fulfill_tpl": "计划兑现 {v0}/{v1}",
   "overview.tip_resize_win": "拖动调整时段窗宽窄",
@@ -694,9 +734,12 @@ var ZH_MESSAGES = {
   "pro.err_invalid_key": "License Key 无效或签名校验未通过，请检查是否完整复制。",
   "pro.err_save": "无法保存授权变更。请检查当前库的插件目录是否可写，然后重试。",
   "pro.online_bind": "激活当前设备",
+  "pro.online_binding_removed": "已移除本机在线绑定",
+  "pro.online_clear_binding": "移除本机绑定",
   "pro.online_current_device_tpl": "{v0}（当前设备）",
   "pro.online_device": "未命名设备",
   "pro.online_devices": "已激活设备（最多两台）",
+  "pro.online_edit_input": "修改邮箱或兑换码",
   "pro.online_email": "购买时使用的邮箱",
   "pro.online_err_code": "验证码错误或已失效，请检查或重新发送。",
   "pro.online_err_expired": "验证会话已过期，请重新打开窗口验证邮箱。",
@@ -719,12 +762,12 @@ var ZH_MESSAGES = {
   "pro.input_label": "输入 License Key",
   "pro.key_removed": "已移除本地 License Key",
   "pro.lock_activate_btn": "输入 License Key 激活",
-  "pro.lock_desc": "日常螺旋排程、日记解析、外沿番茄钟与侧栏「今日复盘」永久免费。六维螺旋复盘、7–400 天长程纵览与一键 AI 日规划画像属于 Nautilus Spiral Pro（买断制 · 含半年免费更新，到期后已购版本永久可用；含桌面插件版 + 后续 iOS 版）。",
+  "pro.lock_desc": "日常螺旋排程、日记解析、外沿番茄钟与侧栏「今日复盘」永久免费。主螺旋 2.5D 立体视图、六维螺旋复盘、7–400 天长程纵览（含多日钟盘 & 周期螺旋 2.5D）与一键 AI 日规划画像属于 Nautilus Spiral Pro（买断制 · 含半年免费更新，到期后已购版本永久可用；含桌面插件版 + 后续 iOS 版）。",
   "pro.lock_desc_expired_tpl": "当前激活码包含至 {v0} 的版本更新（当前版本构建于 {v1}）。你可以继续永久使用更新期内的已购版本，或激活新的 License Key 获取新版更新。",
   "pro.lock_title": "14 天免费试用已结束",
   "pro.lock_title_expired": "此 Key 的更新期已结束",
   "pro.manage_key_btn": "License Key / Pro 权益",
-  "pro.modal_sub": "基础记录、螺旋排程、番茄钟与今日复盘永久免费；六维螺旋复盘、长程纵览与 AI 规划画像为 Pro 能力。",
+  "pro.modal_sub": "基础记录、螺旋排程、番茄钟与今日复盘永久免费；主螺旋 2.5D 视图、六维复盘、长程纵览与 AI 规划画像为 Pro 能力。",
   "pro.modal_title": "Nautilus Spiral Pro",
   "pro.pill_active": "Pro ✓",
   "pro.pill_expired": "Pro · 需更新期",
@@ -732,11 +775,13 @@ var ZH_MESSAGES = {
   "pro.pill_trial_first": "Pro · 首次体验",
   "pro.pill_trial_tpl": "Pro 试用 · 剩 {v0} 天",
   "pro.remove_key": "移除 Key",
+  "pro.spiral_25d_expired_notice": "当前 License Key 的更新期已结束，请激活新 Key 或使用更新期内的版本继续使用主螺旋 2.5D 工作量立体视图。",
+  "pro.spiral_25d_locked_notice": "Pro 14 天试用已结束，请先激活 License Key 以继续使用主螺旋 2.5D 工作量立体视图。",
   "pro.status_invalid": "当前保存的 Key 校验未通过，请重新粘贴有效的 License Key。",
   "pro.status_licensed_tpl": "已永久激活当前版本，并包含至 {v0} 的全部更新（当前构建：{v1}）。",
-  "pro.status_locked": "14 天免费试用已结束。日常螺旋排程、番茄钟与侧栏「今日复盘」依然永久免费；输入买断 License Key 即可继续使用六维复盘、长程纵览与 AI 日规划。",
-  "pro.status_preview_tpl": "当前处于公测全功能免费体验期（后续开启「第 2 次打开复盘面板起算 14 天试用」，当前剩余参考：{v0} 天）。",
-  "pro.status_trial_first": "本次为首次打开复盘面板，不计入试用天数；从第 2 次打开复盘面板起开始计算 14 天全功能免费试用，随时可输入买断 License Key 永久解锁。",
+  "pro.status_locked": "14 天免费试用已结束。日常 2D 螺旋排程、番茄钟与侧栏「今日复盘」依然永久免费；输入买断 License Key 即可继续使用主螺旋 2.5D 立体视图、六维复盘、长程纵览与 AI 日规划。",
+  "pro.status_preview_tpl": "当前处于公测全功能免费体验期（后续开启「第 2 次打开 Pro 功能起算 14 天试用」，当前剩余参考：{v0} 天）。",
+  "pro.status_trial_first": "本次为首次体验 Pro 能力，不计入试用天数；从第 2 次打开复盘面板或切换主螺旋 2.5D 视图起开始计算 14 天全功能免费试用，随时可输入买断 License Key 永久解锁。",
   "pro.status_trial_tpl": "当前处于 14 天全功能免费试用期（剩余 {v0} 天）；随时可输入买断 License Key 永久解锁。",
   "pro.status_update_expired_tpl": "此 Key 含至 {v0} 的版本更新（当前构建：{v1}）。已购旧版可永久使用。",
   "pro.terms_note": "早鸟价 ¥48（国内）/$9（国外）：一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用）；纯本地离线验签，不上传任何日记数据。",
@@ -1235,6 +1280,26 @@ var ZH_MESSAGES = {
   "spiral.daily_session_output_fresh_input_tpl": "本日会话：产出 {v0}，读入 {v1}，缓存命中 {v2}",
   "spiral.ddd_mmm_d": "M月D日 ddd",
   "spiral.default_paren": "（默认）",
+  "spiral.depth_25d_angle_high": "高俯视角度",
+  "spiral.depth_25d_angle_iso": "标准等轴角度",
+  "spiral.depth_25d_attr_ai_tpl": "{v0} AI",
+  "spiral.depth_25d_attr_human": "人工",
+  "spiral.depth_25d_attr_log": "记录",
+  "spiral.depth_25d_attr_notes_tpl": "{v0} 篇笔记",
+  "spiral.depth_25d_attr_pomo": "🍅 番茄钟",
+  "spiral.depth_25d_attr_review": "🃏 复习",
+  "spiral.depth_25d_help_btn": "2.5D 读图说明",
+  "spiral.depth_25d_help_flat": "纯平虚线 = 休闲游戏或尚未开展的未来排程（不拔高）",
+  "spiral.depth_25d_help_gestures": "操作：拖拽旋转（放大后直接拖可平移、按住 Shift 仍旋转）· 滚轮缩放（Shift+滚轮旋转）· 双击复位",
+  "spiral.depth_25d_help_height": "当下实际并发负荷（人工 + 并行 AI + 番茄 + 笔记脉冲）；标尺 1×–3× 表示负荷倍数",
+  "spiral.depth_25d_help_path": "两圈螺旋顺时针向内收束 = 从早晨起点到次日收工的全日时间线",
+  "spiral.depth_25d_help_title": "2.5D 日螺旋怎么看",
+  "spiral.depth_25d_off": "切换 2.5D 工作量立体视图",
+  "spiral.depth_25d_on": "切换回平面 2D 视图",
+  "spiral.depth_25d_reset_cam": "重置旋转与缩放（也可双击空白处）",
+  "spiral.depth_25d_ruler_title": "强度标尺（1× 基准）",
+  "spiral.depth_25d_zoom_in": "放大 2.5D 视图",
+  "spiral.depth_25d_zoom_out": "缩小 2.5D 视图",
   "spiral.details": "详情",
   "spiral.doesn_t_exist_yet_tpl": "还没有 {v0}",
   "spiral.doing": "进行中",
@@ -1638,10 +1703,18 @@ var EN_MESSAGES = {
   "modals.your_block_for_is_complete_tpl": 'Your {v1} block for "{v0}" is complete and logged to the note. Mark DONE, pause, or start another round?',
   "modals.your_block_is_complete_and_tpl": "Your {v0} block is complete and recorded on today's spiral.",
   "overview.added_today": "New today",
+  "overview.ai_proj_label": "AI projects",
+  "overview.ai_proj_other": "Other",
+  "overview.ai_proj_other_tpl": "Other ({v0})",
+  "overview.ai_proj_untagged": "Uncategorized",
   "overview.bigcount_rec_tpl": "{v0} / {v1} days recorded",
   "overview.bigcount_win_tpl": "{v0} / {v1} days active in window",
   "overview.caption_cyc_coarse_tpl": "2 turns = 1 {v0}, outer top clockwise inward (same as day spiral); darker cells mean higher volume",
   "overview.caption_cyc_week_tpl": "2 turns = 1 {v0}, outer top clockwise inward (same as day spiral); each recorded segment sits on the track",
+  "overview.cam_iso": "Iso",
+  "overview.cam_iso_tip": "2.5D isometric angle (default relief depth)",
+  "overview.cam_side": "Top",
+  "overview.cam_side_tip": "High top-down angle (easier to read hours & rings)",
   "overview.caption_dial_day": "Angle = clock time · 1 ring = 1 day · outer ring = newest",
   "overview.caption_dial_week": "Angle = clock time · 1 ring = 1 week (darker = more days recorded here)",
   "overview.cmp_about_same": "about the same",
@@ -1672,6 +1745,27 @@ var EN_MESSAGES = {
   "overview.focus_summary_tpl": "{v0} segments, avg {v1}, {v2}% under 15m",
   "overview.fragmented_suffix": " (fragmented)",
   "overview.fulfill_pct_tpl": " ({v0}% done)",
+  "overview.help_3d_btn": "2.5D reading guide",
+  "overview.help_3d_cyc_coarse_height": "Total volume for each day, stacking AI hours above human effort",
+  "overview.help_3d_cyc_coarse_path": "2 spiral turns = the full calendar period (outer top clockwise inward), 1 cell per day",
+  "overview.help_3d_cyc_week_height": "Instantaneous workload + concurrent AI activity; 1×–3× ruler shows intensity",
+  "overview.help_3d_cyc_week_path": "2 spiral turns = continuous 7-day flow (outer top clockwise inward), 24h per day",
+  "overview.help_3d_dial_circ": "Full circle = 24 clock hours (0:00–24:00 clockwise)",
+  "overview.help_3d_dial_day_height": "Simultaneous workload at each moment (human base + AI concurrency on top); 1×–3× ruler",
+  "overview.help_3d_dial_day_rad": "1 concentric ring = 1 day from inside out (oldest inside, newest on the outer rim)",
+  "overview.help_3d_dial_week_height": "Share of days active in that time slot (human base + AI on top); 25%–100% ruler",
+  "overview.help_3d_dial_week_rad": "1 concentric ring = 1 week from inside out (oldest inside, newest outside)",
+  "overview.help_3d_gestures": "Controls: Drag to rotate (pan when zoomed in, hold Shift to rotate) · Scroll to zoom (Shift+scroll rotates) · Double-click to reset · Click ring to focus day",
+  "overview.help_3d_k_circ": "Angle",
+  "overview.help_3d_k_height": "Height",
+  "overview.help_3d_k_layer": "Layers",
+  "overview.help_3d_k_path": "Path",
+  "overview.help_3d_k_rad": "Radius",
+  "overview.help_3d_layer_desc": "Solid base = human records, above seam = AI concurrency; flat dashed ribbon = games or filtered-out spans",
+  "overview.help_3d_title_cyc_coarse": "Reading the 2.5D Cycle Spiral (Daily Totals)",
+  "overview.help_3d_title_cyc_week": "Reading the 2.5D Cycle Spiral (Week)",
+  "overview.help_3d_title_dial_day": "Reading the 2.5D Dial (By Day)",
+  "overview.help_3d_title_dial_week": "Reading the 2.5D Dial (By Week)",
   "overview.hidden_ai_tasks_tpl": '{v0} more AI task(s) (toggle "Show AI lines" to view)',
   "overview.intl_locale": "en-US",
   "overview.journal_without_time_paren": "(has note, no timestamps)",
@@ -1683,6 +1777,7 @@ var EN_MESSAGES = {
   "overview.kind_plan": "Planned",
   "overview.kind_unplan": "Unplanned",
   "overview.last_record": "Last record",
+  "overview.legend_ai_stack": "Stacked: human base + AI concurrency",
   "overview.legend_ds": "Spiral start",
   "overview.legend_end": "End: faint tick + dashed",
   "overview.legend_frag": "Inner dotted = fragmented day",
@@ -1692,10 +1787,14 @@ var EN_MESSAGES = {
   "overview.legend_nudge": "Mainline nudge",
   "overview.legend_petal": "Center petals = days recorded per 30m",
   "overview.legend_start": "Start: solid tick = first record, line = 3-day median",
+  "overview.legend_start_3d": "Floor solid/dashed = start & end trends",
+  "overview.legend_win_3d": "Blue sector = active window (adjust in 2D)",
   "overview.legend_win_drag": "Drag blue outer arc to rotate window, drag dots to resize",
   "overview.legend_win_off": 'Enable "Time window" to inspect any hours',
   "overview.loading_history_tpl": "Loading older history ({v0}/{v1}d)…",
   "overview.main_pips_tpl": "Mainline {v0}",
+  "overview.mode_2d": "2D",
+  "overview.mode_3d": "2.5D",
   "overview.month_short_tpl": "M{v0}",
   "overview.month_title_tpl": "Month {v0}",
   "overview.more_items_tpl": "…and {v0} more",
@@ -1724,6 +1823,9 @@ var EN_MESSAGES = {
   "overview.range_span_tpl": "{v0} → {v1} · {v2} days",
   "overview.ring_equals": "Ring =",
   "overview.rollover_days_tpl": "Rolled {v0}d",
+  "overview.ruler_density": "Weekly density",
+  "overview.ruler_load": "Live load",
+  "overview.ruler_volume": "Daily volume",
   "overview.selected_day": "Selected day",
   "overview.show_ai_line": "Show AI lines",
   "overview.stat_active_days": "days active in window",
@@ -1734,6 +1836,8 @@ var EN_MESSAGES = {
   "overview.stat_frag_segs": "short segments (<15m)",
   "overview.stop_growth": "Stop replay (Space)",
   "overview.time_window": "Time window",
+  "overview.tip_ai_proj_chip_tpl": 'Click to isolate AI tracks for "{v0}" ({v1}d · {v2} total)',
+  "overview.tip_ai_proj_other": "Click to isolate AI tracks for remaining projects",
   "overview.tip_click_month_tpl": "Click to view full month dial for {v0}",
   "overview.tip_day_main_tpl": "Mainline {v0}/{v1}",
   "overview.tip_day_span_tpl": "First {v0} → Last {v1}",
@@ -1748,6 +1852,7 @@ var EN_MESSAGES = {
   "overview.tip_gravity_tpl": "Rhythm center: ~{v0} · Focus {v1}%\nRing shifts toward active peak; greater offset means a tighter routine",
   "overview.tip_inferred_pt": "Inferred: completion time only, no duration logged",
   "overview.tip_main_nudge_tpl": "Mainline nudge {v0}",
+  "overview.tip_mode_3d": "Switch to 2.5D relief view (height = workload / AI concurrency density)",
   "overview.tip_petal_tpl": "{v0}–{v1}\n{v2} / {v3} days recorded",
   "overview.tip_plan_fulfill_tpl": "Plan fulfilled {v0}/{v1}",
   "overview.tip_resize_win": "Drag to resize time window",
@@ -2058,9 +2163,12 @@ var EN_MESSAGES = {
   "pro.err_invalid_key": "Invalid License Key or signature check failed. Make sure the full key was copied.",
   "pro.err_save": "Could not save the license change. Check that the plugin folder in this vault is writable and try again.",
   "pro.online_bind": "Activate this device",
+  "pro.online_binding_removed": "Cleared local online binding",
+  "pro.online_clear_binding": "Clear local binding",
   "pro.online_current_device_tpl": "{v0} (this device)",
   "pro.online_device": "Unnamed device",
   "pro.online_devices": "Activated devices (maximum two)",
+  "pro.online_edit_input": "Edit code or email",
   "pro.online_email": "Purchase email address",
   "pro.online_err_code": "The verification code is incorrect or expired. Check the code or request a new one.",
   "pro.online_err_expired": "This verification session expired. Reopen the window to verify again.",
@@ -2083,12 +2191,12 @@ var EN_MESSAGES = {
   "pro.input_label": "Enter License Key",
   "pro.key_removed": "Removed local License Key",
   "pro.lock_activate_btn": "Activate License Key",
-  "pro.lock_desc": "Daily spiral scheduling, journal logging, outer-rim Pomodoro, and sidebar Day review stay free forever. 6D Spiral Review, 7–400d Long-Range Overview, and AI daily planning belong to Nautilus Spiral Pro (one-time purchase · 6 months of free updates; owned versions work forever; unlocks both the plugin and upcoming iOS edition).",
+  "pro.lock_desc": "Daily spiral scheduling, journal logging, outer-rim Pomodoro, and sidebar Day review stay free forever. The 2.5D Main Spiral view, 6D Spiral Review, 7–400d Long-Range Overview (with 2.5D dial & cycle relief), and AI daily planning belong to Nautilus Spiral Pro (one-time purchase · 6 months of free updates; owned versions work forever; unlocks both the plugin and upcoming iOS edition).",
   "pro.lock_desc_expired_tpl": "Your License Key covers updates through {v0} (this build is from {v1}). Earlier releases within your window remain usable forever, or activate a new License Key for newer builds.",
   "pro.lock_title": "14-Day Free Trial Ended",
   "pro.lock_title_expired": "License Update Window Ended",
   "pro.manage_key_btn": "License Key / Pro",
-  "pro.modal_sub": "Daily spiral scheduling, journal logging, Pomodoro, and Day review stay free forever; 6D Review, Long-Range Overview & AI planning are Pro.",
+  "pro.modal_sub": "Daily spiral scheduling, journal logging, Pomodoro, and Day review stay free forever; 2.5D Main Spiral, 6D Review, Long-Range Overview & AI planning are Pro.",
   "pro.modal_title": "Nautilus Spiral Pro",
   "pro.pill_active": "Pro ✓",
   "pro.pill_expired": "Pro · Update needed",
@@ -2096,11 +2204,13 @@ var EN_MESSAGES = {
   "pro.pill_trial_first": "Pro · First look",
   "pro.pill_trial_tpl": "Pro Trial · {v0}d left",
   "pro.remove_key": "Remove key",
+  "pro.spiral_25d_expired_notice": "Your License Key update window has ended. Activate a new key or use an earlier release within your window for the 2.5D Main Spiral view.",
+  "pro.spiral_25d_locked_notice": "Pro 14-day trial ended — activate a License Key to continue using the 2.5D Main Spiral workload relief view.",
   "pro.status_invalid": "Stored License Key failed verification. Please paste a valid key.",
   "pro.status_licensed_tpl": "Perpetual license active for this build ({v1}); includes all updates through {v0}.",
-  "pro.status_locked": "Your 14-day free trial has ended. Daily spiral scheduling, Pomodoro, and sidebar Day review stay free forever. Activate a one-time License Key to continue using 6D Spiral Review, Long-Range Overview, and AI daily planning.",
-  "pro.status_preview_tpl": "Free full-featured preview active (14-day trial starting on 2nd Review open comes later; local reference: {v0}d left).",
-  "pro.status_trial_first": "This is your first open of the Review panel and does not start the timer. Your 14-day full free trial begins on your 2nd open, and you can activate a one-time License Key anytime.",
+  "pro.status_locked": "Your 14-day free trial has ended. Daily 2D spiral scheduling, Pomodoro, and sidebar Day review stay free forever. Activate a one-time License Key to continue using the 2.5D Main Spiral view, 6D Spiral Review, Long-Range Overview, and AI daily planning.",
+  "pro.status_preview_tpl": "Free full-featured preview active (14-day trial starting on 2nd Pro open comes later; local reference: {v0}d left).",
+  "pro.status_trial_first": "This is your first Pro preview and does not start the timer. Your 14-day full free trial begins on your 2nd open of Review or 2.5D Spiral, and you can activate a one-time License Key anytime.",
   "pro.status_trial_tpl": "You are in your 14-day full free trial ({v0} days left). Activate a one-time License Key anytime to unlock permanently.",
   "pro.status_update_expired_tpl": "Covers updates through {v0} (this build: {v1}). Builds released within your window remain usable forever.",
   "pro.terms_note": "Early-bird $9: one-time perpetual purchase with 6 months of free version updates (owned versions work forever). 100% offline verification—no journal data ever leaves your device.",
@@ -2599,6 +2709,26 @@ var EN_MESSAGES = {
   "spiral.daily_session_output_fresh_input_tpl": "Daily session: output {v0}, fresh input {v1}, cache reads {v2}",
   "spiral.ddd_mmm_d": "ddd, MMM D",
   "spiral.default_paren": " (default)",
+  "spiral.depth_25d_angle_high": "High top-down angle",
+  "spiral.depth_25d_angle_iso": "Standard isometric angle",
+  "spiral.depth_25d_attr_ai_tpl": "{v0} AI",
+  "spiral.depth_25d_attr_human": "Focus",
+  "spiral.depth_25d_attr_log": "Log",
+  "spiral.depth_25d_attr_notes_tpl": "{v0} notes",
+  "spiral.depth_25d_attr_pomo": "🍅 Pomodoro",
+  "spiral.depth_25d_attr_review": "🃏 Review",
+  "spiral.depth_25d_help_btn": "2.5D reading guide",
+  "spiral.depth_25d_help_flat": "Flat dashed = leisure games or unworked future blocks (no elevation)",
+  "spiral.depth_25d_help_gestures": "Controls: Drag to rotate (pan when zoomed in, hold Shift to rotate) · Scroll to zoom (Shift+scroll rotates) · Double-click to reset",
+  "spiral.depth_25d_help_height": "Instantaneous concurrent workload (human + AI + Pomodoro + note pulses); 1×–3× scale",
+  "spiral.depth_25d_help_path": "2 clockwise inward turns = full day timeline from wake start to day end",
+  "spiral.depth_25d_help_title": "Reading the 2.5D Day Spiral",
+  "spiral.depth_25d_off": "Switch to 2.5D workload relief view",
+  "spiral.depth_25d_on": "Switch back to flat 2D view",
+  "spiral.depth_25d_reset_cam": "Reset rotation & zoom (or double-click background)",
+  "spiral.depth_25d_ruler_title": "Intensity scale (1× base)",
+  "spiral.depth_25d_zoom_in": "Zoom in 2.5D view",
+  "spiral.depth_25d_zoom_out": "Zoom out 2.5D view",
   "spiral.details": "Details",
   "spiral.doesn_t_exist_yet_tpl": "{v0} doesn't exist yet",
   "spiral.doing": "Doing",
@@ -2851,6 +2981,38 @@ function getHooks() {
   return activeHooks;
 }
 
+// src/core/path-utils.js
+var normPath = (p) => String(p || "").replace(/\\/g, "/");
+var normVaultPath = (p) => String(p || "").trim().replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/+|\/+$/g, "");
+var stripOuterQuotes = (p) => {
+  const s = String(p || "").trim();
+  return s.length >= 2 && (s.startsWith('"') && s.endsWith('"') || s.startsWith("'") && s.endsWith("'")) ? s.slice(1, -1).trim() : s;
+};
+var pathBase = (p) => normPath(p).replace(/\/+$/, "").split("/").pop() || "";
+var isAbsPath = (p) => /^(?:\/|[a-zA-Z]:[\\/]|\\\\)/.test(String(p || ""));
+var splitList = (s) => (s || "").split(/[,，]/).map((x) => x.trim()).filter(Boolean);
+var parseChipTokens = (raw) => String(raw || "").split(/[,，\r\n]+/).map((x) => x.trim()).filter(Boolean);
+function mergeChipValues(existing, incoming) {
+  const next = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of existing || []) {
+    const t2 = String(item || "").trim();
+    if (!t2 || seen.has(t2)) continue;
+    seen.add(t2);
+    next.push(t2);
+  }
+  let changed = false;
+  for (const item of incoming || []) {
+    const t2 = String(item || "").trim();
+    if (!t2 || seen.has(t2)) continue;
+    seen.add(t2);
+    next.push(t2);
+    changed = true;
+  }
+  return { items: next, changed };
+}
+var formatChipList = (items) => (items || []).map((x) => String(x || "").trim()).filter(Boolean).join(", ");
+
 // src/core/constants.js
 var VIEW_TYPE = "nautilus-spiral";
 var REVIEW_VIEW_TYPE = "nautilus-spiral-review";
@@ -2896,7 +3058,7 @@ function normalizeSpiralJournalPolicy(raw, { legacyAutoCreate = true } = {}) {
     configured: src.configured === true,
     mode,
     templateSource,
-    templatePath: String(src.templatePath || "").trim(),
+    templatePath: normVaultPath(src.templatePath),
     templateText: String(src.templateText ?? ""),
     aiPlacement,
     aiAnchorHeading: String(src.aiAnchorHeading || "").trim(),
@@ -2976,6 +3138,8 @@ function createDefaults() {
     reviewAiPrompt: "",
     hideDoneOnSpiral: false,
     spiralCollapsed: false,
+    spiralDepth25d: false,
+    spiral25dAngle: "iso",
     showSpiralLabels: "auto",
     progressStep: 25,
     respectEventOrder: false,
@@ -3209,33 +3373,6 @@ var SOUNDS = {
   DELEGATED: { type: "sine", notes: [[392, 0.05], [587, 0.12]], vol: 0.6, attack: 0.02 }
 };
 var SOUND_VOLUME = 0.1;
-
-// src/core/path-utils.js
-var normPath = (p) => String(p || "").replace(/\\/g, "/");
-var pathBase = (p) => normPath(p).replace(/\/+$/, "").split("/").pop() || "";
-var isAbsPath = (p) => /^(?:\/|[a-zA-Z]:[\\/]|\\\\)/.test(String(p || ""));
-var splitList = (s) => (s || "").split(/[,，]/).map((x) => x.trim()).filter(Boolean);
-var parseChipTokens = (raw) => String(raw || "").split(/[,，\r\n]+/).map((x) => x.trim()).filter(Boolean);
-function mergeChipValues(existing, incoming) {
-  const next = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const item of existing || []) {
-    const t2 = String(item || "").trim();
-    if (!t2 || seen.has(t2)) continue;
-    seen.add(t2);
-    next.push(t2);
-  }
-  let changed = false;
-  for (const item of incoming || []) {
-    const t2 = String(item || "").trim();
-    if (!t2 || seen.has(t2)) continue;
-    seen.add(t2);
-    next.push(t2);
-    changed = true;
-  }
-  return { items: next, changed };
-}
-var formatChipList = (items) => (items || []).map((x) => String(x || "").trim()).filter(Boolean).join(", ");
 
 // src/core/time.js
 var pad = (n) => String(n).padStart(2, "0");
@@ -3776,13 +3913,20 @@ function inRanges(pos, end, ranges) {
   return false;
 }
 var stripInlineCode = (s) => String(s || "").replace(/(`+)[\s\S]*?\1/g, (m) => " ".repeat(m.length));
-var trimSlash = (s) => String(s || "").trim().replace(/^\/+|\/+$/g, "");
+var trimSlash = normVaultPath;
 var inJournalDir = (path, folder, format = "") => {
-  if (folder) return path.startsWith(folder + "/");
-  const depth = (String(format || "").match(/\//g) || []).length;
-  return (String(path || "").match(/\//g) || []).length === depth;
+  const p = trimSlash(path);
+  const f = trimSlash(folder);
+  if (f) return p.startsWith(f + "/");
+  const fmt = trimSlash(format);
+  const depth = (fmt.match(/\//g) || []).length;
+  return (p.match(/\//g) || []).length === depth;
 };
-var joinFolder = (folder, name) => folder ? `${folder}/${name}` : name;
+var joinFolder = (folder, name) => {
+  const f = trimSlash(folder);
+  const n = trimSlash(name);
+  return f && n ? `${f}/${n}` : f || n;
+};
 var splitLines = (text) => String(text ?? "").split(/\r?\n/);
 var stripCr = (line) => String(line ?? "").replace(/\r$/, "");
 function withLineCr(raw, fn) {
@@ -3813,7 +3957,7 @@ var ADD_PID_RE = /^AppID\s+(\d+)\s+adding PID\s+(\d+)\s+as a tracked process(?:\
 var REMOVE_PID_RE = /^AppID\s+(\d+)\s+no longer tracking PID\s+(\d+)/;
 var REMOVE_LIST_RE = /^Remove\s+(\d+)\s+from running list/;
 var SSGL_APP_RE = /^SSGL:.*\[(\d+)\]/;
-function stripOuterQuotes(raw) {
+function stripOuterQuotes2(raw) {
   let s = String(raw || "").trim();
   while (s.length >= 2 && (s.startsWith('"') && s.endsWith('"') || s.startsWith("'") && s.endsWith("'"))) {
     s = s.slice(1, -1).trim();
@@ -3873,7 +4017,7 @@ function parseSteamTimestamp(tsStr) {
 }
 function parseSteamGameProcessLog(text, {
   appNames = {},
-  nowMs = null,
+  nowMs: nowMs2 = null,
   bootMs = null,
   isPidAlive = null,
   mergeGapSec = 120,
@@ -3907,7 +4051,7 @@ function parseSteamGameProcessLog(text, {
     if (m = ADD_PID_RE.exec(body)) {
       const appId = m[1];
       const pid = Number(m[2]);
-      const exePath = m[3] ? stripOuterQuotes(m[3]) : "";
+      const exePath = m[3] ? stripOuterQuotes2(m[3]) : "";
       const existing = open.get(appId);
       if (existing) {
         if (pid > 0) existing.pids.add(pid);
@@ -3972,7 +4116,7 @@ function parseSteamGameProcessLog(text, {
         rawSessions.push({
           appId: entry.appId,
           startMs: entry.startMs,
-          endMs: Math.max(entry.lastSeenMs, nowMs ?? entry.lastSeenMs),
+          endMs: Math.max(entry.lastSeenMs, nowMs2 ?? entry.lastSeenMs),
           active: true,
           abnormal: false,
           exePath: entry.exePath
@@ -3982,11 +4126,11 @@ function parseSteamGameProcessLog(text, {
       }
       continue;
     }
-    if (nowMs != null) {
+    if (nowMs2 != null) {
       rawSessions.push({
         appId: entry.appId,
         startMs: entry.startMs,
-        endMs: Math.max(entry.lastSeenMs, nowMs),
+        endMs: Math.max(entry.lastSeenMs, nowMs2),
         active: true,
         abnormal: false,
         exePath: entry.exePath
@@ -5103,24 +5247,25 @@ function detectJournal(app, cfg) {
   const auto = cfg.journalAuto !== false;
   const key = `${auto}|${cfg.folder}|${cfg.format}`;
   if (_jdet && _jdet.app === app && _jdet.key === key && Date.now() - _jdet.at < 6e4) return _jdet;
+  const normFmt = (v) => String(v || "").trim().replace(/\\/g, "/");
   let hit = null;
   if (auto) {
     try {
       const dn = app?.internalPlugins?.getPluginById?.("daily-notes");
-      if (dn?.enabled) hit = { folder: trimSlash(dn.instance?.options?.folder), format: String(dn.instance?.options?.format || "YYYY-MM-DD"), from: t("journal.obsidian_daily_notes") };
+      if (dn?.enabled) hit = { folder: trimSlash(dn.instance?.options?.folder), format: normFmt(dn.instance?.options?.format) || "YYYY-MM-DD", from: t("journal.obsidian_daily_notes") };
     } catch {
     }
     if (!hit) {
       try {
         const pn = app?.plugins?.plugins?.["periodic-notes"]?.settings?.daily;
-        if (pn?.enabled) hit = { folder: trimSlash(pn.folder), format: String(pn.format || "YYYY-MM-DD"), from: "Periodic Notes" };
+        if (pn?.enabled) hit = { folder: trimSlash(pn.folder), format: normFmt(pn.format) || "YYYY-MM-DD", from: "Periodic Notes" };
       } catch {
       }
     }
     if (!hit) {
       let files = [];
       try {
-        files = (app?.vault?.getFiles?.() || []).map((f) => f.path.replace(/\.md$/, ""));
+        files = (app?.vault?.getFiles?.() || []).map((f) => trimSlash(f.path).replace(/\.md$/i, ""));
       } catch {
         files = [];
       }
@@ -5157,7 +5302,7 @@ function detectJournal(app, cfg) {
   const fallbackFolder = trimSlash(cfg.folder);
   const out = {
     folder: hit ? hit.folder : fallbackFolder,
-    format: hit ? hit.format : String(cfg.format || "").trim() || "YYYY-MM-DD",
+    format: hit ? hit.format : normFmt(cfg.format) || "YYYY-MM-DD",
     from: hit ? hit.from : auto ? t("journal.default") : t("journal.set_manually")
   };
   _jdet = { ...out, key, app, at: Date.now() };
@@ -5750,7 +5895,7 @@ function reconcileObservedTiming({
   isToday = false,
   record = false,
   now = 0,
-  nowMs = Date.now(),
+  nowMs: nowMs2 = Date.now(),
   auto = /* @__PURE__ */ new Set(),
   activePomo = null,
   liveItems = null,
@@ -5910,7 +6055,7 @@ function reconcileObservedTiming({
         clearActivePomo = true;
         changed = true;
         const pk = targetPomoKey;
-        const endMs = Math.min(nowMs, activePomo.end);
+        const endMs = Math.min(nowMs2, activePomo.end);
         if (endMs - activePomo.start >= 6e4 && !isAuto(pk)) {
           const r = pomoTimeRange({ start: activePomo.start, end: endMs }, cfg);
           if (r) {
@@ -6192,7 +6337,7 @@ function selectDoingOverflowVictims({ items, lines, prev, work = {}, cfg, auto =
   const victims = mine.filter((tk) => !born.includes(tk) && !(activePomoKey && workKey(tk.label) === activePomoKey)).sort((a, b) => since(a) - since(b)).slice(0, mine.length - cfg.doingLimit);
   return { born, victims };
 }
-function reconcileStaleDoingTasks({ items, lines, touch = {}, cfg, auto = /* @__PURE__ */ new Set(), activePomoKey = "", nowMs = Date.now() }) {
+function reconcileStaleDoingTasks({ items, lines, touch = {}, cfg, auto = /* @__PURE__ */ new Set(), activePomoKey = "", nowMs: nowMs2 = Date.now() }) {
   const seen = /* @__PURE__ */ new Set();
   const stale = [];
   let changed = false;
@@ -6202,11 +6347,11 @@ function reconcileStaleDoingTasks({ items, lines, touch = {}, cfg, auto = /* @__
     const sig = subtree(lines, tk.line);
     seen.add(k);
     if (!touch[k] || touch[k].sig !== sig) {
-      touch[k] = { sig, at: touch[k] && touch[k].sig == null ? touch[k].at : nowMs };
+      touch[k] = { sig, at: touch[k] && touch[k].sig == null ? touch[k].at : nowMs2 };
       changed = true;
     }
     if (activePomoKey && k === activePomoKey) continue;
-    if (cfg.staleHours > 0 && nowMs - touch[k].at > cfg.staleHours * 36e5) {
+    if (cfg.staleHours > 0 && nowMs2 - touch[k].at > cfg.staleHours * 36e5) {
       stale.push(tk);
     }
   }
@@ -6548,6 +6693,785 @@ function clipWorkedToMinute(items, orphans, upto) {
   }
 }
 
+// src/core/projection-25d.js
+var TWO_PI = Math.PI * 2;
+var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function wrapAngle25d(rad) {
+  const raw = Number(rad) || 0;
+  let a = ((raw + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
+  if (a === -Math.PI && raw > 0) a = Math.PI;
+  return a === 0 ? 0 : a;
+}
+function easeOutCubic(t2) {
+  const u = clamp(Number(t2) || 0, 0, 1);
+  return 1 - (1 - u) ** 3;
+}
+function clampTurntable25dCam(cam = {}, { zoomMin = 1, zoomMax = 6, panScale = 145 } = {}) {
+  const rawZoom = Number.isFinite(cam?.zoom) ? cam.zoom : 1;
+  const zoom = clamp(rawZoom, zoomMin, zoomMax);
+  const maxPan = Math.max(0, (zoom - 1) * panScale);
+  const clampPan = (v) => maxPan === 0 ? 0 : clamp(Number.isFinite(v) ? v : 0, -maxPan, maxPan) || 0;
+  return {
+    yaw: wrapAngle25d(cam?.yaw ?? 0),
+    zoom,
+    panX: clampPan(cam?.panX),
+    panY: clampPan(cam?.panY)
+  };
+}
+function computeConvexHull2d(points = []) {
+  const pts = [];
+  for (const p of points) {
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pts.push({ x: p.x, y: p.y });
+  }
+  if (pts.length <= 2) return pts;
+  pts.sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  lower.pop();
+  upper.pop();
+  return [...lower, ...upper];
+}
+function isPointInConvexHull(x, y, hull = [], pad2 = 6) {
+  if (!Array.isArray(hull) || hull.length < 3 || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const p = Number(pad2) || 0;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i];
+    const b = hull[(i + 1) % hull.length];
+    const ex = b.x - a.x;
+    const ey = b.y - a.y;
+    const len = Math.hypot(ex, ey);
+    if (len < 1e-6) continue;
+    const dist = (ex * (y - a.y) - ey * (x - a.x)) / len;
+    if (dist < -p) return false;
+  }
+  return true;
+}
+function scaleHull2d(hull = [], zoom = 1, c = 160, panX = 0, panY = 0) {
+  if (!Array.isArray(hull) || !hull.length || zoom === 1 && !panX && !panY) return hull || [];
+  return hull.map((p) => ({ x: c + panX + (p.x - c) * zoom, y: c + panY + (p.y - c) * zoom }));
+}
+function parseCssColorToRgb(str) {
+  const s = String(str || "").trim();
+  if (!s) return null;
+  const hex3 = /^#([0-9a-f]{3})$/i.exec(s);
+  if (hex3) {
+    const h = hex3[1];
+    return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+  }
+  const hex6 = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(s);
+  if (hex6) {
+    const h = hex6[1];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  const rgbM = /^rgba?\(\s*([0-9.]+)\s*[,\s]\s*([0-9.]+)\s*[,\s]\s*([0-9.]+)/i.exec(s);
+  if (rgbM) {
+    return [
+      clamp(Math.round(Number(rgbM[1])), 0, 255),
+      clamp(Math.round(Number(rgbM[2])), 0, 255),
+      clamp(Math.round(Number(rgbM[3])), 0, 255)
+    ];
+  }
+  const srgbM = /^color\(\s*srgb\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)/i.exec(s);
+  if (srgbM) {
+    return [
+      clamp(Math.round(Number(srgbM[1]) * 255), 0, 255),
+      clamp(Math.round(Number(srgbM[2]) * 255), 0, 255),
+      clamp(Math.round(Number(srgbM[3]) * 255), 0, 255)
+    ];
+  }
+  return null;
+}
+function mixCssColors(c1, c2, w1 = 0.5) {
+  const a = parseCssColorToRgb(c1);
+  const b = parseCssColorToRgb(c2);
+  if (!a || !b) return c1 || c2 || "#000000";
+  const w = clamp(Number(w1) || 0, 0, 1);
+  const r = Math.round(a[0] * w + b[0] * (1 - w));
+  const g = Math.round(a[1] * w + b[1] * (1 - w));
+  const bl = Math.round(a[2] * w + b[2] * (1 - w));
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+function projectOrigin25d(x, y, z = 0, { cx = 0, cy = 0, pitch = 0.68, cosY = 1, sinY = 0, zoom = 1, panX = 0, panY = 0 } = {}) {
+  const rx = x * cosY - y * sinY;
+  const ry = x * sinY + y * cosY;
+  return [cx + panX + rx * zoom, cy + panY + (ry * pitch - z) * zoom];
+}
+function unprojectOrigin25d(sx, sy, { cx = 0, cy = 0, pitch = 0.68, cosY = 1, sinY = 0, zoom = 1, panX = 0, panY = 0 } = {}) {
+  const safeZoom = Math.abs(zoom) > 1e-4 ? zoom : 1;
+  const safePitch = Math.abs(pitch) > 1e-4 ? pitch : 0.68;
+  const rx = (sx - cx - panX) / safeZoom;
+  const ry = (sy - cy - panY) / (safeZoom * safePitch);
+  return [rx * cosY + ry * sinY, -rx * sinY + ry * cosY];
+}
+function classifyWheel25d(ev) {
+  const mode = Number(ev?.deltaMode) || 0;
+  const scale = mode === 1 ? 18 : mode === 2 ? 180 : 1;
+  const rawDx = Number(ev?.deltaX) || 0;
+  const rawDy = Number(ev?.deltaY) || 0;
+  const dx = clamp(rawDx * scale, -140, 140);
+  const dy = clamp(rawDy * scale, -140, 140);
+  const shift = Boolean(ev?.shiftKey);
+  const ctrl = Boolean(ev?.ctrlKey);
+  if (shift && !ctrl) {
+    const d = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+    if (Math.abs(d) > 0.2) return { kind: "yaw", deltaYaw: d * 4e-3 };
+    return { kind: "none" };
+  }
+  if (!ctrl && Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 0.2) {
+    return { kind: "yaw", deltaYaw: dx * 5e-3 };
+  }
+  if (Math.abs(dy) > 0.2) {
+    const isDiscreteNotch = mode === 1 || mode === 0 && !ctrl && Math.abs(rawDy) >= 80 && Number.isInteger(rawDy);
+    const coeff = isDiscreteNotch ? 15e-4 : 24e-4;
+    return { kind: "zoom", factor: Math.exp(-dy * coeff) };
+  }
+  return { kind: "none" };
+}
+
+// src/core/spiral-25d.js
+var DEFAULT_PITCH = 0.68;
+var DEFAULT_MAX_Z = 44;
+var fmtPt = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+var fmtPoly = (x0, y0, x1, y1, x2, y2, x3, y3) => `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)} L ${fmtPt(x2, y2)} L ${fmtPt(x3, y3)} Z`;
+var fmtLine = (x0, y0, x1, y1) => `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)}`;
+function smoothProfile(vals) {
+  const n = vals.length;
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const z = vals[i];
+    if (!(z > 0)) continue;
+    const prev = i > 0 && vals[i - 1] > 0 ? vals[i - 1] : z;
+    const next = i < n - 1 && vals[i + 1] > 0 ? vals[i + 1] : z;
+    out[i] = 0.2 * prev + 0.6 * z + 0.2 * next;
+  }
+  return out;
+}
+function trim25dSpan(start, end, geom, minS = -Infinity, maxE = Infinity) {
+  const k = 2 * Math.PI * geom.rad((start + end) / 2) / 720;
+  const gap = (end - start) * k > 6 ? 0.8 / k : 0;
+  const sa = Math.max(minS, start + gap);
+  const sb = Math.min(maxE, end - gap);
+  return [sa, sb];
+}
+function sampleRawSpiralPolyline(rawGeom, S, E, a, b, dr = 0) {
+  const sa = Math.max(a, S);
+  const sb = Math.min(b, E);
+  if (sb <= sa) return null;
+  const n = Math.max(1, Math.ceil((sb - sa) / 2));
+  const pts = new Float64Array((n + 1) * 2);
+  for (let i = 0; i <= n; i++) {
+    const [x, y] = rawGeom.pt(sa + (sb - sa) * i / n, dr);
+    pts[i * 2] = x;
+    pts[i * 2 + 1] = y;
+  }
+  return pts;
+}
+function projectRawPoint25d(x, y, z = 0, { c = 160, pitch = DEFAULT_PITCH, cosY = 1, sinY = 0, zoom = 1 } = {}) {
+  if (sinY === 0 && cosY === 1 && zoom === 1) return [x, c + (y - c) * pitch - z];
+  const dx = x - c;
+  const dy = y - c;
+  const rx = dx * cosY - dy * sinY;
+  const ry = dx * sinY + dy * cosY;
+  return [c + rx * zoom, c + (ry * pitch - z) * zoom];
+}
+function projectRawPolylineToPath(pts, { c = 160, pitch = DEFAULT_PITCH, cosY = 1, sinY = 0, zoom = 1 } = {}) {
+  if (!pts || pts.length < 2) return null;
+  let d = "";
+  const isIdentity = sinY === 0 && cosY === 1 && zoom === 1;
+  for (let i = 0; i < pts.length; i += 2) {
+    const x = pts[i];
+    const y = pts[i + 1];
+    let px;
+    let py;
+    if (isIdentity) {
+      px = x;
+      py = c + (y - c) * pitch;
+    } else {
+      const dx = x - c;
+      const dy = y - c;
+      px = c + (dx * cosY - dy * sinY) * zoom;
+      py = c + (dx * sinY + dy * cosY) * pitch * zoom;
+    }
+    d += (i ? " L " : "M ") + px.toFixed(2) + " " + py.toFixed(2);
+  }
+  return d;
+}
+function sampleFlatRibbonRaw(geom, fa, fb, laneOffset, halfWidth) {
+  const mf = Math.max(2, Math.min(120, Math.ceil((fb - fa) / 3)));
+  const nPts = mf + 1;
+  const outX = new Float64Array(nPts);
+  const outY = new Float64Array(nPts);
+  const inX = new Float64Array(nPts);
+  const inY = new Float64Array(nPts);
+  for (let i = 0; i <= mf; i++) {
+    const t2 = fa + (fb - fa) * i / mf;
+    const [ox, oy] = geom.pt(t2, laneOffset + halfWidth);
+    const [ix, iy] = geom.pt(t2, laneOffset - halfWidth);
+    outX[i] = ox;
+    outY[i] = oy;
+    inX[i] = ix;
+    inY[i] = iy;
+  }
+  return { start: fa, end: fb, outX, outY, inX, inY };
+}
+function buildSpiral25dSliceSkeleton({
+  start = 0,
+  end = 0,
+  laneOffset = 0,
+  extruded = true,
+  activeEnd = end,
+  geom = null,
+  workload = null,
+  stackRuns = null,
+  halfWidth = 7.5,
+  maxZ = DEFAULT_MAX_Z
+} = {}) {
+  if (!geom || !(end > start)) return { runs: [], flatRibbons: [], maxZ25d: 0 };
+  const minS = workload?.S ?? -Infinity;
+  const maxE = workload?.E ?? Infinity;
+  const [sa, sb] = trim25dSpan(start, end, geom, minS, maxE);
+  if (!(sb > sa)) return { runs: [], flatRibbons: [], maxZ25d: 0 };
+  const runs = [];
+  const flatRibbons = [];
+  let maxZ25d = 0;
+  if (extruded && stackRuns?.subRuns?.length && workload) {
+    for (const run2 of stackRuns.subRuns) {
+      const { u0, u1, fracAt, stackRank = 0, stackCount = 1 } = run2;
+      const m2 = Math.max(2, Math.min(120, Math.ceil((u1 - u0) / 3)));
+      const nPts2 = m2 + 1;
+      const ts2 = new Float64Array(nPts2);
+      const hs = new Float64Array(nPts2);
+      for (let i = 0; i <= m2; i++) {
+        ts2[i] = u0 + (u1 - u0) * i / m2;
+        hs[i] = workload.heightAt(ts2[i], { maxZ });
+      }
+      const smoothH = smoothProfile(hs);
+      const ox2 = new Float64Array(nPts2);
+      const oy2 = new Float64Array(nPts2);
+      const ix2 = new Float64Array(nPts2);
+      const iy2 = new Float64Array(nPts2);
+      const zBot2 = new Float64Array(nPts2);
+      const zTop = new Float64Array(nPts2);
+      for (let i = 0; i <= m2; i++) {
+        const { fracBot, fracTop } = fracAt(ts2[i]);
+        zBot2[i] = smoothH[i] * fracBot;
+        zTop[i] = smoothH[i] * fracTop;
+        if (zTop[i] > maxZ25d) maxZ25d = zTop[i];
+        const [oxv, oyv] = geom.pt(ts2[i], laneOffset + halfWidth);
+        const [ixv, iyv] = geom.pt(ts2[i], laneOffset - halfWidth);
+        ox2[i] = oxv;
+        oy2[i] = oyv;
+        ix2[i] = ixv;
+        iy2[i] = iyv;
+      }
+      const moments2 = new Array(m2);
+      for (let i = 0; i < m2; i++) {
+        moments2[i] = (zTop[i] > 0 || zTop[i + 1] > 0) && workload?.describeAt ? workload.describeAt((ts2[i] + ts2[i + 1]) / 2) : null;
+      }
+      runs.push({
+        start: u0,
+        end: u1,
+        m: m2,
+        ts: ts2,
+        ox: ox2,
+        oy: oy2,
+        ix: ix2,
+        iy: iy2,
+        zBot: zBot2,
+        zTop,
+        moments: moments2,
+        stackRank,
+        stackCount,
+        hasStackMeta: true
+      });
+    }
+    if (stackRuns.trailingFlat && stackRuns.trailingFlat[1] > stackRuns.trailingFlat[0]) {
+      flatRibbons.push(sampleFlatRibbonRaw(geom, stackRuns.trailingFlat[0], stackRuns.trailingFlat[1], laneOffset, halfWidth));
+    }
+    return { runs, flatRibbons, maxZ25d };
+  }
+  const m = Math.max(2, Math.min(120, Math.ceil((sb - sa) / 3)));
+  const nPts = m + 1;
+  const ts = new Float64Array(nPts);
+  const zs = new Float64Array(nPts);
+  for (let i = 0; i <= m; i++) {
+    const t2 = sa + (sb - sa) * i / m;
+    ts[i] = t2;
+    zs[i] = !extruded || t2 > activeEnd + 1e-6 || !workload ? 0 : workload.heightAt(t2, { maxZ });
+  }
+  const smoothZ = smoothProfile(zs);
+  let hasExtrusion = false;
+  for (let i = 0; i <= m; i++) {
+    if (smoothZ[i] > 0) {
+      hasExtrusion = true;
+      if (smoothZ[i] > maxZ25d) maxZ25d = smoothZ[i];
+    }
+  }
+  if (!hasExtrusion) {
+    flatRibbons.push(sampleFlatRibbonRaw(geom, sa, sb, laneOffset, halfWidth));
+    return { runs, flatRibbons, maxZ25d: 0 };
+  }
+  const ox = new Float64Array(nPts);
+  const oy = new Float64Array(nPts);
+  const ix = new Float64Array(nPts);
+  const iy = new Float64Array(nPts);
+  const zBot = new Float64Array(nPts);
+  const moments = new Array(m);
+  for (let i = 0; i <= m; i++) {
+    const [oxv, oyv] = geom.pt(ts[i], laneOffset + halfWidth);
+    const [ixv, iyv] = geom.pt(ts[i], laneOffset - halfWidth);
+    ox[i] = oxv;
+    oy[i] = oyv;
+    ix[i] = ixv;
+    iy[i] = iyv;
+  }
+  for (let i = 0; i < m; i++) {
+    moments[i] = (smoothZ[i] > 0 || smoothZ[i + 1] > 0) && workload?.describeAt ? workload.describeAt((ts[i] + ts[i + 1]) / 2) : null;
+  }
+  runs.push({
+    start: sa,
+    end: sb,
+    m,
+    ts,
+    ox,
+    oy,
+    ix,
+    iy,
+    zBot,
+    zTop: smoothZ,
+    moments,
+    stackRank: void 0,
+    stackCount: void 0,
+    hasStackMeta: false
+  });
+  return { runs, flatRibbons, maxZ25d };
+}
+function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITCH, yaw = 0, zoom = 1 } = {}) {
+  if (!skeleton) return [];
+  const cosY = Math.cos(yaw || 0);
+  const sinY = Math.sin(yaw || 0);
+  const isIdentity = !yaw && zoom === 1;
+  const slices = [];
+  for (const run2 of skeleton.runs || []) {
+    const { m, ts, ox, oy, ix, iy, zBot, zTop, moments, stackRank, stackCount, hasStackMeta } = run2;
+    const nPts = m + 1;
+    const ogx = new Float64Array(nPts);
+    const ogy = new Float64Array(nPts);
+    const igx = new Float64Array(nPts);
+    const igy = new Float64Array(nPts);
+    for (let i = 0; i < nPts; i++) {
+      if (isIdentity) {
+        ogx[i] = ox[i];
+        ogy[i] = c + (oy[i] - c) * pitch;
+        igx[i] = ix[i];
+        igy[i] = c + (iy[i] - c) * pitch;
+      } else {
+        const odx = ox[i] - c;
+        const ody = oy[i] - c;
+        ogx[i] = c + (odx * cosY - ody * sinY) * zoom;
+        ogy[i] = c + (odx * sinY + ody * cosY) * pitch * zoom;
+        const idx = ix[i] - c;
+        const idy = iy[i] - c;
+        igx[i] = c + (idx * cosY - idy * sinY) * zoom;
+        igy[i] = c + (idx * sinY + idy * cosY) * pitch * zoom;
+      }
+    }
+    for (let i = 0; i < m; i++) {
+      const zt0 = zTop[i];
+      const zt1 = zTop[i + 1];
+      const ogx0 = ogx[i], ogy0 = ogy[i], ogx1 = ogx[i + 1], ogy1 = ogy[i + 1];
+      const igx0 = igx[i], igy0 = igy[i], igx1 = igx[i + 1], igy1 = igy[i + 1];
+      if (!(zt0 > 0 || zt1 > 0)) {
+        slices.push({
+          flat: true,
+          sortY: -1e6,
+          start: ts[i],
+          end: ts[i + 1],
+          topD: fmtPoly(ogx0, ogy0, ogx1, ogy1, igx1, igy1, igx0, igy0),
+          zBotAvg: 0,
+          zAvg: 0,
+          zMax: 0
+        });
+        continue;
+      }
+      const zb0 = zBot[i];
+      const zb1 = zBot[i + 1];
+      const oby0 = ogy0 - zb0 * zoom;
+      const oby1 = ogy1 - zb1 * zoom;
+      const iby0 = igy0 - zb0 * zoom;
+      const iby1 = igy1 - zb1 * zoom;
+      const oty0 = ogy0 - zt0 * zoom;
+      const oty1 = ogy1 - zt1 * zoom;
+      const ity0 = igy0 - zt0 * zoom;
+      const ity1 = igy1 - zt1 * zoom;
+      const frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+      const slice = {
+        flat: false,
+        sortY: (ogy0 + ogy1 + igy0 + igy1) / 4,
+        start: ts[i],
+        end: ts[i + 1],
+        frontOuter,
+        topD: fmtPoly(ogx0, oty0, ogx1, oty1, igx1, ity1, igx0, ity0),
+        wallOutD: fmtPoly(ogx0, oby0, ogx1, oby1, ogx1, oty1, ogx0, oty0),
+        wallInD: fmtPoly(igx0, iby0, igx1, iby1, igx1, ity1, igx0, ity0),
+        capStartD: i === 0 && (hasStackMeta ? zt0 - zb0 > 0.1 : zt0 > 0) ? fmtPoly(ogx0, oby0, igx0, iby0, igx0, ity0, ogx0, oty0) : "",
+        capEndD: i === m - 1 && (hasStackMeta ? zt1 - zb1 > 0.1 : zt1 > 0) ? fmtPoly(ogx1, oby1, igx1, iby1, igx1, ity1, ogx1, oty1) : "",
+        seamD: hasStackMeta && (zb0 > 0.5 || zb1 > 0.5) ? frontOuter ? fmtLine(ogx0, oby0, ogx1, oby1) : fmtLine(igx0, iby0, igx1, iby1) : "",
+        ridgeD: frontOuter ? fmtLine(ogx0, oty0, ogx1, oty1) : fmtLine(igx0, ity0, igx1, ity1),
+        ridgeBackD: frontOuter ? fmtLine(igx0, ity0, igx1, ity1) : fmtLine(ogx0, oty0, ogx1, oty1),
+        moment: moments[i] || null,
+        zBotAvg: (zb0 + zb1) / 2,
+        zAvg: (zt0 + zt1) / 2,
+        zMax: Math.max(zt0, zt1)
+      };
+      if (hasStackMeta) {
+        slice.stackRank = stackRank;
+        slice.stackCount = stackCount;
+      }
+      slices.push(slice);
+    }
+  }
+  for (const rb of skeleton.flatRibbons || []) {
+    const nPts = rb.outX.length;
+    let d = "M ";
+    for (let i = 0; i < nPts; i++) {
+      const x = rb.outX[i], y = rb.outY[i];
+      const px = isIdentity ? x : c + ((x - c) * cosY - (y - c) * sinY) * zoom;
+      const py = isIdentity ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch * zoom;
+      d += (i ? " L " : "") + fmtPt(px, py);
+    }
+    for (let i = nPts - 1; i >= 0; i--) {
+      const x = rb.inX[i], y = rb.inY[i];
+      const px = isIdentity ? x : c + ((x - c) * cosY - (y - c) * sinY) * zoom;
+      const py = isIdentity ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch * zoom;
+      d += " L " + fmtPt(px, py);
+    }
+    d += " Z";
+    slices.push({
+      flat: true,
+      sortY: -1e6,
+      start: rb.start,
+      end: rb.end,
+      topD: d,
+      zBotAvg: 0,
+      zAvg: 0,
+      zMax: 0
+    });
+  }
+  return slices;
+}
+function sampleRawHull25d(rawGeom, S, E, steps = 24) {
+  const n = Math.max(3, steps);
+  const out = new Float64Array(n * 2);
+  for (let k = 0; k < n; k++) {
+    const tm = S + (E - S) * k / (n - 1);
+    const [gx, gy] = rawGeom.pt(tm, 10);
+    out[k * 2] = gx;
+    out[k * 2 + 1] = gy;
+  }
+  return out;
+}
+function projectHull25dPoints(samples, { c = 160, pitch = DEFAULT_PITCH, cosY = 1, sinY = 0, peakZ = 0 } = {}) {
+  if (!samples || !samples.length) return [];
+  const pts = [];
+  const isIdentity = sinY === 0 && cosY === 1;
+  for (let i = 0; i < samples.length; i += 2) {
+    const x = samples[i];
+    const y = samples[i + 1];
+    const gx = isIdentity ? x : c + (x - c) * cosY - (y - c) * sinY;
+    const gy = isIdentity ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch;
+    pts.push({ x: gx, y: gy });
+    if (peakZ > 0) pts.push({ x: gx, y: gy - peakZ });
+  }
+  return pts;
+}
+function projectMesh25d(mesh, cam, { computeHull = null } = {}) {
+  const yaw = cam?.yaw || 0;
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const proj = { c: mesh.c, pitch: mesh.pitch, cosY, sinY, zoom: 1 };
+  const tracks = {
+    mainPath: projectRawPolylineToPath(mesh.tracks.main, proj),
+    offBeforePath: projectRawPolylineToPath(mesh.tracks.offBefore, proj),
+    offAfterPath: projectRawPolylineToPath(mesh.tracks.offAfter, proj)
+  };
+  const ticks = mesh.ticks.map((tk) => {
+    const [x, y] = projectRawPoint25d(tk.rawPt[0], tk.rawPt[1], 0, proj);
+    let notch = null;
+    if (tk.rawNotch) {
+      const [x1, y1] = projectRawPoint25d(tk.rawNotch[0], tk.rawNotch[1], 0, proj);
+      const [x2, y2] = projectRawPoint25d(tk.rawNotch[2], tk.rawNotch[3], 0, proj);
+      notch = { x1: +x1.toFixed(2), y1: +y1.toFixed(2), x2: +x2.toFixed(2), y2: +y2.toFixed(2) };
+    }
+    return { hour: tk.hour, displayHour: tk.displayHour, minute: tk.minute, x, y, notch, delayMs: tk.delayMs };
+  });
+  const gaps = mesh.gaps.map((g) => {
+    const d = projectRawPolylineToPath(g.pts, proj);
+    return d ? { start: g.start, end: g.end, d, hoverTime: g.hoverTime, hoverText: g.hoverText } : null;
+  }).filter(Boolean);
+  const slots = mesh.slots.map((sl) => {
+    const d = projectRawPolylineToPath(sl.pts, proj);
+    return d ? { start: sl.start, end: sl.end, d, isNow: sl.isNow, hoverTime: sl.hoverTime, hoverText: sl.hoverText } : null;
+  }).filter(Boolean);
+  const agentArcs = mesh.agentArcs.map((a) => {
+    const d = projectRawPolylineToPath(a.pts, proj) || a.meta.d;
+    const hr = a.headRawPt ? projectRawPoint25d(a.headRawPt[0], a.headRawPt[1], 0, proj) : null;
+    return { ...a.meta, d, headPt: hr ? { x: +hr[0].toFixed(2), y: +hr[1].toFixed(2) } : null };
+  });
+  const gameTrack = mesh.gameTrack.map((gm) => ({
+    ...gm.meta,
+    d: projectRawPolylineToPath(gm.pts, proj) || gm.meta.d
+  }));
+  const reviewTrack = {
+    items: mesh.reviewTrack.items,
+    totalCards: mesh.reviewTrack.totalCards,
+    rounds: mesh.reviewTrack.rounds,
+    arcs: mesh.reviewTrack.arcs.map((rv) => ({
+      ...rv.meta,
+      d: projectRawPolylineToPath(rv.pts, proj) || rv.meta.d
+    }))
+  };
+  const segments = mesh.segments.map((seed) => ({
+    ...seed.staticSeg,
+    d: projectRawPolylineToPath(seed.pts, proj) || seed.staticSeg.d,
+    slices25d: projectSpiral25dSlices(seed.skeleton, { c: mesh.c, pitch: mesh.pitch, yaw, zoom: 1 })
+  }));
+  const labelCandidates = mesh.labelAnchorSeeds ? mesh.labelAnchorSeeds.map((seed) => {
+    const [ax, ay] = projectRawPoint25d(seed.rawAx, seed.rawAy, seed.anchorZ, proj);
+    return { ...seed.candObj, midAngle: seed.midAngle0 + yaw, anchorX: ax, anchorY: ay };
+  }) : [];
+  const logs = mesh.logs.map((lg) => {
+    const [x, y] = projectRawPoint25d(lg.rawPt[0], lg.rawPt[1], lg.z, proj);
+    return { ...lg.meta, x, y };
+  });
+  const pomoHistory = mesh.pomoHistory.map((ph) => ({
+    ...ph.meta,
+    d: projectRawPolylineToPath(ph.pts, proj) || ph.meta.d
+  }));
+  let pomoActive = null;
+  if (mesh.pomoActive) {
+    const pa = mesh.pomoActive;
+    const endDotPt = pa.endRawPt ? projectRawPoint25d(pa.endRawPt[0], pa.endRawPt[1], 0, proj) : null;
+    const nowDotPt = pa.nowRawPt ? projectRawPoint25d(pa.nowRawPt[0], pa.nowRawPt[1], 0, proj) : null;
+    pomoActive = {
+      ...pa.scene,
+      elapsedD: pa.elapsedPts ? projectRawPolylineToPath(pa.elapsedPts, proj) : null,
+      reservedD: pa.reservedPts ? projectRawPolylineToPath(pa.reservedPts, proj) : null,
+      nowDot: nowDotPt ? { cx: +nowDotPt[0].toFixed(2), cy: +nowDotPt[1].toFixed(2) } : null,
+      endDot: endDotPt ? { cx: endDotPt[0], cy: endDotPt[1] } : null
+    };
+  }
+  const handles = mesh.handles.map((hd) => {
+    const [x, y] = projectRawPoint25d(hd.rawPt[0], hd.rawPt[1], 0, proj);
+    return { ...hd.meta, x, y };
+  });
+  let nowHand = null;
+  if (mesh.nowHand) {
+    const nh = mesh.nowHand;
+    const [x1, y1] = projectRawPoint25d(nh.rawX1, nh.rawY1, 0, proj);
+    const [x2, y2] = projectRawPoint25d(nh.rawX2, nh.rawY2, 0, proj);
+    const [bx, by] = projectRawPoint25d(nh.rawBaseX, nh.rawBaseY, 0, proj);
+    const [tx, ty] = projectRawPoint25d(nh.rawBaseX, nh.rawBaseY, nh.topZ, proj);
+    nowHand = {
+      x1: +x1.toFixed(2),
+      y1: +y1.toFixed(2),
+      x2: +x2.toFixed(2),
+      y2: +y2.toFixed(2),
+      baseX: +bx.toFixed(2),
+      baseY: +by.toFixed(2),
+      px: +tx.toFixed(2),
+      py: +ty.toFixed(2),
+      trailD: ""
+    };
+  }
+  const hullPts = projectHull25dPoints(mesh.hullBaseSamples, {
+    c: mesh.c,
+    pitch: mesh.pitch,
+    cosY,
+    sinY,
+    peakZ: mesh.peakZ
+  });
+  const baseHull2d = typeof computeHull === "function" ? computeHull(hullPts) : [];
+  return {
+    tracks,
+    ticks,
+    gaps,
+    slots,
+    agentTrack: { ...mesh.agentTrackMeta, arcs: agentArcs },
+    gameTrack,
+    reviewTrack,
+    segments,
+    labelCandidates,
+    logs,
+    pomodoro: { history: pomoHistory, active: pomoActive },
+    handles,
+    nowHand,
+    baseHull2d
+  };
+}
+function buildMesh25d({
+  c,
+  pitch,
+  maxZ,
+  angle25d,
+  showLabels,
+  S,
+  E,
+  S1,
+  E1,
+  dayRel,
+  now,
+  playing,
+  rawGeom,
+  rad,
+  ang,
+  initialWorkload,
+  tracks,
+  ticks,
+  gaps,
+  slots,
+  agentTrack,
+  agentArcs,
+  laneStep,
+  laneOffset,
+  gameTrack,
+  reviewTrackData,
+  cachedSegSeeds,
+  labelAnchorSeeds,
+  logs,
+  pomoHistory,
+  pomoActiveScene,
+  activePomoRange,
+  activePomoSplit,
+  handles,
+  center,
+  ruler25d,
+  peakZ,
+  hullBaseSamples
+}) {
+  let nowHand = null;
+  if (dayRel === 0 && !playing && now >= S && now <= E) {
+    const nr = rad(now);
+    const ca = Math.cos(ang(now));
+    const sa = Math.sin(ang(now));
+    const [rawBaseX, rawBaseY] = rawGeom.pt(now);
+    nowHand = {
+      rawX1: c + 27 * ca,
+      rawY1: c + 27 * sa,
+      rawX2: c + (nr + 11.5) * ca,
+      rawY2: c + (nr + 9) * sa,
+      rawBaseX,
+      rawBaseY,
+      topZ: Math.max(12, (initialWorkload ? initialWorkload.heightAt(now, { maxZ }) : 0) + 6)
+    };
+  }
+  let pomoActive = null;
+  if (activePomoRange && pomoActiveScene && activePomoSplit) {
+    const a0 = Math.max(S, activePomoRange[0]);
+    const b0 = Math.min(E, activePomoRange[1]);
+    const { elapsed, reserved } = activePomoSplit;
+    pomoActive = {
+      scene: pomoActiveScene,
+      elapsedPts: elapsed && elapsed[1] - elapsed[0] >= 0.3 ? sampleRawSpiralPolyline(rawGeom, S, E, elapsed[0], elapsed[1], 11.5) : null,
+      reservedPts: reserved && reserved[1] - reserved[0] >= 0.3 ? sampleRawSpiralPolyline(rawGeom, S, E, reserved[0], reserved[1], 11.5) : null,
+      endRawPt: b0 >= S && b0 <= E ? rawGeom.pt(b0, 11.5) : null,
+      nowRawPt: now >= a0 && now <= b0 ? rawGeom.pt(now, 11.5) : null
+    };
+  }
+  return {
+    c,
+    pitch,
+    maxZ,
+    angle25d,
+    showLabels,
+    S,
+    E,
+    S1,
+    E1,
+    dayRel,
+    tracks: {
+      main: tracks.mainPath ? sampleRawSpiralPolyline(rawGeom, S, E, S1, E1) : null,
+      offBefore: S1 > S ? sampleRawSpiralPolyline(rawGeom, S, E, S, S1) : null,
+      offAfter: E1 < E ? sampleRawSpiralPolyline(rawGeom, S, E, E1, E) : null
+    },
+    ticks: ticks.map((tk) => ({
+      ...tk,
+      rawPt: rawGeom.pt(tk.minute, 16),
+      rawNotch: tk.notch ? [...rawGeom.pt(tk.minute, -8.5), ...rawGeom.pt(tk.minute, 8.5)] : null
+    })),
+    gaps: gaps.map((g) => ({
+      start: g.start,
+      end: g.end,
+      pts: sampleRawSpiralPolyline(rawGeom, S, E, g.start, g.end),
+      hoverTime: g.hoverTime,
+      hoverText: g.hoverText
+    })),
+    slots: slots.map((sl) => ({
+      start: sl.start,
+      end: sl.end,
+      pts: sampleRawSpiralPolyline(rawGeom, S, E, sl.start, sl.end),
+      isNow: sl.isNow,
+      hoverTime: sl.hoverTime,
+      hoverText: sl.hoverText
+    })),
+    agentTrackMeta: {
+      agents: agentTrack.agents,
+      laneStep: agentTrack.laneStep,
+      laneOffset: agentTrack.laneOffset,
+      hasAntigravity: agentTrack.hasAntigravity
+    },
+    agentArcs: agentArcs.map((arcData) => {
+      const dr = -11.5 - laneStep * arcData.lane;
+      return {
+        meta: arcData,
+        pts: sampleRawSpiralPolyline(rawGeom, S, E, arcData.start, arcData.end, dr),
+        headRawPt: arcData.isLive ? rawGeom.pt(Math.min(arcData.end, Math.max(arcData.start, now)), dr) : null
+      };
+    }),
+    gameTrack: gameTrack.map((gm) => ({
+      meta: gm,
+      pts: sampleRawSpiralPolyline(rawGeom, S, E, gm.start, gm.end, laneOffset - 1.5)
+    })),
+    reviewTrack: {
+      items: reviewTrackData.items,
+      totalCards: reviewTrackData.totalCards,
+      rounds: reviewTrackData.rounds,
+      arcs: (reviewTrackData.arcs || []).map((rv) => ({
+        meta: rv,
+        pts: sampleRawSpiralPolyline(rawGeom, S, E, rv.start, rv.end, laneOffset - 6)
+      }))
+    },
+    segments: cachedSegSeeds || [],
+    labelAnchorSeeds,
+    logs: logs.map((lg) => ({
+      meta: lg,
+      rawPt: rawGeom.pt(lg.start),
+      z: initialWorkload ? initialWorkload.heightAt(lg.start, { maxZ }) + 2 : 0
+    })),
+    pomoHistory: pomoHistory.map((ph) => ({
+      meta: ph,
+      pts: sampleRawSpiralPolyline(rawGeom, S, E, ph.start, ph.end, 11.5)
+    })),
+    pomoActive,
+    handles: handles.map((hd) => ({ meta: hd, rawPt: rawGeom.pt(hd.t0) })),
+    nowHand,
+    center,
+    ruler25d,
+    peakZ,
+    hullBaseSamples
+  };
+}
+
 // src/core/spiral-math.js
 function truncText(s, maxLen = 20) {
   const str = String(s || "");
@@ -6602,8 +7526,8 @@ function computeSpiralLabelScale(containerW, vbWidth, { targetTitlePx = 10.8, ba
   const needed = targetTitlePx / (baseTitlePx * renderScale);
   return Math.round(Math.min(maxScale, Math.max(1, needed)) * 100) / 100;
 }
-function msToNextMinute(nowMs = Date.now()) {
-  return Math.max(250, 6e4 - nowMs % 6e4 + 50);
+function msToNextMinute(nowMs2 = Date.now()) {
+  return Math.max(250, 6e4 - nowMs2 % 6e4 + 50);
 }
 function formatSpiralLabel(entry, maxCols = 18, compact = false) {
   const rawLabel = String(entry?.label || "").trim();
@@ -6810,7 +7734,7 @@ function layoutSpiralLabels(entries, opts = {}) {
 }
 function computeSpiralViewBox(placedLabels, opts = {}) {
   const padX = opts.padX ?? 8, padY = opts.padY ?? 6;
-  let minX = -10, maxX = 330, minY = -10, maxY = 330;
+  let minX = opts.minX ?? -10, maxX = opts.maxX ?? 330, minY = opts.minY ?? -10, maxY = opts.maxY ?? 330;
   for (const lb of placedLabels || []) {
     minX = Math.min(minX, Math.floor(lb.x - padX));
     maxX = Math.max(maxX, Math.ceil(lb.x + lb.w + padX));
@@ -6821,9 +7745,10 @@ function computeSpiralViewBox(placedLabels, opts = {}) {
   const h = Math.max(320, maxY - minY);
   return { x: minX, y: minY, w, h, viewBox: `${minX} ${minY} ${w} ${h}`, maxWidth: Math.min(680, Math.max(340, Math.ceil(w))) };
 }
-function spiralGeometry(S, E) {
+function spiralGeometry(S, E, yaw = 0) {
   const size = 320, c = size / 2, R0 = 141, R1 = 41;
-  const ang = (t2) => t2 / 60 % 12 / 12 * Math.PI * 2 - Math.PI / 2;
+  const rot = Number.isFinite(yaw) ? yaw : 0;
+  const ang = (t2) => t2 / 60 % 12 / 12 * Math.PI * 2 - Math.PI / 2 + rot;
   const rad = (t2) => R0 - (R0 - R1) * (Math.min(Math.max(t2, S), E) - S) / (E - S);
   const pt = (t2, dr = 0) => [c + (rad(t2) + dr) * Math.cos(ang(t2)), c + (rad(t2) + dr) * Math.sin(ang(t2))];
   const arc = (a, b, dr = 0) => {
@@ -6922,6 +7847,347 @@ function forEachSpiralSegment(items, plan, orphans, { hideDone, playing, now, da
   for (const t2 of shallowTop(plan.queue)) t2.segments.forEach(([a, b], i) => {
     if (i >= t2.workedN) drawSeg(a, b, (t2.main ? "naut-main" : t2.prio ? "naut-prio" : "naut-task") + (t2.doing && dayRel === 0 ? " naut-live" : "") + (altTasks.has(t2) ? " naut-alt" : ""), t2);
   });
+}
+var SPIRAL_25D_PITCH = 0.68;
+var SPIRAL_25D_MAX_Z = 44;
+var SPIRAL_25D_PITCH_HIGH = 0.84;
+var SPIRAL_25D_MAX_Z_HIGH = 34;
+var SPIRAL_25D_REF_PEAK = 4;
+var SPIRAL_25D_ZOOM_MIN = 1;
+var SPIRAL_25D_ZOOM_MAX = 6;
+function clampSpiral25dCam(cam = {}) {
+  return clampTurntable25dCam(cam, { zoomMin: SPIRAL_25D_ZOOM_MIN, zoomMax: SPIRAL_25D_ZOOM_MAX, panScale: 145 });
+}
+function projectSpiral25d(x, y, z = 0, { c = 160, pitch = SPIRAL_25D_PITCH, yaw = 0, zoom = 1 } = {}) {
+  if (!yaw && zoom === 1) return [x, c + (y - c) * pitch - z];
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const dx = x - c;
+  const dy = y - c;
+  const rx = dx * cosY - dy * sinY;
+  const ry = dx * sinY + dy * cosY;
+  return [c + rx * zoom, c + (ry * pitch - z) * zoom];
+}
+function unprojectSpiral25d(px, py, { c = 160, pitch = SPIRAL_25D_PITCH, yaw = 0, zoom = 1 } = {}) {
+  const safePitch = Math.abs(pitch) > 1e-4 ? pitch : SPIRAL_25D_PITCH;
+  const safeZoom = Math.abs(zoom) > 1e-4 ? zoom : 1;
+  const rx = (px - c) / safeZoom;
+  const ry = (py - c) / (safeZoom * safePitch);
+  if (!yaw) return [c + rx, c + ry];
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  return [c + rx * cosY + ry * sinY, c - rx * sinY + ry * cosY];
+}
+function buildSpiralWorkloadProfile({
+  S = 0,
+  E = 0,
+  items = [],
+  plan = null,
+  orphans = [],
+  aiDay: aiDay2 = null,
+  aiPulses = null,
+  notePulses = [],
+  pomoRanges = [],
+  reviewArcs = [],
+  now = 0,
+  dayRel = 0,
+  playing = false,
+  step = 2,
+  refPeak = SPIRAL_25D_REF_PEAK
+} = {}) {
+  const safeStep = Math.max(1, Number(step) || 2);
+  const emptyMoment = (t2 = S) => ({
+    minute: Math.round(t2),
+    load: 0,
+    human: false,
+    aiSessions: 0,
+    aiTok: 0,
+    pomo: false,
+    log: false,
+    review: false,
+    notes: 0
+  });
+  if (!(E > S)) {
+    return {
+      S,
+      E,
+      step: safeStep,
+      raw: [0, 0],
+      dayPeak: refPeak,
+      scalePeak: refPeak,
+      loadAt: () => 0,
+      heightForLoad: () => 0,
+      heightAt: () => 0,
+      describeAt: (t2) => emptyMoment(t2)
+    };
+  }
+  const nBins = Math.max(2, Math.ceil((E - S) / safeStep) + 1);
+  const raw = new Float64Array(nBins);
+  const humanBins = new Uint8Array(nBins);
+  const aiSessBins = new Uint16Array(nBins);
+  const aiTokBins = new Float64Array(nBins);
+  const pomoBins = new Uint8Array(nBins);
+  const logBins = new Uint8Array(nBins);
+  const reviewBins = new Uint8Array(nBins);
+  const noteBins = new Uint16Array(nBins);
+  const binRange = (a, b) => {
+    const ca = Math.max(S, a);
+    const cb = Math.min(E, b);
+    if (!(cb > ca)) return null;
+    const i0 = Math.max(0, Math.floor((ca - S) / safeStep));
+    const i1 = Math.max(i0, Math.min(nBins - 1, Math.floor((cb - 1e-6 - S) / safeStep)));
+    return [i0, i1];
+  };
+  const addSpan = (a, b, val, flagArr = null) => {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return;
+    const rg = binRange(a, b);
+    if (!rg) return;
+    for (let i = rg[0]; i <= rg[1]; i++) {
+      if (val > 0) raw[i] += val;
+      if (flagArr) flagArr[i] = 1;
+    }
+  };
+  for (const item of items || []) {
+    if (!item) continue;
+    if (isCountedDoneTask(item) && !item.game) {
+      const segs = playing ? item._fullSegments || item.segments || [] : item.segments || [];
+      const clipEnd = (b) => playing ? Math.min(b, now) : b;
+      const humanSegs = (
+        /** @type {any} */
+        item.clock?.humanSegs
+      );
+      const taskRec = (
+        /** @type {any} */
+        item
+      );
+      const prioBoost = taskRec.main || taskRec.mainA || taskRec.prio ? 0.2 : 0;
+      if (item.auto) {
+        for (const [a, b] of segs) addSpan(a, clipEnd(b), 0.25);
+      } else if (Array.isArray(humanSegs) && humanSegs.length) {
+        for (const [a, b] of segs) addSpan(a, clipEnd(b), 0.35);
+        for (const [a, b] of humanSegs) addSpan(a, clipEnd(b), 0.65 + prioBoost, humanBins);
+      } else {
+        for (const [a, b] of segs) addSpan(a, clipEnd(b), 1 + prioBoost, humanBins);
+      }
+      if ((item.indent || 0) > 0 && Number.isFinite(item.doneAt) && (!playing || item.doneAt <= now)) {
+        const lo = Math.max(0, Math.floor((Math.max(S, item.doneAt - 15) - S) / safeStep));
+        const hi = Math.min(nBins - 1, Math.ceil((Math.min(E, item.doneAt + 15) - S) / safeStep));
+        for (let i = lo; i <= hi; i++) {
+          const tm = S + i * safeStep;
+          const d = (tm - item.doneAt) / 6;
+          if (Math.abs(tm - item.doneAt) <= 15) {
+            raw[i] += 0.65 * Math.exp(-(d * d));
+            if (Math.abs(tm - item.doneAt) <= 6) humanBins[i] = 1;
+          }
+        }
+      }
+    } else if (item.kind === "event" && (item.state === "done" || dayRel < 0 || dayRel === 0 && item.start < now)) {
+      const endT = item.state === "done" || dayRel < 0 ? item.end : Math.min(item.end, now);
+      addSpan(item.start, endT, 0.45, humanBins);
+    } else if (item.kind === "log" && (!playing || item.start <= now)) {
+      const lo = Math.max(0, Math.floor((Math.max(S, item.start - 18) - S) / safeStep));
+      const hi = Math.min(nBins - 1, Math.ceil((Math.min(E, item.start + 18) - S) / safeStep));
+      for (let i = lo; i <= hi; i++) {
+        const tm = S + i * safeStep;
+        const d = (tm - item.start) / 6;
+        if (Math.abs(tm - item.start) <= 18) {
+          raw[i] += 0.75 * Math.exp(-(d * d));
+          if (Math.abs(tm - item.start) <= 8) logBins[i] = 1;
+        }
+      }
+    }
+  }
+  for (const tk of plan?.queue || []) {
+    if (!tk || tk.game) continue;
+    const workedN = Math.max(0, Number(tk.workedN) || 0);
+    const val = tk.auto ? 0.25 : 1 + (tk.main || tk.prio ? 0.2 : 0);
+    for (let i = 0; i < workedN && i < (tk.segments || []).length; i++) {
+      const [a, b] = tk.segments[i];
+      addSpan(a, b, val, tk.auto ? null : humanBins);
+    }
+  }
+  for (const tk of plan?.suspended || []) {
+    if (!tk || tk.game) continue;
+    for (const [a, b] of tk.worked || []) addSpan(a, b, 1, humanBins);
+  }
+  for (const o of orphans || []) {
+    for (const [a, b] of o?.segs || []) addSpan(a, b, 1, humanBins);
+  }
+  if (Array.isArray(notePulses) && notePulses.length) {
+    const noteRaw = new Float64Array(nBins);
+    for (const nt of notePulses) {
+      if (!Number.isFinite(nt) || playing && nt > now) continue;
+      if (nt < S - 18 || nt > E + 18) continue;
+      const lo = Math.max(0, Math.floor((Math.max(S, nt - 18) - S) / safeStep));
+      const hi = Math.min(nBins - 1, Math.ceil((Math.min(E, nt + 18) - S) / safeStep));
+      for (let i = lo; i <= hi; i++) {
+        const tm = S + i * safeStep;
+        const d = (tm - nt) / 7;
+        if (Math.abs(tm - nt) <= 18) noteRaw[i] += 0.42 * Math.exp(-(d * d));
+        if (Math.abs(tm - nt) <= 9) noteBins[i] += 1;
+      }
+    }
+    for (let i = 0; i < nBins; i++) {
+      if (noteRaw[i] > 0) raw[i] += Math.min(1.25, noteRaw[i]);
+    }
+  }
+  const pulses = Array.isArray(aiPulses) && aiPulses.length ? aiPulses : Array.isArray(aiDay2?.pulses) && aiDay2.pulses.length ? aiDay2.pulses : [];
+  if (Array.isArray(aiDay2?.list) && aiDay2.list.length) {
+    for (const s of aiDay2.list) {
+      const sessTok = (s.out || 0) + (s.fresh || 0) * 0.25;
+      const rate = sessTok / Math.max(1, s.min || 1);
+      const weight = pulses.length ? 0.55 : 0.85 + Math.min(0.85, Math.log10(1 + rate / 50) * 0.45);
+      for (const [sa, sb] of s.segs || []) {
+        const rg = binRange(sa, playing ? Math.min(sb, now) : sb);
+        if (!rg) continue;
+        for (let i = rg[0]; i <= rg[1]; i++) {
+          raw[i] += weight;
+          aiSessBins[i] += 1;
+          if (!pulses.length && sessTok > 0) aiTokBins[i] += rate * safeStep;
+        }
+      }
+    }
+  } else if (Array.isArray(aiDay2?.segs)) {
+    for (const [sa, sb] of aiDay2.segs) {
+      const rg = binRange(sa, playing ? Math.min(sb, now) : sb);
+      if (!rg) continue;
+      const weight = pulses.length ? 0.55 : 0.9;
+      for (let i = rg[0]; i <= rg[1]; i++) {
+        raw[i] += weight;
+        aiSessBins[i] += 1;
+      }
+    }
+  }
+  for (const p of pulses) {
+    const [bMin, tok = 0, calls = 0] = p || [];
+    if (!Number.isFinite(bMin)) continue;
+    const endB = playing ? Math.min(bMin + 5, now) : bMin + 5;
+    const rg = binRange(bMin, endB);
+    if (!rg) continue;
+    const pulseW = Math.min(1.65, Math.log10(1 + Math.max(0, tok) / 150) * 0.55 + Math.min(0.6, Math.max(0, calls) * 0.14));
+    for (let i = rg[0]; i <= rg[1]; i++) {
+      raw[i] += pulseW;
+      aiTokBins[i] += tok;
+      if (!aiSessBins[i]) aiSessBins[i] = 1;
+    }
+  }
+  for (const [pa, pb] of pomoRanges || []) addSpan(pa, pb, 0.9, pomoBins);
+  for (const [ra, rb] of reviewArcs || []) addSpan(ra, rb, 0.7, reviewBins);
+  let maxRaw = 0;
+  for (let i = 0; i < nBins; i++) if (raw[i] > maxRaw) maxRaw = raw[i];
+  const scalePeak = maxRaw <= refPeak ? refPeak : refPeak + (maxRaw - refPeak) * 0.75;
+  const loadAt = (t2) => {
+    const ct = Math.max(S, Math.min(E, Number(t2) || S));
+    const u = (ct - S) / safeStep;
+    const i0 = Math.max(0, Math.min(nBins - 1, Math.floor(u)));
+    const i1 = Math.min(nBins - 1, i0 + 1);
+    const frac = u - i0;
+    return raw[i0] + (raw[i1] - raw[i0]) * frac;
+  };
+  const heightForLoad = (load, { maxZ = SPIRAL_25D_MAX_Z, minActiveZ = 3.5 } = {}) => {
+    if (!(load > 1e-3)) return 0;
+    return Math.max(minActiveZ, Math.min(maxZ, maxZ * (load / scalePeak) ** 0.82));
+  };
+  const heightAt = (t2, opts = {}) => heightForLoad(loadAt(t2), opts);
+  const describeAt = (t2) => {
+    const ct = Math.max(S, Math.min(E, Number(t2) || S));
+    const idx = Math.max(0, Math.min(nBins - 1, Math.round((ct - S) / safeStep)));
+    return {
+      minute: Math.round(ct),
+      load: loadAt(ct),
+      human: humanBins[idx] > 0,
+      aiSessions: aiSessBins[idx],
+      aiTok: Math.round(aiTokBins[idx]),
+      pomo: pomoBins[idx] > 0,
+      log: logBins[idx] > 0,
+      review: reviewBins[idx] > 0,
+      notes: noteBins[idx]
+    };
+  };
+  return { S, E, step: safeStep, raw: [...raw], dayPeak: scalePeak, scalePeak, loadAt, heightForLoad, heightAt, describeAt };
+}
+function stackSegWeightAt(item, t2) {
+  if (item?.auto || item?.kind === "event") return 0.55;
+  const prio = item?.main || item?.mainA || item?.prio ? 0.2 : 0;
+  const humanSegs = (
+    /** @type {any} */
+    item?.clock?.humanSegs
+  );
+  if (Array.isArray(humanSegs) && humanSegs.length) {
+    const inHuman = humanSegs.some(([ha, hb]) => t2 >= ha - 1e-6 && t2 <= hb + 1e-6);
+    return inHuman ? 1 + prio : 0.45;
+  }
+  return 1 + prio;
+}
+function buildSpiral25dStack(rawSegs = [], { geom = null, workload = null, maxZ = SPIRAL_25D_MAX_Z } = {}) {
+  const empty = { runsFor: () => null, topAt: () => 0 };
+  if (!geom || !workload || !Array.isArray(rawSegs) || !rawSegs.length) return empty;
+  const minS = workload.S ?? -Infinity;
+  const maxE = workload.E ?? Infinity;
+  const ordered = [];
+  for (let idx = 0; idx < rawSegs.length; idx++) {
+    const seg = rawSegs[idx];
+    if (!seg?.extruded || !(seg.b > seg.a)) continue;
+    const [sa, sb] = trim25dSpan(seg.a, seg.b, geom, minS, maxE);
+    const actB = Math.min(sb, seg.activeEnd ?? seg.b);
+    if (!(actB > sa)) continue;
+    ordered.push({ idx, item: seg.item, sa, sb, actB, subRuns: [], trailingFlat: sb > actB + 1e-3 ? [actB, sb] : null });
+  }
+  if (!ordered.length) return empty;
+  ordered.sort((x, y) => y.actB - y.sa - (x.actB - x.sa) || x.sa - y.sa || (x.item?.indent || 0) - (y.item?.indent || 0) || x.idx - y.idx);
+  const rawKnots = [];
+  for (const e of ordered) rawKnots.push(e.sa, e.actB);
+  rawKnots.sort((a, b) => a - b);
+  const allKnots = [];
+  for (const kn of rawKnots) {
+    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > 1e-3) allKnots.push(kn);
+  }
+  const byIdx = /* @__PURE__ */ new Map();
+  for (const entry of ordered) {
+    byIdx.set(entry.idx, entry);
+    const breaks = [entry.sa];
+    for (const kn of allKnots) {
+      if (kn > entry.sa + 1e-3 && kn < entry.actB - 1e-3) breaks.push(kn);
+    }
+    breaks.push(entry.actB);
+    for (let r = 0; r < breaks.length - 1; r++) {
+      const u0 = breaks[r], u1 = breaks[r + 1];
+      if (!(u1 > u0 + 1e-4)) continue;
+      const uMid = (u0 + u1) / 2;
+      const active = ordered.filter((e) => e.sa <= uMid && uMid <= e.actB);
+      const stackRank = Math.max(0, active.indexOf(entry));
+      const stackCount = Math.max(1, active.length);
+      const fracAt = (t2) => {
+        if (active.length <= 1) return { fracBot: 0, fracTop: 1 };
+        let totalW = 0;
+        let beforeW = 0;
+        let ownW = 0;
+        for (let j = 0; j < active.length; j++) {
+          const w = stackSegWeightAt(active[j].item, t2);
+          if (j < stackRank) beforeW += w;
+          else if (j === stackRank) ownW = w;
+          totalW += w;
+        }
+        if (!(totalW > 0)) return { fracBot: 0, fracTop: 1 };
+        return { fracBot: beforeW / totalW, fracTop: (beforeW + ownW) / totalW };
+      };
+      entry.subRuns.push({ u0, u1, fracAt, stackRank, stackCount });
+    }
+  }
+  return {
+    runsFor: (idx) => {
+      const ent = byIdx.get(idx);
+      return ent ? { subRuns: ent.subRuns, trailingFlat: ent.trailingFlat } : null;
+    },
+    topAt: (idx, t2) => {
+      const ent = byIdx.get(idx);
+      if (!ent || !ent.subRuns.length) return 0;
+      const ct = Math.max(ent.sa, Math.min(ent.actB, Number(t2) || ent.sa));
+      const run2 = ent.subRuns.find((sr) => ct >= sr.u0 - 1e-4 && ct <= sr.u1 + 1e-4) || ent.subRuns[ent.subRuns.length - 1];
+      const h = workload.heightAt(ct, { maxZ });
+      return h * run2.fracAt(ct).fracTop;
+    }
+  };
 }
 
 // src/core/validation.js
@@ -7286,8 +8552,21 @@ function projectAiDay(raw, cfg) {
     return [...split < b ? [[split, b]] : [], [shifted, split + shifted - a]];
   });
   const entry = (row) => ({ ...row, segs: project(row.segs) });
+  let pulses;
+  if (Array.isArray(day.pulses) && day.pulses.length) {
+    const pm = /* @__PURE__ */ new Map();
+    for (const [bMin, tok, calls] of day.pulses) {
+      const nb = Math.floor(normalize(bMin, cfg) / 5) * 5;
+      const row = pm.get(nb) || [nb, 0, 0];
+      row[1] += tok || 0;
+      row[2] += calls || 0;
+      pm.set(nb, row);
+    }
+    pulses = [...pm.values()].sort((a, b) => a[0] - b[0]);
+  }
   return {
     ...entry(day),
+    ...pulses ? { pulses } : {},
     by: day.by && Object.fromEntries(Object.entries(day.by).map(([agent, row]) => [agent, entry(row)])),
     list: (day.list || []).map(entry)
   };
@@ -7305,8 +8584,20 @@ function aiJoin(a, b) {
   const models = { ...a.models || {} };
   for (const [m, v] of Object.entries(b.models || {})) models[m] = (models[m] || 0) + v;
   const add = (f) => (a[f] || 0) + (b[f] || 0), list = [...a.list || [], ...b.list || []];
+  let pulses;
+  if (Array.isArray(a.pulses) || Array.isArray(b.pulses)) {
+    const pm = /* @__PURE__ */ new Map();
+    for (const [bMin, tok, calls] of [...a.pulses || [], ...b.pulses || []]) {
+      const row = pm.get(bMin) || [bMin, 0, 0];
+      row[1] += tok || 0;
+      row[2] += calls || 0;
+      pm.set(bMin, row);
+    }
+    if (pm.size) pulses = [...pm.values()].sort((x, y) => x[0] - y[0]);
+  }
   return {
     ...a,
+    ...pulses ? { pulses } : {},
     by: { ...a.by || {}, ...b.by || {} },
     list,
     sessions: list.length,
@@ -7325,11 +8616,12 @@ function aiJoin(a, b) {
 function aiProject(cwd, homeDir = "") {
   if (!cwd) return "?";
   const norm = normPath(cwd);
-  if (/\/WorkBuddy\/\d{4}-\d\d-\d\d/.test(norm)) return "WorkBuddy";
+  if (/\/WorkBuddy\/\d{4}-\d\d-\d\d/i.test(norm)) return "WorkBuddy";
   const p = norm.split("/.claude/worktrees/")[0].replace(/\/+$/, "");
   const resolvedHome = homeDir || getHooks().getHomeDir?.() || "";
   const home = normPath(resolvedHome).replace(/\/+$/, "");
-  return home && p === home ? "~" : pathBase(p) || p;
+  const sameHome = home && (/^[a-z]:\//i.test(p) ? p.toLowerCase() === home.toLowerCase() : p === home);
+  return sameHome ? "~" : pathBase(p) || p;
 }
 function aiIsPrompt(d) {
   if (d.isMeta || d.isSidechain) return false;
@@ -7540,6 +8832,72 @@ function describePlaybackMoment(simNow, { items = [], plan = null, orphans = [],
   }
   return null;
 }
+function assignSpiral2dOverlapLanes(rawSegs = []) {
+  const TRACK_W = 17;
+  const GAP = 1.2;
+  const n = rawSegs.length;
+  const out = Array.from({ length: n }, () => ({
+    laneOffset: 0,
+    strokeWidth: null,
+    hoverStrokeWidth: null,
+    dotStrokeWidth: null,
+    bandW: TRACK_W,
+    overlapLanes: 1,
+    overlapLane: 0
+  }));
+  const overlaps = (i, j) => Math.min(rawSegs[i].b, rawSegs[j].b) - Math.max(rawSegs[i].a, rawSegs[j].a) > 0.5;
+  const visited = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (visited[i]) continue;
+    const queue = [i];
+    const cluster = [];
+    visited[i] = 1;
+    for (let head = 0; head < queue.length; head++) {
+      const cur = queue[head];
+      cluster.push(cur);
+      for (let k = 0; k < n; k++) {
+        if (!visited[k] && overlaps(cur, k)) {
+          visited[k] = 1;
+          queue.push(k);
+        }
+      }
+    }
+    if (cluster.length < 2) continue;
+    cluster.sort((xi, xj) => {
+      const x = rawSegs[xi], y = rawSegs[xj];
+      return y.b - y.a - (x.b - x.a) || x.a - y.a || (x.item?.indent || 0) - (y.item?.indent || 0) || xi - xj;
+    });
+    const laneGroups = [];
+    const laneOf = /* @__PURE__ */ new Map();
+    for (const idx of cluster) {
+      let lane = 0;
+      while (lane < laneGroups.length && laneGroups[lane].some((o) => overlaps(idx, o))) lane++;
+      if (!laneGroups[lane]) laneGroups[lane] = [];
+      laneGroups[lane].push(idx);
+      laneOf.set(idx, lane);
+    }
+    const lanes = laneGroups.length;
+    if (lanes <= 1) continue;
+    const bandW = Math.max(3, (TRACK_W - GAP * (lanes - 1)) / lanes);
+    const totalW = bandW * lanes + GAP * (lanes - 1);
+    const sw = +bandW.toFixed(2);
+    const hsw = +(bandW + Math.min(2.2, Math.max(1.2, bandW * 0.25))).toFixed(2);
+    const dsw = +Math.max(2.5, bandW - 1.5).toFixed(2);
+    for (const idx of cluster) {
+      const lane = laneOf.get(idx) ?? 0;
+      out[idx] = {
+        laneOffset: +(-totalW / 2 + bandW / 2 + lane * (bandW + GAP)).toFixed(2),
+        strokeWidth: sw,
+        hoverStrokeWidth: hsw,
+        dotStrokeWidth: dsw,
+        bandW: sw,
+        overlapLanes: lanes,
+        overlapLane: lane
+      };
+    }
+  }
+  return out;
+}
 function buildSpiralScene({
   dayKey,
   dateShortLabel = "",
@@ -7550,10 +8908,14 @@ function buildSpiralScene({
   cfg,
   bounds = {},
   now = 0,
-  nowMs = Date.now(),
+  nowMs: nowMs2 = Date.now(),
   dayRel = 0,
   playing = false,
   aiDay: aiDay2 = null,
+  aiPulses = null,
+  notePulses = [],
+  cam25d = null,
+  yaw2d = 0,
   agentCatalog = null,
   gameDay = [],
   deckStateOf = () => null,
@@ -7579,7 +8941,34 @@ function buildSpiralScene({
   ];
   const spiralBounds = computeSpiralBounds(cfg, bounds, daySpans);
   const { S, E } = spiralBounds;
-  const geom = spiralGeometry(S, E);
+  const depth25d = !!cfg?.spiralDepth25d;
+  const flatYaw2d = !depth25d && Number.isFinite(yaw2d) ? yaw2d : 0;
+  const rawGeom = spiralGeometry(S, E, flatYaw2d);
+  const angle25d = cfg?.spiral25dAngle === "high" ? "high" : "iso";
+  const pitch25d = angle25d === "high" ? SPIRAL_25D_PITCH_HIGH : SPIRAL_25D_PITCH;
+  const maxZ25d = angle25d === "high" ? SPIRAL_25D_MAX_Z_HIGH : SPIRAL_25D_MAX_Z;
+  const activeCam25d = depth25d ? clampSpiral25dCam(cam25d || { yaw: 0, zoom: 1 }) : { yaw: 0, zoom: 1 };
+  const makeCamGeom = (cam) => {
+    const yaw = cam.yaw || 0;
+    const zoom = cam.zoom || 1;
+    const projPt = (t2, dr = 0, z = 0) => {
+      const [rx, ry] = rawGeom.pt(t2, dr);
+      return projectSpiral25d(rx, ry, z, { c: rawGeom.c, pitch: pitch25d, yaw, zoom: 1 });
+    };
+    const projArc = (a, b, dr = 0, z = 0) => {
+      const sa = Math.max(a, S);
+      const sb = Math.min(b, E);
+      if (sb <= sa) return null;
+      const n = Math.max(1, Math.ceil((sb - sa) / 2));
+      let d = "";
+      for (let i = 0; i <= n; i++) {
+        d += (i ? " L " : "M ") + projPt(sa + (sb - sa) * i / n, dr, z).map((v) => v.toFixed(2)).join(" ");
+      }
+      return d;
+    };
+    return { ...rawGeom, pt: projPt, arc: projArc, rawPt: rawGeom.pt, depth25d: true, pitch: pitch25d, cam25d: { yaw, zoom } };
+  };
+  const geom = depth25d ? makeCamGeom(activeCam25d) : rawGeom;
   const { size, c, ang, rad, pt, arc } = geom;
   const delayMs = (at) => Math.round(20 + 260 * (Math.min(Math.max(at, S), E) - S) / (E - S));
   const labelPolicy = resolveSpiralLabelPolicy(cfg.showSpiralLabels, containerW, {
@@ -7587,7 +8976,7 @@ function buildSpiralScene({
     debug: debugSpiralLabels
   });
   const showLabels = !playing && labelPolicy.show;
-  const defaultViewBox = showLabels ? "-135 -40 590 400" : `0 0 ${size} ${size}`;
+  const defaultViewBox = showLabels ? depth25d ? angle25d === "high" ? "-135 -40 590 385" : "-135 -40 590 360" : "-135 -40 590 400" : depth25d ? angle25d === "high" ? "0 -4 320 308" : "0 4 320 278" : `0 0 ${size} ${size}`;
   const tracks = {
     mainPath: arc(S1, E1),
     offBeforePath: S1 > S ? arc(S, S1) : null,
@@ -7605,7 +8994,7 @@ function buildSpiralScene({
     }
     ticks.push({ hour: h, displayHour: h % 24, minute, x, y, notch, delayMs: delayMs(minute) });
   }
-  const computeGapsAndSlots = (curPlan, simNow, precomputedGaps = null) => {
+  const computeGapsAndSlots = (curPlan, simNow, precomputedGaps = null, arcFn = arc) => {
     const upto = dayRel === 0 ? Math.min(Math.max(simNow, S1), E1) : dayRel < 0 ? E1 : S1;
     const gList = precomputedGaps ?? (cfg.showUnrecorded !== false ? pastGaps(S1, E1, upto, [
       ...items.filter((i) => i.kind === "event").map((e) => [e.start, e.end]),
@@ -7618,30 +9007,17 @@ function buildSpiralScene({
     ]) : []);
     const gapEls = [];
     for (const [a, b] of gList) {
-      const d = arc(a, b);
+      const d = arcFn(a, b);
       if (!d) continue;
-      gapEls.push({
-        start: a,
-        end: b,
-        d,
-        hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`,
-        hoverText: t("spiral.not_recorded")
-      });
+      gapEls.push({ start: a, end: b, d, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: t("spiral.not_recorded") });
     }
     const slotEls = [];
     if (dayRel >= 0) {
       for (const [a, b] of curPlan.free || []) {
-        const d = b - a >= 1 ? arc(a, b) : null;
+        const d = b - a >= 1 ? arcFn(a, b) : null;
         if (!d) continue;
         const isNow = dayRel === 0 && a <= simNow && simNow < b;
-        slotEls.push({
-          start: a,
-          end: b,
-          d,
-          isNow,
-          hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`,
-          hoverText: isNow ? t("spiral.free_now") : t("spiral.free_slot")
-        });
+        slotEls.push({ start: a, end: b, d, isNow, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: isNow ? t("spiral.free_now") : t("spiral.free_slot") });
       }
     }
     return { gaps: gapEls, slots: slotEls, rawGaps: gList };
@@ -7708,17 +9084,98 @@ function buildSpiralScene({
     delayMs
   }) || { items: [], arcs: [], totalCards: 0, rounds: 0 };
   const aiName = (x) => x.title || (x.text || "").split(" / ")[0].slice(0, 40) || x.dir;
-  const computeSegments = (curPlan, simNow) => {
+  let workloadCache = null;
+  const makeWorkload = (curPlan, simNow) => {
+    if (!depth25d) return null;
+    if (workloadCache && workloadCache.plan === curPlan && workloadCache.now === simNow) return workloadCache.wl;
+    const pomoRanges = pomoHistItems.map(({ r }) => [Math.max(S, r[0]), Math.min(E, playing ? Math.min(r[1], simNow) : r[1])]).filter(([pa, pb]) => pb > pa);
+    if (activePomoRange) {
+      const sp = pomoSplit(Math.max(S, activePomoRange[0]), Math.min(E, activePomoRange[1]), simNow);
+      if (sp.elapsed && sp.elapsed[1] > sp.elapsed[0]) pomoRanges.push(sp.elapsed);
+    }
+    const reviewArcs = (reviewTrackData.arcs || []).map((rv) => [rv.start, rv.end]);
+    const wl = buildSpiralWorkloadProfile({
+      S,
+      E,
+      items,
+      plan: curPlan,
+      orphans,
+      aiDay: aiDay2,
+      aiPulses,
+      notePulses,
+      pomoRanges,
+      reviewArcs,
+      now: simNow,
+      dayRel,
+      playing
+    });
+    workloadCache = { plan: curPlan, now: simNow, wl };
+    return wl;
+  };
+  const layoutLabels = (labelCandidates, segments) => {
+    if (!showLabels) return null;
+    const estVbW = labelPolicy.narrow ? 470 : 540;
+    const svgAvailW = containerW > 24 ? containerW - 24 : containerW;
+    let fontScale = computeSpiralLabelScale(svgAvailW, estVbW);
+    let measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
+    let placed = layoutSpiralLabels(labelCandidates, {
+      cx: c,
+      cy: c,
+      measure,
+      containerW,
+      fontScale,
+      includeDone: labelPolicy.includeDone
+    });
+    const peakZ = depth25d ? segments.reduce((m, s) => Math.max(m, s.maxZ25d || 0), 0) : 0;
+    const vbOpts = depth25d ? { minY: Math.min(-10, Math.floor(64 - peakZ - 26)), maxY: Math.ceil(c + 162 * pitch25d + 14) } : void 0;
+    let viewBox = computeSpiralViewBox(placed, vbOpts);
+    const refinedScale = computeSpiralLabelScale(svgAvailW, viewBox.w);
+    if (Math.abs(refinedScale - fontScale) >= 0.05) {
+      fontScale = refinedScale;
+      measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
+      placed = layoutSpiralLabels(labelCandidates, {
+        cx: c,
+        cy: c,
+        measure,
+        containerW,
+        fontScale,
+        includeDone: labelPolicy.includeDone
+      });
+      viewBox = computeSpiralViewBox(placed, vbOpts);
+    }
+    return { fontScale, placed, viewBox };
+  };
+  let initialWorkload = null;
+  let cachedSegSeeds = null;
+  let labelAnchorSeeds = null;
+  const computeSegments = (curPlan, simNow, cam = activeCam25d, camGeom = geom, captureSeeds = false) => {
+    const workload = depth25d ? makeWorkload(curPlan, simNow) : null;
+    if (depth25d && !initialWorkload && simNow === now && curPlan === plan) initialWorkload = workload;
+    const fPt = camGeom.pt;
+    const fArc = camGeom.arc;
     const segments = [];
+    const segSeeds = captureSeeds ? [] : null;
     const labelSegsByItem = /* @__PURE__ */ new Map();
+    const rawSegs = [];
     forEachSpiralSegment(items, curPlan, orphans, {
       hideDone: cfg.hideDoneOnSpiral,
       playing,
       now: simNow,
       dayRel
     }, (a, b, cls, item) => {
-      const laneOff = SPIRAL_LANES[item.lane] ?? 0;
-      const d = spiralSegmentPath(a, b, laneOff, rad, arc);
+      const d0 = spiralSegmentPath(a, b, 0, rad, fArc);
+      if (!d0) return;
+      const isUnworkedFuture = item.kind === "task" && item.state === "open" && !cls.includes("naut-worked") || item.kind === "event" && item.state !== "done" && (dayRel > 0 || dayRel === 0 && a >= simNow);
+      const extruded = depth25d && !item.game && !isUnworkedFuture;
+      const activeEnd = item.kind === "event" && item.state !== "done" && dayRel === 0 ? Math.min(b, simNow) : b;
+      rawSegs.push({ a, b, cls, item, d0, extruded, activeEnd });
+    });
+    const lanes2d = depth25d ? null : assignSpiral2dOverlapLanes(rawSegs);
+    const stack25d = depth25d ? buildSpiral25dStack(rawSegs, { geom: rawGeom, workload, maxZ: maxZ25d }) : null;
+    rawSegs.forEach(({ a, b, cls, item, d0, extruded, activeEnd }, segIdx) => {
+      const lane2d = lanes2d ? lanes2d[segIdx] : null;
+      const laneOff = depth25d ? extruded ? 0 : SPIRAL_LANES[item.lane] ?? 0 : lane2d?.laneOffset ?? 0;
+      const d = laneOff ? spiralSegmentPath(a, b, laneOff, rad, fArc) : d0;
       if (!d) return;
       const deckSt = deckStateOf(item);
       const kwCls = statusCls(item, "naut-kw-", deckSt);
@@ -7729,7 +9186,21 @@ function buildSpiralScene({
       ].filter(Boolean).join(" · ");
       const parentHint = item.inheritedFrom != null && item.inheritedLabel ? t("spiral.parent_tpl", { v0: truncText2(item.inheritedLabel, 14) }) : "";
       const segLabel = workKey(item.label);
-      segments.push({
+      const skeleton = depth25d ? buildSpiral25dSliceSkeleton({
+        start: a,
+        end: b,
+        laneOffset: laneOff,
+        extruded,
+        activeEnd,
+        geom: rawGeom,
+        workload,
+        stackRuns: stack25d?.runsFor(segIdx) || null,
+        maxZ: maxZ25d
+      }) : null;
+      const slices25d = skeleton ? projectSpiral25dSlices(skeleton, { c, pitch: pitch25d, yaw: cam.yaw, zoom: 1 }) : null;
+      const segMaxZ25d = skeleton ? skeleton.maxZ25d : 0;
+      const hasBand2d = !depth25d && lane2d?.strokeWidth != null;
+      const segObj = {
         start: a,
         end: b,
         cls,
@@ -7740,28 +9211,70 @@ function buildSpiralScene({
         hasProgressDots: item.kind === "task" && item.state === "open" && item.progress > 0 && item.progress < 1 && !cls.includes("naut-worked"),
         delayMs: delayMs(a),
         laneOffset: laneOff,
+        ...hasBand2d ? {
+          strokeWidth: lane2d.strokeWidth,
+          hoverStrokeWidth: lane2d.hoverStrokeWidth,
+          dotStrokeWidth: lane2d.dotStrokeWidth,
+          overlapLanes: lane2d.overlapLanes,
+          overlapLane: lane2d.overlapLane
+        } : {},
         d,
+        ...slices25d ? { slices25d, maxZ25d: segMaxZ25d } : {},
         item,
         hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`,
         hoverText: segLabel,
         hoverSub,
         menuHeader: `${truncText2(segLabel, 24)} · ${clockRange(a, b)}${parentHint}`
-      });
+      };
+      segments.push(segObj);
+      if (segSeeds) {
+        const kSeg = 2 * Math.PI * rad((a + b) / 2) / 720;
+        const gap = (b - a) * kSeg > 6 ? 0.8 / kSeg : 0;
+        segSeeds.push({
+          segIdx: segSeeds.length,
+          staticSeg: segObj,
+          pts: sampleRawSpiralPolyline(rawGeom, S, E, a + gap, b - gap, laneOff),
+          skeleton,
+          maxZ25d: segMaxZ25d
+        });
+      }
       if (showLabels && (item.kind === "task" || item.kind === "event") && item.label) {
         let recs = labelSegsByItem.get(item);
         if (!recs) labelSegsByItem.set(item, recs = []);
-        recs.push({ a, b, laneOff });
+        const bandW = hasBand2d ? lane2d.bandW : 17;
+        recs.push({ a, b, laneOff, bandW, extruded, activeEnd, segIdx });
       }
     });
     const labelCandidates = [];
+    const nextLabelSeeds = captureSeeds && showLabels ? [] : null;
     if (showLabels) {
       for (const [item, rawRecs] of labelSegsByItem) {
         const sorted = [...rawRecs].sort((x, y) => x.a - y.a);
         const merged = [];
         for (const r of sorted) {
           const prev = merged[merged.length - 1];
-          if (prev && r.a - prev.b <= 15) prev.b = Math.max(prev.b, r.b);
-          else merged.push({ a: r.a, b: r.b, laneOff: r.laneOff });
+          if (prev && r.a - prev.b <= 15) {
+            if (r.b - r.a > (prev.maxSpan || 0)) {
+              prev.maxSpan = r.b - r.a;
+              prev.segIdx = r.segIdx;
+              prev.laneOff = r.laneOff;
+              prev.bandW = r.bandW;
+            }
+            prev.b = Math.max(prev.b, r.b);
+            prev.extruded = prev.extruded || r.extruded;
+            prev.activeEnd = Math.max(prev.activeEnd ?? prev.b, r.activeEnd ?? r.b);
+          } else {
+            merged.push({
+              a: r.a,
+              b: r.b,
+              laneOff: r.laneOff,
+              bandW: r.bandW,
+              extruded: r.extruded,
+              activeEnd: r.activeEnd,
+              segIdx: r.segIdx,
+              maxSpan: r.b - r.a
+            });
+          }
         }
         let best = merged[0], spanSum = 0;
         for (const m of merged) {
@@ -7770,10 +9283,11 @@ function buildSpiralScene({
         }
         const visA = Math.max(best.a, S), visB = Math.min(best.b, E);
         const mid = visB > visA ? (visA + visB) / 2 : (best.a + best.b) / 2;
-        const [ax, ay] = pt(mid, best.laneOff + 8.5);
+        const anchorZ = depth25d && best.extruded && workload && mid <= (best.activeEnd ?? best.b) + 1e-6 ? stack25d ? stack25d.topAt(best.segIdx, mid) : workload.heightAt(mid, { maxZ: maxZ25d }) : 0;
+        const [ax, ay] = depth25d ? fPt(mid, best.laneOff + 8.5, anchorZ) : fPt(mid, best.laneOff + (best.bandW ?? 17) / 2);
         const deckSt = deckStateOf(item);
         const relLbl = aiOf(item).filter((x) => x.related);
-        labelCandidates.push({
+        const candObj = {
           item,
           start: best.a,
           end: best.b,
@@ -7783,7 +9297,7 @@ function buildSpiralScene({
           isMirror: !!item.mirror,
           progress: item.progress,
           doing: !!item.doing && dayRel === 0,
-          midAngle: ang(mid),
+          midAngle: depth25d ? ang(mid) + (cam.yaw || 0) : ang(mid),
           segR: rad(mid) + best.laneOff,
           anchorX: ax,
           anchorY: ay,
@@ -7798,47 +9312,24 @@ function buildSpiralScene({
             relLbl.length ? `🤖 ${relLbl.map(aiName).slice(0, 2).join(t("spiral.msg_1"))}` : item.clock && item.clock.who ? `🤖 ${item.clock.who}` : ""
           ].filter(Boolean).join(" · "),
           parentHint: item.inheritedFrom != null && item.inheritedLabel ? t("spiral.parent_tpl", { v0: truncText2(item.inheritedLabel, 14) }) : ""
-        });
+        };
+        labelCandidates.push(candObj);
+        if (nextLabelSeeds) {
+          const [rawAx, rawAy] = rawGeom.pt(mid, best.laneOff + 8.5);
+          nextLabelSeeds.push({ candObj, midAngle0: ang(mid), rawAx, rawAy, anchorZ });
+        }
       }
     }
-    let labelsLayout = null;
-    if (showLabels) {
-      const estVbW = labelPolicy.narrow ? 470 : 540;
-      const svgAvailW = containerW > 24 ? containerW - 24 : containerW;
-      let fontScale = computeSpiralLabelScale(svgAvailW, estVbW);
-      let measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
-      let placed = layoutSpiralLabels(labelCandidates, {
-        cx: c,
-        cy: c,
-        measure,
-        containerW,
-        fontScale,
-        includeDone: labelPolicy.includeDone
-      });
-      let viewBox = computeSpiralViewBox(placed);
-      const refinedScale = computeSpiralLabelScale(svgAvailW, viewBox.w);
-      if (Math.abs(refinedScale - fontScale) >= 0.05) {
-        fontScale = refinedScale;
-        measure = measureLabels ? measureLabels(fontScale) : ((txt, kind) => fallbackSpiralMeasure(txt, kind) * fontScale);
-        placed = layoutSpiralLabels(labelCandidates, {
-          cx: c,
-          cy: c,
-          measure,
-          containerW,
-          fontScale,
-          includeDone: labelPolicy.includeDone
-        });
-        viewBox = computeSpiralViewBox(placed);
-      }
-      labelsLayout = { fontScale, placed, viewBox };
-    }
-    return { segments, labelCandidates, labelsLayout };
+    if (segSeeds) cachedSegSeeds = segSeeds;
+    if (nextLabelSeeds) labelAnchorSeeds = nextLabelSeeds;
+    return { segments, labelCandidates, labelsLayout: layoutLabels(labelCandidates, segments) };
   };
-  const initialSegments = computeSegments(plan, now);
+  const initialSegments = computeSegments(plan, now, activeCam25d, geom, depth25d);
   const logs = [];
   for (const l of items.filter((i) => i.kind === "log")) {
     if (l.start < S || l.start > E) continue;
-    const [x, y] = pt(l.start);
+    const logZ = depth25d && initialWorkload ? initialWorkload.heightAt(l.start, { maxZ: maxZ25d }) + 2 : 0;
+    const [x, y] = depth25d ? pt(l.start, 0, logZ) : pt(l.start);
     logs.push({
       start: l.start,
       x,
@@ -7874,7 +9365,7 @@ function buildSpiralScene({
     const a0 = Math.max(S, r[0]), b0 = Math.min(E, r[1]);
     const sp = pomoSplit(a0, b0, now);
     const evOverlap = items.filter((i) => i.kind === "event" && i.start < r[1] && i.end > Math.max(now, r[0])).map((i) => i.label);
-    const leftMin = Math.max(0, Math.ceil((activePomo.end - nowMs) / 6e4));
+    const leftMin = Math.max(0, Math.ceil((activePomo.end - nowMs2) / 6e4));
     const sub = [
       t("spiral.left_reserved_tpl", { v0: dur(leftMin) }),
       evOverlap.length ? t("spiral.overlaps_tpl", { v0: evOverlap[0] }) : ""
@@ -7898,18 +9389,38 @@ function buildSpiralScene({
       task: activePomo.task || null
     };
   }
-  const computeNowHand = (simNow) => {
+  const computeNowHand = (simNow, cam = activeCam25d, camGeom = geom) => {
     if (!(dayRel === 0 && simNow >= S && simNow <= E)) return null;
     const nr = rad(simNow), ca = Math.cos(ang(simNow)), sa = Math.sin(ang(simNow));
-    const [px, py] = pt(simNow);
-    const trailD = playing && simNow > S1 + 0.5 ? arc(Math.max(S1, simNow - 48), simNow) : "";
+    const fPt = camGeom.pt;
+    const fArc = camGeom.arc;
+    const [px, py] = fPt(simNow);
+    const trailD = playing && simNow > S1 + 0.5 ? fArc(Math.max(S1, simNow - 48), simNow) : "";
+    if (!depth25d) {
+      return {
+        x1: +(c + 27 * ca).toFixed(2),
+        y1: +(c + 27 * sa).toFixed(2),
+        x2: +(c + (nr + 11.5) * ca).toFixed(2),
+        y2: +(c + (nr + 9) * sa).toFixed(2),
+        px: +px.toFixed(2),
+        py: +py.toFixed(2),
+        trailD: trailD || ""
+      };
+    }
+    const [x1, y1] = projectSpiral25d(c + 27 * ca, c + 27 * sa, 0, { c, pitch: pitch25d, yaw: cam.yaw, zoom: 1 });
+    const [x2, y2] = projectSpiral25d(c + (nr + 11.5) * ca, c + (nr + 9) * sa, 0, { c, pitch: pitch25d, yaw: cam.yaw, zoom: 1 });
+    const wl = playing ? makeWorkload(plan, simNow) : initialWorkload;
+    const nowZ = Math.max(12, (wl ? wl.heightAt(simNow, { maxZ: maxZ25d }) : 0) + 6);
+    const [topX, topY] = fPt(simNow, 0, nowZ);
     return {
-      x1: +(c + 27 * ca).toFixed(2),
-      y1: +(c + 27 * sa).toFixed(2),
-      x2: +(c + (nr + 11.5) * ca).toFixed(2),
-      y2: +(c + (nr + 9) * sa).toFixed(2),
-      px: +px.toFixed(2),
-      py: +py.toFixed(2),
+      x1: +x1.toFixed(2),
+      y1: +y1.toFixed(2),
+      x2: +x2.toFixed(2),
+      y2: +y2.toFixed(2),
+      baseX: +px.toFixed(2),
+      baseY: +py.toFixed(2),
+      px: +topX.toFixed(2),
+      py: +topY.toFixed(2),
       trailD: trailD || ""
     };
   };
@@ -7964,8 +9475,181 @@ function buildSpiralScene({
     reviewHoverText: revTotal ? t("spiral.cards_reviewed_this_day_tpl", { v0: revTotal }) : ""
   };
   const palette = Object.fromEntries(Object.entries(COLORS).map(([k, [label, hex]]) => [k, { label, color: cfg.colors && cfg.colors[k] || hex }]));
+  const buildRuler25d = (cam = activeCam25d) => {
+    if (!depth25d || !initialWorkload) return null;
+    const y0 = +(c + 125 * pitch25d).toFixed(2);
+    return {
+      x: 10,
+      y0,
+      ticks: [1, 2, 3].map((mult) => {
+        const baseZ = initialWorkload.heightForLoad(mult, { maxZ: maxZ25d });
+        const pz = baseZ * (cam.zoom || 1);
+        return { mult, label: `${mult}×`, baseZ: +baseZ.toFixed(2), z: +pz.toFixed(2), y: +(y0 - pz).toFixed(2) };
+      })
+    };
+  };
+  const initialPeakZ = depth25d ? initialSegments.segments.reduce((m, s) => Math.max(m, s.maxZ25d || 0), 0) : 0;
+  const hullBaseSamples = depth25d ? sampleRawHull25d(rawGeom, S, E) : null;
+  const buildHull2d = (cam, _camGeom, peakZ) => {
+    if (!depth25d || !hullBaseSamples) return [];
+    const yaw = cam?.yaw || 0;
+    return computeConvexHull2d(projectHull25dPoints(hullBaseSamples, {
+      c,
+      pitch: pitch25d,
+      cosY: Math.cos(yaw),
+      sinY: Math.sin(yaw),
+      peakZ
+    }));
+  };
+  const ruler25d = buildRuler25d(activeCam25d);
+  const mesh25d = depth25d ? buildMesh25d({
+    c,
+    pitch: pitch25d,
+    maxZ: maxZ25d,
+    angle25d,
+    showLabels,
+    S,
+    E,
+    S1,
+    E1,
+    dayRel,
+    now,
+    playing,
+    rawGeom,
+    rad,
+    ang,
+    initialWorkload,
+    tracks,
+    ticks,
+    gaps: initialGapsSlots.gaps,
+    slots: initialGapsSlots.slots,
+    agentTrack,
+    agentArcs,
+    laneStep,
+    laneOffset,
+    gameTrack,
+    reviewTrackData,
+    cachedSegSeeds,
+    labelAnchorSeeds,
+    logs,
+    pomoHistory,
+    pomoActiveScene,
+    activePomoRange,
+    activePomoSplit: activePomoRange ? pomoSplit(Math.max(S, activePomoRange[0]), Math.min(E, activePomoRange[1]), now) : null,
+    handles,
+    center,
+    ruler25d,
+    peakZ: initialPeakZ,
+    hullBaseSamples
+  }) : null;
+  const project25dFrame = (nextCam, curPlan = plan, simNow = now) => {
+    const cam = clampSpiral25dCam(nextCam);
+    const fGeom = makeCamGeom(cam);
+    if (mesh25d && curPlan === plan && simNow === now) {
+      const fast = projectMesh25d(mesh25d, cam, { computeHull: computeConvexHull2d });
+      const fastLabels = showLabels ? layoutLabels(fast.labelCandidates, fast.segments) : null;
+      const lockedLabels2 = fastLabels && initialSegments.labelsLayout?.viewBox ? { ...fastLabels, viewBox: initialSegments.labelsLayout.viewBox } : fastLabels;
+      return {
+        cam25d: cam,
+        geometry: fGeom,
+        defaultViewBox,
+        ...fast,
+        labelsLayout: lockedLabels2,
+        center,
+        ruler25d: buildRuler25d(cam),
+        hull2d: scaleHull2d(fast.baseHull2d, cam.zoom, c)
+      };
+    }
+    const fPt = fGeom.pt;
+    const fArc = fGeom.arc;
+    const fTracks = { mainPath: fArc(S1, E1), offBeforePath: S1 > S ? fArc(S, S1) : null, offAfterPath: E1 < E ? fArc(E1, E) : null };
+    const fTicks = [];
+    for (let h = Math.ceil(S / 60); h <= E / 60; h++) {
+      const minute = h * 60;
+      const [x, y] = fPt(minute, 16);
+      let notch = null;
+      if (minute > S1 && minute < E1) {
+        const [x1, y1] = fPt(minute, -8.5);
+        const [x2, y2] = fPt(minute, 8.5);
+        notch = { x1: +x1.toFixed(2), y1: +y1.toFixed(2), x2: +x2.toFixed(2), y2: +y2.toFixed(2) };
+      }
+      fTicks.push({ hour: h, displayHour: h % 24, minute, x, y, notch, delayMs: delayMs(minute) });
+    }
+    const { gaps: fGaps, slots: fSlots } = computeGapsAndSlots(curPlan, simNow, initialGapsSlots.rawGaps, fArc);
+    const fAgentArcs = agentArcs.map((arcData) => {
+      const dr = -11.5 - laneStep * arcData.lane;
+      const d = fArc(arcData.start, arcData.end, dr) || arcData.d;
+      const headRaw = arcData.isLive ? fPt(Math.min(arcData.end, Math.max(arcData.start, simNow)), dr) : null;
+      return { ...arcData, d, headPt: headRaw ? { x: +headRaw[0].toFixed(2), y: +headRaw[1].toFixed(2) } : null };
+    });
+    const fGameTrack = gameTrack.map((gm) => ({ ...gm, d: fArc(gm.start, gm.end, laneOffset - 1.5) || gm.d }));
+    const fReviewTrack = getHooks().buildSpiralReviewTrack?.({ items, arc: fArc, laneOffset, delayMs }) || reviewTrackData;
+    const fSegsRes = computeSegments(curPlan, simNow, cam, fGeom);
+    const fLogs = logs.map((lg) => {
+      const logZ = initialWorkload ? initialWorkload.heightAt(lg.start, { maxZ: maxZ25d }) + 2 : 0;
+      const [x, y] = fPt(lg.start, 0, logZ);
+      return { ...lg, x, y };
+    });
+    const fPomoHist = pomoHistory.map((ph) => ({ ...ph, d: fArc(ph.start, ph.end, POMO_RING_OFFSET) || ph.d }));
+    let fPomoActive = pomoActiveScene;
+    if (activePomo && activePomoRange && pomoActiveScene) {
+      const a0 = Math.max(S, activePomoRange[0]), b0 = Math.min(E, activePomoRange[1]);
+      const sp = pomoSplit(a0, b0, simNow);
+      const endDotPt = b0 >= S && b0 <= E ? fPt(b0, POMO_RING_OFFSET) : null;
+      const nowDotPt = simNow >= a0 && simNow <= b0 ? fPt(simNow, POMO_RING_OFFSET) : null;
+      fPomoActive = {
+        ...pomoActiveScene,
+        elapsedD: sp.elapsed && sp.elapsed[1] - sp.elapsed[0] >= 0.3 ? fArc(sp.elapsed[0], sp.elapsed[1], POMO_RING_OFFSET) : null,
+        reservedD: sp.reserved && sp.reserved[1] - sp.reserved[0] >= 0.3 ? fArc(sp.reserved[0], sp.reserved[1], POMO_RING_OFFSET) : null,
+        nowDot: nowDotPt ? { cx: +nowDotPt[0].toFixed(2), cy: +nowDotPt[1].toFixed(2) } : null,
+        endDot: endDotPt ? { cx: endDotPt[0], cy: endDotPt[1] } : null
+      };
+    }
+    const fHandles = handles.map((hd) => {
+      const [x, y] = fPt(hd.t0);
+      return { ...hd, x, y };
+    });
+    const peakZ = fSegsRes.segments.reduce((m, s) => Math.max(m, s.maxZ25d || 0), 0);
+    const baseHull = buildHull2d(cam, fGeom, peakZ);
+    const lockedLabels = fSegsRes.labelsLayout && initialSegments.labelsLayout?.viewBox ? { ...fSegsRes.labelsLayout, viewBox: initialSegments.labelsLayout.viewBox } : fSegsRes.labelsLayout;
+    return {
+      cam25d: cam,
+      geometry: fGeom,
+      defaultViewBox,
+      tracks: fTracks,
+      ticks: fTicks,
+      gaps: fGaps,
+      slots: fSlots,
+      agentTrack: { ...agentTrack, arcs: fAgentArcs },
+      gameTrack: fGameTrack,
+      reviewTrack: fReviewTrack,
+      segments: fSegsRes.segments,
+      labelCandidates: fSegsRes.labelCandidates,
+      labelsLayout: lockedLabels,
+      logs: fLogs,
+      pomodoro: { history: fPomoHist, active: fPomoActive },
+      nowHand: computeNowHand(simNow, cam, fGeom),
+      handles: fHandles,
+      center,
+      ruler25d: buildRuler25d(cam),
+      baseHull2d: baseHull,
+      hull2d: scaleHull2d(baseHull, cam.zoom, c)
+    };
+  };
+  const baseHull2d = depth25d ? buildHull2d(activeCam25d, geom, initialPeakZ) : null;
+  const hull2d = baseHull2d ? scaleHull2d(baseHull2d, activeCam25d.zoom, c) : null;
   return {
     dayKey,
+    ...depth25d ? {
+      depth25d: true,
+      angle25d,
+      cam25d: activeCam25d,
+      ruler25d,
+      baseHull2d,
+      hull2d,
+      mesh25d,
+      reproject25d: (nextCam, simNow = now, curPlan = plan) => project25dFrame(nextCam, curPlan, simNow)
+    } : {},
     bounds: spiralBounds,
     geometry: geom,
     labelPolicy,
@@ -8033,11 +9717,11 @@ var PLUGIN_API_METHODS = Object.freeze([
   "getState",
   "getCapabilities"
 ]);
-function buildPomodoroSummary(pomodoroState, nowMs = Date.now(), fallbackLabel = "Pomodoro") {
+function buildPomodoroSummary(pomodoroState, nowMs2 = Date.now(), fallbackLabel = "Pomodoro") {
   const active = pomodoroState?.active;
   if (!active || !Number.isFinite(Number(active.end))) return null;
   const end = Number(active.end);
-  const remainingMs = end - nowMs;
+  const remainingMs = end - nowMs2;
   if (remainingMs <= 0) return null;
   return {
     label: active.task?.label || active.label || fallbackLabel,
@@ -8064,7 +9748,7 @@ function createNautilusSpiralApi(plugin, { schemaVersion = 2 } = {}) {
     updateJournalPolicy: (patch) => plugin.updateJournalPolicy(patch),
     ensureToday: () => plugin.ensureToday(),
     openToday: (reuse = false) => plugin.openToday(reuse),
-    getPomodoroSummary: (nowMs = Date.now()) => buildPomodoroSummary(plugin.settings?.pomodoro, nowMs),
+    getPomodoroSummary: (nowMs2 = Date.now()) => buildPomodoroSummary(plugin.settings?.pomodoro, nowMs2),
     startPomodoro: (minutes = null, taskSpec = null) => plugin.startPomodoro(minutes, taskSpec),
     stopPomodoro: (completed = false, opts = {}) => plugin.stopPomodoro(completed, opts),
     isPomodoroModalOpen: () => Boolean(plugin._pomoModalTask),
@@ -8164,12 +9848,12 @@ var TODAY_API_CONTRACT = Object.freeze({
   method: "today()",
   cutoffMethod: "journalDayCutoff()"
 });
-function computeLogicalTodayDate(nowMs = Date.now(), dayCutoffHours = 0) {
+function computeLogicalTodayDate(nowMs2 = Date.now(), dayCutoffHours = 0) {
   const cut = Number(dayCutoffHours) || 0;
-  return new Date(nowMs - cut * 36e5);
+  return new Date(nowMs2 - cut * 36e5);
 }
-function formatLogicalToday(nowMs = Date.now(), dayCutoffHours = 0, format = "YYYY-MM-DD") {
-  return fmtDate(computeLogicalTodayDate(nowMs, dayCutoffHours), format);
+function formatLogicalToday(nowMs2 = Date.now(), dayCutoffHours = 0, format = "YYYY-MM-DD") {
+  return fmtDate(computeLogicalTodayDate(nowMs2, dayCutoffHours), format);
 }
 var JOURNAL_MARKERS = Object.freeze({
   clockLinePrefix: "⏱",
@@ -8235,8 +9919,8 @@ var JournalWriteQueue = class {
   }
   normalizeKey(fileOrPath) {
     if (!fileOrPath) return "__global__";
-    if (typeof fileOrPath === "string") return fileOrPath;
-    return String(fileOrPath.path || fileOrPath.name || "__global__");
+    if (typeof fileOrPath === "string") return normPath(fileOrPath);
+    return normPath(fileOrPath.path || fileOrPath.name || "__global__");
   }
   /**
    * Queue an async read-modify-write callback sequentially per target file.
@@ -8365,6 +10049,9 @@ function migrateSettingsPayload(raw, defaults = createDefaults()) {
   }
   mergedFlat.aiAgents = Object.assign({}, defaults.aiAgents, mergedFlat.aiAgents);
   if (!mergedFlat.colors || typeof mergedFlat.colors !== "object") mergedFlat.colors = {};
+  mergedFlat.folder = trimSlash(mergedFlat.folder);
+  mergedFlat.format = String(mergedFlat.format || "").trim().replace(/\\/g, "/") || "YYYY-MM-DD";
+  mergedFlat.widgetPlan = trimSlash(mergedFlat.widgetPlan);
   const rawJournalPolicy = rawConfig?.journalPolicy && typeof rawConfig.journalPolicy === "object" ? rawConfig.journalPolicy : src?.journalPolicy && typeof src.journalPolicy === "object" ? src.journalPolicy : null;
   const jp = normalizeSpiralJournalPolicy(rawJournalPolicy, {
     legacyAutoCreate
@@ -8579,8 +10266,13 @@ function createHostCapabilities({
     homedir: String(osModule?.homedir?.() || env?.HOME || env?.USERPROFILE || "")
   });
 }
+function trimWinTrailingSlash(raw) {
+  const s = String(raw || "").trim().replace(/\//g, "\\");
+  if (!s || /^[A-Za-z]:\\$/.test(s)) return s;
+  return s.replace(/\\+$/, "");
+}
 function quoteShellPath(p, platformStr = typeof process !== "undefined" ? process.platform : "darwin") {
-  if (platformStr === "win32") return `"${String(p).replace(/"/g, '\\"')}"`;
+  if (platformStr === "win32") return `"${trimWinTrailingSlash(String(p ?? "").replace(/"/g, ""))}"`;
   return `'${String(p).replace(/'/g, `'\\''`)}'`;
 }
 function buildTerminalResumeCommand(agent, sid, cwd = "", platformStr = typeof process !== "undefined" ? process.platform : "darwin") {
@@ -8590,13 +10282,15 @@ function buildTerminalResumeCommand(agent, sid, cwd = "", platformStr = typeof p
   return `${cdCmd} && ${resumeCmd}`;
 }
 function buildWindowsTerminalArgs(cmd, cwd = "") {
-  const cleanCwd = String(cwd || "").trim();
-  const wtArgs = cleanCwd ? ["-d", cleanCwd, "cmd", "/k", cmd] : ["cmd", "/k", cmd];
-  const cmdArgs = cleanCwd ? ["/c", "start", "", "/D", cleanCwd, "cmd", "/k", cmd] : ["/c", "start", "", "cmd", "/k", cmd];
+  const cleanCwd = trimWinTrailingSlash(cwd);
+  let runCmd = String(cmd || "").trim();
+  if (cleanCwd) runCmd = runCmd.replace(/^cd\s+\/d\s+"[^"]*"\s*&&\s*/i, "");
+  const wtArgs = cleanCwd ? ["-d", cleanCwd, "cmd", "/k", runCmd] : ["cmd", "/k", runCmd];
+  const cmdArgs = cleanCwd ? ["/c", "start", "", "/D", cleanCwd, "cmd", "/k", runCmd] : ["/c", "start", "", "cmd", "/k", runCmd];
   return { wtArgs, cmdArgs };
 }
 function needsWindowsFullProcessPaths(gameProcs) {
-  return splitList(gameProcs).some((kw) => /[\\/]/.test(kw));
+  return splitList(gameProcs).some((kw) => /[\\/]/.test(kw) || /[^\x20-\x7e]/.test(kw));
 }
 function parseWindowsTasklistCsv(stdout) {
   const out = [];
@@ -8648,16 +10342,24 @@ function expandHomeWith(p, home) {
   return home ? String(p || "").replace(/^~(?=[\\/]|$)/, home) : String(p || "");
 }
 function resolveAppCacheDir({ pathMod, home, platformStr = typeof process !== "undefined" ? process.platform : "darwin", env = typeof process !== "undefined" ? process.env : {} }) {
-  if (!pathMod || !home) return "";
+  if (!pathMod) return "";
+  if (platformStr === "win32") {
+    const base = env?.LOCALAPPDATA || (home ? pathMod.join(home, "AppData", "Local") : "");
+    return base ? pathMod.join(base, "nautilus-spiral", "cache") : "";
+  }
+  if (!home) return "";
   if (platformStr === "darwin") return pathMod.join(home, "Library/Caches/nautilus-spiral");
-  if (platformStr === "win32") return pathMod.join(env.LOCALAPPDATA || pathMod.join(home, "AppData", "Local"), "nautilus-spiral", "cache");
-  return pathMod.join(env.XDG_CACHE_HOME || pathMod.join(home, ".cache"), "nautilus-spiral");
+  return pathMod.join(env?.XDG_CACHE_HOME || pathMod.join(home, ".cache"), "nautilus-spiral");
 }
 function resolveAppDataDir({ pathMod, home, platformStr = typeof process !== "undefined" ? process.platform : "darwin", env = typeof process !== "undefined" ? process.env : {} }) {
-  if (!pathMod || !home) return "";
+  if (!pathMod) return "";
+  if (platformStr === "win32") {
+    const base = env?.APPDATA || (home ? pathMod.join(home, "AppData", "Roaming") : "");
+    return base ? pathMod.join(base, "Nautilus Spiral") : "";
+  }
+  if (!home) return "";
   if (platformStr === "darwin") return pathMod.join(home, "Library/Application Support/Nautilus Spiral");
-  if (platformStr === "win32") return pathMod.join(env.APPDATA || pathMod.join(home, "AppData", "Roaming"), "Nautilus Spiral");
-  return pathMod.join(env.XDG_DATA_HOME || pathMod.join(home, ".local", "share"), "nautilus-spiral");
+  return pathMod.join(env?.XDG_DATA_HOME || pathMod.join(home, ".local", "share"), "nautilus-spiral");
 }
 
 // src/host/desktop-adapter.js
@@ -8772,11 +10474,11 @@ var HostAdapter = class {
       return e?.code === "EPERM";
     }
   }
-  systemBootTimeMs(nowMs = Date.now()) {
+  systemBootTimeMs(nowMs2 = Date.now()) {
     const os = this.safeNode("os");
     if (!os || typeof os.uptime !== "function") return null;
     const up = os.uptime();
-    return Number.isFinite(up) && up >= 0 ? nowMs - Math.floor(up * 1e3) : null;
+    return Number.isFinite(up) && up >= 0 ? nowMs2 - Math.floor(up * 1e3) : null;
   }
   pathJoin(...parts) {
     const p = this.safeNode("path");
@@ -8904,14 +10606,26 @@ var HostAdapter = class {
       fs.renameSync(tmp, p);
     }
   }
-  async writeJsonFileAtomic(p, data) {
+  _uniqueTmpPath(p) {
+    return `${p}.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  }
+  async writeJsonFileAtomic(p, data, opts = {}) {
     const fs = this.safeNode("fs");
     if (!fs || !p) return false;
-    const tmp = `${p}.tmp`;
+    const tmp = this._uniqueTmpPath(p);
     await this.mkdirp(this.pathDirname(p));
-    await fs.promises.writeFile(tmp, typeof data === "string" ? data : JSON.stringify(data), "utf8");
-    await this._renameAtomic(fs, tmp, p);
-    return true;
+    const writeOpts = opts?.mode ? { encoding: "utf8", mode: opts.mode } : "utf8";
+    try {
+      await fs.promises.writeFile(tmp, typeof data === "string" ? data : JSON.stringify(data), writeOpts);
+      await this._renameAtomic(fs, tmp, p);
+      return true;
+    } catch (e) {
+      try {
+        await fs.promises.unlink(tmp);
+      } catch {
+      }
+      throw e;
+    }
   }
   async readGzipJson(p) {
     const fs = this.safeNode("fs"), zlib = this.safeNode("zlib");
@@ -8923,21 +10637,37 @@ var HostAdapter = class {
   writeGzipJsonAtomicSync(p, payloadStr) {
     const fs = this.safeNode("fs"), zlib = this.safeNode("zlib");
     if (!fs || !zlib || !p) return false;
-    const tmp = `${p}.tmp`;
+    const tmp = this._uniqueTmpPath(p);
     fs.mkdirSync(this.pathDirname(p), { recursive: true });
-    fs.writeFileSync(tmp, zlib.gzipSync(payloadStr));
-    this._renameAtomicSync(fs, tmp, p);
-    return true;
+    try {
+      fs.writeFileSync(tmp, zlib.gzipSync(payloadStr));
+      this._renameAtomicSync(fs, tmp, p);
+      return true;
+    } catch (e) {
+      try {
+        fs.unlinkSync(tmp);
+      } catch {
+      }
+      throw e;
+    }
   }
   async writeGzipJsonAtomic(p, payloadStr) {
     const fs = this.safeNode("fs"), zlib = this.safeNode("zlib");
     if (!fs || !zlib || !p) return false;
-    const tmp = `${p}.tmp`;
+    const tmp = this._uniqueTmpPath(p);
     await fs.promises.mkdir(this.pathDirname(p), { recursive: true });
-    const gz = await new Promise((res, rej) => zlib.gzip(payloadStr, (e, out) => e ? rej(e) : res(out)));
-    await fs.promises.writeFile(tmp, gz);
-    await this._renameAtomic(fs, tmp, p);
-    return true;
+    try {
+      const gz = await new Promise((res, rej) => zlib.gzip(payloadStr, (e, out) => e ? rej(e) : res(out)));
+      await fs.promises.writeFile(tmp, gz);
+      await this._renameAtomic(fs, tmp, p);
+      return true;
+    } catch (e) {
+      try {
+        await fs.promises.unlink(tmp);
+      } catch {
+      }
+      throw e;
+    }
   }
   async readVaultJson(vaultAdapter, filePath, fallback = null) {
     if (!vaultAdapter) return fallback;
@@ -9058,9 +10788,15 @@ end tell`]);
     return true;
   }
   activateObsidianApp() {
-    if (!this.isMacDesktop()) return false;
-    this.run("/usr/bin/open", ["-a", "Obsidian"]);
-    return true;
+    if (this.isMacDesktop()) {
+      this.run("/usr/bin/open", ["-a", "Obsidian"]);
+      return true;
+    }
+    if (this.isDesktop() && typeof window !== "undefined" && typeof window.focus === "function") {
+      window.focus();
+      return true;
+    }
+    return false;
   }
   triggerWidgetReload() {
     if (!this.isMacDesktop()) return false;
@@ -9077,7 +10813,7 @@ end tell`]);
   playSystemSound(soundSetting) {
     if (this.isMacDesktop()) return this.playMacSound(soundSetting);
     if (this.capabilities.windows && this.capabilities.localAudioFile) {
-      const s = String(soundSetting || "").trim();
+      const s = stripOuterQuotes(soundSetting);
       if (!s) return false;
       if (/\.wav$/i.test(s) && (s.includes("/") || s.includes("\\") || isAbsPath(s))) {
         const full = this.expandHome(s);
@@ -9122,7 +10858,7 @@ end tell`]);
       }
       const r = await this.run(
         "powershell.exe",
-        ["-NoProfile", "-NonInteractive", "-Command", "[System.Diagnostics.Process]::GetProcesses() | ForEach-Object { try { $_.MainModule.FileName } catch { $_.ProcessName } }"],
+        ["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); [System.Diagnostics.Process]::GetProcesses() | ForEach-Object { try { $_.MainModule.FileName } catch { $_.ProcessName } }"],
         5e3
       );
       return r.code === 0 ? matchGameProcesses(splitLines(r.stdout), gameProcs) : /* @__PURE__ */ new Set();
@@ -9191,7 +10927,7 @@ end tell`]);
       if (plat === "win32") {
         cp.execFile(
           "powershell.exe",
-          ["-NoProfile", "-NonInteractive", "-Command", "Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like 'DeepSeek*') { $_.LocalPort } }"],
+          ["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like 'DeepSeek*') { $_.LocalPort } }"],
           { timeout: 5e3, maxBuffer: 4 << 20, windowsHide: true },
           (err, out) => {
             if (!err && out) {
@@ -9516,17 +11252,19 @@ function isMarkdownView(view) {
 }
 
 // src/styles.css
-var styles_default = '/* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；\n   内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。\n   Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n  }\n}\n.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);   /* 主线（[#A]）：柔砖红 */\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad: linear-gradient(90deg, #558ce6 0%, #4bb5a2 54%, #6cc48c 76%, #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-root { padding: 10px 12px 24px; }\n/* macOS 窗口半透明（body.is-translucent）下，侧边栏透明滚动容器在 Chromium/Electron 合成器里滑动会产生严重重影/拖影；补上宿主侧栏底色以消除拖影 */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-root,\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-rev-root {\n  background-color: var(--naut-bg-2);\n}\n.naut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }\n.naut-head button { padding: 2px 8px; font-size: var(--naut-font-sm); }\n.naut-date { flex: 1; text-align: center; font-weight: 600; }\n/* 回放一整天 & 顶栏轻量操作（平时淡隐、悬停浮现、开启态保持常亮） */\n.naut-head .naut-playback { display: inline-flex; align-items: center; padding: 2px 6px; color: var(--naut-text-muted); opacity: 0.42; transition: opacity .18s ease-out, color .16s ease-out, transform .14s var(--naut-ease); }\n.naut-head:hover .naut-playback, .naut-head .naut-playback:focus-visible { opacity: 0.85; }\n.naut-head .naut-playback:hover:not(:disabled) { opacity: 1; color: var(--naut-task); transform: scale(1.08); }\n.naut-head .naut-playback:active:not(:disabled) { transform: scale(.9); }\n.naut-head .naut-playback:disabled, .naut-head .naut-playback.is-playing, .naut-head .naut-head-btn.is-on { color: var(--naut-task); opacity: 1; }\n.naut-head .naut-playback svg { width: 14px; height: 14px; }\n/* 起床 / 收工弹窗 */\n.naut-bounds-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }\n.naut-bounds-name { width: 5em; }\n.naut-bounds-row input { width: 7em; font-variant-numeric: tabular-nums; }\n.naut-bounds-row input.naut-preset-name-inp { flex: 1; min-width: 10em; font-variant-numeric: normal; }\n.naut-actual-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px 5.5em; }\n.naut-actual-presets button { font-size: var(--naut-font-sm); padding: 2px 10px; }\n.naut-slot-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }\n.naut-slot-pills button { font-size: var(--naut-font-sm); padding: 3px 10px; }\n.naut-slot-pills button.is-active { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: transparent; }\n.naut-slot-prio { margin: 0; }\n.naut-slot-preview { font-family: var(--font-monospace, monospace); opacity: .78; min-height: 1.2em; }\n.naut-bounds-row.is-hidden { display: none; }\n.naut-bounds-err { color: var(--naut-error); font-size: var(--naut-font-sm); min-height: 1.2em; margin: 4px 0; line-height: 1.4; }\n.naut-bounds-err.is-warn { color: var(--naut-orange); }\n.naut-preset-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }\n.naut-preset-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--naut-border); }\n.naut-preset-info { display: flex; flex-direction: column; min-width: 0; }\n.naut-preset-title { font-weight: 600; font-size: var(--naut-font-sm); color: var(--naut-text); }\n.naut-preset-meta { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-preset-actions { display: flex; gap: 6px; flex: none; }\n.naut-empty { color: var(--naut-text-muted); text-align: center; margin-top: 40px; }\n\n/* 容量条 */\n.naut-cap { margin-bottom: 6px; }\n.naut-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }\n.naut-bar > div { border-radius: 1px; transition: width .24s var(--naut-ease); }\n.naut-bar-task { background: var(--naut-task); }\n.naut-bar-free { background: var(--naut-border); }\n.naut-bar-over { background: var(--naut-prio); }\n.naut-over-text { color: var(--naut-prio); font-weight: 600; }\n.naut-left.is-positive { color: var(--naut-green); }\n.naut-left.is-warning { color: var(--naut-prio); font-weight: 600; }\n.naut-burn { display: inline-block; margin-right: 2px; font-size: .9em; transform-origin: 50% 90%; animation: naut-flicker 1.9s ease-in-out infinite; cursor: help; }\n.naut-muted { color: var(--naut-text-faint); }\n\n/* 容量条上的 Agent 色块与按 Agent 上色 */\n.naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }\n.naut-sw + .naut-sw { margin-left: -3px; }\n/* 按 Agent 上色：带 naut-by-xxx 的元素自己和里面用到 --naut-ai 的地方都换成那个 Agent 的颜色 */\n.naut-by-claude { --naut-ai: var(--naut-ai-claude); }\n.naut-by-codex { --naut-ai: var(--naut-ai-codex); }\n.naut-by-workbuddy { --naut-ai: var(--naut-ai-workbuddy); }\n.naut-by-dsh { --naut-ai: var(--naut-ai-dsh); }\n.naut-by-antigravity { --naut-ai: var(--naut-ai-antigravity); }\n.naut-bg-claude { background: var(--naut-ai-claude); }\n.naut-bg-codex { background: var(--naut-ai-codex); }\n.naut-bg-workbuddy { background: var(--naut-ai-workbuddy); }\n.naut-bg-dsh { background: var(--naut-ai-dsh); }\n.naut-bg-antigravity { background: var(--naut-ai-antigravity-grad); }\n\n/* 螺旋上方固定的一行：鼠标划到哪一段，立刻显示那一段的时间和做的事。高度定死，有字没字下面都不跳 */\n.naut-hover { display: flex; justify-content: center; align-items: baseline; gap: 8px; height: 1.6em; line-height: 1.6em; margin: 6px 0 -4px; padding: 0 4px; white-space: nowrap; overflow: hidden; font-size: var(--naut-font-sm); }\n.naut-hover-time { flex: none; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-hover-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--naut-text); }\n.naut-hover-sub { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n\n/* 螺旋 */\n.naut-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .05)); }\n.theme-dark .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n@media (prefers-color-scheme: dark) { .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); } }\n.naut-snap .naut-svg { filter: none; }\n.naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }\n.naut-embed-wrap { position: relative; display: inline-block; width: 100%; max-width: 340px; margin: 0 auto; }\n.naut-embed-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0.22; transition: opacity .2s ease; z-index: 2; }\n.naut-embed-wrap:hover .naut-embed-controls, .naut-embed-wrap:focus-within .naut-embed-controls { opacity: 1; }\n.naut-embed-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .14s var(--naut-ease); }\n.naut-embed-btn:hover { background: var(--naut-hover-bg); color: var(--naut-text); transform: scale(1.08); }\n.naut-embed-btn:active { transform: scale(.92); }\n.naut-embed-btn.is-on { color: var(--naut-task); }\n.naut-embed-btn svg { width: 14px; height: 14px; }\n.naut-embed .naut-hour { pointer-events: none; }\n.naut-embed .naut-seg:not([role="link"]) { cursor: default; }\n.naut-embed [role="link"]:focus-visible { stroke-width: 21; filter: brightness(1.14); }\n.naut-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-hour-tick { stroke: var(--naut-bg); stroke-width: 1.1; stroke-linecap: butt; opacity: 0.65; pointer-events: none; }\n/* 没有记录的过去：斜纹（图案在螺旋自己的 <defs> 里，颜色跟着这里的 stripe） */\n.naut-gap { fill: none; stroke-width: 17; stroke-linecap: butt; opacity: .42; transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-gap:hover { opacity: .85; stroke-width: 21; }\n.naut-hatch-stripe { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n/* 还空着的时段：平时看不见，鼠标划过去亮一下；「现在」正落在里面的那一段更亮一点 */\n.naut-slot { fill: none; stroke: var(--naut-task); stroke-opacity: 0; stroke-width: 17; stroke-linecap: butt; pointer-events: stroke; transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-slot:hover { stroke-opacity: .14; stroke-width: 21; }\n.naut-slot.is-now:hover { stroke-opacity: .24; }\n.naut-seg { fill: none; stroke-width: 17; stroke-linecap: butt; cursor: pointer; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out, filter .16s ease-out; }\n.naut-event { stroke: var(--naut-event); }\n.naut-task { stroke: var(--naut-task); }\n.naut-prio { stroke: var(--naut-prio); }\n.naut-main { stroke: var(--naut-main); }\n.naut-done { stroke: var(--naut-done); }\n/* 螺旋块跟随任务状态色（与 Agent Deck / Logseq Style Tasks keyword.css 一致） */\n.naut-seg.naut-kw-todo { stroke: var(--naut-kw-todo); }\n.naut-seg.naut-kw-doing { stroke: var(--naut-kw-doing); }\n.naut-seg.naut-kw-done { stroke: var(--naut-kw-done); }\n.naut-seg.naut-kw-paused { stroke: var(--naut-kw-paused); }\n.naut-seg.naut-kw-waiting { stroke: var(--naut-kw-waiting); }\n.naut-seg.naut-kw-suspended { stroke: var(--naut-kw-suspended); }\n.naut-seg.naut-kw-toreview { stroke: var(--naut-kw-toreview); }\n.naut-seg.naut-kw-needok { stroke: var(--naut-kw-needok); }\n.naut-seg.naut-kw-errored { stroke: var(--naut-kw-errored); }\n.naut-seg.naut-kw-hitlimit { stroke: var(--naut-kw-hitlimit); }\n.naut-seg.naut-kw-queued { stroke: var(--naut-kw-queued); }\n.naut-seg.naut-kw-delegated { stroke: var(--naut-kw-delegated); }\n.naut-seg.naut-main-done { stroke: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg.naut-review { stroke: var(--naut-review); }\n.naut-seg.naut-game-seg { stroke: var(--naut-game); }\n.naut-done-event, .naut-seg.naut-expired-event { opacity: 0.42; }\n.naut-seg.naut-alt { filter: saturate(0.84) brightness(1.12); }\n/* 做到一半：已经做过的几段画淡，后面排的画实 */\n.naut-seg.naut-worked { opacity: 0.45; }\n.naut-hour { font-size: 8px; fill: var(--naut-text-muted); opacity: 0.75; text-anchor: middle; dominant-baseline: middle; }\n.naut-log { fill: var(--naut-text); opacity: 0.7; }\n.naut-center { font-size: 16px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub { font-size: 9.5px; font-weight: 500; fill: var(--naut-text-muted); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub.is-over { fill: var(--naut-prio); font-weight: 600; }\n/* 中间时间下面的复习张数 */\n.naut-center-rev { font-size: 9.5px; font-weight: 600; fill: var(--naut-review); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; cursor: help; }\n/* 现在：一根中性色的指针（红色留给「重要」），圆点外面一圈底色，压在线段上也看得清 */\n.naut-now { stroke: var(--naut-now); stroke-width: 1.1; stroke-linecap: round; opacity: 0.42; pointer-events: none; }\n.naut-now-dot { fill: var(--naut-now); stroke: var(--naut-bg); stroke-width: 1.75; pointer-events: none; }\n.naut-now-halo { fill: var(--naut-now); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.6s ease-out infinite; }\n\n/* 🤖 人机协作 / 🎮 游戏：内圈细线 */\n.naut-ai, .naut-game, .naut-rev { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.82; transition: stroke-width .16s var(--naut-ease); }\n.naut-ai { stroke: var(--naut-ai); }\n.naut-ai.is-live { opacity: 0.94; animation: naut-pomo-breathe 2.6s ease-in-out infinite; }\n.naut-ai-flow { fill: none; stroke: var(--naut-ai); stroke-width: 4.1; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: 0.42; pointer-events: none; animation: naut-ai-flow 2.8s linear infinite; }\n.naut-ai-live-dot { fill: var(--naut-ai); stroke: var(--naut-bg); stroke-width: 1.3; pointer-events: none; }\n.naut-ai-live-halo { fill: var(--naut-ai); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-ai.is-live.is-hot, .naut-ai.is-live.is-pinned { animation: none; opacity: 1; }\n.naut-ai.is-hot ~ .naut-ai-flow, .naut-ai.is-pinned ~ .naut-ai-flow { animation-play-state: paused; }\n.naut-game { stroke: var(--naut-game); }\n.naut-rev { stroke: var(--naut-review); }\n.naut-ai.is-hot, .naut-ai.is-pinned, .naut-game.is-hot, .naut-rev.is-hot { stroke-width: 5; opacity: 1; }\n/* 细线上面叠的一条看不见的粗线，只管接鼠标 */\n.naut-hit { fill: none; stroke: transparent; stroke-width: 9; stroke-linecap: round; pointer-events: stroke; }\n.naut-hit.is-clickable { cursor: pointer; }\n\n/* 这天实际开始之前 / 结束之后 */\n.naut-off { fill: none; stroke: var(--naut-border); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }\n/* 起止把手 */\n.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }\n.naut-handle:hover { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }\n.naut-handle-label { font-size: 10px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }\n\n/* 鼠标停在螺旋的一段或列表的一行上：仅高亮这一件事本身的线段和列表行，其余背景与色块保持稳定不闪烁 */\n.naut-seg:hover, .naut-seg.is-hot { stroke-width: 21; filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }\n.naut-seg.is-hot { opacity: 1; }\n.naut-row.is-hot { background: var(--naut-hover-bg); }\n\n/* 列表 */\n.naut-list { margin-top: 8px; font-size: var(--naut-font-sm); }\n.naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }\n.naut-row { display: flex; gap: 8px; padding: 3px 6px; border-radius: 0 4px 4px 0; border-left: 3px solid transparent; cursor: pointer; transition: background-color .12s ease-out; }\n.naut-row.is-upnext { cursor: default; }\n.naut-row:hover { background: var(--naut-hover-bg); }\n.naut-st-dot { flex: none; width: 1.1em; text-align: center; font-size: .85em; line-height: 1.4; color: var(--naut-task); opacity: .85; user-select: none; cursor: pointer; transition: transform .12s ease-out, opacity .12s ease-out; }\n.naut-st-dot:hover { opacity: 1; transform: scale(1.18); }\n.naut-dot-tip { position: fixed; z-index: 9999; pointer-events: none; max-width: 240px; padding: 5px 9px; border-radius: 7px; font-size: 12px; line-height: 1.45; color: var(--naut-text); background: var(--naut-bg-2); border: 1px solid var(--naut-border); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); white-space: pre-line; }\n.naut-row.is-main .naut-st-dot { color: var(--naut-main); }\n.naut-row.is-prio .naut-st-dot { color: var(--naut-prio); }\n.naut-row.is-kw-todo .naut-st-dot { color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing .naut-st-dot { color: var(--naut-kw-doing); }\n.naut-row.is-kw-done .naut-st-dot { color: var(--naut-kw-done); }\n.naut-row.is-kw-paused .naut-st-dot { color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting .naut-st-dot { color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended .naut-st-dot { color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview .naut-st-dot { color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok .naut-st-dot { color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored .naut-st-dot { color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit .naut-st-dot { color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued .naut-st-dot { color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated .naut-st-dot { color: var(--naut-kw-delegated); }\n.naut-time { min-width: 3.6em; flex: none; white-space: nowrap; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-dur { flex: none; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-row.is-event { border-left-color: var(--naut-event); }\n.naut-row.is-task { border-left-color: var(--naut-task); }\n.naut-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-row.is-main { border-left-color: var(--naut-main); }\n.naut-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-row.is-done { border-left-color: var(--naut-done); color: var(--naut-text-muted); }\n.naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }\n.naut-row.is-susp { border-left-color: var(--naut-text-faint); color: var(--naut-text-muted); }\n.naut-row.is-kw-todo { border-left-color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing { border-left-color: var(--naut-kw-doing); }\n.naut-row.is-kw-done { border-left-color: var(--naut-kw-done); }\n.naut-row.is-kw-paused { border-left-color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting { border-left-color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended { border-left-color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview { border-left-color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok { border-left-color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored { border-left-color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit { border-left-color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued { border-left-color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated { border-left-color: var(--naut-kw-delegated); }\n.naut-row.is-main.is-done { border-left-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-row.is-review { border-left-color: var(--naut-review); }\n.naut-row.is-game { border-left-color: var(--naut-game); }\n.naut-row.is-game .naut-st-dot { color: var(--naut-game); }\n.naut-row.naut-ai-row { border-left-color: var(--naut-ai); cursor: pointer; }\n.naut-row.naut-ai-row .naut-dur { color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text)); font-weight: 600; }\n/* 进行中的那一行：时间前面一个跟着呼吸的小圆点；「接下来」已有左侧状态圆点，不重复画左边条和第二个圆点，直接让状态圆点呼吸 */\n.naut-row.is-doing .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-row.is-doing.is-prio .naut-time::before { background: var(--naut-prio); }\n.naut-row.is-doing.is-main .naut-time::before { background: var(--naut-main); }\n.naut-row.is-doing.is-kw-doing .naut-time::before { background: var(--naut-kw-doing); }\n.naut-row.is-upnext { border-left: 0; border-radius: 4px; padding-left: 4px; }\n.naut-row.is-upnext.is-doing .naut-time::before { display: none; }\n.naut-row.is-upnext.is-doing .naut-st-dot { animation: naut-breathe 2.8s ease-in-out infinite; }\n\n/* 置顶任务区：最上方的轻提示容器 */\n.naut-sec-pinned { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.naut-pin-clear { padding: 0 5px; height: auto; border: 0; border-radius: 4px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); text-transform: none; letter-spacing: normal; color: var(--naut-text-faint); cursor: pointer; opacity: 0.75; transition: opacity .15s ease, color .15s ease, background-color .15s ease; }\n.naut-pin-clear:hover { opacity: 1; color: var(--naut-text); background: var(--naut-hover-bg); }\n.naut-pin-group { margin: 2px 0 8px; padding: 3px 4px; border-radius: 6px; background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent); border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent); }\n\n/* 列表里能折叠的小节标题、小字说明 */\n.naut-proj-head { cursor: pointer; user-select: none; }\n.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }\n\n/* 🤖 人机协作：近 7 天 */\n.naut-ai-week { display: flex; gap: 4px; height: 44px; margin: 6px 4px 2px; }\n.naut-ai-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }\n.naut-ai-bar { display: flex; flex-direction: column-reverse; gap: 1px; overflow: hidden; opacity: 0.45; border-radius: 3px 3px 0 0; transform-origin: bottom; transition: opacity .15s; }\n.naut-ai-part { flex: 1 0 0; min-height: 1px; }\n.naut-ai-col.is-cur .naut-ai-bar, .naut-ai-col:hover .naut-ai-bar { opacity: 1; }\n.naut-ai-day { font-size: 9px; text-align: center; color: var(--naut-text-faint); margin-top: 2px; }\n\n/* 🤖 这件任务期间的 Claude 会话 */\n.naut-ai-badge { flex: none; font-size: .8em; color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text)); margin-left: 4px; cursor: pointer; }\n.naut-ai-badge:hover { text-decoration: underline; }\n.naut-ai-badge.is-weak { opacity: .45; }\n.naut-ai-modal .naut-ai-sess { border-left: 3px solid var(--naut-ai); padding: 6px 10px; margin: 10px 0; }\n.naut-ai-sess.is-weak { opacity: .65; border-left-color: var(--naut-border); }\n.naut-ai-sess-title { font-weight: 600; }\n.naut-ai-sess-text { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin-top: 2px; }\n.naut-ai-sess-meta { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-top: 4px; word-break: break-all; }\n.naut-ai-sess-btns { display: flex; gap: 8px; margin-top: 6px; }\n\n/* 📏 预估 vs 实际 */\n.naut-review-row { border-left-color: var(--naut-text-faint); }\n/* 📋 当日复盘：一件一行，左边的色条是状态。多用了的偏差用橙色提一下，少用的不特别标（省下时间不算功，多花时间也不算过） */\n.naut-dayrev { border-left-color: var(--naut-border); }\n.naut-dayrev .naut-time { min-width: 4.2em; }\n.naut-dayrev.is-compared { border-left-color: var(--naut-task); }\n.naut-dayrev.is-compared .naut-time { color: var(--naut-text); font-weight: 600; }\n.naut-dayrev.is-over-est .naut-time { color: var(--naut-orange); }\n.naut-dayrev.is-live { border-left-color: var(--naut-task); }\n.naut-dayrev.is-live .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-dayrev.is-paused { border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-dayrev.is-no-estimate { border-left-color: var(--naut-ai); }\n.naut-dayrev.is-not-started .naut-label, .naut-dayrev.is-not-tracked .naut-label { color: var(--naut-text-muted); }\n\n/* 快捷操作 */\n.naut-ai-group { font-weight: 600; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--naut-border); }\n.naut-quick-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.naut-kbd { flex: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ai-more { margin-top: 8px; }\n.naut-ai-more > summary { cursor: pointer; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }\n\n/* ---------------- 动效 ---------------- */\n\n/* 一直在动的只有三处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸；容量条上正在流逝的那一笔前面的小火苗 */\n@keyframes naut-pulse { from { transform: scale(1); opacity: 0.32; } to { transform: scale(3.4); opacity: 0; } }\n@keyframes naut-breathe { 50% { opacity: 0.5; } }\n@keyframes naut-pomo-breathe { 50% { opacity: 0.72; } }\n@keyframes naut-dash-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -15; } }\n@keyframes naut-ai-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }\n@keyframes naut-flicker { 30% { transform: scale(1.1, 1.16) rotate(-3deg); } 60% { transform: scale(.96, 1.04) rotate(3deg); opacity: .82; } }\n.naut-seg.naut-live { animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-seg.naut-live:hover, .naut-seg.naut-live.is-hot { animation: none; opacity: 1; }\n\n/* 入场（.naut-enter）：只在打开视图、换一天时放一次，每分钟的刷新不放。\n   轨道从早上往夜里画出来，各段按自己的开始时间（--naut-d）跟着长出来，指针转到现在，列表一行行浮上来 */\n@keyframes naut-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-draw-soft { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 18% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-fade { from { opacity: 0; } }\n@keyframes naut-rise { from { opacity: 0; transform: translateY(6px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }\n@keyframes naut-sweep { from { opacity: 0; transform: rotate(-38deg); } to { opacity: 1; transform: rotate(0deg); } }\n@keyframes naut-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n@keyframes naut-grow { from { transform: scaleY(0); } }\n\n.naut-enter .naut-track { animation: naut-draw .48s var(--naut-ease) backwards; }\n.naut-enter .naut-off { animation: naut-fade .28s ease-out .18s backwards; }\n.naut-enter .naut-gap { animation: naut-fade .32s ease-out .2s backwards; }\n.naut-enter .naut-seg { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-seg.naut-live { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }\n.naut-enter .naut-ai, .naut-enter .naut-game, .naut-enter .naut-rev { animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards; }\n.naut-enter .naut-hour, .naut-enter .naut-hour-tick, .naut-enter .naut-log { animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-now-g { transform-origin: 160px 160px; animation: naut-sweep .45s var(--naut-ease) .08s backwards; }\n.naut-enter .naut-handle, .naut-enter .naut-center, .naut-enter .naut-center-rev { animation: naut-fade .25s ease-out .2s backwards; }\n.naut-enter .naut-bar { transform-origin: left center; animation: naut-wipe .36s var(--naut-ease) backwards; }\n.naut-enter .naut-cap > :not(.naut-bar) { animation: naut-fade .24s ease-out .06s backwards; }\n.naut-enter .naut-list > * { animation: naut-rise .24s var(--naut-ease) backwards; animation-delay: calc(80ms + var(--naut-i, 0) * 12ms); }\n.naut-enter .naut-ai-bar { animation: naut-grow .32s var(--naut-ease) backwards; }\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar { animation-delay: 22ms; }\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar { animation-delay: 44ms; }\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar { animation-delay: 66ms; }\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar { animation-delay: 88ms; }\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar { animation-delay: 110ms; }\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar { animation-delay: 132ms; }\n\n/* 回放：指针、彗星拖尾和中间的时刻跟着连续模拟时间滑行，中间的字与指针换成强调色；呼吸先停，免得和扫过去的动作打架 */\n.naut-play-trail { fill: none; stroke: var(--naut-task); stroke-width: 15; stroke-linecap: round; opacity: 0.16; pointer-events: none; }\n.naut-playing .naut-bar > div { transition: none; }\n.naut-playing .naut-center { fill: var(--naut-task); font-weight: 700; }\n.naut-playing .naut-hover-time { color: var(--naut-task); }\n.naut-playing .naut-now { stroke: var(--naut-task); stroke-width: 1.45; opacity: 0.72; }\n.naut-playing .naut-now-dot { fill: var(--naut-task); }\n.naut-playing .naut-now-halo { fill: var(--naut-task); animation-duration: 1.05s; }\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo { animation: none; }\n\n/* 截成 PNG 发 Telegram 的那份离屏副本：不动。系统设了「减弱动态效果」的也不动 */\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n}\n\n/* ---------------- 主线目标弹窗 ---------------- */\n.naut-goal-modal { --naut-ease: cubic-bezier(.2, .7, .2, 1); width: min(460px, 92vw); }\n.naut-fm-title { font-size: 1.25em; font-weight: 700; }\n.naut-fm-sub { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin: 4px 0 14px; line-height: 1.5; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-goal-modal *, .modal.naut-goal-modal { animation: none; transition: none; }\n}\n\n/* ---------------- 状态栏 ---------------- */\n/* 在做事：计时；连着做过了番茄钟阈值变红，开太久像是忘了关就提醒检查。没在做：今天的容量，超载 / 空档不足时变橙 */\n.status-bar-item.naut-status { font-variant-numeric: tabular-nums; transition: color .3s ease; }\n.status-bar-item.naut-status.is-warning { color: var(--naut-orange); }\n.status-bar-item.naut-status.is-overdue { color: var(--naut-error); }\n.status-bar-item.naut-status.is-forgotten { color: var(--naut-error); font-weight: 600; animation: naut-breathe 2.8s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) {\n  .status-bar-item.naut-status.is-forgotten, .status-bar-item.naut-status { animation: none; transition: none; }\n}\n\n/* ---------------- ⌃⌥V 现在怎样 ---------------- */\n/* 从上到下：时刻和今天过了多少 → 三块容量数字 → 在做的（计时每秒走）→ 接下来 → 今天的成绩 → 一排按钮。打开时一块一块浮上来 */\n.modal.naut-status-modal { width: min(480px, 92vw); padding: 22px 22px 18px; border-radius: 16px; }\n.naut-status-modal .modal-content > * { animation: naut-rise .34s var(--naut-ease) backwards; animation-delay: calc(var(--naut-i, 0) * 26ms); }\n.naut-st-head { display: flex; align-items: flex-end; gap: 14px; }\n.naut-st-clock { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--naut-text); }\n.naut-st-headright { padding-bottom: 3px; min-width: 0; }\n.naut-st-date { font-weight: 600; }\n.naut-st-sub { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 今天过了多少：一条细轨道，蓝的一段是已经过去的，小圆点是现在 */\n.naut-st-day { position: relative; height: 4px; margin: 14px 0 16px; border-radius: 2px; background: var(--naut-border); }\n.naut-st-day-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--naut-task) 35%, transparent), var(--naut-task)); transform-origin: left; animation: naut-st-grow .7s var(--naut-ease) .12s backwards; }\n.naut-st-day-now { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--naut-bg); border: 2.5px solid var(--naut-task); box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent); animation: naut-st-ping 2.6s ease-out infinite; }\n@keyframes naut-st-grow { from { transform: scaleX(0); } }\n@keyframes naut-st-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }\n/* 三块数字 */\n.naut-st-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n.naut-st-tile { padding: 10px 12px 9px; border-radius: 12px; background: var(--naut-bg-2); border: 1px solid var(--naut-border); transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease); }\n.naut-st-tile:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .06); }\n.naut-st-tile-v { font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }\n.naut-st-tile-l { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 1px; }\n.naut-st-tile.is-positive { background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-green) 30%, transparent); }\n.naut-st-tile.is-positive .naut-st-tile-v { color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text)); }\n.naut-st-tile.is-warning { background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent); }\n.naut-st-tile.is-warning .naut-st-tile-v { color: var(--naut-prio); }\n.naut-st-budget { margin-top: 8px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 小节标题：字后面拖一条细线 */\n.naut-st-sec { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); letter-spacing: .04em; }\n.naut-st-sec::after { content: ""; flex: 1; height: 1px; background: var(--naut-border); }\n/* 一行一件事：左边是时刻 / 状态，右边是时长 / 计时；左边的色条和螺旋上同一种颜色 */\n.naut-st-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid var(--naut-border); cursor: default; transition: background-color .12s ease, transform .12s var(--naut-ease); }\n.naut-st-row.is-doing, .naut-st-row.is-task, .naut-st-row.is-prio, .naut-st-row.is-event, .naut-st-row.is-paused, .naut-st-row.is-over { cursor: pointer; }\n.naut-st-row:hover { background: var(--naut-hover-bg); }\n.naut-st-row:active { transform: scale(.985); }\n.naut-st-left { flex: none; min-width: 3.4em; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-st-right { flex: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-row.is-doing { border-left-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 6%, transparent); }\n.naut-st-row.is-doing .naut-st-label { font-weight: 600; }\n.naut-st-row.is-doing .naut-st-right { color: var(--naut-task); font-weight: 600; }\n.naut-st-row.is-doing .naut-st-left { min-width: 0; }\n.naut-st-row.is-doing .naut-st-left::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--naut-task); vertical-align: 1px; animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-st-row.is-doing.is-auto { border-left-color: var(--naut-ai); background: color-mix(in srgb, var(--naut-ai) 7%, transparent); }\n.naut-st-row.is-doing.is-auto .naut-st-left::before { background: var(--naut-ai); }\n.naut-st-row.is-doing.is-auto .naut-st-right { color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text)); }\n.naut-st-row.is-paused .naut-st-left { min-width: 0; }\n.naut-st-row.is-task { border-left-color: var(--naut-task); }\n.naut-st-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-st-row.is-event { border-left-color: var(--naut-event); }\n.naut-st-row.is-paused .naut-st-label { color: var(--naut-text-muted); }\n.naut-st-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-st-empty { padding: 14px 0 4px; text-align: center; color: var(--naut-text-muted); }\n/* 今天的成绩：几个小胶囊 */\n.naut-st-chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-st-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: var(--naut-font-sm); background: var(--naut-bg-2); border: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-st-chip.is-over { color: var(--naut-orange); border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent); }\n.naut-st-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }\n.naut-st-btns button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; cursor: pointer; transition: transform .12s var(--naut-ease), filter .15s; }\n.naut-st-btns button:active { transform: scale(.96); }\n.naut-st-btns button .naut-kbd { opacity: .65; font-size: var(--naut-font-xs); }\n.naut-st-btns button.mod-cta .naut-kbd { color: inherit; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before { animation: none; transition: none; }\n}\n\n.naut-sec-ai { display: flex; align-items: center; justify-content: space-between; }\n\n@keyframes naut-prog-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }\n/* 设置里填得不对的输入框（比如日期分界写成了 25:00）：边框换成低饱和的砖红 */\n/* 主线进度条：紧贴在主线块第一行下面，细轨、主线色调淡，不抢正文；悬停或拖动时才清楚一点 */\n.naut-main-slider { display: block; max-width: 240px; margin: 0 0 3px; text-indent: 0; font-size: var(--naut-font-xs); color: var(--naut-text-faint); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint)); --slider-thumb-width: 7px; --slider-thumb-height: 7px; --slider-thumb-radius: 50%; --slider-thumb-y: 1.5px; --slider-track-height: 2px; --slider-thumb-border-width: 1.5px; --slider-thumb-border-color: var(--naut-ms); animation: naut-prog-in .3s ease-out both; }\n.naut-ms-row { display: flex; align-items: center; gap: 6px; line-height: 1.4; transition: color .2s ease; }\n.naut-ms-row + .naut-ms-row { margin-top: 2px; }\n.naut-ms-row:hover, .naut-ms-row:focus-within { color: var(--naut-text-muted); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted)); }\n.naut-ms-name { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-main-slider input.naut-ms-range { flex: 1; min-width: 80px; height: 2px; margin: 0; padding: 4px 0; box-sizing: content-box; border-radius: 1px; -webkit-appearance: none; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--naut-ms) var(--v, 0%), color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box; }\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 7px; margin-top: 1.5px; border-radius: 50%; background: var(--naut-bg); border: 1.5px solid var(--naut-ms); box-shadow: 0 0 0 1.5px var(--naut-bg); transition: transform .15s ease; }\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb { transform: scale(1.25); }\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb { transform: scale(1.45); }\n.naut-ms-val { flex: none; width: 2.6em; text-align: right; font-size: .92em; font-variant-numeric: tabular-nums; }\n.naut-ms-done { color: var(--naut-text-faint); }\n.cm-line > .naut-main-slider + br { display: none; }   /* 行尾是挂件时 CodeMirror 补的 <br> 会多出一行空白 */\n/* 先定目标的弹框：沿用专注弹框的标题和说明，输入框和按钮依次升上来 */\n.naut-goal-input { width: 100%; resize: vertical; min-height: 4.5em; font-size: var(--naut-font-md); line-height: 1.5; animation: naut-rise .32s ease-out .05s backwards; }\n.naut-goal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; animation: naut-rise .32s ease-out .12s backwards; }\n@media (prefers-reduced-motion: reduce) { .naut-main-slider, .naut-goal-input, .naut-goal-btns { animation: none; } .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { transition: none; } }\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input { border-color: #c8635f; box-shadow: 0 0 0 1px rgba(200, 99, 95, .25); }\n.naut-setting-warn { color: var(--naut-orange); margin: -6px 0 12px; font-size: 12px; line-height: 1.5; }\n.vertical-tab-content.naut-settings { padding-block-start: 0; }\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs, .naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover, .naut-settings-toc button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-settings-tabs button[aria-current="page"] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span { color: var(--naut-text-muted); margin-inline-end: 2px; }\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current="location"] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible { outline: 2px solid var(--naut-interactive); outline-offset: -2px; }\n.naut-settings-body { padding-block-start: 12px; }\n.naut-settings-body > p.setting-item-description { margin: 2px 0 10px; }\n.naut-settings-advanced { margin-block: 10px; }\n.naut-settings-advanced summary { color: var(--naut-text-muted); cursor: pointer; padding-block: 4px; }\n\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list { display: contents; }\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset { flex: none; }\n\n/* 进度条下面那几行：左边一格图标、文字从同一条线开始，数字等宽；细账在悬停提示里 */\n.naut-cap-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; margin-top: 3px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; cursor: help; }\n.naut-cap-row.naut-cap-plan { margin-top: 6px; color: var(--naut-text); }\n.naut-cap-row.naut-cap-budget { margin-top: 2px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-cap-row.naut-cap-budget .naut-cap-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; white-space: normal; }\n.naut-cap-budget-events { display: inline-flex; align-items: baseline; gap: 3px; }\n.naut-cap-row.naut-cap-budget .naut-burn { margin-right: 0; font-size: .88em; }\n.naut-cap-ico { justify-self: center; font-size: .95em; line-height: 1; }\n.naut-cap-ico.naut-burn { margin-right: 0; }\n.naut-cap-val { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.naut-cap-val > span { transition: color .3s ease; }\n.naut-cap-val .naut-sw { margin: 0 0 0 6px; }\n.naut-cap-val .naut-sw + .naut-sw { margin-left: 3px; }\n/* 🎯 主线那一行：●◐○ 用主线的绿 */\n.naut-cap-row.naut-cap-main.mod-clickable { color: var(--naut-text); cursor: pointer; }   /* 有主线时才可点；还没定主线的那句照常灰 */\n.naut-main-pips { color: var(--naut-main); letter-spacing: 1px; }\n.naut-cap-row.is-error .naut-cap-val { white-space: normal; color: var(--naut-error); }\n\n/* 界面图标：emoji 显示成 Lucide（main.js「界面图标」一节）。跟字号走，和文字基线对齐 */\n.naut-ico { display: inline-flex; vertical-align: -0.14em; margin: 0 0.12em; color: var(--naut-text-muted); }\n.naut-ico svg { width: 1em; height: 1em; stroke-width: 2; }\n.naut-ico[data-tone="red"] { color: var(--naut-red); }\n.naut-ico[data-tone="green"] { color: var(--naut-green); }\n.naut-ico[data-tone="orange"] { color: var(--naut-orange); }\n.naut-ico[data-tone] svg { fill: currentColor; }\n.naut-ico[data-emoji="🗄"] { color: var(--naut-purple); }\n\n/* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播。只要有一个循环动画在播，整个窗口每一帧都要重新算样式、重画，\n   窗口大的时候很费：实测空闲时渲染进程 CPU 约 50%、GPU 约 11%，停下来以后约 23%、2%。入场动画不停，免得卡在没画出来的第一帧 */\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before { animation-play-state: paused; }\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }   /* 这条同时挂着入场描线和呼吸：只停呼吸 */\n\n/* Agent 内圈详情浮层不撑动螺旋，鼠标可移入卡片点击操作。 */\n.naut-hover.is-agent { position: relative; overflow: visible; z-index: 8; }\n.naut-hover.is-agent.is-pinned { border-radius: 6px; background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent); }\n.naut-hover.is-agent .naut-hover-text { color: var(--naut-hover-agent); flex: none; }\n.naut-ai-hover-card { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: min(420px, 60vh); overflow: auto; padding: 10px 12px; border: 1px solid var(--naut-border); border-top: 2px solid var(--naut-hover-agent); border-radius: 8px; background: var(--naut-bg); box-shadow: var(--naut-shadow-s); text-align: left; white-space: normal; line-height: 1.5; font-size: var(--naut-font-sm); }\n.naut-ai-hover-caption { color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n.naut-ai-hover-session { padding: 8px 0; }\n.naut-ai-hover-session + .naut-ai-hover-session { border-top: 1px solid var(--naut-border); }\n.naut-ai-hover-title { font-weight: 600; color: var(--naut-text); overflow-wrap: anywhere; }\n.naut-ai-hover-progress { color: var(--naut-hover-agent); }\n.naut-ai-hover-stats, .naut-ai-hover-context, .naut-ai-hover-reply { color: var(--naut-text-muted); overflow-wrap: anywhere; }\n.naut-ai-hover-context { font-size: var(--naut-font-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.naut-ai-hover-reply { margin-top: 4px; }\n.naut-ai-hover-actions { display: flex; gap: 6px; margin-top: 6px; }\n.naut-ai-hover-actions button, button.naut-ai-hover-more { height: 24px; padding: 2px 7px; font-size: var(--naut-font-xs); box-shadow: none; }\n\n.naut-hover button.naut-ai-hover-toggle { flex: none; height: 20px; padding: 0 5px; border: 0; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-hover button.naut-ai-hover-toggle:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n\n/* 🍅 轻量化番茄钟栏与螺旋外沿预订轨 */\n.naut-pomo { margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent); }\n.naut-pomo.is-active { border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-pomo) 7%, transparent); }\n.naut-pomo-row { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); }\n.naut-pomo-ico { flex: none; line-height: 1; }\n.naut-pomo-presets { display: inline-flex; gap: 2px; padding: 1px; border-radius: 6px; background: var(--naut-border); }\n.naut-pomo-presets button.naut-pomo-pill { height: 21px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: pointer; }\n.naut-pomo-presets button.naut-pomo-pill:hover { color: var(--naut-text); }\n.naut-pomo-presets button.naut-pomo-pill.is-on { background: var(--naut-bg); color: var(--naut-pomo); font-weight: 600; }\n.naut-pomo-custom { width: 4.2em; height: 22px; padding: 0 5px; font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; text-align: center; }\n.naut-pomo-row button.naut-pomo-btn { height: 22px; padding: 0 8px; font-size: var(--naut-font-xs); box-shadow: none; cursor: pointer; }\n.naut-pomo-row button.naut-pomo-btn.is-start { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--naut-text); opacity: 0.82; transition: opacity .12s ease-out, transform .12s var(--naut-ease), background-color .12s ease-out; }\n.naut-pomo-row button.naut-pomo-btn.is-start:hover { opacity: 1; background: var(--naut-hover-bg); }\n.naut-pomo-row button.naut-pomo-btn.is-start:active { transform: scale(.9); }\n.naut-pomo-row button.naut-pomo-btn.is-start svg { width: 12px; height: 12px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; }\n.naut-pomo-count { margin-left: auto; font-size: var(--naut-font-xs); color: var(--naut-pomo); font-variant-numeric: tabular-nums; opacity: 0.85; cursor: help; }\n.naut-pomo-cd { font-weight: 700; color: var(--naut-pomo); font-variant-numeric: tabular-nums; }\n.naut-pomo-end { color: var(--naut-text-muted); font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; }\n.naut-pomo-task { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--naut-text); font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-pomo-task:hover { text-decoration: underline; }\n.naut-pomo-task.is-static { cursor: default; }\n.naut-pomo-task.is-static:hover { text-decoration: none; }\n.naut-pomo.is-active .naut-pomo-btn { margin-left: auto; }\n.naut-pomo-prog { height: 3px; margin-top: 5px; border-radius: 2px; background: color-mix(in srgb, var(--naut-pomo) 16%, transparent); overflow: hidden; }\n.naut-pomo-fill { height: 100%; border-radius: 2px; background: var(--naut-pomo); transition: width .4s linear; }\n\n/* 螺旋外沿番茄钟弧段：已完成淡细弧、进行中已兑现实线、未实现预订虚线 + 终点圆点 */\n.naut-pomo-hist { fill: none; stroke: var(--naut-pomo); stroke-width: 2.5; stroke-linecap: round; opacity: 0.42; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; }\n.naut-pomo-hist.is-hot { stroke-width: 4; opacity: 0.92; }\n.naut-pomo-elapsed { fill: none; stroke: var(--naut-pomo); stroke-width: 3.5; stroke-linecap: round; opacity: 0.92; transition: stroke-width .16s var(--naut-ease); animation: naut-pomo-breathe 2.8s ease-in-out infinite; }\n.naut-pomo-elapsed.is-hot { stroke-width: 4.5; animation: none; opacity: 1; }\n.naut-pomo-plan { fill: none; stroke: var(--naut-pomo); stroke-width: 2.8; stroke-dasharray: 4 3.5; stroke-linecap: round; opacity: 0.58; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; animation: naut-dash-flow 2.4s linear infinite; }\n.naut-pomo-plan.is-hot { stroke-width: 4; opacity: 0.9; animation: none; }\n.naut-pomo-now-dot { fill: var(--naut-pomo); stroke: var(--naut-bg); stroke-width: 1.4; pointer-events: none; }\n.naut-pomo-now-halo { fill: var(--naut-pomo); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-pomo-end-dot { fill: var(--naut-bg); stroke: var(--naut-pomo); stroke-width: 1.6; cursor: pointer; }\n.theme-dark .naut-ai.is-live { opacity: 1; }\n.theme-dark .naut-ai-flow { opacity: 0.56; }\n.theme-dark .naut-pomo-plan { opacity: 0.68; }\n@media (prefers-color-scheme: dark) {\n  .naut-ai.is-live { opacity: 1; }\n  .naut-ai-flow { opacity: 0.56; }\n  .naut-pomo-plan { opacity: 0.68; }\n}\n\n/* 优先级小方块（[#A] / [#B] / [#C] 及模糊简写）：同时作用于编辑器、阅读视图与螺旋面板，变量不限于 .naut-root */\n.naut-prio-badge, .naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a { background: var(--naut-prio-a); }\n.naut-prio-badge.is-prio-b { background: var(--naut-prio-b); }\n.naut-prio-badge.is-prio-c { background: var(--naut-prio-c); }\n.cm-line .naut-prio-badge { cursor: pointer; }\n.cm-line .naut-prio-badge.is-attached, .markdown-reading-view .naut-prio-badge.is-attached { margin-left: 0.22em; }\n.naut-prio-raw { font-family: var(--naut-font-mono); font-weight: 600; border-radius: 3px; padding: 0 1px; }\n.naut-prio-raw.is-prio-a { color: var(--naut-prio-a); background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent); }\n.naut-prio-raw.is-prio-b { color: var(--naut-prio-b); background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent); }\n.naut-prio-raw.is-prio-c { color: var(--naut-prio-c); background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent); }\n.naut-row .naut-prio-badge, .naut-st-row .naut-prio-badge { margin-right: 5px; border-radius: 3px; min-width: 1.38em; height: 1.38em; }\n.naut-row.is-done .naut-prio-badge { opacity: 0.65; }\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden { display: none; }\n\n/* 📏 独立螺旋复盘视图（日 / 周 / 月） */\n.naut-rev-linkbtn { margin-top: 6px; padding: 3px 9px; font-size: var(--naut-font-xs); }\n.naut-rev-root { padding: 16px 22px 36px; overflow: auto; max-width: 1120px; margin: 0 auto; }\n.naut-rev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--naut-border); margin-bottom: 16px; }\n.naut-rev-title { font-size: 16px; font-weight: 700; color: var(--naut-text); }\n.naut-rev-seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--naut-border); gap: 2px; }\n.naut-rev-seg button { height: 24px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-sm); color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-seg button.is-on { background: var(--naut-bg); color: var(--naut-text); font-weight: 600; }\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition: border-color .15s, color .15s, background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }\n.naut-pro-lock-desc { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; }\n.naut-pro-lock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }\n.naut-pro-modal { width: min(500px, 92vw); }\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status { font-size: var(--naut-font-sm); color: var(--naut-text); line-height: 1.5; }\n.naut-pro-terms { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 6px; line-height: 1.5; }\n.naut-pro-lbl { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin-bottom: 4px; }\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg { min-height: 18px; font-size: var(--naut-font-xs); color: var(--naut-orange); margin-bottom: 6px; }\n.naut-pro-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }\n.naut-pro-spacer { flex: 1; }\n.naut-rev-nav { display: inline-flex; gap: 4px; }\n.naut-rev-nav button, .naut-rev-actions button { height: 26px; padding: 0 9px; font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-rev-range { font-size: var(--naut-font-sm); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-rev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n\n.naut-rev-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }\n.naut-rev-kpi { padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 9px; background: var(--naut-bg-2); }\n.naut-rev-kpi.is-warn { border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border)); }\n.naut-rev-kpi.is-ok { border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border)); }\n.naut-rev-kpi-k { font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-kpi-v { font-size: 20px; font-weight: 700; color: var(--naut-text); font-variant-numeric: tabular-nums; margin: 2px 0; }\n.naut-rev-kpi-s { font-size: var(--naut-font-xs); color: var(--naut-text-faint); line-height: 1.4; }\n\n.naut-rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }\n.naut-rev-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-rev-card.is-wide { grid-column: 1 / -1; }\n.naut-rev-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; }\n\n.naut-rev-svg-bar { width: 100%; height: 28px; display: block; margin-bottom: 8px; }\n.naut-rev-svg-trend { width: 100%; height: 120px; display: block; }\n.naut-rev-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n.naut-rev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }\n\n.naut-rev-daily { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--naut-border); }\n.naut-rev-dcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }\n.naut-rev-dstack { width: 100%; max-width: 18px; flex: 1; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 3px 3px 0 0; }\n.naut-rev-dseg { width: 100%; }\n.naut-rev-dlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n\n.naut-rev-heat { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }\n.naut-rev-hcell { display: flex; flex-direction: column; align-items: center; gap: 2px; }\n.naut-rev-hwork { width: 100%; height: 18px; border-radius: 3px; background: var(--naut-task); }\n.naut-rev-hai { width: 100%; height: 8px; border-radius: 2px; background: var(--naut-ai-claude); }\n.naut-rev-hai.is-conc { background: var(--naut-main); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent); }\n.naut-rev-hgap { width: 100%; height: 10px; border-radius: 2px; background: var(--naut-text-faint); }\n.naut-rev-hlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-rev-meta-row { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 4px; line-height: 1.5; }\n.naut-rev-ai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }\n.naut-rev-ai-col { min-width: 0; }\n.naut-rev-align-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--naut-border); margin-bottom: 8px; }\n.naut-rev-ai-item { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-ai-item:last-child { border-bottom: 0; }\n.naut-rev-ai-item .naut-rev-dev-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-rev-ai-item .naut-rev-badge { flex-shrink: 0; }\n\n.naut-rev-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-rev-table th, .naut-rev-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }\n.naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-subh { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin: 8px 0 4px; }\n.naut-rev-dev { padding: 6px 0; border-bottom: 1px solid var(--naut-border); }\n.naut-rev-dev:last-child { border-bottom: 0; }\n.naut-rev-dev-top { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); flex-wrap: wrap; }\n.naut-rev-dev-lbl { font-weight: 600; cursor: pointer; color: var(--naut-text); }\n.naut-rev-dev-lbl:hover { text-decoration: underline; }\n.naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; border-radius: 99px; background: var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n.naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }\n.naut-rev-pill { height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--naut-border); background: transparent; box-shadow: none; font-size: 10px; color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-pill:hover { border-color: var(--naut-text-muted); color: var(--naut-text); }\n.naut-rev-pill.is-on { background: color-mix(in srgb, var(--naut-main) 16%, transparent); border-color: var(--naut-main); color: var(--naut-main); font-weight: 600; }\n\n.naut-rev-roll { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-roll.is-stalled .naut-rev-badge { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n\n/* nautilus-enhanced 灵感 9 项视觉增强 */\n.naut-head .naut-head-btn.is-on { color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, transparent); }\n.naut-head .naut-head-btn[data-mode="active"].is-on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-head .naut-head-btn[data-mode="on"].is-on { background: color-mix(in srgb, var(--naut-task) 24%, transparent); font-weight: 600; }\n.naut-svg.has-labels { max-width: 680px; }\n.naut-seg.naut-alt:hover, .naut-seg.naut-alt.is-hot { stroke-width: 21; filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); opacity: 1; }\n.naut-seg-dots { fill: none; stroke-width: 14; stroke-linecap: butt; pointer-events: none; }\n.naut-prog-dot { fill: var(--naut-bg); opacity: 0.72; }\n.naut-label-group { --naut-lbl-c: var(--naut-task); cursor: pointer; }\n.naut-label-group.is-main { --naut-lbl-c: var(--naut-main); }\n.naut-label-group.is-prio { --naut-lbl-c: var(--naut-prio); }\n.naut-label-group.is-event { --naut-lbl-c: var(--naut-event); }\n.naut-label-group.is-review { --naut-lbl-c: var(--naut-review); }\n.naut-label-group.is-game { --naut-lbl-c: var(--naut-game); }\n.naut-label-group.is-kw-todo { --naut-lbl-c: var(--naut-kw-todo); }\n.naut-label-group.is-kw-doing { --naut-lbl-c: var(--naut-kw-doing); }\n.naut-label-group.is-kw-done { --naut-lbl-c: var(--naut-kw-done); }\n.naut-label-group.is-kw-paused { --naut-lbl-c: var(--naut-kw-paused); }\n.naut-label-group.is-kw-waiting { --naut-lbl-c: var(--naut-kw-waiting); }\n.naut-label-group.is-kw-suspended { --naut-lbl-c: var(--naut-kw-suspended); }\n.naut-label-group.is-kw-toreview { --naut-lbl-c: var(--naut-kw-toreview); }\n.naut-label-group.is-kw-needok { --naut-lbl-c: var(--naut-kw-needok); }\n.naut-label-group.is-kw-errored { --naut-lbl-c: var(--naut-kw-errored); }\n.naut-label-group.is-kw-hitlimit { --naut-lbl-c: var(--naut-kw-hitlimit); }\n.naut-label-group.is-kw-queued { --naut-lbl-c: var(--naut-kw-queued); }\n.naut-label-group.is-kw-delegated { --naut-lbl-c: var(--naut-kw-delegated); }\n.naut-link-line { fill: none; stroke: var(--naut-lbl-c); stroke-width: 0.9; stroke-dasharray: 2.5 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.30; transition: opacity .18s, stroke-width .15s, stroke-dasharray .18s; }\n.naut-label-box { fill: none; stroke: var(--naut-interactive); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-link-dot { fill: var(--naut-lbl-c); opacity: 0.48; transition: opacity .18s, transform .18s; }\n.naut-label-body { transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s; }\n.naut-label-bar { fill: var(--naut-lbl-c); opacity: 0.72; transition: opacity .15s; }\n.naut-label-text { font-size: var(--naut-lbl-fs, 10.5px); font-weight: 500; fill: color-mix(in srgb, var(--naut-lbl-c) 40%, var(--naut-text)); transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-dur { font-size: var(--naut-lbl-dur-fs, 9px); font-weight: 400; fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label-meta { font-size: var(--naut-lbl-meta-fs, 8.6px); fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; opacity: 0.88; transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-group.is-done .naut-label-body { opacity: 0.62; }\n.naut-label-group.is-done .naut-label-bar { opacity: 0.45; }\n.naut-label-group.is-done .naut-label-text { text-decoration: line-through; }\n.naut-label-group.is-done .naut-link-line, .naut-label-group.is-done .naut-link-dot { opacity: 0.22; }\n.naut-label-group.is-done:hover .naut-label-text, .naut-label-group.is-done.is-hot .naut-label-text { text-decoration: none; }\n.naut-label-group:hover .naut-link-line, .naut-label-group.is-hot .naut-link-line { stroke-dasharray: none; stroke-width: 1.5; opacity: 0.92; }\n.naut-label-group:hover .naut-link-dot, .naut-label-group.is-hot .naut-link-dot { opacity: 1; }\n.naut-label-group:hover .naut-label-bar, .naut-label-group.is-hot .naut-label-bar { opacity: 1; }\n.naut-label-group:hover .naut-label-body, .naut-label-group.is-hot .naut-label-body { opacity: 1; }\n.naut-label-group:hover .naut-label-text, .naut-label-group.is-hot .naut-label-text { fill: var(--naut-lbl-c); font-weight: 600; opacity: 1; }\n.naut-label-group:hover .naut-label-meta, .naut-label-group.is-hot .naut-label-meta { opacity: 1; }\n.naut-label-group.is-right:hover .naut-label-body, .naut-label-group.is-right.is-hot .naut-label-body { transform: translateX(3px); }\n.naut-label-group.is-left:hover .naut-label-body, .naut-label-group.is-left.is-hot .naut-label-body { transform: translateX(-3px); }\n.naut-collapsed-bar { margin: 6px 0 4px; padding: 6px 10px; border: 1px dashed var(--naut-border); border-radius: 6px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); text-align: center; cursor: pointer; }\n.naut-collapsed-bar:hover { color: var(--naut-text); border-color: var(--naut-text-faint); }\n.naut-mirror-tag { display: inline-block; margin-left: 4px; font-size: 0.8em; color: var(--naut-text-faint); vertical-align: baseline; }\n\n@media (max-width: 780px) {\n  .naut-rev-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .naut-rev-grid { grid-template-columns: minmax(0, 1fr); }\n  .naut-rev-ai-grid { grid-template-columns: minmax(0, 1fr); }\n}\n\n.naut-jsetup-why { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; margin: 6px 0 8px; }\n.naut-jsetup-path { display: inline-block; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); }\n.naut-jsetup-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n.naut-jsetup-lbl { font-size: var(--naut-font-sm); font-weight: 600; margin-bottom: 8px; }\n.naut-jsetup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }\n.naut-jsetup-choice { text-align: left; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg-2); cursor: pointer; height: auto; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }\n.naut-jsetup-choice.is-on { border-color: var(--naut-interactive); background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2)); }\n.naut-jsetup-choice-t { font-size: var(--naut-font-sm); font-weight: 600; }\n.naut-jsetup-choice-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.5; }\n.naut-jsetup-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }\n.naut-jsetup-segbtn.is-on { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: var(--naut-interactive); }\n.naut-jsetup-filerow { display: flex; gap: 8px; align-items: center; }\n.naut-jsetup-filerow input { flex: 1; min-width: 0; }\n.naut-jsetup-ta, .naut-jpolicy-ta { width: 100%; min-height: 92px; font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); line-height: 1.5; }\n.naut-jsetup-select, .naut-jsetup-input { width: 100%; margin-top: 4px; }\n.naut-jsetup-hint { margin-top: 6px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.55; }\n.naut-jsetup-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n\n.naut-about-stack { display: flex; flex-direction: column; gap: 16px; }\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.naut-about-card-title { font-size: 16px; font-weight: 650; line-height: 1.45; color: var(--naut-text); }\n.naut-about-intro .naut-about-card-title { font-size: 20px; letter-spacing: -0.02em; }\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub { margin-top: 6px; font-size: var(--naut-font-sm); line-height: 1.6; color: var(--naut-text-muted); }\n.naut-about-intro .naut-about-actions { margin-top: 12px; }\n.naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }\n.naut-about-pro-note { color: var(--naut-text-muted); }\n.naut-about-pro-note.is-active { color: var(--naut-green); font-weight: 600; }\n.naut-about-pro-note.is-locked { color: var(--naut-text-muted); font-weight: 500; }\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover { background: transparent; }\n.naut-about-divider { height: 1px; background: var(--naut-border); margin: 4px 0 14px; }\n.naut-about-actions { display: flex; flex-wrap: wrap; gap: 8px; }\n.naut-about-actions button { cursor: pointer; }\n.naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }\n.naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-update-notice-actions button { cursor: pointer; }\n\n/* 长程纵览（多日钟盘 + 周期螺旋 + 日详情检查器） */\n.naut-rev-root.is-overview { max-width: 1320px; }\n.naut-ov-root { font-variant-numeric: tabular-nums; }\n.naut-ov-root svg text { font-variant-numeric: tabular-nums; }\n.naut-ov-root .hit { cursor: pointer; }\n.naut-ov-ring-hit, .naut-ov-cyc-hit { pointer-events: stroke; }\n.naut-ov-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.naut-ov-range-lbl { font-size: var(--naut-font-sm); color: var(--naut-text-muted); }\n.naut-ov-load-badge { font-size: var(--naut-font-xs); color: var(--naut-task); }\n.naut-ov-spacer { flex: 1; }\n.naut-ov-seg { display: inline-flex; gap: 2px; align-items: center; }\n.naut-ov-seg-lab { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-right: 4px; }\n.naut-ov-seg button, .naut-ov-toggle, .naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on, .naut-ov-toggle.is-on, .naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover, .naut-ov-toggle:hover, .naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled { opacity: 0.35; cursor: default; }\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden, .naut-ov-seg button.is-hidden { display: none; }\n.naut-ov-period-lbl { padding: 2px 6px; font-size: var(--naut-font-sm); color: var(--naut-text); }\n\n.naut-ov-tl-wrap { position: relative; height: 160px; user-select: none; margin-top: 4px; }\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 52px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize; }\n.naut-ov-tl-win { fill: var(--naut-task); fill-opacity: 0.08; }\n.naut-ov-tl-base { stroke: var(--naut-border); }\n.naut-ov-tl-bar { fill: var(--naut-task); }\n.naut-ov-tl-bar.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-bar.is-ghost { opacity: 0.3; }\n.naut-ov-tl-ai { fill: var(--naut-ai); opacity: 0.75; }\n.naut-ov-tl-ai.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-maindot { fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-tl-cov.is-seg { fill: var(--naut-text-muted); opacity: 0.75; }\n.naut-ov-tl-cov.is-pt { fill: var(--naut-text-faint); opacity: 0.35; }\n.naut-ov-tl-mon text { font-size: 9px; fill: var(--naut-text-muted); }\n.naut-ov-tl-mon.is-on text { fill: var(--naut-task); font-weight: 700; text-decoration: underline; }\n.naut-ov-tl-tick { stroke: var(--naut-text-faint); }\n.naut-ov-tl-cursor { stroke: var(--naut-text-muted); stroke-width: 0.7; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-ov-tl-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; color: var(--naut-text-faint); font-size: 11px; margin-bottom: 12px; }\n.naut-ov-tl-hint { text-align: center; }\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n\n.naut-ov-main { display: grid; grid-template-columns: minmax(380px, 1.25fr) minmax(300px, 1fr); gap: 16px; }\n.naut-ov-main.is-full { grid-template-columns: 1fr; }\n.naut-ov-main.is-full .naut-ov-dial-svg { max-width: 920px; }\n.naut-ov-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-ov-card.is-hidden { display: none; }\n.naut-ov-aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }\n.naut-ov-stage { display: flex; flex-direction: column; align-items: center; }\n.naut-ov-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }\n.naut-ov-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }\n\n.naut-ov-subbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; min-height: 26px; }\n.naut-ov-dial-wrap { position: relative; width: 100%; display: flex; justify-content: center; }\n.naut-ov-zoombar { position: absolute; top: 0; right: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-zoombar button { font: inherit; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); width: 26px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-zoombar button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-zoombar button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-zoombar span { font-size: 11px; color: var(--naut-text-faint); min-width: 36px; text-align: center; }\n.naut-ov-dial-svg, .naut-ov-cyc-svg { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }\n.naut-ov-play-front { fill: none; stroke: var(--naut-task); stroke-width: 1.5; stroke-opacity: 0.42; pointer-events: none; }\n.theme-dark .naut-ov-play-front { stroke-opacity: 0.58; }\n@media (prefers-color-scheme: dark) { .naut-ov-play-front { stroke-opacity: 0.58; } }\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl { transition: none; }\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track { stroke: var(--naut-task); stroke-width: 0.9; opacity: 0.72; }\n\n.naut-ov-bezel-outer { fill: none; stroke: var(--naut-border); stroke-width: 1.4; }\n.naut-ov-bezel-inner { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-bezel-core { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.6; }\n.naut-ov-tick { stroke: var(--naut-text-muted); stroke-width: 0.6; }\n.naut-ov-tick.is-major { stroke-width: 1.2; }\n.naut-ov-grid { stroke: var(--naut-border); stroke-width: 0.4; }\n.naut-ov-grid.is-major { stroke-width: 0.8; }\n.naut-ov-hour-lbl { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-ds-line { stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.7; }\n.naut-ov-nudge-tri { fill: var(--naut-text-faint); }\n.naut-ov-ring-track { fill: none; stroke: var(--naut-border); stroke-width: 0.45; }\n.naut-ov-ring-track.is-empty { stroke: var(--naut-text-faint); stroke-width: 0.5; stroke-dasharray: 1 4; }\n.naut-ov-week-sep { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; }\n.naut-ov-rest-arc { fill: none; stroke: var(--naut-text); stroke-opacity: 0.04; }\n.naut-ov-frag-arc { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.9; stroke-dasharray: 1.5 1.8; }\n.naut-ov-pt { stroke: var(--naut-bg); stroke-width: 0.8; }\n.naut-ov-ring-date { font-size: 7.5px; fill: var(--naut-text-muted); }\n.naut-ov-ring-g { transition: opacity .18s; }\n.naut-ov-ring-g.is-dim { opacity: 0.22; }\n.naut-ov-ring-g.is-focus { opacity: 1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve { opacity: 0.26; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick { opacity: 0.24; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band { stroke-opacity: 0.1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus { stroke-opacity: 0.82; stroke-width: 1.1; }\n.naut-ov-ring-focus-band { fill: none; stroke: var(--naut-text); stroke-opacity: 0.07; pointer-events: none; }\n.naut-ov-ring-focus { fill: none; stroke: var(--naut-text-muted); stroke-width: 0.9; stroke-opacity: 0.6; pointer-events: none; }\n.naut-ov-dial-hov { fill: none; stroke: var(--naut-text); stroke-width: 0.7; }\n.naut-ov-curve { fill: none; stroke: var(--naut-text-muted); stroke-width: 1.2; opacity: 0.75; }\n.naut-ov-curve.is-end { stroke-dasharray: 5 3; }\n.naut-ov-curve-tick { stroke: var(--naut-text); stroke-linecap: round; opacity: 0.8; }\n.naut-ov-curve-tick.is-end { opacity: 0.45; }\n.naut-ov-curve-tick.is-inferred { stroke-dasharray: 1 2; opacity: 0.4; }\n.naut-ov-petal { stroke: var(--naut-task); stroke-width: 3; stroke-linecap: round; opacity: 0.45; transition: opacity .15s, stroke-width .15s, stroke .15s; }\n.naut-ov-petal.is-in-win { stroke: var(--naut-task); opacity: 0.95; }\n.naut-ov-petal:hover { opacity: 1; stroke-width: 4; }\n.naut-ov-petal.is-grav-lit { opacity: 0.96; stroke-width: 3.8; }\n.naut-ov-petal.is-grav-lit.is-grav-ai { stroke: var(--naut-ai); }\n.naut-ov-petal.is-grav-dim { opacity: 0.15; }\n.naut-ov-gravity-ref { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; stroke-opacity: 0.35; pointer-events: none; transition: stroke-opacity .15s; }\n.naut-ov-gravity-ref.is-lit { stroke-opacity: 0.62; }\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition: stroke-width .15s, stroke-opacity .15s, fill-opacity .15s;\n}\n.naut-ov-gravity-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }\n.naut-ov-gravity-needle { stroke: var(--naut-task); stroke-width: 1.3; stroke-linecap: round; opacity: 0.65; transition: stroke-width .15s, opacity .15s; }\n.naut-ov-gravity-dot { fill: var(--naut-task); opacity: 0.78; transition: opacity .15s; }\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring { stroke-dasharray: 4 3; fill-opacity: 0.025; stroke-opacity: 0.34; }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring { fill: var(--naut-ai); stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle { stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot { fill: var(--naut-ai); }\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring { stroke-width: 2.2; stroke-opacity: 0.92; fill-opacity: 0.1; stroke-dasharray: none; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle { stroke-width: 2.1; opacity: 1; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot { opacity: 1; }\n.naut-ov-gravity-lbl { font-size: 9px; text-anchor: middle; fill: var(--naut-text-muted); opacity: 0.82; transition: opacity .15s, fill .15s; }\n.naut-ov-gravity-lbl.is-ai { fill: var(--naut-ai); }\n.naut-ov-gravity-lbl.is-lit { opacity: 1; fill: var(--naut-task); font-weight: 600; }\n.naut-ov-gravity-lbl.is-lit.is-ai { fill: var(--naut-ai); }\n.naut-ov-dial-center { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-win-sector { fill: var(--naut-task); fill-opacity: 0.08; stroke: var(--naut-task); stroke-width: 0.8; pointer-events: none; }\n.naut-ov-win-center { font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--naut-task); }\n.naut-ov-win-body { fill: var(--naut-task); fill-opacity: 0.22; stroke: var(--naut-task); stroke-width: 0.8; cursor: grab; }\n.naut-ov-win-handle { fill: var(--naut-bg); stroke: var(--naut-task); stroke-width: 1.6; cursor: ew-resize; }\n\n.naut-ov-cyc-track { fill: none; stroke: var(--naut-border); stroke-linecap: round; }\n.naut-ov-cyc-hatch-line { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n.naut-ov-cyc-missing { fill: none; opacity: 0.42; }\n.naut-ov-cyc-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-cyc-tick.is-strong { stroke: var(--naut-text-faint); stroke-width: 1; opacity: 1; }\n.naut-ov-cyc-lbl { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cyc-lbl.is-wkend { fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-sm { font-size: 9px; }\n.naut-ov-cyc-lbl.is-xs { font-size: 8px; fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-month { font-size: 11px; fill: var(--naut-text); }\n.naut-ov-cyc-focus { fill: none; stroke: var(--naut-text); stroke-width: 1.5; stroke-opacity: 0.7; }\n.naut-ov-cyc-knob { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; }\n.naut-ov-cyc-title { font-size: 30px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cyc-sub { font-size: 12px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-bigcount { font-size: var(--naut-font-md); font-weight: 600; margin-top: 4px; text-align: center; }\n.naut-ov-caption { color: var(--naut-text-muted); margin-top: 2px; text-align: center; font-size: var(--naut-font-xs); }\n.naut-ov-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 10px 0 6px; max-width: 620px; }\n.naut-ov-filters sup { font-size: 10px; margin-left: 2px; color: var(--naut-text-faint); font-weight: 400; }\n.naut-ov-glyph { vertical-align: middle; margin-right: 3px; }\n.naut-ov-legend { color: var(--naut-text-muted); font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: 620px; margin-top: 6px; }\n.naut-ov-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n\n.naut-ov-daynav { display: flex; align-items: center; gap: 10px; }\n.naut-ov-navbtn { border: 1px solid var(--naut-border); border-radius: 50%; width: 28px; height: 28px; padding: 0; cursor: pointer; flex: none; }\n.naut-ov-dayinfo { flex: 1; min-width: 0; }\n.naut-ov-dayhead { font-size: var(--naut-font-md); font-weight: 600; }\n.naut-ov-daymeta { color: var(--naut-text-muted); font-size: var(--naut-font-xs); margin-top: 2px; line-height: 1.45; }\n.naut-ov-daymeta.is-faint { color: var(--naut-text-faint); }\n.naut-ov-dayspiral { width: 100%; max-width: 250px; display: block; margin: 8px auto; }\n.naut-ov-dsp-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-ov-dsp-typical { fill: none; stroke: var(--naut-task); stroke-width: 4; }\n.naut-ov-dsp-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-dsp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-dsp-ai { fill: none; stroke: var(--naut-ai); stroke-width: 3; stroke-linecap: round; opacity: 0.82; }\n.naut-ov-dsp-center { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-items { max-height: 210px; overflow: auto; border-top: 1px solid var(--naut-border); }\n.naut-ov-item-row { display: grid; grid-template-columns: 92px 14px 1fr; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--naut-border); border-radius: 4px; font-size: var(--naut-font-xs); }\n.naut-ov-item-row:hover { background: var(--naut-hover-bg); }\n.naut-ov-item-row.is-link { cursor: pointer; }\n.naut-ov-item-row.is-ai { color: var(--naut-text-faint); }\n.naut-ov-item-t { color: var(--naut-text-muted); }\n.naut-ov-item-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-item-lbl.is-muted { color: var(--naut-text-faint); }\n.naut-ov-sym.is-main { color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-sym.is-plan, .naut-ov-sym.is-done { color: var(--naut-kw-done); }\n.naut-ov-sym.is-unplan { color: var(--naut-done); }\n.naut-ov-sym.is-event { color: var(--naut-event); }\n.naut-ov-sym.is-game { color: var(--naut-game); }\n.naut-ov-sym.is-ai { color: var(--naut-ai); }\n\n.naut-ov-sub-h { font-size: var(--naut-font-xs); font-weight: 700; color: var(--naut-text); margin: 12px 0 4px; }\n.naut-ov-plan-list { margin-top: 4px; }\n.naut-ov-plan-row { display: grid; grid-template-columns: 74px 1fr; gap: 6px; padding: 2px 0; font-size: var(--naut-font-xs); }\n.naut-ov-plan-row.is-link { cursor: pointer; }\n.naut-ov-plan-row.is-link:hover { background: var(--naut-hover-bg); }\n.naut-ov-age { color: var(--naut-text-faint); font-size: 11px; }\n.naut-ov-age.is-old { color: var(--naut-orange); font-weight: 600; }\n\n.naut-ov-mini-btn { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 6px; padding: 2px 9px; cursor: pointer; }\n.naut-ov-mini-btn:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n.naut-ov-collapse-btn { display: none; }\n\n.naut-ov-win-tag { color: var(--naut-task); }\n.naut-ov-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }\n.naut-ov-stat-top b { font-weight: 700; font-size: 16px; }\n.naut-ov-stat-top i { font-style: normal; font-size: 11px; margin-left: 6px; }\n.naut-ov-stat-top i.is-up { color: var(--naut-kw-done); }\n.naut-ov-stat-top i.is-down { color: var(--naut-orange); }\n.naut-ov-stat-top i.is-flat { color: var(--naut-text-faint); }\n.naut-ov-stat-cell span { color: var(--naut-text-muted); font-size: 11px; display: block; }\n.naut-ov-cmpnote { color: var(--naut-text-faint); font-size: 11px; margin-top: 8px; }\n\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  box-shadow: var(--naut-shadow-s);\n  padding: 6px 10px;\n  font-size: var(--naut-font-xs);\n  max-width: 320px;\n  z-index: 99;\n  white-space: pre-line;\n}\n\n.naut-ov-root.is-lite .naut-ov-adv { display: none; }\n.naut-ov-toggle { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 7px; padding: 3px 10px; cursor: pointer; }\n.naut-ov-toggle:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-tl-ctx { fill: var(--naut-task); fill-opacity: 0.10; }\n.naut-ov-tl-ctx-lbl { font-size: 10px; fill: var(--naut-task); }\n.naut-ov-tl-phase { cursor: pointer; }\n.naut-ov-tl-ph-rect { fill: var(--naut-bg-2); stroke: var(--naut-border); stroke-width: 0.8; rx: 2; }\n.naut-ov-tl-ph-rect.is-alt { fill: var(--naut-border); }\n.naut-ov-tl-ph-rect.is-gap { fill: transparent; stroke-dasharray: 2 2; }\n.naut-ov-tl-ph-txt { font-size: 9px; fill: var(--naut-text-muted); pointer-events: none; }\n.naut-ov-tl-hl { fill: var(--naut-orange); fill-opacity: 0.18; pointer-events: none; }\n.naut-ov-tl-anom { fill: var(--naut-orange); stroke: var(--naut-bg); stroke-width: 0.9; }\n.naut-ov-tl-note { fill: var(--naut-purple); }\n.naut-ov-tl-rate { fill: var(--naut-kw-done); }\n.naut-ov-tl-exp-line { stroke: var(--naut-main); stroke-width: 1.2; stroke-dasharray: 3 2; opacity: 0.75; }\n.naut-ov-tl-exp { fill: var(--naut-main); cursor: pointer; }\n\n.naut-ov-hour-lbl.is-mini { font-size: 8px; }\n.naut-ov-dial-center.is-mini { font-size: 9px; }\n.naut-ov-goal-line { stroke: var(--naut-kw-done); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.65; pointer-events: none; }\n.naut-ov-goal-line.is-end { stroke: var(--naut-orange); }\n.naut-ov-goal-lbl { font-size: 9px; fill: var(--naut-kw-done); font-weight: 600; pointer-events: none; }\n.naut-ov-goal-lbl.is-end { fill: var(--naut-orange); }\n.naut-ov-goal-main { fill: none; stroke: var(--naut-main); stroke-width: 3; stroke-linecap: round; opacity: 0.72; }\n.naut-ov-ring-hl { fill: none; stroke: var(--naut-task); opacity: 0.2; pointer-events: none; }\n.naut-ov-ring-anom-dot { fill: var(--naut-orange); opacity: 0.78; cursor: pointer; }\n.naut-ov-ring-note { fill: var(--naut-purple); stroke: var(--naut-bg); stroke-width: 0.7; cursor: pointer; }\n.naut-ov-ring-rate { fill: var(--naut-kw-done); stroke: var(--naut-bg); stroke-width: 0.7; }\n.naut-ov-cyc-anom { fill: none; stroke: var(--naut-orange); stroke-width: 1.1; stroke-dasharray: 2.5 2; opacity: 0.6; pointer-events: none; }\n\n.naut-ov-daymeta.is-warn { color: var(--naut-orange); }\n.naut-ov-rate { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.naut-ov-rate button { height: 24px; min-width: 26px; padding: 0 7px; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-rate button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-rate button.clear { min-width: auto; color: var(--naut-text-faint); }\n.naut-ov-note-ta { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: var(--naut-font-xs); padding: 6px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); margin-top: 4px; }\n.naut-ov-note-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }\n\n.naut-ov-findings { margin: 10px 0 8px; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg-2); }\n.naut-ov-find-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--naut-font-sm); }\n.naut-ov-find-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }\n.naut-ov-find { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg); border-left: 2.5px solid var(--naut-task); }\n.naut-ov-find.is-warn { border-left-color: var(--naut-orange); }\n.naut-ov-find.is-ok { border-left-color: var(--naut-kw-done); }\n.naut-ov-find-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-find-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.4; margin-top: 2px; }\n.naut-ov-spark { display: block; margin-top: 5px; width: 100%; max-width: 140px; height: 22px; }\n.naut-ov-spark-line { fill: none; stroke: var(--naut-task); stroke-width: 1.4; }\n.naut-ov-spark-dot { fill: var(--naut-orange); }\n\n.naut-ov-hl-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg)); font-size: var(--naut-font-xs); }\n.naut-ov-hl-bar:not(:empty) { display: flex; }\n\n.naut-ov-cmp-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }\n.naut-ov-cmp-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }\n.naut-ov-cmp-modes button { font: inherit; font-size: var(--naut-font-xs); padding: 3px 10px; border: 1px solid var(--naut-border); border-radius: 99px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-cmp-modes button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-cmp-modes button:disabled { opacity: 0.45; cursor: not-allowed; }\n.naut-ov-cmp-sels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: var(--naut-font-xs); }\n.naut-ov-select { font: inherit; font-size: var(--naut-font-xs); padding: 3px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); max-width: 240px; }\n.naut-ov-cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; width: 100%; align-items: start; }\n.naut-ov-cmp-name { text-align: center; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); margin-bottom: 4px; }\n.naut-ov-cmp-svg { width: 100%; max-width: 290px; display: block; margin: 0 auto; }\n.naut-ov-cmp-ring { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-cmp-ring.is-dashed { stroke-dasharray: 2 3; stroke: var(--naut-text-faint); }\n.naut-ov-cmp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-cmp-bar { stroke-width: 3.4; stroke-linecap: round; }\n.naut-ov-cmp-bar.is-more { stroke: var(--naut-kw-done); }\n.naut-ov-cmp-bar.is-less { stroke: var(--naut-orange); }\n.naut-ov-cmp-center-title { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cmp-center-sub { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cmp-tbl-wrap { width: 100%; overflow-x: auto; }\n.naut-ov-cmp-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-ov-cmp-table th, .naut-ov-cmp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-ov-cmp-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-ov-cmp-delta { font-weight: 600; color: var(--naut-text); }\n\n.naut-ov-sugg { padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg-2); margin-bottom: 8px; }\n.naut-ov-sugg.is-mark { border-left: 3px solid var(--naut-orange); }\n.naut-ov-sugg-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-sugg-why { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.45; margin-top: 3px; }\n.naut-ov-sugg-warn { font-size: var(--naut-font-xs); color: var(--naut-orange); margin-top: 3px; }\n.naut-ov-sugg-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }\n.naut-ov-sugg-actions button { font: inherit; font-size: 11px; padding: 2px 8px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-sugg-actions button:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-corr { padding: 7px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-corr:last-of-type { border-bottom: 0; }\n.naut-ov-corr.is-weak { opacity: 0.72; }\n.naut-ov-tag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--naut-border); color: var(--naut-text-muted); margin-left: 6px; }\n.naut-ov-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-li .is-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-addrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }\n.naut-ov-addrow input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 7px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); min-width: 0; }\n.naut-ov-addrow input.is-grow { flex: 1 1 120px; }\n.naut-ov-goal-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }\n.naut-ov-goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ov-goal-form input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 6px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); width: 100%; box-sizing: border-box; }\n.naut-ov-note { font-size: 11px; color: var(--naut-text-faint); margin-top: 8px; line-height: 1.45; grid-column: 1 / -1; }\n.naut-ov-modal-input { width: 100%; box-sizing: border-box; margin: 10px 0 12px; }\n.naut-ov-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }\n\n@media (max-width: 900px) {\n  .naut-ov-main { grid-template-columns: 1fr; }\n  .naut-ov-tl-ghost { font-size: 34px; }\n  .naut-ov-tl-hint { display: none; }\n  .naut-ov-collapse-btn { display: inline-flex; }\n  .naut-ov-goal-form { grid-template-columns: 1fr; }\n}\n';
+var styles_default = '/* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；\n   内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。\n   Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-3d-shade: #1c212b;\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n    --naut-3d-shade: #07090d;\n  }\n}\n.theme-dark .naut-root, .theme-dark .naut-embed, .theme-dark .naut-rev-root { --naut-3d-shade: #07090d; }\n.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);   /* 主线（[#A]）：柔砖红 */\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad: linear-gradient(90deg, #558ce6 0%, #4bb5a2 54%, #6cc48c 76%, #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-proj-0: #c76f52;\n  --naut-proj-1: #4f8a8b;\n  --naut-proj-2: #7b6ea8;\n  --naut-proj-3: #b88a44;\n  --naut-proj-4: #567ea8;\n  --naut-proj-5: #a8647c;\n  --naut-proj-other: var(--naut-text-faint);\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-root { padding: 10px 12px 24px; }\n/* macOS 窗口半透明（body.is-translucent）下，侧边栏透明滚动容器在 Chromium/Electron 合成器里滑动会产生严重重影/拖影；补上宿主侧栏底色以消除拖影 */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-root,\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-rev-root {\n  background-color: var(--naut-bg-2);\n}\n.naut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }\n.naut-head button { padding: 2px 8px; font-size: var(--naut-font-sm); }\n.naut-date { flex: 1; text-align: center; font-weight: 600; }\n/* 回放一整天 & 顶栏轻量操作（平时淡隐、悬停浮现、开启态保持常亮） */\n.naut-head .naut-playback { display: inline-flex; align-items: center; padding: 2px 6px; color: var(--naut-text-muted); opacity: 0.42; transition: opacity .18s ease-out, color .16s ease-out, transform .14s var(--naut-ease); }\n.naut-head:hover .naut-playback, .naut-head .naut-playback:focus-visible { opacity: 0.85; }\n.naut-head .naut-playback:hover:not(:disabled) { opacity: 1; color: var(--naut-task); transform: scale(1.08); }\n.naut-head .naut-playback:active:not(:disabled) { transform: scale(.9); }\n.naut-head .naut-playback:disabled, .naut-head .naut-playback.is-playing, .naut-head .naut-head-btn.is-on { color: var(--naut-task); opacity: 1; }\n.naut-head .naut-playback svg { width: 14px; height: 14px; }\n/* 起床 / 收工弹窗 */\n.naut-bounds-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }\n.naut-bounds-name { width: 5em; }\n.naut-bounds-row input { width: 7em; font-variant-numeric: tabular-nums; }\n.naut-bounds-row input.naut-preset-name-inp { flex: 1; min-width: 10em; font-variant-numeric: normal; }\n.naut-actual-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px 5.5em; }\n.naut-actual-presets button { font-size: var(--naut-font-sm); padding: 2px 10px; }\n.naut-slot-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }\n.naut-slot-pills button { font-size: var(--naut-font-sm); padding: 3px 10px; }\n.naut-slot-pills button.is-active { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: transparent; }\n.naut-slot-prio { margin: 0; }\n.naut-slot-preview { font-family: var(--font-monospace, monospace); opacity: .78; min-height: 1.2em; }\n.naut-bounds-row.is-hidden { display: none; }\n.naut-bounds-err { color: var(--naut-error); font-size: var(--naut-font-sm); min-height: 1.2em; margin: 4px 0; line-height: 1.4; }\n.naut-bounds-err.is-warn { color: var(--naut-orange); }\n.naut-preset-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }\n.naut-preset-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--naut-border); }\n.naut-preset-info { display: flex; flex-direction: column; min-width: 0; }\n.naut-preset-title { font-weight: 600; font-size: var(--naut-font-sm); color: var(--naut-text); }\n.naut-preset-meta { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-preset-actions { display: flex; gap: 6px; flex: none; }\n.naut-empty { color: var(--naut-text-muted); text-align: center; margin-top: 40px; }\n\n/* 容量条 */\n.naut-cap { margin-bottom: 6px; }\n.naut-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }\n.naut-bar > div { border-radius: 1px; transition: width .24s var(--naut-ease); }\n.naut-bar-task { background: var(--naut-task); }\n.naut-bar-free { background: var(--naut-border); }\n.naut-bar-over { background: var(--naut-prio); }\n.naut-over-text { color: var(--naut-prio); font-weight: 600; }\n.naut-left.is-positive { color: var(--naut-green); }\n.naut-left.is-warning { color: var(--naut-prio); font-weight: 600; }\n.naut-burn { display: inline-block; margin-right: 2px; font-size: .9em; transform-origin: 50% 90%; animation: naut-flicker 1.9s ease-in-out infinite; cursor: help; }\n.naut-muted { color: var(--naut-text-faint); }\n\n/* 容量条上的 Agent 色块与按 Agent 上色 */\n.naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }\n.naut-sw + .naut-sw { margin-left: -3px; }\n/* 按 Agent 上色：带 naut-by-xxx 的元素自己和里面用到 --naut-ai 的地方都换成那个 Agent 的颜色 */\n.naut-by-claude { --naut-ai: var(--naut-ai-claude); }\n.naut-by-codex { --naut-ai: var(--naut-ai-codex); }\n.naut-by-workbuddy { --naut-ai: var(--naut-ai-workbuddy); }\n.naut-by-dsh { --naut-ai: var(--naut-ai-dsh); }\n.naut-by-antigravity { --naut-ai: var(--naut-ai-antigravity); }\n.naut-bg-claude { background: var(--naut-ai-claude); }\n.naut-bg-codex { background: var(--naut-ai-codex); }\n.naut-bg-workbuddy { background: var(--naut-ai-workbuddy); }\n.naut-bg-dsh { background: var(--naut-ai-dsh); }\n.naut-bg-antigravity { background: var(--naut-ai-antigravity-grad); }\n\n/* 螺旋上方固定的一行：鼠标划到哪一段，立刻显示那一段的时间和做的事。高度定死，有字没字下面都不跳 */\n.naut-hover { display: flex; justify-content: center; align-items: baseline; gap: 8px; height: 1.6em; line-height: 1.6em; margin: 6px 0 -4px; padding: 0 4px; white-space: nowrap; overflow: hidden; font-size: var(--naut-font-sm); }\n.naut-hover-time { flex: none; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-hover-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--naut-text); }\n.naut-hover-sub { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n\n/* 螺旋 */\n.naut-svg-stage { position: relative; width: 100%; }\n.naut-svg-stage.is-25d { cursor: grab; touch-action: none; }\n.naut-svg-stage.is-25d.is-dragging { cursor: grabbing; }\n.naut-25d-canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; opacity: 0; border-radius: 8px; }\n.naut-svg-stage.is-25d-canvas-active .naut-25d-canvas { opacity: 1; }\n.naut-svg-stage.is-25d-canvas-active .naut-svg { visibility: hidden; }\n.naut-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .05)); }\n.naut-svg.is-25d { filter: none; overflow: hidden; border-radius: 8px; }\n.naut-25d-shadow { fill: none; stroke: var(--naut-border); stroke-width: 20; stroke-linecap: round; opacity: 0.48; pointer-events: none; transform: translateY(6px); filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .09)); }\n.theme-dark .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n.theme-dark .naut-svg.is-25d { filter: none; }\n.theme-dark .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n@media (prefers-color-scheme: dark) {\n  .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n  .naut-svg.is-25d { filter: none; }\n  .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n}\n.naut-snap .naut-svg { filter: none; }\n.naut-snap .naut-25d-shadow { display: none; }\n\n/* 2.5D 工作量等轴立体柱 */\n.naut-seg-3d { --naut-seg-c: var(--naut-task); --naut-seg-face: var(--naut-seg-c); cursor: pointer; }\n.naut-seg-3d.naut-event { --naut-seg-c: var(--naut-event); }\n.naut-seg-3d.naut-task { --naut-seg-c: var(--naut-task); }\n.naut-seg-3d.naut-prio { --naut-seg-c: var(--naut-prio); }\n.naut-seg-3d.naut-main { --naut-seg-c: var(--naut-main); }\n.naut-seg-3d.naut-done { --naut-seg-c: var(--naut-done); }\n.naut-seg-3d.naut-kw-todo { --naut-seg-c: var(--naut-kw-todo); }\n.naut-seg-3d.naut-kw-doing { --naut-seg-c: var(--naut-kw-doing); }\n.naut-seg-3d.naut-kw-done { --naut-seg-c: var(--naut-kw-done); }\n.naut-seg-3d.naut-kw-paused { --naut-seg-c: var(--naut-kw-paused); }\n.naut-seg-3d.naut-kw-waiting { --naut-seg-c: var(--naut-kw-waiting); }\n.naut-seg-3d.naut-kw-suspended { --naut-seg-c: var(--naut-kw-suspended); }\n.naut-seg-3d.naut-kw-toreview { --naut-seg-c: var(--naut-kw-toreview); }\n.naut-seg-3d.naut-kw-needok { --naut-seg-c: var(--naut-kw-needok); }\n.naut-seg-3d.naut-kw-errored { --naut-seg-c: var(--naut-kw-errored); }\n.naut-seg-3d.naut-kw-hitlimit { --naut-seg-c: var(--naut-kw-hitlimit); }\n.naut-seg-3d.naut-kw-queued { --naut-seg-c: var(--naut-kw-queued); }\n.naut-seg-3d.naut-kw-delegated { --naut-seg-c: var(--naut-kw-delegated); }\n.naut-seg-3d.naut-main-done { --naut-seg-c: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg-3d.naut-review { --naut-seg-c: var(--naut-review); }\n.naut-seg-3d.naut-game-seg { --naut-seg-c: var(--naut-game); }\n.naut-seg-3d.naut-worked, .naut-seg-3d.naut-done-event, .naut-seg-3d.naut-expired-event { --naut-seg-face: color-mix(in srgb, var(--naut-seg-c) 52%, var(--naut-bg)); }\n.naut-seg-3d.naut-alt { filter: saturate(0.88) brightness(1.06); }\n.naut-seg-3d.is-flat .naut-3d-flat { fill: var(--naut-seg-face); fill-opacity: 0.24; stroke: var(--naut-seg-c); stroke-width: 0.9; stroke-dasharray: 2.8 2.2; }\n.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat { fill-opacity: 0.34; stroke-dasharray: none; stroke-width: 0.6; }\n.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat, .naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat { fill-opacity: 0.20; opacity: 0.62; }\n.naut-3d-top { --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg)); fill: var(--naut-top-fill); stroke: var(--naut-top-fill); stroke-width: 0.45; }\n.naut-3d-wall-out { --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade)); fill: var(--naut-wout); stroke: var(--naut-wout); stroke-width: 0.35; }\n.naut-3d-wall-in { --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade)); fill: var(--naut-win); stroke: var(--naut-win); stroke-width: 0.35; }\n.naut-3d-wall-cap { fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade)); stroke: none; }\n.naut-3d-ridge-back { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade)); stroke-width: 0.45; stroke-linecap: round; opacity: 0.48; pointer-events: none; }\n.naut-3d-ridge { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg)); stroke-width: 0.72; stroke-linecap: round; opacity: 0.85; pointer-events: none; }\n.naut-seg-3d.is-extruded { transition: opacity .16s ease; }\n.naut-seg-3d.is-occluding { opacity: 0.22; }\n.naut-seg-3d.is-hot .naut-3d-top, .naut-seg-3d.is-hot .naut-3d-flat { filter: brightness(1.09); }\n.naut-seg-3d.is-hot .naut-3d-ridge { stroke: var(--naut-bg); stroke-width: 1.05; opacity: 0.95; }\n.naut-now-stem { stroke: var(--naut-now); stroke-width: 1.3; stroke-linecap: round; opacity: 0.7; pointer-events: none; }\n.naut-25d-ruler { pointer-events: none; opacity: 0.7; }\n.naut-25d-center-g, .naut-svg.is-25d .naut-center, .naut-svg.is-25d .naut-center-sub { pointer-events: none; }\n.naut-25d-ruler-axis, .naut-25d-ruler-tick { stroke: var(--naut-text-faint); stroke-width: 0.85; }\n.naut-25d-ruler-lbl { font-size: 7.5px; fill: var(--naut-text-faint); dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-25d-controls { position: absolute; top: 2px; right: 4px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px; border-radius: 99px; border: 1px solid var(--naut-border); background: var(--naut-bg); opacity: 0.3; transition: opacity .18s ease, border-color .15s ease; }\n.naut-svg-stage:hover .naut-25d-controls, .naut-svg-stage:focus-within .naut-25d-controls { opacity: 0.96; }\n@media (hover: none), (pointer: coarse) { .naut-25d-controls { opacity: 0.9; } }\n.naut-25d-ctrl-btn { padding: 1px 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10px; line-height: 1.45; cursor: pointer; font-variant-numeric: tabular-nums; transition: background-color .14s ease, color .14s ease; }\n.naut-25d-ctrl-btn.is-step { padding: 1px 5px; font-weight: 600; }\n.naut-25d-ctrl-btn.is-zoom-pct { min-width: 34px; text-align: center; }\n.naut-25d-ctrl-btn.is-transformed { color: var(--naut-task); font-weight: 600; }\n.naut-25d-ctrl-btn.is-help { width: 17px; padding: 1px 0; text-align: center; font-weight: 600; }\n.naut-25d-ctrl-btn:hover, .naut-25d-ctrl-btn.is-active { background: var(--naut-hover-bg); color: var(--naut-task); }\n.naut-25d-ctrl-btn:disabled { opacity: 0.32; cursor: default; pointer-events: none; }\n.naut-25d-help-pop { position: absolute; top: 28px; right: 4px; z-index: 4; width: min(296px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 11.5px; line-height: 1.5; text-align: left; }\n.naut-25d-help-title { font-weight: 700; font-size: 12px; color: var(--naut-text); margin-bottom: 6px; }\n.naut-25d-help-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 2px 0; align-items: baseline; }\n.naut-25d-help-k { color: var(--naut-task); font-weight: 600; font-size: 11px; }\n.naut-25d-help-v { color: var(--naut-text-muted); font-size: 11px; }\n.naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: 10.5px; }\n.naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }\n.naut-embed-wrap { position: relative; display: inline-block; width: 100%; max-width: 340px; margin: 0 auto; }\n.naut-embed-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0.22; transition: opacity .2s ease; z-index: 2; }\n.naut-embed-wrap:hover .naut-embed-controls, .naut-embed-wrap:focus-within .naut-embed-controls { opacity: 1; }\n.naut-embed-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .14s var(--naut-ease); }\n.naut-embed-btn:hover { background: var(--naut-hover-bg); color: var(--naut-text); transform: scale(1.08); }\n.naut-embed-btn:active { transform: scale(.92); }\n.naut-embed-btn.is-on { color: var(--naut-task); }\n.naut-embed-btn svg { width: 14px; height: 14px; }\n.naut-embed .naut-hour { pointer-events: none; }\n.naut-embed .naut-seg:not([role="link"]) { cursor: default; }\n.naut-embed [role="link"]:focus-visible { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.14); }\n.naut-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-hour-tick { stroke: var(--naut-bg); stroke-width: 1.1; stroke-linecap: butt; opacity: 0.65; pointer-events: none; }\n/* 没有记录的过去：斜纹（图案在螺旋自己的 <defs> 里，颜色跟着这里的 stripe） */\n.naut-gap { fill: none; stroke-width: 17; stroke-linecap: butt; opacity: .42; transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-gap:hover { opacity: .85; stroke-width: 21; }\n.naut-hatch-stripe { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n/* 还空着的时段：平时看不见，鼠标划过去亮一下；「现在」正落在里面的那一段更亮一点 */\n.naut-slot { fill: none; stroke: var(--naut-task); stroke-opacity: 0; stroke-width: 17; stroke-linecap: butt; pointer-events: stroke; transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-slot:hover { stroke-opacity: .14; stroke-width: 21; }\n.naut-slot.is-now:hover { stroke-opacity: .24; }\n.naut-seg { fill: none; stroke-width: var(--naut-seg-w, 17); stroke-linecap: butt; cursor: pointer; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out, filter .16s ease-out; }\n.naut-event { stroke: var(--naut-event); }\n.naut-task { stroke: var(--naut-task); }\n.naut-prio { stroke: var(--naut-prio); }\n.naut-main { stroke: var(--naut-main); }\n.naut-done { stroke: var(--naut-done); }\n/* 螺旋块跟随任务状态色（与 Agent Deck / Logseq Style Tasks keyword.css 一致） */\n.naut-seg.naut-kw-todo { stroke: var(--naut-kw-todo); }\n.naut-seg.naut-kw-doing { stroke: var(--naut-kw-doing); }\n.naut-seg.naut-kw-done { stroke: var(--naut-kw-done); }\n.naut-seg.naut-kw-paused { stroke: var(--naut-kw-paused); }\n.naut-seg.naut-kw-waiting { stroke: var(--naut-kw-waiting); }\n.naut-seg.naut-kw-suspended { stroke: var(--naut-kw-suspended); }\n.naut-seg.naut-kw-toreview { stroke: var(--naut-kw-toreview); }\n.naut-seg.naut-kw-needok { stroke: var(--naut-kw-needok); }\n.naut-seg.naut-kw-errored { stroke: var(--naut-kw-errored); }\n.naut-seg.naut-kw-hitlimit { stroke: var(--naut-kw-hitlimit); }\n.naut-seg.naut-kw-queued { stroke: var(--naut-kw-queued); }\n.naut-seg.naut-kw-delegated { stroke: var(--naut-kw-delegated); }\n.naut-seg.naut-main-done { stroke: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg.naut-review { stroke: var(--naut-review); }\n.naut-seg.naut-game-seg { stroke: var(--naut-game); }\n.naut-done-event, .naut-seg.naut-expired-event { opacity: 0.42; }\n.naut-seg.naut-alt { filter: saturate(0.84) brightness(1.12); }\n/* 做到一半：已经做过的几段画淡，后面排的画实 */\n.naut-seg.naut-worked { opacity: 0.45; }\n.naut-hour { font-size: 8px; fill: var(--naut-text-muted); opacity: 0.75; text-anchor: middle; dominant-baseline: middle; }\n.naut-log { fill: var(--naut-text); opacity: 0.7; }\n.naut-center { font-size: 16px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub { font-size: 9.5px; font-weight: 500; fill: var(--naut-text-muted); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub.is-over { fill: var(--naut-prio); font-weight: 600; }\n/* 中间时间下面的复习张数 */\n.naut-center-rev { font-size: 9.5px; font-weight: 600; fill: var(--naut-review); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; cursor: help; }\n/* 现在：一根中性色的指针（红色留给「重要」），圆点外面一圈底色，压在线段上也看得清 */\n.naut-now { stroke: var(--naut-now); stroke-width: 1.1; stroke-linecap: round; opacity: 0.42; pointer-events: none; }\n.naut-now-dot { fill: var(--naut-now); stroke: var(--naut-bg); stroke-width: 1.75; pointer-events: none; }\n.naut-now-halo { fill: var(--naut-now); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.6s ease-out infinite; }\n\n/* 🤖 人机协作 / 🎮 游戏：内圈细线 */\n.naut-ai, .naut-game, .naut-rev { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.82; transition: stroke-width .16s var(--naut-ease); }\n.naut-ai { stroke: var(--naut-ai); }\n.naut-ai.is-live { opacity: 0.94; animation: naut-pomo-breathe 2.6s ease-in-out infinite; }\n.naut-ai-flow { fill: none; stroke: var(--naut-ai); stroke-width: 4.1; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: 0.42; pointer-events: none; animation: naut-ai-flow 2.8s linear infinite; }\n.naut-ai-live-dot { fill: var(--naut-ai); stroke: var(--naut-bg); stroke-width: 1.3; pointer-events: none; }\n.naut-ai-live-halo { fill: var(--naut-ai); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-ai.is-live.is-hot, .naut-ai.is-live.is-pinned { animation: none; opacity: 1; }\n.naut-ai.is-hot ~ .naut-ai-flow, .naut-ai.is-pinned ~ .naut-ai-flow { animation-play-state: paused; }\n.naut-game { stroke: var(--naut-game); }\n.naut-rev { stroke: var(--naut-review); }\n.naut-ai.is-hot, .naut-ai.is-pinned, .naut-game.is-hot, .naut-rev.is-hot { stroke-width: 5; opacity: 1; }\n/* 细线上面叠的一条看不见的粗线，只管接鼠标 */\n.naut-hit { fill: none; stroke: transparent; stroke-width: 9; stroke-linecap: round; pointer-events: stroke; }\n.naut-hit.is-clickable { cursor: pointer; }\n\n/* 这天实际开始之前 / 结束之后 */\n.naut-off { fill: none; stroke: var(--naut-border); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }\n/* 起止把手 */\n.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }\n.naut-handle:hover { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }\n.naut-handle-label { font-size: 10px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }\n\n/* 鼠标停在螺旋的一段或列表的一行上：仅高亮这一件事本身的线段和列表行，其余背景与色块保持稳定不闪烁 */\n.naut-seg:hover, .naut-seg.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }\n.naut-seg.is-hot { opacity: 1; }\n.naut-row.is-hot { background: var(--naut-hover-bg); }\n\n/* 列表 */\n.naut-list { margin-top: 8px; font-size: var(--naut-font-sm); }\n.naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }\n.naut-row { display: flex; gap: 8px; padding: 3px 6px; border-radius: 0 4px 4px 0; border-left: 3px solid transparent; cursor: pointer; transition: background-color .12s ease-out; }\n.naut-row.is-upnext { cursor: default; }\n.naut-row:hover { background: var(--naut-hover-bg); }\n.naut-st-dot { flex: none; width: 1.1em; text-align: center; font-size: .85em; line-height: 1.4; color: var(--naut-task); opacity: .85; user-select: none; cursor: pointer; transition: transform .12s ease-out, opacity .12s ease-out; }\n.naut-st-dot:hover { opacity: 1; transform: scale(1.18); }\n.naut-dot-tip { position: fixed; z-index: 9999; pointer-events: none; max-width: 240px; padding: 5px 9px; border-radius: 7px; font-size: 12px; line-height: 1.45; color: var(--naut-text); background: var(--naut-bg-2); border: 1px solid var(--naut-border); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); white-space: pre-line; }\n.naut-row.is-main .naut-st-dot { color: var(--naut-main); }\n.naut-row.is-prio .naut-st-dot { color: var(--naut-prio); }\n.naut-row.is-kw-todo .naut-st-dot { color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing .naut-st-dot { color: var(--naut-kw-doing); }\n.naut-row.is-kw-done .naut-st-dot { color: var(--naut-kw-done); }\n.naut-row.is-kw-paused .naut-st-dot { color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting .naut-st-dot { color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended .naut-st-dot { color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview .naut-st-dot { color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok .naut-st-dot { color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored .naut-st-dot { color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit .naut-st-dot { color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued .naut-st-dot { color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated .naut-st-dot { color: var(--naut-kw-delegated); }\n.naut-time { min-width: 3.6em; flex: none; white-space: nowrap; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-dur { flex: none; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-row.is-event { border-left-color: var(--naut-event); }\n.naut-row.is-task { border-left-color: var(--naut-task); }\n.naut-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-row.is-main { border-left-color: var(--naut-main); }\n.naut-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-row.is-done { border-left-color: var(--naut-done); color: var(--naut-text-muted); }\n.naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }\n.naut-row.is-susp { border-left-color: var(--naut-text-faint); color: var(--naut-text-muted); }\n.naut-row.is-kw-todo { border-left-color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing { border-left-color: var(--naut-kw-doing); }\n.naut-row.is-kw-done { border-left-color: var(--naut-kw-done); }\n.naut-row.is-kw-paused { border-left-color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting { border-left-color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended { border-left-color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview { border-left-color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok { border-left-color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored { border-left-color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit { border-left-color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued { border-left-color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated { border-left-color: var(--naut-kw-delegated); }\n.naut-row.is-main.is-done { border-left-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-row.is-review { border-left-color: var(--naut-review); }\n.naut-row.is-game { border-left-color: var(--naut-game); }\n.naut-row.is-game .naut-st-dot { color: var(--naut-game); }\n.naut-row.naut-ai-row { border-left-color: var(--naut-ai); cursor: pointer; }\n.naut-row.naut-ai-row .naut-dur { color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text)); font-weight: 600; }\n/* 进行中的那一行：时间前面一个跟着呼吸的小圆点；「接下来」已有左侧状态圆点，不重复画左边条和第二个圆点，直接让状态圆点呼吸 */\n.naut-row.is-doing .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-row.is-doing.is-prio .naut-time::before { background: var(--naut-prio); }\n.naut-row.is-doing.is-main .naut-time::before { background: var(--naut-main); }\n.naut-row.is-doing.is-kw-doing .naut-time::before { background: var(--naut-kw-doing); }\n.naut-row.is-upnext { border-left: 0; border-radius: 4px; padding-left: 4px; }\n.naut-row.is-upnext.is-doing .naut-time::before { display: none; }\n.naut-row.is-upnext.is-doing .naut-st-dot { animation: naut-breathe 2.8s ease-in-out infinite; }\n\n/* 置顶任务区：最上方的轻提示容器 */\n.naut-sec-pinned { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.naut-pin-clear { padding: 0 5px; height: auto; border: 0; border-radius: 4px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); text-transform: none; letter-spacing: normal; color: var(--naut-text-faint); cursor: pointer; opacity: 0.75; transition: opacity .15s ease, color .15s ease, background-color .15s ease; }\n.naut-pin-clear:hover { opacity: 1; color: var(--naut-text); background: var(--naut-hover-bg); }\n.naut-pin-group { margin: 2px 0 8px; padding: 3px 4px; border-radius: 6px; background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent); border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent); }\n\n/* 列表里能折叠的小节标题、小字说明 */\n.naut-proj-head { cursor: pointer; user-select: none; }\n.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }\n\n/* 🤖 人机协作：近 7 天 */\n.naut-ai-week { display: flex; gap: 4px; height: 44px; margin: 6px 4px 2px; }\n.naut-ai-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }\n.naut-ai-bar { display: flex; flex-direction: column-reverse; gap: 1px; overflow: hidden; opacity: 0.45; border-radius: 3px 3px 0 0; transform-origin: bottom; transition: opacity .15s; }\n.naut-ai-part { flex: 1 0 0; min-height: 1px; }\n.naut-ai-col.is-cur .naut-ai-bar, .naut-ai-col:hover .naut-ai-bar { opacity: 1; }\n.naut-ai-day { font-size: 9px; text-align: center; color: var(--naut-text-faint); margin-top: 2px; }\n\n/* 🤖 这件任务期间的 Claude 会话 */\n.naut-ai-badge { flex: none; font-size: .8em; color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text)); margin-left: 4px; cursor: pointer; }\n.naut-ai-badge:hover { text-decoration: underline; }\n.naut-ai-badge.is-weak { opacity: .45; }\n.naut-ai-modal .naut-ai-sess { border-left: 3px solid var(--naut-ai); padding: 6px 10px; margin: 10px 0; }\n.naut-ai-sess.is-weak { opacity: .65; border-left-color: var(--naut-border); }\n.naut-ai-sess-title { font-weight: 600; }\n.naut-ai-sess-text { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin-top: 2px; }\n.naut-ai-sess-meta { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-top: 4px; word-break: break-all; }\n.naut-ai-sess-btns { display: flex; gap: 8px; margin-top: 6px; }\n\n/* 📏 预估 vs 实际 */\n.naut-review-row { border-left-color: var(--naut-text-faint); }\n/* 📋 当日复盘：一件一行，左边的色条是状态。多用了的偏差用橙色提一下，少用的不特别标（省下时间不算功，多花时间也不算过） */\n.naut-dayrev { border-left-color: var(--naut-border); }\n.naut-dayrev .naut-time { min-width: 4.2em; }\n.naut-dayrev.is-compared { border-left-color: var(--naut-task); }\n.naut-dayrev.is-compared .naut-time { color: var(--naut-text); font-weight: 600; }\n.naut-dayrev.is-over-est .naut-time { color: var(--naut-orange); }\n.naut-dayrev.is-live { border-left-color: var(--naut-task); }\n.naut-dayrev.is-live .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-dayrev.is-paused { border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-dayrev.is-no-estimate { border-left-color: var(--naut-ai); }\n.naut-dayrev.is-not-started .naut-label, .naut-dayrev.is-not-tracked .naut-label { color: var(--naut-text-muted); }\n\n/* 快捷操作 */\n.naut-ai-group { font-weight: 600; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--naut-border); }\n.naut-quick-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.naut-kbd { flex: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ai-more { margin-top: 8px; }\n.naut-ai-more > summary { cursor: pointer; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }\n\n/* ---------------- 动效 ---------------- */\n\n/* 一直在动的只有三处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸；容量条上正在流逝的那一笔前面的小火苗 */\n@keyframes naut-pulse { from { transform: scale(1); opacity: 0.32; } to { transform: scale(3.4); opacity: 0; } }\n@keyframes naut-breathe { 50% { opacity: 0.5; } }\n@keyframes naut-pomo-breathe { 50% { opacity: 0.72; } }\n@keyframes naut-dash-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -15; } }\n@keyframes naut-ai-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }\n@keyframes naut-flicker { 30% { transform: scale(1.1, 1.16) rotate(-3deg); } 60% { transform: scale(.96, 1.04) rotate(3deg); opacity: .82; } }\n.naut-seg.naut-live { animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-seg.naut-live:hover, .naut-seg.naut-live.is-hot { animation: none; opacity: 1; }\n\n/* 入场（.naut-enter）：只在打开视图、换一天时放一次，每分钟的刷新不放。\n   轨道从早上往夜里画出来，各段按自己的开始时间（--naut-d）跟着长出来，指针转到现在，列表一行行浮上来 */\n@keyframes naut-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-draw-soft { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 18% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-fade { from { opacity: 0; } }\n@keyframes naut-rise { from { opacity: 0; transform: translateY(6px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }\n@keyframes naut-sweep { from { opacity: 0; transform: rotate(-38deg); } to { opacity: 1; transform: rotate(0deg); } }\n@keyframes naut-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n@keyframes naut-grow { from { transform: scaleY(0); } }\n\n.naut-enter .naut-track { animation: naut-draw .48s var(--naut-ease) backwards; }\n.naut-enter .naut-off { animation: naut-fade .28s ease-out .18s backwards; }\n.naut-enter .naut-gap { animation: naut-fade .32s ease-out .2s backwards; }\n.naut-enter .naut-seg { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-seg.naut-live { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }\n.naut-enter .naut-ai, .naut-enter .naut-game, .naut-enter .naut-rev { animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards; }\n.naut-enter .naut-hour, .naut-enter .naut-hour-tick, .naut-enter .naut-log { animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-now-g { transform-origin: 160px 160px; animation: naut-sweep .45s var(--naut-ease) .08s backwards; }\n.naut-enter .naut-handle, .naut-enter .naut-center, .naut-enter .naut-center-rev { animation: naut-fade .25s ease-out .2s backwards; }\n.naut-enter .naut-bar { transform-origin: left center; animation: naut-wipe .36s var(--naut-ease) backwards; }\n.naut-enter .naut-cap > :not(.naut-bar) { animation: naut-fade .24s ease-out .06s backwards; }\n.naut-enter .naut-list > * { animation: naut-rise .24s var(--naut-ease) backwards; animation-delay: calc(80ms + var(--naut-i, 0) * 12ms); }\n.naut-enter .naut-ai-bar { animation: naut-grow .32s var(--naut-ease) backwards; }\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar { animation-delay: 22ms; }\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar { animation-delay: 44ms; }\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar { animation-delay: 66ms; }\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar { animation-delay: 88ms; }\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar { animation-delay: 110ms; }\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar { animation-delay: 132ms; }\n\n/* 回放：指针、彗星拖尾和中间的时刻跟着连续模拟时间滑行，中间的字与指针换成强调色；呼吸先停，免得和扫过去的动作打架 */\n.naut-play-trail { fill: none; stroke: var(--naut-task); stroke-width: 15; stroke-linecap: round; opacity: 0.16; pointer-events: none; }\n.naut-playing .naut-bar > div { transition: none; }\n.naut-playing .naut-center { fill: var(--naut-task); font-weight: 700; }\n.naut-playing .naut-hover-time { color: var(--naut-task); }\n.naut-playing .naut-now { stroke: var(--naut-task); stroke-width: 1.45; opacity: 0.72; }\n.naut-playing .naut-now-dot { fill: var(--naut-task); }\n.naut-playing .naut-now-halo { fill: var(--naut-task); animation-duration: 1.05s; }\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo { animation: none; }\n\n/* 截成 PNG 发 Telegram 的那份离屏副本：不动。系统设了「减弱动态效果」的也不动 */\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n}\n\n/* ---------------- 主线目标弹窗 ---------------- */\n.naut-goal-modal { --naut-ease: cubic-bezier(.2, .7, .2, 1); width: min(460px, 92vw); }\n.naut-fm-title { font-size: 1.25em; font-weight: 700; }\n.naut-fm-sub { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin: 4px 0 14px; line-height: 1.5; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-goal-modal *, .modal.naut-goal-modal { animation: none; transition: none; }\n}\n\n/* ---------------- 状态栏 ---------------- */\n/* 在做事：计时；连着做过了番茄钟阈值变红，开太久像是忘了关就提醒检查。没在做：今天的容量，超载 / 空档不足时变橙 */\n.status-bar-item.naut-status { font-variant-numeric: tabular-nums; transition: color .3s ease; }\n.status-bar-item.naut-status.is-warning { color: var(--naut-orange); }\n.status-bar-item.naut-status.is-overdue { color: var(--naut-error); }\n.status-bar-item.naut-status.is-forgotten { color: var(--naut-error); font-weight: 600; animation: naut-breathe 2.8s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) {\n  .status-bar-item.naut-status.is-forgotten, .status-bar-item.naut-status { animation: none; transition: none; }\n}\n\n/* ---------------- ⌃⌥V 现在怎样 ---------------- */\n/* 从上到下：时刻和今天过了多少 → 三块容量数字 → 在做的（计时每秒走）→ 接下来 → 今天的成绩 → 一排按钮。打开时一块一块浮上来 */\n.modal.naut-status-modal { width: min(480px, 92vw); padding: 22px 22px 18px; border-radius: 16px; }\n.naut-status-modal .modal-content > * { animation: naut-rise .34s var(--naut-ease) backwards; animation-delay: calc(var(--naut-i, 0) * 26ms); }\n.naut-st-head { display: flex; align-items: flex-end; gap: 14px; }\n.naut-st-clock { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--naut-text); }\n.naut-st-headright { padding-bottom: 3px; min-width: 0; }\n.naut-st-date { font-weight: 600; }\n.naut-st-sub { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 今天过了多少：一条细轨道，蓝的一段是已经过去的，小圆点是现在 */\n.naut-st-day { position: relative; height: 4px; margin: 14px 0 16px; border-radius: 2px; background: var(--naut-border); }\n.naut-st-day-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--naut-task) 35%, transparent), var(--naut-task)); transform-origin: left; animation: naut-st-grow .7s var(--naut-ease) .12s backwards; }\n.naut-st-day-now { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--naut-bg); border: 2.5px solid var(--naut-task); box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent); animation: naut-st-ping 2.6s ease-out infinite; }\n@keyframes naut-st-grow { from { transform: scaleX(0); } }\n@keyframes naut-st-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }\n/* 三块数字 */\n.naut-st-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n.naut-st-tile { padding: 10px 12px 9px; border-radius: 12px; background: var(--naut-bg-2); border: 1px solid var(--naut-border); transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease); }\n.naut-st-tile:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .06); }\n.naut-st-tile-v { font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }\n.naut-st-tile-l { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 1px; }\n.naut-st-tile.is-positive { background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-green) 30%, transparent); }\n.naut-st-tile.is-positive .naut-st-tile-v { color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text)); }\n.naut-st-tile.is-warning { background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent); }\n.naut-st-tile.is-warning .naut-st-tile-v { color: var(--naut-prio); }\n.naut-st-budget { margin-top: 8px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 小节标题：字后面拖一条细线 */\n.naut-st-sec { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); letter-spacing: .04em; }\n.naut-st-sec::after { content: ""; flex: 1; height: 1px; background: var(--naut-border); }\n/* 一行一件事：左边是时刻 / 状态，右边是时长 / 计时；左边的色条和螺旋上同一种颜色 */\n.naut-st-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid var(--naut-border); cursor: default; transition: background-color .12s ease, transform .12s var(--naut-ease); }\n.naut-st-row.is-doing, .naut-st-row.is-task, .naut-st-row.is-prio, .naut-st-row.is-event, .naut-st-row.is-paused, .naut-st-row.is-over { cursor: pointer; }\n.naut-st-row:hover { background: var(--naut-hover-bg); }\n.naut-st-row:active { transform: scale(.985); }\n.naut-st-left { flex: none; min-width: 3.4em; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-st-right { flex: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-row.is-doing { border-left-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 6%, transparent); }\n.naut-st-row.is-doing .naut-st-label { font-weight: 600; }\n.naut-st-row.is-doing .naut-st-right { color: var(--naut-task); font-weight: 600; }\n.naut-st-row.is-doing .naut-st-left { min-width: 0; }\n.naut-st-row.is-doing .naut-st-left::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--naut-task); vertical-align: 1px; animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-st-row.is-doing.is-auto { border-left-color: var(--naut-ai); background: color-mix(in srgb, var(--naut-ai) 7%, transparent); }\n.naut-st-row.is-doing.is-auto .naut-st-left::before { background: var(--naut-ai); }\n.naut-st-row.is-doing.is-auto .naut-st-right { color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text)); }\n.naut-st-row.is-paused .naut-st-left { min-width: 0; }\n.naut-st-row.is-task { border-left-color: var(--naut-task); }\n.naut-st-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-st-row.is-event { border-left-color: var(--naut-event); }\n.naut-st-row.is-paused .naut-st-label { color: var(--naut-text-muted); }\n.naut-st-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-st-empty { padding: 14px 0 4px; text-align: center; color: var(--naut-text-muted); }\n/* 今天的成绩：几个小胶囊 */\n.naut-st-chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-st-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: var(--naut-font-sm); background: var(--naut-bg-2); border: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-st-chip.is-over { color: var(--naut-orange); border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent); }\n.naut-st-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }\n.naut-st-btns button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; cursor: pointer; transition: transform .12s var(--naut-ease), filter .15s; }\n.naut-st-btns button:active { transform: scale(.96); }\n.naut-st-btns button .naut-kbd { opacity: .65; font-size: var(--naut-font-xs); }\n.naut-st-btns button.mod-cta .naut-kbd { color: inherit; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before { animation: none; transition: none; }\n}\n\n.naut-sec-ai { display: flex; align-items: center; justify-content: space-between; }\n\n@keyframes naut-prog-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }\n/* 设置里填得不对的输入框（比如日期分界写成了 25:00）：边框换成低饱和的砖红 */\n/* 主线进度条：紧贴在主线块第一行下面，细轨、主线色调淡，不抢正文；悬停或拖动时才清楚一点 */\n.naut-main-slider { display: block; max-width: 240px; margin: 0 0 3px; text-indent: 0; font-size: var(--naut-font-xs); color: var(--naut-text-faint); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint)); --slider-thumb-width: 7px; --slider-thumb-height: 7px; --slider-thumb-radius: 50%; --slider-thumb-y: 1.5px; --slider-track-height: 2px; --slider-thumb-border-width: 1.5px; --slider-thumb-border-color: var(--naut-ms); animation: naut-prog-in .3s ease-out both; }\n.naut-ms-row { display: flex; align-items: center; gap: 6px; line-height: 1.4; transition: color .2s ease; }\n.naut-ms-row + .naut-ms-row { margin-top: 2px; }\n.naut-ms-row:hover, .naut-ms-row:focus-within { color: var(--naut-text-muted); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted)); }\n.naut-ms-name { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-main-slider input.naut-ms-range { flex: 1; min-width: 80px; height: 2px; margin: 0; padding: 4px 0; box-sizing: content-box; border-radius: 1px; -webkit-appearance: none; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--naut-ms) var(--v, 0%), color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box; }\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 7px; margin-top: 1.5px; border-radius: 50%; background: var(--naut-bg); border: 1.5px solid var(--naut-ms); box-shadow: 0 0 0 1.5px var(--naut-bg); transition: transform .15s ease; }\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb { transform: scale(1.25); }\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb { transform: scale(1.45); }\n.naut-ms-val { flex: none; width: 2.6em; text-align: right; font-size: .92em; font-variant-numeric: tabular-nums; }\n.naut-ms-done { color: var(--naut-text-faint); }\n.cm-line > .naut-main-slider + br { display: none; }   /* 行尾是挂件时 CodeMirror 补的 <br> 会多出一行空白 */\n/* 先定目标的弹框：沿用专注弹框的标题和说明，输入框和按钮依次升上来 */\n.naut-goal-input { width: 100%; resize: vertical; min-height: 4.5em; font-size: var(--naut-font-md); line-height: 1.5; animation: naut-rise .32s ease-out .05s backwards; }\n.naut-goal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; animation: naut-rise .32s ease-out .12s backwards; }\n@media (prefers-reduced-motion: reduce) { .naut-main-slider, .naut-goal-input, .naut-goal-btns { animation: none; } .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { transition: none; } }\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input { border-color: #c8635f; box-shadow: 0 0 0 1px rgba(200, 99, 95, .25); }\n.naut-setting-warn { color: var(--naut-orange); margin: -6px 0 12px; font-size: 12px; line-height: 1.5; }\n.vertical-tab-content.naut-settings { padding-block-start: 0; }\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs, .naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover, .naut-settings-toc button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-settings-tabs button[aria-current="page"] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span { color: var(--naut-text-muted); margin-inline-end: 2px; }\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current="location"] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible { outline: 2px solid var(--naut-interactive); outline-offset: -2px; }\n.naut-settings-body { padding-block-start: 12px; }\n.naut-settings-body > p.setting-item-description { margin: 2px 0 10px; }\n.naut-settings-advanced { margin-block: 10px; }\n.naut-settings-advanced summary { color: var(--naut-text-muted); cursor: pointer; padding-block: 4px; }\n\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list { display: contents; }\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset { flex: none; }\n\n/* 进度条下面那几行：左边一格图标、文字从同一条线开始，数字等宽；细账在悬停提示里 */\n.naut-cap-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; margin-top: 3px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; cursor: help; }\n.naut-cap-row.naut-cap-plan { margin-top: 6px; color: var(--naut-text); }\n.naut-cap-row.naut-cap-budget { margin-top: 2px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-cap-row.naut-cap-budget .naut-cap-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; white-space: normal; }\n.naut-cap-budget-events { display: inline-flex; align-items: baseline; gap: 3px; }\n.naut-cap-row.naut-cap-budget .naut-burn { margin-right: 0; font-size: .88em; }\n.naut-cap-ico { justify-self: center; font-size: .95em; line-height: 1; }\n.naut-cap-ico.naut-burn { margin-right: 0; }\n.naut-cap-val { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.naut-cap-val > span { transition: color .3s ease; }\n.naut-cap-val .naut-sw { margin: 0 0 0 6px; }\n.naut-cap-val .naut-sw + .naut-sw { margin-left: 3px; }\n/* 🎯 主线那一行：●◐○ 用主线的绿 */\n.naut-cap-row.naut-cap-main.mod-clickable { color: var(--naut-text); cursor: pointer; }   /* 有主线时才可点；还没定主线的那句照常灰 */\n.naut-main-pips { color: var(--naut-main); letter-spacing: 1px; }\n.naut-cap-row.is-error .naut-cap-val { white-space: normal; color: var(--naut-error); }\n\n/* 界面图标：emoji 显示成 Lucide（main.js「界面图标」一节）。跟字号走，和文字基线对齐 */\n.naut-ico { display: inline-flex; vertical-align: -0.14em; margin: 0 0.12em; color: var(--naut-text-muted); }\n.naut-ico svg { width: 1em; height: 1em; stroke-width: 2; }\n.naut-ico[data-tone="red"] { color: var(--naut-red); }\n.naut-ico[data-tone="green"] { color: var(--naut-green); }\n.naut-ico[data-tone="orange"] { color: var(--naut-orange); }\n.naut-ico[data-tone] svg { fill: currentColor; }\n.naut-ico[data-emoji="🗄"] { color: var(--naut-purple); }\n\n/* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播。只要有一个循环动画在播，整个窗口每一帧都要重新算样式、重画，\n   窗口大的时候很费：实测空闲时渲染进程 CPU 约 50%、GPU 约 11%，停下来以后约 23%、2%。入场动画不停，免得卡在没画出来的第一帧 */\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before { animation-play-state: paused; }\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }   /* 这条同时挂着入场描线和呼吸：只停呼吸 */\n\n/* Agent 内圈详情浮层不撑动螺旋，鼠标可移入卡片点击操作。 */\n.naut-hover.is-agent { position: relative; overflow: visible; z-index: 8; }\n.naut-hover.is-agent.is-pinned { border-radius: 6px; background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent); }\n.naut-hover.is-agent .naut-hover-text { color: var(--naut-hover-agent); flex: none; }\n.naut-ai-hover-card { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: min(420px, 60vh); overflow: auto; padding: 10px 12px; border: 1px solid var(--naut-border); border-top: 2px solid var(--naut-hover-agent); border-radius: 8px; background: var(--naut-bg); box-shadow: var(--naut-shadow-s); text-align: left; white-space: normal; line-height: 1.5; font-size: var(--naut-font-sm); }\n.naut-ai-hover-caption { color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n.naut-ai-hover-session { padding: 8px 0; }\n.naut-ai-hover-session + .naut-ai-hover-session { border-top: 1px solid var(--naut-border); }\n.naut-ai-hover-title { font-weight: 600; color: var(--naut-text); overflow-wrap: anywhere; }\n.naut-ai-hover-progress { color: var(--naut-hover-agent); }\n.naut-ai-hover-stats, .naut-ai-hover-context, .naut-ai-hover-reply { color: var(--naut-text-muted); overflow-wrap: anywhere; }\n.naut-ai-hover-context { font-size: var(--naut-font-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.naut-ai-hover-reply { margin-top: 4px; }\n.naut-ai-hover-actions { display: flex; gap: 6px; margin-top: 6px; }\n.naut-ai-hover-actions button, button.naut-ai-hover-more { height: 24px; padding: 2px 7px; font-size: var(--naut-font-xs); box-shadow: none; }\n\n.naut-hover button.naut-ai-hover-toggle { flex: none; height: 20px; padding: 0 5px; border: 0; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-hover button.naut-ai-hover-toggle:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n\n/* 🍅 轻量化番茄钟栏与螺旋外沿预订轨 */\n.naut-pomo { margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent); }\n.naut-pomo.is-active { border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-pomo) 7%, transparent); }\n.naut-pomo-row { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); }\n.naut-pomo-ico { flex: none; line-height: 1; }\n.naut-pomo-presets { display: inline-flex; gap: 2px; padding: 1px; border-radius: 6px; background: var(--naut-border); }\n.naut-pomo-presets button.naut-pomo-pill { height: 21px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: pointer; }\n.naut-pomo-presets button.naut-pomo-pill:hover { color: var(--naut-text); }\n.naut-pomo-presets button.naut-pomo-pill.is-on { background: var(--naut-bg); color: var(--naut-pomo); font-weight: 600; }\n.naut-pomo-custom { width: 4.2em; height: 22px; padding: 0 5px; font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; text-align: center; }\n.naut-pomo-row button.naut-pomo-btn { height: 22px; padding: 0 8px; font-size: var(--naut-font-xs); box-shadow: none; cursor: pointer; }\n.naut-pomo-row button.naut-pomo-btn.is-start { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--naut-text); opacity: 0.82; transition: opacity .12s ease-out, transform .12s var(--naut-ease), background-color .12s ease-out; }\n.naut-pomo-row button.naut-pomo-btn.is-start:hover { opacity: 1; background: var(--naut-hover-bg); }\n.naut-pomo-row button.naut-pomo-btn.is-start:active { transform: scale(.9); }\n.naut-pomo-row button.naut-pomo-btn.is-start svg { width: 12px; height: 12px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; }\n.naut-pomo-count { margin-left: auto; font-size: var(--naut-font-xs); color: var(--naut-pomo); font-variant-numeric: tabular-nums; opacity: 0.85; cursor: help; }\n.naut-pomo-cd { font-weight: 700; color: var(--naut-pomo); font-variant-numeric: tabular-nums; }\n.naut-pomo-end { color: var(--naut-text-muted); font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; }\n.naut-pomo-task { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--naut-text); font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-pomo-task:hover { text-decoration: underline; }\n.naut-pomo-task.is-static { cursor: default; }\n.naut-pomo-task.is-static:hover { text-decoration: none; }\n.naut-pomo.is-active .naut-pomo-btn { margin-left: auto; }\n.naut-pomo-prog { height: 3px; margin-top: 5px; border-radius: 2px; background: color-mix(in srgb, var(--naut-pomo) 16%, transparent); overflow: hidden; }\n.naut-pomo-fill { height: 100%; border-radius: 2px; background: var(--naut-pomo); transition: width .4s linear; }\n\n/* 螺旋外沿番茄钟弧段：已完成淡细弧、进行中已兑现实线、未实现预订虚线 + 终点圆点 */\n.naut-pomo-hist { fill: none; stroke: var(--naut-pomo); stroke-width: 2.5; stroke-linecap: round; opacity: 0.42; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; }\n.naut-pomo-hist.is-hot { stroke-width: 4; opacity: 0.92; }\n.naut-pomo-elapsed { fill: none; stroke: var(--naut-pomo); stroke-width: 3.5; stroke-linecap: round; opacity: 0.92; transition: stroke-width .16s var(--naut-ease); animation: naut-pomo-breathe 2.8s ease-in-out infinite; }\n.naut-pomo-elapsed.is-hot { stroke-width: 4.5; animation: none; opacity: 1; }\n.naut-pomo-plan { fill: none; stroke: var(--naut-pomo); stroke-width: 2.8; stroke-dasharray: 4 3.5; stroke-linecap: round; opacity: 0.58; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; animation: naut-dash-flow 2.4s linear infinite; }\n.naut-pomo-plan.is-hot { stroke-width: 4; opacity: 0.9; animation: none; }\n.naut-pomo-now-dot { fill: var(--naut-pomo); stroke: var(--naut-bg); stroke-width: 1.4; pointer-events: none; }\n.naut-pomo-now-halo { fill: var(--naut-pomo); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-pomo-end-dot { fill: var(--naut-bg); stroke: var(--naut-pomo); stroke-width: 1.6; cursor: pointer; }\n.theme-dark .naut-ai.is-live { opacity: 1; }\n.theme-dark .naut-ai-flow { opacity: 0.56; }\n.theme-dark .naut-pomo-plan { opacity: 0.68; }\n@media (prefers-color-scheme: dark) {\n  .naut-ai.is-live { opacity: 1; }\n  .naut-ai-flow { opacity: 0.56; }\n  .naut-pomo-plan { opacity: 0.68; }\n}\n\n/* 优先级小方块（[#A] / [#B] / [#C] 及模糊简写）：同时作用于编辑器、阅读视图与螺旋面板，变量不限于 .naut-root */\n.naut-prio-badge, .naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a { background: var(--naut-prio-a); }\n.naut-prio-badge.is-prio-b { background: var(--naut-prio-b); }\n.naut-prio-badge.is-prio-c { background: var(--naut-prio-c); }\n.cm-line .naut-prio-badge { cursor: pointer; }\n.cm-line .naut-prio-badge.is-attached, .markdown-reading-view .naut-prio-badge.is-attached { margin-left: 0.22em; }\n.naut-prio-raw { font-family: var(--naut-font-mono); font-weight: 600; border-radius: 3px; padding: 0 1px; }\n.naut-prio-raw.is-prio-a { color: var(--naut-prio-a); background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent); }\n.naut-prio-raw.is-prio-b { color: var(--naut-prio-b); background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent); }\n.naut-prio-raw.is-prio-c { color: var(--naut-prio-c); background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent); }\n.naut-row .naut-prio-badge, .naut-st-row .naut-prio-badge { margin-right: 5px; border-radius: 3px; min-width: 1.38em; height: 1.38em; }\n.naut-row.is-done .naut-prio-badge { opacity: 0.65; }\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden { display: none; }\n\n/* 📏 独立螺旋复盘视图（日 / 周 / 月） */\n.naut-rev-linkbtn { margin-top: 6px; padding: 3px 9px; font-size: var(--naut-font-xs); }\n.naut-rev-root { padding: 16px 22px 36px; overflow: auto; max-width: 1120px; margin: 0 auto; }\n.naut-rev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--naut-border); margin-bottom: 16px; }\n.naut-rev-title { font-size: 16px; font-weight: 700; color: var(--naut-text); }\n.naut-rev-seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--naut-border); gap: 2px; }\n.naut-rev-seg button { height: 24px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-sm); color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-seg button.is-on { background: var(--naut-bg); color: var(--naut-text); font-weight: 600; }\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition: border-color .15s, color .15s, background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }\n.naut-pro-lock-desc { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; }\n.naut-pro-lock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }\n.naut-pro-modal { width: min(500px, 92vw); }\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status { font-size: var(--naut-font-sm); color: var(--naut-text); line-height: 1.5; }\n.naut-pro-terms { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 6px; line-height: 1.5; }\n.naut-pro-lbl { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin-bottom: 4px; }\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg { min-height: 18px; font-size: var(--naut-font-xs); color: var(--naut-orange); margin-bottom: 6px; }\n.naut-pro-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }\n.naut-pro-spacer { flex: 1; }\n.naut-rev-nav { display: inline-flex; gap: 4px; }\n.naut-rev-nav button, .naut-rev-actions button { height: 26px; padding: 0 9px; font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-rev-range { font-size: var(--naut-font-sm); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-rev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n\n.naut-rev-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }\n.naut-rev-kpi { padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 9px; background: var(--naut-bg-2); }\n.naut-rev-kpi.is-warn { border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border)); }\n.naut-rev-kpi.is-ok { border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border)); }\n.naut-rev-kpi-k { font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-kpi-v { font-size: 20px; font-weight: 700; color: var(--naut-text); font-variant-numeric: tabular-nums; margin: 2px 0; }\n.naut-rev-kpi-s { font-size: var(--naut-font-xs); color: var(--naut-text-faint); line-height: 1.4; }\n\n.naut-rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }\n.naut-rev-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-rev-card.is-wide { grid-column: 1 / -1; }\n.naut-rev-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; }\n\n.naut-rev-svg-bar { width: 100%; height: 28px; display: block; margin-bottom: 8px; }\n.naut-rev-svg-trend { width: 100%; height: 120px; display: block; }\n.naut-rev-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n.naut-rev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }\n\n.naut-rev-daily { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--naut-border); }\n.naut-rev-dcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }\n.naut-rev-dstack { width: 100%; max-width: 18px; flex: 1; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 3px 3px 0 0; }\n.naut-rev-dseg { width: 100%; }\n.naut-rev-dlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n\n.naut-rev-heat { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }\n.naut-rev-hcell { display: flex; flex-direction: column; align-items: center; gap: 2px; }\n.naut-rev-hwork { width: 100%; height: 18px; border-radius: 3px; background: var(--naut-task); }\n.naut-rev-hai { width: 100%; height: 8px; border-radius: 2px; background: var(--naut-ai-claude); }\n.naut-rev-hai.is-conc { background: var(--naut-main); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent); }\n.naut-rev-hgap { width: 100%; height: 10px; border-radius: 2px; background: var(--naut-text-faint); }\n.naut-rev-hlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-rev-meta-row { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 4px; line-height: 1.5; }\n.naut-rev-ai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }\n.naut-rev-ai-col { min-width: 0; }\n.naut-rev-align-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--naut-border); margin-bottom: 8px; }\n.naut-rev-ai-item { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-ai-item:last-child { border-bottom: 0; }\n.naut-rev-ai-item .naut-rev-dev-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-rev-ai-item .naut-rev-badge { flex-shrink: 0; }\n\n.naut-rev-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-rev-table th, .naut-rev-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }\n.naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-subh { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin: 8px 0 4px; }\n.naut-rev-dev { padding: 6px 0; border-bottom: 1px solid var(--naut-border); }\n.naut-rev-dev:last-child { border-bottom: 0; }\n.naut-rev-dev-top { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); flex-wrap: wrap; }\n.naut-rev-dev-lbl { font-weight: 600; cursor: pointer; color: var(--naut-text); }\n.naut-rev-dev-lbl:hover { text-decoration: underline; }\n.naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; border-radius: 99px; background: var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n.naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }\n.naut-rev-pill { height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--naut-border); background: transparent; box-shadow: none; font-size: 10px; color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-pill:hover { border-color: var(--naut-text-muted); color: var(--naut-text); }\n.naut-rev-pill.is-on { background: color-mix(in srgb, var(--naut-main) 16%, transparent); border-color: var(--naut-main); color: var(--naut-main); font-weight: 600; }\n\n.naut-rev-roll { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-roll.is-stalled .naut-rev-badge { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n\n/* nautilus-enhanced 灵感 9 项视觉增强 */\n.naut-head .naut-head-btn.is-on { color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, transparent); }\n.naut-head .naut-head-btn[data-mode="active"].is-on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-head .naut-head-btn[data-mode="on"].is-on { background: color-mix(in srgb, var(--naut-task) 24%, transparent); font-weight: 600; }\n.naut-svg.has-labels { max-width: 680px; }\n.naut-seg.naut-alt:hover, .naut-seg.naut-alt.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); opacity: 1; }\n.naut-seg-dots { fill: none; stroke-width: var(--naut-seg-dw, 14); stroke-linecap: butt; pointer-events: none; }\n.naut-prog-dot { fill: var(--naut-bg); opacity: 0.72; }\n.naut-label-group { --naut-lbl-c: var(--naut-task); cursor: pointer; }\n.naut-label-group.is-main { --naut-lbl-c: var(--naut-main); }\n.naut-label-group.is-prio { --naut-lbl-c: var(--naut-prio); }\n.naut-label-group.is-event { --naut-lbl-c: var(--naut-event); }\n.naut-label-group.is-review { --naut-lbl-c: var(--naut-review); }\n.naut-label-group.is-game { --naut-lbl-c: var(--naut-game); }\n.naut-label-group.is-kw-todo { --naut-lbl-c: var(--naut-kw-todo); }\n.naut-label-group.is-kw-doing { --naut-lbl-c: var(--naut-kw-doing); }\n.naut-label-group.is-kw-done { --naut-lbl-c: var(--naut-kw-done); }\n.naut-label-group.is-kw-paused { --naut-lbl-c: var(--naut-kw-paused); }\n.naut-label-group.is-kw-waiting { --naut-lbl-c: var(--naut-kw-waiting); }\n.naut-label-group.is-kw-suspended { --naut-lbl-c: var(--naut-kw-suspended); }\n.naut-label-group.is-kw-toreview { --naut-lbl-c: var(--naut-kw-toreview); }\n.naut-label-group.is-kw-needok { --naut-lbl-c: var(--naut-kw-needok); }\n.naut-label-group.is-kw-errored { --naut-lbl-c: var(--naut-kw-errored); }\n.naut-label-group.is-kw-hitlimit { --naut-lbl-c: var(--naut-kw-hitlimit); }\n.naut-label-group.is-kw-queued { --naut-lbl-c: var(--naut-kw-queued); }\n.naut-label-group.is-kw-delegated { --naut-lbl-c: var(--naut-kw-delegated); }\n.naut-link-line { fill: none; stroke: var(--naut-lbl-c); stroke-width: 0.9; stroke-dasharray: 2.5 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.30; transition: opacity .18s, stroke-width .15s, stroke-dasharray .18s; }\n.naut-label-box { fill: none; stroke: var(--naut-interactive); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-link-dot { fill: var(--naut-lbl-c); opacity: 0.48; transition: opacity .18s, transform .18s; }\n.naut-label-body { transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s; }\n.naut-label-bar { fill: var(--naut-lbl-c); opacity: 0.72; transition: opacity .15s; }\n.naut-label-text { font-size: var(--naut-lbl-fs, 10.5px); font-weight: 500; fill: color-mix(in srgb, var(--naut-lbl-c) 40%, var(--naut-text)); transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-dur { font-size: var(--naut-lbl-dur-fs, 9px); font-weight: 400; fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label-meta { font-size: var(--naut-lbl-meta-fs, 8.6px); fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; opacity: 0.88; transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-group.is-done .naut-label-body { opacity: 0.62; }\n.naut-label-group.is-done .naut-label-bar { opacity: 0.45; }\n.naut-label-group.is-done .naut-label-text { text-decoration: line-through; }\n.naut-label-group.is-done .naut-link-line, .naut-label-group.is-done .naut-link-dot { opacity: 0.22; }\n.naut-label-group.is-done:hover .naut-label-text, .naut-label-group.is-done.is-hot .naut-label-text { text-decoration: none; }\n.naut-label-group:hover .naut-link-line, .naut-label-group.is-hot .naut-link-line { stroke-dasharray: none; stroke-width: 1.5; opacity: 0.92; }\n.naut-label-group:hover .naut-link-dot, .naut-label-group.is-hot .naut-link-dot { opacity: 1; }\n.naut-label-group:hover .naut-label-bar, .naut-label-group.is-hot .naut-label-bar { opacity: 1; }\n.naut-label-group:hover .naut-label-body, .naut-label-group.is-hot .naut-label-body { opacity: 1; }\n.naut-label-group:hover .naut-label-text, .naut-label-group.is-hot .naut-label-text { fill: var(--naut-lbl-c); font-weight: 600; opacity: 1; }\n.naut-label-group:hover .naut-label-meta, .naut-label-group.is-hot .naut-label-meta { opacity: 1; }\n.naut-label-group.is-right:hover .naut-label-body, .naut-label-group.is-right.is-hot .naut-label-body { transform: translateX(3px); }\n.naut-label-group.is-left:hover .naut-label-body, .naut-label-group.is-left.is-hot .naut-label-body { transform: translateX(-3px); }\n.naut-svg.is-25d.is-25d-moving .naut-label-text,\n.naut-svg.is-25d.is-25d-moving .naut-label-meta { opacity: 0; pointer-events: none; }\n.naut-collapsed-bar { margin: 6px 0 4px; padding: 6px 10px; border: 1px dashed var(--naut-border); border-radius: 6px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); text-align: center; cursor: pointer; }\n.naut-collapsed-bar:hover { color: var(--naut-text); border-color: var(--naut-text-faint); }\n.naut-mirror-tag { display: inline-block; margin-left: 4px; font-size: 0.8em; color: var(--naut-text-faint); vertical-align: baseline; }\n\n@media (max-width: 780px) {\n  .naut-rev-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .naut-rev-grid { grid-template-columns: minmax(0, 1fr); }\n  .naut-rev-ai-grid { grid-template-columns: minmax(0, 1fr); }\n}\n\n.naut-jsetup-why { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; margin: 6px 0 8px; }\n.naut-jsetup-path { display: inline-block; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); }\n.naut-jsetup-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n.naut-jsetup-lbl { font-size: var(--naut-font-sm); font-weight: 600; margin-bottom: 8px; }\n.naut-jsetup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }\n.naut-jsetup-choice { text-align: left; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg-2); cursor: pointer; height: auto; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }\n.naut-jsetup-choice.is-on { border-color: var(--naut-interactive); background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2)); }\n.naut-jsetup-choice-t { font-size: var(--naut-font-sm); font-weight: 600; }\n.naut-jsetup-choice-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.5; }\n.naut-jsetup-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }\n.naut-jsetup-segbtn.is-on { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: var(--naut-interactive); }\n.naut-jsetup-filerow { display: flex; gap: 8px; align-items: center; }\n.naut-jsetup-filerow input { flex: 1; min-width: 0; }\n.naut-jsetup-ta, .naut-jpolicy-ta { width: 100%; min-height: 92px; font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); line-height: 1.5; }\n.naut-jsetup-select, .naut-jsetup-input { width: 100%; margin-top: 4px; }\n.naut-jsetup-hint { margin-top: 6px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.55; }\n.naut-jsetup-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n\n.naut-about-stack { display: flex; flex-direction: column; gap: 16px; }\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.naut-about-card-title { font-size: 16px; font-weight: 650; line-height: 1.45; color: var(--naut-text); }\n.naut-about-intro .naut-about-card-title { font-size: 20px; letter-spacing: -0.02em; }\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub { margin-top: 6px; font-size: var(--naut-font-sm); line-height: 1.6; color: var(--naut-text-muted); }\n.naut-about-intro .naut-about-actions { margin-top: 12px; }\n.naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }\n.naut-about-pro-note { color: var(--naut-text-muted); }\n.naut-about-pro-note.is-active { color: var(--naut-green); font-weight: 600; }\n.naut-about-pro-note.is-locked { color: var(--naut-text-muted); font-weight: 500; }\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover { background: transparent; }\n.naut-about-divider { height: 1px; background: var(--naut-border); margin: 4px 0 14px; }\n.naut-about-actions { display: flex; flex-wrap: wrap; gap: 8px; }\n.naut-about-actions button { cursor: pointer; }\n.naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }\n.naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-update-notice-actions button { cursor: pointer; }\n\n/* 长程纵览（多日钟盘 + 周期螺旋 + 日详情检查器） */\n.naut-rev-root.is-overview { max-width: 1320px; }\n.naut-ov-root { font-variant-numeric: tabular-nums; }\n.naut-ov-root svg text { font-variant-numeric: tabular-nums; }\n.naut-ov-root .hit { cursor: pointer; }\n.naut-ov-ring-hit, .naut-ov-cyc-hit { pointer-events: stroke; }\n.naut-ov-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.naut-ov-range-lbl { font-size: var(--naut-font-sm); color: var(--naut-text-muted); }\n.naut-ov-load-badge { font-size: var(--naut-font-xs); color: var(--naut-task); }\n.naut-ov-spacer { flex: 1; }\n.naut-ov-seg { display: inline-flex; gap: 2px; align-items: center; }\n.naut-ov-seg-lab { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-right: 4px; }\n.naut-ov-seg button, .naut-ov-toggle, .naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on, .naut-ov-toggle.is-on, .naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover, .naut-ov-toggle:hover, .naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled { opacity: 0.35; cursor: default; }\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden, .naut-ov-seg button.is-hidden { display: none; }\n.naut-ov-period-lbl { padding: 2px 6px; font-size: var(--naut-font-sm); color: var(--naut-text); }\n\n.naut-ov-tl-wrap { position: relative; height: 160px; user-select: none; margin-top: 4px; }\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 52px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize; }\n.naut-ov-tl-win { fill: var(--naut-task); fill-opacity: 0.08; }\n.naut-ov-tl-base { stroke: var(--naut-border); }\n.naut-ov-tl-bar { fill: var(--naut-task); }\n.naut-ov-tl-bar.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-bar.is-ghost { opacity: 0.3; }\n.naut-ov-tl-ai { fill: var(--naut-ai); opacity: 0.75; }\n.naut-ov-tl-ai.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-maindot { fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-tl-cov.is-seg { fill: var(--naut-text-muted); opacity: 0.75; }\n.naut-ov-tl-cov.is-pt { fill: var(--naut-text-faint); opacity: 0.35; }\n.naut-ov-tl-mon text { font-size: 9px; fill: var(--naut-text-muted); }\n.naut-ov-tl-mon.is-on text { fill: var(--naut-task); font-weight: 700; text-decoration: underline; }\n.naut-ov-tl-tick { stroke: var(--naut-text-faint); }\n.naut-ov-tl-cursor { stroke: var(--naut-text-muted); stroke-width: 0.7; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-ov-tl-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; color: var(--naut-text-faint); font-size: 11px; margin-bottom: 12px; }\n.naut-ov-tl-hint { text-align: center; }\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n\n.naut-ov-main { display: grid; grid-template-columns: minmax(380px, 1.25fr) minmax(300px, 1fr); gap: 16px; }\n.naut-ov-main.is-full { grid-template-columns: 1fr; }\n.naut-ov-main.is-full .naut-ov-dial-svg,\n.naut-ov-main.is-full .naut-ov-cyc-svg,\n.naut-ov-main.is-full .naut-ov-dial-3d { max-width: 920px; }\n.naut-ov-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-ov-card.is-hidden { display: none; }\n.naut-ov-aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }\n.naut-ov-stage { display: flex; flex-direction: column; align-items: center; }\n.naut-ov-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }\n.naut-ov-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }\n\n.naut-ov-subbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; min-height: 26px; }\n.naut-ov-dial-wrap { position: relative; width: 100%; display: flex; justify-content: center; }\n.naut-ov-zoombar { position: absolute; top: 0; right: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-zoombar button { font: inherit; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); width: 26px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-zoombar button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-zoombar button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-zoombar span { font-size: 11px; color: var(--naut-text-faint); min-width: 36px; text-align: center; }\n.naut-ov-dial-svg, .naut-ov-cyc-svg, .naut-ov-dial-3d { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }\n.naut-ov-dial-3d { cursor: grab; display: block; }\n.naut-ov-dial-3d.is-dragging { cursor: grabbing; }\n.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,\n.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg { display: none; }\n.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar { display: none; }\n.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn { display: none; }\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop { display: none; }\n.naut-ov-3d-presets { position: absolute; top: 0; left: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-3d-presets button { font: inherit; font-size: 11px; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); padding: 0 7px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-3d-presets button.naut-ov-3d-help-btn { width: 22px; padding: 0; font-weight: 600; }\n.naut-ov-3d-presets button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-3d-presets button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-3d-help-pop { position: absolute; top: 34px; left: 0; z-index: 4; width: min(330px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 12px; line-height: 1.5; text-align: left; }\n.naut-ov-play-front { fill: none; stroke: var(--naut-task); stroke-width: 1.5; stroke-opacity: 0.42; pointer-events: none; }\n.theme-dark .naut-ov-play-front { stroke-opacity: 0.58; }\n@media (prefers-color-scheme: dark) { .naut-ov-play-front { stroke-opacity: 0.58; } }\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl { transition: none; }\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track { stroke: var(--naut-task); stroke-width: 0.9; opacity: 0.72; }\n\n.naut-ov-bezel-outer { fill: none; stroke: var(--naut-border); stroke-width: 1.4; }\n.naut-ov-bezel-inner { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-bezel-core { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.6; }\n.naut-ov-tick { stroke: var(--naut-text-muted); stroke-width: 0.6; }\n.naut-ov-tick.is-major { stroke-width: 1.2; }\n.naut-ov-grid { stroke: var(--naut-border); stroke-width: 0.4; }\n.naut-ov-grid.is-major { stroke-width: 0.8; }\n.naut-ov-hour-lbl { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-ds-line { stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.7; }\n.naut-ov-nudge-tri { fill: var(--naut-text-faint); }\n.naut-ov-ring-track { fill: none; stroke: var(--naut-border); stroke-width: 0.45; }\n.naut-ov-ring-track.is-empty { stroke: var(--naut-text-faint); stroke-width: 0.5; stroke-dasharray: 1 4; }\n.naut-ov-week-sep { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; }\n.naut-ov-rest-arc { fill: none; stroke: var(--naut-text); stroke-opacity: 0.04; }\n.naut-ov-frag-arc { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.9; stroke-dasharray: 1.5 1.8; }\n.naut-ov-pt { stroke: var(--naut-bg); stroke-width: 0.8; }\n.naut-ov-ring-date { font-size: 7.5px; fill: var(--naut-text-muted); }\n.naut-ov-ring-g { transition: opacity .18s; }\n.naut-ov-ring-g.is-dim { opacity: 0.22; }\n.naut-ov-ring-g.is-focus { opacity: 1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve { opacity: 0.26; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick { opacity: 0.24; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band { stroke-opacity: 0.1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus { stroke-opacity: 0.82; stroke-width: 1.1; }\n.naut-ov-ring-focus-band { fill: none; stroke: var(--naut-text); stroke-opacity: 0.07; pointer-events: none; }\n.naut-ov-ring-focus { fill: none; stroke: var(--naut-text-muted); stroke-width: 0.9; stroke-opacity: 0.6; pointer-events: none; }\n.naut-ov-dial-hov { fill: none; stroke: var(--naut-text); stroke-width: 0.7; }\n.naut-ov-curve { fill: none; stroke: var(--naut-text-muted); stroke-width: 1.2; opacity: 0.75; }\n.naut-ov-curve.is-end { stroke-dasharray: 5 3; }\n.naut-ov-curve-tick { stroke: var(--naut-text); stroke-linecap: round; opacity: 0.8; }\n.naut-ov-curve-tick.is-end { opacity: 0.45; }\n.naut-ov-curve-tick.is-inferred { stroke-dasharray: 1 2; opacity: 0.4; }\n.naut-ov-petal { stroke: var(--naut-task); stroke-width: 3; stroke-linecap: round; opacity: 0.45; transition: opacity .15s, stroke-width .15s, stroke .15s; }\n.naut-ov-petal.is-in-win { stroke: var(--naut-task); opacity: 0.95; }\n.naut-ov-petal:hover { opacity: 1; stroke-width: 4; }\n.naut-ov-petal.is-grav-lit { opacity: 0.96; stroke-width: 3.8; }\n.naut-ov-petal.is-grav-lit.is-grav-ai { stroke: var(--naut-ai); }\n.naut-ov-petal.is-grav-dim { opacity: 0.15; }\n.naut-ov-gravity-ref { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; stroke-opacity: 0.35; pointer-events: none; transition: stroke-opacity .15s; }\n.naut-ov-gravity-ref.is-lit { stroke-opacity: 0.62; }\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition: stroke-width .15s, stroke-opacity .15s, fill-opacity .15s;\n}\n.naut-ov-gravity-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }\n.naut-ov-gravity-needle { stroke: var(--naut-task); stroke-width: 1.3; stroke-linecap: round; opacity: 0.65; transition: stroke-width .15s, opacity .15s; }\n.naut-ov-gravity-dot { fill: var(--naut-task); opacity: 0.78; transition: opacity .15s; }\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring { stroke-dasharray: 4 3; fill-opacity: 0.025; stroke-opacity: 0.34; }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring { fill: var(--naut-ai); stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle { stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot { fill: var(--naut-ai); }\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring { stroke-width: 2.2; stroke-opacity: 0.92; fill-opacity: 0.1; stroke-dasharray: none; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle { stroke-width: 2.1; opacity: 1; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot { opacity: 1; }\n.naut-ov-gravity-lbl { font-size: 9px; text-anchor: middle; fill: var(--naut-text-muted); opacity: 0.82; transition: opacity .15s, fill .15s; }\n.naut-ov-gravity-lbl.is-ai { fill: var(--naut-ai); }\n.naut-ov-gravity-lbl.is-lit { opacity: 1; fill: var(--naut-task); font-weight: 600; }\n.naut-ov-gravity-lbl.is-lit.is-ai { fill: var(--naut-ai); }\n.naut-ov-dial-center { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-win-sector { fill: var(--naut-task); fill-opacity: 0.08; stroke: var(--naut-task); stroke-width: 0.8; pointer-events: none; }\n.naut-ov-win-center { font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--naut-task); }\n.naut-ov-win-body { fill: var(--naut-task); fill-opacity: 0.22; stroke: var(--naut-task); stroke-width: 0.8; cursor: grab; }\n.naut-ov-win-handle { fill: var(--naut-bg); stroke: var(--naut-task); stroke-width: 1.6; cursor: ew-resize; }\n\n.naut-ov-cyc-track { fill: none; stroke: var(--naut-border); stroke-linecap: round; }\n.naut-ov-cyc-hatch-line { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n.naut-ov-cyc-missing { fill: none; opacity: 0.42; }\n.naut-ov-cyc-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-cyc-tick.is-strong { stroke: var(--naut-text-faint); stroke-width: 1; opacity: 1; }\n.naut-ov-cyc-lbl { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cyc-lbl.is-wkend { fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-sm { font-size: 9px; }\n.naut-ov-cyc-lbl.is-xs { font-size: 8px; fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-month { font-size: 11px; fill: var(--naut-text); }\n.naut-ov-cyc-focus { fill: none; stroke: var(--naut-text); stroke-width: 1.5; stroke-opacity: 0.7; }\n.naut-ov-cyc-knob { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; }\n.naut-ov-cyc-title { font-size: 30px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cyc-sub { font-size: 12px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-bigcount { font-size: var(--naut-font-md); font-weight: 600; margin-top: 4px; text-align: center; }\n.naut-ov-caption { color: var(--naut-text-muted); margin-top: 2px; text-align: center; font-size: var(--naut-font-xs); }\n.naut-ov-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 10px 0 6px; max-width: 620px; }\n.naut-ov-filters sup { font-size: 10px; margin-left: 2px; color: var(--naut-text-faint); font-weight: 400; }\n.naut-ov-proj-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin: 2px 0 6px; max-width: 620px; }\n.naut-ov-proj-lbl { font-size: 11px; color: var(--naut-text-faint); margin-right: 2px; }\n.naut-ov-proj-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-proj-chip:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-proj-chip.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 12%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-proj-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--naut-proj-chip-col, var(--naut-proj-other)); }\n.naut-ov-proj-dur { color: var(--naut-text-faint); font-size: 10px; }\n.naut-ov-glyph { vertical-align: middle; margin-right: 3px; }\n.naut-ov-legend { color: var(--naut-text-muted); font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: 620px; margin-top: 6px; }\n.naut-ov-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n\n.naut-ov-daynav { display: flex; align-items: center; gap: 10px; }\n.naut-ov-navbtn { border: 1px solid var(--naut-border); border-radius: 50%; width: 28px; height: 28px; padding: 0; cursor: pointer; flex: none; }\n.naut-ov-dayinfo { flex: 1; min-width: 0; }\n.naut-ov-dayhead { font-size: var(--naut-font-md); font-weight: 600; }\n.naut-ov-daymeta { color: var(--naut-text-muted); font-size: var(--naut-font-xs); margin-top: 2px; line-height: 1.45; }\n.naut-ov-daymeta.is-faint { color: var(--naut-text-faint); }\n.naut-ov-dayspiral { width: 100%; max-width: 250px; display: block; margin: 8px auto; }\n.naut-ov-dsp-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-ov-dsp-typical { fill: none; stroke: var(--naut-task); stroke-width: 4; }\n.naut-ov-dsp-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-dsp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-dsp-ai { fill: none; stroke: var(--naut-ai); stroke-width: 3; stroke-linecap: round; opacity: 0.82; }\n.naut-ov-dsp-center { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-items { max-height: 210px; overflow: auto; border-top: 1px solid var(--naut-border); }\n.naut-ov-item-row { display: grid; grid-template-columns: 92px 14px 1fr; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--naut-border); border-radius: 4px; font-size: var(--naut-font-xs); }\n.naut-ov-item-row:hover { background: var(--naut-hover-bg); }\n.naut-ov-item-row.is-link { cursor: pointer; }\n.naut-ov-item-row.is-ai { color: var(--naut-text-faint); }\n.naut-ov-item-t { color: var(--naut-text-muted); }\n.naut-ov-item-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-item-lbl.is-muted { color: var(--naut-text-faint); }\n.naut-ov-sym.is-main { color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-sym.is-plan, .naut-ov-sym.is-done { color: var(--naut-kw-done); }\n.naut-ov-sym.is-unplan { color: var(--naut-done); }\n.naut-ov-sym.is-event { color: var(--naut-event); }\n.naut-ov-sym.is-game { color: var(--naut-game); }\n.naut-ov-sym.is-ai { color: var(--naut-ai); }\n\n.naut-ov-sub-h { font-size: var(--naut-font-xs); font-weight: 700; color: var(--naut-text); margin: 12px 0 4px; }\n.naut-ov-plan-list { margin-top: 4px; }\n.naut-ov-plan-row { display: grid; grid-template-columns: 74px 1fr; gap: 6px; padding: 2px 0; font-size: var(--naut-font-xs); }\n.naut-ov-plan-row.is-link { cursor: pointer; }\n.naut-ov-plan-row.is-link:hover { background: var(--naut-hover-bg); }\n.naut-ov-age { color: var(--naut-text-faint); font-size: 11px; }\n.naut-ov-age.is-old { color: var(--naut-orange); font-weight: 600; }\n\n.naut-ov-mini-btn { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 6px; padding: 2px 9px; cursor: pointer; }\n.naut-ov-mini-btn:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n.naut-ov-collapse-btn { display: none; }\n\n.naut-ov-win-tag { color: var(--naut-task); }\n.naut-ov-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }\n.naut-ov-stat-top b { font-weight: 700; font-size: 16px; }\n.naut-ov-stat-top i { font-style: normal; font-size: 11px; margin-left: 6px; }\n.naut-ov-stat-top i.is-up { color: var(--naut-kw-done); }\n.naut-ov-stat-top i.is-down { color: var(--naut-orange); }\n.naut-ov-stat-top i.is-flat { color: var(--naut-text-faint); }\n.naut-ov-stat-cell span { color: var(--naut-text-muted); font-size: 11px; display: block; }\n.naut-ov-cmpnote { color: var(--naut-text-faint); font-size: 11px; margin-top: 8px; }\n\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  box-shadow: var(--naut-shadow-s);\n  padding: 6px 10px;\n  font-size: var(--naut-font-xs);\n  max-width: 320px;\n  z-index: 99;\n  white-space: pre-line;\n}\n\n.naut-ov-root.is-lite .naut-ov-adv { display: none; }\n.naut-ov-toggle { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 7px; padding: 3px 10px; cursor: pointer; }\n.naut-ov-toggle:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-tl-ctx { fill: var(--naut-task); fill-opacity: 0.10; }\n.naut-ov-tl-ctx-lbl { font-size: 10px; fill: var(--naut-task); }\n.naut-ov-tl-phase { cursor: pointer; }\n.naut-ov-tl-ph-rect { fill: var(--naut-bg-2); stroke: var(--naut-border); stroke-width: 0.8; rx: 2; }\n.naut-ov-tl-ph-rect.is-alt { fill: var(--naut-border); }\n.naut-ov-tl-ph-rect.is-gap { fill: transparent; stroke-dasharray: 2 2; }\n.naut-ov-tl-ph-txt { font-size: 9px; fill: var(--naut-text-muted); pointer-events: none; }\n.naut-ov-tl-hl { fill: var(--naut-orange); fill-opacity: 0.18; pointer-events: none; }\n.naut-ov-tl-anom { fill: var(--naut-orange); stroke: var(--naut-bg); stroke-width: 0.9; }\n.naut-ov-tl-note { fill: var(--naut-purple); }\n.naut-ov-tl-rate { fill: var(--naut-kw-done); }\n.naut-ov-tl-exp-line { stroke: var(--naut-main); stroke-width: 1.2; stroke-dasharray: 3 2; opacity: 0.75; }\n.naut-ov-tl-exp { fill: var(--naut-main); cursor: pointer; }\n\n.naut-ov-hour-lbl.is-mini { font-size: 8px; }\n.naut-ov-dial-center.is-mini { font-size: 9px; }\n.naut-ov-goal-line { stroke: var(--naut-kw-done); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.65; pointer-events: none; }\n.naut-ov-goal-line.is-end { stroke: var(--naut-orange); }\n.naut-ov-goal-lbl { font-size: 9px; fill: var(--naut-kw-done); font-weight: 600; pointer-events: none; }\n.naut-ov-goal-lbl.is-end { fill: var(--naut-orange); }\n.naut-ov-goal-main { fill: none; stroke: var(--naut-main); stroke-width: 3; stroke-linecap: round; opacity: 0.72; }\n.naut-ov-ring-hl { fill: none; stroke: var(--naut-task); opacity: 0.2; pointer-events: none; }\n.naut-ov-ring-anom-dot { fill: var(--naut-orange); opacity: 0.78; cursor: pointer; }\n.naut-ov-ring-note { fill: var(--naut-purple); stroke: var(--naut-bg); stroke-width: 0.7; cursor: pointer; }\n.naut-ov-ring-rate { fill: var(--naut-kw-done); stroke: var(--naut-bg); stroke-width: 0.7; }\n.naut-ov-cyc-anom { fill: none; stroke: var(--naut-orange); stroke-width: 1.1; stroke-dasharray: 2.5 2; opacity: 0.6; pointer-events: none; }\n\n.naut-ov-daymeta.is-warn { color: var(--naut-orange); }\n.naut-ov-rate { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.naut-ov-rate button { height: 24px; min-width: 26px; padding: 0 7px; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-rate button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-rate button.clear { min-width: auto; color: var(--naut-text-faint); }\n.naut-ov-note-ta { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: var(--naut-font-xs); padding: 6px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); margin-top: 4px; }\n.naut-ov-note-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }\n\n.naut-ov-findings { margin: 10px 0 8px; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg-2); }\n.naut-ov-find-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--naut-font-sm); }\n.naut-ov-find-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }\n.naut-ov-find { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg); border-left: 2.5px solid var(--naut-task); }\n.naut-ov-find.is-warn { border-left-color: var(--naut-orange); }\n.naut-ov-find.is-ok { border-left-color: var(--naut-kw-done); }\n.naut-ov-find-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-find-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.4; margin-top: 2px; }\n.naut-ov-spark { display: block; margin-top: 5px; width: 100%; max-width: 140px; height: 22px; }\n.naut-ov-spark-line { fill: none; stroke: var(--naut-task); stroke-width: 1.4; }\n.naut-ov-spark-dot { fill: var(--naut-orange); }\n\n.naut-ov-hl-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg)); font-size: var(--naut-font-xs); }\n.naut-ov-hl-bar:not(:empty) { display: flex; }\n\n.naut-ov-cmp-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }\n.naut-ov-cmp-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }\n.naut-ov-cmp-modes button { font: inherit; font-size: var(--naut-font-xs); padding: 3px 10px; border: 1px solid var(--naut-border); border-radius: 99px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-cmp-modes button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-cmp-modes button:disabled { opacity: 0.45; cursor: not-allowed; }\n.naut-ov-cmp-sels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: var(--naut-font-xs); }\n.naut-ov-select { font: inherit; font-size: var(--naut-font-xs); padding: 3px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); max-width: 240px; }\n.naut-ov-cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; width: 100%; align-items: start; }\n.naut-ov-cmp-name { text-align: center; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); margin-bottom: 4px; }\n.naut-ov-cmp-svg { width: 100%; max-width: 290px; display: block; margin: 0 auto; }\n.naut-ov-cmp-ring { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-cmp-ring.is-dashed { stroke-dasharray: 2 3; stroke: var(--naut-text-faint); }\n.naut-ov-cmp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-cmp-bar { stroke-width: 3.4; stroke-linecap: round; }\n.naut-ov-cmp-bar.is-more { stroke: var(--naut-kw-done); }\n.naut-ov-cmp-bar.is-less { stroke: var(--naut-orange); }\n.naut-ov-cmp-center-title { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cmp-center-sub { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cmp-tbl-wrap { width: 100%; overflow-x: auto; }\n.naut-ov-cmp-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-ov-cmp-table th, .naut-ov-cmp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-ov-cmp-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-ov-cmp-delta { font-weight: 600; color: var(--naut-text); }\n\n.naut-ov-sugg { padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg-2); margin-bottom: 8px; }\n.naut-ov-sugg.is-mark { border-left: 3px solid var(--naut-orange); }\n.naut-ov-sugg-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-sugg-why { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.45; margin-top: 3px; }\n.naut-ov-sugg-warn { font-size: var(--naut-font-xs); color: var(--naut-orange); margin-top: 3px; }\n.naut-ov-sugg-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }\n.naut-ov-sugg-actions button { font: inherit; font-size: 11px; padding: 2px 8px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-sugg-actions button:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-corr { padding: 7px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-corr:last-of-type { border-bottom: 0; }\n.naut-ov-corr.is-weak { opacity: 0.72; }\n.naut-ov-tag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--naut-border); color: var(--naut-text-muted); margin-left: 6px; }\n.naut-ov-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-li .is-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-addrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }\n.naut-ov-addrow input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 7px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); min-width: 0; }\n.naut-ov-addrow input.is-grow { flex: 1 1 120px; }\n.naut-ov-goal-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }\n.naut-ov-goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ov-goal-form input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 6px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); width: 100%; box-sizing: border-box; }\n.naut-ov-note { font-size: 11px; color: var(--naut-text-faint); margin-top: 8px; line-height: 1.45; grid-column: 1 / -1; }\n.naut-ov-modal-input { width: 100%; box-sizing: border-box; margin: 10px 0 12px; }\n.naut-ov-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }\n\n@media (max-width: 900px) {\n  .naut-ov-main { grid-template-columns: 1fr; }\n  .naut-ov-tl-ghost { font-size: 34px; }\n  .naut-ov-tl-hint { display: none; }\n  .naut-ov-collapse-btn { display: inline-flex; }\n  .naut-ov-goal-form { grid-template-columns: 1fr; }\n}\n';
 
 // src/host/plugin-styles.js
 var FALLBACK_STYLE_ID = "nautilus-spiral-fallback-styles";
+var normCss = (s) => String(s || "").replace(/\r\n?/g, "\n");
 function registerPluginStyles(plugin, mainDocument = globalThis.document) {
   if (!mainDocument?.head) return;
   const { workspace } = plugin.app;
   const documents = /* @__PURE__ */ new Map();
+  const normPluginStyles = normCss(styles_default);
   const syncStyles = (doc) => {
     const fallback = doc.getElementById(FALLBACK_STYLE_ID);
-    const nativeStyles = Array.from(doc.styleSheets).some((sheet) => sheet.ownerNode !== fallback && !sheet.disabled && sheet.ownerNode?.textContent === styles_default);
+    const nativeStyles = Array.from(doc.styleSheets).some((sheet) => sheet.ownerNode !== fallback && !sheet.disabled && normCss(sheet.ownerNode?.textContent) === normPluginStyles);
     if (nativeStyles) {
       fallback?.remove();
       return;
@@ -9574,9 +11312,50 @@ var PRO_TRIAL_DAYS = 14;
 var PRO_TRIAL_TRIGGER_OPENS = 2;
 var PRO_ENFORCE_LOCK = true;
 var PRO_GATE_START_DATE = "2026-12-04";
-var PRO_BUILD_DATE = "2026-12-04";
+var PRO_BUILD_DATE = "2026-12-07";
 var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 var PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
+var PRO_SCOPES = Object.freeze({
+  REVIEW: "review",
+  OVERVIEW: "overview",
+  AI_PLANNER: "ai-planner",
+  SPIRAL_25D: "spiral-25d"
+});
+var PRO_FEATURE_REGISTRY = Object.freeze({
+  [PRO_SCOPES.REVIEW]: Object.freeze({
+    scope: PRO_SCOPES.REVIEW,
+    trialEligible: true,
+    lockedNoticeKey: "pro.status_locked",
+    expiredNoticeKey: "pro.lock_title_expired"
+  }),
+  [PRO_SCOPES.OVERVIEW]: Object.freeze({
+    scope: PRO_SCOPES.OVERVIEW,
+    trialEligible: true,
+    lockedNoticeKey: "pro.status_locked",
+    expiredNoticeKey: "pro.lock_title_expired"
+  }),
+  [PRO_SCOPES.AI_PLANNER]: Object.freeze({
+    scope: PRO_SCOPES.AI_PLANNER,
+    trialEligible: true,
+    lockedNoticeKey: "pro.ai_planner_locked_notice",
+    expiredNoticeKey: "pro.ai_planner_expired_notice"
+  }),
+  [PRO_SCOPES.SPIRAL_25D]: Object.freeze({
+    scope: PRO_SCOPES.SPIRAL_25D,
+    trialEligible: true,
+    lockedNoticeKey: "pro.spiral_25d_locked_notice",
+    expiredNoticeKey: "pro.spiral_25d_expired_notice"
+  })
+});
+function getProFeatureSpec(scope = PRO_SCOPES.REVIEW) {
+  return PRO_FEATURE_REGISTRY[scope] || PRO_FEATURE_REGISTRY[PRO_SCOPES.REVIEW];
+}
+function resolveProLockMessageKey(pro, scope = PRO_SCOPES.REVIEW) {
+  if (pro?.reason === "device_unbound") return "pro.online_unbound";
+  if (pro?.reason === "service_unavailable") return "pro.online_unavailable";
+  const spec = getProFeatureSpec(scope);
+  return pro?.mode === "update_expired" ? spec.expiredNoticeKey : spec.lockedNoticeKey;
+}
 var PRO_PUBLIC_KEY_JWK = Object.freeze({
   kty: "OKP",
   crv: "Ed25519",
@@ -9649,9 +11428,17 @@ async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUILD_DATE
   if (!subtle || typeof subtle.importKey !== "function" || typeof subtle.verify !== "function") {
     return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
   }
+  let key;
+  try {
+    key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
+  } catch (err) {
+    if (err?.name === "NotSupportedError") {
+      return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
+    }
+    return Object.freeze({ status: "invalid", valid: false, reason: "bad_signature" });
+  }
   let ok = false;
   try {
-    const key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
     const msgBytes = new TextEncoder().encode(parsed.signingInput);
     const sigCopy = new Uint8Array(parsed.sigBytes);
     ok = await subtle.verify("Ed25519", key, sigCopy, msgBytes);
@@ -9699,14 +11486,14 @@ function computeTrialStatus({
   reviewOpens = 0,
   hasRecord = false,
   earliestArtifactMs = null,
-  nowMs = Date.now(),
+  nowMs: nowMs2 = Date.now(),
   trialDays = PRO_TRIAL_DAYS,
   gateStartDate = PRO_GATE_START_DATE
 } = {}) {
   const opens = Number.isFinite(Number(reviewOpens)) && Number(reviewOpens) >= 0 ? Math.floor(Number(reviewOpens)) : 0;
   let rawAnchorMs = null;
   if (Number.isFinite(trialStart) && trialStart > 0) {
-    rawAnchorMs = Math.min(Number(trialStart), Number(nowMs));
+    rawAnchorMs = Math.min(Number(trialStart), Number(nowMs2));
   } else if (!hasRecord && Number.isFinite(earliestArtifactMs) && earliestArtifactMs > 0) {
     rawAnchorMs = Number(earliestArtifactMs);
   }
@@ -9722,7 +11509,7 @@ function computeTrialStatus({
   }
   const gateStartMs = parseYmdUtcMs(gateStartDate);
   const anchorMs = gateStartMs != null ? Math.max(rawAnchorMs, gateStartMs) : rawAnchorMs;
-  const elapsedMs = Math.max(0, Number(nowMs) - anchorMs);
+  const elapsedMs = Math.max(0, Number(nowMs2) - anchorMs);
   const daysUsed = Math.floor(elapsedMs / DAY_MS);
   const daysLeft = Math.max(0, trialDays - daysUsed);
   return Object.freeze({
@@ -9800,6 +11587,7 @@ function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUI
 
 // src/host/pro-activation.js
 var ONLINE_PRO_KEY = /^NSR-[A-Za-z0-9_-]{43}$/;
+var DEVICE_ID_RE = /^[A-Za-z0-9_-]{32,64}$/;
 async function send(action, fields, token) {
   const r = await (0, import_obsidian.requestUrl)({
     url: PRO_ACTIVATION_URL,
@@ -9817,34 +11605,109 @@ async function send(action, fields, token) {
     }
     throw Object.assign(new Error(reason || "service_unavailable"), { code: reason || "service_unavailable", status: r.status });
   }
-  return r.json;
+  let data;
+  try {
+    data = r.json;
+  } catch {
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw Object.assign(new Error("service_unavailable"), { code: "service_unavailable", status: r.status });
+  }
+  return data;
 }
 function createProActivationClient(host) {
-  const dir = host.appCacheDir();
-  const bindingPath = dir && host.pathJoin(dir, "pro-activation-v1.json");
-  const devicePath = dir && host.pathJoin(dir, "pro-device-v1.id");
-  async function localDevice() {
-    if (!devicePath) throw new Error("storage_error");
-    const fs = host.safeNode("fs").promises;
-    const { randomBytes, randomUUID } = host.safeNode("crypto");
-    const candidate = randomBytes(24).toString("base64url");
-    const tmp = devicePath + "." + randomUUID();
-    await fs.mkdir(dir, { recursive: true, mode: 448 });
-    await fs.writeFile(tmp, candidate, { mode: 384, flag: "wx" });
+  const cacheDir = host.appCacheDir?.() || "";
+  const dataDir = host.appDataDir?.() || cacheDir;
+  const legacyDir = cacheDir && cacheDir !== dataDir ? cacheDir : "";
+  const bindingPath = dataDir && host.pathJoin(dataDir, "pro-activation-v1.json");
+  const devicePath = dataDir && host.pathJoin(dataDir, "pro-device-v1.id");
+  const legacyBindingPath = legacyDir && host.pathJoin(legacyDir, "pro-activation-v1.json");
+  const legacyDevicePath = legacyDir && host.pathJoin(legacyDir, "pro-device-v1.id");
+  async function readValidId(fsPromises, filePath) {
+    if (!filePath) return "";
     try {
-      try {
-        await fs.link(tmp, devicePath);
-      } catch (error) {
-        if (error.code !== "EEXIST") throw error;
-      }
-      return (await fs.readFile(devicePath, "utf8")).trim();
-    } finally {
-      await fs.unlink(tmp).catch(() => {
-      });
+      const raw = (await fsPromises.readFile(filePath, "utf8")).trim();
+      return DEVICE_ID_RE.test(raw) ? raw : "";
+    } catch {
+      return "";
     }
   }
+  async function localDevice() {
+    if (!devicePath) throw new Error("storage_error");
+    const fs = host.safeNode("fs")?.promises;
+    const crypto2 = host.safeNode("crypto");
+    if (!fs || !crypto2?.randomBytes) throw new Error("storage_error");
+    await fs.mkdir(dataDir, { recursive: true, mode: 448 });
+    const existing = await readValidId(fs, devicePath);
+    if (existing) return existing;
+    const legacy = await readValidId(fs, legacyDevicePath);
+    if (legacy) {
+      await fs.writeFile(devicePath, legacy, { encoding: "utf8", mode: 384 }).catch(() => {
+      });
+      return legacy;
+    }
+    const candidate = crypto2.randomBytes(24).toString("base64url");
+    try {
+      await fs.writeFile(devicePath, candidate, { encoding: "utf8", mode: 384, flag: "wx" });
+      return candidate;
+    } catch (error) {
+      if (error?.code !== "EEXIST") throw error;
+      const raced = await readValidId(fs, devicePath);
+      if (raced) return raced;
+      await fs.writeFile(devicePath, candidate, { encoding: "utf8", mode: 384 });
+      return candidate;
+    }
+  }
+  async function read() {
+    if (!bindingPath) return null;
+    const cur = await host.readJsonFile(bindingPath, null);
+    if (cur) return cur;
+    if (!legacyBindingPath) return null;
+    const legacy = await host.readJsonFile(legacyBindingPath, null);
+    if (!legacy) return null;
+    try {
+      await host.safeNode("fs")?.promises?.mkdir?.(dataDir, { recursive: true, mode: 448 });
+      if (await host.writeJsonFileAtomic(bindingPath, legacy, { mode: 384 })) {
+        await host.safeNode("fs")?.promises?.unlink?.(legacyBindingPath).catch(() => {
+        });
+      }
+    } catch {
+    }
+    return legacy;
+  }
+  async function save(binding) {
+    if (!bindingPath || !binding) return false;
+    try {
+      await host.safeNode("fs")?.promises?.mkdir?.(dataDir, { recursive: true, mode: 448 });
+      return await host.writeJsonFileAtomic(bindingPath, binding, { mode: 384 });
+    } catch {
+      return false;
+    }
+  }
+  async function clear() {
+    const fs = host.safeNode("fs")?.promises;
+    if (!fs?.unlink) return false;
+    let ok = true;
+    for (const target of [bindingPath, legacyBindingPath]) {
+      if (!target) continue;
+      try {
+        await fs.unlink(target);
+      } catch (err) {
+        if (err?.code !== "ENOENT") ok = false;
+      }
+    }
+    return ok;
+  }
+  async function deviceId() {
+    const fs = host.safeNode("fs")?.promises;
+    if (!fs) return "";
+    return await readValidId(fs, devicePath) || await readValidId(fs, legacyDevicePath) || "";
+  }
   return {
-    read: () => bindingPath ? host.readJsonFile(bindingPath, null) : Promise.resolve(null),
+    read,
+    save,
+    clear,
+    deviceId,
     request: (code, email) => send("request", { code, email }),
     verify: (challenge, otp) => send("verify", { challenge, otp }),
     devices: (token) => send("devices", {}, token),
@@ -9859,17 +11722,9 @@ function createProActivationClient(host) {
       }
       const name = host.safeNode("os")?.hostname() || "";
       const issued = await send("bind", { device, name }, login);
-      const binding = { ...issued, email, code };
-      const fs = host.safeNode("fs").promises;
-      const tmp = bindingPath + "." + host.safeNode("crypto").randomUUID();
-      try {
-        await fs.writeFile(tmp, JSON.stringify(binding), { mode: 384, flag: "wx" });
-        await fs.rename(tmp, bindingPath);
-      } catch {
+      const binding = { ...issued, email, code, lastCheckedAt: Date.now() };
+      if (!await save(binding)) {
         throw Object.assign(new Error("storage_error"), { code: "storage_error" });
-      } finally {
-        await fs.unlink(tmp).catch(() => {
-        });
       }
       return binding;
     }
@@ -9967,6 +11822,8 @@ function pastDayRenderSig({ computeSig, cfg, aiDay: aiDay2, gameDay, deckCount, 
     !!cfg.reviewFolded,
     !!cfg.hideDoneOnSpiral,
     !!cfg.spiralCollapsed,
+    !!cfg.spiralDepth25d,
+    cfg.spiral25dAngle || "iso",
     cfg.showSpiralLabels || "auto",
     cfg.progressStep || 25,
     !!wideLabels,
@@ -10152,7 +12009,7 @@ function drawEmbeddedSpiral(host, plugin, file, date, data, {
     items: data.items,
     orphans: data.orphans,
     plan: data.plan,
-    cfg: { ...cfg, showSpiralLabels: "off", hideDoneOnSpiral: Boolean(hideDone) },
+    cfg: { ...cfg, showSpiralLabels: "off", hideDoneOnSpiral: Boolean(hideDone), spiralDepth25d: false },
     bounds,
     now,
     dayRel,
@@ -10236,8 +12093,13 @@ function drawEmbeddedSpiral(host, plugin, file, date, data, {
     const segment = svgEl("path", { d: seg.d, class: seg.fullClass }, svg);
     svgEl("title", {}, segment).textContent = label;
     if (seg.calColor) segment.style.stroke = seg.calColor;
+    if (seg.strokeWidth != null) {
+      segment.style.setProperty("--naut-seg-w", `${seg.strokeWidth}px`);
+      if (seg.hoverStrokeWidth != null) segment.style.setProperty("--naut-seg-hw", `${seg.hoverStrokeWidth}px`);
+    }
     if (seg.hasProgressDots && dotPatId) {
-      svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, svg);
+      const dots = svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, svg);
+      if (seg.dotStrokeWidth != null) dots.style.setProperty("--naut-seg-dw", `${seg.dotStrokeWidth}px`);
     }
     const item = seg.item;
     if (!item?.kind || (item.line == null || item.line < 0) && !item.cal) continue;
@@ -10925,8 +12787,11 @@ var OB11 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/online-pro-modal.js
 var OB10 = __toESM(require("obsidian"), 1);
+var EMAIL_STRICT_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 var ERROR_MESSAGES = {
   license_not_found: "pro.online_err_owner",
+  invalid_email: "pro.online_err_input",
+  invalid_redemption_code: "pro.online_err_input",
   invalid_verification_code: "pro.online_err_code",
   resend_wait: "pro.online_err_wait",
   device_limit: "pro.online_err_limit",
@@ -10951,7 +12816,7 @@ var OnlineProModal = class extends OB10.Modal {
     const binding = await this.client.read();
     this.email = binding?.email || "";
     this.code || (this.code = binding?.code || "");
-    this.currentDevice = binding?.device || "";
+    this.currentDevice = binding?.device || await this.client.deviceId?.() || "";
     if (!this.closed) this.render();
   }
   onClose() {
@@ -10977,7 +12842,13 @@ var OnlineProModal = class extends OB10.Modal {
       try {
         await action();
       } catch (error) {
-        this.message.setText(t(ERROR_MESSAGES[error.code] || "pro.online_unavailable"));
+        if (error?.code === "email_verification_required") {
+          this.token = "";
+          this.challenge = "";
+          this.otp = "";
+          if (!this.closed) this.render();
+        }
+        this.message?.setText(t(ERROR_MESSAGES[error.code] || "pro.online_unavailable"));
       } finally {
         this.busy = false;
         button.disabled = false;
@@ -10986,7 +12857,7 @@ var OnlineProModal = class extends OB10.Modal {
   }
   async updateDevices() {
     const result = await this.client.devices(this.token);
-    this.devices = result.devices;
+    this.devices = Array.isArray(result?.devices) ? result.devices : [];
     if (!this.closed) this.render();
   }
   async changed() {
@@ -11009,18 +12880,21 @@ var OnlineProModal = class extends OB10.Modal {
         row.createSpan({ text: device.id === this.currentDevice ? t("pro.online_current_device_tpl", { v0: name }) : name });
         this.action(row, "pro.online_unbind", async () => {
           await this.client.unbind(this.token, device.id);
+          if (device.id === this.currentDevice) await this.client.clear?.();
           await this.updateDevices();
           await this.changed();
         });
       }
       const actions2 = this.contentEl.createDiv({ cls: "naut-pro-actions" });
       this.action(actions2, "pro.online_bind", async () => {
-        await this.client.bind(this.token, this.code, this.email);
+        const binding = await this.client.bind(this.token, this.code, this.email);
+        this.currentDevice = binding?.device || this.currentDevice;
         const access = await this.changed();
-        if (access?.mode === "update_expired") {
-          new OB10.Notice(t("pro.status_update_expired_tpl", { v0: access.updatesUntil, v1: PRO_BUILD_DATE }));
-        } else if (access?.mode === "licensed") {
-          new OB10.Notice(t("pro.activated_notice_tpl", { v0: access.updatesUntil }));
+        const resolved = access || (binding?.updatesUntil ? { mode: PRO_BUILD_DATE <= binding.updatesUntil ? "licensed" : "update_expired", updatesUntil: binding.updatesUntil } : null);
+        if (resolved?.mode === "update_expired") {
+          new OB10.Notice(t("pro.status_update_expired_tpl", { v0: resolved.updatesUntil, v1: PRO_BUILD_DATE }));
+        } else if (resolved?.mode === "licensed") {
+          new OB10.Notice(t("pro.activated_notice_tpl", { v0: resolved.updatesUntil }));
         }
         this.close();
       }, true);
@@ -11034,10 +12908,18 @@ var OnlineProModal = class extends OB10.Modal {
       this.field("pro.online_otp", "otp", { autocomplete: "one-time-code", inputmode: "numeric", maxlength: "6" });
     }
     const actions = this.contentEl.createDiv({ cls: "naut-pro-actions" });
+    if (this.challenge) {
+      const editBtn = actions.createEl("button", { text: t("pro.online_edit_input"), attr: { type: "button" } });
+      editBtn.onclick = () => {
+        this.challenge = "";
+        this.otp = "";
+        this.render();
+      };
+    }
     this.action(actions, this.challenge ? "pro.online_resend" : "pro.online_send", async () => {
       this.code = this.code.replace(/\s+/g, "");
       this.email = this.email.trim();
-      if (!ONLINE_PRO_KEY.test(this.code) || !this.email || !emailInput.validity.valid) {
+      if (!ONLINE_PRO_KEY.test(this.code) || !EMAIL_STRICT_RE.test(this.email) || !emailInput.validity.valid) {
         this.message.setText(t("pro.online_err_input"));
         return;
       }
@@ -11048,7 +12930,12 @@ var OnlineProModal = class extends OB10.Modal {
       this.message.setText(t("pro.online_sent"));
     }, !this.challenge);
     if (this.challenge) this.action(actions, "pro.online_verify", async () => {
-      const result = await this.client.verify(this.challenge, this.otp.trim());
+      const otp = this.otp.trim();
+      if (!/^\d{6}$/.test(otp)) {
+        this.message.setText(t("pro.online_err_code"));
+        return;
+      }
+      const result = await this.client.verify(this.challenge, otp);
       this.token = result.token;
       await this.updateDevices();
     }, true);
@@ -11109,12 +12996,23 @@ var ProModal = class extends OB11.Modal {
     this.plugin = plugin;
     this.proScope = scope;
     this.onChanged = onChanged;
+    this._draftKey = "";
+    this._draftDirty = false;
+  }
+  _statusSig() {
+    const pro = this.plugin.checkProScope?.(this.proScope);
+    const st = this.plugin._proState;
+    return JSON.stringify([pro?.mode, pro?.reason, pro?.updatesUntil, pro?.trialDaysLeft, pro?.trialStarted, Boolean(this.plugin._onlinePro), st?.key, st?.grant?.status]);
   }
   onOpen() {
     this._closed = false;
+    this._draftKey = "";
+    this._draftDirty = false;
+    const beforeSig = this._statusSig();
     this._render();
     this.plugin.refreshOnlinePro?.().then(() => {
-      if (!this._closed) this._render();
+      if (!this._closed && this._statusSig() !== beforeSig) this._render();
+    }).catch(() => {
     });
   }
   _statusText(pro, st) {
@@ -11163,13 +13061,13 @@ var ProModal = class extends OB11.Modal {
     card.createSpan({ cls: badge.cls, text: badge.text });
     card.createDiv({ cls: "naut-pro-status", text: this._statusText(pro, st) });
     card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
-    const msgEl = contentEl.createDiv({ cls: "naut-pro-msg" });
+    const msgEl = this._msgEl = contentEl.createDiv({ cls: "naut-pro-msg" });
     contentEl.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
     const input = contentEl.createEl("textarea", {
       cls: "naut-pro-input",
-      attr: { rows: "3", spellcheck: "false", placeholder: "NSPRO-..." }
+      attr: { rows: "3", spellcheck: "false", placeholder: "NSR-... / NSPRO-..." }
     });
-    if (st.key) input.value = st.key;
+    input.value = this._draftDirty ? this._draftKey : st.key || "";
     const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
     const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
@@ -11188,9 +13086,25 @@ var ProModal = class extends OB11.Modal {
           msgEl.setText(t("pro.err_save"));
           return;
         }
+        this._draftDirty = false;
+        this._draftKey = "";
+        await this.plugin.refreshOnlinePro?.().catch(() => {
+        });
         this.onChanged?.();
         this._render();
         new OB11.Notice(t("pro.key_removed"));
+      };
+    }
+    if (this.plugin._onlinePro) {
+      const clearOnlineBtn = actions.createEl("button", { text: t("pro.online_clear_binding"), attr: { type: "button" } });
+      clearOnlineBtn.onclick = async () => {
+        if (!await this.plugin.clearOnlineProBinding?.()) {
+          msgEl.setText(t("pro.err_save"));
+          return;
+        }
+        this.onChanged?.();
+        this._render();
+        new OB11.Notice(t("pro.online_binding_removed"));
       };
     }
     const spacer = actions.createDiv({ cls: "naut-pro-spacer" });
@@ -11213,13 +13127,17 @@ var ProModal = class extends OB11.Modal {
       try {
         const res = await this.plugin.activateProLicense?.(raw);
         if (res?.status === "active") {
+          this._draftDirty = false;
+          this._draftKey = "";
           this.onChanged?.();
           new OB11.Notice(t("pro.activated_notice_tpl", { v0: res.updatesUntil }));
           this._render();
         } else if (res?.status === "update_expired") {
+          this._draftDirty = false;
+          this._draftKey = "";
           this.onChanged?.();
-          msgEl.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
           this._render();
+          this._msgEl?.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
         } else if (res?.status === "storage_error") {
           msgEl.setText(t("pro.err_save"));
         } else {
@@ -11232,6 +13150,8 @@ var ProModal = class extends OB11.Modal {
     };
     activateBtn.onclick = runActivate;
     input.addEventListener("input", () => {
+      this._draftKey = input.value;
+      this._draftDirty = true;
       input.removeClass("naut-bad-input");
       msgEl.setText("");
     });
@@ -12339,7 +14259,9 @@ ${md}`;
 var OB16 = __toESM(require("obsidian"), 1);
 
 // src/core/overview.js
-var OVERVIEW_CACHE_VERSION = 2;
+var OVERVIEW_CACHE_VERSION = 3;
+var AI_PROJ_OTHER_KEY = "__other__";
+var AI_PROJ_MAX_TOP = 6;
 var OVERVIEW_KINDS = [
   { id: "main", labelKey: "overview.kind_main", color: "color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done))", glyph: "main" },
   { id: "plan", labelKey: "overview.kind_plan", color: "var(--naut-kw-done)", glyph: "line" },
@@ -12389,6 +14311,20 @@ var ymdToUtc = (ymd) => {
   return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
 };
 var isSleepEvent = (it) => Boolean(it?.morningSleep || SLEEP_LABEL_RE.test(cleanLabel(it?.label || "")));
+function normalizeAiProjectName(raw = "") {
+  const s = String(raw || "").trim().replace(/[\\/]+$/, "");
+  if (!s || s === "?" || s === "~") return "";
+  return s;
+}
+function extractAiProjectName(label = "") {
+  const s = String(label || "").trim();
+  if (!s) return "";
+  const arrowM = /「([^」]{1,60})」\s*(?:->|→|=>)\s*「/u.exec(s);
+  if (arrowM) return normalizeAiProjectName(arrowM[1]);
+  const leadM = /^(?:🤖\s*)?(?:\*\*|__)?「([^」]{1,60})」/u.exec(s);
+  if (leadM) return normalizeAiProjectName(leadM[1]);
+  return "";
+}
 function extractOverviewDay({
   dateStr,
   dayKey,
@@ -12417,6 +14353,30 @@ function extractOverviewDay({
     const b = a + Math.min(1440, rb - ra);
     if (b > a) ai.push([Math.round(a), Math.round(b)]);
   }
+  const byProjMap = /* @__PURE__ */ new Map();
+  for (const item of aiDay2?.list || []) {
+    const p = normalizeAiProjectName(item?.dir || item?.proj || item?.project);
+    for (const seg of item?.segs || []) {
+      const ra = Number(seg?.[0]), rb = Number(seg?.[1]);
+      if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
+      const a = normalize(ra, cfg);
+      const b = a + Math.min(1440, rb - ra);
+      if (b > a) {
+        if (!byProjMap.has(p)) byProjMap.set(p, []);
+        byProjMap.get(p).push([Math.round(a), Math.round(b)]);
+      }
+    }
+  }
+  const aiProj = [];
+  for (const [p, segList] of byProjMap.entries()) {
+    for (const [a, b] of unionSegs(segList)) {
+      if (b > a) aiProj.push({ a: Math.round(a), b: Math.round(b), p });
+    }
+  }
+  if (!aiProj.length && ai.length) {
+    for (const [a, b] of ai) aiProj.push({ a, b, p: "" });
+  }
+  aiProj.sort((x, y) => x.a - y.a || x.b - y.b);
   const aiSessions = Number(aiDay2?.sessions) || 0;
   const gameIntervals = [];
   for (const g of gameSegs || []) {
@@ -12491,6 +14451,7 @@ function extractOverviewDay({
     segs,
     pts,
     ai,
+    aiProj,
     aiSessions,
     mainTotal,
     mainDone,
@@ -12510,10 +14471,11 @@ function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
     const allSegs = (src.segs || []).filter((s) => s && s.b > s.a);
     const isAiSeg = (s) => s.k === "ai" || /🤖/u.test(s.l || "");
     const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k) && !isAiSeg(s));
-    const aiTasks = allSegs.filter(isAiSeg);
+    const aiTasks = allSegs.filter(isAiSeg).map((s) => ({ ...s, p: normalizeAiProjectName(s.p) || extractAiProjectName(s.l) }));
     const ai = (src.ai || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
+    const aiProj = Array.isArray(src.aiProj) ? src.aiProj.filter((s) => s && Number.isFinite(s.a) && Number.isFinite(s.b) && s.b > s.a).map((s) => ({ a: s.a, b: s.b, p: normalizeAiProjectName(s.p) })) : ai.map(([a, b]) => ({ a, b, p: "" }));
     const pts = (src.pts || []).filter((p) => !p.isAi && !/🤖/u.test(p.l || ""));
-    const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || ""));
+    const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || "")).map((pt) => ({ ...pt, p: normalizeAiProjectName(pt.p) || extractAiProjectName(pt.l) }));
     const starts = [...segs.map((s) => s.a), ...pts.map((p) => p.t)];
     const ends = [...segs.map((s) => s.b), ...pts.map((p) => p.t)];
     const first = starts.length ? Math.min(...starts) : null;
@@ -12542,6 +14504,7 @@ function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       segs,
       aiTasks,
       ai,
+      aiProj,
       pts,
       aiPts,
       aiSessions: src.aiSessions || 0,
@@ -12810,6 +14773,71 @@ function aiHalfHourHist(days = []) {
     for (const bin of hit) hist[bin]++;
   }
   return hist;
+}
+function buildAiProjectPalette(days = [], topN = AI_PROJ_MAX_TOP) {
+  const stats = /* @__PURE__ */ new Map();
+  let untaggedMin = 0;
+  for (const d of days) {
+    const byProj = /* @__PURE__ */ new Map();
+    const pushSeg = (a, b, rawP) => {
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return;
+      const p = normalizeAiProjectName(rawP);
+      if (!byProj.has(p)) byProj.set(p, []);
+      byProj.get(p).push([a, b]);
+    };
+    const projSrc = Array.isArray(d?.aiProj) && d.aiProj.length ? d.aiProj : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+    for (const sg of projSrc) pushSeg(sg.a, sg.b, sg.p);
+    for (const sg of d?.aiTasks || []) pushSeg(sg.a, sg.b, sg.p ?? extractAiProjectName(sg.l));
+    for (const [p, segList] of byProj.entries()) {
+      const m = unionMin(segList);
+      if (!(m > 0)) continue;
+      if (!p) {
+        untaggedMin += m;
+        continue;
+      }
+      const cur = stats.get(p) || { name: p, min: 0, days: 0 };
+      cur.min += m;
+      cur.days += 1;
+      stats.set(p, cur);
+    }
+  }
+  const sorted = [...stats.values()].sort((a, b) => b.min - a.min || a.name.localeCompare(b.name));
+  const top = sorted.slice(0, Math.max(0, topN)).map((item, rank) => {
+    const token = `--naut-proj-${rank}`;
+    return {
+      key: item.name,
+      label: item.name,
+      min: Math.round(item.min),
+      days: item.days,
+      rank,
+      token,
+      color: `var(${token})`,
+      isOther: false
+    };
+  });
+  const byName = new Map(top.map((item) => [item.key, item]));
+  const tail = sorted.slice(top.length);
+  const otherMin = Math.round(untaggedMin + tail.reduce((acc, item) => acc + item.min, 0));
+  const otherCount = tail.length;
+  const totalMin = Math.round(untaggedMin + sorted.reduce((acc, item) => acc + item.min, 0));
+  const resolve = (rawP) => {
+    const clean = normalizeAiProjectName(rawP);
+    if (clean && byName.has(clean)) return byName.get(clean);
+    return {
+      key: AI_PROJ_OTHER_KEY,
+      label: clean,
+      rank: top.length,
+      token: "--naut-proj-other",
+      color: "var(--naut-proj-other)",
+      isOther: true
+    };
+  };
+  const matches = (rawP, filterKey) => {
+    if (!filterKey) return true;
+    const res = resolve(rawP);
+    return filterKey === AI_PROJ_OTHER_KEY ? res.isOther : res.key === filterKey;
+  };
+  return { top, otherMin, otherCount, totalMin, byName, resolve, matches };
 }
 function cycleSpiralPoint(cx, cy, r0, r1, f, off = 0) {
   const r = r0 - f * (r0 - r1) + off;
@@ -13481,15 +15509,201 @@ function formatOverviewSuggestionMarkdown(rangeDays, sugg) {
   - ${sugg.why}`;
 }
 
+// src/ui/overview/ai-projects.js
+var f12 = (n) => n.toFixed(1);
+function renderAiProjectBar(container, days, state, onChange) {
+  container.empty();
+  const showAi = Boolean((state.view === "dial" || state.view === "cyc" && state.cycle === "week") && (state.aiLine || state.filter === "ai"));
+  if (!showAi) {
+    state.aiProjFilter = null;
+    container.style.display = "none";
+    return null;
+  }
+  const pal = buildAiProjectPalette(days);
+  if (!pal.top.length && !(pal.otherMin > 0)) {
+    state.aiProjFilter = null;
+    container.style.display = "none";
+    return pal;
+  }
+  if (state.aiProjFilter && state.aiProjFilter !== AI_PROJ_OTHER_KEY && !pal.byName.has(state.aiProjFilter)) {
+    state.aiProjFilter = null;
+  }
+  if (state.aiProjFilter === AI_PROJ_OTHER_KEY && !(pal.otherMin > 0)) {
+    state.aiProjFilter = null;
+  }
+  container.style.display = "";
+  container.createSpan({ cls: "naut-ov-proj-lbl", text: t("overview.ai_proj_label") });
+  const makeChip = (key, labelText, colorVar, durMin, tipText) => {
+    const btn = container.createEl("button", {
+      cls: `naut-ov-proj-chip${state.aiProjFilter === key ? " is-on" : ""}`,
+      attr: { type: "button", title: tipText }
+    });
+    const dot = btn.createSpan({ cls: "naut-ov-proj-dot" });
+    dot.style.setProperty("--naut-proj-chip-col", colorVar);
+    btn.createSpan({ text: labelText });
+    if (durMin > 0) btn.createSpan({ cls: "naut-ov-proj-dur", text: dur(durMin) });
+    btn.onclick = () => {
+      state.aiProjFilter = state.aiProjFilter === key ? null : key;
+      onChange?.();
+    };
+  };
+  for (const item of pal.top) {
+    makeChip(
+      item.key,
+      item.label,
+      item.color,
+      item.min,
+      t("overview.tip_ai_proj_chip_tpl", { v0: item.label, v1: item.days, v2: dur(item.min) })
+    );
+  }
+  if (pal.otherMin > 0) {
+    const otherLabel = pal.otherCount > 0 ? t("overview.ai_proj_other_tpl", { v0: pal.otherCount }) : t("overview.ai_proj_other");
+    makeChip(
+      AI_PROJ_OTHER_KEY,
+      otherLabel,
+      "var(--naut-proj-other)",
+      pal.otherMin,
+      t("overview.tip_ai_proj_other")
+    );
+  }
+  return pal;
+}
+function renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm: hm10, dialC }) {
+  const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+  const distinctProjects = [...new Set(aiList.map((sg) => aiProjPal.resolve(sg.p).key))];
+  const laneStep = distinctProjects.length > 1 ? Math.min(2.4, w * 0.28 / distinctProjects.length) : 0;
+  const laneOf = (key) => {
+    const idx = distinctProjects.indexOf(key);
+    return idx >= 0 ? idx * laneStep : 0;
+  };
+  const baseW = state.filter === "ai" ? Math.max(1.2, w * 0.45) : Math.max(0.7, w * 0.18);
+  for (const sg of aiList) {
+    const info = aiProjPal.resolve(sg.p);
+    const matched = aiProjPal.matches(sg.p, state.aiProjFilter);
+    const ap = arcPath24(dialC, dialC, r - w * 0.3 - laneOf(info.key), sg.a, Math.max(sg.b, sg.a + 4));
+    if (!ap) continue;
+    const projLabel = info.label || t("overview.ai_proj_untagged");
+    svgEl("path", {
+      d: ap,
+      stroke: info.color,
+      "stroke-width": f12(matched && state.aiProjFilter ? Math.max(baseW, w * 0.36) : baseW),
+      fill: "none",
+      opacity: matched ? "0.94" : "0.12",
+      class: "hit",
+      "data-tip": `${d.date}  ${hm10(sg.a)}–${hm10(sg.b)}  AI · ${projLabel}`
+    }, ringG, doc);
+  }
+  for (const sg of d.aiTasks || []) {
+    const info = aiProjPal.resolve(sg.p);
+    const matched = aiProjPal.matches(sg.p, state.aiProjFilter);
+    const ap = arcPath24(dialC, dialC, r, sg.a, Math.max(sg.b, sg.a + 4));
+    if (!ap) continue;
+    const suffix = info.label ? ` · ${info.label}` : "";
+    svgEl("path", {
+      d: ap,
+      stroke: info.color,
+      "stroke-width": f12(state.filter === "ai" ? sw * 0.8 : Math.max(0.7, sw * 0.25)),
+      fill: "none",
+      opacity: matched ? "0.95" : "0.12",
+      class: "hit",
+      "data-tip": `${d.date}  ${hm10(sg.a)}–${hm10(sg.b)}  AI${suffix}
+${sg.l}`
+    }, ringG, doc);
+  }
+  for (const p of d.aiPts || []) {
+    const info = aiProjPal.resolve(p.p);
+    const matched = aiProjPal.matches(p.p, state.aiProjFilter);
+    const [x, y] = polarPoint(dialC, dialC, r - w * 0.3, angle24(p.t));
+    const suffix = info.label ? ` · ${info.label}` : "";
+    svgEl("path", {
+      d: `M${f12(x - ptZ * 0.6)},${f12(y - ptZ * 0.8)}L${f12(x + ptZ * 0.8)},${f12(y)}L${f12(x - ptZ * 0.6)},${f12(y + ptZ * 0.8)}Z`,
+      fill: info.color,
+      opacity: matched ? "0.95" : "0.12",
+      class: "hit",
+      "data-tip": `${d.date}  ${hm10(p.t)} AI${suffix}
+${p.l}`
+    }, ringG, doc);
+  }
+}
+function renderDial2dAiWeek(ringG, doc, {
+  u,
+  d0,
+  r,
+  w,
+  state,
+  aiProjPal,
+  hm: hm10,
+  dialC,
+  hasFocusDim,
+  isFocusRing,
+  isPrimaryAiFilter
+}) {
+  const bins = Array.from({ length: 48 }, () => ({ total: 0, byKey: /* @__PURE__ */ new Map() }));
+  for (const d of u.days) {
+    const dayHitAll = /* @__PURE__ */ new Set();
+    const dayHitByKey = /* @__PURE__ */ new Map();
+    const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+    for (const sg of [...aiList, ...d.aiTasks || []]) {
+      if (!aiProjPal.matches(sg.p, state.aiProjFilter)) continue;
+      const info = aiProjPal.resolve(sg.p);
+      let keySet = dayHitByKey.get(info.key);
+      if (!keySet) {
+        keySet = /* @__PURE__ */ new Set();
+        dayHitByKey.set(info.key, keySet);
+      }
+      for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
+        dayHitAll.add(bin);
+        keySet.add(bin);
+      }
+    }
+    for (const bin of dayHitAll) bins[bin].total++;
+    for (const [key, set] of dayHitByKey.entries()) {
+      for (const bin of set) bins[bin].byKey.set(key, (bins[bin].byKey.get(key) || 0) + 1);
+    }
+  }
+  const strokeW = isPrimaryAiFilter ? w * (hasFocusDim && isFocusRing ? 0.92 : 0.8) : Math.max(0.7, w * 0.18);
+  const rad = isPrimaryAiFilter ? r : r - w * 0.3;
+  bins.forEach((entry, bin) => {
+    if (!entry.total) return;
+    let domKey = AI_PROJ_OTHER_KEY;
+    let domCount = -1;
+    for (const [k, cnt] of entry.byKey.entries()) {
+      if (cnt > domCount) {
+        domCount = cnt;
+        domKey = k;
+      }
+    }
+    const info = state.aiProjFilter ? aiProjPal.resolve(state.aiProjFilter === AI_PROJ_OTHER_KEY ? "" : state.aiProjFilter) : aiProjPal.resolve(domKey === AI_PROJ_OTHER_KEY ? "" : domKey);
+    const ap = arcPath24(dialC, dialC, rad, bin * 30, bin * 30 + 30);
+    if (!ap) return;
+    const projSuffix = info.label ? ` · ${info.label}` : "";
+    svgEl("path", {
+      d: ap,
+      stroke: info.color,
+      "stroke-width": f12(strokeW),
+      fill: "none",
+      opacity: (0.15 + 0.85 * entry.total / u.days.length).toFixed(2),
+      class: "hit",
+      "data-tip": t("overview.tip_week_ai_bin_tpl", {
+        v0: d0.date.slice(5),
+        v1: hm10(bin * 30),
+        v2: hm10(bin * 30 + 30),
+        v3: entry.total,
+        v4: u.days.length
+      }) + projSuffix
+    }, ringG, doc);
+  });
+}
+
 // src/ui/overview/gravity.js
 var GRAVITY_R = 35;
 var GRAVITY_MAX_OFF = 22;
-var f12 = (n) => n.toFixed(1);
-function renderDialGravity(baseLayer, { hist, aiHist = null, state, mini = false, doc, dialC, hm: hm9 }) {
+var f13 = (n) => n.toFixed(1);
+function renderDialGravity(baseLayer, { hist, aiHist = null, state, mini = false, doc, dialC, hm: hm10 }) {
   const primary = computeRhythmGravity(hist);
   const ai = aiHist ? computeRhythmGravity(aiHist) : null;
   if (!primary && !ai) return;
-  svgEl("circle", { cx: dialC, cy: dialC, r: f12(GRAVITY_R), class: "naut-ov-gravity-ref" }, baseLayer, doc);
+  svgEl("circle", { cx: dialC, cy: dialC, r: f13(GRAVITY_R), class: "naut-ov-gravity-ref" }, baseLayer, doc);
   const drawRing = (g, kind, isSecondaryAi) => {
     const isAiVisual = isSecondaryAi || state.filter === "ai";
     const off = Math.sqrt(g.concentration) * GRAVITY_MAX_OFF;
@@ -13499,30 +15713,30 @@ function renderDialGravity(baseLayer, { hist, aiHist = null, state, mini = false
     const gy = dialC + sin * off;
     const pct = Math.round(g.concentration * 100);
     const hasDir = g.concentration >= 0.05;
-    const tip = isSecondaryAi ? hasDir ? t("overview.tip_gravity_ai_tpl", { v0: hm9(g.meanMin), v1: pct }) : t("overview.tip_gravity_ai_even_tpl", { v0: pct }) : hasDir ? t("overview.tip_gravity_tpl", { v0: hm9(g.meanMin), v1: pct }) : t("overview.tip_gravity_even_tpl", { v0: pct });
+    const tip = isSecondaryAi ? hasDir ? t("overview.tip_gravity_ai_tpl", { v0: hm10(g.meanMin), v1: pct }) : t("overview.tip_gravity_ai_even_tpl", { v0: pct }) : hasDir ? t("overview.tip_gravity_tpl", { v0: hm10(g.meanMin), v1: pct }) : t("overview.tip_gravity_even_tpl", { v0: pct });
     const gEl = svgEl("g", {
       class: "naut-ov-gravity-g" + (isAiVisual ? " is-ai" : "") + (isSecondaryAi ? " is-secondary" : "") + (state.activeGravity === kind ? " is-active" : "")
     }, baseLayer, doc);
     gEl.dataset.gravityKind = kind;
     gEl.dataset.meanMin = String(g.meanMin);
     gEl.dataset.conc = g.concentration.toFixed(3);
-    svgEl("circle", { cx: f12(gx), cy: f12(gy), r: f12(GRAVITY_R), class: "naut-ov-gravity-ring" }, gEl, doc);
-    svgEl("circle", { cx: f12(gx), cy: f12(gy), r: f12(GRAVITY_R), class: "naut-ov-gravity-hit hit", "data-tip": tip }, gEl, doc);
+    svgEl("circle", { cx: f13(gx), cy: f13(gy), r: f13(GRAVITY_R), class: "naut-ov-gravity-ring" }, gEl, doc);
+    svgEl("circle", { cx: f13(gx), cy: f13(gy), r: f13(GRAVITY_R), class: "naut-ov-gravity-hit hit", "data-tip": tip }, gEl, doc);
     if (hasDir) {
       const ax = gx + GRAVITY_R * cos;
       const ay = gy + GRAVITY_R * sin;
       const needleLen = mini ? 3.5 : 5.5;
       svgEl("line", {
-        x1: f12(ax),
-        y1: f12(ay),
-        x2: f12(gx + (GRAVITY_R + needleLen) * cos),
-        y2: f12(gy + (GRAVITY_R + needleLen) * sin),
+        x1: f13(ax),
+        y1: f13(ay),
+        x2: f13(gx + (GRAVITY_R + needleLen) * cos),
+        y2: f13(gy + (GRAVITY_R + needleLen) * sin),
         class: "naut-ov-gravity-needle hit",
         "data-tip": tip
       }, gEl, doc);
       svgEl("circle", {
-        cx: f12(ax),
-        cy: f12(ay),
+        cx: f13(ax),
+        cy: f13(ay),
         r: mini ? "1.8" : "2.3",
         class: "naut-ov-gravity-dot hit",
         "data-tip": tip
@@ -13541,7 +15755,7 @@ function renderDialGravity(baseLayer, { hist, aiHist = null, state, mini = false
       "data-tip": primaryTip
     }, baseLayer, doc);
     lbl.dataset.gravityKind = "primary";
-    lbl.textContent = primary.concentration >= 0.05 ? `◎ ${hm9(primary.meanMin)} · ${pct}%` : `◎ ${pct}%`;
+    lbl.textContent = primary.concentration >= 0.05 ? `◎ ${hm10(primary.meanMin)} · ${pct}%` : `◎ ${pct}%`;
     if (state.win) lbl.style.display = "none";
   }
 }
@@ -13589,7 +15803,7 @@ function syncDialGravityWin(svg, hasWin) {
   const lbl = svg?.querySelector?.(".naut-ov-gravity-lbl");
   if (lbl) lbl.style.display = hasWin ? "none" : "";
 }
-function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm: hm9, mini = false, hasWin = false }) {
+function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm: hm10, mini = false, hasWin = false }) {
   if (!svg) return;
   const needleLen = mini ? 3.5 : 5.5;
   const syncKind = (kind, g) => {
@@ -13609,8 +15823,8 @@ function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm: hm9, mini
     gEl.dataset.meanMin = String(g.meanMin);
     gEl.dataset.conc = g.concentration.toFixed(3);
     for (const c of gEl.querySelectorAll(".naut-ov-gravity-ring, .naut-ov-gravity-hit")) {
-      c.setAttribute("cx", f12(gx));
-      c.setAttribute("cy", f12(gy));
+      c.setAttribute("cx", f13(gx));
+      c.setAttribute("cy", f13(gy));
     }
     const needle = gEl.querySelector(".naut-ov-gravity-needle");
     const dot = gEl.querySelector(".naut-ov-gravity-dot");
@@ -13619,10 +15833,10 @@ function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm: hm9, mini
     if (needle) {
       if (hasDir) {
         needle.style.display = "";
-        needle.setAttribute("x1", f12(ax));
-        needle.setAttribute("y1", f12(ay));
-        needle.setAttribute("x2", f12(gx + (GRAVITY_R + needleLen) * cos));
-        needle.setAttribute("y2", f12(gy + (GRAVITY_R + needleLen) * sin));
+        needle.setAttribute("x1", f13(ax));
+        needle.setAttribute("y1", f13(ay));
+        needle.setAttribute("x2", f13(gx + (GRAVITY_R + needleLen) * cos));
+        needle.setAttribute("y2", f13(gy + (GRAVITY_R + needleLen) * sin));
       } else {
         needle.style.display = "none";
       }
@@ -13630,8 +15844,8 @@ function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm: hm9, mini
     if (dot) {
       if (hasDir) {
         dot.style.display = "";
-        dot.setAttribute("cx", f12(ax));
-        dot.setAttribute("cy", f12(ay));
+        dot.setAttribute("cx", f13(ax));
+        dot.setAttribute("cy", f13(ay));
       } else {
         dot.style.display = "none";
       }
@@ -13646,7 +15860,7 @@ function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm: hm9, mini
     } else {
       lbl.style.display = "";
       const pct = Math.round(primary.concentration * 100);
-      lbl.textContent = primary.concentration >= 0.05 ? `◎ ${hm9(primary.meanMin)} · ${pct}%` : `◎ ${pct}%`;
+      lbl.textContent = primary.concentration >= 0.05 ? `◎ ${hm10(primary.meanMin)} · ${pct}%` : `◎ ${pct}%`;
     }
   }
 }
@@ -13655,7 +15869,7 @@ function updateDialGravity(svg, { primary, ai = null, dialC = 320, hm: hm9, mini
 var DIAL_C = 320;
 var DIAL_RIN = 96;
 var DIAL_ROUT = 262;
-var f13 = (n) => n.toFixed(1);
+var f14 = (n) => n.toFixed(1);
 function hm2(m) {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
@@ -13683,7 +15897,7 @@ function applyDialZoom(svg, state, zoomLabEl = null) {
   const size = 640 / z.k;
   z.cx = Math.min(640 - size / 2, Math.max(size / 2, z.cx));
   z.cy = Math.min(640 - size / 2, Math.max(size / 2, z.cy));
-  svg.setAttribute("viewBox", `${f13(z.cx - size / 2)} ${f13(z.cy - size / 2)} ${f13(size)} ${f13(size)}`);
+  svg.setAttribute("viewBox", `${f14(z.cx - size / 2)} ${f14(z.cy - size / 2)} ${f14(size)} ${f14(size)}`);
   if (zoomLabEl) zoomLabEl.setText(`${Math.round(z.k * 100)}%`);
 }
 function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
@@ -13719,8 +15933,8 @@ function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
   for (const [m, hid] of [[ws, "h0"], [we, "h1"]]) {
     const [x, y] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 15, angle24(m));
     const h = svgEl("circle", {
-      cx: f13(x),
-      cy: f13(y),
+      cx: f14(x),
+      cy: f14(y),
       r: 6.5,
       class: "naut-ov-win-handle",
       "data-h": hid,
@@ -13748,6 +15962,7 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   const rOf = (k) => DIAL_RIN + (k + 0.5) * w;
   const weekly = unit === "week";
   const showAi = state.aiLine || state.filter === "ai";
+  const aiProjPal = showAi ? buildAiProjectPalette(days) : null;
   const segOn = (k) => state.filter === "all" || state.filter === k;
   const ptOn = (p) => state.filter === "all" || state.filter === "done" || p.k === "mainDone" && state.filter === "main";
   const anomalies = state.anomalies || /* @__PURE__ */ new Map();
@@ -13773,13 +15988,13 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const a = angle24(h * 60);
     const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + (h % 2 ? 10 : 16), a);
-    svgEl("line", { x1: f13(x1), y1: f13(y1), x2: f13(x2), y2: f13(y2), class: h % 6 ? "naut-ov-tick" : "naut-ov-tick is-major" }, base, doc);
+    svgEl("line", { x1: f14(x1), y1: f14(y1), x2: f14(x2), y2: f14(y2), class: h % 6 ? "naut-ov-tick" : "naut-ov-tick is-major" }, base, doc);
     if (h % 2 === 0) {
       const [gx, gy] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
       const [gx2, gy2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 4, a);
-      svgEl("line", { x1: f13(gx), y1: f13(gy), x2: f13(gx2), y2: f13(gy2), class: h % 6 ? "naut-ov-grid" : "naut-ov-grid is-major" }, base, doc);
+      svgEl("line", { x1: f14(gx), y1: f14(gy), x2: f14(gx2), y2: f14(gy2), class: h % 6 ? "naut-ov-grid" : "naut-ov-grid is-major" }, base, doc);
       const [tx, ty] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 40, a);
-      const hLbl = svgEl("text", { x: f13(tx), y: f13(ty + 4), class: mini ? "naut-ov-hour-lbl is-mini" : "naut-ov-hour-lbl" }, base, doc);
+      const hLbl = svgEl("text", { x: f14(tx), y: f14(ty + 4), class: mini ? "naut-ov-hour-lbl is-mini" : "naut-ov-hour-lbl" }, base, doc);
       hLbl.textContent = String(h);
     }
   }
@@ -13789,10 +16004,10 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 26, a);
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 4, a);
     svgEl("line", {
-      x1: f13(x1),
-      y1: f13(y1),
-      x2: f13(x2),
-      y2: f13(y2),
+      x1: f14(x1),
+      y1: f14(y1),
+      x2: f14(x2),
+      y2: f14(y2),
       class: "naut-ov-ds-line",
       "data-tip": t("overview.tip_spiral_start_tpl", { v0: hm2(ds) })
     }, base, doc);
@@ -13802,7 +16017,7 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       const a = angle24(m);
       const [x, y] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 20, a);
       const g = svgEl("g", {
-        transform: `translate(${f13(x)},${f13(y)}) rotate(${f13(a * 180 / Math.PI + 90)})`,
+        transform: `translate(${f14(x)},${f14(y)}) rotate(${f14(a * 180 / Math.PI + 90)})`,
         class: "hit",
         "data-tip": t("overview.tip_main_nudge_tpl", { v0: hm2(m) })
       }, base, doc);
@@ -13817,15 +16032,15 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 26, a);
     const [tx, ty] = polarPoint(DIAL_C, DIAL_C, DIAL_ROUT + 52, a);
     svgEl("line", {
-      x1: f13(x1),
-      y1: f13(y1),
-      x2: f13(x2),
-      y2: f13(y2),
+      x1: f14(x1),
+      y1: f14(y1),
+      x2: f14(x2),
+      y2: f14(y2),
       class: "naut-ov-goal-line hit",
       "data-tip": `${t(wordKey)} ${hm2(gm)}`
     }, base, doc);
     if (!mini) {
-      const gt = svgEl("text", { x: f13(tx), y: f13(ty + 3), class: "naut-ov-goal-lbl" }, base, doc);
+      const gt = svgEl("text", { x: f14(tx), y: f14(ty + 3), class: "naut-ov-goal-lbl" }, base, doc);
       gt.textContent = t(wordKey);
     }
   }
@@ -13854,19 +16069,19 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const segW = hasFocusDim && isFocusRing ? Math.min(10, sw * 1.25) : sw;
     ringG.dataset.ringIdx = String(u.days[u.days.length - 1].i);
     ringG.dataset.unitK = String(k);
-    ringG.dataset.r = f13(r);
-    ringG.dataset.w = f13(w);
+    ringG.dataset.r = f14(r);
+    ringG.dataset.w = f14(w);
     if (!mini && u.days.some((d) => state.hl?.has(d.i))) {
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r), "stroke-width": f13(w), class: "naut-ov-ring-hl" }, ringG, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f14(r), "stroke-width": f14(w), class: "naut-ov-ring-hl" }, ringG, doc);
     }
     svgEl("circle", {
       cx: DIAL_C,
       cy: DIAL_C,
-      r: f13(r),
+      r: f14(r),
       class: "naut-ov-ring-track" + (recorded ? "" : " is-empty")
     }, ringG, doc);
     if (!weekly && d0.wd === 0) {
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r - w / 2), class: "naut-ov-week-sep" }, ringG, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f14(r - w / 2), class: "naut-ov-week-sep" }, ringG, doc);
     }
     const anomTxt = !weekly && anomalies.has(d0.i) ? `
 ⚑ ${anomalies.get(d0.i).join("；")}` : "";
@@ -13881,10 +16096,10 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     svgEl("circle", {
       cx: DIAL_C,
       cy: DIAL_C,
-      r: f13(r),
+      r: f14(r),
       fill: "none",
       stroke: "transparent",
-      "stroke-width": f13(Math.max(w, 4)),
+      "stroke-width": f14(Math.max(w, 4)),
       class: "hit naut-ov-ring-hit",
       "data-tip": tipTxt
     }, ringG, doc);
@@ -13897,7 +16112,7 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         if (sleepPath) {
           svgEl("path", {
             d: sleepPath,
-            "stroke-width": f13(Math.max(1, w * 0.9)),
+            "stroke-width": f14(Math.max(1, w * 0.9)),
             class: "naut-ov-rest-arc"
           }, ringG, doc);
         }
@@ -13917,32 +16132,8 @@ function renderDial(svg, state, zoomLabEl = null, opts = {}) {
           }, ringG, doc);
         }
       }
-      if (showAi) {
-        for (const [a, b] of d.ai) {
-          const ap = arcPath24(DIAL_C, DIAL_C, r - w * 0.3, a, b);
-          if (ap) {
-            svgEl("path", {
-              d: ap,
-              stroke: "var(--naut-ai)",
-              "stroke-width": f13(state.filter === "ai" ? Math.max(1, w * 0.45) : Math.max(0.6, w * 0.16)),
-              fill: "none"
-            }, ringG, doc);
-          }
-        }
-        for (const sg of d.aiTasks) {
-          const ap = arcPath24(DIAL_C, DIAL_C, r, sg.a, Math.max(sg.b, sg.a + 4));
-          if (ap) {
-            svgEl("path", {
-              d: ap,
-              stroke: "var(--naut-ai)",
-              "stroke-width": f13(state.filter === "ai" ? sw * 0.8 : Math.max(0.7, sw * 0.25)),
-              fill: "none",
-              class: "hit",
-              "data-tip": `${d.date}  ${hm2(sg.a)}–${hm2(sg.b)}  AI
-${sg.l}`
-            }, ringG, doc);
-          }
-        }
+      if (showAi && aiProjPal) {
+        renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm: hm2, dialC: DIAL_C });
       }
       for (const sg of d.segs) {
         const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
@@ -13951,7 +16142,7 @@ ${sg.l}`
         svgEl("path", {
           d: sp,
           stroke: K.color,
-          "stroke-width": f13(segW),
+          "stroke-width": f14(segW),
           fill: "none",
           opacity: segOn(sg.k) ? "1" : "0.1",
           class: "hit",
@@ -13963,9 +16154,9 @@ ${sg.l}`
         const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(p.t));
         const isMain = p.k === "mainDone";
         svgEl("circle", {
-          cx: f13(x),
-          cy: f13(y),
-          r: f13(isMain ? Math.max(2.4, Math.min(4, w * 0.55)) : Math.max(1.8, Math.min(3.4, w * 0.45))),
+          cx: f14(x),
+          cy: f14(y),
+          r: f14(isMain ? Math.max(2.4, Math.min(4, w * 0.55)) : Math.max(1.8, Math.min(3.4, w * 0.45))),
           fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
           class: "naut-ov-pt hit",
           opacity: ptOn(p) ? "1" : "0.1",
@@ -13973,34 +16164,36 @@ ${sg.l}`
 ${p.l}`
         }, ringG, doc);
       }
-      if (showAi) {
-        for (const p of d.aiPts) {
-          const [x, y] = polarPoint(DIAL_C, DIAL_C, r - w * 0.3, angle24(p.t));
-          svgEl("path", {
-            d: `M${f13(x - ptZ * 0.6)},${f13(y - ptZ * 0.8)}L${f13(x + ptZ * 0.8)},${f13(y)}L${f13(x - ptZ * 0.6)},${f13(y + ptZ * 0.8)}Z`,
-            fill: "var(--naut-ai)",
-            class: "hit",
-            "data-tip": `${d.date}  ${hm2(p.t)} AI
-${p.l}`
-          }, ringG, doc);
-        }
+      if (showAi && d.aiPts.length) {
       }
+    } else if (state.filter === "ai" && aiProjPal) {
+      renderDial2dAiWeek(ringG, doc, {
+        u,
+        d0,
+        r,
+        w,
+        state,
+        aiProjPal,
+        hm: hm2,
+        dialC: DIAL_C,
+        hasFocusDim,
+        isFocusRing,
+        isPrimaryAiFilter: true
+      });
     } else {
       const cnt = new Array(48).fill(0);
       for (const d of u.days) {
         const hit = /* @__PURE__ */ new Set();
-        const segs = state.filter === "ai" ? [...d.ai.map(([a, b]) => ({ a, b })), ...d.aiTasks] : state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
+        const segs = state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
         for (const sg of segs) {
           for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
         }
-        if (state.filter !== "ai") {
-          for (const p of d.pts) {
-            if (ptOn(p)) hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
-          }
+        for (const p of d.pts) {
+          if (ptOn(p)) hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
         }
         for (const bin of hit) cnt[bin]++;
       }
-      const col = state.filter === "ai" ? "var(--naut-ai)" : OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)";
+      const col = OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)";
       cnt.forEach((c, bin) => {
         if (!c) return;
         const ap = arcPath24(DIAL_C, DIAL_C, r, bin * 30, bin * 30 + 30);
@@ -14008,7 +16201,7 @@ ${p.l}`
         svgEl("path", {
           d: ap,
           stroke: col,
-          "stroke-width": f13(w * (hasFocusDim && isFocusRing ? 0.92 : 0.8)),
+          "stroke-width": f14(w * (hasFocusDim && isFocusRing ? 0.92 : 0.8)),
           fill: "none",
           opacity: (0.12 + 0.88 * c / u.days.length).toFixed(2),
           class: "hit",
@@ -14021,33 +16214,19 @@ ${p.l}`
           })
         }, ringG, doc);
       });
-      if (showAi && state.filter !== "ai") {
-        const aic = new Array(48).fill(0);
-        for (const d of u.days) {
-          const hit = /* @__PURE__ */ new Set();
-          for (const [s0, s1] of d.ai) for (const bin of halfHourBinsForSeg(s0, s1)) hit.add(bin);
-          for (const sg of d.aiTasks) for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
-          for (const bin of hit) aic[bin]++;
-        }
-        aic.forEach((c, bin) => {
-          if (!c) return;
-          const ap = arcPath24(DIAL_C, DIAL_C, r - w * 0.3, bin * 30, bin * 30 + 30);
-          if (!ap) return;
-          svgEl("path", {
-            d: ap,
-            stroke: "var(--naut-ai)",
-            "stroke-width": f13(Math.max(0.6, w * 0.16)),
-            fill: "none",
-            opacity: (0.15 + 0.85 * c / u.days.length).toFixed(2),
-            class: "hit",
-            "data-tip": t("overview.tip_week_ai_bin_tpl", {
-              v0: d0.date.slice(5),
-              v1: hm2(bin * 30),
-              v2: hm2(bin * 30 + 30),
-              v3: c,
-              v4: u.days.length
-            })
-          }, ringG, doc);
+      if (showAi && aiProjPal) {
+        renderDial2dAiWeek(ringG, doc, {
+          u,
+          d0,
+          r,
+          w,
+          state,
+          aiProjPal,
+          hm: hm2,
+          dialC: DIAL_C,
+          hasFocusDim,
+          isFocusRing,
+          isPrimaryAiFilter: false
         });
       }
       if (state.filter === "all" || state.filter === "main") {
@@ -14056,8 +16235,8 @@ ${p.l}`
             if (p.k !== "mainDone") continue;
             const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(p.t));
             svgEl("circle", {
-              cx: f13(x),
-              cy: f13(y),
+              cx: f14(x),
+              cy: f14(y),
               r: "3.4",
               fill: OVERVIEW_KIND_MAP.main.color,
               class: "naut-ov-pt hit",
@@ -14071,9 +16250,9 @@ ${p.l}`
     if (!weekly && !mini && anomalies.has(d0.i)) {
       const [ax, ay] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.03);
       svgEl("circle", {
-        cx: f13(ax),
-        cy: f13(ay),
-        r: f13(Math.max(1.5, Math.min(2.6, w * 0.34))),
+        cx: f14(ax),
+        cy: f14(ay),
+        r: f14(Math.max(1.5, Math.min(2.6, w * 0.34))),
         class: "naut-ov-ring-anom-dot hit",
         "data-tip": `${d0.date}
 ⚑ ${anomalies.get(d0.i).join("；")}`
@@ -14082,9 +16261,9 @@ ${p.l}`
     if (!weekly && !mini && meta.notes?.[d0.date]) {
       const [nx, ny] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.07);
       const nt = svgEl("text", {
-        x: f13(nx),
-        y: f13(ny + 3),
-        "font-size": f13(Math.max(7, Math.min(10, w * 1.3))),
+        x: f14(nx),
+        y: f14(ny + 3),
+        "font-size": f14(Math.max(7, Math.min(10, w * 1.3))),
         class: "naut-ov-ring-note hit",
         "data-tip": `${d0.date}  ${t("overview.note_label")}：${meta.notes[d0.date]}`
       }, ringG, doc);
@@ -14094,9 +16273,9 @@ ${p.l}`
       const rt = meta.ratings[d0.date];
       const [rx, ry] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) - 0.12);
       svgEl("circle", {
-        cx: f13(rx),
-        cy: f13(ry),
-        r: f13(Math.max(1.6, Math.min(3, w * 0.4))),
+        cx: f14(rx),
+        cy: f14(ry),
+        r: f14(Math.max(1.6, Math.min(3, w * 0.4))),
         opacity: (0.2 + 0.16 * rt).toFixed(2),
         class: "naut-ov-ring-rate hit",
         "data-tip": t("overview.tip_rating_tpl", { v0: d0.date, v1: rt })
@@ -14104,13 +16283,13 @@ ${p.l}`
     }
     if (!mini && (!weekly && d0.wd === 0 || weekly && k % 2 === (N - 1) % 2)) {
       const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(ds) + 0.035);
-      const dl = svgEl("text", { x: f13(x), y: f13(y + 2.5), class: "naut-ov-ring-date" }, ringG, doc);
+      const dl = svgEl("text", { x: f14(x), y: f14(y + 2.5), class: "naut-ov-ring-date" }, ringG, doc);
       dl.textContent = d0.date.slice(5).replace("-", "/");
     }
     if (isFocusRing) {
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r), "stroke-width": f13(w), class: "naut-ov-ring-focus-band" }, focusLayer, doc);
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r - w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
-      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f13(r + w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f14(r), "stroke-width": f14(w), class: "naut-ov-ring-focus-band" }, focusLayer, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f14(r - w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+      svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f14(r + w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
     }
   });
   const drawCurve = (fn, srcKey, isEndCurve, word) => {
@@ -14127,11 +16306,11 @@ ${p.l}`
         for (let j = 1; j <= 8; j++) {
           const frac = j / 8;
           const [px, py] = polarPoint(DIAL_C, DIAL_C, rOf(prev.k + frac * (k - prev.k)), angle24(prev.m + frac * (m - prev.m)));
-          pathD += `L${f13(px)},${f13(py)}`;
+          pathD += `L${f14(px)},${f14(py)}`;
         }
       } else {
         const [x, y] = polarPoint(DIAL_C, DIAL_C, rOf(k), angle24(m));
-        pathD += `M${f13(x)},${f13(y)}`;
+        pathD += `M${f14(x)},${f14(y)}`;
       }
       prev = { k, m };
     });
@@ -14151,11 +16330,11 @@ ${p.l}`
       const inferred = !weekly && U[k].d[srcKey] === "pt";
       const who = weekly ? t("overview.week_of_tpl", { v0: U[k].days[0].date.slice(5) }) : U[k].days[0].date.slice(5);
       svgEl("line", {
-        x1: f13(x1),
-        y1: f13(y1),
-        x2: f13(x2),
-        y2: f13(y2),
-        "stroke-width": f13(Math.max(1.4, Math.min(2.4, w * 0.35))),
+        x1: f14(x1),
+        y1: f14(y1),
+        x2: f14(x2),
+        y2: f14(y2),
+        "stroke-width": f14(Math.max(1.4, Math.min(2.4, w * 0.35))),
         "data-unit-k": String(k),
         class: "naut-ov-curve-tick hit" + (isEndCurve ? " is-end" : "") + (inferred ? " is-inferred" : ""),
         "data-tip": `${who}  ${word} ${hm2(m)}${inferred ? `
@@ -14168,7 +16347,12 @@ ${t("overview.tip_inferred_pt")}` : ""}`
   const hist = new Array(48).fill(0);
   for (const d of days) {
     const hit = /* @__PURE__ */ new Set();
-    const segs = state.filter === "ai" ? [...d.ai.map(([a, b]) => ({ a, b })), ...d.aiTasks] : state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
+    const aiSegsForDay = () => {
+      const list = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+      const all = [...list, ...d.aiTasks || []];
+      return state.aiProjFilter && aiProjPal ? all.filter((sg) => aiProjPal.matches(sg.p, state.aiProjFilter)) : all;
+    };
+    const segs = state.filter === "ai" ? aiSegsForDay() : state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
     for (const sg of segs) {
       for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
     }
@@ -14189,10 +16373,10 @@ ${t("overview.tip_inferred_pt")}` : ""}`
     const [x1, y1] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 8, angle24(mid));
     const [x2, y2] = polarPoint(DIAL_C, DIAL_C, DIAL_RIN - 8 - len, angle24(mid));
     const line = svgEl("line", {
-      x1: f13(x1),
-      y1: f13(y1),
-      x2: f13(x2),
-      y2: f13(y2),
+      x1: f14(x1),
+      y1: f14(y1),
+      x2: f14(x2),
+      y2: f14(y2),
       class: "naut-ov-petal hit" + (!mini && state.win && inWin(mid, state.win) ? " is-in-win" : ""),
       "data-tip": t("overview.tip_petal_tpl", { v0: hm2(bin * 30), v1: hm2(bin * 30 + 30), v2: v, v3: days.length })
     }, petalsLayer, doc);
@@ -14249,9 +16433,15 @@ function bindDialInteractions(svg, state, callbacks, signal) {
   svg.addEventListener("wheel", (e) => {
     if (!(e.ctrlKey || e.metaKey) && state.zoom.k === 1) return;
     e.preventDefault();
-    callbacks.onZoomBy?.(Math.exp(-e.deltaY * 25e-4), svgPoint(e));
+    const mode = Number(e.deltaMode) || 0;
+    const scale = mode === 1 ? 18 : mode === 2 ? 180 : 1;
+    const rawDy = Number(e.deltaY) || 0;
+    const dy = Math.max(-140, Math.min(140, rawDy * scale));
+    const isNotch = mode === 1 || mode === 0 && !e.ctrlKey && Math.abs(rawDy) >= 80 && Number.isInteger(rawDy);
+    callbacks.onZoomBy?.(Math.exp(-dy * (isNotch ? 15e-4 : 25e-4)), svgPoint(e));
   }, { passive: false, signal });
   svg.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
     const target = e.target;
     const role = target?.dataset?.winRole;
     if (role === "h0" || role === "h1") {
@@ -14271,7 +16461,10 @@ function bindDialInteractions(svg, state, callbacks, signal) {
         c: [state.zoom.cx, state.zoom.cy]
       };
     }
-    svg.setPointerCapture?.(e.pointerId);
+    try {
+      svg.setPointerCapture?.(e.pointerId);
+    } catch {
+    }
     e.preventDefault();
   }, { signal });
   svg.addEventListener("pointermove", (e) => {
@@ -14320,8 +16513,8 @@ function bindDialInteractions(svg, state, callbacks, signal) {
       if (ring) {
         const r = Number(ring.dataset.r);
         const w = Number(ring.dataset.w);
-        hov.children[0]?.setAttribute("r", f13(r - w / 2));
-        hov.children[1]?.setAttribute("r", f13(r + w / 2));
+        hov.children[0]?.setAttribute("r", f14(r - w / 2));
+        hov.children[1]?.setAttribute("r", f14(r + w / 2));
         hov.style.display = "";
       } else {
         hov.style.display = "none";
@@ -14355,6 +16548,12 @@ function bindDialInteractions(svg, state, callbacks, signal) {
   svg.addEventListener("pointercancel", () => {
     drag = null;
   }, { signal });
+  svg.addEventListener("lostpointercapture", () => {
+    drag = null;
+  }, { signal });
+  svg.ownerDocument?.defaultView?.addEventListener?.("blur", () => {
+    drag = null;
+  }, { signal });
   svg.addEventListener("pointerleave", () => {
     callbacks.onHideTip?.();
     if (hoverGravity) {
@@ -14377,7 +16576,7 @@ var CMP_MODES = [
   { id: "exp", labelKey: "overview.cmp_mode_exp" },
   { id: "ctx", labelKey: "overview.cmp_mode_ctx" }
 ];
-var f14 = (n) => n.toFixed(1);
+var f15 = (n) => n.toFixed(1);
 var hm3 = (m) => {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
@@ -14392,7 +16591,7 @@ function drawDeltaPolar(svg, cmpSum, an, bn) {
   svgEl("circle", { cx: C, cy: C, r: R - 90, class: "naut-ov-cmp-ring is-dashed" }, svg, doc);
   for (let h = 0; h < 24; h += 2) {
     const [tx, ty] = polarPoint(C, C, R + 118, angle24(h * 60));
-    const lbl = svgEl("text", { x: f14(tx), y: f14(ty + 5), class: "naut-ov-cmp-hour" }, svg, doc);
+    const lbl = svgEl("text", { x: f15(tx), y: f15(ty + 5), class: "naut-ov-cmp-hour" }, svg, doc);
     lbl.textContent = String(h);
   }
   cmpSum.shareDiff.forEach((d, b) => {
@@ -14402,10 +16601,10 @@ function drawDeltaPolar(svg, cmpSum, an, bn) {
     const [x1, y1] = polarPoint(C, C, R, angle24(mid));
     const [x2, y2] = polarPoint(C, C, R + len, angle24(mid));
     svgEl("line", {
-      x1: f14(x1),
-      y1: f14(y1),
-      x2: f14(x2),
-      y2: f14(y2),
+      x1: f15(x1),
+      y1: f15(y1),
+      x2: f15(x2),
+      y2: f15(y2),
       class: (d > 0 ? "naut-ov-cmp-bar is-more" : "naut-ov-cmp-bar is-less") + " hit",
       "data-tip": t("overview.cmp_polar_tip_tpl", {
         v0: hm3(b * 30),
@@ -14527,7 +16726,7 @@ var CYC_C = 320;
 var CYC_R0 = 248;
 var CYC_R1 = 112;
 var CYC_TRACK = 30;
-var f15 = (n) => n.toFixed(1);
+var f16 = (n) => n.toFixed(1);
 var hatchSeq = 0;
 function hm4(m) {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
@@ -14588,16 +16787,16 @@ function renderCycle(svg, state) {
     const [x1, y1] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, -CYC_TRACK / 2);
     const [x2, y2] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, CYC_TRACK / 2 + (strong ? 6 : 0));
     svgEl("line", {
-      x1: f15(x1),
-      y1: f15(y1),
-      x2: f15(x2),
-      y2: f15(y2),
+      x1: f16(x1),
+      y1: f16(y1),
+      x2: f16(x2),
+      y2: f16(y2),
       class: strong ? "naut-ov-cyc-tick is-strong" : "naut-ov-cyc-tick"
     }, svg, doc);
   };
   const drawLbl = (f, txt, cls) => {
     const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f, CYC_TRACK / 2 + 16);
-    const el = svgEl("text", { x: f15(x), y: f15(y + 3.5), class: cls }, svg, doc);
+    const el = svgEl("text", { x: f16(x), y: f16(y + 3.5), class: cls }, svg, doc);
     el.textContent = txt;
   };
   for (const sl of slots) {
@@ -14673,7 +16872,7 @@ function renderCycle(svg, state) {
               d: ap,
               fill: "none",
               stroke: "var(--naut-ai)",
-              "stroke-width": f15(CYC_TRACK * 0.35),
+              "stroke-width": f16(CYC_TRACK * 0.35),
               class: "hit",
               "data-tip": `${d.date}  ${hm4(sg.a)}–${hm4(sg.b)}  AI
 ${sg.l}`
@@ -14700,8 +16899,8 @@ ${sg.l}`
         const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, p.t));
         const isMain = p.k === "mainDone";
         svgEl("circle", {
-          cx: f15(x),
-          cy: f15(y),
+          cx: f16(x),
+          cy: f16(y),
           r: isMain ? "4.6" : "2.5",
           fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
           opacity: ptOn(p) ? "1" : "0.1",
@@ -14739,8 +16938,8 @@ ${p.l}`
       if (d.mainDone && (state.filter === "all" || state.filter === "main")) {
         const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k + 0.5));
         svgEl("circle", {
-          cx: f15(x),
-          cy: f15(y),
+          cx: f16(x),
+          cy: f16(y),
           r: "3.4",
           fill: OVERVIEW_KIND_MAP.main.color,
           class: "naut-ov-pt"
@@ -14770,7 +16969,7 @@ ${p.l}`
   }
   for (const f of [0, 1]) {
     const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, f);
-    svgEl("circle", { cx: f15(x), cy: f15(y), r: 7, class: "naut-ov-cyc-knob" }, svg, doc);
+    svgEl("circle", { cx: f16(x), cy: f16(y), r: 7, class: "naut-ov-cyc-knob" }, svg, doc);
   }
   const titleEl = svgEl("text", { x: CYC_C, y: CYC_C + 4, class: "naut-ov-cyc-title" }, svg, doc);
   titleEl.textContent = title;
@@ -14795,17 +16994,3112 @@ function bindCycleInteractions(svg, callbacks, signal) {
   svg.addEventListener("pointerleave", () => callbacks.onHideTip?.(), { signal });
 }
 
+// src/core/overview-3d.js
+var DIAL_3D_SIZE = 640;
+var DIAL_3D_CENTER = 320;
+var DIAL_3D_R_IN_2D = 96;
+var DIAL_3D_R_OUT_2D = 262;
+var clamp2 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function gaussianSmooth1d(values, weights = [0.1, 0.2, 0.4, 0.2, 0.1]) {
+  if (values.length < 3) return [...values];
+  const half = Math.floor(weights.length / 2);
+  return values.map((_, i) => {
+    let acc = 0;
+    let wSum = 0;
+    for (let j = -half; j <= half; j++) {
+      const idx = clamp2(i + j, 0, values.length - 1);
+      const w = weights[j + half];
+      acc += values[idx] * w;
+      wSum += w;
+    }
+    return acc / wSum;
+  });
+}
+function catmullRom1d(p0, p1, p2, p3, t2) {
+  const t22 = t2 * t2;
+  const t3 = t22 * t2;
+  return 0.5 * (2 * p1 + (-p0 + p2) * t2 + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t22 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+function subdivideArcMinutes(m1, m2, stepMin = 15) {
+  if (!Number.isFinite(m1) || !Number.isFinite(m2)) return [];
+  const span = Math.min(1440, m2 - m1);
+  if (span <= 0) return [];
+  const step = Math.max(1, Number(stepMin) || 15);
+  const count = Math.max(1, Math.ceil(span / step));
+  const out = [];
+  for (let i = 0; i <= count; i++) {
+    out.push(m1 + span * i / count);
+  }
+  return out;
+}
+function gridSubdivideMins(m1, m2, stepMin = 15) {
+  if (!Number.isFinite(m1) || !Number.isFinite(m2)) return [];
+  const endM = Math.min(m1 + 1440, m2);
+  if (!(endM > m1)) return [];
+  const step = Math.max(1, Number(stepMin) || 15);
+  const out = [m1];
+  for (let g = Math.ceil((m1 + 1e-4) / step) * step; g < endM - 1e-4; g += step) out.push(g);
+  out.push(endM);
+  return out;
+}
+function buildDial3dCurves(units = [], weekly = false) {
+  const unitFirst3 = (u) => median((u.days || []).map((d) => d.first));
+  const unitLast3 = (u) => median((u.days || []).map((d) => d.last));
+  const buildOne = (getter) => {
+    const raw = units.map(getter);
+    const byUnit = new Array(raw.length).fill(null);
+    const runs = [];
+    let curRun = [];
+    let prev = null;
+    for (let k = 0; k < raw.length; k++) {
+      const m = raw[k];
+      if (m == null || !Number.isFinite(m)) {
+        if (curRun.length) {
+          runs.push(curRun);
+          curRun = [];
+        }
+        prev = null;
+        continue;
+      }
+      if (prev != null && Math.abs(m - prev) > 240) {
+        if (curRun.length) runs.push(curRun);
+        curRun = [{ k, m }];
+      } else {
+        curRun.push({ k, m });
+      }
+      prev = m;
+    }
+    if (curRun.length) runs.push(curRun);
+    const chains = [];
+    const steps = 6;
+    for (const run2 of runs) {
+      const sm = gaussianSmooth1d(run2.map((r) => r.m));
+      for (let i = 0; i < run2.length; i++) byUnit[run2[i].k] = sm[i];
+      if (run2.length === 1) {
+        chains.push([{ k: run2[0].k, m: sm[0] }]);
+        continue;
+      }
+      const pts = [{ k: run2[0].k, m: sm[0] }];
+      for (let i = 0; i < run2.length - 1; i++) {
+        const m0 = sm[Math.max(0, i - 1)];
+        const m1 = sm[i];
+        const m2 = sm[i + 1];
+        const m3 = sm[Math.min(run2.length - 1, i + 2)];
+        const k1 = run2[i].k;
+        const k2 = run2[i + 1].k;
+        for (let j = 1; j <= steps; j++) {
+          const t2 = j / steps;
+          pts.push({
+            k: k1 + (k2 - k1) * t2,
+            m: catmullRom1d(m0, m1, m2, m3, t2)
+          });
+        }
+      }
+      chains.push(pts);
+    }
+    return { chains, byUnit };
+  };
+  const fRes = buildOne(weekly ? unitFirst3 : (u) => u.d?.first);
+  const lRes = buildOne(weekly ? unitLast3 : (u) => u.d?.last);
+  return {
+    first: fRes.chains,
+    last: lRes.chains,
+    firstByUnit: fRes.byUnit,
+    lastByUnit: lRes.byUnit
+  };
+}
+function daySegmentsForFilter(d, filter, aiProjFilter = null, aiProjPal = null) {
+  const segOn = (k) => filter === "all" || filter === k;
+  if (filter === "ai") {
+    const list = Array.isArray(d?.aiProj) && d.aiProj.length ? d.aiProj : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+    const all = [...list, ...d?.aiTasks || []];
+    return aiProjFilter && aiProjPal ? all.filter((sg) => aiProjPal.matches(sg.p, aiProjFilter)) : all;
+  }
+  if (filter === "done") return [];
+  return (d?.segs || []).filter((x) => segOn(x.k));
+}
+function computeFloorDensityHist(days = [], { filter = "all", aiProjFilter = null, aiProjPal = null } = {}) {
+  const hist = new Array(48).fill(0);
+  const ptOn = (p) => filter === "all" || filter === "done" || p.k === "mainDone" && filter === "main";
+  for (const d of days) {
+    const hit = /* @__PURE__ */ new Set();
+    for (const sg of daySegmentsForFilter(d, filter, aiProjFilter, aiProjPal)) {
+      for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+    }
+    if (filter !== "ai") {
+      for (const p of d.pts || []) {
+        if (ptOn(p)) hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+      }
+    }
+    for (const bin of hit) hist[bin]++;
+  }
+  return { hist, hmax: Math.max(1, ...hist) };
+}
+function pickNearest3dHit(mx, my, hits = [], maxDist = 11) {
+  let best = null;
+  let bestDist = maxDist;
+  for (const h of hits) {
+    if (!h) continue;
+    const d = Math.hypot(h.x - mx, h.y - my);
+    if (d > maxDist) continue;
+    if (!best || d < bestDist - 1.5 || Math.abs(d - bestDist) <= 1.5 && (h.depth ?? 0) > (best.depth ?? 0)) {
+      best = h;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+function dial3dPolarXY(r, m) {
+  const a = angle24(m);
+  return [r * Math.cos(a), r * Math.sin(a)];
+}
+var OVERVIEW_25D_PITCH_ISO = 0.68;
+var OVERVIEW_25D_MAX_Z_ISO = 46;
+var OVERVIEW_25D_PITCH_HIGH = 0.84;
+var OVERVIEW_25D_MAX_Z_HIGH = 34;
+var OVERVIEW_25D_REF_PEAK = 3.2;
+var OVERVIEW_25D_ZOOM_MIN = 0.75;
+var OVERVIEW_25D_ZOOM_MAX = 4.5;
+function clampOverview25dCam(cam = {}) {
+  return {
+    ...clampTurntable25dCam(cam, { zoomMin: OVERVIEW_25D_ZOOM_MIN, zoomMax: OVERVIEW_25D_ZOOM_MAX, panScale: 280 }),
+    angle: cam?.angle === "high" ? "high" : "iso"
+  };
+}
+function projectOverview25d(x, y, z = 0, { cx = DIAL_3D_CENTER, cy = DIAL_3D_CENTER, pitch = OVERVIEW_25D_PITCH_ISO, cosY = 1, sinY = 0, zoom = 1, panX = 0, panY = 0 } = {}) {
+  return projectOrigin25d(x, y, z, { cx, cy, pitch, cosY, sinY, zoom, panX, panY });
+}
+function unprojectOverview25d(sx, sy, { cx = DIAL_3D_CENTER, cy = DIAL_3D_CENTER, pitch = OVERVIEW_25D_PITCH_ISO, cosY = 1, sinY = 0, zoom = 1, panX = 0, panY = 0 } = {}) {
+  return unprojectOrigin25d(sx, sy, { cx, cy, pitch, cosY, sinY, zoom, panX, panY });
+}
+function pickOverviewDialGround(gx, gy, mesh) {
+  const rings = mesh?.rings;
+  if (!Array.isArray(rings) || !rings.length || !Number.isFinite(gx) || !Number.isFinite(gy)) return null;
+  const r = Math.hypot(gx, gy);
+  const w = (DIAL_3D_R_OUT_2D - DIAL_3D_R_IN_2D) / rings.length;
+  const pad2 = Math.max(3, w * 0.5);
+  if (r < DIAL_3D_R_IN_2D - pad2 || r > DIAL_3D_R_OUT_2D + pad2) return null;
+  const k = clamp2(Math.floor((r - DIAL_3D_R_IN_2D) / w), 0, rings.length - 1);
+  const ring = rings[k];
+  return ring ? { dayIdx: ring.ringDayIdx, tip: ring.tip, unitIdx: ring.k } : null;
+}
+function sampleCircleXY(r, steps) {
+  const out = new Float64Array((steps + 1) * 2);
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = dial3dPolarXY(r, 1440 * i / steps);
+    out[i * 2] = x;
+    out[i * 2 + 1] = y;
+  }
+  return out;
+}
+function smooth96Bins(vals) {
+  const out = new Float64Array(96);
+  for (let i = 0; i < 96; i++) {
+    const z = vals[i];
+    if (!(z > 0)) continue;
+    const prev = vals[(i + 95) % 96] > 0 ? vals[(i + 95) % 96] : z;
+    const next = vals[(i + 1) % 96] > 0 ? vals[(i + 1) % 96] : z;
+    out[i] = 0.2 * prev + 0.6 * z + 0.2 * next;
+  }
+  return out;
+}
+function sampleBins96(bins, m) {
+  if (!bins) return 0;
+  const xm = (Number(m) % 1440 + 1440) % 1440;
+  const u = xm / 15 - 0.5;
+  const b0 = (Math.floor(u) % 96 + 96) % 96;
+  const b1 = (b0 + 1) % 96;
+  const v0 = bins[b0], v1 = bins[b1];
+  if (!(v0 > 1e-3) && !(v1 > 1e-3)) return 0;
+  const frac = u - Math.floor(u);
+  return (v0 > 1e-3 ? v0 : v1 * 0.5) * (1 - frac) + (v1 > 1e-3 ? v1 : v0 * 0.5) * frac;
+}
+function mergeContiguousBins48(keys) {
+  const runs = [];
+  let i = 0;
+  while (i < 48) {
+    const key = keys[i];
+    if (!key) {
+      i++;
+      continue;
+    }
+    const startBin = i;
+    while (i < 48 && keys[i] === key) i++;
+    runs.push({ startBin, endBin: i, key });
+  }
+  if (runs.length > 1 && runs[0].startBin === 0 && runs[runs.length - 1].endBin === 48 && runs[0].key === runs[runs.length - 1].key) {
+    const first = runs.shift();
+    runs[runs.length - 1].endBin += first.endBin;
+  }
+  return runs;
+}
+function buildOverviewReliefMesh(units = [], opts = {}) {
+  const {
+    days = [],
+    weekly = false,
+    filter = "all",
+    aiProjFilter = null,
+    aiProjPal = null,
+    showAi = false,
+    ds = 420,
+    goalMins = [],
+    anomalies = /* @__PURE__ */ new Map(),
+    angle = "iso",
+    refPeak = OVERVIEW_25D_REF_PEAK,
+    formatRingTip = () => "",
+    formatSegTip = () => "",
+    formatAiTip = () => "",
+    formatPtTip = () => "",
+    formatWeekBinTip = () => ""
+  } = opts;
+  const isHigh = angle === "high";
+  const pitch = isHigh ? OVERVIEW_25D_PITCH_HIGH : OVERVIEW_25D_PITCH_ISO;
+  const maxZ = Number.isFinite(opts.maxZ) ? opts.maxZ : OVERVIEW_25D_MAX_Z_ISO;
+  const N = Math.max(1, units.length);
+  const w = (DIAL_3D_R_OUT_2D - DIAL_3D_R_IN_2D) / N;
+  const halfW = Math.min(6.8, Math.max(0.85, w * 0.35));
+  const rOf = (k) => DIAL_3D_R_IN_2D + (k + 0.5) * w;
+  const rCore = DIAL_3D_R_IN_2D - 4;
+  const rOuter = DIAL_3D_R_OUT_2D + 12;
+  const segOn = (k) => filter === "all" || filter === k;
+  const ptOn = (p) => filter === "all" || filter === "done" || p.k === "mainDone" && filter === "main";
+  const addSpan962 = (arr, m1, m2, val) => {
+    if (!(m2 > m1) || !(val > 0)) return;
+    const b0 = Math.floor(m1 / 15);
+    const b1 = Math.max(b0, Math.floor((m2 - 1e-4) / 15));
+    const lim = Math.min(b1, b0 + 95);
+    for (let b = b0; b <= lim; b++) arr[(b % 96 + 96) % 96] += val;
+  };
+  const rawUnits = units.map((u) => {
+    const hBins = new Float64Array(96);
+    const aBins = new Float64Array(96);
+    if (!weekly) {
+      const d0 = u.days[0];
+      if (!d0) return { hBins, aBins };
+      for (const sg of d0.segs || []) {
+        if (sg.k !== "game" && segOn(sg.k)) addSpan962(hBins, sg.a, sg.b, sg.k === "main" ? 1.25 : 1);
+      }
+      if (filter !== "ai") {
+        for (const p of d0.pts || []) {
+          if (!ptOn(p)) continue;
+          const bc = (Math.floor(p.t / 15) % 96 + 96) % 96;
+          hBins[bc] += 0.55;
+          hBins[(bc + 95) % 96] += 0.3;
+          hBins[(bc + 1) % 96] += 0.3;
+        }
+      }
+      if (showAi && aiProjPal) {
+        const aiList = Array.isArray(d0.aiProj) && d0.aiProj.length ? d0.aiProj : (d0.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+        const aiWeight = filter === "ai" ? 1 : 0.85;
+        for (const sg of [...aiList, ...d0.aiTasks || []]) {
+          if (aiProjPal.matches(sg.p, aiProjFilter)) addSpan962(aBins, sg.a, Math.max(sg.b, sg.a + 10), aiWeight);
+        }
+      }
+    } else {
+      const cnt = new Array(48).fill(0);
+      const aiCnt = new Array(48).fill(0);
+      for (const d of u.days) {
+        const hit = /* @__PURE__ */ new Set();
+        if (filter !== "ai") {
+          for (const sg of filter === "done" ? [] : (d.segs || []).filter((x) => x.k !== "game" && segOn(x.k))) {
+            for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+          }
+          for (const p of d.pts || []) if (ptOn(p)) hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+          for (const bin of hit) cnt[bin]++;
+        }
+        if (showAi && aiProjPal) {
+          const aiHit = /* @__PURE__ */ new Set();
+          const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+          for (const sg of [...aiList, ...d.aiTasks || []]) {
+            if (aiProjPal.matches(sg.p, aiProjFilter)) {
+              for (const bin of halfHourBinsForSeg(sg.a, sg.b)) aiHit.add(bin);
+            }
+          }
+          for (const bin of aiHit) aiCnt[bin]++;
+        }
+      }
+      const denom = Math.max(1, u.days.length);
+      for (let bin = 0; bin < 48; bin++) {
+        const hl = cnt[bin] / denom;
+        const al = aiCnt[bin] / denom;
+        if (hl > 0) {
+          hBins[bin * 2] += hl;
+          hBins[bin * 2 + 1] += hl;
+        }
+        if (al > 0) {
+          aBins[bin * 2] += al;
+          aBins[bin * 2 + 1] += al;
+        }
+      }
+    }
+    return { hBins: smooth96Bins(hBins), aBins: smooth96Bins(aBins) };
+  });
+  let maxRaw = 0;
+  for (const { hBins, aBins } of rawUnits) {
+    for (let i = 0; i < 96; i++) {
+      const tot = hBins[i] + aBins[i];
+      if (tot > maxRaw) maxRaw = tot;
+    }
+  }
+  const effRefPeak = weekly ? showAi && filter !== "ai" ? 1.5 : 1 : refPeak;
+  const scalePeak = maxRaw <= effRefPeak ? effRefPeak : effRefPeak + (maxRaw - effRefPeak) * 0.75;
+  const heightForLoad = (load) => load > 1e-3 ? Math.max(5, Math.min(maxZ, maxZ * (load / scalePeak) ** 0.82)) : 0;
+  const heightPartsAt = (k, m) => {
+    const pair = rawUnits[k];
+    if (!pair) return { zH: 0, zT: 0 };
+    const h = sampleBins96(pair.hBins, m), a = sampleBins96(pair.aBins, m), tot = h + a;
+    const zT = heightForLoad(tot);
+    return { zH: tot > 1e-3 ? zT * (h / tot) : 0, zT };
+  };
+  const heightAt = (k, m) => heightPartsAt(k, m).zT;
+  const stepMin = N > 60 ? 30 : N > 25 ? 20 : 15;
+  const rings = [];
+  const runs = [];
+  const flatRibbons = [];
+  const dots = [];
+  let peakZ = 0;
+  const sampleRun = (unitIdx, dayIdx, rArc, wArc, m1, m2, colorKey, extra = {}) => {
+    const mins = gridSubdivideMins(m1, Math.max(m2, m1 + 4), stepMin);
+    if (mins.length < 2) return;
+    const nPts = mins.length;
+    const ox = new Float64Array(nPts);
+    const oy = new Float64Array(nPts);
+    const ix = new Float64Array(nPts);
+    const iy = new Float64Array(nPts);
+    const zBot = new Float64Array(nPts);
+    const zTop = new Float64Array(nPts);
+    for (let i = 0; i < nPts; i++) {
+      const [oxv, oyv] = dial3dPolarXY(rArc + wArc, mins[i]);
+      const [ixv, iyv] = dial3dPolarXY(rArc - wArc, mins[i]);
+      ox[i] = oxv;
+      oy[i] = oyv;
+      ix[i] = ixv;
+      iy[i] = iyv;
+      const { zH, zT } = heightPartsAt(unitIdx, mins[i]);
+      zBot[i] = extra.layer === "aiStack" ? zH : 0;
+      zTop[i] = extra.layer === "human" ? zH : zT;
+      if (zTop[i] > peakZ) peakZ = zTop[i];
+    }
+    const hitPts = [];
+    if (typeof extra.tipForMin === "function") {
+      for (let m = Math.floor(m1 / 30) * 30 + 15; m < m2; m += 30) {
+        if (m < m1) continue;
+        const [hx, hy] = dial3dPolarXY(rArc, m);
+        const { zH, zT } = heightPartsAt(unitIdx, m);
+        const hz = extra.layer === "human" ? zH : zT;
+        hitPts.push([hx, hy, hz, extra.tipForMin(m)]);
+      }
+    } else {
+      const hitStep = Math.max(1, Math.floor(nPts / 8));
+      for (let i = 0; i < nPts; i += hitStep) {
+        const [hx, hy] = dial3dPolarXY(rArc, mins[i]);
+        hitPts.push([hx, hy, zTop[i]]);
+      }
+      const midIdx = Math.floor(nPts / 2);
+      if (midIdx % hitStep !== 0) {
+        const [mx, my] = dial3dPolarXY(rArc, mins[midIdx]);
+        hitPts.push([mx, my, zTop[midIdx]]);
+      }
+      if ((nPts - 1) % hitStep !== 0) {
+        const [ex, ey] = dial3dPolarXY(rArc, mins[nPts - 1]);
+        hitPts.push([ex, ey, zTop[nPts - 1]]);
+      }
+    }
+    runs.push({
+      unitIdx,
+      dayIdx,
+      colorKey,
+      projRank: extra.projRank ?? -1,
+      projIsOther: Boolean(extra.projIsOther),
+      alphaScale: extra.alphaScale ?? 1,
+      dimmed: Boolean(extra.dimmed),
+      m: nPts - 1,
+      ox,
+      oy,
+      ix,
+      iy,
+      zBot,
+      zTop,
+      tip: extra.tip || "",
+      hitPts
+    });
+  };
+  const sampleFlat = (unitIdx, dayIdx, rArc, wArc, m1, m2, colorKey, extra = {}) => {
+    const mins = subdivideArcMinutes(m1, Math.max(m2, m1 + 4), stepMin);
+    if (mins.length < 2) return;
+    const nPts = mins.length;
+    const outX = new Float64Array(nPts);
+    const outY = new Float64Array(nPts);
+    const inX = new Float64Array(nPts);
+    const inY = new Float64Array(nPts);
+    for (let i = 0; i < nPts; i++) {
+      const [oxv, oyv] = dial3dPolarXY(rArc + wArc, mins[i]);
+      const [ixv, iyv] = dial3dPolarXY(rArc - wArc, mins[i]);
+      outX[i] = oxv;
+      outY[i] = oyv;
+      inX[i] = ixv;
+      inY[i] = iyv;
+    }
+    const [mx, my] = dial3dPolarXY(rArc, mins[Math.floor(nPts / 2)]);
+    flatRibbons.push({
+      unitIdx,
+      dayIdx,
+      colorKey,
+      dimmed: Boolean(extra.dimmed),
+      isGame: Boolean(extra.isGame),
+      alphaScale: extra.alphaScale ?? 1,
+      outX,
+      outY,
+      inX,
+      inY,
+      tip: extra.tip || "",
+      hitPt: [mx, my, 0]
+    });
+  };
+  units.forEach((u, k) => {
+    const r = rOf(k);
+    const d0 = u.days[0];
+    if (!d0) return;
+    const ringDayIdx = u.days[u.days.length - 1].i;
+    const dayIndices = u.days.map((d) => d.i);
+    const recorded = u.days.some((d) => d.humanMin || d.doneN);
+    const showLabel = k === 0 || k === N - 1 || !weekly && d0.wd === 0 || weekly && k % 2 === (N - 1) % 2;
+    const [lx, ly] = dial3dPolarXY(r + halfW + 6, ds + 10);
+    const ringTip = formatRingTip(u, d0, k);
+    rings.push({
+      k,
+      r,
+      halfW,
+      dayIndices,
+      ringDayIdx,
+      recorded,
+      isSunday: !weekly && d0.wd === 0,
+      dateStr: d0.date,
+      tip: ringTip,
+      trackPts: sampleCircleXY(r, 48),
+      showLabel,
+      labelPt: [lx, ly],
+      labelText: d0.date.slice(5).replace("-", "/")
+    });
+    if (!weekly) {
+      const stackHuman = showAi && filter !== "ai";
+      for (const sg of d0.segs || []) {
+        const isOn = segOn(sg.k);
+        const tip = formatSegTip(d0, sg);
+        if (sg.k === "game" || !isOn) {
+          sampleFlat(k, ringDayIdx, r, halfW * 0.9, sg.a, sg.b, sg.k, { isGame: sg.k === "game", dimmed: !isOn, tip });
+        } else {
+          sampleRun(k, ringDayIdx, r, halfW, sg.a, sg.b, sg.k, { layer: stackHuman ? "human" : "total", tip });
+        }
+      }
+      if (showAi && aiProjPal) {
+        const aiList = Array.isArray(d0.aiProj) && d0.aiProj.length ? d0.aiProj : (d0.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+        if (filter === "ai") {
+          for (const [arr, isTask, rw] of [[aiList, false, 0.72], [d0.aiTasks || [], true, 0.85]]) {
+            for (const sg of arr) {
+              const info = aiProjPal.resolve(sg.p), matched = aiProjPal.matches(sg.p, aiProjFilter);
+              const tip = formatAiTip(d0, sg, info, isTask);
+              if (matched) sampleRun(k, ringDayIdx, r, halfW * rw, sg.a, sg.b, "ai", { projRank: info.rank, projIsOther: info.isOther, tip });
+              else sampleFlat(k, ringDayIdx, r, halfW * rw, sg.a, sg.b, "ai", { dimmed: true, tip });
+            }
+          }
+        } else {
+          const allAi = [...aiList, ...d0.aiTasks || []].filter((sg) => aiProjPal.matches(sg.p, aiProjFilter));
+          const mergedAi = unionSegs(allAi.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
+          const fInfo = aiProjFilter ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
+          for (const [a, b] of mergedAi) {
+            const labels = fInfo ? [fInfo.label] : [...new Set(allAi.filter((s) => s.b > a && s.a < b).map((s) => aiProjPal.resolve(s.p).label).filter(Boolean))];
+            sampleRun(k, ringDayIdx, r, halfW * 0.94, a, b, "ai", {
+              layer: "aiStack",
+              projRank: fInfo ? fInfo.rank : -1,
+              projIsOther: fInfo ? fInfo.isOther : false,
+              tip: formatAiTip(d0, { a, b, l: "" }, { label: labels.slice(0, 2).join(" / ") }, false)
+            });
+          }
+        }
+        for (const p of d0.aiPts || []) {
+          const info = aiProjPal.resolve(p.p);
+          const [px, py] = dial3dPolarXY(filter === "ai" ? r : r - halfW * 0.66, p.t);
+          dots.push({
+            unitIdx: k,
+            dayIdx: ringDayIdx,
+            colorKey: "ai",
+            projRank: info.rank,
+            projIsOther: info.isOther,
+            x: px,
+            y: py,
+            z: heightAt(k, p.t) + 1.5,
+            radius: 2,
+            dimmed: !aiProjPal.matches(p.p, aiProjFilter),
+            tip: ""
+          });
+        }
+      }
+      for (const p of d0.pts || []) {
+        const isMain = p.k === "mainDone";
+        const [px, py] = dial3dPolarXY(r, p.t);
+        dots.push({
+          unitIdx: k,
+          dayIdx: ringDayIdx,
+          colorKey: isMain ? "main" : "plan",
+          projRank: -1,
+          projIsOther: false,
+          x: px,
+          y: py,
+          z: heightAt(k, p.t) + 2,
+          radius: isMain ? 2.9 : 2.1,
+          dimmed: !ptOn(p),
+          tip: formatPtTip(d0, p, isMain)
+        });
+      }
+      if (anomalies.has(d0.i)) {
+        const [ax, ay] = dial3dPolarXY(r, ds - 6);
+        dots.push({
+          unitIdx: k,
+          dayIdx: ringDayIdx,
+          colorKey: "orange",
+          projRank: -1,
+          projIsOther: false,
+          x: ax,
+          y: ay,
+          z: heightAt(k, ds - 6) + 2,
+          radius: 2.3,
+          dimmed: false,
+          tip: `${d0.date}
+⚑ ${anomalies.get(d0.i).join("；")}`
+        });
+      }
+    } else if (filter === "ai" && aiProjPal) {
+      const bins = Array.from({ length: 48 }, () => ({ total: 0, byKey: /* @__PURE__ */ new Map() }));
+      for (const d of u.days) {
+        const dayAll = /* @__PURE__ */ new Set();
+        const dayByKey = /* @__PURE__ */ new Map();
+        const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+        for (const sg of [...aiList, ...d.aiTasks || []]) {
+          if (!aiProjPal.matches(sg.p, aiProjFilter)) continue;
+          const info = aiProjPal.resolve(sg.p);
+          const set = dayByKey.get(info.key) || /* @__PURE__ */ new Set();
+          dayByKey.set(info.key, set);
+          for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
+            dayAll.add(bin);
+            set.add(bin);
+          }
+        }
+        for (const bin of dayAll) bins[bin].total++;
+        for (const [key, set] of dayByKey.entries()) {
+          for (const bin of set) bins[bin].byKey.set(key, (bins[bin].byKey.get(key) || 0) + 1);
+        }
+      }
+      const binInfos = bins.map((e) => {
+        if (!e.total) return null;
+        let domKey = "__other__";
+        let domCnt = -1;
+        for (const [key, cnt] of e.byKey.entries()) {
+          if (cnt > domCnt) {
+            domCnt = cnt;
+            domKey = key;
+          }
+        }
+        const info = aiProjPal.resolve((aiProjFilter || domKey) === "__other__" ? "" : aiProjFilter || domKey);
+        return { total: e.total, info, key: info.isOther ? "__other__" : info.key };
+      });
+      for (const span of mergeContiguousBins48(binInfos.map((b) => b?.key || null))) {
+        const lead = binInfos[span.startBin];
+        sampleRun(k, ringDayIdx, r, halfW, span.startBin * 30, span.endBin * 30, "ai", {
+          projRank: lead.info.rank,
+          projIsOther: lead.info.isOther,
+          alphaScale: 1,
+          tipForMin: (m) => {
+            const b = (Math.floor(m / 30) % 48 + 48) % 48;
+            const entry = binInfos[b];
+            return entry ? formatWeekBinTip(d0, b, entry.total, u.days.length, entry.info) : "";
+          }
+        });
+      }
+    } else {
+      const cnt = new Array(48).fill(0);
+      const aiCnt = new Array(48).fill(0);
+      for (const d of u.days) {
+        const hit = /* @__PURE__ */ new Set();
+        for (const sg of filter === "done" ? [] : (d.segs || []).filter((x) => x.k !== "game" && segOn(x.k))) {
+          for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+        }
+        for (const p of d.pts || []) if (ptOn(p)) hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+        for (const bin of hit) cnt[bin]++;
+        if (showAi && aiProjPal) {
+          const aiHit = /* @__PURE__ */ new Set();
+          const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+          for (const sg of [...aiList, ...d.aiTasks || []]) {
+            if (aiProjPal.matches(sg.p, aiProjFilter)) for (const bin of halfHourBinsForSeg(sg.a, sg.b)) aiHit.add(bin);
+          }
+          for (const bin of aiHit) aiCnt[bin]++;
+        }
+      }
+      const cKey = filter === "all" ? "plan" : filter;
+      const denom = Math.max(1, u.days.length);
+      const fInfo = aiProjFilter && aiProjPal ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
+      for (const span of mergeContiguousBins48(cnt.map((c) => c > 0 ? cKey : null))) {
+        sampleRun(k, ringDayIdx, r, halfW, span.startBin * 30, span.endBin * 30, cKey, {
+          layer: showAi ? "human" : "total",
+          alphaScale: 1,
+          tipForMin: (m) => {
+            const b = (Math.floor(m / 30) % 48 + 48) % 48;
+            return cnt[b] > 0 ? formatWeekBinTip(d0, b, cnt[b], denom, null) : "";
+          }
+        });
+      }
+      if (showAi) {
+        for (const span of mergeContiguousBins48(aiCnt.map((ac) => ac > 0 ? "ai" : null))) {
+          sampleRun(k, ringDayIdx, r, halfW * 0.94, span.startBin * 30, span.endBin * 30, "ai", {
+            layer: "aiStack",
+            projRank: fInfo ? fInfo.rank : -1,
+            projIsOther: fInfo ? fInfo.isOther : false,
+            alphaScale: 1,
+            tipForMin: (m) => {
+              const b = (Math.floor(m / 30) % 48 + 48) % 48;
+              return aiCnt[b] > 0 ? formatWeekBinTip(d0, b, aiCnt[b], denom, fInfo || { label: "" }) : "";
+            }
+          });
+        }
+      }
+    }
+  });
+  const hourSpokes = [];
+  for (let h = 0; h < 24; h += 2) {
+    const [x1, y1] = dial3dPolarXY(rCore, h * 60);
+    const [x2, y2] = dial3dPolarXY(rOuter, h * 60);
+    const [lx, ly] = dial3dPolarXY(rOuter + 14, h * 60);
+    hourSpokes.push({ h, major: h % 6 === 0, x1, y1, x2, y2, lx, ly });
+  }
+  const [dx1, dy1] = dial3dPolarXY(rCore, ds);
+  const [dx2, dy2] = dial3dPolarXY(rOuter + 4, ds);
+  const goalSpokes = (goalMins || []).filter(Number.isFinite).map((gm) => {
+    const [gx1, gy1] = dial3dPolarXY(rCore, gm);
+    const [gx2, gy2] = dial3dPolarXY(rOuter + 4, gm);
+    return [gx1, gy1, gx2, gy2];
+  });
+  const { hist: fHist, hmax: fMax } = computeFloorDensityHist(days, { filter, aiProjFilter, aiProjPal });
+  const floorPetals = [];
+  fHist.forEach((v, bin) => {
+    if (!v) return;
+    const len = v / fMax * 26;
+    const [x1, y1] = dial3dPolarXY(rCore - 4, bin * 30 + 15);
+    const [x2, y2] = dial3dPolarXY(rCore - 4 - len, bin * 30 + 15);
+    floorPetals.push([x1, y1, x2, y2]);
+  });
+  const rawCurves = buildDial3dCurves(units, weekly);
+  const mapCurveChains = (chains) => chains.map((ch) => ch.map((pt) => {
+    const [x, y] = dial3dPolarXY(rOf(clamp2(pt.k, 0, N - 1)), pt.m);
+    return { x, y, k: pt.k };
+  }));
+  const rulerY0 = +(DIAL_3D_CENTER + (DIAL_3D_R_OUT_2D - 16) * pitch).toFixed(2);
+  const ruler = {
+    x: 20,
+    y0: rulerY0,
+    mode: weekly ? "density" : "load",
+    ticks: weekly ? [0.25, 0.5, 1].map((frac) => ({
+      mult: frac,
+      label: `${Math.round(frac * 100)}%`,
+      baseZ: +heightForLoad(frac).toFixed(2)
+    })) : [1, 2, 3].map((mult) => ({
+      mult,
+      label: `${mult}×`,
+      baseZ: +heightForLoad(mult).toFixed(2)
+    }))
+  };
+  return {
+    angle: isHigh ? "high" : "iso",
+    pitch,
+    maxZ,
+    peakZ,
+    N,
+    weekly,
+    rCore,
+    rOuter,
+    floorRim: sampleCircleXY(rOuter, 72),
+    coreRim: sampleCircleXY(rCore, 48),
+    hullBaseSamples: sampleCircleXY(rOuter + 14, 32),
+    hourSpokes,
+    dayStartSpoke: [dx1, dy1, dx2, dy2],
+    goalSpokes,
+    floorPetals,
+    rings,
+    runs,
+    flatRibbons,
+    dots,
+    curves: {
+      first: mapCurveChains(rawCurves.first),
+      last: mapCurveChains(rawCurves.last)
+    },
+    ruler,
+    centerMeta: {
+      count: N,
+      weekly,
+      startDate: days[0]?.date || "",
+      endDate: days[days.length - 1]?.date || ""
+    }
+  };
+}
+
+// src/core/cycle-25d.js
+var CYCLE_25D_R0 = 248;
+var CYCLE_25D_R1 = 112;
+var CYCLE_25D_TRACK = 30;
+var clamp3 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function cycleSpiralXY(f, off = 0, r0 = CYCLE_25D_R0, r1 = CYCLE_25D_R1) {
+  const r = r0 - f * (r0 - r1) + off;
+  const a = f * 4 * Math.PI - Math.PI / 2;
+  return [r * Math.cos(a), r * Math.sin(a)];
+}
+function sampleCircleXY2(r, steps) {
+  const out = new Float64Array((steps + 1) * 2);
+  for (let i = 0; i <= steps; i++) {
+    const a = i / steps * Math.PI * 2 - Math.PI / 2;
+    out[i * 2] = r * Math.cos(a);
+    out[i * 2 + 1] = r * Math.sin(a);
+  }
+  return out;
+}
+function sampleSpiralRibbon(f110, f2, offIn, offOut, steps) {
+  const n = Math.max(1, steps);
+  const outX = new Float64Array(n + 1);
+  const outY = new Float64Array(n + 1);
+  const inX = new Float64Array(n + 1);
+  const inY = new Float64Array(n + 1);
+  for (let i = 0; i <= n; i++) {
+    const f = f110 + (f2 - f110) * i / n;
+    const [ox, oy] = cycleSpiralXY(f, offOut);
+    const [ix, iy] = cycleSpiralXY(f, offIn);
+    outX[i] = ox;
+    outY[i] = oy;
+    inX[i] = ix;
+    inY[i] = iy;
+  }
+  return { outX, outY, inX, inY };
+}
+function sampleSpiralCurvePts(f110, f2, off, steps) {
+  const n = Math.max(1, steps);
+  const pts = new Float64Array((n + 1) * 2);
+  for (let i = 0; i <= n; i++) {
+    const [x, y] = cycleSpiralXY(f110 + (f2 - f110) * i / n, off);
+    pts[i * 2] = x;
+    pts[i * 2 + 1] = y;
+  }
+  return pts;
+}
+function addSpan96(arr, m1, m2, val) {
+  if (!(m2 > m1) || !(val > 0)) return;
+  const b0 = Math.floor(m1 / 15);
+  const b1 = Math.max(b0, Math.floor((m2 - 1e-4) / 15));
+  const lim = Math.min(b1, b0 + 95);
+  for (let b = b0; b <= lim; b++) arr[(b % 96 + 96) % 96] += val;
+}
+function pickCycleGround(gx, gy, mesh) {
+  const len = mesh?.period?.len;
+  const rails = mesh?.slotRails;
+  if (!len || !Array.isArray(rails) || !rails.length || !Number.isFinite(gx) || !Number.isFinite(gy)) return null;
+  const r = Math.hypot(gx, gy);
+  const twoPi = Math.PI * 2;
+  const ang = ((Math.atan2(gy, gx) + Math.PI / 2) % twoPi + twoPi) % twoPi;
+  const turnFrac = ang / twoPi;
+  const tol = CYCLE_25D_TRACK / 2 + 5;
+  let bestF = null;
+  let bestDist = Infinity;
+  for (const f of [turnFrac * 0.5, 0.5 + turnFrac * 0.5]) {
+    const rExp = CYCLE_25D_R0 - f * (CYCLE_25D_R0 - CYCLE_25D_R1);
+    const dist = Math.abs(r - rExp);
+    if (dist <= tol && dist < bestDist) {
+      bestDist = dist;
+      bestF = f;
+    }
+  }
+  if (bestF == null) return null;
+  const slotK = clamp3(Math.floor(bestF * len), 0, len - 1);
+  const sr = rails.find((item) => item.k === slotK);
+  return sr ? { dayIdx: sr.dayIdx, tip: sr.tip, unitIdx: sr.k } : null;
+}
+function buildCycleReliefMesh(period, opts = {}) {
+  const {
+    filter = "all",
+    aiProjFilter = null,
+    aiProjPal = null,
+    showAi = false,
+    ds = 420,
+    focusDayIdx = -1,
+    anomalies = /* @__PURE__ */ new Map(),
+    angle = "iso",
+    refPeak = OVERVIEW_25D_REF_PEAK,
+    formatDayTip = () => "",
+    formatSegTip = () => "",
+    formatAiTip = () => "",
+    formatPtTip = () => "",
+    formatTickLabel = () => null,
+    formatRulerVal = (v) => String(Math.round(v))
+  } = opts;
+  const isHigh = angle === "high";
+  const pitch = isHigh ? OVERVIEW_25D_PITCH_HIGH : OVERVIEW_25D_PITCH_ISO;
+  const maxZ = Number.isFinite(opts.maxZ) ? opts.maxZ : OVERVIEW_25D_MAX_Z_ISO;
+  const { len = 7, slots = [], missingSpans = [], title = "", sub = "", cycle = "week" } = period || {};
+  const fine = cycle === "week";
+  const halfT = CYCLE_25D_TRACK / 2;
+  const frac = (k, m = ds) => clamp3((k + (m - ds) / 1440) / Math.max(1, len), 0, 1);
+  const segOn = (k) => filter === "all" || filter === k;
+  const ptOn = (p) => filter === "all" || filter === "done" || p.k === "mainDone" && filter === "main";
+  const trackRibbon = sampleSpiralRibbon(0, 1, -halfT, halfT, 144);
+  const missingRibbons = [];
+  for (const [a, b] of missingSpans) {
+    const fa = frac(a);
+    const fb = frac(b);
+    if (!(fb > fa)) continue;
+    const rib = sampleSpiralRibbon(fa, fb, -halfT, halfT, Math.max(2, Math.ceil((fb - fa) * 144)));
+    const hatchLines = [];
+    for (let h = fa; h < fb; h += 8e-3) {
+      const h0 = Math.max(fa, h);
+      const h1 = Math.min(fb, h + 5e-3);
+      const [x1, y1] = cycleSpiralXY(h0, -halfT + 1.5);
+      const [x2, y2] = cycleSpiralXY(h1, halfT - 1.5);
+      hatchLines.push([x1, y1, x2, y2]);
+    }
+    missingRibbons.push({ ...rib, hatchLines });
+  }
+  const ticks = [];
+  const labels = [];
+  const pushTick = (f, strong) => {
+    const [x1, y1] = cycleSpiralXY(f, -halfT);
+    const [x2, y2] = cycleSpiralXY(f, halfT + (strong ? 6 : 0));
+    ticks.push({ x1, y1, x2, y2, strong: Boolean(strong) });
+  };
+  for (const sl of slots) {
+    if (cycle === "week") pushTick(frac(sl.k), true);
+    else if (cycle === "month") pushTick(frac(sl.k), sl.wd === 0);
+    else if (cycle === "quarter") {
+      if (sl.dom === 1) pushTick(frac(sl.k), true);
+      else if (sl.wd === 0) pushTick(frac(sl.k), false);
+    } else if (sl.dom === 1) pushTick(frac(sl.k), true);
+    const lbl = formatTickLabel(sl, cycle);
+    if (lbl && lbl.text) {
+      const [lx, ly] = cycleSpiralXY(clamp3(lbl.f, 0, 1), halfT + 16);
+      labels.push({
+        x: lx,
+        y: ly,
+        text: lbl.text,
+        size: lbl.size || "md",
+        weekend: Boolean(lbl.weekend)
+      });
+    }
+  }
+  const slotRails = [];
+  const hitCount = cycle === "week" ? 4 : cycle === "month" ? 2 : 1;
+  for (const sl of slots) {
+    if (!sl.d) continue;
+    const f0 = frac(sl.k);
+    const f110 = frac(sl.k + 1);
+    const steps = Math.max(2, Math.ceil((f110 - f0) * 160));
+    const hitPts = [];
+    for (let h = 0; h < hitCount; h++) {
+      hitPts.push(cycleSpiralXY(f0 + (f110 - f0) * (h + 0.5) / hitCount, 0));
+    }
+    slotRails.push({
+      k: sl.k,
+      dayIdx: sl.d.i,
+      isAnomaly: anomalies.has(sl.d.i),
+      isFocus: sl.d.i === focusDayIdx,
+      outerPts: sampleSpiralCurvePts(f0, f110, halfT + 1.5, steps),
+      innerPts: sampleSpiralCurvePts(f0, f110, -halfT - 1.5, steps),
+      hitPts,
+      tip: formatDayTip(sl.d, sl)
+    });
+  }
+  const runs = [];
+  const flatRibbons = [];
+  const dots = [];
+  let peakZ = 0;
+  let ruler;
+  const rulerY0 = +(DIAL_3D_CENTER + (CYCLE_25D_R0 - 10) * pitch).toFixed(2);
+  if (fine) {
+    const rawSlots = slots.map((sl) => {
+      const hBins = new Float64Array(96);
+      const aBins = new Float64Array(96);
+      const d = sl.d;
+      if (!d) return { hBins, aBins };
+      for (const sg of d.segs || []) {
+        if (sg.k !== "game" && segOn(sg.k)) addSpan96(hBins, sg.a, sg.b, sg.k === "main" ? 1.25 : 1);
+      }
+      if (filter !== "ai") {
+        for (const p of d.pts || []) {
+          if (!ptOn(p)) continue;
+          const bc = (Math.floor(p.t / 15) % 96 + 96) % 96;
+          hBins[bc] += 0.55;
+          hBins[(bc + 95) % 96] += 0.3;
+          hBins[(bc + 1) % 96] += 0.3;
+        }
+      }
+      if (showAi) {
+        const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+        const aiWeight = filter === "ai" ? 1 : 0.85;
+        for (const sg of [...aiList, ...d.aiTasks || []]) {
+          if (aiProjPal && !aiProjPal.matches(sg.p, aiProjFilter)) continue;
+          addSpan96(aBins, sg.a, Math.max(sg.b, sg.a + 10), aiWeight);
+        }
+      }
+      return { hBins: smooth96Bins(hBins), aBins: smooth96Bins(aBins) };
+    });
+    let maxRaw = 0;
+    for (const { hBins, aBins } of rawSlots) {
+      for (let i = 0; i < 96; i++) {
+        const tot = hBins[i] + aBins[i];
+        if (tot > maxRaw) maxRaw = tot;
+      }
+    }
+    const scalePeak = maxRaw <= refPeak ? refPeak : refPeak + (maxRaw - refPeak) * 0.75;
+    const heightForLoad = (load) => load > 1e-3 ? Math.max(5, Math.min(maxZ, maxZ * (load / scalePeak) ** 0.82)) : 0;
+    const heightPartsAt = (slotIdx, m) => {
+      const pair = rawSlots[slotIdx];
+      if (!pair) return { zH: 0, zT: 0 };
+      const h = sampleBins96(pair.hBins, m), a = sampleBins96(pair.aBins, m), tot = h + a;
+      const zT = heightForLoad(tot);
+      return { zH: tot > 1e-3 ? zT * (h / tot) : 0, zT };
+    };
+    const heightAt = (slotIdx, m) => heightPartsAt(slotIdx, m).zT;
+    const sampleFineRun = (slotIdx, k, dayIdx, offIn, offOut, m1, m2, colorKey, extra = {}) => {
+      const mins = gridSubdivideMins(m1, Math.max(m2, m1 + 6), 15);
+      if (mins.length < 2) return;
+      const nPts = mins.length;
+      const ox = new Float64Array(nPts);
+      const oy = new Float64Array(nPts);
+      const ix = new Float64Array(nPts);
+      const iy = new Float64Array(nPts);
+      const zBot = new Float64Array(nPts);
+      const zTop = new Float64Array(nPts);
+      const offMid = (offIn + offOut) * 0.5;
+      for (let i = 0; i < nPts; i++) {
+        const m = mins[i];
+        const f = frac(k, m);
+        const [oxv, oyv] = cycleSpiralXY(f, offOut);
+        const [ixv, iyv] = cycleSpiralXY(f, offIn);
+        ox[i] = oxv;
+        oy[i] = oyv;
+        ix[i] = ixv;
+        iy[i] = iyv;
+        const { zH, zT } = heightPartsAt(slotIdx, m);
+        zBot[i] = extra.layer === "aiStack" ? zH : 0;
+        zTop[i] = extra.layer === "human" ? zH : zT;
+        if (zTop[i] > peakZ) peakZ = zTop[i];
+      }
+      const hitPts = [];
+      const hitStep = Math.max(1, Math.floor(nPts / 8));
+      for (let i = 0; i < nPts; i += hitStep) {
+        const [hx, hy] = cycleSpiralXY(frac(k, mins[i]), offMid);
+        hitPts.push([hx, hy, zTop[i]]);
+      }
+      const midIdx = Math.floor(nPts / 2);
+      if (midIdx % hitStep !== 0) {
+        const [mx, my] = cycleSpiralXY(frac(k, mins[midIdx]), offMid);
+        hitPts.push([mx, my, zTop[midIdx]]);
+      }
+      if ((nPts - 1) % hitStep !== 0) {
+        const [ex, ey] = cycleSpiralXY(frac(k, mins[nPts - 1]), offMid);
+        hitPts.push([ex, ey, zTop[nPts - 1]]);
+      }
+      runs.push({
+        unitIdx: slotIdx,
+        dayIdx,
+        colorKey,
+        projRank: extra.projRank ?? -1,
+        projIsOther: Boolean(extra.projIsOther),
+        alphaScale: extra.alphaScale ?? 1,
+        dimmed: Boolean(extra.dimmed),
+        m: nPts - 1,
+        ox,
+        oy,
+        ix,
+        iy,
+        zBot,
+        zTop,
+        tip: extra.tip || "",
+        hitPts
+      });
+    };
+    const sampleFineFlat = (slotIdx, k, dayIdx, offIn, offOut, m1, m2, colorKey, extra = {}) => {
+      const endM = Math.max(m2, m1 + 6);
+      const steps = Math.max(2, Math.min(20, Math.ceil((endM - m1) / 14)));
+      const rib = sampleSpiralRibbon(frac(k, m1), frac(k, endM), offIn, offOut, steps);
+      const [mx, my] = cycleSpiralXY(frac(k, (m1 + endM) * 0.5), (offIn + offOut) * 0.5);
+      flatRibbons.push({
+        unitIdx: slotIdx,
+        dayIdx,
+        colorKey,
+        dimmed: Boolean(extra.dimmed),
+        isGame: Boolean(extra.isGame),
+        alphaScale: extra.alphaScale ?? 1,
+        ...rib,
+        tip: extra.tip || "",
+        hitPt: [mx, my, 0]
+      });
+    };
+    slots.forEach((sl, slotIdx) => {
+      const d = sl.d;
+      if (!d) return;
+      const stackHuman = showAi && filter !== "ai";
+      for (const sg of d.segs || []) {
+        const isOn = segOn(sg.k);
+        const tip = formatSegTip(d, sg);
+        if (sg.k === "game" || !isOn) {
+          sampleFineFlat(slotIdx, sl.k, d.i, -12, 12, sg.a, sg.b, sg.k, { isGame: sg.k === "game", dimmed: !isOn, tip });
+        } else {
+          sampleFineRun(slotIdx, sl.k, d.i, -12, 12, sg.a, sg.b, sg.k, { layer: stackHuman ? "human" : "total", tip });
+        }
+      }
+      if (showAi) {
+        const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+        if (filter === "ai") {
+          for (const [arr, isTask, rw] of [[aiList, false, 9], [d.aiTasks || [], true, 10.5]]) {
+            for (const sg of arr) {
+              const info = aiProjPal ? aiProjPal.resolve(sg.p) : { rank: -1, isOther: false, label: "" };
+              const matched = aiProjPal ? aiProjPal.matches(sg.p, aiProjFilter) : true;
+              const tip = formatAiTip(d, sg, info, isTask);
+              if (matched) sampleFineRun(slotIdx, sl.k, d.i, -rw, rw, sg.a, sg.b, "ai", { projRank: info.rank, projIsOther: info.isOther, tip });
+              else sampleFineFlat(slotIdx, sl.k, d.i, -rw, rw, sg.a, sg.b, "ai", { dimmed: true, tip });
+            }
+          }
+        } else {
+          const allAi = [...aiList, ...d.aiTasks || []].filter((sg) => !aiProjPal || aiProjPal.matches(sg.p, aiProjFilter));
+          const mergedAi = unionSegs(allAi.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
+          const fInfo = aiProjPal && aiProjFilter ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
+          for (const [a, b] of mergedAi) {
+            const labels2 = fInfo ? [fInfo.label] : aiProjPal ? [...new Set(allAi.filter((s) => s.b > a && s.a < b).map((s) => aiProjPal.resolve(s.p).label).filter(Boolean))] : [];
+            sampleFineRun(slotIdx, sl.k, d.i, -11.5, 11.5, a, b, "ai", {
+              layer: "aiStack",
+              projRank: fInfo ? fInfo.rank : -1,
+              projIsOther: fInfo ? fInfo.isOther : false,
+              tip: formatAiTip(d, { a, b, l: "" }, { label: labels2.slice(0, 2).join(" / ") }, false)
+            });
+          }
+        }
+        const aiDotOff = filter === "ai" ? 0 : -19.25;
+        for (const p of d.aiPts || []) {
+          const info = aiProjPal ? aiProjPal.resolve(p.p) : { rank: -1, isOther: false };
+          const matched = aiProjPal ? aiProjPal.matches(p.p, aiProjFilter) : true;
+          const [px, py] = cycleSpiralXY(frac(sl.k, p.t), aiDotOff);
+          dots.push({
+            unitIdx: slotIdx,
+            dayIdx: d.i,
+            colorKey: "ai",
+            projRank: info.rank,
+            projIsOther: info.isOther,
+            x: px,
+            y: py,
+            z: heightAt(slotIdx, p.t) + 1.5,
+            radius: 2,
+            dimmed: !matched,
+            tip: ""
+          });
+        }
+      }
+      for (const p of d.pts || []) {
+        const isMain = p.k === "mainDone";
+        const [px, py] = cycleSpiralXY(frac(sl.k, p.t), 0);
+        dots.push({
+          unitIdx: slotIdx,
+          dayIdx: d.i,
+          colorKey: isMain ? "main" : "plan",
+          projRank: -1,
+          projIsOther: false,
+          x: px,
+          y: py,
+          z: heightAt(slotIdx, p.t) + 3,
+          radius: isMain ? 4.4 : 2.5,
+          dimmed: !ptOn(p),
+          tip: formatPtTip(d, p, isMain)
+        });
+      }
+    });
+    ruler = {
+      x: 20,
+      y0: rulerY0,
+      mode: "load",
+      ticks: [1, 2, 3].map((mult) => ({ mult, label: `${mult}×`, baseZ: +heightForLoad(mult).toFixed(2) }))
+    };
+  } else {
+    const metricVal = (d) => {
+      if (filter === "all") return d.vol;
+      if (filter === "ai") return d.aiMin;
+      if (filter === "done") return d.doneN * 15;
+      if (filter === "main") {
+        return d.mainDone * 60 + unionMin((d.segs || []).filter((x) => x.k === "main").map((x) => [x.a, x.b]));
+      }
+      return unionMin((d.segs || []).filter((x) => x.k === filter).map((x) => [x.a, x.b]));
+    };
+    const slotTotals = slots.map((sl) => {
+      const d = sl.d;
+      if (!d) return { vH: 0, vA: 0, vTot: 0 };
+      if (filter === "ai") return { vH: 0, vA: d.aiMin || 0, vTot: d.aiMin || 0 };
+      const vH = metricVal(d);
+      const vA = showAi ? d.aiMin || 0 : 0;
+      return { vH, vA, vTot: vH + vA };
+    });
+    const vmax = Math.max(30, ...slotTotals.map((s) => s.vTot));
+    const heatKey = filter === "ai" ? "ai" : OVERVIEW_KIND_MAP[filter] ? filter : "plan";
+    const padF = Math.min(8e-4, 0.08 / Math.max(1, len));
+    const stepsPerDay = cycle === "month" ? 4 : cycle === "quarter" ? 2 : 1;
+    const pushCoarseRun = (slotIdx, dayIdx, fa, fb, z0, z1, colorKey, tip) => {
+      const rib = sampleSpiralRibbon(fa, fb, -12, 12, stepsPerDay);
+      const zBot = new Float64Array(stepsPerDay + 1).fill(z0);
+      const zTop = new Float64Array(stepsPerDay + 1).fill(z1);
+      const [mx, my] = cycleSpiralXY((fa + fb) * 0.5, 0);
+      runs.push({
+        unitIdx: slotIdx,
+        dayIdx,
+        colorKey,
+        projRank: -1,
+        projIsOther: false,
+        alphaScale: 1,
+        dimmed: false,
+        m: stepsPerDay,
+        ox: rib.outX,
+        oy: rib.outY,
+        ix: rib.inX,
+        iy: rib.inY,
+        zBot,
+        zTop,
+        tip,
+        hitPts: [[mx, my, z1]]
+      });
+    };
+    slots.forEach((sl, slotIdx) => {
+      const d = sl.d;
+      if (!d) return;
+      const { vH, vA, vTot } = slotTotals[slotIdx];
+      const f0 = frac(sl.k);
+      const f110 = frac(sl.k + 1);
+      let zTotal = 0;
+      if (vTot > 0) {
+        const fa = clamp3(f0 + padF, 0, 1);
+        const fb = clamp3(f110 - padF, 0, 1);
+        if (fb > fa) {
+          zTotal = Math.max(4, maxZ * Math.sqrt(vTot / vmax));
+          if (zTotal > peakZ) peakZ = zTotal;
+          const tip = formatDayTip(d, sl);
+          if (filter === "ai") {
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, "ai", tip);
+          } else if (vH > 0 && vA > 0) {
+            const zHuman = clamp3(zTotal * (vH / vTot), 2.5, Math.max(2.5, zTotal - 2.5));
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zHuman, heatKey, tip);
+            pushCoarseRun(slotIdx, d.i, fa, fb, zHuman, zTotal, "ai", tip);
+          } else if (vH > 0) {
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, heatKey, tip);
+          } else {
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, "ai", tip);
+          }
+        }
+      }
+      if (d.mainDone && (filter === "all" || filter === "main")) {
+        const [px, py] = cycleSpiralXY(frac(sl.k + 0.5), 0);
+        dots.push({
+          unitIdx: slotIdx,
+          dayIdx: d.i,
+          colorKey: "main",
+          projRank: -1,
+          projIsOther: false,
+          x: px,
+          y: py,
+          z: zTotal + 3.5,
+          radius: 3.4,
+          dimmed: false,
+          tip: formatDayTip(d, sl)
+        });
+      }
+    });
+    ruler = {
+      x: 20,
+      y0: rulerY0,
+      mode: "volume",
+      ticks: [0.25, 0.5, 1].map((ratio) => ({
+        mult: ratio,
+        label: formatRulerVal(vmax * ratio, filter),
+        baseZ: +Math.max(4, maxZ * Math.sqrt(ratio)).toFixed(2)
+      }))
+    };
+  }
+  return {
+    kind: "cycle",
+    cycle,
+    period,
+    angle: isHigh ? "high" : "iso",
+    pitch,
+    maxZ,
+    peakZ,
+    rOuter: CYCLE_25D_R0 + halfT,
+    trackRibbon,
+    missingRibbons,
+    ticks,
+    labels,
+    slotRails,
+    knobs: [cycleSpiralXY(0, 0), cycleSpiralXY(1, 0)],
+    hullBaseSamples: sampleCircleXY2(CYCLE_25D_R0 + halfT + 18, 36),
+    runs,
+    flatRibbons,
+    dots,
+    ruler,
+    centerMeta: { title, sub }
+  };
+}
+
+// src/ui/camera-25d.js
+var nowMs = () => typeof performance !== "undefined" ? performance.now() : Date.now();
+function createTurntable25dController({
+  targetEl,
+  win = globalThis,
+  signal,
+  initialCam = { yaw: 0, zoom: 1, panX: 0, panY: 0 },
+  clampCam,
+  center = 160,
+  toSceneCoords,
+  getViewportScale = () => 1,
+  getHull = () => [],
+  isEnabled = () => true,
+  canStartDrag = () => true,
+  canDblClick = () => true,
+  onChange,
+  onInteractStart,
+  onWheelAction,
+  onDragStart,
+  onDragEnd,
+  onClick,
+  onHover,
+  onLeave,
+  onDblClick
+}) {
+  let cam = clampCam(initialCam);
+  let targetZoom = cam.zoom;
+  let targetPanX = cam.panX;
+  let targetPanY = cam.panY;
+  let pendingYaw = 0;
+  let animRaf = 0;
+  let inertiaRaf = 0;
+  let zoomRaf = 0;
+  let yawRaf = 0;
+  let velYaw = 0;
+  let drag = null;
+  let suppressClickUntil = 0;
+  let destroyed = false;
+  const isAborted = () => Boolean(destroyed || signal?.aborted);
+  const prefersReducedMotion = () => Boolean(win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  const cancelFrame = (id) => {
+    if (id && typeof win?.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
+  };
+  const isMotionActive = () => Boolean(drag?.moved || animRaf || inertiaRaf || zoomRaf || yawRaf);
+  const cancelMotions = () => {
+    cancelFrame(animRaf);
+    cancelFrame(inertiaRaf);
+    cancelFrame(zoomRaf);
+    cancelFrame(yawRaf);
+    animRaf = 0;
+    inertiaRaf = 0;
+    zoomRaf = 0;
+    yawRaf = 0;
+    velYaw = 0;
+    pendingYaw = 0;
+    targetZoom = cam.zoom;
+    targetPanX = cam.panX;
+    targetPanY = cam.panY;
+  };
+  const setCam = (nextCam, { notify = true, moving = false, final = !moving, syncTargets = true } = {}) => {
+    cam = clampCam(nextCam);
+    if (syncTargets) {
+      targetZoom = cam.zoom;
+      targetPanX = cam.panX;
+      targetPanY = cam.panY;
+    }
+    if (notify) onChange?.(cam, { moving, final });
+    return cam;
+  };
+  const steerZoom = (factor, anchor = null) => {
+    if (!isEnabled() || isAborted()) return;
+    cancelFrame(animRaf);
+    cancelFrame(inertiaRaf);
+    animRaf = 0;
+    inertiaRaf = 0;
+    velYaw = 0;
+    const prevZoom = targetZoom;
+    const zoomed = clampCam({ ...cam, zoom: prevZoom * factor, panX: targetPanX, panY: targetPanY });
+    let nextPanX = zoomed.panX;
+    let nextPanY = zoomed.panY;
+    if (anchor && prevZoom > 1e-4) {
+      const ratio = zoomed.zoom / prevZoom;
+      nextPanX = anchor[0] - center - (anchor[0] - center - targetPanX) * ratio;
+      nextPanY = anchor[1] - center - (anchor[1] - center - targetPanY) * ratio;
+    }
+    const clampedTarget = clampCam({ ...cam, zoom: zoomed.zoom, panX: nextPanX, panY: nextPanY });
+    targetZoom = clampedTarget.zoom;
+    targetPanX = clampedTarget.panX;
+    targetPanY = clampedTarget.panY;
+    if (prefersReducedMotion() || typeof win?.requestAnimationFrame !== "function") {
+      setCam(clampedTarget, { notify: true, moving: false, final: true });
+      return;
+    }
+    onChange?.(cam, { moving: true, final: false });
+    if (zoomRaf) return;
+    const step = () => {
+      if (isAborted() || !isEnabled()) {
+        zoomRaf = 0;
+        return;
+      }
+      const diff = targetZoom - cam.zoom;
+      const dx = targetPanX - cam.panX;
+      const dy = targetPanY - cam.panY;
+      if (Math.abs(diff) <= 1e-3 && Math.abs(dx) <= 0.15 && Math.abs(dy) <= 0.15) {
+        zoomRaf = 0;
+        setCam({ ...cam, zoom: targetZoom, panX: targetPanX, panY: targetPanY }, { notify: true, moving: false, final: true });
+        return;
+      }
+      setCam({
+        ...cam,
+        zoom: cam.zoom + diff * 0.34,
+        panX: cam.panX + dx * 0.34,
+        panY: cam.panY + dy * 0.34
+      }, { notify: true, moving: true, final: false, syncTargets: false });
+      zoomRaf = win.requestAnimationFrame(step);
+    };
+    zoomRaf = win.requestAnimationFrame(step);
+  };
+  const steerYaw = (deltaYaw) => {
+    if (!isEnabled() || isAborted()) return;
+    cancelFrame(animRaf);
+    cancelFrame(inertiaRaf);
+    animRaf = 0;
+    inertiaRaf = 0;
+    velYaw = 0;
+    pendingYaw += deltaYaw;
+    if (prefersReducedMotion() || typeof win?.requestAnimationFrame !== "function") {
+      const d = pendingYaw;
+      pendingYaw = 0;
+      setCam({ ...cam, yaw: cam.yaw + d }, { notify: true, moving: false, final: true });
+      return;
+    }
+    onChange?.(cam, { moving: true, final: false });
+    if (yawRaf) return;
+    const step = () => {
+      if (isAborted() || !isEnabled()) {
+        yawRaf = 0;
+        return;
+      }
+      if (Math.abs(pendingYaw) <= 8e-4) {
+        const rest = pendingYaw;
+        pendingYaw = 0;
+        yawRaf = 0;
+        setCam({ ...cam, yaw: cam.yaw + rest }, { notify: true, moving: false, final: true });
+        return;
+      }
+      const stepDelta = pendingYaw * 0.36;
+      pendingYaw -= stepDelta;
+      setCam({ ...cam, yaw: cam.yaw + stepDelta }, { notify: true, moving: true, final: false, syncTargets: false });
+      yawRaf = win.requestAnimationFrame(step);
+    };
+    yawRaf = win.requestAnimationFrame(step);
+  };
+  const startInertia = () => {
+    if (prefersReducedMotion() || typeof win?.requestAnimationFrame !== "function" || Math.abs(velYaw) < 2e-3) {
+      onChange?.(cam, { moving: false, final: true });
+      return;
+    }
+    const step = () => {
+      if (isAborted() || !isEnabled()) {
+        inertiaRaf = 0;
+        return;
+      }
+      velYaw *= 0.91;
+      const done = Math.abs(velYaw) < 15e-4;
+      setCam({ ...cam, yaw: cam.yaw + velYaw }, { notify: true, moving: !done, final: done, syncTargets: false });
+      if (!done) inertiaRaf = win.requestAnimationFrame(step);
+      else inertiaRaf = 0;
+    };
+    inertiaRaf = win.requestAnimationFrame(step);
+  };
+  const animateTo = ({
+    fromCam = cam,
+    toYaw = cam.yaw,
+    toZoom = cam.zoom,
+    toPanX = cam.panX,
+    toPanY = cam.panY,
+    fromExtra = null,
+    toExtra = null,
+    durMs = 340,
+    updateCam = true,
+    frameOnImmediate = true,
+    onFrame = null,
+    onDone = null
+  } = {}) => {
+    cancelMotions();
+    const startCam = clampCam(fromCam);
+    const endCam = clampCam({ ...cam, yaw: toYaw, zoom: toZoom, panX: toPanX, panY: toPanY });
+    if (prefersReducedMotion() || typeof win?.requestAnimationFrame !== "function" || !(durMs > 0)) {
+      if (updateCam) setCam(endCam, { notify: false, syncTargets: true });
+      if (frameOnImmediate) {
+        if (onFrame) onFrame(endCam, toExtra, 1);
+        else onChange?.(endCam, { moving: false, final: true });
+      }
+      onDone?.(endCam, toExtra);
+      return;
+    }
+    const twoPi = Math.PI * 2;
+    let dyaw = endCam.yaw - startCam.yaw;
+    if (dyaw > Math.PI) dyaw -= twoPi;
+    else if (dyaw < -Math.PI) dyaw += twoPi;
+    const extraKeys = toExtra ? Object.keys(toExtra) : [];
+    const interpExtra = (ep) => {
+      if (!extraKeys.length) return null;
+      const out = {};
+      for (const k of extraKeys) {
+        const a = fromExtra?.[k] ?? toExtra[k];
+        const b = toExtra[k];
+        out[k] = typeof a === "number" && typeof b === "number" ? a + (b - a) * ep : b;
+      }
+      return out;
+    };
+    const t0 = nowMs();
+    const step = (ts) => {
+      if (isAborted()) return;
+      const p = Math.min(1, Math.max(0, (ts - t0) / durMs));
+      const ep = easeOutCubic(p);
+      const curCam = clampCam({
+        ...cam,
+        yaw: startCam.yaw + dyaw * ep,
+        zoom: startCam.zoom + (endCam.zoom - startCam.zoom) * ep,
+        panX: startCam.panX + (endCam.panX - startCam.panX) * ep,
+        panY: startCam.panY + (endCam.panY - startCam.panY) * ep
+      });
+      const curExtra = interpExtra(ep);
+      if (updateCam) setCam(curCam, { notify: false, syncTargets: true });
+      const done = p >= 1;
+      if (onFrame) onFrame(curCam, curExtra, p);
+      else onChange?.(curCam, { moving: !done, final: done });
+      if (!done) {
+        animRaf = win.requestAnimationFrame(step);
+      } else {
+        animRaf = 0;
+        onDone?.(curCam, curExtra);
+      }
+    };
+    if (onFrame) onFrame(startCam, fromExtra || interpExtra(0), 0);
+    animRaf = win.requestAnimationFrame(step);
+  };
+  const endDrag = (ev, isPointerUp = false) => {
+    if (!drag) return;
+    if (ev?.pointerId != null && ev.pointerId !== drag.id) return;
+    const wasMoved = drag.moved;
+    const wasAxis = drag.axis;
+    drag = null;
+    targetEl?.classList?.remove?.("is-dragging");
+    if (!wasMoved) {
+      if (isPointerUp) onClick?.(ev);
+      return;
+    }
+    suppressClickUntil = nowMs() + 120;
+    onDragEnd?.({ wasMoved, wasAxis, ev });
+    if (wasAxis === "yaw") startInertia();
+    else onChange?.(cam, { moving: false, final: true });
+  };
+  const listenOpts = signal ? { signal } : void 0;
+  const captureOpts = signal ? { capture: true, signal } : true;
+  if (typeof targetEl?.addEventListener === "function") {
+    targetEl.addEventListener("mousedown", (ev) => {
+      if (ev.button === 1 && isEnabled()) ev.preventDefault();
+    }, listenOpts);
+    targetEl.addEventListener("auxclick", (ev) => {
+      if (ev.button === 1 && isEnabled()) ev.preventDefault();
+    }, listenOpts);
+    targetEl.addEventListener("click", (ev) => {
+      if (nowMs() < suppressClickUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, captureOpts);
+    targetEl.addEventListener("pointerdown", (ev) => {
+      if (!isEnabled() || ev.button !== 0 && ev.button !== 1 || !canStartDrag(ev)) return;
+      if (ev.button === 1) ev.preventDefault();
+      cancelMotions();
+      drag = { id: ev.pointerId, btn: ev.button, sx: ev.clientX, sy: ev.clientY, lx: ev.clientX, ly: ev.clientY, moved: false, axis: null };
+      onInteractStart?.();
+    }, listenOpts);
+    targetEl.addEventListener("pointermove", (ev) => {
+      if (!isEnabled()) return;
+      if (drag && ev.pointerId === drag.id) {
+        const dx = ev.clientX - drag.lx;
+        const dy = ev.clientY - drag.ly;
+        drag.lx = ev.clientX;
+        drag.ly = ev.clientY;
+        if (!drag.moved) {
+          const totalDx = ev.clientX - drag.sx;
+          const totalDy = ev.clientY - drag.sy;
+          if (Math.hypot(totalDx, totalDy) <= 4) return;
+          drag.axis = drag.btn === 1 || cam.zoom > 1.02 && !ev.shiftKey ? "pan" : Math.abs(totalDx) >= Math.abs(totalDy) ? "yaw" : "zoom";
+          drag.moved = true;
+          targetEl.classList?.add?.("is-dragging");
+          try {
+            targetEl.setPointerCapture?.(ev.pointerId);
+          } catch {
+          }
+          onDragStart?.();
+        }
+        if (drag.axis === "pan") {
+          velYaw = 0;
+          const sc = getViewportScale();
+          setCam({ ...cam, panX: cam.panX + dx * sc, panY: cam.panY + dy * sc }, { notify: true, moving: true, final: false });
+        } else if (drag.axis === "zoom") {
+          velYaw = 0;
+          setCam({ ...cam, zoom: cam.zoom * Math.exp(-dy * 8e-3) }, { notify: true, moving: true, final: false });
+        } else {
+          velYaw = -dx * 85e-4;
+          setCam({ ...cam, yaw: cam.yaw + velYaw }, { notify: true, moving: true, final: false });
+        }
+        return;
+      }
+      onHover?.(ev);
+    }, listenOpts);
+    targetEl.addEventListener("pointerup", (ev) => endDrag(ev, true), listenOpts);
+    targetEl.addEventListener("pointercancel", (ev) => endDrag(ev, false), listenOpts);
+    targetEl.addEventListener("lostpointercapture", (ev) => endDrag(ev, false), listenOpts);
+    targetEl.addEventListener("pointerleave", () => {
+      if (!drag) onLeave?.();
+    }, listenOpts);
+    targetEl.addEventListener("wheel", (ev) => {
+      if (!isEnabled()) return;
+      const [mx, my] = toSceneCoords(ev);
+      if (!isPointInConvexHull(mx, my, getHull(), 6)) return;
+      const action = classifyWheel25d(ev);
+      if (action.kind === "none") return;
+      ev.preventDefault();
+      onWheelAction?.();
+      if (action.kind === "yaw") steerYaw(action.deltaYaw);
+      else steerZoom(action.factor, [mx, my]);
+    }, signal ? { passive: false, signal } : { passive: false });
+    targetEl.addEventListener("dblclick", (ev) => {
+      if (isEnabled() && canDblClick(ev)) onDblClick?.(ev);
+    }, listenOpts);
+  }
+  win?.addEventListener?.("blur", () => endDrag(null), listenOpts);
+  return {
+    getCam: () => cam,
+    setCam,
+    isMotionActive,
+    isDragging: () => Boolean(drag?.moved),
+    cancelMotions,
+    steerZoom,
+    steerYaw,
+    animateTo,
+    destroy: () => {
+      destroyed = true;
+      drag = null;
+      cancelMotions();
+      targetEl?.classList?.remove?.("is-dragging");
+    }
+  };
+}
+
+// src/ui/canvas-25d-primitives.js
+var CANVAS_25D_MAX_DPR = 2;
+function resolveCanvasFontFamily(cs) {
+  const raw = String(cs?.fontFamily || "").trim();
+  if (!raw || raw === "none" || raw === "inherit" || raw === "initial") return "system-ui, sans-serif";
+  return raw;
+}
+function createProjectionBuffers() {
+  const bufs = {
+    bufCap: 0,
+    ogxBuf: new Float64Array(0),
+    ogyBuf: new Float64Array(0),
+    igxBuf: new Float64Array(0),
+    igyBuf: new Float64Array(0),
+    drawPool: [],
+    drawQueue: [],
+    ensureBuf(n) {
+      if (n <= bufs.bufCap) return;
+      bufs.bufCap = Math.max(n, bufs.bufCap * 2, 64);
+      bufs.ogxBuf = new Float64Array(bufs.bufCap);
+      bufs.ogyBuf = new Float64Array(bufs.bufCap);
+      bufs.igxBuf = new Float64Array(bufs.bufCap);
+      bufs.igyBuf = new Float64Array(bufs.bufCap);
+    },
+    borrowSlice(idx) {
+      let ent = bufs.drawPool[idx];
+      if (!ent) ent = bufs.drawPool[idx] = {};
+      return ent;
+    }
+  };
+  return bufs;
+}
+function fillQuad(ctx, x0, y0, x1, y1, x2, y2, x3, y3, fill2, stroke = "", lineWidth = 0) {
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineTo(x3, y3);
+  ctx.closePath();
+  if (fill2) {
+    ctx.fillStyle = fill2;
+    ctx.fill();
+  }
+  if (stroke && lineWidth > 0) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+}
+function strokeLine(ctx, x0, y0, x1, y1, stroke, lineWidth) {
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lineWidth;
+  ctx.stroke();
+}
+function drawHaloText(ctx, text, x, y, fill2, bg, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = bg;
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill2;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function makePrismShades(baseColor, bg, shade) {
+  const topShades = [0, 1, 2, 3, 4].map((step) => mixCssColors(baseColor, bg, 0.96 - step / 4 * 0.1));
+  return {
+    topShades,
+    wallOut: mixCssColors(baseColor, shade, 0.82),
+    wallIn: mixCssColors(baseColor, shade, 0.7),
+    wallCap: mixCssColors(baseColor, shade, 0.76),
+    ridge: mixCssColors(baseColor, bg, 0.62),
+    ridgeBack: mixCssColors(baseColor, shade, 0.74),
+    flatFill: baseColor,
+    flatStroke: baseColor
+  };
+}
+function observeDprChange(win, signal, onChange) {
+  if (typeof win?.matchMedia !== "function" || typeof onChange !== "function" || signal?.aborted) return () => {
+  };
+  let active = true;
+  let curMql = null;
+  const detach = () => {
+    curMql?.removeEventListener?.("change", handle);
+    curMql = null;
+  };
+  const handle = () => {
+    if (!active || signal?.aborted) return;
+    detach();
+    arm();
+    onChange();
+  };
+  const arm = () => {
+    if (!active || signal?.aborted) return;
+    const dpr = Number(win.devicePixelRatio) || 1;
+    const mql = win.matchMedia(`(resolution: ${dpr}dppx)`);
+    if (typeof mql?.addEventListener !== "function") return;
+    curMql = mql;
+    mql.addEventListener("change", handle, { once: true });
+  };
+  arm();
+  signal?.addEventListener?.("abort", () => {
+    active = false;
+    detach();
+  }, { once: true });
+  return () => {
+    active = false;
+    detach();
+  };
+}
+
+// src/ui/help-popover-25d.js
+function mount25dHelpPopover({
+  btnParent,
+  popParent,
+  btnClass,
+  activeClass = "is-active",
+  popClass,
+  btnTitle,
+  getContent,
+  signal
+}) {
+  const doc = btnParent?.ownerDocument || popParent?.ownerDocument;
+  if (!doc || !btnParent || !popParent || typeof doc.createElement !== "function") {
+    return { btn: null, pop: null, close: () => {
+    }, refreshIfOpen: () => {
+    }, isOpen: () => false };
+  }
+  const btn = doc.createElement("button");
+  btn.type = "button";
+  btn.className = btnClass;
+  btn.textContent = "?";
+  if (btnTitle) {
+    btn.title = btnTitle;
+    btn.setAttribute?.("aria-label", btnTitle);
+  }
+  btn.setAttribute?.("aria-expanded", "false");
+  btnParent.appendChild(btn);
+  const pop = doc.createElement("div");
+  pop.className = popClass;
+  pop.setAttribute?.("role", "dialog");
+  pop.style.display = "none";
+  popParent.appendChild(pop);
+  let open = false;
+  const renderContent = () => {
+    const data = getContent?.();
+    if (!data) return;
+    pop.textContent = "";
+    pop.replaceChildren?.();
+    const head = doc.createElement("div");
+    head.className = "naut-25d-help-title";
+    head.textContent = data.title || "";
+    pop.appendChild(head);
+    for (const [k, v] of data.rows || []) {
+      const row = doc.createElement("div");
+      row.className = "naut-25d-help-row";
+      const kEl = doc.createElement("span");
+      kEl.className = "naut-25d-help-k";
+      kEl.textContent = k;
+      const vEl = doc.createElement("span");
+      vEl.className = "naut-25d-help-v";
+      vEl.textContent = v;
+      row.appendChild(kEl);
+      row.appendChild(vEl);
+      pop.appendChild(row);
+    }
+    if (data.foot) {
+      const foot = doc.createElement("div");
+      foot.className = "naut-25d-help-foot";
+      foot.textContent = data.foot;
+      pop.appendChild(foot);
+    }
+  };
+  const setOpen = (next) => {
+    open = Boolean(next);
+    pop.style.display = open ? "block" : "none";
+    btn.classList?.toggle?.(activeClass, open);
+    btn.setAttribute?.("aria-expanded", open ? "true" : "false");
+    if (open) renderContent();
+  };
+  const listenOpts = signal ? { signal } : void 0;
+  if (typeof btn.addEventListener === "function") {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation?.();
+      setOpen(!open);
+    }, listenOpts);
+  } else {
+    btn.onclick = (ev) => {
+      ev?.stopPropagation?.();
+      setOpen(!open);
+    };
+  }
+  doc.addEventListener?.("pointerdown", (ev) => {
+    if (!open) return;
+    if (pop.contains?.(ev?.target) || btn.contains?.(ev?.target)) return;
+    setOpen(false);
+  }, listenOpts);
+  doc.addEventListener?.("keydown", (ev) => {
+    if (open && ev?.key === "Escape") setOpen(false);
+  }, listenOpts);
+  return {
+    btn,
+    pop,
+    close: () => {
+      if (open) setOpen(false);
+    },
+    refreshIfOpen: () => {
+      if (open) renderContent();
+    },
+    isOpen: () => open
+  };
+}
+
+// src/ui/overview/dial-3d-help.js
+function buildGuideRows(state) {
+  if (state.view === "cyc") {
+    if (state.cycle === "week") {
+      return {
+        title: t("overview.help_3d_title_cyc_week"),
+        rows: [
+          [t("overview.help_3d_k_path"), t("overview.help_3d_cyc_week_path")],
+          [t("overview.help_3d_k_height"), t("overview.help_3d_cyc_week_height")],
+          [t("overview.help_3d_k_layer"), t("overview.help_3d_layer_desc")]
+        ]
+      };
+    }
+    return {
+      title: t("overview.help_3d_title_cyc_coarse"),
+      rows: [
+        [t("overview.help_3d_k_path"), t("overview.help_3d_cyc_coarse_path")],
+        [t("overview.help_3d_k_height"), t("overview.help_3d_cyc_coarse_height")],
+        [t("overview.help_3d_k_layer"), t("overview.help_3d_layer_desc")]
+      ]
+    };
+  }
+  if (state.unit === "week") {
+    return {
+      title: t("overview.help_3d_title_dial_week"),
+      rows: [
+        [t("overview.help_3d_k_circ"), t("overview.help_3d_dial_circ")],
+        [t("overview.help_3d_k_rad"), t("overview.help_3d_dial_week_rad")],
+        [t("overview.help_3d_k_height"), t("overview.help_3d_dial_week_height")],
+        [t("overview.help_3d_k_layer"), t("overview.help_3d_layer_desc")]
+      ]
+    };
+  }
+  return {
+    title: t("overview.help_3d_title_dial_day"),
+    rows: [
+      [t("overview.help_3d_k_circ"), t("overview.help_3d_dial_circ")],
+      [t("overview.help_3d_k_rad"), t("overview.help_3d_dial_day_rad")],
+      [t("overview.help_3d_k_height"), t("overview.help_3d_dial_day_height")],
+      [t("overview.help_3d_k_layer"), t("overview.help_3d_layer_desc")]
+    ]
+  };
+}
+function mountOverview25dHelp({ presetsBar, dialWrap, state, signal }) {
+  return mount25dHelpPopover({
+    btnParent: presetsBar,
+    popParent: dialWrap,
+    btnClass: "naut-ov-3d-help-btn",
+    activeClass: "is-on",
+    popClass: "naut-ov-3d-help-pop",
+    btnTitle: t("overview.help_3d_btn"),
+    getContent: () => ({ ...buildGuideRows(state), foot: t("overview.help_3d_gestures") }),
+    signal
+  });
+}
+
+// src/ui/overview/dial-3d-render.js
+var clamp4 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function readOverviewDialPalette(win, dialWrap) {
+  const cs = typeof win.getComputedStyle === "function" ? win.getComputedStyle(dialWrap) : null;
+  const g = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
+  const bg = g("--naut-bg", "#ffffff");
+  const border = g("--naut-border", "#e0e2e6");
+  const text = g("--naut-text", "#222222");
+  const muted = g("--naut-text-muted", "#5c6370");
+  const faint = g("--naut-text-faint", "#8b919d");
+  const shade = g("--naut-3d-shade", "#1c212b");
+  const task = g("--naut-task", "#5c86b4");
+  const main = g("--naut-main", "#cf4d4a");
+  const kwDone = g("--naut-kw-done", "#629c7f");
+  const done = g("--naut-done", "#9ed6b4");
+  const event = g("--naut-event", "#d9a441");
+  const game = g("--naut-game", "#9c6496");
+  const ai = g("--naut-ai", "#d97757");
+  const orange = g("--naut-orange", "#bf7a45");
+  const projRaw = [
+    g("--naut-proj-0", "#c76f52"),
+    g("--naut-proj-1", "#4f8a8b"),
+    g("--naut-proj-2", "#7b6ea8"),
+    g("--naut-proj-3", "#b88a44"),
+    g("--naut-proj-4", "#567ea8"),
+    g("--naut-proj-5", "#a8647c")
+  ];
+  const projOther = g("--naut-proj-other", faint);
+  const kindBase = {
+    main: mixCssColors(main, kwDone, 0.45),
+    plan: kwDone,
+    unplan: done,
+    event,
+    game,
+    ai,
+    orange
+  };
+  const makeDim = (col) => makePrismShades(mixCssColors(col, bg, 0.22), bg, mixCssColors(col, border, 0.35));
+  const kindEntries = Object.entries(kindBase);
+  const kindPrisms = Object.fromEntries(kindEntries.map(([k, col]) => [k, makePrismShades(col, bg, shade)]));
+  const dimKindPrisms = Object.fromEntries(kindEntries.map(([k, col]) => [k, makeDim(col)]));
+  const projPrisms = projRaw.map((col) => makePrismShades(col, bg, shade));
+  const dimProjPrisms = projRaw.map((col) => makeDim(col));
+  const projOtherPrism = makePrismShades(projOther, bg, shade);
+  const dimProjOtherPrism = makeDim(projOther);
+  return {
+    bg,
+    border,
+    text,
+    muted,
+    faint,
+    task,
+    ...kindBase,
+    proj: projRaw,
+    projOther,
+    kindPrisms,
+    dimKindPrisms,
+    projPrisms,
+    dimProjPrisms,
+    projOtherPrism,
+    dimProjOtherPrism,
+    font: resolveCanvasFontFamily(cs)
+  };
+}
+function renderOverview25dFrame({
+  ctx,
+  canvas,
+  dialWrap,
+  win,
+  mesh,
+  pal,
+  cam,
+  morph,
+  pitchCur,
+  state,
+  playback,
+  hoveredIdx,
+  activeProjCol,
+  wantHits,
+  buffers
+}) {
+  const rectW = canvas.clientWidth || dialWrap.clientWidth || DIAL_3D_SIZE;
+  const cssSize = Math.max(240, Math.min(920, rectW));
+  const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+  const pxW = Math.max(1, Math.round(cssSize * dpr));
+  if (canvas.width !== pxW || canvas.height !== pxW) {
+    canvas.width = pxW;
+    canvas.height = pxW;
+  }
+  const pxScale = pxW / DIAL_3D_SIZE;
+  ctx.setTransform(pxScale, 0, 0, pxScale, 0, 0);
+  ctx.clearRect(0, 0, DIAL_3D_SIZE, DIAL_3D_SIZE);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const cosY = Math.cos(cam.yaw);
+  const sinY = Math.sin(cam.yaw);
+  const panX = cam.panX || 0;
+  const panY = cam.panY || 0;
+  const effPitch = 1 + (pitchCur - 1) * morph;
+  const angleT = clamp4((pitchCur - OVERVIEW_25D_PITCH_ISO) / (OVERVIEW_25D_PITCH_HIGH - OVERVIEW_25D_PITCH_ISO), 0, 1);
+  const heightMul = 1 + (OVERVIEW_25D_MAX_Z_HIGH / OVERVIEW_25D_MAX_Z_ISO - 1) * angleT;
+  const zScale = morph * heightMul;
+  const textScale = cam.zoom > 1 ? Math.pow(cam.zoom, 0.35) : cam.zoom;
+  const dotScale = cam.zoom > 1 ? Math.pow(cam.zoom, 0.32) : cam.zoom;
+  const proj = { cx: DIAL_3D_CENTER, cy: DIAL_3D_CENTER, pitch: effPitch, cosY, sinY, zoom: cam.zoom, panX, panY };
+  const pt25 = (x, y, z = 0) => projectOverview25d(x, y, z * zScale, proj);
+  const hullPts = [];
+  for (let i = 0; i < mesh.hullBaseSamples.length; i += 2) {
+    const [hx, hy] = pt25(mesh.hullBaseSamples[i], mesh.hullBaseSamples[i + 1], 0);
+    hullPts.push({ x: hx, y: hy });
+    if (mesh.peakZ > 0 && zScale > 0.05) hullPts.push({ x: hx, y: hy - mesh.peakZ * zScale * cam.zoom });
+  }
+  const silhouetteHull = computeConvexHull2d(hullPts);
+  const drawLoop = (flatPts) => {
+    ctx.beginPath();
+    for (let i = 0; i < flatPts.length; i += 2) {
+      const [px, py] = pt25(flatPts[i], flatPts[i + 1], 0);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  };
+  const traceRibbon = (rb) => {
+    ctx.beginPath();
+    for (let i = 0; i < rb.outX.length; i++) {
+      const [px, py] = pt25(rb.outX[i], rb.outY[i], 0);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    for (let i = rb.inX.length - 1; i >= 0; i--) {
+      const [px, py] = pt25(rb.inX[i], rb.inY[i], 0);
+      ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  };
+  const drawCenterLabel = (mainLbl, subLbl, mainPx = 20) => {
+    if (!mainLbl) return;
+    const cx = DIAL_3D_CENTER + panX;
+    const cy = DIAL_3D_CENTER + panY;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(cam.zoom, cam.zoom * effPitch);
+    ctx.translate(-cx, -cy);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = pal.text;
+    ctx.globalAlpha = 0.88;
+    ctx.font = `600 ${mainPx}px ${pal.font}`;
+    ctx.fillText(mainLbl, cx, subLbl ? cy - 7 : cy);
+    if (subLbl) {
+      ctx.fillStyle = pal.muted;
+      ctx.globalAlpha = 0.8;
+      ctx.font = `500 11px ${pal.font}`;
+      ctx.fillText(subLbl, cx, cy + 12);
+    }
+    ctx.restore();
+  };
+  const isCycle = mesh.kind === "cycle";
+  const hasFocusDim = !isCycle && Boolean(state.dialFocusDim) && mesh.rings.some((rg) => rg.dayIndices.includes(state.focus));
+  const playCur = !isCycle && playback ? playback.ep * mesh.N : null;
+  const playStep = !isCycle && playback ? playback.stepIdx : null;
+  const nextHits = wantHits ? [] : null;
+  if (isCycle) {
+    if (morph > 0.03) {
+      ctx.save();
+      ctx.translate(0, 10 * morph * cam.zoom);
+      traceRibbon(mesh.trackRibbon);
+      ctx.fillStyle = pal.border;
+      ctx.globalAlpha = 0.2 * morph;
+      ctx.fill();
+      ctx.restore();
+    }
+    traceRibbon(mesh.trackRibbon);
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = pal.border;
+    ctx.fill();
+    ctx.globalAlpha = 0.78;
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 0.9 * cam.zoom;
+    ctx.stroke();
+    for (const mr of mesh.missingRibbons) {
+      traceRibbon(mr);
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = pal.faint;
+      ctx.fill();
+      ctx.globalAlpha = 0.36;
+      ctx.strokeStyle = pal.faint;
+      ctx.lineWidth = 0.85 * cam.zoom;
+      ctx.beginPath();
+      for (const hl of mr.hatchLines) {
+        const [x1, y1] = pt25(hl[0], hl[1], 0);
+        const [x2, y2] = pt25(hl[2], hl[3], 0);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+    }
+    for (const tk of mesh.ticks) {
+      const [x1, y1] = pt25(tk.x1, tk.y1, 0);
+      const [x2, y2] = pt25(tk.x2, tk.y2, 0);
+      ctx.globalAlpha = tk.strong ? 0.9 : 0.6;
+      strokeLine(ctx, x1, y1, x2, y2, tk.strong ? pal.faint : pal.bg, cam.zoom);
+    }
+    const titleTxt = mesh.centerMeta?.title || "";
+    drawCenterLabel(titleTxt, mesh.centerMeta?.sub || "", titleTxt.length > 6 ? 17 : 26);
+    for (const sr of mesh.slotRails) {
+      const isFocus = sr.dayIdx === state.focus;
+      const isHover = hoveredIdx != null && sr.dayIdx === hoveredIdx;
+      if (sr.isAnomaly && !isFocus) {
+        ctx.save();
+        ctx.strokeStyle = pal.orange;
+        ctx.lineWidth = 1.1 * cam.zoom;
+        ctx.globalAlpha = 0.62;
+        ctx.setLineDash([2.5 * cam.zoom, 2 * cam.zoom]);
+        drawLoop(sr.outerPts);
+        drawLoop(sr.innerPts);
+        ctx.restore();
+      }
+      if (isFocus || isHover) {
+        ctx.strokeStyle = isFocus ? pal.text : pal.muted;
+        ctx.lineWidth = (isFocus ? 1.6 : 1.15) * cam.zoom;
+        ctx.globalAlpha = isFocus ? 0.78 : 0.5;
+        drawLoop(sr.outerPts);
+        drawLoop(sr.innerPts);
+      }
+    }
+    for (const kb of mesh.knobs) {
+      const [kx, ky] = pt25(kb[0], kb[1], 0);
+      const rk = Math.max(2.5, 5.2 * dotScale);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = pal.bg;
+      ctx.beginPath();
+      ctx.arc(kx, ky, rk, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pal.faint;
+      ctx.lineWidth = 1.4 * cam.zoom;
+      ctx.stroke();
+    }
+  } else {
+    if (morph > 0.03) {
+      ctx.save();
+      ctx.translate(0, 10 * morph * cam.zoom);
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 14 * cam.zoom;
+      ctx.globalAlpha = 0.2 * morph;
+      drawLoop(mesh.floorRim);
+      ctx.restore();
+    }
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 1.2 * cam.zoom;
+    ctx.globalAlpha = 0.85;
+    drawLoop(mesh.floorRim);
+    ctx.strokeStyle = pal.faint;
+    ctx.lineWidth = 0.7 * cam.zoom;
+    ctx.globalAlpha = 0.45;
+    drawLoop(mesh.coreRim);
+    for (const sp of mesh.hourSpokes) {
+      const [x1, y1] = pt25(sp.x1, sp.y1, 0);
+      const [x2, y2] = pt25(sp.x2, sp.y2, 0);
+      ctx.globalAlpha = sp.major ? 0.72 : 0.38;
+      strokeLine(ctx, x1, y1, x2, y2, pal.border, (sp.major ? 0.9 : 0.45) * cam.zoom);
+    }
+    ctx.save();
+    ctx.setLineDash([2 * cam.zoom, 3 * cam.zoom]);
+    ctx.globalAlpha = 0.72;
+    const [dx1, dy1] = pt25(mesh.dayStartSpoke[0], mesh.dayStartSpoke[1], 0);
+    const [dx2, dy2] = pt25(mesh.dayStartSpoke[2], mesh.dayStartSpoke[3], 0);
+    strokeLine(ctx, dx1, dy1, dx2, dy2, pal.faint, 0.85 * cam.zoom);
+    if (mesh.goalSpokes.length) {
+      ctx.setLineDash([4 * cam.zoom, 3 * cam.zoom]);
+      ctx.globalAlpha = 0.55;
+      for (const gs of mesh.goalSpokes) {
+        const [gx1, gy1] = pt25(gs[0], gs[1], 0);
+        const [gx2, gy2] = pt25(gs[2], gs[3], 0);
+        strokeLine(ctx, gx1, gy1, gx2, gy2, pal.task, cam.zoom);
+      }
+    }
+    ctx.restore();
+    const floorCol = activeProjCol || (state.filter === "ai" ? pal.ai : pal.task);
+    const pbHist = playback?.frame?.hist;
+    const pbMax = playback?.frame?.hmax || 1;
+    if (pbHist) {
+      ctx.globalAlpha = 0.38;
+      ctx.strokeStyle = floorCol;
+      ctx.lineWidth = 2.2 * cam.zoom;
+      ctx.beginPath();
+      for (let bin = 0; bin < pbHist.length; bin++) {
+        const v = pbHist[bin];
+        if (!v) continue;
+        const len = v / pbMax * 26;
+        const [x1, y1] = pt25(...dial3dPolarXY(mesh.rCore - 4, bin * 30 + 15), 0);
+        const [x2, y2] = pt25(...dial3dPolarXY(mesh.rCore - 4 - len, bin * 30 + 15), 0);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+    } else if (mesh.floorPetals.length) {
+      ctx.globalAlpha = 0.38;
+      ctx.strokeStyle = floorCol;
+      ctx.lineWidth = 2.2 * cam.zoom;
+      ctx.beginPath();
+      for (const fp of mesh.floorPetals) {
+        const [x1, y1] = pt25(fp[0], fp[1], 0);
+        const [x2, y2] = pt25(fp[2], fp[3], 0);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+    }
+    if (state.win) {
+      const [ws, we] = state.win;
+      const span = winLen([ws, we]);
+      const steps = Math.max(6, Math.ceil(span / 20));
+      ctx.save();
+      ctx.fillStyle = pal.task;
+      ctx.globalAlpha = 0.08;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const [x, y] = dial3dPolarXY(mesh.rOuter, ws + span * i / steps);
+        const [px, py] = pt25(x, y, 0);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = steps; i >= 0; i--) {
+        const [x, y] = dial3dPolarXY(mesh.rCore, ws + span * i / steps);
+        const [px, py] = pt25(x, y, 0);
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    if (mesh.centerMeta.count > 0) {
+      const { startDate, endDate } = mesh.centerMeta;
+      const playEnd = playback?.frame?.endDate || "";
+      const spanDays = state.model?.days ? Math.min(state.N, state.end + 1) : mesh.centerMeta.count * 7;
+      const mainLbl = playEnd ? `${startDate.slice(5).replace("-", "/")} → ${playEnd.slice(5).replace("-", "/")}` : t("overview.range_custom_days_tpl", { v0: mesh.weekly ? spanDays : mesh.centerMeta.count });
+      const subLbl = !playEnd && startDate && endDate ? `${startDate.slice(5).replace("-", "/")}–${endDate.slice(5).replace("-", "/")}` : "";
+      drawCenterLabel(mainLbl, subLbl, playEnd ? 13 : 20);
+    }
+    for (const rg of mesh.rings) {
+      let ringAlpha = 1;
+      if (playCur != null) {
+        ringAlpha = clamp4((playCur - rg.k) / 1.15, 0, 1);
+        if (ringAlpha <= 0.01) continue;
+      }
+      const isFocus = rg.dayIndices.includes(state.focus);
+      const isHover = hoveredIdx != null && rg.dayIndices.includes(hoveredIdx);
+      const isHl = rg.dayIndices.some((idx) => state.hl?.has(idx));
+      const isPlayHead = playStep != null && rg.k === playStep;
+      const focusFade = hasFocusDim && !isFocus && !isHover ? 0.22 : 1;
+      ctx.strokeStyle = isPlayHead || isHl ? pal.task : rg.isSunday ? pal.muted : pal.border;
+      ctx.lineWidth = (isFocus || isHover ? 1.5 : isPlayHead ? 1.3 : rg.isSunday ? 0.9 : 0.55) * cam.zoom;
+      ctx.globalAlpha = ringAlpha * focusFade * (isFocus || isHover ? 0.88 : isHl ? 0.72 : rg.recorded ? 0.45 : 0.34);
+      if (!rg.recorded) ctx.setLineDash([1.5 * cam.zoom, 3.5 * cam.zoom]);
+      else ctx.setLineDash([]);
+      drawLoop(rg.trackPts);
+    }
+    ctx.setLineDash([]);
+    for (const [chains, isEnd] of [[mesh.curves.first, false], [mesh.curves.last, true]]) {
+      ctx.save();
+      ctx.strokeStyle = pal.muted;
+      ctx.lineWidth = 1.25 * cam.zoom;
+      ctx.globalAlpha = 0.65;
+      if (isEnd) ctx.setLineDash([4 * cam.zoom, 3 * cam.zoom]);
+      for (const chain of chains) {
+        if (chain.length < 2) continue;
+        ctx.beginPath();
+        let any = false;
+        for (let i = 0; i < chain.length; i++) {
+          const ptK = chain[i].k ?? i / Math.max(1, chain.length - 1) * (mesh.N - 1);
+          if (playCur != null && ptK > playCur) break;
+          const [px, py] = pt25(chain[i].x, chain[i].y, 0);
+          if (!any) {
+            ctx.moveTo(px, py);
+            any = true;
+          } else ctx.lineTo(px, py);
+        }
+        if (any) ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  const prismFor = (colorKey, projRank, projIsOther, isDim = false) => {
+    if (projRank >= 0 || projIsOther) {
+      if (isDim) return projIsOther ? pal.dimProjOtherPrism : pal.dimProjPrisms[projRank] || pal.dimProjOtherPrism;
+      return projIsOther ? pal.projOtherPrism : pal.projPrisms[projRank] || pal.projOtherPrism;
+    }
+    const map = isDim ? pal.dimKindPrisms : pal.kindPrisms;
+    return map[colorKey] || map.plan;
+  };
+  const isUnitDimmed = (unitIdx, dayIdx) => {
+    if (!hasFocusDim) return false;
+    const rg = mesh.rings?.[unitIdx];
+    const isFocus = rg ? rg.dayIndices.includes(state.focus) : dayIdx === state.focus;
+    const isHover = hoveredIdx != null && (rg ? rg.dayIndices.includes(hoveredIdx) : dayIdx === hoveredIdx);
+    return !isFocus && !isHover;
+  };
+  for (const rb of mesh.flatRibbons) {
+    let alpha = 1;
+    if (playCur != null) {
+      alpha = clamp4((playCur - rb.unitIdx) / 1.15, 0, 1);
+      if (alpha <= 0.01) continue;
+    }
+    const focusFade = isUnitDimmed(rb.unitIdx, rb.dayIdx) ? 0.2 : 1;
+    const prism = prismFor(rb.colorKey, -1, false, false);
+    ctx.save();
+    traceRibbon(rb);
+    ctx.globalAlpha = alpha * focusFade * (rb.dimmed ? 0.14 : rb.isGame ? 0.36 : 0.24) * rb.alphaScale;
+    ctx.fillStyle = prism.flatFill;
+    ctx.fill();
+    ctx.globalAlpha = alpha * focusFade * (rb.dimmed ? 0.2 : 0.72) * rb.alphaScale;
+    if (!rb.isGame) ctx.setLineDash([2.5 * cam.zoom, 2 * cam.zoom]);
+    ctx.lineWidth = (rb.isGame ? 0.6 : 0.85) * cam.zoom;
+    ctx.strokeStyle = prism.flatStroke;
+    ctx.stroke();
+    ctx.restore();
+    if (wantHits && rb.tip) {
+      const [hx, hy] = pt25(rb.hitPt[0], rb.hitPt[1], 0);
+      nextHits.push({ x: hx, y: hy, depth: hy, dayIdx: rb.dayIdx, tip: rb.tip });
+    }
+  }
+  const { drawQueue } = buffers;
+  drawQueue.length = 0;
+  let poolIdx = 0;
+  for (let rIdx = 0; rIdx < mesh.runs.length; rIdx++) {
+    const run2 = mesh.runs[rIdx];
+    let growAlpha = 1;
+    if (playCur != null) {
+      growAlpha = clamp4((playCur - run2.unitIdx) / 1.15, 0, 1);
+      if (growAlpha <= 0.01) continue;
+    }
+    const isDim = isUnitDimmed(run2.unitIdx, run2.dayIdx);
+    const runAlpha = growAlpha * run2.alphaScale;
+    const runZScale = zScale * growAlpha;
+    const prism = prismFor(run2.colorKey, run2.projRank, run2.projIsOther, isDim);
+    const nPts = run2.m + 1;
+    buffers.ensureBuf(nPts);
+    const { ogxBuf, ogyBuf, igxBuf, igyBuf } = buffers;
+    for (let i = 0; i < nPts; i++) {
+      const [oxp, oyp] = pt25(run2.ox[i], run2.oy[i], 0);
+      const [ixp, iyp] = pt25(run2.ix[i], run2.iy[i], 0);
+      ogxBuf[i] = oxp;
+      ogyBuf[i] = oyp;
+      igxBuf[i] = ixp;
+      igyBuf[i] = iyp;
+    }
+    for (let i = 0; i < run2.m; i++) {
+      const zb0 = run2.zBot ? run2.zBot[i] * runZScale * cam.zoom : 0;
+      const zb1 = run2.zBot ? run2.zBot[i + 1] * runZScale * cam.zoom : 0;
+      const zt0 = run2.zTop[i] * runZScale * cam.zoom;
+      const zt1 = run2.zTop[i + 1] * runZScale * cam.zoom;
+      const ogx0 = ogxBuf[i], ogy0 = ogyBuf[i], ogx1 = ogxBuf[i + 1], ogy1 = ogyBuf[i + 1];
+      const igx0 = igxBuf[i], igy0 = igyBuf[i], igx1 = igxBuf[i + 1], igy1 = igyBuf[i + 1];
+      const ent = buffers.borrowSlice(poolIdx++);
+      ent.isDot = false;
+      ent.isDim = isDim;
+      ent.prism = prism;
+      ent.alpha = runAlpha;
+      ent.ogx0 = ogx0;
+      ent.ogy0 = ogy0;
+      ent.ogx1 = ogx1;
+      ent.ogy1 = ogy1;
+      ent.igx0 = igx0;
+      ent.igy0 = igy0;
+      ent.igx1 = igx1;
+      ent.igy1 = igy1;
+      ent.zb0 = zb0;
+      ent.zb1 = zb1;
+      ent.zt0 = zt0;
+      ent.zt1 = zt1;
+      ent.frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+      ent.sortY = (ogy0 + ogy1 + igy0 + igy1) * 0.25;
+      ent.zBotAvg = run2.zBot ? (run2.zBot[i] + run2.zBot[i + 1]) * 0.5 * growAlpha : 0;
+      ent.zAvg = (run2.zTop[i] + run2.zTop[i + 1]) * 0.5 * growAlpha;
+      ent.hasSeam = zb0 > 0.4 || zb1 > 0.4;
+      ent.capStart = i === 0 && zt0 - zb0 > 0.3;
+      ent.capEnd = i === run2.m - 1 && zt1 - zb1 > 0.3;
+      drawQueue.push(ent);
+    }
+    if (wantHits && (run2.tip || run2.hitPts.some((hp) => hp[3]))) {
+      for (const hp of run2.hitPts) {
+        const [hx, hy] = pt25(hp[0], hp[1], hp[2] * growAlpha);
+        const tip = hp[3] || run2.tip;
+        if (tip) nextHits.push({ x: hx, y: hy, depth: hy + hp[2] * 0.5, dayIdx: run2.dayIdx, tip });
+      }
+    }
+  }
+  for (const dt of mesh.dots) {
+    let alpha = 1;
+    if (playCur != null) {
+      alpha = clamp4((playCur - dt.unitIdx) / 1.15, 0, 1);
+      if (alpha <= 0.01) continue;
+    }
+    const isDim = isUnitDimmed(dt.unitIdx, dt.dayIdx);
+    const [, gyGround] = pt25(dt.x, dt.y, 0);
+    const [dx, dy] = pt25(dt.x, dt.y, dt.z * alpha);
+    const rDot = Math.max(1.3, dt.radius * dotScale);
+    const rawCol = dt.projRank >= 0 || dt.projIsOther ? dt.projIsOther ? pal.projOther : pal.proj[dt.projRank] || pal.projOther : pal[dt.colorKey] || pal.plan;
+    const col = isDim ? mixCssColors(rawCol, pal.bg, 0.28) : rawCol;
+    const ent = buffers.borrowSlice(poolIdx++);
+    ent.isDot = true;
+    ent.dx = dx;
+    ent.dy = dy;
+    ent.rDot = rDot;
+    ent.col = col;
+    ent.alpha = alpha * (dt.dimmed ? 0.2 : 0.96);
+    ent.sortY = gyGround;
+    ent.zBotAvg = dt.z * alpha;
+    ent.zAvg = dt.z * alpha;
+    drawQueue.push(ent);
+    if (wantHits && dt.tip) nextHits.push({ x: dx, y: dy, depth: gyGround + dt.z * 0.5, dayIdx: dt.dayIdx, tip: dt.tip });
+  }
+  drawQueue.sort((a, b) => (Math.abs(a.sortY - b.sortY) > 1e-4 ? a.sortY - b.sortY : 0) || a.zBotAvg - b.zBotAvg || a.zAvg - b.zAvg);
+  const swWall = 0.35 * cam.zoom;
+  const swTop = 0.45 * cam.zoom;
+  const swRidge = 0.72 * cam.zoom;
+  const maxZ = Math.max(1, mesh.maxZ);
+  for (let i = 0; i < drawQueue.length; i++) {
+    const sl = drawQueue[i];
+    if (sl.isDot) {
+      ctx.globalAlpha = sl.alpha;
+      ctx.fillStyle = pal.bg;
+      ctx.beginPath();
+      ctx.arc(sl.dx, sl.dy, sl.rDot + 0.9 * dotScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = sl.col;
+      ctx.beginPath();
+      ctx.arc(sl.dx, sl.dy, sl.rDot, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+    const pr = sl.prism;
+    const oby0 = sl.ogy0 - sl.zb0, oby1 = sl.ogy1 - sl.zb1;
+    const iby0 = sl.igy0 - sl.zb0, iby1 = sl.igy1 - sl.zb1;
+    const oty0 = sl.ogy0 - sl.zt0, oty1 = sl.ogy1 - sl.zt1;
+    const ity0 = sl.igy0 - sl.zt0, ity1 = sl.igy1 - sl.zt1;
+    const hasWall = sl.zt0 - sl.zb0 > 0.3 || sl.zt1 - sl.zb1 > 0.3;
+    ctx.globalAlpha = sl.alpha;
+    if (hasWall) {
+      if (sl.capStart) fillQuad(ctx, sl.ogx0, oby0, sl.igx0, iby0, sl.igx0, ity0, sl.ogx0, oty0, pr.wallCap);
+      if (sl.capEnd) fillQuad(ctx, sl.ogx1, oby1, sl.igx1, iby1, sl.igx1, ity1, sl.ogx1, oty1, pr.wallCap);
+      if (sl.frontOuter) {
+        fillQuad(ctx, sl.ogx0, oby0, sl.ogx1, oby1, sl.ogx1, oty1, sl.ogx0, oty0, pr.wallOut, pr.wallOut, swWall);
+      } else {
+        fillQuad(ctx, sl.igx0, iby0, sl.igx1, iby1, sl.igx1, ity1, sl.igx0, ity0, pr.wallIn, pr.wallIn, swWall);
+      }
+    }
+    const shadeIdx = Math.min(4, Math.max(0, Math.round(Math.min(1, sl.zAvg / maxZ) * 4)));
+    const topCol = pr.topShades[shadeIdx];
+    fillQuad(ctx, sl.ogx0, oty0, sl.ogx1, oty1, sl.igx1, ity1, sl.igx0, ity0, topCol, topCol, swTop);
+    if (hasWall) {
+      if (!sl.isDim) {
+        ctx.globalAlpha = sl.alpha * 0.2;
+        if (sl.frontOuter) strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, pr.ridgeBack, swTop);
+        else strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, pr.ridgeBack, swTop);
+      }
+      ctx.globalAlpha = sl.alpha * (sl.isDim ? 0.35 : 0.62);
+      if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, pr.ridge, swRidge);
+      else strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, pr.ridge, swRidge);
+      if (sl.hasSeam) {
+        ctx.globalAlpha = sl.alpha * (sl.isDim ? 0.22 : 0.42);
+        if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oby0, sl.ogx1, oby1, pal.bg, 0.65 * cam.zoom);
+        else strokeLine(ctx, sl.igx0, iby0, sl.igx1, iby1, pal.bg, 0.65 * cam.zoom);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (playCur != null) {
+    const rPlay = DIAL_3D_R_IN_2D + clamp4(playback.ep, 0, 1) * (DIAL_3D_R_OUT_2D - DIAL_3D_R_IN_2D);
+    ctx.strokeStyle = pal.task;
+    ctx.lineWidth = 1.4 * cam.zoom;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    for (let m = 0; m <= 1440; m += 24) {
+      const [px, py] = pt25(...dial3dPolarXY(rPlay, m), 0);
+      if (m === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  ctx.textBaseline = "middle";
+  if (isCycle) {
+    ctx.textAlign = "center";
+    for (const lb of mesh.labels) {
+      const [lx, ly] = pt25(lb.x, lb.y, 0);
+      const basePx = lb.size === "month" ? 10.5 : lb.size === "sm" ? 8.5 : lb.size === "xs" ? 7.5 : 9.5;
+      ctx.font = `${lb.size === "month" ? "600 " : ""}${Math.max(7, basePx * textScale)}px ${pal.font}`;
+      const col = lb.size === "month" ? pal.text : lb.weekend ? pal.faint : pal.muted;
+      drawHaloText(ctx, lb.text, lx, ly, col, pal.bg, lb.size === "month" ? 0.92 : 0.85);
+    }
+  } else {
+    ctx.textAlign = "center";
+    ctx.font = `${Math.max(8, 10 * textScale)}px ${pal.font}`;
+    for (const sp of mesh.hourSpokes) {
+      const [lx, ly] = pt25(sp.lx, sp.ly, 0);
+      drawHaloText(ctx, String(sp.h), lx, ly, pal.muted, pal.bg, 0.85);
+    }
+    const [dsx1] = pt25(mesh.dayStartSpoke[0], mesh.dayStartSpoke[1], 0);
+    const [dsx2] = pt25(mesh.dayStartSpoke[2], mesh.dayStartSpoke[3], 0);
+    const alignRight = dsx2 - dsx1 < -8;
+    ctx.textAlign = alignRight ? "right" : "left";
+    const ringLabelCands = [];
+    for (const rg of mesh.rings) {
+      const isFocus = rg.dayIndices.includes(state.focus);
+      const isHover = hoveredIdx != null && rg.dayIndices.includes(hoveredIdx);
+      if (!(rg.showLabel || isFocus || isHover)) continue;
+      if (playCur != null && rg.k > playCur) continue;
+      const [lx, ly] = pt25(rg.labelPt[0], rg.labelPt[1], 0);
+      ringLabelCands.push({ rg, lx, ly, pri: isFocus || isHover });
+    }
+    ringLabelCands.sort((a, b) => (b.pri ? 1 : 0) - (a.pri ? 1 : 0) || b.rg.k - a.rg.k);
+    const drawn = [];
+    for (const item of ringLabelCands) {
+      ctx.font = `${item.pri ? "600 " : ""}${Math.max(7.5, 8.5 * textScale)}px ${pal.font}`;
+      const w = ctx.measureText?.(item.rg.labelText)?.width ?? item.rg.labelText.length * 5.2 * textScale;
+      const x0 = alignRight ? item.lx - w : item.lx;
+      const x1 = x0 + w;
+      if (!item.pri && drawn.some((d) => Math.abs(d.y - item.ly) < 10.5 && x0 < d.x1 + 6 && d.x0 < x1 + 6)) continue;
+      drawn.push({ x0, x1, y: item.ly });
+      drawHaloText(ctx, item.rg.labelText, item.lx, item.ly, item.pri ? pal.text : pal.muted, pal.bg, item.pri ? 1 : 0.84);
+    }
+  }
+  if (morph > 0.08 && mesh.ruler?.ticks?.length) {
+    const rl = mesh.ruler;
+    const rulerY0 = DIAL_3D_CENTER + (isCycle ? CYCLE_25D_R0 - 10 : DIAL_3D_R_OUT_2D - 16) * effPitch;
+    let minTopY = rulerY0;
+    const visible = [];
+    for (const tk of rl.ticks) {
+      const rawY = rulerY0 - tk.baseZ * cam.zoom * zScale;
+      if (rawY < 20) continue;
+      if (rawY < minTopY) minTopY = rawY;
+      visible.push({ y: rawY, label: tk.label });
+    }
+    if (visible.length) {
+      ctx.save();
+      ctx.globalAlpha = 0.72 * morph;
+      ctx.strokeStyle = pal.faint;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(rl.x, rulerY0);
+      ctx.lineTo(rl.x, minTopY);
+      for (const tk of visible) {
+        ctx.moveTo(rl.x - 3, tk.y);
+        ctx.lineTo(rl.x + 3.5, tk.y);
+      }
+      ctx.stroke();
+      ctx.font = `10px ${pal.font}`;
+      ctx.fillStyle = pal.faint;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const modeKey = rl.mode === "density" ? "overview.ruler_density" : rl.mode === "volume" ? "overview.ruler_volume" : "overview.ruler_load";
+      ctx.fillText(t(modeKey), rl.x, Math.max(10, minTopY - 12));
+      let lastLblY = -Infinity;
+      for (let idx = visible.length - 1; idx >= 0; idx--) {
+        const tk = visible[idx];
+        if (tk.y - lastLblY < 10.5) continue;
+        lastLblY = tk.y;
+        ctx.fillText(tk.label, rl.x + 7, tk.y);
+      }
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+  return { silhouetteHull, hitList: nextHits };
+}
+
+// src/ui/overview/dial-3d.js
+var clamp5 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function hm5(m) {
+  const x = (Math.round(m) % 1440 + 1440) % 1440;
+  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
+}
+function dayTipText3(d, withListed = false) {
+  const wdNames = t("overview.weekdays_short").split("|");
+  const lines = [
+    `${d.date} ${wdNames[d.wd] || ""}`.trim(),
+    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) })
+  ];
+  if (d.mainTotal) lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
+  if (d.first != null && d.last != null) lines.push(t("overview.tip_day_span_tpl", { v0: hm5(d.first), v1: hm5(d.last) }));
+  if (withListed && d.listed) lines.push(t("overview.tip_plan_fulfill_tpl", { v0: d.doneN, v1: d.listed }));
+  if (!d.has) lines.push(t("overview.no_journal_paren"));
+  else if (!d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
+  return lines.join("\n");
+}
+var unitFirst2 = (u) => median(u.days.map((d) => d.first));
+var unitLast2 = (u) => median(u.days.map((d) => d.last));
+function createDial3dController({
+  dialWrap,
+  dialSvg,
+  cycSvg,
+  state,
+  signal,
+  onPickDay,
+  onShowTip,
+  onHideTip,
+  onModeChange,
+  render2d,
+  renderCycle2d
+}) {
+  const doc = dialWrap.ownerDocument;
+  const win = doc.defaultView || globalThis;
+  const canvas = doc.createElement("canvas");
+  canvas.className = "naut-ov-dial-3d";
+  dialWrap.appendChild(canvas);
+  const presetsBar = doc.createElement("div");
+  presetsBar.className = "naut-ov-3d-presets";
+  dialWrap.appendChild(presetsBar);
+  const presetButtons = {};
+  for (const [id, labelKey, tipKey] of [
+    ["iso", "overview.cam_iso", "overview.cam_iso_tip"],
+    ["high", "overview.cam_side", "overview.cam_side_tip"]
+  ]) {
+    const btn = doc.createElement("button");
+    btn.type = "button";
+    btn.textContent = t(labelKey);
+    btn.title = t(tipKey);
+    btn.addEventListener("click", () => applyPreset(id), { signal });
+    presetsBar.appendChild(btn);
+    presetButtons[id] = btn;
+  }
+  const help = mountOverview25dHelp({ presetsBar, dialWrap, state, signal });
+  let camCtrl = null;
+  let morph = 0;
+  let pitchCur = OVERVIEW_25D_PITCH_ISO;
+  let hoveredIdx = null;
+  let hitList = [];
+  let hitsDirty = true;
+  let silhouetteHull = [];
+  let drawRaf = 0;
+  let playback = null;
+  let zoomLabEl = null;
+  let transitioningOut = false;
+  let cachedMesh = null;
+  let cachedMeshKey = "";
+  let cachedActiveProj = { rank: -1, isOther: false, active: false };
+  let cachedPalette = null;
+  const buffers = createProjectionBuffers();
+  const isMotionActive = () => Boolean(camCtrl?.isMotionActive());
+  const cancelFrame = (id) => {
+    if (id && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
+  };
+  const syncPresetButtons = () => {
+    const angle = camCtrl?.getCam().angle || "iso";
+    for (const [id, btn] of Object.entries(presetButtons)) btn.classList.toggle("is-on", angle === id);
+  };
+  const syncZoomLab = () => {
+    if (!zoomLabEl) return;
+    const z = camCtrl?.getCam().zoom || 1;
+    zoomLabEl.setText(`${Math.round(z * 100)}%`);
+    const btns = zoomLabEl.parentElement?.querySelectorAll?.("button");
+    if (btns?.length >= 4) {
+      btns[1].disabled = z <= OVERVIEW_25D_ZOOM_MIN + 1e-3;
+      btns[3].disabled = z >= OVERVIEW_25D_ZOOM_MAX - 1e-3;
+    }
+  };
+  const getPalette = () => cachedPalette || (cachedPalette = readOverviewDialPalette(win, dialWrap));
+  const formatSegTip = (d0, sg) => {
+    const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
+    return `${d0.date}  ${hm5(sg.a)}–${hm5(sg.b)}  ${t(K.labelKey)}
+${sg.l}`;
+  };
+  const formatAiTip = (d0, sg, info, isTask) => {
+    const lbl = info.label || t("overview.ai_proj_untagged");
+    if (isTask) {
+      const sfx = info.label ? ` · ${info.label}` : "";
+      return `${d0.date}  ${hm5(sg.a)}–${hm5(sg.b)}  AI${sfx}
+${sg.l}`;
+    }
+    return `${d0.date}  ${hm5(sg.a)}–${hm5(sg.b)}  AI · ${lbl}`;
+  };
+  const formatPtTip = (d0, p, isMain) => `${d0.date}  ${hm5(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}
+${p.l}`;
+  const syncActiveProj = (aiProjPal) => {
+    if (aiProjPal && state.filter === "ai" && state.aiProjFilter) {
+      const info = aiProjPal.resolve(state.aiProjFilter === AI_PROJ_OTHER_KEY ? "" : state.aiProjFilter);
+      cachedActiveProj = { rank: info.rank, isOther: info.isOther, active: true };
+    } else {
+      cachedActiveProj = { rank: -1, isOther: false, active: false };
+    }
+  };
+  const getMesh = () => {
+    const allDays = state.model?.days || [];
+    const showAi = Boolean(state.aiLine || state.filter === "ai");
+    const anomalies = state.anomalies || /* @__PURE__ */ new Map();
+    const ds = state.model?.dayStartMin ?? 420;
+    if (state.view === "cyc") {
+      const key2 = [
+        "cyc",
+        allDays.length,
+        state.focus,
+        state.cycle,
+        state.filter,
+        state.aiProjFilter || "",
+        showAi ? 1 : 0,
+        ds,
+        anomalies.size
+      ].join("|");
+      if (cachedMesh && cachedMeshKey === key2) return cachedMesh;
+      const P0 = computeCyclePeriod(allDays, state.model?.dayIdxMap, state.focus, state.cycle);
+      if (!P0) return null;
+      const periodDays = P0.slots.map((sl) => sl.d).filter(Boolean);
+      const aiProjPal2 = showAi ? buildAiProjectPalette(periodDays) : null;
+      syncActiveProj(aiProjPal2);
+      const wdChars = t("overview.week_chars").split("");
+      cachedMesh = buildCycleReliefMesh(P0, {
+        filter: state.filter,
+        aiProjFilter: state.aiProjFilter,
+        aiProjPal: aiProjPal2,
+        showAi,
+        ds,
+        focusDayIdx: state.focus,
+        anomalies,
+        angle: camCtrl?.getCam().angle || "iso",
+        formatDayTip: (d0) => {
+          const anomTxt = anomalies.has(d0.i) ? `
+⚑ ${anomalies.get(d0.i).join("；")}` : "";
+          return dayTipText3(d0, true) + anomTxt;
+        },
+        formatSegTip,
+        formatAiTip,
+        formatPtTip,
+        formatTickLabel: (sl, cycle) => {
+          const wkend = sl.wd >= 5;
+          if (cycle === "week") {
+            const dd = sl.d;
+            const tail = dd && dd.listed ? ` · ${dd.doneN}/${dd.listed}` : "";
+            return {
+              text: `${t("overview.week_prefix")}${wdChars[sl.wd] || ""} ${sl.dom}${tail}`.trim(),
+              size: "md",
+              weekend: wkend,
+              f: (sl.k + 0.5) / P0.len
+            };
+          }
+          if (cycle === "month") {
+            return { text: String(sl.dom), size: "sm", weekend: wkend, f: (sl.k + 0.5) / P0.len };
+          }
+          if (cycle === "quarter") {
+            if (sl.dom === 1) return { text: t("overview.month_short_tpl", { v0: sl.month }), size: "month", weekend: false, f: (sl.k + 2) / P0.len };
+            if (sl.wd === 0) return { text: String(sl.dom), size: "xs", weekend: false, f: (sl.k + 0.5) / P0.len };
+            return null;
+          }
+          if (sl.dom === 1) return { text: t("overview.month_short_tpl", { v0: sl.month }), size: "month", weekend: false, f: (sl.k + 15) / P0.len };
+          return null;
+        },
+        formatRulerVal: (val, filter) => filter === "done" ? String(Math.max(1, Math.round(val / 15))) : dur(Math.round(val))
+      });
+      cachedMeshKey = key2;
+      hitsDirty = true;
+      return cachedMesh;
+    }
+    const r0 = Math.max(0, state.end - state.N + 1);
+    const unit = state.unit === "week" ? "week" : "day";
+    const goals = state.meta?.goals || {};
+    const key = [
+      "dial",
+      allDays.length,
+      r0,
+      state.end,
+      state.N,
+      unit,
+      state.filter,
+      state.aiProjFilter || "",
+      showAi ? 1 : 0,
+      ds,
+      goals.start || "",
+      goals.end || "",
+      anomalies.size
+    ].join("|");
+    if (cachedMesh && cachedMeshKey === key) return cachedMesh;
+    const days = allDays.slice(r0, state.end + 1);
+    const U = groupDialUnits(days, unit);
+    const weekly = unit === "week";
+    const aiProjPal = showAi ? buildAiProjectPalette(days) : null;
+    syncActiveProj(aiProjPal);
+    const cfg = state.cfg || {};
+    const goalMins = ["start", "end"].map((gk) => parseGoalMin(goals[gk], cfg)).filter((v) => v != null);
+    cachedMesh = buildOverviewReliefMesh(U, {
+      days,
+      weekly,
+      filter: state.filter,
+      aiProjFilter: state.aiProjFilter,
+      aiProjPal,
+      showAi,
+      ds,
+      goalMins,
+      anomalies,
+      angle: camCtrl?.getCam().angle || "iso",
+      formatRingTip: (u, d0) => {
+        const anomTxt = !weekly && anomalies.has(d0.i) ? `
+⚑ ${anomalies.get(d0.i).join("；")}` : "";
+        return weekly ? t("overview.tip_week_ring_tpl", {
+          v0: d0.date,
+          v1: u.days.length,
+          v2: dur(u.days.reduce((acc, d) => acc + d.humanMin, 0)),
+          v3: u.days.reduce((acc, d) => acc + d.doneN, 0),
+          v4: unitFirst2(u) != null ? hm5(unitFirst2(u)) : "—",
+          v5: unitLast2(u) != null ? hm5(unitLast2(u)) : "—"
+        }) : dayTipText3(d0) + anomTxt;
+      },
+      formatSegTip,
+      formatAiTip,
+      formatPtTip,
+      formatWeekBinTip: (d0, bin, cnt, totalDays, info) => info ? t("overview.tip_week_ai_bin_tpl", { v0: d0.date.slice(5), v1: hm5(bin * 30), v2: hm5(bin * 30 + 30), v3: cnt, v4: totalDays }) + (info.label ? ` · ${info.label}` : "") : t("overview.tip_week_bin_tpl", { v0: d0.date.slice(5), v1: hm5(bin * 30), v2: hm5(bin * 30 + 30), v3: cnt, v4: totalDays })
+    });
+    cachedMeshKey = key;
+    hitsDirty = true;
+    return cachedMesh;
+  };
+  let pendingHitDraw = false;
+  const scheduleDraw = (withHits = false) => {
+    if (withHits) pendingHitDraw = true;
+    if (typeof win.requestAnimationFrame !== "function") {
+      const bh = pendingHitDraw;
+      pendingHitDraw = false;
+      draw({ buildHits: bh || !isMotionActive() });
+      return;
+    }
+    if (drawRaf) return;
+    drawRaf = win.requestAnimationFrame(() => {
+      drawRaf = 0;
+      const bh = pendingHitDraw;
+      pendingHitDraw = false;
+      draw({ buildHits: bh || !isMotionActive() });
+    });
+  };
+  const isReliefView = () => state.view === "dial" || state.view === "cyc";
+  const draw = ({ buildHits = false } = {}) => {
+    if (signal.aborted || !state.dial3d || !isReliefView()) return;
+    const ctx = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+    if (!ctx) return;
+    const mesh = getMesh();
+    if (!mesh) return;
+    const pal = getPalette();
+    const activeProjCol = cachedActiveProj.active ? cachedActiveProj.isOther ? pal.projOther : pal.proj[cachedActiveProj.rank] || pal.projOther : null;
+    const wantHits = buildHits && !isMotionActive();
+    const cam = camCtrl.getCam();
+    const out = renderOverview25dFrame({
+      ctx,
+      canvas,
+      dialWrap,
+      win,
+      mesh,
+      pal,
+      cam,
+      morph,
+      pitchCur,
+      state,
+      playback,
+      hoveredIdx,
+      activeProjCol,
+      wantHits,
+      buffers
+    });
+    silhouetteHull = out.silhouetteHull;
+    if (wantHits) {
+      hitList = out.hitList || [];
+      hitsDirty = false;
+    } else if (!isMotionActive() && hitsDirty) {
+      scheduleDraw(true);
+    }
+  };
+  const animateTo = ({
+    fromYaw,
+    toYaw,
+    fromZoom,
+    toZoom,
+    fromPanX,
+    toPanX,
+    fromPanY,
+    toPanY,
+    fromMorph = morph,
+    toMorph = morph,
+    fromPitch = pitchCur,
+    toPitch = pitchCur,
+    durMs = 340,
+    onDone = null
+  }) => {
+    const c = camCtrl.getCam();
+    camCtrl.animateTo({
+      fromCam: {
+        ...c,
+        yaw: fromYaw ?? c.yaw,
+        zoom: fromZoom ?? c.zoom,
+        panX: fromPanX ?? c.panX,
+        panY: fromPanY ?? c.panY
+      },
+      toYaw: toYaw ?? c.yaw,
+      toZoom: toZoom ?? c.zoom,
+      toPanX: toPanX ?? c.panX,
+      toPanY: toPanY ?? c.panY,
+      fromExtra: { morph: fromMorph, pitch: fromPitch },
+      toExtra: { morph: toMorph, pitch: toPitch },
+      durMs,
+      updateCam: true,
+      frameOnImmediate: true,
+      onFrame: (_curCam, extra, p) => {
+        morph = clamp5(extra?.morph ?? toMorph, 0, 1);
+        pitchCur = extra?.pitch ?? toPitch;
+        syncZoomLab();
+        draw({ buildHits: p >= 1 });
+      },
+      onDone: () => {
+        hitsDirty = true;
+        onDone?.();
+      }
+    });
+  };
+  function applyPreset(id) {
+    const nextAngle = id === "high" ? "high" : "iso";
+    camCtrl.setCam({ ...camCtrl.getCam(), angle: nextAngle }, { notify: false });
+    syncPresetButtons();
+    const targetPitch = nextAngle === "high" ? OVERVIEW_25D_PITCH_HIGH : OVERVIEW_25D_PITCH_ISO;
+    animateTo({ fromPitch: pitchCur, toPitch: targetPitch, fromMorph: morph, toMorph: 1, durMs: 280 });
+  }
+  const toSceneCoords = (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return [DIAL_3D_CENTER, DIAL_3D_CENTER];
+    return [
+      (ev.clientX - rect.left) / rect.width * DIAL_3D_SIZE,
+      (ev.clientY - rect.top) / rect.height * DIAL_3D_SIZE
+    ];
+  };
+  const resolveHit = (mx, my, maxDist = 13) => {
+    const direct = pickNearest3dHit(mx, my, hitList, maxDist);
+    if (direct) return direct;
+    const mesh = cachedMesh;
+    if (!mesh) return null;
+    const cam = camCtrl.getCam();
+    const effPitch = 1 + (pitchCur - 1) * morph;
+    const [gx, gy] = unprojectOverview25d(mx, my, {
+      cx: DIAL_3D_CENTER,
+      cy: DIAL_3D_CENTER,
+      pitch: effPitch,
+      cosY: Math.cos(cam.yaw),
+      sinY: Math.sin(cam.yaw),
+      zoom: cam.zoom,
+      panX: cam.panX,
+      panY: cam.panY
+    });
+    return mesh.kind === "cycle" ? pickCycleGround(gx, gy, mesh) : pickOverviewDialGround(gx, gy, mesh);
+  };
+  camCtrl = createTurntable25dController({
+    targetEl: canvas,
+    win,
+    signal,
+    initialCam: { yaw: 0, zoom: 1, panX: 0, panY: 0, angle: "iso" },
+    clampCam: clampOverview25dCam,
+    center: DIAL_3D_CENTER,
+    toSceneCoords,
+    getViewportScale: () => {
+      const rect = canvas.getBoundingClientRect();
+      return rect.width ? DIAL_3D_SIZE / rect.width : 1;
+    },
+    getHull: () => silhouetteHull,
+    isEnabled: () => Boolean(state.dial3d),
+    onInteractStart: () => onHideTip?.(),
+    onWheelAction: () => onHideTip?.(),
+    onChange: (_nextCam, { final }) => {
+      hitsDirty = true;
+      syncZoomLab();
+      scheduleDraw(final);
+    },
+    onHover: (ev) => {
+      if (hitsDirty) draw({ buildHits: true });
+      const [mx, my] = toSceneCoords(ev);
+      const hit = resolveHit(mx, my, 12);
+      const nextIdx = hit ? hit.dayIdx : null;
+      if (nextIdx !== hoveredIdx) {
+        hoveredIdx = nextIdx;
+        scheduleDraw(false);
+      }
+      canvas.style.cursor = hit ? "pointer" : camCtrl.getCam().zoom > 1.02 ? "move" : "grab";
+      if (hit) onShowTip?.(ev, hit.tip);
+      else onHideTip?.();
+    },
+    onClick: (ev) => {
+      if (hitsDirty) draw({ buildHits: true });
+      const [mx, my] = toSceneCoords(ev);
+      const hit = resolveHit(mx, my, 13);
+      if (hit) {
+        if (state.view === "dial") state.dialFocusDim = !(state.dialFocusDim && hit.dayIdx === state.focus);
+        onPickDay?.(hit.dayIdx);
+      } else if (state.view === "dial" && state.dialFocusDim) {
+        state.dialFocusDim = false;
+        scheduleDraw(false);
+      }
+    },
+    onLeave: () => {
+      if (hoveredIdx != null) {
+        hoveredIdx = null;
+        scheduleDraw(false);
+      }
+      onHideTip?.();
+    },
+    onDblClick: () => animateTo({ toYaw: 0, toZoom: 1, toPanX: 0, toPanY: 0, toMorph: 1, durMs: 300 })
+  });
+  syncPresetButtons();
+  observeDprChange(win, signal, () => {
+    if (state.dial3d && isReliefView()) scheduleDraw(true);
+  });
+  if (typeof win.ResizeObserver === "function") {
+    const ro = new win.ResizeObserver(() => {
+      if (signal.aborted || !state.dial3d || !isReliefView()) return;
+      scheduleDraw(false);
+    });
+    ro.observe(dialWrap);
+    signal.addEventListener("abort", () => ro.disconnect(), { once: true });
+  }
+  const setMode = (enable3d) => {
+    if (enable3d && state.dial3d && !transitioningOut) return;
+    if (!enable3d && !state.dial3d) return;
+    onHideTip?.();
+    help.close();
+    if (enable3d) {
+      transitioningOut = false;
+      state.dial3d = true;
+      dialWrap.classList.add("is-3d");
+      syncPresetButtons();
+      onModeChange?.();
+      const targetPitch = camCtrl.getCam().angle === "high" ? OVERVIEW_25D_PITCH_HIGH : OVERVIEW_25D_PITCH_ISO;
+      animateTo({ fromYaw: 0, toYaw: 0, fromZoom: 1, toZoom: 1, fromPanX: 0, toPanX: 0, fromPanY: 0, toPanY: 0, fromMorph: 0, toMorph: 1, fromPitch: 1, toPitch: targetPitch, durMs: 360 });
+    } else {
+      transitioningOut = true;
+      animateTo({
+        toYaw: 0,
+        toZoom: 1,
+        toPanX: 0,
+        toPanY: 0,
+        toMorph: 0,
+        toPitch: 1,
+        durMs: 300,
+        onDone: () => {
+          transitioningOut = false;
+          state.dial3d = false;
+          dialWrap.classList.remove("is-3d");
+          onModeChange?.();
+        }
+      });
+    }
+  };
+  return {
+    mountToggle(subbar) {
+      const seg = subbar.createSpan({ cls: "naut-ov-seg" });
+      const b2d = seg.createEl("button", { cls: !state.dial3d ? "is-on" : "", text: t("overview.mode_2d"), attr: { type: "button" } });
+      const b3d = seg.createEl("button", { cls: state.dial3d ? "is-on" : "", text: t("overview.mode_3d"), attr: { type: "button", title: t("overview.tip_mode_3d") } });
+      b2d.onclick = () => setMode(false);
+      b3d.onclick = () => setMode(true);
+    },
+    render(zoomLab) {
+      zoomLabEl = zoomLab || zoomLabEl;
+      cachedPalette = null;
+      dialWrap.classList.toggle("is-3d", Boolean(state.dial3d));
+      if (state.dial3d) {
+        if (!isMotionActive() && morph === 0) {
+          morph = 1;
+          pitchCur = camCtrl.getCam().angle === "high" ? OVERVIEW_25D_PITCH_HIGH : OVERVIEW_25D_PITCH_ISO;
+        }
+        syncZoomLab();
+        help.refreshIfOpen();
+        const mesh = getMesh();
+        draw({ buildHits: true });
+        return state.view === "cyc" ? mesh?.period || null : null;
+      }
+      help.close();
+      return state.view === "cyc" ? renderCycle2d?.() || null : (render2d?.(), null);
+    },
+    zoomBy(factor, zoomLab) {
+      zoomLabEl = zoomLab || zoomLabEl;
+      camCtrl.steerZoom(factor);
+    },
+    resetCamera(zoomLab) {
+      zoomLabEl = zoomLab || zoomLabEl;
+      animateTo({ toYaw: 0, toZoom: 1, toPanX: 0, toPanY: 0, toMorph: 1, durMs: 300 });
+    },
+    beginPlayback(units, frames) {
+      playback = { units, frames, ep: 0, stepIdx: 0, frame: frames[0] || null };
+      draw({ buildHits: false });
+    },
+    updatePlayback(ep, stepIdx, frame) {
+      if (!playback) return;
+      playback.ep = ep;
+      playback.stepIdx = stepIdx;
+      playback.frame = frame || null;
+      draw({ buildHits: false });
+    },
+    endPlayback() {
+      if (!playback) return;
+      playback = null;
+      draw({ buildHits: true });
+    },
+    isConnected() {
+      return Boolean(state.dial3d && canvas.isConnected);
+    },
+    pause() {
+      camCtrl.cancelMotions();
+      cancelFrame(drawRaf);
+      drawRaf = 0;
+      playback = null;
+      help.close();
+      onHideTip?.();
+    },
+    destroy() {
+      camCtrl.destroy();
+      cancelFrame(drawRaf);
+      drawRaf = 0;
+      playback = null;
+      help.close();
+      hitList = [];
+      silhouetteHull = [];
+      cachedMesh = null;
+      cachedPalette = null;
+      void dialSvg;
+      void cycSvg;
+    }
+  };
+}
+
 // src/ui/overview/playback.js
 var DIAL_C2 = 320;
 var DIAL_RIN2 = 96;
 var DIAL_ROUT2 = 262;
 var PETAL_LEN = 24;
-var f16 = (n) => n.toFixed(1);
-function hm5(m) {
+var f17 = (n) => n.toFixed(1);
+function hm6(m) {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
 }
-function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
+function createDialPlayback({ zoomBar, svg, dial3d = null, state, plugin, signal }) {
   const doc = svg.ownerDocument;
   const win = doc.defaultView || globalThis;
   const playBtn = doc.createElement("button");
@@ -14830,6 +20124,7 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
     }
     rafId = 0;
     playing = false;
+    dial3d?.endPlayback?.();
     svg.classList.remove("is-playing");
     svg.querySelector('[data-layer="play"]')?.remove();
     for (const el of svg.querySelectorAll(".naut-ov-ring-g")) {
@@ -14857,7 +20152,7 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
         primary: snapshot.finalFrame?.primary || null,
         ai: snapshot.finalFrame?.ai || null,
         dialC: DIAL_C2,
-        hm: hm5,
+        hm: hm6,
         mini: false,
         hasWin: Boolean(state.win)
       });
@@ -14878,6 +20173,33 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
     const showAi = Boolean(state.aiLine || state.filter === "ai");
     const frames = buildDialPlaybackFrames(U, { filter: state.filter, showAi });
     if (!frames.length) return;
+    const durMs = dialPlaybackDurationMs(U.length);
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    let lastStep = -1;
+    if (state.dial3d && dial3d) {
+      playing = true;
+      syncBtn();
+      plugin.sound?.("play");
+      dial3d.beginPlayback(U, frames);
+      const tick3d = (ts) => {
+        if (!playing || signal.aborted) return;
+        const p = Math.min(1, (ts - t0) / durMs);
+        if (p >= 1) {
+          stop({ sound: true });
+          return;
+        }
+        const ep = dialPlaybackEase(p);
+        const stepIdx = Math.min(U.length - 1, Math.max(0, Math.floor(ep * U.length)));
+        dial3d.updatePlayback(ep, stepIdx, frames[stepIdx]);
+        rafId = win.requestAnimationFrame(tick3d);
+      };
+      if (typeof win.requestAnimationFrame === "function") {
+        rafId = win.requestAnimationFrame(tick3d);
+      } else {
+        stop({ sound: false });
+      }
+      return;
+    }
     const rings = [...svg.querySelectorAll(".naut-ov-ring-g")];
     const curves = [...svg.querySelectorAll(".naut-ov-curve")];
     const ticks = [...svg.querySelectorAll(".naut-ov-curve-tick")];
@@ -14893,14 +20215,11 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
     svg.classList.remove("has-ring-focus");
     for (const g of rings) g.classList.remove("is-focus", "is-dim");
     const playLayer = svgEl("g", { "data-layer": "play", "pointer-events": "none" }, svg, doc);
-    const front = svgEl("circle", { cx: DIAL_C2, cy: DIAL_C2, r: f16(DIAL_RIN2), class: "naut-ov-play-front" }, playLayer, doc);
+    const front = svgEl("circle", { cx: DIAL_C2, cy: DIAL_C2, r: f17(DIAL_RIN2), class: "naut-ov-play-front" }, playLayer, doc);
     playing = true;
     svg.classList.add("is-playing");
     syncBtn();
     plugin.sound?.("play");
-    const durMs = dialPlaybackDurationMs(U.length);
-    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    let lastStep = -1;
     const applyStep = (stepIdx) => {
       const frame = frames[stepIdx];
       if (!frame) return;
@@ -14914,8 +20233,8 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
           const len = v / frame.hmax * PETAL_LEN;
           const [,] = [0, 0];
           const [x2, y2] = polarPoint(DIAL_C2, DIAL_C2, DIAL_RIN2 - 8 - len, angle24(bin * 30 + 15));
-          el.setAttribute("x2", f16(x2));
-          el.setAttribute("y2", f16(y2));
+          el.setAttribute("x2", f17(x2));
+          el.setAttribute("y2", f17(y2));
           el.style.opacity = "";
         }
       }
@@ -14923,7 +20242,7 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
         primary: frame.primary,
         ai: frame.ai,
         dialC: DIAL_C2,
-        hm: hm5,
+        hm: hm6,
         mini: false,
         hasWin: Boolean(state.win)
       });
@@ -14948,7 +20267,7 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
         el.style.opacity = alpha.toFixed(3);
         el.classList.toggle("is-play-head", k === stepIdx);
       }
-      front.setAttribute("r", f16(DIAL_RIN2 + ep * (DIAL_ROUT2 - DIAL_RIN2)));
+      front.setAttribute("r", f17(DIAL_RIN2 + ep * (DIAL_ROUT2 - DIAL_RIN2)));
       for (const el of curves) {
         el.style.strokeDasharray = "1";
         el.style.strokeDashoffset = (1 - ep).toFixed(4);
@@ -14978,7 +20297,7 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
   };
   playBtn.addEventListener("click", toggle, { signal });
   doc.addEventListener("keydown", (e) => {
-    if (e.key !== " " || !svg.isConnected || state.view !== "dial") return;
+    if (e.key !== " " || !(svg.isConnected || dial3d?.isConnected?.()) || state.view !== "dial") return;
     if (e.target?.closest?.("input, textarea, select, button, [contenteditable='true']")) return;
     e.preventDefault();
     toggle();
@@ -14994,7 +20313,7 @@ function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
 
 // src/ui/overview/insights.js
 var OB14 = __toESM(require("obsidian"), 1);
-var f17 = (n) => n.toFixed(1);
+var f18 = (n) => n.toFixed(1);
 function openPhaseRenameModal(app, phase, days, onSave) {
   if (!app || !phase) return;
   const modal = new OB14.Modal(app);
@@ -15043,13 +20362,13 @@ function appendSparkline(parent, doc, vals, flags = []) {
       pen = false;
       return;
     }
-    d += `${pen ? "L" : "M"}${f17(i * sx)},${f17(yOf(v))}`;
+    d += `${pen ? "L" : "M"}${f18(i * sx)},${f18(yOf(v))}`;
     pen = true;
   });
   if (d) svgEl("path", { d, class: "naut-ov-spark-line" }, svg, doc);
   vals.forEach((v, i) => {
     if (flags[i] && v != null) {
-      svgEl("circle", { cx: f17(i * sx), cy: f17(yOf(v)), r: "2.4", class: "naut-ov-spark-dot" }, svg, doc);
+      svgEl("circle", { cx: f18(i * sx), cy: f18(yOf(v)), r: "2.4", class: "naut-ov-spark-dot" }, svg, doc);
     }
   });
 }
@@ -15251,12 +20570,12 @@ function renderGoalCard(cardEl, state, callbacks) {
 
 // src/ui/overview/inspector.js
 var OB15 = __toESM(require("obsidian"), 1);
-var f18 = (n) => n.toFixed(1);
+var f19 = (n) => n.toFixed(1);
 var openNoteLine = (plugin, path, line = 0) => {
   const fl = plugin?.app?.vault?.getAbstractFileByPath?.(path);
   if (isVaultFile(fl)) plugin.openLine(fl, line);
 };
-function hm6(m) {
+function hm7(m) {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
 }
@@ -15384,18 +20703,18 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
     const [x1, y1] = geom.pt(m, -8.5);
     const [x2, y2] = geom.pt(m, 8.5);
     svgEl("line", {
-      x1: f18(x1),
-      y1: f18(y1),
-      x2: f18(x2),
-      y2: f18(y2),
+      x1: f19(x1),
+      y1: f19(y1),
+      x2: f19(x2),
+      y2: f19(y2),
       class: "naut-ov-dsp-tick"
     }, svg, doc);
   }
   for (let h = 0; h < 12; h++) {
     const a = h / 12 * 2 * Math.PI - Math.PI / 2;
     const lbl = svgEl("text", {
-      x: f18(geom.c + 158 * Math.cos(a)),
-      y: f18(geom.c + 158 * Math.sin(a) + 3),
+      x: f19(geom.c + 158 * Math.cos(a)),
+      y: f19(geom.c + 158 * Math.sin(a) + 3),
       class: "naut-ov-dsp-hour"
     }, svg, doc);
     lbl.textContent = String(h === 0 ? 12 : h);
@@ -15429,7 +20748,7 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
       fill: "none",
       class: sg.line != null && d.has ? "hit" : ""
     }, svg, doc);
-    svgEl("title", {}, pathEl, doc).textContent = `${hm6(sg.a)}–${hm6(sg.b)} ${sg.l}`;
+    svgEl("title", {}, pathEl, doc).textContent = `${hm7(sg.a)}–${hm7(sg.b)} ${sg.l}`;
     if (sg.line != null && d.has) {
       pathEl.onclick = () => openNoteLine(plugin, d.path, sg.line);
     }
@@ -15439,13 +20758,13 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
     const [x, y] = geom.pt(p.t, 0);
     const isMain = p.k === "mainDone";
     const ptEl = svgEl("circle", {
-      cx: f18(x),
-      cy: f18(y),
+      cx: f19(x),
+      cy: f19(y),
       r: isMain ? "4.6" : "2.5",
       fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
       class: "naut-ov-pt" + (p.line != null && d.has ? " hit" : "")
     }, svg, doc);
-    svgEl("title", {}, ptEl, doc).textContent = `${hm6(p.t)} ${p.l}`;
+    svgEl("title", {}, ptEl, doc).textContent = `${hm7(p.t)} ${p.l}`;
     if (p.line != null && d.has) {
       ptEl.onclick = () => openNoteLine(plugin, d.path, p.line);
     }
@@ -15454,15 +20773,15 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
   centerDate.textContent = d.date.slice(5);
   const segLabels = new Set(d.segs.map((x) => x.l));
   const rows = [
-    ...d.segs.map((x) => ({ t: x.a, txt: `${hm6(x.a)}–${hm6(x.b)}`, k: x.k, l: x.l, line: x.line })),
+    ...d.segs.map((x) => ({ t: x.a, txt: `${hm7(x.a)}–${hm7(x.b)}`, k: x.k, l: x.l, line: x.line })),
     ...d.pts.filter((p) => !segLabels.has(p.l)).map((p) => ({
       t: p.t,
-      txt: `${hm6(p.t)} ✓`,
+      txt: `${hm7(p.t)} ✓`,
       k: p.k === "mainDone" ? "main" : "done",
       l: p.l,
       line: p.line
     })),
-    ...showAi ? d.aiTasks.map((x) => ({ t: x.a, txt: `${hm6(x.a)}–${hm6(x.b)}`, k: "ai", l: x.l, line: x.line })) : []
+    ...showAi ? d.aiTasks.map((x) => ({ t: x.a, txt: `${hm7(x.a)}–${hm7(x.b)}`, k: "ai", l: x.l, line: x.line })) : []
   ].sort((x, y) => x.t - y.t);
   const itemsWrap = cardEl.createDiv({ cls: "naut-ov-items" });
   if (!rows.length) {
@@ -15603,7 +20922,7 @@ function renderWindowCard(cardEl, state) {
   const p = prevDays.length === state.N ? computeWindowStats(state.win, prevDays) : null;
   const head = cardEl.createDiv({ cls: "naut-ov-card-h" });
   head.createSpan({ text: t("overview.time_window") });
-  head.createSpan({ cls: "naut-ov-win-tag", text: `${hm6(state.win[0])}–${hm6(state.win[1])}` });
+  head.createSpan({ cls: "naut-ov-win-tag", text: `${hm7(state.win[0])}–${hm7(state.win[1])}` });
   const statsGrid = cardEl.createDiv({ cls: "naut-ov-stats" });
   const addMetric = (valText, curVal, prevVal, fmt, labelText, goodUp = true) => {
     const cell = statsGrid.createDiv({ cls: "naut-ov-stat-cell" });
@@ -15688,13 +21007,13 @@ function fmtShortDayTip(d) {
     lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
   }
   if (d.first != null && d.last != null) {
-    lines.push(t("overview.tip_day_span_tpl", { v0: hm7(d.first), v1: hm7(d.last) }));
+    lines.push(t("overview.tip_day_span_tpl", { v0: hm8(d.first), v1: hm8(d.last) }));
   }
   if (!d.has) lines.push(t("overview.no_journal_paren"));
   else if (!d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
   return lines.join("\n");
 }
-function hm7(m) {
+function hm8(m) {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
 }
@@ -16142,6 +21461,9 @@ function drawLegendIcon(svg, doc, kind) {
     svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
   } else if (kind === "hatch") {
     svgEl("rect", { x: 1, y: 1, width: 10, height: 10, fill: "none", stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
+  } else if (kind === "aiStack") {
+    svgEl("rect", { x: 2, y: 6, width: 8, height: 4, rx: 1, fill: "var(--naut-kw-done)" }, svg, doc);
+    svgEl("rect", { x: 2, y: 2, width: 8, height: 4, rx: 1, fill: "var(--naut-ai)" }, svg, doc);
   } else if (kind === "focus") {
     svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-text)", "fill-opacity": 0.08 }, svg, doc);
     svgEl("line", { x1: 0, y1: 2, x2: 12, y2: 2, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
@@ -16161,19 +21483,21 @@ function mountOverviewPanel(container, plugin) {
     anomalies: /* @__PURE__ */ new Map(),
     correlations: [],
     view: "dial",
-    cycle: "week",
+    dial3d: false,
+    cycle: "quarter",
     cmp: "prev",
     cmpExp: 0,
     cmpPhaseA: null,
     cmpPhaseB: null,
     cmpCtx: 0,
-    N: 7,
+    N: 30,
     end: 0,
     focus: 0,
     filter: "all",
     win: null,
     lastWin: [14 * 60, 17 * 60],
-    aiLine: false,
+    aiLine: true,
+    aiProjFilter: null,
     unit: "day",
     lite: true,
     full: false,
@@ -16226,16 +21550,8 @@ function mountOverviewPanel(container, plugin) {
       renderAll();
     }
   });
-  const refreshBtn = bar.createEl("button", {
-    cls: "naut-ov-mini-btn",
-    text: t("reviewView.refresh"),
-    attr: { type: "button" }
-  });
-  const planBtn = bar.createEl("button", {
-    cls: "naut-ov-mini-btn",
-    text: t("overview.copy_ai_plan"),
-    attr: { type: "button", title: t("overview.copy_ai_plan_tip") }
-  });
+  const refreshBtn = bar.createEl("button", { cls: "naut-ov-mini-btn", text: t("reviewView.refresh"), attr: { type: "button" } });
+  const planBtn = bar.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.copy_ai_plan"), attr: { type: "button", title: t("overview.copy_ai_plan_tip") } });
   planBtn.onclick = (ev) => {
     plugin.openAiPlanMenu?.(ev);
   };
@@ -16266,12 +21582,26 @@ function mountOverviewPanel(container, plugin) {
   const zResetBtn = zoomBar.createEl("button", { text: "1:1", attr: { type: "button", title: t("overview.zoom_reset") } });
   const zFullBtn = zoomBar.createEl("button", { text: "⤢", attr: { type: "button", title: t("overview.zoom_full") } });
   const dialSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-dial-svg" }, dialWrap, doc);
-  const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, state, plugin, signal });
+  const cycSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cyc-svg" }, dialWrap, doc);
+  const dial3d = createDial3dController({
+    dialWrap,
+    dialSvg,
+    cycSvg,
+    state,
+    signal,
+    onPickDay: (i) => pickDay(i, true),
+    onShowTip: showTip,
+    onHideTip: hideTip,
+    onModeChange: () => renderAll(),
+    render2d: () => renderDial(dialSvg, state, zoomLab),
+    renderCycle2d: () => renderCycle(cycSvg, state)
+  });
+  const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, dial3d, state, plugin, signal });
   const cmpWrap = stage.createDiv({ cls: "naut-ov-cmp-wrap" });
-  const cycSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cyc-svg" }, stage, doc);
   const bigCount = stage.createDiv({ cls: "naut-ov-bigcount" });
   const caption = stage.createDiv({ cls: "naut-ov-caption" });
   const filtersEl = stage.createDiv({ cls: "naut-ov-filters" });
+  const projBar = stage.createDiv({ cls: "naut-ov-proj-bar" });
   const legendEl = stage.createDiv({ cls: "naut-ov-legend" });
   const aside = mainGrid.createDiv({ cls: "naut-ov-aside" });
   const dayCard = aside.createDiv({ cls: "naut-ov-card" });
@@ -16294,13 +21624,8 @@ function mountOverviewPanel(container, plugin) {
     state.correlations = computeCorrelations(days, state.meta.ratings);
   };
   const renderStatusState = () => {
-    if (state.loadingMore) {
-      loadBadge.setText(t("overview.loading_history_tpl", { v0: state.loadedDays, v1: state.totalDays }));
-      loadBadge.style.display = "";
-    } else {
-      loadBadge.setText("");
-      loadBadge.style.display = "none";
-    }
+    loadBadge.setText(state.loadingMore ? t("overview.loading_history_tpl", { v0: state.loadedDays, v1: state.totalDays }) : "");
+    loadBadge.style.display = state.loadingMore ? "" : "none";
   };
   const renderHighlightBar = () => {
     hlBar.empty();
@@ -16337,6 +21662,7 @@ function mountOverviewPanel(container, plugin) {
     }
     subbar.style.display = "";
     if (state.view === "dial") {
+      dial3d.mountToggle(subbar);
       const unitSeg = subbar.createSpan({ cls: "naut-ov-seg" });
       unitSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.ring_equals") });
       for (const [id, key] of [["day", "overview.unit_day"], ["week", "overview.unit_week"]]) {
@@ -16360,6 +21686,7 @@ function mountOverviewPanel(container, plugin) {
         renderAll();
       };
     } else if (days.length) {
+      dial3d.mountToggle(subbar);
       const cycSeg = subbar.createSpan({ cls: "naut-ov-seg" });
       cycSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.two_turns_equals") });
       for (const cm of CYCLE_MODES) {
@@ -16411,14 +21738,17 @@ function mountOverviewPanel(container, plugin) {
     legendEl.empty();
     if (state.view === "cmp") {
       filtersEl.style.display = "none";
+      projBar.style.display = "none";
       legendEl.style.display = "none";
       bigCount.style.display = "none";
+      caption.style.display = "";
       caption.setText(t("overview.caption_cmp"));
       return;
     }
     filtersEl.style.display = "";
     legendEl.style.display = "";
     bigCount.style.display = "";
+    caption.style.display = state.dial3d ? "none" : "";
     const days = (state.model?.days || []).slice(Math.max(0, state.end - state.N + 1), state.end + 1);
     const cnt = {};
     for (const k of OVERVIEW_KINDS) cnt[k.id] = 0;
@@ -16434,9 +21764,10 @@ function mountOverviewPanel(container, plugin) {
       attr: { type: "button" }
     });
     allBtn.appendText(t("overview.filter_all"));
-    allBtn.createEl("sup", { text: String(humanTotal) });
+    allBtn.createEl("sup", { text: String(humanTotal + cnt.ai) });
     allBtn.onclick = () => {
       state.filter = "all";
+      state.aiLine = true;
       renderAll();
     };
     for (const k of OVERVIEW_KINDS) {
@@ -16452,40 +21783,50 @@ function mountOverviewPanel(container, plugin) {
         renderAll();
       };
     }
+    renderAiProjectBar(projBar, days, state, renderAll);
     const recCount = days.filter((d) => d.humanMin || d.doneN).length;
     if (state.view === "dial") {
-      caption.setText(t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
+      if (state.dial3d) caption.setText("");
+      else caption.setText(t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
       if (state.win) {
         const w = computeWindowStats(state.win, days);
         bigCount.setText(t("overview.bigcount_win_tpl", { v0: w.act, v1: w.days }));
       } else {
         bigCount.setText(t("overview.bigcount_rec_tpl", { v0: recCount, v1: days.length }));
       }
-      const items = [
-        [t("overview.legend_start"), "start"],
-        [t("overview.legend_end"), "end"],
-        [t("overview.legend_petal"), "petal"],
-        [t("overview.legend_gravity"), "gravity"],
-        [t("overview.legend_anom"), "anom"],
-        [t("overview.legend_frag"), "frag"],
-        [t("overview.legend_inferred"), "inferred"],
-        [t("overview.legend_note"), "note"],
-        [t("overview.legend_nudge"), "nudge"],
-        [t("overview.legend_ds"), "ds"],
-        [state.win ? t("overview.legend_win_drag") : t("overview.legend_win_off"), "win"]
+      const itemKeys = state.dial3d ? [
+        ["overview.legend_start_3d", "start"],
+        ["overview.legend_ai_stack", "aiStack"],
+        ["overview.legend_petal", "petal"],
+        ["overview.legend_anom", "anom"],
+        ["overview.legend_ds", "ds"],
+        [state.win ? "overview.legend_win_3d" : "overview.legend_win_off", "win"]
+      ] : [
+        ["overview.legend_start", "start"],
+        ["overview.legend_end", "end"],
+        ["overview.legend_petal", "petal"],
+        ["overview.legend_gravity", "gravity"],
+        ["overview.legend_anom", "anom"],
+        ["overview.legend_frag", "frag"],
+        ["overview.legend_inferred", "inferred"],
+        ["overview.legend_note", "note"],
+        ["overview.legend_nudge", "nudge"],
+        ["overview.legend_ds", "ds"],
+        [state.win ? "overview.legend_win_drag" : "overview.legend_win_off", "win"]
       ];
-      for (const [label, kind] of items) {
+      for (const [key, kind] of itemKeys) {
         const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
         const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
         drawLegendIcon(g, doc, kind);
-        sp.appendText(label);
+        sp.appendText(t(key));
       }
     } else {
       const slots = cyclePeriod?.slots || [];
       const cycRec = slots.filter((x) => x.d && (x.d.humanMin || x.d.doneN)).length;
       bigCount.setText(t("overview.bigcount_rec_tpl", { v0: cycRec, v1: slots.length }));
       const cycName = t(CYCLE_MODES.find((c) => c.id === state.cycle)?.labelKey || "overview.cycle_week");
-      caption.setText(t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
+      if (state.dial3d) caption.setText("");
+      else caption.setText(t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
       for (const [label, kind] of [
         [t("overview.kind_main"), "main"],
         [t("overview.legend_missing"), "hatch"],
@@ -16529,7 +21870,9 @@ function mountOverviewPanel(container, plugin) {
     const mon = monthOfRange(days, state.end, state.N);
     rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
     mainGrid.classList.toggle("is-full", state.full);
-    dialWrap.style.display = state.view === "dial" ? "" : "none";
+    dialWrap.style.display = state.view === "cmp" ? "none" : "";
+    dialWrap.classList.toggle("is-cyc", state.view === "cyc");
+    dialSvg.style.display = state.view === "dial" ? "" : "none";
     cycSvg.style.display = state.view === "cyc" ? "" : "none";
     cmpWrap.style.display = state.view === "cmp" ? "" : "none";
     const rDays = days.slice(Math.max(0, state.end - state.N + 1), state.end + 1);
@@ -16562,9 +21905,9 @@ function mountOverviewPanel(container, plugin) {
     });
     renderSubbar();
     let cyclePeriod = null;
-    if (state.view === "dial") renderDial(dialSvg, state, zoomLab);
-    else if (state.view === "cyc") cyclePeriod = renderCycle(cycSvg, state);
+    if (state.view === "dial" || state.view === "cyc") cyclePeriod = dial3d.render(zoomLab);
     else {
+      dial3d.pause();
       renderCompareView(cmpWrap, state, plugin, {
         onSetCmpMode: (m) => {
           state.cmp = m;
@@ -16699,6 +22042,10 @@ function mountOverviewPanel(container, plugin) {
     renderAll();
   };
   const zoomBy = (factor, at = null) => {
+    if (state.dial3d) {
+      dial3d.zoomBy(factor, zoomLab);
+      return;
+    }
     const z = state.zoom;
     const nk = Math.min(6, Math.max(1, z.k * factor));
     if (at) {
@@ -16730,7 +22077,7 @@ function mountOverviewPanel(container, plugin) {
   };
   zInBtn.onclick = () => zoomBy(1.4);
   zOutBtn.onclick = () => zoomBy(1 / 1.4);
-  zResetBtn.onclick = () => zoomBy(1 / state.zoom.k);
+  zResetBtn.onclick = () => state.dial3d ? dial3d.resetCamera(zoomLab) : zoomBy(1 / state.zoom.k);
   zFullBtn.onclick = () => {
     state.full = !state.full;
     renderAll();
@@ -16806,10 +22153,13 @@ function mountOverviewPanel(container, plugin) {
     if (!root.isConnected || e.target?.closest?.("input, textarea, select")) return;
     if (e.key === "ArrowLeft") pickDay(state.focus - 1, true);
     else if (e.key === "ArrowRight") pickDay(state.focus + 1, true);
-    else if (state.view === "dial") {
+    else if (state.view === "dial" || state.view === "cyc" && state.dial3d) {
       if (e.key === "+" || e.key === "=") zoomBy(1.4);
       else if (e.key === "-") zoomBy(1 / 1.4);
-      else if (e.key === "0") zoomBy(1 / state.zoom.k);
+      else if (e.key === "0") {
+        if (state.dial3d) dial3d.resetCamera(zoomLab);
+        else zoomBy(1 / state.zoom.k);
+      }
     }
   }, { signal });
   let resizeTimer = null;
@@ -16868,6 +22218,7 @@ function mountOverviewPanel(container, plugin) {
   return {
     destroy() {
       dialPlayback.stop();
+      dial3d.destroy();
       ac.abort();
       if (resizeTimer) clearHostTimeout(resizeTimer);
       tipEl.remove();
@@ -16905,7 +22256,10 @@ var SpiralReviewView = class extends OB17.ItemView {
     }
   }
   async onOpen() {
-    await this.plugin.touchProTrialStart?.();
+    await this.plugin.refreshOnlinePro?.();
+    if (this.plugin.checkProScope?.("review")?.mode !== "licensed") {
+      await this.plugin.touchProTrialStart?.();
+    }
     await this.render();
   }
   async onClose() {
@@ -16989,14 +22343,15 @@ var SpiralReviewView = class extends OB17.ItemView {
   }
   _renderProLockCard(root, pro, scope) {
     const expired = pro?.mode === "update_expired";
+    const onlineReason = pro?.reason === "device_unbound" || pro?.reason === "service_unavailable";
     const card = root.createDiv({ cls: "naut-pro-lock" });
     card.createSpan({
       cls: "naut-pro-badge is-locked",
-      text: t(expired ? "pro.badge_expired" : "pro.badge_locked")
+      text: t(onlineReason ? "pro.online_pending" : expired ? "pro.badge_expired" : "pro.badge_locked")
     });
     card.createDiv({
       cls: "naut-pro-lock-title",
-      text: t(expired ? "pro.lock_title_expired" : "pro.lock_title")
+      text: t(onlineReason ? "pro.online_title" : expired ? "pro.lock_title_expired" : "pro.lock_title")
     });
     card.createDiv({
       cls: "naut-pro-lock-desc",
@@ -17015,9 +22370,9 @@ var SpiralReviewView = class extends OB17.ItemView {
     });
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
   }
-  async render({ keepScroll = false } = {}) {
+  async render({ keepScroll = false, forceOnlineCheck = false } = {}) {
     const seq = this._renderSeq = (this._renderSeq || 0) + 1;
-    await this.plugin.refreshOnlinePro?.();
+    await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: 55e3 });
     if (seq !== this._renderSeq) return;
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
@@ -17089,7 +22444,7 @@ var SpiralReviewView = class extends OB17.ItemView {
     const actions = head.createDiv({ cls: "naut-rev-actions" });
     const deck = this.plugin.agentDeck();
     const refreshBtn = actions.createEl("button", { text: t("reviewView.refresh") });
-    refreshBtn.onclick = () => this.render({ keepScroll: true });
+    refreshBtn.onclick = () => this.render({ keepScroll: true, forceOnlineCheck: true });
     const writeBtn = actions.createEl("button", { text: t("reviewView.append_to_journal") });
     writeBtn.onclick = () => this._writeToTodayJournal(data);
     const copyBtn = actions.createEl("button", { text: t("reviewView.copy_markdown") });
@@ -17638,6 +22993,8 @@ var SAFE_CONFIG_KEYS = [
   "gameAutoLogMinMinutes",
   "hideDoneOnSpiral",
   "spiralCollapsed",
+  "spiralDepth25d",
+  "spiral25dAngle",
   "showSpiralLabels",
   "progressStep",
   "updateCheck",
@@ -17754,7 +23111,7 @@ function detectObsidianDailyTemplatePath(app) {
   return tplPath;
 }
 function resolveSpiralTemplateFile(app, tplPath) {
-  const p = String(tplPath || "").trim();
+  const p = normVaultPath(tplPath);
   if (!p || !app?.vault) return null;
   const f = app.vault.getAbstractFileByPath?.(p) || (/\.md$/i.test(p) ? null : app.vault.getAbstractFileByPath?.(`${p}.md`)) || app.metadataCache?.getFirstLinkpathDest?.(p, "");
   return f && typeof f.extension === "string" ? f : null;
@@ -17767,7 +23124,7 @@ function expandSpiralTemplateVars(raw, app, d, path = "", keepAiAnchor = false) 
   }
   const dateFmt = String(tplOpts.dateFormat || "YYYY-MM-DD").trim() || "YYYY-MM-DD";
   const timeFmt = String(tplOpts.timeFormat || "HH:mm").trim() || "HH:mm";
-  const cleanPath = String(path || "");
+  const cleanPath = normPath(path);
   const title = cleanPath.slice(cleanPath.lastIndexOf("/") + 1).replace(/\.md$/i, "");
   const now = /* @__PURE__ */ new Date();
   const tMap = { HH: pad(now.getHours()), H: now.getHours(), mm: pad(now.getMinutes()), m: now.getMinutes(), ss: pad(now.getSeconds()), s: now.getSeconds() };
@@ -17801,22 +23158,22 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "### 🎉🎉🎉 推出 Nautilus Spiral Pro（买断制 · 含半年免费更新 · 插件版 + 后续 iOS 版）",
     "",
     "> [!tip] 想体验或支持 Nautilus Spiral Pro？",
-    "> 日常螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘能力，纳入 **Nautilus Spiral Pro**（从第 2 次打开复盘面板起享 **14 天全功能免费试用**）。",
+    "> 日常 2D 螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘与 2.5D 立体视图，纳入 **Nautilus Spiral Pro**（从第 2 次开启复盘面板或主螺旋 2.5D 视图起享 **14 天全功能免费试用**）。",
     "> - **永久免费**：",
-    ">   - 日常螺旋排程",
+    ">   - 日常 2D 螺旋排程",
     ">   - 日记解析",
     ">   - 外沿番茄钟",
     ">   - 日历只读同步与侧栏「今日复盘」",
     ">   - ……",
     "> - **Pro 专属能力**：",
+    ">   - **主螺旋 2.5D 工作量立体视图**（等轴 / 高俯视、360° 旋转、1×–3× 并发负荷高度与平滑出入过渡）",
+    ">   - 7–400 天长程纵览（含 **多日钟盘 2.5D** 与 **周期螺旋 2.5D** 立体浮雕视图）",
     ">   - 六维螺旋复盘",
-    ">   - 7–400 天长程纵览",
     ">   - 一键 AI 日规划画像",
     ">   - 完整清晰的长期日记复盘",
     ">   - 对作息节律、精力高峰的洞察",
-    ">   - 3D 信息展示图（制作中）",
     ">   - ……",
-    "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用、不强制续费）；从第 2 次打开复盘面板起享 14 天全功能免费试用，输入激活码本地离线解锁（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
+    "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用、不强制续费）；从第 2 次开启复盘面板或主螺旋 2.5D 视图起享 14 天全功能免费试用，支持离线激活码或在线两台设备激活（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
     "> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](https://matsuri.site/portfolio/journal-workflow/#wishlist) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](https://matsuri.site/portfolio/journal-workflow/#community)。",
     "> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
@@ -17828,6 +23185,10 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "![螺旋复盘 · 周期复盘面板](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png)",
     "3. **长程纵览（7–400 天多日钟盘 & 中心节奏重心环）**：一环一天鸟瞰近月作息漂移、中心节奏重心偏心圆、周期螺旋与多维对比：",
     "![螺旋复盘 · 长程纵览多日钟盘与中心节奏重心环](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png)",
+    "4. **2.5D 工作量立体视图（主螺旋 2.5D + 长程纵览多日钟盘 / 周期螺旋 2.5D）**：点主螺旋顶栏叠层图标（右键切等轴 / 高俯视）或纵览页 **`2.5D`** 按钮，把并发工作量与多日投入拔高成 360° 可旋转立体浮雕：",
+    "![主螺旋 2.5D 工作量立体视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png)",
+    "![长程纵览多日钟盘 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png)",
+    "![长程纵览周期螺旋 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png)",
     "",
     "### 👇 1. 最近更新的功能（v2.6.8 – v2.8.x）",
     "",
@@ -17999,22 +23360,22 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "### 🎉🎉🎉 Introducing Nautilus Spiral Pro (One-Time Purchase · 6 Months Free Updates · Plugin + Upcoming iOS)",
     "",
     "> [!tip] Want to Try or Support Nautilus Spiral Pro?",
-    "> Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (**14-day full free trial** starting on your 2nd Review open).",
+    "> Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics and 2.5D workload relief views belong to **Nautilus Spiral Pro** (**14-day full free trial** starting on your 2nd open of Review or Main Spiral 2.5D).",
     "> - **Free Forever**:",
-    ">   - Daily spiral scheduling",
+    ">   - Daily 2D spiral scheduling",
     ">   - Journal parsing",
     ">   - Outer-rail Pomodoro",
     ">   - Read-only calendar sync & sidebar **Day review**",
     ">   - ...",
     "> - **Pro Capabilities**:",
+    ">   - **2.5D Main Spiral workload relief view** (Isometric / High-Angle, 360° turntable rotation, 1×–3× concurrency relief, smooth transitions)",
+    ">   - 7–400d Long-Range Overview (with **2.5D Multi-Day Dial & Cycle Spiral** relief views)",
     ">   - 6-dimensional Spiral Review",
-    ">   - 7–400d Long-Range Overview",
     ">   - One-click AI daily planning profile",
     ">   - Clear, complete long-term journal review",
     ">   - Insights into daily rhythm & peak energy windows",
-    ">   - 3D visual analytics view (in progress)",
     ">   - ...",
-    "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (owned versions remain usable forever with no forced renewal). Includes a 14-day full free trial starting on your 2nd Review open, unlocks offline with your License Key (zero journal data leaves your device), and **unlocks both the desktop plugin edition and the upcoming standalone iOS edition**.",
+    "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (owned versions remain usable forever with no forced renewal). Includes a 14-day full free trial starting on your 2nd open of Review or 2.5D Spiral, unlocks offline with your License Key or online across 2 devices (zero journal data leaves your device), and **unlocks both the desktop plugin edition and the upcoming standalone iOS edition**.",
     "> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) will be prioritized—or join the [User Group](https://matsuri.site/portfolio/journal-workflow/#community) for direct discussion.",
     "> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
@@ -18026,6 +23387,10 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "![Spiral Review Period Dashboard](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png)",
     "3. **Long-Range Overview (7–400d Concentric Dial & Rhythm Gravity Ring)**: Zoom out across weeks or months with one-ring-per-day spirals, the centered Rhythm Gravity Ring, Cycle Spiral, and multi-mode Compare views:",
     "![Spiral Review Long-Range Overview Concentric Dial and Rhythm Gravity Ring](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png)",
+    "4. **2.5D Workload Relief Views (Main Spiral 2.5D + Overview Dial & Cycle 2.5D)**: Click the layers toggle in the Main Spiral header (right-click switches Isometric / High-Angle) or **`2.5D`** in Overview to extrude concurrent human + AI effort into a 360° turntable relief:",
+    "![Main Spiral 2.5D Workload Relief View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png)",
+    "![Long-Range Overview Concentric Dial 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png)",
+    "![Long-Range Overview Cycle Spiral 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png)",
     "",
     "### 👇 1. What's New (v2.6.8 – v2.8.x)",
     "",
@@ -18343,7 +23708,7 @@ var SpiralJournalSetupModal = class extends OB18.Modal {
         const row = s2.createDiv({ cls: "naut-jsetup-filerow" });
         const inp = row.createEl("input", { type: "text", value: this.state.templatePath, attr: { placeholder: t("modals.template_path_e_g_templates") } });
         inp.oninput = () => {
-          this.state.templatePath = inp.value.trim();
+          this.state.templatePath = trimSlash(inp.value);
           this.refreshHints();
         };
         const pick = row.createEl("button", { text: t("modals.choose_file"), attr: { type: "button" } });
@@ -19242,7 +24607,10 @@ var AiUsage = class _AiUsage {
       [host.pathJoin(home, ".claude/projects"), "claude"],
       [host.pathJoin(home, ".config/claude/projects"), "claude"]
     ];
-    for (const d of host.env("CLAUDE_CONFIG_DIR").split(",").filter(Boolean)) r.push([host.pathJoin(d, "projects"), "claude"]);
+    for (const rawDir of host.env("CLAUDE_CONFIG_DIR").split(",")) {
+      const d = stripOuterQuotes(rawDir);
+      if (d) r.push([host.pathJoin(host.expandHome(d), "projects"), "claude"]);
+    }
     const cHome = codexHome(host);
     r.push(
       [host.pathJoin(cHome, "sessions"), "codex"],
@@ -19470,7 +24838,7 @@ var AiUsage = class _AiUsage {
     let s = day.sess.get(sid);
     if (!s) day.sess.set(sid, s = { proj: aiProject(cwd, this.host.homedir()), cwd: cwd || "", app: app || "", agent: fc.agent, ts: [], text: "" });
     s.ts.push(tMin);
-    return { key, day, s };
+    return { key, day, s, t: tMin };
   }
   addPrompt(day, s, text) {
     day.prompts++;
@@ -19489,7 +24857,7 @@ var AiUsage = class _AiUsage {
       return;
     }
     if (!["message", "reasoning", "function_call", "function_call_result"].includes(d.type) || !+d.timestamp || this.stale("workbuddy", +d.timestamp)) return;
-    const { key, day, s } = this.touchSess(fc, touched, +d.timestamp, fc.sid, d.cwd, "workbuddy");
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, +d.timestamp, fc.sid, d.cwd, "workbuddy");
     const lv = this.liveOf(fc.sid, "workbuddy", +d.timestamp);
     if (lv) lv.state = d.type === "message" && d.role === "assistant" ? "wait" : "run";
     if (d.type === "message" && d.role === "user") {
@@ -19509,6 +24877,7 @@ var AiUsage = class _AiUsage {
       const cached = (u.inputTokensDetails || []).reduce((k, x) => k + (x && x.cached_tokens || 0), 0);
       fc.msgs.set("wb:" + pd.messageId, {
         key,
+        t: Math.round(tMin),
         sid: fc.sid,
         proj: s.proj,
         model: pd.requestModelName || pd.model,
@@ -19568,7 +24937,7 @@ var AiUsage = class _AiUsage {
       return;
     }
     if (!DSH_TOUCH.has(typ) || this.stale("dsh", ms)) return;
-    const { key, day, s } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, "dsh");
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, "dsh");
     const v = this.liveOf(fc.sid, "dsh", ms);
     if (typ === "user/message") {
       const content = data.message ? data.message.content : data.content;
@@ -19615,6 +24984,7 @@ var AiUsage = class _AiUsage {
       const id = msg.id || `dsh:${fc.sid}:${d.seq ?? fc.msgs.size}`;
       fc.msgs.set("dsh:" + id, {
         key,
+        t: Math.round(tMin),
         sid: fc.sid,
         proj: s.proj,
         model,
@@ -19649,12 +25019,13 @@ var AiUsage = class _AiUsage {
         const fp = a.Path || a.TargetFile || a.DirectoryPath || "";
         if (typeof fp === "string" && isAbsPath(fp)) {
           const clean = normPath(fp).replace(/\/+$/, "");
-          fc.cwd = clean.includes("/") ? clean.slice(0, clean.lastIndexOf("/")) : clean;
+          const parent = clean.includes("/") ? clean.slice(0, clean.lastIndexOf("/")) : clean;
+          fc.cwd = /^[a-z]:$/i.test(parent) ? `${parent}/` : parent;
           break;
         }
       }
     }
-    const { key, day, s } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd || "Antigravity", "antigravity");
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd || "Antigravity", "antigravity");
     const v = this.liveOf(fc.sid, "antigravity", ms);
     if (d.type === "USER_INPUT") {
       const raw = String(d.content || "");
@@ -19686,7 +25057,7 @@ var AiUsage = class _AiUsage {
             const last = calls[calls.length - 1], n = String(last.name || "").replace(/^default_api:/, ""), a = last.args || last.arguments || {};
             if (n === "run_command") v.step = aiStep("Bash", { description: a.toolSummary || a.CommandLine });
             else if (n === "edit_file" || n === "replace_file_content" || n === "multi_replace_file_content") v.step = aiStep("Edit", { path: a.Path || a.TargetFile });
-            else if (n === "write_file" || n === " write_to_file") v.step = aiStep("Write", { path: a.Path || a.TargetFile });
+            else if (n === "write_file" || n === "write_to_file") v.step = aiStep("Write", { path: a.Path || a.TargetFile });
             else if (n === "read_file" || n === "view_file") v.step = aiStep("Read", { path: a.Path || a.AbsolutePath });
             else v.step = aiStep(n, a);
           }
@@ -19700,7 +25071,7 @@ var AiUsage = class _AiUsage {
       fc._inChars = 0;
       const outTok = Math.ceil(outChars / 3.5), inTok = Math.ceil(inChars / 3.5);
       if (outTok || inTok) {
-        fc.msgs.set(`ag:${fc.sid}:${d.step_index ?? fc.msgs.size}`, { key, sid: fc.sid, proj: s.proj, model: "antigravity", out: outTok, fresh: inTok, cached: 0 });
+        fc.msgs.set(`ag:${fc.sid}:${d.step_index ?? fc.msgs.size}`, { key, t: Math.round(tMin), sid: fc.sid, proj: s.proj, model: "antigravity", out: outTok, fresh: inTok, cached: 0 });
       }
     }
   }
@@ -19730,7 +25101,7 @@ var AiUsage = class _AiUsage {
       if (tk2) fc.tot = { out: tk2.output_tokens || 0, fresh: Math.max(0, (tk2.input_tokens || 0) - (tk2.cached_input_tokens || 0)), cached: tk2.cached_input_tokens || 0 };
       return;
     }
-    const { key, day, s } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, fc.app);
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, fc.app);
     this.liveCodex(d, p, fc.sid, ms);
     if (d.type === "response_item" && p.type === "message" && p.role === "user") {
       const text = (Array.isArray(p.content) ? p.content : []).filter((b) => b && b.type === "input_text").map((b) => b.text || "").join("").trim();
@@ -19743,7 +25114,7 @@ var AiUsage = class _AiUsage {
     if (tk) {
       const prev = fc.tot || { out: 0, fresh: 0, cached: 0 };
       const cur = { out: tk.output_tokens || 0, fresh: Math.max(0, (tk.input_tokens || 0) - (tk.cached_input_tokens || 0)), cached: tk.cached_input_tokens || 0 };
-      const m = { key, sid: fc.sid, proj: s.proj, model: fc.model, out: Math.max(0, cur.out - prev.out), fresh: Math.max(0, cur.fresh - prev.fresh), cached: Math.max(0, cur.cached - prev.cached) };
+      const m = { key, t: Math.round(tMin), sid: fc.sid, proj: s.proj, model: fc.model, out: Math.max(0, cur.out - prev.out), fresh: Math.max(0, cur.fresh - prev.fresh), cached: Math.max(0, cur.cached - prev.cached) };
       if (m.out || m.fresh || m.cached) fc.msgs.set(`codex:${fc.id || fc.sid}:${fc.msgs.size}`, m);
       fc.tot = cur;
     }
@@ -19789,6 +25160,7 @@ var AiUsage = class _AiUsage {
     if (!u || !d.message.id) return;
     fc.msgs.set(d.message.id + ":" + (d.requestId || ""), {
       key,
+      t: Math.round(tMin),
       sid,
       proj: s.proj,
       model: d.message.model,
@@ -19852,6 +25224,7 @@ var AiUsage = class _AiUsage {
     }
     res.wall = res.segs.reduce((s, [a, b]) => s + b - a, 0);
     const seen = /* @__PURE__ */ new Set();
+    const pulseMap = /* @__PURE__ */ new Map();
     for (const fc of this.files.values()) for (const [id, m] of fc.msgs) {
       if (m.key !== key || seen.has(id)) continue;
       seen.add(id);
@@ -19859,6 +25232,13 @@ var AiUsage = class _AiUsage {
       res.out += m.out;
       res.fresh += m.fresh;
       res.cached += m.cached;
+      if (Number.isFinite(m.t)) {
+        const bMin = Math.floor(m.t / 5) * 5;
+        const pb = pulseMap.get(bMin) || [bMin, 0, 0];
+        pb[1] += (m.out || 0) + Math.round((m.fresh || 0) * 0.25);
+        pb[2] += 1;
+        pulseMap.set(bMin, pb);
+      }
       ((_c = res.proj)[_d = m.proj] || (_c[_d] = { min: 0, out: 0 })).out += m.out;
       const live = m.model && m.model !== "<synthetic>";
       if (sess.has(m.sid)) {
@@ -19903,6 +25283,7 @@ var AiUsage = class _AiUsage {
         segs: s.segs.map(([a, b]) => [Math.round(a), Math.round(b)])
       });
     }
+    if (pulseMap.size) res.pulses = [...pulseMap.values()].sort((a, b) => a[0] - b[0]);
     const dsh = !(res.by && res.by.dsh) ? this.dshApi.get(key) : null;
     return dsh ? aiJoin(res, dsh) : res;
   }
@@ -19931,17 +25312,22 @@ var AiUsage = class _AiUsage {
 
 // src/host/game-tracker.js
 function candidateSteamRoots(host, customSteamDir = "") {
+  const plat = host.platform();
+  const rootKey = (p) => {
+    const norm = normPath(p).replace(/\/+$/, "");
+    return plat === "win32" ? norm.toLowerCase() : norm;
+  };
   const roots = [];
   const seen = /* @__PURE__ */ new Set();
   const push = (p) => {
-    const val = String(p || "").trim();
-    if (!val || seen.has(val)) return;
-    seen.add(val);
+    const val = stripOuterQuotes(p);
+    const key = rootKey(val);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
     roots.push(val);
   };
-  const custom = String(customSteamDir || "").trim();
+  const custom = stripOuterQuotes(customSteamDir);
   if (custom) push(host.expandHome(custom));
-  const plat = host.platform();
   const home = host.homedir();
   if (plat === "darwin") {
     if (home) push(host.pathJoin(home, "Library", "Application Support", "Steam"));
@@ -19954,8 +25340,12 @@ function candidateSteamRoots(host, customSteamDir = "") {
     push("C:\\Program Files\\Steam");
     push("D:\\Steam");
     push("E:\\Steam");
+    push("F:\\Steam");
+    push("G:\\Steam");
     push("D:\\Program Files (x86)\\Steam");
     push("E:\\Program Files (x86)\\Steam");
+    push("D:\\Games\\Steam");
+    push("E:\\Games\\Steam");
   } else {
     if (home) {
       push(host.pathJoin(home, ".local", "share", "Steam"));
@@ -19977,14 +25367,20 @@ function discoverSteamRoot(host, customSteamDir = "") {
 async function readSteamAppNames(host, steamRoot) {
   const names = {};
   if (!host?.capabilities?.hasFs || !steamRoot) return names;
+  const plat = host.platform?.() || "";
+  const libKey = (p) => {
+    const norm = normPath(p).replace(/\/+$/, "");
+    return plat === "win32" ? norm.toLowerCase() : norm;
+  };
   const libs = [steamRoot];
-  const seenLibs = /* @__PURE__ */ new Set([steamRoot]);
+  const seenLibs = /* @__PURE__ */ new Set([libKey(steamRoot)]);
   const vdfPath = host.pathJoin(steamRoot, "steamapps", "libraryfolders.vdf");
   try {
     const vdfText = await host.readTextFile(vdfPath);
     for (const p of parseSteamVdfLibraryPaths(vdfText)) {
-      if (!seenLibs.has(p)) {
-        seenLibs.add(p);
+      const k = libKey(p);
+      if (k && !seenLibs.has(k)) {
+        seenLibs.add(k);
         libs.push(p);
       }
     }
@@ -20030,7 +25426,7 @@ async function safeReadOptionalText(host, filePath, existed = false) {
     return { text: "", failed: true };
   }
 }
-async function readSteamGameLog(host, { steamDir = "", prevCache = null, nowMs = Date.now() } = {}) {
+async function readSteamGameLog(host, { steamDir = "", prevCache = null, nowMs: nowMs2 = Date.now() } = {}) {
   const steamRoot = discoverSteamRoot(host, steamDir);
   if (!steamRoot) {
     return {
@@ -20085,10 +25481,10 @@ async function readSteamGameLog(host, { steamDir = "", prevCache = null, nowMs =
   }
   const combined = prevRead.text && curRead.text ? `${prevRead.text}
 ${curRead.text}` : prevRead.text || curRead.text;
-  const bootMs = typeof host.systemBootTimeMs === "function" ? host.systemBootTimeMs(nowMs) : null;
+  const bootMs = typeof host.systemBootTimeMs === "function" ? host.systemBootTimeMs(nowMs2) : null;
   const sessions = parseSteamGameProcessLog(combined, {
     appNames,
-    nowMs,
+    nowMs: nowMs2,
     bootMs,
     isPidAlive: typeof host.isPidAlive === "function" ? (pid) => host.isPidAlive(pid) : null
   });
@@ -20224,7 +25620,7 @@ function renderActivitySettings(tab, containerEl) {
       }
       const options = tab.advancedSettings(containerEl, t("settings.customize_game_detection"));
       new OB19.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
-        inp.setPlaceholder("~/Library/Application Support/Steam").setValue(s.steamDir || "").onChange(async (v) => {
+        inp.setPlaceholder(macOS ? "~/Library/Application Support/Steam" : "C:\\Program Files (x86)\\Steam").setValue(s.steamDir || "").onChange(async (v) => {
           s.steamDir = String(v || "").trim();
           await tab.plugin.saveData(s);
           updateSteamStatus();
@@ -20930,15 +26326,15 @@ function renderScheduleSettings(tab, containerEl) {
     tab.plugin.refresh();
     tab.display();
   }));
-  const jt = (name, desc, key) => new OB24.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
-    s[key] = v.trim();
+  const jt = (name, desc, key, norm = (v) => v.trim()) => new OB24.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+    s[key] = norm(v);
     s.journalAuto = false;
     await tab.plugin.saveData(s);
     tab.plugin.refresh();
     tab.display();
   }));
-  jt(t("settings.daily_note_folder"), t("settings.filled_in_stop_auto_detecting"), "folder");
-  jt(t("settings.daily_note_file_name_format"), t("settings.moment_js_format_e_g"), "format");
+  jt(t("settings.daily_note_folder"), t("settings.filled_in_stop_auto_detecting"), "folder", trimSlash);
+  jt(t("settings.daily_note_file_name_format"), t("settings.moment_js_format_e_g"), "format", (v) => v.trim().replace(/\\/g, "/"));
   const jp = tab.plugin.getJournalPolicy();
   const hasDeck = !!tab.plugin.agentDeck?.();
   const obsTpl = detectObsidianDailyTemplatePath(tab.app);
@@ -20963,7 +26359,7 @@ function renderScheduleSettings(tab, containerEl) {
     }));
     if (jp.templateSource === "file") {
       new OB24.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
-        await tab.plugin.updateJournalPolicy({ templatePath: v.trim(), configured: true });
+        await tab.plugin.updateJournalPolicy({ templatePath: trimSlash(v), configured: true });
       })).addButton((b) => b.setButtonText(t("modals.choose_file")).onClick(() => new VaultTemplatePickerModal(tab.app, async (f) => {
         await tab.plugin.updateJournalPolicy({ templatePath: f.path, configured: true });
         tab.display();
@@ -21200,7 +26596,8 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
       });
     }
     containerEl.createEl("h3", { text: t("settings.status_sound_startup") });
-    this.toggleSetting(containerEl, t("settings.status_bar"), t("settings.a_permanent_item_at_the"), "statusBar", {
+    const statusDesc = macOS ? t("settings.a_permanent_item_at_the") : t("settings.a_permanent_item_at_the").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+    this.toggleSetting(containerEl, t("settings.status_bar"), statusDesc, "statusBar", {
       defaultOn: true,
       redraw: true,
       after: () => this.plugin.refreshCapacity()
@@ -21233,7 +26630,7 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
       }));
       if (s.widgets) {
         new OB25.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
-          s.widgetPlan = v.trim();
+          s.widgetPlan = trimSlash(v);
           await this.plugin.saveData(s);
           this.plugin.refresh();
         })).addButton((b) => b.setButtonText(t("modals.choose_file")).onClick(() => new VaultTemplatePickerModal(this.app, async (f) => {
@@ -21616,7 +27013,7 @@ function renderCapacitySection({
 
 // src/ui/spiral/header.js
 var OB26 = __toESM(require("obsidian"), 1);
-function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing }) {
+function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive = !!cfg.spiralDepth25d }) {
   const head = root.createDiv({ cls: "naut-head" });
   const prev = head.createEl("button", { text: "‹" });
   head.createSpan({ cls: "naut-date", text: date.format(t("spiral.ddd_mmm_d")) });
@@ -21713,6 +27110,25 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       });
     }
     menu.showAtMouseEvent(e);
+  };
+  const depthBtn = head.createEl("button", {
+    cls: "naut-playback naut-head-btn" + (depth25dActive ? " is-on" : ""),
+    attr: {
+      "aria-label": depth25dActive ? t("spiral.depth_25d_on") : t("spiral.depth_25d_off"),
+      "aria-pressed": depth25dActive ? "true" : "false"
+    }
+  });
+  if (OB26.setIcon) OB26.setIcon(depthBtn, "layers");
+  else depthBtn.setText("2.5D");
+  depthBtn.onclick = () => view.toggleDepth25d();
+  depthBtn.oncontextmenu = (e) => {
+    e.preventDefault();
+    cfg.spiral25dAngle = cfg.spiral25dAngle === "high" ? "iso" : "high";
+    if (!depth25dActive) {
+      return view.toggleDepth25d();
+    }
+    plugin.saveSoon();
+    view.render({ force: true });
   };
   const collapseBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn" + (cfg.spiralCollapsed ? " is-on" : ""),
@@ -23610,6 +29026,719 @@ function showTaskSessionsHoverCard({
   }
 }
 
+// src/ui/spiral/canvas-25d.js
+function parseViewBox(raw) {
+  const parts = String(raw || "0 0 320 320").trim().split(/\s+/).map(Number);
+  if (parts.length === 4 && parts.every(Number.isFinite) && parts[2] > 0 && parts[3] > 0) return parts;
+  return [0, 0, 320, 320];
+}
+function markerScale(zoom) {
+  return 1 / Math.pow(Math.max(1, Number(zoom) || 1), 0.72);
+}
+function createSpiral25dCanvasProxy({ stage, svg, scene }) {
+  const mesh = scene?.mesh25d;
+  if (!mesh || !stage || !svg) return null;
+  const doc = stage.ownerDocument;
+  const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+  if (typeof doc?.createElement !== "function" || !win) return null;
+  const canvas = doc.createElement("canvas");
+  const ctx = typeof canvas?.getContext === "function" ? canvas.getContext("2d") : null;
+  if (!ctx) return null;
+  canvas.className = "naut-25d-canvas";
+  canvas.setAttribute?.("aria-hidden", "true");
+  stage.appendChild(canvas);
+  let active = false;
+  let styles = null;
+  const layout = { left: "", top: "", cssW: "", cssH: "", pw: 0, ph: 0, dprX: 1, dprY: 1, scale: 1, ox: 0, oy: 0, vy: 0, vh: 320 };
+  const buffers = createProjectionBuffers();
+  const buildHatchPattern = (strokeColor) => {
+    const tile = doc.createElement("canvas");
+    if (!tile?.getContext) return null;
+    tile.width = 10;
+    tile.height = 10;
+    const tctx = tile.getContext("2d");
+    if (!tctx) return null;
+    tctx.strokeStyle = strokeColor;
+    tctx.lineWidth = 1.4;
+    tctx.beginPath();
+    tctx.moveTo(-2, 2);
+    tctx.lineTo(2, -2);
+    tctx.moveTo(-2, 12);
+    tctx.lineTo(12, -2);
+    tctx.moveTo(8, 12);
+    tctx.lineTo(12, 8);
+    tctx.stroke();
+    return ctx.createPattern(tile, "repeat");
+  };
+  const captureStyles = () => {
+    if (typeof win.getComputedStyle !== "function") return null;
+    const cs = win.getComputedStyle(svg);
+    const stageCs = win.getComputedStyle(stage);
+    const tok = (name, fb = "") => cs.getPropertyValue(name).trim() || stageCs.getPropertyValue(name).trim() || fb;
+    const elCs = (sel) => {
+      const el = svg.querySelector?.(sel);
+      return el ? win.getComputedStyle(el) : null;
+    };
+    const prop = (sel, key, fb = "") => {
+      const st = elCs(sel);
+      const val = st?.[key];
+      return val && val !== "none" ? val : fb;
+    };
+    const num = (sel, key, fb) => {
+      const v = Number.parseFloat(elCs(sel)?.[key] ?? "");
+      return Number.isFinite(v) ? v : fb;
+    };
+    const bg = tok("--naut-bg", "transparent");
+    const border = tok("--naut-border");
+    const text = tok("--naut-text");
+    const muted = tok("--naut-text-muted", text);
+    const faint = tok("--naut-text-faint", muted);
+    const now = tok("--naut-now", muted);
+    const pomo = tok("--naut-pomo", now);
+    const game = tok("--naut-game", muted);
+    const review = tok("--naut-review", muted);
+    const font = resolveCanvasFontFamily(cs);
+    const agentStrokes = {};
+    for (const a of mesh.agentArcs || []) {
+      const k = a.meta.agentKey;
+      if (!k || agentStrokes[k]) continue;
+      agentStrokes[k] = a.meta.knownAgent ? prop(`.naut-ai.naut-by-${k}`, "stroke", tok(`--naut-ai-${k}`, tok("--naut-ai"))) : a.meta.agentColor || prop(".naut-ai", "stroke", tok("--naut-ai"));
+    }
+    let agStops = null;
+    if (mesh.agentTrackMeta?.hasAntigravity) {
+      const stops = svg.querySelectorAll?.("defs linearGradient stop");
+      if (stops?.length) {
+        agStops = [];
+        for (const sp of stops) {
+          const off = Math.max(0, Math.min(1, (Number.parseFloat(sp.getAttribute("offset")) || 0) / 100));
+          const col = sp.getAttribute("stop-color") || "";
+          if (col) agStops.push([off, col]);
+        }
+      }
+    }
+    const segStyles = (mesh.segments || []).map((seed) => {
+      const segG = svg.querySelector?.(`.naut-seg-3d[data-seg-idx="${seed.segIdx}"]`);
+      const gCs = segG ? win.getComputedStyle(segG) : null;
+      const topEl = segG?.querySelector?.(".naut-3d-top");
+      const wOutEl = segG?.querySelector?.(".naut-3d-wall-out");
+      const wInEl = segG?.querySelector?.(".naut-3d-wall-in");
+      const capEl = segG?.querySelector?.(".naut-3d-wall-cap");
+      const ridgeEl = segG?.querySelector?.(".naut-3d-ridge");
+      const ridgeBackEl = segG?.querySelector?.(".naut-3d-ridge-back");
+      const flatEl = segG?.querySelector?.(".naut-3d-flat");
+      const topBase = topEl ? win.getComputedStyle(topEl).fill : flatEl ? win.getComputedStyle(flatEl).stroke : text;
+      const wallOut = wOutEl ? win.getComputedStyle(wOutEl).fill : topBase;
+      const wallIn = wInEl ? win.getComputedStyle(wInEl).fill : wallOut;
+      const wallCap = capEl ? win.getComputedStyle(capEl).fill : mixCssColors(wallOut, wallIn, 0.5);
+      const ridge = ridgeEl ? win.getComputedStyle(ridgeEl).stroke : bg;
+      const ridgeBack = ridgeBackEl ? win.getComputedStyle(ridgeBackEl).stroke : wallOut;
+      const flatCs = flatEl ? win.getComputedStyle(flatEl) : null;
+      const flatFill = flatCs?.fill || topBase;
+      const flatStroke = flatCs?.stroke || topBase;
+      const flatFillAlpha = Number.parseFloat(flatCs?.fillOpacity ?? "0.24");
+      const flatStrokeWidth = Number.parseFloat(flatCs?.strokeWidth ?? "0.9");
+      const flatDashed = Boolean(flatCs?.strokeDasharray && flatCs.strokeDasharray !== "none");
+      const opacity = Number.parseFloat(gCs?.opacity ?? "1");
+      const topShades = [0, 1, 2, 3, 4].map((step) => step === 0 || !bg || bg === "transparent" ? topBase : mixCssColors(topBase, bg, 1 - step / 4 * 0.08));
+      return {
+        topShades,
+        wallOut,
+        wallIn,
+        wallCap,
+        ridge,
+        ridgeBack,
+        flatFill,
+        flatStroke,
+        flatFillAlpha: Number.isFinite(flatFillAlpha) ? flatFillAlpha : 0.24,
+        flatStrokeWidth: Number.isFinite(flatStrokeWidth) ? flatStrokeWidth : 0.9,
+        flatDashed,
+        opacity: Number.isFinite(opacity) ? opacity : 1
+      };
+    });
+    const centerSubCs = elCs(".naut-center-rev") || elCs(".naut-center-sub");
+    const hatchStroke = prop(".naut-hatch-stripe", "stroke", faint);
+    return {
+      bg,
+      border,
+      text,
+      muted,
+      faint,
+      font,
+      shadowStroke: prop(".naut-25d-shadow", "stroke", border),
+      shadowOpacity: num(".naut-25d-shadow", "opacity", 0.48),
+      trackStroke: prop(".naut-track", "stroke", border),
+      offStroke: prop(".naut-off", "stroke", border),
+      tickStroke: prop(".naut-hour-tick", "stroke", bg),
+      tickOpacity: num(".naut-hour-tick", "opacity", 0.65),
+      hourFill: prop(".naut-hour", "fill", muted),
+      hourOpacity: num(".naut-hour", "opacity", 0.75),
+      hourFont: `${elCs(".naut-hour")?.fontSize || "8px"} ${font}`,
+      hatchPattern: hatchStroke ? buildHatchPattern(hatchStroke) : null,
+      gapOpacity: num(".naut-gap", "opacity", 0.42),
+      agentStrokes,
+      agStops,
+      agentOpacity: num(".naut-ai", "opacity", 0.82),
+      gameStroke: prop(".naut-game", "stroke", game),
+      revStroke: prop(".naut-rev", "stroke", review),
+      logFill: prop(".naut-log", "fill", text),
+      logOpacity: num(".naut-log", "opacity", 0.7),
+      pomoHistStroke: prop(".naut-pomo-hist", "stroke", pomo),
+      pomoHistOpacity: num(".naut-pomo-hist", "opacity", 0.42),
+      pomoElapsedStroke: prop(".naut-pomo-elapsed", "stroke", pomo),
+      pomoPlanStroke: prop(".naut-pomo-plan", "stroke", pomo),
+      pomoNowDotFill: prop(".naut-pomo-now-dot", "fill", pomo),
+      pomoEndDotStroke: prop(".naut-pomo-end-dot", "stroke", pomo),
+      handleFill: prop(".naut-handle", "fill", bg),
+      handleStroke: prop(".naut-handle", "stroke", faint),
+      handleOpacity: num(".naut-handle", "opacity", 0.85),
+      nowStroke: prop(".naut-now", "stroke", now),
+      nowOpacity: num(".naut-now", "opacity", 0.42),
+      nowStemStroke: prop(".naut-now-stem", "stroke", now),
+      nowStemOpacity: num(".naut-now-stem", "opacity", 0.7),
+      nowDotFill: prop(".naut-now-dot", "fill", now),
+      centerFill: prop(".naut-center", "fill", text),
+      centerFont: `600 ${elCs(".naut-center")?.fontSize || "16px"} ${font}`,
+      centerSubFill: centerSubCs?.fill || muted,
+      centerSubFont: `${centerSubCs?.fontWeight || "500"} ${centerSubCs?.fontSize || "9.5px"} ${font}`,
+      rulerStroke: prop(".naut-25d-ruler-axis", "stroke", faint),
+      rulerFill: prop(".naut-25d-ruler-lbl", "fill", faint),
+      rulerFont: `${elCs(".naut-25d-ruler-lbl")?.fontSize || "7.5px"} ${font}`,
+      segStyles
+    };
+  };
+  const syncSize = () => {
+    const svgRect = svg.getBoundingClientRect?.();
+    const stageRect = stage.getBoundingClientRect?.();
+    if (!svgRect || !stageRect || !(svgRect.width > 0) || !(svgRect.height > 0)) return false;
+    const w = svgRect.width;
+    const h = svgRect.height;
+    const left = `${(svgRect.left - stageRect.left).toFixed(2)}px`;
+    const top = `${(svgRect.top - stageRect.top).toFixed(2)}px`;
+    const cssW = `${w.toFixed(2)}px`;
+    const cssH = `${h.toFixed(2)}px`;
+    if (layout.left !== left) {
+      canvas.style.left = left;
+      layout.left = left;
+    }
+    if (layout.top !== top) {
+      canvas.style.top = top;
+      layout.top = top;
+    }
+    if (layout.cssW !== cssW) {
+      canvas.style.width = cssW;
+      layout.cssW = cssW;
+    }
+    if (layout.cssH !== cssH) {
+      canvas.style.height = cssH;
+      layout.cssH = cssH;
+    }
+    const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+    const pw = Math.max(1, Math.round(w * dpr));
+    const ph = Math.max(1, Math.round(h * dpr));
+    if (layout.pw !== pw || layout.ph !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+      layout.pw = pw;
+      layout.ph = ph;
+    }
+    const [vx, vy, vw, vh] = parseViewBox(svg.getAttribute?.("viewBox"));
+    const scale = Math.min(w / vw, h / vh);
+    layout.dprX = pw / w;
+    layout.dprY = ph / h;
+    layout.scale = scale;
+    layout.ox = (w - vw * scale) / 2 - vx * scale;
+    layout.oy = (h - vh * scale) / 2 - vy * scale;
+    layout.vy = vy;
+    layout.vh = vh;
+    return true;
+  };
+  const drawRawPolyline = (pts, cosY, sinY, c, pitch) => {
+    if (!pts || pts.length < 2) return false;
+    const isId = sinY === 0 && cosY === 1;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = pts[i];
+      const y = pts[i + 1];
+      const px = isId ? x : c + (x - c) * cosY - (y - c) * sinY;
+      const py = isId ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    return true;
+  };
+  const render = (cam, opts = {}) => {
+    if (!styles) styles = captureStyles();
+    if (!styles || !syncSize()) return [];
+    const morph = Number.isFinite(opts?.morph) ? Math.min(1, Math.max(0, opts.morph)) : 1;
+    const yaw = cam?.yaw || 0;
+    const zoom = cam?.zoom || 1;
+    const panX = cam?.panX || 0;
+    const panY = cam?.panY || 0;
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const { c } = mesh;
+    const pitch = 1 + (mesh.pitch - 1) * morph;
+    const proj = { c, pitch, cosY, sinY, zoom: 1 };
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layout.pw, layout.ph);
+    ctx.setTransform(
+      layout.dprX * layout.scale,
+      0,
+      0,
+      layout.dprY * layout.scale,
+      layout.dprX * layout.ox,
+      layout.dprY * layout.oy
+    );
+    let fitScale = 1, shiftY = 0;
+    if (morph < 0.999 && !mesh.showLabels && layout.vh > 0 && layout.vh < 320) {
+      const baseFit = Math.min(1, (layout.vh - 6) / 300);
+      fitScale = baseFit + (1 - baseFit) * morph;
+      shiftY = (layout.vy + layout.vh / 2 - c) * (1 - morph);
+    }
+    ctx.save();
+    if (zoom > 1.0001 || Math.abs(panX) > 0.01 || Math.abs(panY) > 0.01 || fitScale < 0.999 || Math.abs(shiftY) > 0.01) {
+      ctx.translate(c + panX, c + panY + shiftY);
+      ctx.scale(zoom * fitScale, zoom * fitScale);
+      ctx.translate(-c, -c);
+    }
+    if (mesh.tracks.main) {
+      if (morph > 0.03) {
+        ctx.save();
+        ctx.translate(0, 6 * morph);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 20;
+        ctx.strokeStyle = styles.shadowStroke;
+        ctx.globalAlpha = styles.shadowOpacity * morph;
+        if (drawRawPolyline(mesh.tracks.main, cosY, sinY, c, pitch)) ctx.stroke();
+        ctx.restore();
+      }
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 17;
+      ctx.strokeStyle = styles.trackStroke;
+      if (drawRawPolyline(mesh.tracks.main, cosY, sinY, c, pitch)) ctx.stroke();
+    }
+    if (mesh.tracks.offBefore || mesh.tracks.offAfter) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = styles.offStroke;
+      ctx.setLineDash([2, 5]);
+      if (mesh.tracks.offBefore && drawRawPolyline(mesh.tracks.offBefore, cosY, sinY, c, pitch)) ctx.stroke();
+      if (mesh.tracks.offAfter && drawRawPolyline(mesh.tracks.offAfter, cosY, sinY, c, pitch)) ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.lineCap = "butt";
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = styles.tickStroke;
+    ctx.globalAlpha = styles.tickOpacity;
+    ctx.beginPath();
+    for (const tk of mesh.ticks) {
+      if (!tk.rawNotch) continue;
+      const [x1, y1] = projectRawPoint25d(tk.rawNotch[0], tk.rawNotch[1], 0, proj);
+      const [x2, y2] = projectRawPoint25d(tk.rawNotch[2], tk.rawNotch[3], 0, proj);
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    }
+    ctx.stroke();
+    ctx.restore();
+    if (mesh.gaps.length && styles.hatchPattern) {
+      ctx.save();
+      ctx.lineCap = "butt";
+      ctx.lineWidth = 17;
+      ctx.strokeStyle = styles.hatchPattern;
+      ctx.globalAlpha = styles.gapOpacity;
+      for (const g of mesh.gaps) {
+        if (drawRawPolyline(g.pts, cosY, sinY, c, pitch)) ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.font = styles.hourFont;
+    ctx.fillStyle = styles.hourFill;
+    ctx.globalAlpha = styles.hourOpacity;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const tk of mesh.ticks) {
+      const [x, y] = projectRawPoint25d(tk.rawPt[0], tk.rawPt[1], 0, proj);
+      ctx.fillText(String(tk.displayHour), x, y);
+    }
+    ctx.restore();
+    if (mesh.center) {
+      const ct = mesh.center;
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.scale(1, pitch);
+      ctx.translate(-c, -c);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = styles.centerFont;
+      ctx.fillStyle = styles.centerFill;
+      ctx.fillText(ct.text, ct.x, ct.y);
+      if (ct.subText) {
+        ctx.font = styles.centerSubFont;
+        ctx.fillStyle = styles.centerSubFill;
+        ctx.fillText(ct.subText, ct.x, ct.subY);
+      }
+      ctx.restore();
+    }
+    let agGrad = null;
+    if (styles.agStops?.length) {
+      agGrad = ctx.createLinearGradient(55, 255, 265, 65);
+      for (const [off, col] of styles.agStops) agGrad.addColorStop(off, col);
+    }
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = styles.agentOpacity;
+    for (const a of mesh.agentArcs) {
+      const stroke = a.meta.useAntigravityGradient && agGrad ? agGrad : styles.agentStrokes[a.meta.agentKey] || a.meta.agentColor;
+      ctx.strokeStyle = stroke;
+      if (drawRawPolyline(a.pts, cosY, sinY, c, pitch)) ctx.stroke();
+      if (a.meta.isLive && a.headRawPt) {
+        const [hx, hy] = projectRawPoint25d(a.headRawPt[0], a.headRawPt[1], 0, proj);
+        ctx.beginPath();
+        ctx.arc(hx, hy, 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = stroke;
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = styles.bg;
+        ctx.stroke();
+        ctx.lineWidth = 3;
+      }
+    }
+    if (mesh.gameTrack.length) {
+      ctx.strokeStyle = styles.gameStroke;
+      for (const gm of mesh.gameTrack) {
+        if (drawRawPolyline(gm.pts, cosY, sinY, c, pitch)) ctx.stroke();
+      }
+    }
+    if (mesh.reviewTrack?.arcs?.length) {
+      ctx.strokeStyle = styles.revStroke;
+      for (const rv of mesh.reviewTrack.arcs) {
+        if (drawRawPolyline(rv.pts, cosY, sinY, c, pitch)) ctx.stroke();
+      }
+    }
+    ctx.restore();
+    const { drawQueue } = buffers;
+    drawQueue.length = 0;
+    let poolIdx = 0;
+    const isId = sinY === 0 && cosY === 1;
+    for (let sIdx = 0; sIdx < mesh.segments.length; sIdx++) {
+      const seed = mesh.segments[sIdx];
+      const sk = seed.skeleton;
+      if (!sk) continue;
+      for (const run2 of sk.runs) {
+        const { m, ox, oy, ix, iy, zBot, zTop, hasStackMeta } = run2;
+        const nPts = m + 1;
+        buffers.ensureBuf(nPts);
+        const { ogxBuf, ogyBuf, igxBuf, igyBuf } = buffers;
+        for (let i = 0; i < nPts; i++) {
+          const oxv = ox[i], oyv = oy[i];
+          const ixv = ix[i], iyv = iy[i];
+          if (isId) {
+            ogxBuf[i] = oxv;
+            ogyBuf[i] = c + (oyv - c) * pitch;
+            igxBuf[i] = ixv;
+            igyBuf[i] = c + (iyv - c) * pitch;
+          } else {
+            const odx = oxv - c, ody = oyv - c;
+            ogxBuf[i] = c + odx * cosY - ody * sinY;
+            ogyBuf[i] = c + (odx * sinY + ody * cosY) * pitch;
+            const idx = ixv - c, idy = iyv - c;
+            igxBuf[i] = c + idx * cosY - idy * sinY;
+            igyBuf[i] = c + (idx * sinY + idy * cosY) * pitch;
+          }
+        }
+        for (let i = 0; i < m; i++) {
+          const zt0 = zTop[i], zt1 = zTop[i + 1];
+          const ogx0 = ogxBuf[i], ogy0 = ogyBuf[i], ogx1 = ogxBuf[i + 1], ogy1 = ogyBuf[i + 1];
+          const igx0 = igxBuf[i], igy0 = igyBuf[i], igx1 = igxBuf[i + 1], igy1 = igyBuf[i + 1];
+          const ent = buffers.borrowSlice(poolIdx++);
+          ent.sIdx = sIdx;
+          ent.ogx0 = ogx0;
+          ent.ogy0 = ogy0;
+          ent.ogx1 = ogx1;
+          ent.ogy1 = ogy1;
+          ent.igx0 = igx0;
+          ent.igy0 = igy0;
+          ent.igx1 = igx1;
+          ent.igy1 = igy1;
+          if (!(zt0 > 0 || zt1 > 0)) {
+            ent.flat = true;
+            ent.sortY = -1e6;
+            ent.zBotAvg = 0;
+            ent.zAvg = 0;
+          } else {
+            const zb0 = zBot[i] * morph, zb1 = zBot[i + 1] * morph;
+            const zt0m = zt0 * morph, zt1m = zt1 * morph;
+            ent.flat = false;
+            ent.sortY = (ogy0 + ogy1 + igy0 + igy1) / 4;
+            ent.frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+            ent.zb0 = zb0;
+            ent.zb1 = zb1;
+            ent.zt0 = zt0m;
+            ent.zt1 = zt1m;
+            ent.capStart = i === 0 && (hasStackMeta ? zt0m - zb0 > 0.1 : zt0m > 0.2);
+            ent.capEnd = i === m - 1 && (hasStackMeta ? zt1m - zb1 > 0.1 : zt1m > 0.2);
+            ent.hasSeam = hasStackMeta && (zb0 > 0.5 || zb1 > 0.5);
+            ent.zBotAvg = (zb0 + zb1) / 2;
+            ent.zAvg = (zt0m + zt1m) / 2;
+          }
+          drawQueue.push(ent);
+        }
+      }
+      if (sk.flatRibbons?.length) {
+        const st = styles.segStyles[sIdx];
+        const isGame = Boolean(seed.staticSeg?.item?.game);
+        const alpha = st ? st.opacity : 1;
+        for (const rb of sk.flatRibbons) {
+          const nPts = rb.outX.length;
+          ctx.save();
+          ctx.beginPath();
+          for (let i = 0; i < nPts; i++) {
+            const [px, py] = projectRawPoint25d(rb.outX[i], rb.outY[i], 0, proj);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          for (let i = nPts - 1; i >= 0; i--) {
+            const [px, py] = projectRawPoint25d(rb.inX[i], rb.inY[i], 0, proj);
+            ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.globalAlpha = alpha * (st?.flatFillAlpha ?? 0.24);
+          ctx.fillStyle = st?.flatFill || styles.text;
+          ctx.fill();
+          ctx.globalAlpha = alpha;
+          if (!isGame && st?.flatDashed) ctx.setLineDash([2.8, 2.2]);
+          ctx.lineWidth = isGame ? 0.6 : st?.flatStrokeWidth ?? 0.9;
+          ctx.strokeStyle = st?.flatStroke || styles.text;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+    drawQueue.sort((a, b) => (a.flat ? 0 : 1) - (b.flat ? 0 : 1) || (Math.abs(a.sortY - b.sortY) > 1e-4 ? a.sortY - b.sortY : 0) || a.zBotAvg - b.zBotAvg || a.zAvg - b.zAvg);
+    const liftMax = mesh.angle25d === "high" ? 34 : 44;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (let i = 0; i < drawQueue.length; i++) {
+      const sl = drawQueue[i];
+      const st = styles.segStyles[sl.sIdx];
+      if (!st) continue;
+      if (sl.flat) {
+        ctx.save();
+        ctx.globalAlpha = st.opacity * st.flatFillAlpha;
+        fillQuad(ctx, sl.ogx0, sl.ogy0, sl.ogx1, sl.ogy1, sl.igx1, sl.igy1, sl.igx0, sl.igy0, st.flatFill);
+        ctx.globalAlpha = st.opacity;
+        if (st.flatDashed) ctx.setLineDash([2.8, 2.2]);
+        ctx.strokeStyle = st.flatStroke;
+        ctx.lineWidth = st.flatStrokeWidth;
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      ctx.globalAlpha = st.opacity;
+      const oby0 = sl.ogy0 - sl.zb0, oby1 = sl.ogy1 - sl.zb1;
+      const iby0 = sl.igy0 - sl.zb0, iby1 = sl.igy1 - sl.zb1;
+      const oty0 = sl.ogy0 - sl.zt0, oty1 = sl.ogy1 - sl.zt1;
+      const ity0 = sl.igy0 - sl.zt0, ity1 = sl.igy1 - sl.zt1;
+      const hasWall = sl.zt0 - sl.zb0 > 0.25 || sl.zt1 - sl.zb1 > 0.25;
+      if (hasWall) {
+        if (sl.capStart) fillQuad(ctx, sl.ogx0, oby0, sl.igx0, iby0, sl.igx0, ity0, sl.ogx0, oty0, st.wallCap);
+        if (sl.capEnd) fillQuad(ctx, sl.ogx1, oby1, sl.igx1, iby1, sl.igx1, ity1, sl.ogx1, oty1, st.wallCap);
+        if (sl.frontOuter) fillQuad(ctx, sl.ogx0, oby0, sl.ogx1, oby1, sl.ogx1, oty1, sl.ogx0, oty0, st.wallOut, st.wallOut, 0.35);
+        else fillQuad(ctx, sl.igx0, iby0, sl.igx1, iby1, sl.igx1, ity1, sl.igx0, ity0, st.wallIn, st.wallIn, 0.35);
+        if (sl.hasSeam) {
+          ctx.globalAlpha = st.opacity * 0.48;
+          if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oby0, sl.ogx1, oby1, st.ridgeBack, 0.45);
+          else strokeLine(ctx, sl.igx0, iby0, sl.igx1, iby1, st.ridgeBack, 0.45);
+          ctx.globalAlpha = st.opacity;
+        }
+      }
+      const shadeIdx = Math.min(4, Math.max(0, Math.round(Math.min(1, sl.zAvg / liftMax) * 4)));
+      const topCol = st.topShades[shadeIdx];
+      fillQuad(ctx, sl.ogx0, oty0, sl.ogx1, oty1, sl.igx1, ity1, sl.igx0, ity0, topCol, topCol, 0.45);
+      if (hasWall) {
+        ctx.globalAlpha = st.opacity * 0.48;
+        if (sl.frontOuter) strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, st.ridgeBack, 0.45);
+        else strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, st.ridgeBack, 0.45);
+        ctx.globalAlpha = st.opacity * 0.85;
+        if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, st.ridge, 0.72);
+        else strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, st.ridge, 0.72);
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (mesh.logs.length) {
+      ctx.save();
+      ctx.fillStyle = styles.logFill;
+      ctx.globalAlpha = styles.logOpacity;
+      for (const lg of mesh.logs) {
+        const [lx, ly] = projectRawPoint25d(lg.rawPt[0], lg.rawPt[1], lg.z * morph, proj);
+        ctx.beginPath();
+        ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (mesh.pomoHistory.length) {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = styles.pomoHistStroke;
+      ctx.globalAlpha = styles.pomoHistOpacity;
+      for (const ph of mesh.pomoHistory) {
+        if (drawRawPolyline(ph.pts, cosY, sinY, c, pitch)) ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (mesh.pomoActive) {
+      const pa = mesh.pomoActive;
+      ctx.save();
+      ctx.lineCap = "round";
+      if (pa.elapsedPts && drawRawPolyline(pa.elapsedPts, cosY, sinY, c, pitch)) {
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = styles.pomoElapsedStroke;
+        ctx.globalAlpha = 0.92;
+        ctx.stroke();
+      }
+      if (pa.reservedPts && drawRawPolyline(pa.reservedPts, cosY, sinY, c, pitch)) {
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = styles.pomoPlanStroke;
+        ctx.setLineDash([4, 3.5]);
+        ctx.globalAlpha = 0.62;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (pa.nowRawPt) {
+        const [nx, ny] = projectRawPoint25d(pa.nowRawPt[0], pa.nowRawPt[1], 0, proj);
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = styles.pomoNowDotFill;
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = styles.bg;
+        ctx.stroke();
+      }
+      if (pa.endRawPt) {
+        const [ex, ey] = projectRawPoint25d(pa.endRawPt[0], pa.endRawPt[1], 0, proj);
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = styles.bg;
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = styles.pomoEndDotStroke;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const invMarker = markerScale(zoom);
+    if (mesh.handles.length) {
+      ctx.save();
+      ctx.globalAlpha = styles.handleOpacity;
+      ctx.fillStyle = styles.handleFill;
+      ctx.strokeStyle = styles.handleStroke;
+      ctx.lineWidth = 1.6;
+      const hr = 4.5 * invMarker;
+      for (const hd of mesh.handles) {
+        const [hx, hy] = projectRawPoint25d(hd.rawPt[0], hd.rawPt[1], 0, proj);
+        ctx.beginPath();
+        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (mesh.nowHand) {
+      const nh = mesh.nowHand;
+      const [x1, y1] = projectRawPoint25d(nh.rawX1, nh.rawY1, 0, proj);
+      const [x2, y2] = projectRawPoint25d(nh.rawX2, nh.rawY2, 0, proj);
+      const [bx, by] = projectRawPoint25d(nh.rawBaseX, nh.rawBaseY, 0, proj);
+      const [tx, ty] = projectRawPoint25d(nh.rawBaseX, nh.rawBaseY, nh.topZ * morph, proj);
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.globalAlpha = styles.nowOpacity;
+      strokeLine(ctx, x1, y1, x2, y2, styles.nowStroke, 1.1);
+      if (morph > 0.03) {
+        ctx.globalAlpha = styles.nowStemOpacity * morph;
+        strokeLine(ctx, bx, by, tx, ty, styles.nowStemStroke, 1.3);
+      }
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 3.5 * invMarker, 0, Math.PI * 2);
+      ctx.fillStyle = styles.nowDotFill;
+      ctx.fill();
+      ctx.lineWidth = 1.75;
+      ctx.strokeStyle = styles.bg;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    if (morph > 0.08 && mesh.ruler25d && !mesh.showLabels) {
+      const rl = mesh.ruler25d;
+      const rlY0 = +(c + 125 * pitch).toFixed(2);
+      let minTopY = rlY0;
+      const visibleTicks = [];
+      for (const tk of rl.ticks) {
+        const rawY = rlY0 - (tk.baseZ ?? tk.z) * zoom * morph;
+        if (rawY < 8) continue;
+        if (rawY < minTopY) minTopY = rawY;
+        visibleTicks.push({ y: rawY, label: tk.label });
+      }
+      if (visibleTicks.length) {
+        ctx.save();
+        ctx.globalAlpha = 0.7 * morph;
+        ctx.strokeStyle = styles.rulerStroke;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(rl.x, rlY0);
+        ctx.lineTo(rl.x, minTopY);
+        for (const tk of visibleTicks) {
+          ctx.moveTo(rl.x - 2, tk.y);
+          ctx.lineTo(rl.x + 2.5, tk.y);
+        }
+        ctx.stroke();
+        ctx.font = styles.rulerFont;
+        ctx.fillStyle = styles.rulerFill;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (const tk of visibleTicks) ctx.fillText(tk.label, rl.x + 4.5, tk.y);
+        ctx.restore();
+      }
+    }
+    return computeConvexHull2d(projectHull25dPoints(mesh.hullBaseSamples, { c, pitch, cosY, sinY, peakZ: mesh.peakZ * morph }));
+  };
+  return {
+    isActive: () => active,
+    invalidateStyles: () => {
+      styles = null;
+    },
+    render,
+    activate: (cam, opts) => {
+      const hull = render(cam, opts);
+      if (!active) {
+        active = true;
+        stage.classList?.add?.("is-25d-canvas-active");
+      }
+      return hull;
+    },
+    deactivate: () => {
+      if (!active) return;
+      active = false;
+      stage.classList?.remove?.("is-25d-canvas-active");
+    },
+    destroy: () => {
+      active = false;
+      stage.classList?.remove?.("is-25d-canvas-active");
+      canvas.remove?.();
+    }
+  };
+}
+
 // src/ui/spiral/labels-renderer.js
 function measureSpiralLabels(labelsG, fontScale = 1) {
   const fs = Math.max(1, Number(fontScale) || 1);
@@ -23643,6 +29772,7 @@ function renderSpiralLabels({
   labelsLayout,
   labelCandidates,
   debugSpiralLabels = false,
+  lockViewBox = false,
   view,
   plugin,
   file,
@@ -23656,8 +29786,10 @@ function renderSpiralLabels({
   if (!labelsG || !labelsLayout) return;
   labelsG.replaceChildren();
   const { fontScale, placed, viewBox } = labelsLayout;
-  svg.setAttribute("viewBox", viewBox.viewBox);
-  svg.style.maxWidth = `${viewBox.maxWidth}px`;
+  if (!lockViewBox) {
+    svg.setAttribute("viewBox", viewBox.viewBox);
+    svg.style.maxWidth = `${viewBox.maxWidth}px`;
+  }
   labelsG.style.setProperty("--naut-lbl-fs", `${(10.5 * fontScale).toFixed(2)}px`);
   labelsG.style.setProperty("--naut-lbl-dur-fs", `${(9.2 * fontScale).toFixed(2)}px`);
   labelsG.style.setProperty("--naut-lbl-meta-fs", `${(8.8 * fontScale).toFixed(2)}px`);
@@ -23746,17 +29878,324 @@ function renderSpiralLabels({
   }
 }
 
+// src/ui/spiral/orbit-3d.js
+function mount25dRuler(hudG, rl) {
+  if (!hudG || !rl) return () => {
+  };
+  const rg = svgEl("g", { class: "naut-25d-ruler" }, hudG);
+  svgEl("title", {}, rg).textContent = t("spiral.depth_25d_ruler_title");
+  const topY = rl.ticks[rl.ticks.length - 1]?.y ?? rl.y0;
+  const axisEl = svgEl("line", { x1: rl.x, y1: rl.y0, x2: rl.x, y2: topY, class: "naut-25d-ruler-axis" }, rg);
+  const els = rl.ticks.map((tk) => {
+    const tickEl = svgEl("line", { x1: rl.x - 2, y1: tk.y, x2: rl.x + 2.5, y2: tk.y, class: "naut-25d-ruler-tick" }, rg);
+    const lblEl = svgEl("text", { x: rl.x + 4.5, y: tk.y, class: "naut-25d-ruler-lbl" }, rg);
+    lblEl.textContent = tk.label;
+    return { tickEl, lblEl, baseZ: tk.baseZ ?? tk.z, y0: rl.y0 };
+  });
+  return (zoom) => {
+    if (!els.length) return;
+    let minTopY = els[0].y0;
+    let anyVisible = false;
+    for (const tk of els) {
+      const rawY = tk.y0 - tk.baseZ * zoom;
+      const visible = rawY >= 8;
+      if (visible) anyVisible = true;
+      const ty = Math.max(8, rawY).toFixed(2);
+      tk.tickEl.setAttribute("y1", ty);
+      tk.tickEl.setAttribute("y2", ty);
+      tk.lblEl.setAttribute("y", ty);
+      if (tk.tickEl.style) tk.tickEl.style.opacity = visible ? "" : "0";
+      if (tk.lblEl.style) tk.lblEl.style.opacity = visible ? "" : "0";
+      if (visible && rawY < minTopY) minTopY = rawY;
+    }
+    axisEl.setAttribute("y2", minTopY.toFixed(2));
+    if (rg.style) rg.style.opacity = anyVisible ? "" : "0";
+  };
+}
+function format25dMomentSub(moment17, baseSub = "") {
+  if (!moment17) return baseSub || "";
+  const parts = [];
+  if (moment17.human) parts.push(t("spiral.depth_25d_attr_human"));
+  if (moment17.aiSessions > 0) {
+    const aiTag = t("spiral.depth_25d_attr_ai_tpl", { v0: moment17.aiSessions });
+    parts.push(moment17.aiTok > 0 ? `${aiTag}(${fmtTok(moment17.aiTok)})` : aiTag);
+  }
+  if (moment17.pomo) parts.push(t("spiral.depth_25d_attr_pomo"));
+  if (moment17.review) parts.push(t("spiral.depth_25d_attr_review"));
+  if (moment17.log) parts.push(t("spiral.depth_25d_attr_log"));
+  if (moment17.notes > 0) parts.push(t("spiral.depth_25d_attr_notes_tpl", { v0: moment17.notes }));
+  const detail = parts.length ? `${clockDay(moment17.minute)} · ${parts.join(" + ")}` : "";
+  if (detail && baseSub) return `${detail} · ${baseSub}`;
+  return detail || baseSub || "";
+}
+function bindSpiralOrbit25d({
+  stage,
+  svg,
+  cfg,
+  plugin,
+  view,
+  dialCenter = 160,
+  initialCam = { yaw: 0, zoom: 1, panX: 0, panY: 0 },
+  getHull = () => [],
+  onInteractStart = null,
+  onSettle = null,
+  onApplyCam
+}) {
+  if (!stage || !svg || typeof onApplyCam !== "function") return () => {
+  };
+  const doc = stage.ownerDocument || svg.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+  const ac = typeof AbortController === "function" ? new AbortController() : null;
+  const signal = ac?.signal;
+  let applyRaf = 0;
+  let moving = false;
+  let settleTimer = 0;
+  let destroyed = false;
+  let zoomBtn = null;
+  let zoomOutBtn = null;
+  let zoomInBtn = null;
+  const cancelFrame = (id) => {
+    if (id && typeof win?.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
+  };
+  const clearSettleTimer = () => {
+    if (!settleTimer) return;
+    win?.clearTimeout?.(settleTimer);
+    settleTimer = 0;
+  };
+  let camCtrl = null;
+  const setMoving = (next) => {
+    if (moving === next) return;
+    moving = next;
+    if (!next && !destroyed && !signal?.aborted) onSettle?.(camCtrl.getCam());
+    svg.classList?.toggle?.("is-25d-moving", next);
+  };
+  const markMoving = () => {
+    clearSettleTimer();
+    setMoving(true);
+  };
+  const scheduleSettle = (delayMs = 120) => {
+    clearSettleTimer();
+    if (typeof win?.setTimeout !== "function") {
+      if (!camCtrl.isMotionActive()) setMoving(false);
+      return;
+    }
+    settleTimer = win.setTimeout(() => {
+      settleTimer = 0;
+      if (!camCtrl.isMotionActive()) setMoving(false);
+    }, delayMs);
+  };
+  const syncZoomBtn = (cam) => {
+    const isTransformed = Math.abs(cam.yaw) > 0.02 || cam.zoom > 1.01 || Math.abs(cam.panX) > 1 || Math.abs(cam.panY) > 1;
+    const pct = `${Math.round(cam.zoom * 100)}%`;
+    if (zoomBtn) {
+      zoomBtn.setText?.(isTransformed ? `↺ ${pct}` : pct);
+      zoomBtn.classList?.toggle?.("is-transformed", isTransformed);
+    }
+    if (zoomOutBtn) zoomOutBtn.disabled = cam.zoom <= SPIRAL_25D_ZOOM_MIN + 1e-3;
+    if (zoomInBtn) zoomInBtn.disabled = cam.zoom >= SPIRAL_25D_ZOOM_MAX - 1e-3;
+  };
+  const scheduleApply = () => {
+    if (typeof win?.requestAnimationFrame !== "function") {
+      onApplyCam(camCtrl.getCam(), { moving: moving || camCtrl.isMotionActive() });
+      return;
+    }
+    if (applyRaf) return;
+    applyRaf = win.requestAnimationFrame(() => {
+      applyRaf = 0;
+      if (signal?.aborted) return;
+      onApplyCam(camCtrl.getCam(), { moving: moving || camCtrl.isMotionActive() });
+    });
+  };
+  const toSvgCoords = (ev) => {
+    if (typeof svg.getScreenCTM === "function" && typeof DOMPoint === "function") {
+      const ctm = svg.getScreenCTM();
+      if (ctm) {
+        const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
+        return [p.x, p.y];
+      }
+    }
+    const rect = svg.getBoundingClientRect?.();
+    if (!rect || !rect.width || !rect.height) return [160, 160];
+    const vb = String(svg.getAttribute?.("viewBox") || "0 0 320 310").trim().split(/\s+/).map(Number);
+    const [vx, vy, vw, vh] = vb.length === 4 && vb.every(Number.isFinite) ? vb : [0, 0, 320, 310];
+    return [
+      vx + (ev.clientX - rect.left) / rect.width * vw,
+      vy + (ev.clientY - rect.top) / rect.height * vh
+    ];
+  };
+  const getViewportScale = () => {
+    const rect = svg.getBoundingClientRect?.();
+    const vb = String(svg.getAttribute?.("viewBox") || "0 0 320 310").trim().split(/\s+/).map(Number);
+    const vw = Number.isFinite(vb[2]) && vb[2] > 0 ? vb[2] : 320;
+    const vh = Number.isFinite(vb[3]) && vb[3] > 0 ? vb[3] : 310;
+    return rect?.width && rect?.height ? Math.min(vw / rect.width, vh / rect.height) : 1;
+  };
+  camCtrl = createTurntable25dController({
+    targetEl: stage,
+    win,
+    signal,
+    initialCam,
+    clampCam: clampSpiral25dCam,
+    center: dialCenter,
+    toSceneCoords: toSvgCoords,
+    getViewportScale,
+    getHull,
+    isEnabled: () => !plugin?.dragging,
+    canStartDrag: (ev) => !ev.target?.closest?.(".naut-handle, button, .naut-25d-controls, .naut-25d-help-pop"),
+    canDblClick: (ev) => !ev.target?.closest?.(".naut-seg-3d, .naut-handle, .naut-ai, .naut-hit, .naut-label-group, button, .naut-25d-controls, .naut-25d-help-pop"),
+    onInteractStart: clearSettleTimer,
+    onDragStart: () => {
+      markMoving();
+      onInteractStart?.();
+    },
+    onWheelAction: () => {
+      markMoving();
+      onInteractStart?.();
+    },
+    onChange: (cam, { moving: isMovingNow, final }) => {
+      if (view) view._spiral25dCam = cam;
+      syncZoomBtn(cam);
+      if (isMovingNow) markMoving();
+      if (camCtrl.isDragging()) scheduleApply();
+      else onApplyCam(cam, { moving: isMovingNow || moving || camCtrl.isMotionActive() });
+      if (final) scheduleSettle(120);
+    },
+    onDblClick: () => resetCam()
+  });
+  function resetCam() {
+    const cur = camCtrl.getCam();
+    if (Math.abs(cur.yaw) < 5e-3 && Math.abs(cur.zoom - 1) < 5e-3 && Math.abs(cur.panX) < 0.5 && Math.abs(cur.panY) < 0.5) {
+      camCtrl.cancelMotions();
+      const zero = camCtrl.setCam({ yaw: 0, zoom: 1, panX: 0, panY: 0 }, { notify: true, moving: false, final: true });
+      if (view) view._spiral25dCam = null;
+      syncZoomBtn(zero);
+      return;
+    }
+    markMoving();
+    camCtrl.animateTo({
+      toYaw: 0,
+      toZoom: 1,
+      toPanX: 0,
+      toPanY: 0,
+      durMs: 300,
+      updateCam: true,
+      onDone: () => {
+        if (view) view._spiral25dCam = null;
+        scheduleSettle(80);
+      }
+    });
+  }
+  if (typeof stage.createDiv === "function") {
+    const bar = stage.createDiv({ cls: "naut-25d-controls" });
+    const isHigh = cfg?.spiral25dAngle === "high";
+    const angleTitle = isHigh ? t("spiral.depth_25d_angle_high") : t("spiral.depth_25d_angle_iso");
+    const angleBtn = bar.createEl("button", {
+      cls: "naut-25d-ctrl-btn" + (isHigh ? " is-active" : ""),
+      text: isHigh ? t("overview.cam_side") : t("overview.cam_iso"),
+      attr: {
+        type: "button",
+        title: angleTitle,
+        "aria-label": isHigh ? t("spiral.depth_25d_angle_iso") : t("spiral.depth_25d_angle_high"),
+        "aria-pressed": isHigh ? "true" : "false"
+      }
+    });
+    angleBtn.onclick = () => {
+      if (cfg) cfg.spiral25dAngle = isHigh ? "iso" : "high";
+      if (view) view._spiral25dCam = camCtrl.getCam();
+      plugin?.saveSoon?.();
+      view?.render?.({ force: true });
+    };
+    zoomOutBtn = bar.createEl("button", {
+      cls: "naut-25d-ctrl-btn is-step",
+      text: "−",
+      attr: { type: "button", "aria-label": t("spiral.depth_25d_zoom_out") }
+    });
+    zoomOutBtn.onclick = () => {
+      markMoving();
+      camCtrl.steerZoom(1 / 1.35);
+    };
+    zoomBtn = bar.createEl("button", {
+      cls: "naut-25d-ctrl-btn is-zoom-pct",
+      text: `${Math.round(camCtrl.getCam().zoom * 100)}%`,
+      attr: { type: "button", title: t("spiral.depth_25d_reset_cam"), "aria-label": t("spiral.depth_25d_reset_cam") }
+    });
+    zoomBtn.onclick = () => resetCam();
+    zoomInBtn = bar.createEl("button", {
+      cls: "naut-25d-ctrl-btn is-step",
+      text: "+",
+      attr: { type: "button", "aria-label": t("spiral.depth_25d_zoom_in") }
+    });
+    zoomInBtn.onclick = () => {
+      markMoving();
+      camCtrl.steerZoom(1.35);
+    };
+    mount25dHelpPopover({
+      btnParent: bar,
+      popParent: stage,
+      btnClass: "naut-25d-ctrl-btn is-help",
+      activeClass: "is-active",
+      popClass: "naut-25d-help-pop",
+      btnTitle: t("spiral.depth_25d_help_btn"),
+      getContent: () => ({
+        title: t("spiral.depth_25d_help_title"),
+        rows: [
+          [t("overview.help_3d_k_path"), t("spiral.depth_25d_help_path")],
+          [t("overview.help_3d_k_height"), t("spiral.depth_25d_help_height")],
+          [t("overview.help_3d_k_layer"), t("spiral.depth_25d_help_flat")]
+        ],
+        foot: t("spiral.depth_25d_help_gestures")
+      }),
+      signal
+    });
+    syncZoomBtn(camCtrl.getCam());
+  }
+  observeDprChange(win, signal, () => {
+    if (!destroyed && !signal?.aborted) onApplyCam(camCtrl.getCam(), { moving: moving || camCtrl.isMotionActive() });
+  });
+  const playMorph = ({ fromMorph = 0, toMorph = 1, durMs = 340, resetToOrigin = false, keepYaw = false, onFrame, onDone }) => {
+    clearSettleTimer();
+    const cur = camCtrl.getCam();
+    camCtrl.animateTo({
+      fromCam: cur,
+      toYaw: resetToOrigin ? keepYaw ? cur.yaw : 0 : cur.yaw,
+      toZoom: resetToOrigin ? 1 : cur.zoom,
+      toPanX: resetToOrigin ? 0 : cur.panX,
+      toPanY: resetToOrigin ? 0 : cur.panY,
+      fromExtra: { morph: fromMorph },
+      toExtra: { morph: toMorph },
+      durMs,
+      updateCam: false,
+      frameOnImmediate: false,
+      onFrame: (nextCam, extra) => onFrame?.(nextCam, extra?.morph ?? toMorph),
+      onDone: (endCam) => onDone?.(endCam)
+    });
+  };
+  const cleanup = () => {
+    destroyed = true;
+    ac?.abort();
+    clearSettleTimer();
+    camCtrl.destroy();
+    cancelFrame(applyRaf);
+    applyRaf = 0;
+    setMoving(false);
+  };
+  cleanup.playMorph = playMorph;
+  return cleanup;
+}
+
 // src/ui/spiral/svg-renderer.js
 var hatchSeq2 = 0;
-function prepareSvgHost({ root, showLabels }) {
+function prepareSvgHost({ root, showLabels, depth25d = false }) {
   const hover = root.createDiv({ cls: "naut-hover" });
+  const stage = root.createDiv({ cls: "naut-svg-stage" + (depth25d ? " is-25d" : "") });
   const svg = svgEl("svg", {
-    viewBox: showLabels ? "-135 -40 590 400" : "0 0 320 320",
-    class: "naut-svg" + (showLabels ? " has-labels" : "")
-  }, root);
+    viewBox: showLabels ? "-135 -40 590 400" : depth25d ? "0 4 320 278" : "0 0 320 320",
+    class: "naut-svg" + (showLabels ? " has-labels" : "") + (depth25d ? " is-25d" : "")
+  }, stage);
   const labelsG = showLabels ? svgEl("g", { class: "naut-labels-g" }, svg) : null;
   return {
     hover,
+    stage,
     svg,
     labelsG,
     measureLabels: labelsG ? (fontScale) => measureSpiralLabels(labelsG, fontScale) : null
@@ -23765,8 +30204,10 @@ function prepareSvgHost({ root, showLabels }) {
 function renderSpiralSvg({
   root,
   hover,
+  stage = null,
   svg,
   labelsG,
+  depth25d = !!cfg?.spiralDepth25d,
   scene,
   view,
   plugin,
@@ -23789,41 +30230,34 @@ function renderSpiralSvg({
   aiName
 }) {
   const { S, E, S1, E1 } = scene.bounds;
-  const { pt } = scene.geometry;
+  const dialCenter = scene.geometry.c || 160;
+  const is25d = !!(depth25d || scene.depth25d);
+  let liveCam = { ...scene.cam25d || { yaw: 0, zoom: 1, panX: 0, panY: 0 } };
+  let renderedYaw = liveCam.yaw || 0;
+  let baseHull = scene.baseHull2d || scene.hull2d || [];
+  let liveHull = scaleHull2d(baseHull, liveCam.zoom || 1, dialCenter, liveCam.panX || 0, liveCam.panY || 0);
+  let liveFrame = scene;
+  let activeNow = now;
   svg.setAttribute("viewBox", scene.labelsLayout?.viewBox?.viewBox || scene.defaultViewBox);
-  svg.className.baseVal = "naut-svg" + (scene.showLabels ? " has-labels" : "");
+  const svgCls = "naut-svg" + (scene.showLabels ? " has-labels" : "") + (is25d ? " is-25d" : "");
+  svg.setAttribute("class", svgCls);
+  if (svg.className && typeof svg.className === "object" && "baseVal" in svg.className) svg.className.baseVal = svgCls;
+  svg.classList?.toggle?.("has-labels", !!scene.showLabels);
+  svg.classList?.toggle?.("is-25d", is25d);
+  stage?.classList?.toggle?.("is-25d", is25d);
   const hoverController = createHoverController({ root, hover, getSvg: () => svg, view });
   const { hov } = hoverController;
+  let zoomG = null;
   const pointerMinute = (ev, min = S, max = E, fallback = min) => {
-    if (typeof svg.getScreenCTM !== "function" || typeof DOMPoint !== "function") return fallback;
-    const ctm = svg.getScreenCTM();
+    const ctmEl = is25d && zoomG ? zoomG : svg;
+    if (typeof ctmEl.getScreenCTM !== "function" || typeof DOMPoint !== "function") return fallback;
+    const ctm = ctmEl.getScreenCTM();
     if (!ctm) return fallback;
     const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
-    return nearestSpiralMinute(p.x, p.y, { pt, min, max, step: 5, fallback });
+    const fg = liveFrame.geometry || scene.geometry;
+    const [ux, uy] = is25d ? unprojectSpiral25d(p.x, p.y, { c: fg.c, pitch: fg.pitch, yaw: liveCam.yaw, zoom: is25d && zoomG ? 1 : liveCam.zoom }) : [p.x, p.y];
+    return nearestSpiralMinute(ux, uy, { pt: fg.rawPt || fg.pt, min, max, step: 5, fallback });
   };
-  const late = (el, at) => {
-    if (enter && el) el.style.setProperty("--naut-d", `${scene.delayMs(at)}ms`);
-    return el;
-  };
-  const fat = (d, vis) => {
-    const hit = svgEl("path", { d, class: "naut-hit" }, svg);
-    hit.addEventListener("mouseenter", () => vis.classList.add("is-hot"));
-    hit.addEventListener("mouseleave", () => vis.classList.remove("is-hot"));
-    return hit;
-  };
-  const mainTrackEl = scene.tracks.mainPath ? svgEl("path", { d: scene.tracks.mainPath, class: "naut-track", pathLength: 1 }, svg) : null;
-  if (scene.tracks.offBeforePath) svgEl("path", { d: scene.tracks.offBeforePath, class: "naut-off" }, svg);
-  if (scene.tracks.offAfterPath) svgEl("path", { d: scene.tracks.offAfterPath, class: "naut-off" }, svg);
-  for (const tk of scene.ticks) {
-    if (!tk.notch) continue;
-    late(svgEl("line", {
-      x1: tk.notch.x1,
-      y1: tk.notch.y1,
-      x2: tk.notch.x2,
-      y2: tk.notch.y2,
-      class: "naut-hour-tick"
-    }, svg), tk.minute);
-  }
   let defsEl = null;
   const ensureDefs = () => defsEl || (defsEl = svgEl("defs", {}, svg));
   let hatchId = null;
@@ -23837,9 +30271,83 @@ function renderSpiralSvg({
     const dotPat = svgEl("pattern", { id: dotPatId, width: 6, height: 6, patternUnits: "userSpaceOnUse" }, ensureDefs());
     svgEl("circle", { cx: 3, cy: 3, r: 1.35, class: "naut-prog-dot" }, dotPat);
   }
+  let agGradId = null;
+  if (scene.agentTrack.hasAntigravity) {
+    agGradId = `naut-ag-${++hatchSeq2}`;
+    const g = svgEl("linearGradient", { id: agGradId, gradientUnits: "userSpaceOnUse", x1: 55, y1: 255, x2: 265, y2: 65 }, ensureDefs());
+    for (const [offset, color] of [["0%", "#558ce6"], ["54%", "#4bb5a2"], ["76%", "#6cc48c"], ["100%", "#e3ba64"]]) {
+      svgEl("stop", { offset, "stop-color": color }, g);
+    }
+  }
+  const itemLinkProxies = /* @__PURE__ */ new Map();
+  const labelLinkProxies = /* @__PURE__ */ new Map();
+  const getLinkProxy = (proxyMap, item) => {
+    let st = proxyMap.get(item);
+    if (!st) {
+      const els = [], enter2 = [], leave = [];
+      st = {
+        els,
+        enter: enter2,
+        leave,
+        proxy: {
+          classList: {
+            add: (c) => {
+              for (const g of els) g.classList.add(c);
+            },
+            remove: (c) => {
+              for (const g of els) g.classList.remove(c);
+            }
+          },
+          addEventListener: (evName, fn) => {
+            if (evName === "mouseenter") enter2.push(fn);
+            else if (evName === "mouseleave") leave.push(fn);
+          }
+        }
+      };
+      proxyMap.set(item, st);
+      if (!playing) link(item, st.proxy);
+    }
+    return st;
+  };
+  const labelLink = (item, el) => {
+    if (playing) return;
+    const st = getLinkProxy(labelLinkProxies, item);
+    st.els.push(el);
+    el.addEventListener("mouseenter", (e) => {
+      for (const fn of st.enter) fn(e);
+    });
+    el.addEventListener("mouseleave", (e) => {
+      for (const fn of st.leave) fn(e);
+    });
+  };
+  const markerScale2 = (z) => 1 / Math.pow(Math.max(1, Number(z) || 1), 0.72);
+  let timedPaths = [];
+  let timedDots = [];
+  let gapsG = null;
+  let segsG = null;
+  let topG = null;
+  let syncRulerZoom = () => {
+  };
+  let handleEls = [];
+  let clearOccluding = () => {
+  };
+  let lockedViewBox = null;
+  let lockedMaxWidth = null;
   let latestSlots = scene.slots;
-  const gapsG = svgEl("g", { class: "naut-gaps-g" }, svg);
+  let nowG = null, trailPath = null, nowStem = null, nowLine = null, nowHalo = null, nowDot = null;
+  let activeAnimateEnter = true;
+  const late = (el, at) => {
+    if (enter && activeAnimateEnter && el) el.style.setProperty("--naut-d", `${scene.delayMs(at)}ms`);
+    return el;
+  };
+  const fat = (d, vis, parent = svg) => {
+    const hit = svgEl("path", { d, class: "naut-hit" }, parent);
+    hit.addEventListener("mouseenter", () => vis.classList.add("is-hot"));
+    hit.addEventListener("mouseleave", () => vis.classList.remove("is-hot"));
+    return hit;
+  };
   const paintGapsAndSlots = (curPlan, simNow, precomputed = null) => {
+    if (!gapsG) return;
     gapsG.replaceChildren();
     const { gaps, slots } = precomputed || scene.computeGapsAndSlots(curPlan, simNow);
     latestSlots = slots;
@@ -23884,137 +30392,38 @@ function renderSpiralSvg({
       }
     }
   };
-  paintGapsAndSlots(null, null, { gaps: scene.gaps, slots: scene.slots });
-  if (mainTrackEl && !playing) {
-    mainTrackEl.addEventListener("contextmenu", (e) => {
-      const fallback = dayRel === 0 ? Math.max(S1, Math.min(E1, Math.round(now / 5) * 5)) : S1;
-      const clickedMin = pointerMinute(e, S1, E1, fallback);
-      const hitSlot = (latestSlots || []).find((sl) => sl.start <= clickedMin && clickedMin <= sl.end);
-      if (hitSlot) {
-        view.openEmptyBlockMenu(e, file, dayKey, {
-          kind: "slot",
-          start: hitSlot.start,
-          end: hitSlot.end,
-          isNow: hitSlot.isNow,
-          clickedMin,
-          date,
-          dayRel,
-          bounds: scene.bounds,
-          now
-        });
-        return;
-      }
-      const isPast = dayRel < 0 || dayRel === 0 && clickedMin < now;
-      const start = clickedMin >= E1 - 5 ? Math.max(S1, E1 - 30) : clickedMin;
-      const end = clickedMin >= E1 - 5 ? E1 : Math.min(E1, Math.max(start + 30, start + 5));
-      view.openEmptyBlockMenu(e, file, dayKey, {
-        kind: isPast ? "gap" : "slot",
-        start,
-        end,
-        isNow: false,
-        clickedMin,
-        date,
-        dayRel,
-        bounds: scene.bounds,
-        now
-      });
-    });
-  }
-  for (const tk of scene.ticks) {
-    const tx = late(svgEl("text", { x: tk.x, y: tk.y, class: "naut-hour" }, svg), tk.minute);
-    tx.textContent = String(tk.displayHour);
-  }
-  let agGradId = null;
-  if (scene.agentTrack.hasAntigravity) {
-    agGradId = `naut-ag-${++hatchSeq2}`;
-    const g = svgEl("linearGradient", { id: agGradId, gradientUnits: "userSpaceOnUse", x1: 55, y1: 255, x2: 265, y2: 65 }, ensureDefs());
-    for (const [offset, color] of [["0%", "#558ce6"], ["54%", "#4bb5a2"], ["76%", "#6cc48c"], ["100%", "#e3ba64"]]) {
-      svgEl("stop", { offset, "stop-color": color }, g);
-    }
-  }
-  const timedPaths = [];
-  const timedDots = [];
-  for (const arcData of scene.agentTrack.arcs) {
-    const agentCls = arcData.knownAgent ? ` naut-by-${arcData.agentKey}` : "";
-    const vis = late(svgEl("path", {
-      d: arcData.d,
-      class: `naut-ai${agentCls}${arcData.isLive ? " is-live" : ""}`,
-      pathLength: 1
-    }, svg), arcData.start);
-    if (arcData.useAntigravityGradient && agGradId) vis.style.stroke = `url(#${agGradId})`;
-    else if (!arcData.knownAgent) vis.style.stroke = arcData.agentColor;
-    timedPaths.push([vis, arcData.start, arcData.end]);
-    if (arcData.isLive) {
-      const flow = svgEl("path", {
-        d: arcData.d,
-        class: `naut-ai-flow${agentCls}`,
-        pathLength: 1
-      }, svg);
-      if (arcData.useAntigravityGradient && agGradId) flow.style.stroke = `url(#${agGradId})`;
-      else if (!arcData.knownAgent) flow.style.stroke = arcData.agentColor;
-      if (arcData.headPt) {
-        const halo = svgEl("circle", {
-          cx: arcData.headPt.x,
-          cy: arcData.headPt.y,
-          r: 2.2,
-          class: `naut-ai-live-halo${agentCls}`
-        }, svg);
-        const dot = svgEl("circle", {
-          cx: arcData.headPt.x,
-          cy: arcData.headPt.y,
-          r: 2.1,
-          class: `naut-ai-live-dot${agentCls}`
-        }, svg);
-        if (!arcData.knownAgent) {
-          halo.style.fill = arcData.agentColor;
-          dot.style.fill = arcData.agentColor;
-        }
-      }
-    }
-    const hit = fat(arcData.d, vis);
-    hit.classList.add("is-clickable");
-    bindAgentArcHover({
-      hit,
-      vis,
-      arcData,
-      view,
-      plugin,
-      hover,
-      hoverController,
-      file,
-      items,
-      journalLines,
-      dayKey,
-      dayRel,
-      playing,
-      agentDeck,
-      deckBindings,
-      aiName
-    });
-  }
-  for (const gm of scene.gameTrack) {
-    const vis = late(svgEl("path", { d: gm.d, class: "naut-game", pathLength: 1 }, svg), gm.start);
-    timedPaths.push([vis, gm.start, gm.end]);
-    hov(fat(gm.d, vis), gm.hoverTime, gm.hoverText);
-  }
-  for (const rv of scene.reviewTrack.arcs || []) {
-    const vis = late(svgEl("path", { d: rv.d, class: "naut-rev", pathLength: 1 }, svg), rv.start);
-    timedPaths.push([vis, rv.start, rv.end]);
-    hov(fat(rv.d, vis), rv.hoverTime, rv.hoverText);
-  }
-  const segsG = svgEl("g", { class: "naut-segs-g" }, svg);
-  if (labelsG) svg.appendChild(labelsG);
+  const segSessionsCache = /* @__PURE__ */ new Map();
+  const getSegSessions = (item) => {
+    if (!item) return [];
+    if (!segSessionsCache.has(item)) segSessionsCache.set(item, view.resolveTaskSessions?.(item) || []);
+    return segSessionsCache.get(item);
+  };
   const renderSegmentsFromResult = ({ segments, labelCandidates, labelsLayout }) => {
+    if (!segsG) return;
     segsG.replaceChildren();
-    for (const seg of segments) {
-      const p = late(svgEl("path", { d: seg.d, class: seg.fullClass, pathLength: 1 }, segsG), seg.start);
-      if (seg.calColor) p.style.stroke = seg.calColor;
-      if (seg.hasProgressDots) svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, segsG);
-      if (playing) continue;
-      link(seg.item, p);
-      hov(p, seg.hoverTime, seg.hoverText, seg.hoverSub);
+    const bindSegDblClick = (target, seg) => {
+      const segSessions = getSegSessions(seg.item);
+      if (!segSessions.length) return;
+      target.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showTaskSessionsHoverCard({
+          hover,
+          hoverController,
+          view,
+          plugin,
+          file,
+          item: seg.item,
+          sessions: segSessions,
+          dayRel,
+          playing,
+          agentDeck
+        });
+      });
+    };
+    const bindSegTarget = (target, seg) => {
       bindInteractiveItemEvents({
-        target: p,
+        target,
         item: seg.item,
         header: seg.menuHeader,
         view,
@@ -24025,33 +30434,134 @@ function renderSpiralSvg({
         pStep,
         journalLines
       });
-      const segSessions = view.resolveTaskSessions?.(seg.item) || [];
-      if (segSessions.length) {
-        p.addEventListener("dblclick", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          showTaskSessionsHoverCard({
-            hover,
-            hoverController,
-            view,
-            plugin,
-            file,
-            item: seg.item,
-            sessions: segSessions,
-            dayRel,
-            playing,
-            agentDeck
-          });
+      bindSegDblClick(target, seg);
+    };
+    if (is25d) {
+      for (const st of itemLinkProxies.values()) st.els.length = 0;
+      const liftMax = cfg?.spiral25dAngle === "high" ? 34 : 44;
+      const allSlices = [];
+      const segGroups = segments.map(() => []);
+      const extrudedEntries = [];
+      const segMinSortY = segments.map(() => Infinity);
+      const setOccluding = (hoverIdx) => {
+        if (hoverIdx == null || !(segMinSortY[hoverIdx] < Infinity)) {
+          for (const ent of extrudedEntries) ent.g.classList.remove("is-occluding");
+          return;
+        }
+        const threshold = segMinSortY[hoverIdx] + 12;
+        for (const ent of extrudedEntries) {
+          ent.g.classList.toggle("is-occluding", ent.segIdx !== hoverIdx && ent.sortY > threshold);
+        }
+      };
+      clearOccluding = () => setOccluding(null);
+      const segProxies = segments.map((seg, segIdx) => {
+        const enterHandlers = [];
+        const leaveHandlers = [];
+        const sliceEls = segGroups[segIdx];
+        const linkSt = getLinkProxy(itemLinkProxies, seg.item);
+        const proxy = {
+          classList: {
+            add: (c) => {
+              for (const g of sliceEls) g.classList.add(c);
+            },
+            remove: (c) => {
+              for (const g of sliceEls) g.classList.remove(c);
+            }
+          },
+          addEventListener: (evName, fn) => {
+            if (evName === "mouseenter") enterHandlers.push(fn);
+            else if (evName === "mouseleave") leaveHandlers.push(fn);
+          },
+          _enter: (e) => {
+            for (const fn of linkSt.enter) fn(e);
+            for (const fn of enterHandlers) fn(e);
+          },
+          _leave: (e) => {
+            for (const fn of linkSt.leave) fn(e);
+            for (const fn of leaveHandlers) fn(e);
+          }
+        };
+        if (!playing) hov(proxy, seg.hoverTime, seg.hoverText, seg.hoverSub);
+        return { proxy, linkSt };
+      });
+      segments.forEach((seg, segIdx) => {
+        for (const slice of seg.slices25d || []) allSlices.push({ seg, segIdx, slice });
+      });
+      allSlices.sort((a, b) => (a.slice.flat ? 0 : 1) - (b.slice.flat ? 0 : 1) || (Math.abs(a.slice.sortY - b.slice.sortY) > 1e-4 ? a.slice.sortY - b.slice.sortY : 0) || (a.slice.zBotAvg || 0) - (b.slice.zBotAvg || 0) || (a.slice.zAvg || 0) - (b.slice.zAvg || 0));
+      for (const { seg, segIdx, slice } of allSlices) {
+        const g = svgEl("g", {
+          class: `naut-seg-3d ${seg.cls}${seg.kwCls}${slice.flat ? " is-flat" : " is-extruded"}`,
+          "data-seg-idx": String(segIdx)
+        }, segsG);
+        if (seg.calColor) g.style.setProperty("--naut-seg-c", seg.calColor);
+        if (!slice.flat) {
+          g.style.setProperty("--naut-3d-lift", Math.min(1, slice.zAvg / liftMax).toFixed(2));
+          extrudedEntries.push({ g, segIdx, sortY: slice.sortY });
+          if (slice.sortY < segMinSortY[segIdx]) segMinSortY[segIdx] = slice.sortY;
+        }
+        if (slice.flat) {
+          svgEl("path", { d: slice.topD, class: "naut-3d-flat" }, g);
+        } else {
+          const backWall = slice.frontOuter ? slice.wallInD : slice.wallOutD;
+          const frontWall = slice.frontOuter ? slice.wallOutD : slice.wallInD;
+          const backCls = slice.frontOuter ? "naut-3d-wall-in" : "naut-3d-wall-out";
+          const frontCls = slice.frontOuter ? "naut-3d-wall-out" : "naut-3d-wall-in";
+          if (backWall) svgEl("path", { d: backWall, class: backCls }, g);
+          if (slice.capStartD) svgEl("path", { d: slice.capStartD, class: "naut-3d-wall-cap" }, g);
+          if (slice.capEndD) svgEl("path", { d: slice.capEndD, class: "naut-3d-wall-cap" }, g);
+          if (frontWall) svgEl("path", { d: frontWall, class: frontCls }, g);
+          if (slice.seamD) svgEl("path", { d: slice.seamD, class: "naut-3d-ridge-back" }, g);
+          svgEl("path", { d: slice.topD, class: "naut-3d-top" }, g);
+          if (slice.ridgeBackD) svgEl("path", { d: slice.ridgeBackD, class: "naut-3d-ridge-back" }, g);
+          if (slice.ridgeD) svgEl("path", { d: slice.ridgeD, class: "naut-3d-ridge" }, g);
+        }
+        segGroups[segIdx].push(g);
+        segProxies[segIdx].linkSt.els.push(g);
+        if (playing) continue;
+        g.addEventListener("mouseenter", (e) => {
+          segProxies[segIdx].proxy._enter(e);
+          if (!slice.flat) {
+            setOccluding(segIdx);
+            if (slice.moment) hoverController.setStatus(seg.hoverTime, seg.hoverText, format25dMomentSub(slice.moment, seg.hoverSub));
+          } else {
+            setOccluding(null);
+          }
         });
+        g.addEventListener("mouseleave", (e) => {
+          const nextIdx = e.relatedTarget?.closest?.("[data-seg-idx]")?.dataset?.segIdx;
+          if (nextIdx === String(segIdx)) return;
+          setOccluding(null);
+          segProxies[segIdx].proxy._leave(e);
+        });
+        bindSegTarget(g, seg);
+      }
+    } else {
+      for (const seg of segments) {
+        const p = late(svgEl("path", { d: seg.d, class: seg.fullClass, pathLength: 1 }, segsG), seg.start);
+        if (seg.calColor) p.style.stroke = seg.calColor;
+        if (seg.strokeWidth != null) {
+          p.style.setProperty("--naut-seg-w", `${seg.strokeWidth}px`);
+          if (seg.hoverStrokeWidth != null) p.style.setProperty("--naut-seg-hw", `${seg.hoverStrokeWidth}px`);
+        }
+        if (seg.hasProgressDots) {
+          const dots = svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, segsG);
+          if (seg.dotStrokeWidth != null) dots.style.setProperty("--naut-seg-dw", `${seg.dotStrokeWidth}px`);
+        }
+        if (playing) continue;
+        link(seg.item, p);
+        hov(p, seg.hoverTime, seg.hoverText, seg.hoverSub);
+        bindSegTarget(p, seg);
       }
     }
     if (labelsG) {
+      if (is25d) for (const st of labelLinkProxies.values()) st.els.length = 0;
       renderSpiralLabels({
         svg,
         labelsG,
         labelsLayout,
         labelCandidates,
         debugSpiralLabels: plugin.debugSpiralLabels,
+        lockViewBox: is25d && !activeAnimateEnter,
         view,
         plugin,
         file,
@@ -24059,79 +30569,343 @@ function renderSpiralSvg({
         autoKeys,
         pStep,
         journalLines,
-        link,
+        link: is25d ? labelLink : link,
         hov
       });
     }
   };
-  renderSegmentsFromResult({
-    segments: scene.segments,
-    labelCandidates: scene.labelCandidates,
-    labelsLayout: scene.labelsLayout
-  });
-  const paintSegs = (curPlan, simNow) => {
-    renderSegmentsFromResult(scene.computeSegments(curPlan, simNow));
-  };
-  for (const l of scene.logs) {
-    const cir = late(svgEl("circle", { cx: l.x, cy: l.y, r: 2.6, class: "naut-log" }, svg), l.start);
-    timedDots.push([cir, l.start]);
-    hov(cir, l.hoverTime, l.hoverText);
-  }
-  for (const ph of scene.pomodoro.history) {
-    const vis = late(svgEl("path", { d: ph.d, class: "naut-pomo-hist", pathLength: 1 }, svg), ph.start);
-    timedPaths.push([vis, ph.start, ph.end]);
-    hov(fat(ph.d, vis), ph.hoverTime, ph.hoverText);
-  }
-  const pa = scene.pomodoro.active;
-  if (pa) {
-    const bindActivePomo = (el, clickableHit = false) => {
-      if (clickableHit) el.classList.add("is-clickable");
-      el.addEventListener("contextmenu", (e) => view.openActivePomoMenu(e));
-      el.addEventListener("click", (e) => {
-        const cur = plugin.settings.pomodoro?.active;
-        if (!cur) return;
-        if (cur.task) plugin.openPomodoroTask(cur.task);
-        else view.openActivePomoMenu(e);
-      });
-    };
-    if (pa.elapsedD) {
-      const vis = svgEl("path", { d: pa.elapsedD, class: "naut-pomo-elapsed" }, svg);
-      bindActivePomo(hov(fat(pa.elapsedD, vis), pa.hoverTime, pa.title, pa.sub), true);
-    }
-    if (pa.reservedD) {
-      const vis = svgEl("path", { d: pa.reservedD, class: "naut-pomo-plan" }, svg);
-      bindActivePomo(hov(fat(pa.reservedD, vis), pa.hoverTime, pa.title, pa.sub), true);
-    }
-    if (pa.nowDot) {
-      svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.5, class: "naut-pomo-now-halo" }, svg);
-      svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.2, class: "naut-pomo-now-dot" }, svg);
-    }
-    if (pa.endDot) {
-      const dot = svgEl("circle", { cx: pa.endDot.cx, cy: pa.endDot.cy, r: 2.8, class: "naut-pomo-end-dot" }, svg);
-      hov(dot, pa.hoverTime, pa.title, pa.sub);
-      bindActivePomo(dot, false);
-    }
-  }
-  let nowG = null, trailPath = null, nowLine = null, nowHalo = null, nowDot = null;
   const paintNow = (simNow) => {
-    const hand = scene.computeNowHand(simNow);
+    activeNow = simNow;
+    if (!topG) return;
+    const hand = liveFrame === scene ? scene.computeNowHand(simNow) : liveFrame.nowHand;
     if (!hand) return;
     if (!nowG) {
-      nowG = svgEl("g", { class: "naut-now-g" }, svg);
+      nowG = svgEl("g", { class: "naut-now-g" }, topG);
       if (playing) trailPath = svgEl("path", { d: "", class: "naut-play-trail" }, nowG);
       nowLine = svgEl("line", { class: "naut-now" }, nowG);
-      nowHalo = svgEl("circle", { r: 3.5, class: "naut-now-halo" }, nowG);
-      nowDot = svgEl("circle", { r: 3.5, class: "naut-now-dot" }, nowG);
+      if (is25d) nowStem = svgEl("line", { class: "naut-now-stem" }, nowG);
+      const dotR = is25d ? (3.5 * markerScale2(liveCam.zoom || 1)).toFixed(2) : 3.5;
+      nowHalo = svgEl("circle", { r: dotR, class: "naut-now-halo" }, nowG);
+      nowDot = svgEl("circle", { r: dotR, class: "naut-now-dot" }, nowG);
     }
     nowLine.setAttribute("x1", hand.x1);
     nowLine.setAttribute("y1", hand.y1);
     nowLine.setAttribute("x2", hand.x2);
     nowLine.setAttribute("y2", hand.y2);
+    if (nowStem && hand.baseX != null) {
+      nowStem.setAttribute("x1", hand.baseX);
+      nowStem.setAttribute("y1", hand.baseY);
+      nowStem.setAttribute("x2", hand.px);
+      nowStem.setAttribute("y2", hand.py);
+    }
     nowHalo.setAttribute("cx", hand.px);
     nowHalo.setAttribute("cy", hand.py);
     nowDot.setAttribute("cx", hand.px);
     nowDot.setAttribute("cy", hand.py);
     if (trailPath) trailPath.setAttribute("d", hand.trailD || "");
+  };
+  const paintScene = (frame, isInitial = false) => {
+    liveFrame = frame;
+    activeAnimateEnter = isInitial;
+    if (!isInitial) {
+      svg.replaceChildren?.();
+      if (defsEl) svg.appendChild(defsEl);
+    }
+    timedPaths = [];
+    timedDots = [];
+    nowG = null;
+    trailPath = null;
+    nowStem = null;
+    nowLine = null;
+    nowHalo = null;
+    nowDot = null;
+    syncRulerZoom = () => {
+    };
+    handleEls = [];
+    zoomG = is25d ? svgEl("g", { class: "naut-25d-zoom-g" }, svg) : null;
+    const layerRoot = zoomG || svg;
+    if (is25d && frame.tracks.mainPath) {
+      svgEl("path", { d: frame.tracks.mainPath, class: "naut-25d-shadow", "aria-hidden": "true" }, layerRoot);
+    }
+    const baseG = svgEl("g", { class: "naut-layer-base" }, layerRoot);
+    const mainTrackEl = frame.tracks.mainPath ? svgEl("path", { d: frame.tracks.mainPath, class: "naut-track", pathLength: 1 }, baseG) : null;
+    if (frame.tracks.offBeforePath) svgEl("path", { d: frame.tracks.offBeforePath, class: "naut-off" }, baseG);
+    if (frame.tracks.offAfterPath) svgEl("path", { d: frame.tracks.offAfterPath, class: "naut-off" }, baseG);
+    for (const tk of frame.ticks) {
+      if (!tk.notch) continue;
+      late(svgEl("line", {
+        x1: tk.notch.x1,
+        y1: tk.notch.y1,
+        x2: tk.notch.x2,
+        y2: tk.notch.y2,
+        class: "naut-hour-tick"
+      }, baseG), tk.minute);
+    }
+    gapsG = svgEl("g", { class: "naut-gaps-g" }, baseG);
+    paintGapsAndSlots(null, null, { gaps: frame.gaps, slots: frame.slots });
+    if (mainTrackEl && !playing) {
+      mainTrackEl.addEventListener("contextmenu", (e) => {
+        const fallback = dayRel === 0 ? Math.max(S1, Math.min(E1, Math.round(now / 5) * 5)) : S1;
+        const clickedMin = pointerMinute(e, S1, E1, fallback);
+        const hitSlot = (latestSlots || []).find((sl) => sl.start <= clickedMin && clickedMin <= sl.end);
+        if (hitSlot) {
+          view.openEmptyBlockMenu(e, file, dayKey, {
+            kind: "slot",
+            start: hitSlot.start,
+            end: hitSlot.end,
+            isNow: hitSlot.isNow,
+            clickedMin,
+            date,
+            dayRel,
+            bounds: scene.bounds,
+            now
+          });
+          return;
+        }
+        const isPast = dayRel < 0 || dayRel === 0 && clickedMin < now;
+        const start = clickedMin >= E1 - 5 ? Math.max(S1, E1 - 30) : clickedMin;
+        const end = clickedMin >= E1 - 5 ? E1 : Math.min(E1, Math.max(start + 30, start + 5));
+        view.openEmptyBlockMenu(e, file, dayKey, {
+          kind: isPast ? "gap" : "slot",
+          start,
+          end,
+          isNow: false,
+          clickedMin,
+          date,
+          dayRel,
+          bounds: scene.bounds,
+          now
+        });
+      });
+    }
+    for (const tk of frame.ticks) {
+      const tx = late(svgEl("text", { x: tk.x, y: tk.y, class: "naut-hour" }, baseG), tk.minute);
+      tx.textContent = String(tk.displayHour);
+    }
+    const innerG = svgEl("g", { class: "naut-layer-inner" }, layerRoot);
+    for (const arcData of frame.agentTrack.arcs) {
+      const agentCls = arcData.knownAgent ? ` naut-by-${arcData.agentKey}` : "";
+      const vis = late(svgEl("path", {
+        d: arcData.d,
+        class: `naut-ai${agentCls}${arcData.isLive ? " is-live" : ""}`,
+        pathLength: 1
+      }, innerG), arcData.start);
+      if (arcData.useAntigravityGradient && agGradId) vis.style.stroke = `url(#${agGradId})`;
+      else if (!arcData.knownAgent) vis.style.stroke = arcData.agentColor;
+      timedPaths.push([vis, arcData.start, arcData.end]);
+      if (arcData.isLive) {
+        const flow = svgEl("path", {
+          d: arcData.d,
+          class: `naut-ai-flow${agentCls}`,
+          pathLength: 1
+        }, innerG);
+        if (arcData.useAntigravityGradient && agGradId) flow.style.stroke = `url(#${agGradId})`;
+        else if (!arcData.knownAgent) flow.style.stroke = arcData.agentColor;
+        if (arcData.headPt) {
+          const halo = svgEl("circle", {
+            cx: arcData.headPt.x,
+            cy: arcData.headPt.y,
+            r: 2.2,
+            class: `naut-ai-live-halo${agentCls}`
+          }, innerG);
+          const dot = svgEl("circle", {
+            cx: arcData.headPt.x,
+            cy: arcData.headPt.y,
+            r: 2.1,
+            class: `naut-ai-live-dot${agentCls}`
+          }, innerG);
+          if (!arcData.knownAgent) {
+            halo.style.fill = arcData.agentColor;
+            dot.style.fill = arcData.agentColor;
+          }
+        }
+      }
+      const hit = fat(arcData.d, vis, innerG);
+      hit.classList.add("is-clickable");
+      bindAgentArcHover({
+        hit,
+        vis,
+        arcData,
+        view,
+        plugin,
+        hover,
+        hoverController,
+        file,
+        items,
+        journalLines,
+        dayKey,
+        dayRel,
+        playing,
+        agentDeck,
+        deckBindings,
+        aiName
+      });
+    }
+    for (const gm of frame.gameTrack) {
+      const vis = late(svgEl("path", { d: gm.d, class: "naut-game", pathLength: 1 }, innerG), gm.start);
+      timedPaths.push([vis, gm.start, gm.end]);
+      hov(fat(gm.d, vis, innerG), gm.hoverTime, gm.hoverText);
+    }
+    for (const rv of frame.reviewTrack.arcs || []) {
+      const vis = late(svgEl("path", { d: rv.d, class: "naut-rev", pathLength: 1 }, innerG), rv.start);
+      timedPaths.push([vis, rv.start, rv.end]);
+      hov(fat(rv.d, vis, innerG), rv.hoverTime, rv.hoverText);
+    }
+    segsG = svgEl("g", { class: "naut-segs-g" }, layerRoot);
+    if (labelsG) layerRoot.appendChild(labelsG);
+    renderSegmentsFromResult({
+      segments: frame.segments,
+      labelCandidates: frame.labelCandidates,
+      labelsLayout: frame.labelsLayout
+    });
+    if (isInitial) {
+      lockedViewBox = svg.getAttribute?.("viewBox") || null;
+      lockedMaxWidth = svg.style?.maxWidth || "";
+    } else if (lockedViewBox) {
+      svg.setAttribute?.("viewBox", lockedViewBox);
+      if (svg.style) svg.style.maxWidth = lockedMaxWidth;
+    }
+    const pomoG = svgEl("g", { class: "naut-layer-pomo" }, layerRoot);
+    for (const l of frame.logs) {
+      const cir = late(svgEl("circle", { cx: l.x, cy: l.y, r: 2.6, class: "naut-log" }, pomoG), l.start);
+      timedDots.push([cir, l.start]);
+      hov(cir, l.hoverTime, l.hoverText);
+    }
+    for (const ph of frame.pomodoro.history) {
+      const vis = late(svgEl("path", { d: ph.d, class: "naut-pomo-hist", pathLength: 1 }, pomoG), ph.start);
+      timedPaths.push([vis, ph.start, ph.end]);
+      hov(fat(ph.d, vis, pomoG), ph.hoverTime, ph.hoverText);
+    }
+    const pa = frame.pomodoro.active;
+    if (pa) {
+      const bindActivePomo = (el, clickableHit = false) => {
+        if (clickableHit) el.classList.add("is-clickable");
+        el.addEventListener("contextmenu", (e) => view.openActivePomoMenu(e));
+        el.addEventListener("click", (e) => {
+          const cur = plugin.settings.pomodoro?.active;
+          if (!cur) return;
+          if (cur.task) plugin.openPomodoroTask(cur.task);
+          else view.openActivePomoMenu(e);
+        });
+      };
+      if (pa.elapsedD) {
+        const vis = svgEl("path", { d: pa.elapsedD, class: "naut-pomo-elapsed" }, pomoG);
+        bindActivePomo(hov(fat(pa.elapsedD, vis, pomoG), pa.hoverTime, pa.title, pa.sub), true);
+      }
+      if (pa.reservedD) {
+        const vis = svgEl("path", { d: pa.reservedD, class: "naut-pomo-plan" }, pomoG);
+        bindActivePomo(hov(fat(pa.reservedD, vis, pomoG), pa.hoverTime, pa.title, pa.sub), true);
+      }
+      if (pa.nowDot) {
+        svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.5, class: "naut-pomo-now-halo" }, pomoG);
+        svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.2, class: "naut-pomo-now-dot" }, pomoG);
+      }
+      if (pa.endDot) {
+        const dot = svgEl("circle", { cx: pa.endDot.cx, cy: pa.endDot.cy, r: 2.8, class: "naut-pomo-end-dot" }, pomoG);
+        hov(dot, pa.hoverTime, pa.title, pa.sub);
+        bindActivePomo(dot, false);
+      }
+    }
+    topG = svgEl("g", { class: "naut-layer-top" }, layerRoot);
+    const framePt = (frame.geometry || scene.geometry).pt;
+    for (const hd of frame.handles) {
+      const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: 4.5, class: `naut-handle naut-handle-${hd.kind}` }, topG);
+      svgEl("title", {}, h).textContent = hd.title;
+      const label = svgEl("text", { x: hd.x, y: hd.y, class: "naut-handle-label" }, topG);
+      handleEls.push({ h, label });
+      let cur = hd.t0;
+      h.addEventListener("pointerdown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        plugin.dragging = true;
+        h.setPointerCapture(ev.pointerId);
+      });
+      h.addEventListener("pointermove", (ev) => {
+        if (!plugin.dragging || !h.hasPointerCapture(ev.pointerId)) return;
+        const picked = pointerMinute(ev, S, E, hd.t0);
+        cur = hd.kind === "start" ? Math.min(picked, E1 - 30) : Math.max(picked, S1 + 30);
+        const [nx, ny] = framePt(cur);
+        h.setAttribute("cx", nx);
+        h.setAttribute("cy", ny);
+        label.setAttribute("x", nx);
+        label.setAttribute("y", ny - 11);
+        label.textContent = clockDay(cur);
+      });
+      const endDrag = () => {
+        if (!plugin.dragging) return;
+        plugin.dragging = false;
+        if (cur !== hd.t0) plugin.setBounds(dayKey, hd.kind, cur);
+      };
+      h.addEventListener("pointerup", endDrag);
+      h.addEventListener("pointercancel", endDrag);
+      h.addEventListener("lostpointercapture", endDrag);
+      h.addEventListener("dblclick", () => plugin.setBounds(dayKey, hd.kind, null));
+    }
+    const renderCenter = (parentG, ct2) => {
+      const el = svgEl("text", { x: ct2.x, y: ct2.y, class: "naut-center" }, parentG);
+      el.textContent = ct2.text;
+      let subEl = null;
+      if (ct2.isReview) {
+        subEl = hov(
+          svgEl("text", { x: ct2.x, y: ct2.subY, class: "naut-center-rev" }, parentG),
+          ct2.reviewHoverTime,
+          ct2.reviewHoverText
+        );
+        subEl.textContent = ct2.subText;
+      } else if (ct2.subText) {
+        subEl = svgEl("text", {
+          x: ct2.x,
+          y: ct2.subY,
+          class: "naut-center-sub" + (ct2.subOver ? " is-over" : "")
+        }, parentG);
+        subEl.textContent = ct2.subText;
+      }
+      return { centerEl: el, centerSubEl: subEl };
+    };
+    const ct = frame.center || scene.center;
+    if (is25d) {
+      const hudG = svgEl("g", { class: "naut-25d-hud-g" }, svg);
+      if (frame.ruler25d && !scene.showLabels) syncRulerZoom = mount25dRuler(hudG, frame.ruler25d);
+      const fg = frame.geometry || scene.geometry;
+      const fc = fg.c || dialCenter;
+      const fpitch = fg.pitch ?? 0.68;
+      const centerG = svgEl("g", {
+        class: "naut-25d-center-g",
+        transform: `translate(${fc} ${fc}) scale(1 ${fpitch.toFixed(4)}) translate(${-fc} ${-fc})`
+      }, baseG);
+      return renderCenter(centerG, ct);
+    }
+    return renderCenter(topG, ct);
+  };
+  const applyZoomTransform = (camOrZoom) => {
+    if (!is25d || !zoomG) return;
+    const isObj = camOrZoom && typeof camOrZoom === "object";
+    const z = isObj ? Number.isFinite(camOrZoom.zoom) ? camOrZoom.zoom : 1 : Number.isFinite(camOrZoom) ? camOrZoom : 1;
+    const px = isObj && Number.isFinite(camOrZoom.panX) ? camOrZoom.panX : 0;
+    const py = isObj && Number.isFinite(camOrZoom.panY) ? camOrZoom.panY : 0;
+    if (z <= 1.0001 && Math.abs(px) <= 0.01 && Math.abs(py) <= 0.01) {
+      zoomG.removeAttribute?.("transform");
+      if (zoomG.attrs) delete zoomG.attrs.transform;
+    } else {
+      zoomG.setAttribute("transform", `translate(${(dialCenter + px).toFixed(2)} ${(dialCenter + py).toFixed(2)}) scale(${z.toFixed(4)}) translate(${-dialCenter} ${-dialCenter})`);
+    }
+    const invMarker = markerScale2(z);
+    const dotR = (3.5 * invMarker).toFixed(2);
+    nowHalo?.setAttribute("r", dotR);
+    nowDot?.setAttribute("r", dotR);
+    const handleR = (4.5 * invMarker).toFixed(2);
+    const handleFs = z <= 1.01 ? "" : `${(9.5 * invMarker).toFixed(2)}px`;
+    for (const { h, label } of handleEls) {
+      h.setAttribute("r", handleR);
+      if (label.style) label.style.fontSize = handleFs;
+    }
+    syncRulerZoom(z);
+    liveHull = scaleHull2d(baseHull, z, dialCenter, px, py);
+  };
+  const { centerEl, centerSubEl } = paintScene(scene, true);
+  applyZoomTransform(liveCam);
+  const paintSegs = (curPlan, simNow) => {
+    renderSegmentsFromResult(scene.computeSegments(curPlan, simNow));
   };
   const paintTimed = (simNow) => {
     if (!playing) return;
@@ -24143,56 +30917,71 @@ function renderSpiralSvg({
     }
     for (const [el, at] of timedDots) el.style.opacity = simNow < at ? "0" : "";
   };
-  for (const hd of scene.handles) {
-    const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: 4.5, class: `naut-handle naut-handle-${hd.kind}` }, svg);
-    svgEl("title", {}, h).textContent = hd.title;
-    const label = svgEl("text", { x: hd.x, y: hd.y, class: "naut-handle-label" }, svg);
-    let cur = hd.t0;
-    h.addEventListener("pointerdown", (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      plugin.dragging = true;
-      h.setPointerCapture(ev.pointerId);
-    });
-    h.addEventListener("pointermove", (ev) => {
-      if (!plugin.dragging || !h.hasPointerCapture(ev.pointerId)) return;
-      const picked = pointerMinute(ev, S, E, hd.t0);
-      cur = hd.kind === "start" ? Math.min(picked, E1 - 30) : Math.max(picked, S1 + 30);
-      const [nx, ny] = pt(cur);
-      h.setAttribute("cx", nx);
-      h.setAttribute("cy", ny);
-      label.setAttribute("x", nx);
-      label.setAttribute("y", ny - 11);
-      label.textContent = clockDay(cur);
-    });
-    const endDrag = () => {
-      if (!plugin.dragging) return;
-      plugin.dragging = false;
-      if (cur !== hd.t0) plugin.setBounds(dayKey, hd.kind, cur);
+  if (is25d && !playing && typeof scene.reproject25d === "function") {
+    view._spiral25dCleanup?.();
+    const canvasProxy = createSpiral25dCanvasProxy({ stage, svg, scene });
+    const syncSvgFrame = (targetCam) => {
+      renderedYaw = targetCam.yaw || 0;
+      const nextFrame = scene.reproject25d(targetCam, activeNow);
+      baseHull = nextFrame.baseHull2d || nextFrame.hull2d || [];
+      paintScene(nextFrame, false);
+      paintNow(activeNow);
+      applyZoomTransform(targetCam);
+      canvasProxy?.invalidateStyles();
     };
-    h.addEventListener("pointerup", endDrag);
-    h.addEventListener("pointercancel", endDrag);
-    h.addEventListener("lostpointercapture", endDrag);
-    h.addEventListener("dblclick", () => plugin.setBounds(dayKey, hd.kind, null));
-  }
-  const ct = scene.center;
-  const centerEl = svgEl("text", { x: ct.x, y: ct.y, class: "naut-center" }, svg);
-  centerEl.textContent = ct.text;
-  let centerSubEl = null;
-  if (ct.isReview) {
-    centerSubEl = hov(
-      svgEl("text", { x: ct.x, y: ct.subY, class: "naut-center-rev" }, svg),
-      ct.reviewHoverTime,
-      ct.reviewHoverText
-    );
-    centerSubEl.textContent = ct.subText;
-  } else if (ct.subText) {
-    centerSubEl = svgEl("text", {
-      x: ct.x,
-      y: ct.subY,
-      class: "naut-center-sub" + (ct.subOver ? " is-over" : "")
-    }, svg);
-    centerSubEl.textContent = ct.subText;
+    const orbitCleanup = bindSpiralOrbit25d({
+      stage,
+      svg,
+      cfg,
+      plugin,
+      view,
+      dialCenter,
+      initialCam: liveCam,
+      getHull: () => liveHull,
+      onInteractStart: () => {
+        clearOccluding();
+        hoverController.clearHover();
+      },
+      onSettle: (finalCam) => {
+        liveCam = finalCam;
+        if (canvasProxy?.isActive() || Math.abs((finalCam.yaw || 0) - renderedYaw) > 1e-5) {
+          syncSvgFrame(finalCam);
+          canvasProxy?.deactivate();
+        }
+      },
+      onApplyCam: (nextCam, opts = {}) => {
+        liveCam = nextCam;
+        const yawChanged = Math.abs((nextCam.yaw || 0) - renderedYaw) > 1e-5;
+        if (canvasProxy && opts.moving && (yawChanged || canvasProxy.isActive())) {
+          baseHull = canvasProxy.isActive() ? canvasProxy.render(nextCam) : canvasProxy.activate(nextCam);
+          liveHull = scaleHull2d(baseHull, nextCam.zoom || 1, dialCenter, nextCam.panX || 0, nextCam.panY || 0);
+          return;
+        }
+        if (yawChanged) syncSvgFrame(nextCam);
+        else applyZoomTransform(nextCam);
+      }
+    });
+    const runMorph = (opts) => canvasProxy && typeof orbitCleanup.playMorph === "function" ? orbitCleanup.playMorph({
+      ...opts,
+      onFrame: (c, m) => canvasProxy.isActive() ? canvasProxy.render(c, { morph: m }) : canvasProxy.activate(c, { morph: m })
+    }) : opts.onDone?.(liveCam);
+    const animateEnter25d = Boolean(view?._pending25dEnter);
+    if (view) {
+      view._pending25dEnter = false;
+      view._exit25dTransition = (onDone) => {
+        clearOccluding();
+        hoverController.clearHover();
+        runMorph({ fromMorph: 1, toMorph: 0, durMs: 300, resetToOrigin: true, keepYaw: true, onDone });
+      };
+    }
+    if (animateEnter25d) {
+      runMorph({ fromMorph: 0, toMorph: 1, durMs: 360, onDone: () => canvasProxy?.isActive() && canvasProxy.deactivate() });
+    }
+    view._spiral25dCleanup = () => {
+      if (view) view._exit25dTransition = null;
+      orbitCleanup();
+      canvasProxy?.destroy();
+    };
   }
   return { paintGapsAndSlots, paintSegs, paintTimed, paintNow, setHoverStatus: hoverController.setStatus, centerEl, centerSubEl, bounds };
 }
@@ -24698,6 +31487,43 @@ function renderReviewSection({ list, view, plugin }) {
 }
 
 // src/ui/spiral/view.js
+function collectDeckAiPulses(agentDeck, ai, dayKey, cfg) {
+  if (Array.isArray(ai?.pulses) && ai.pulses.length) return ai.pulses;
+  if (!agentDeck || typeof agentDeck.getSessionMeta !== "function" || !Array.isArray(ai?.list)) return null;
+  const buckets = /* @__PURE__ */ new Map();
+  for (const s of ai.list) {
+    const meta = s?.sid ? agentDeck.getSessionMeta(s.sid) : null;
+    const rounds = Array.isArray(meta?.rounds) ? meta.rounds : [];
+    if (!rounds.length) continue;
+    const avgTok = Math.round(((s.out || 0) + (s.fresh || 0) * 0.25) / rounds.length);
+    for (const r of rounds) {
+      const ms = Number(r?.doneAt || r?.startedAt || r?.at || 0);
+      if (!(ms > 0)) continue;
+      const d = aiDay(ms, cfg);
+      if (d.key !== dayKey) continue;
+      const bMin = Math.floor(normalize(d.t, cfg) / 5) * 5;
+      const row = buckets.get(bMin) || [bMin, 0, 0];
+      const roundTok = Number(r?.out || 0) + Number(r?.tok || 0) || avgTok;
+      row[1] += roundTok;
+      row[2] += 1;
+      buckets.set(bMin, row);
+    }
+  }
+  return buckets.size ? [...buckets.values()].sort((a, b) => a[0] - b[0]) : null;
+}
+function collectDayNotePulses(app, dayKey, cfg) {
+  const files = app?.vault?.getMarkdownFiles?.();
+  if (!Array.isArray(files) || !files.length) return [];
+  const out = [];
+  for (const f of files) {
+    const ms = Number(f?.stat?.mtime);
+    if (!(ms > 0)) continue;
+    const d = aiDay(ms, cfg);
+    if (d.key !== dayKey) continue;
+    out.push(Math.round(normalize(d.t, cfg)));
+  }
+  return out;
+}
 var SpiralView = class extends OB32.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -24741,6 +31567,7 @@ var SpiralView = class extends OB32.ItemView {
   go(n) {
     this.stopPlay();
     this._agentHoverExpanded = null;
+    this._flat2dYaw = 0;
     this.offset = n;
     this._enter = true;
     return this.render();
@@ -24782,6 +31609,54 @@ var SpiralView = class extends OB32.ItemView {
     this._play = null;
     this._playStep = null;
   }
+  _is25dEffective(cfg = this.plugin.settings) {
+    return Boolean(cfg?.spiralDepth25d) && this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false;
+  }
+  toggleDepth25d() {
+    const cfg = this.plugin.settings;
+    if (!this._is25dEffective(cfg)) {
+      if (this._toggling25d) return null;
+      this._toggling25d = true;
+      return (async () => {
+        try {
+          const gate = this.plugin.requireProFeature ? await this.plugin.requireProFeature(PRO_SCOPES.SPIRAL_25D, {
+            onChanged: () => this.render({ force: true })
+          }) : { allowed: this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false };
+          if (!gate.allowed) return null;
+          this._exiting25d = false;
+          const flatYaw = this._flat2dYaw || 0;
+          this._flat2dYaw = 0;
+          if (Math.abs(flatYaw) > 1e-4 && !this._spiral25dCam) {
+            this._spiral25dCam = { yaw: flatYaw, zoom: 1, panX: 0, panY: 0 };
+          }
+          cfg.spiralDepth25d = true;
+          this._pending25dEnter = true;
+          this.plugin.saveSoon();
+          return await this.render({ force: true });
+        } finally {
+          this._toggling25d = false;
+        }
+      })();
+    }
+    if (this._exiting25d) return;
+    const finishExit = (finalCam) => {
+      const rawYaw = Number.isFinite(finalCam?.yaw) ? finalCam.yaw : this._spiral25dCam?.yaw || 0;
+      this._exiting25d = false;
+      cfg.spiralDepth25d = false;
+      this._spiral25dCam = null;
+      this._flat2dYaw = Math.abs(rawYaw) > 1e-4 ? rawYaw : 0;
+      this.plugin.saveSoon();
+      return this.render({ force: true, keepFlat2dYaw: true });
+    };
+    if (typeof this._exit25dTransition === "function" && !cfg.spiralCollapsed && this._play == null) {
+      this._exiting25d = true;
+      this._exit25dTransition((finalCam) => {
+        finishExit(finalCam);
+      });
+      return;
+    }
+    return finishExit(this._spiral25dCam);
+  }
   _hideDotTip() {
     this._dotTipAc?.abort();
     this._dotTipAc = null;
@@ -24820,6 +31695,12 @@ var SpiralView = class extends OB32.ItemView {
     clearTimeout(this._hoverClose);
     this._hoverListeners?.abort();
     this._hoverListeners = null;
+    this._spiral25dCleanup?.();
+    this._spiral25dCleanup = null;
+    this._exit25dTransition = null;
+    this._pending25dEnter = false;
+    this._exiting25d = false;
+    this._flat2dYaw = 0;
     this._clearPomoTimer();
     this._hideDotTip();
     this.stopPlay();
@@ -24831,7 +31712,7 @@ var SpiralView = class extends OB32.ItemView {
   path() {
     return this.plugin.journalPath(this.date());
   }
-  async render({ force = false } = {}) {
+  async render({ force = false, keepFlat2dYaw = false } = {}) {
     const seq = this._renderSeq = (this._renderSeq || 0) + 1;
     const root = this.containerEl.children[1];
     const cfg = this.plugin.settings;
@@ -24865,10 +31746,12 @@ var SpiralView = class extends OB32.ItemView {
     const containerW = root.clientWidth || this.containerEl?.clientWidth || 0;
     const labelPolicy = resolveSpiralLabelPolicy(cfg.showSpiralLabels, containerW, { dayRel: realRel, debug: this.plugin.debugSpiralLabels });
     const wideLabels = labelPolicy.show;
+    const allow25d = this._is25dEffective(cfg);
+    const renderCfg = allow25d === Boolean(cfg.spiralDepth25d) ? cfg : { ...cfg, spiralDepth25d: allow25d };
     const computeSig = isPastStatic && effContent != null ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: mirrored?.sig || "" }) : null;
     const pastRenderKey = isPastStatic && computeSig != null ? pastDayRenderSig({
       computeSig,
-      cfg,
+      cfg: renderCfg,
       aiDay: aiDayRaw,
       gameDay: gameDayRaw,
       deckCount: deckBindings ? deckBindings.size : 0,
@@ -24876,11 +31759,18 @@ var SpiralView = class extends OB32.ItemView {
       labelWidthBucket: wideLabels ? Math.round(containerW / 24) : 0,
       pinnedKeys: getPinnedTaskKeys(cfg.pinnedTasks, dayKey)
     }) : null;
-    if (pastRenderKey && !force && !this._enter && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
+    const resetFlat2d = !allow25d && !keepFlat2dYaw && Math.abs(this._flat2dYaw || 0) > 1e-4;
+    if (!allow25d && !keepFlat2dYaw) this._flat2dYaw = 0;
+    if (pastRenderKey && !force && !this._enter && !resetFlat2d && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
     this._lastPastRenderKey = pastRenderKey;
     clearTimeout(this._hoverClose);
     this._hoverListeners?.abort();
     this._hoverListeners = null;
+    this._spiral25dCleanup?.();
+    this._spiral25dCleanup = null;
+    this._exit25dTransition = null;
+    this._exiting25d = false;
+    if (cfg.spiralCollapsed || playing) this._pending25dEnter = false;
     this._clearPomoTimer();
     this._hideDotTip();
     root.empty();
@@ -24889,12 +31779,12 @@ var SpiralView = class extends OB32.ItemView {
     root.toggleClass("naut-enter", enter);
     root.toggleClass("naut-playing", playing);
     root.onclick = (e) => {
-      if (e.target?.closest?.(".naut-seg, .naut-hit, .naut-gap, .naut-slot, .naut-log, .naut-row, .naut-ai-col, .naut-proj-head")) {
+      if (e.target?.closest?.(".naut-seg, .naut-seg-3d, .naut-hit, .naut-gap, .naut-slot, .naut-log, .naut-row, .naut-ai-col, .naut-proj-head")) {
         this.plugin.sound("tick");
       }
     };
     root.removeClass("naut-has-hot");
-    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing });
+    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d });
     if (hdr.missingFile) return;
     const nowM = OB32.moment();
     const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
@@ -24988,7 +31878,7 @@ var SpiralView = class extends OB32.ItemView {
     this._sessionCtx = { file, dayKey, journalLines, deckBindings, aiDay: ai, aiOf, autoKeys, agentDeck };
     const capSlot = root.createDiv();
     const pomoSlot = dayRel === 0 && (cfg.showPomodoro !== false || Boolean(cfg.pomodoro?.active)) ? root.createDiv() : null;
-    const svgHost = cfg.spiralCollapsed ? null : prepareSvgHost({ root, showLabels: !playing && wideLabels });
+    const svgHost = cfg.spiralCollapsed ? null : prepareSvgHost({ root, showLabels: !playing && wideLabels, depth25d: allow25d });
     if (cfg.spiralCollapsed) {
       const cBar = root.createDiv({ cls: "naut-collapsed-bar", text: t("spiral.spiral_collapsed_click_to_expand") });
       cBar.onclick = () => {
@@ -25004,12 +31894,16 @@ var SpiralView = class extends OB32.ItemView {
       items,
       orphans,
       plan,
-      cfg,
+      cfg: renderCfg,
       bounds,
       now,
       dayRel,
       playing,
       aiDay: ai,
+      aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, cfg) : null,
+      notePulses: allow25d ? collectDayNotePulses(this.app, dayKey, cfg) : [],
+      cam25d: allow25d ? this._spiral25dCam || null : null,
+      yaw2d: !allow25d ? this._flat2dYaw || 0 : 0,
       agentCatalog: catalog,
       gameDay: games,
       deckStateOf,
@@ -25046,8 +31940,10 @@ var SpiralView = class extends OB32.ItemView {
       svgCtl = renderSpiralSvg({
         root,
         hover: svgHost.hover,
+        stage: svgHost.stage,
         svg: svgHost.svg,
         labelsG: svgHost.labelsG,
+        depth25d: allow25d,
         scene,
         view: this,
         plugin: this.plugin,
@@ -25520,8 +32416,12 @@ function getJournalPath(plugin, m) {
   return joinFolder(plugin.settings.folder, `${m.format(plugin.settings.format)}.md`);
 }
 function getJournalKey(plugin, file) {
-  const prefix = plugin.settings.folder ? plugin.settings.folder + "/" : "";
-  return file.path?.startsWith(prefix) ? file.path.slice(prefix.length, -3) : "";
+  const folder = trimSlash(plugin.settings.folder);
+  const p = trimSlash(file?.path);
+  if (!/\.md$/i.test(p)) return "";
+  const prefix = folder ? folder + "/" : "";
+  if (prefix && !p.startsWith(prefix)) return "";
+  return p.slice(prefix.length, -3);
 }
 function detectAndSyncJournalConfig(plugin) {
   const cfg = plugin.settings;
@@ -26047,7 +32947,9 @@ function setupStatusBarItem(plugin) {
   if (typeof plugin.addStatusBarItem !== "function") return;
   const el = plugin.statusEl = plugin.addStatusBarItem();
   el.addClass("naut-status", "mod-clickable");
-  el.setAttr("aria-label", t("plugin.click_open_nautilus_spiral_click"));
+  const mac = plugin.host?.capabilities?.platform === "darwin";
+  const tip = mac ? t("plugin.click_open_nautilus_spiral_click") : t("plugin.click_open_nautilus_spiral_click").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+  el.setAttr("aria-label", tip);
   el.setAttr("data-tooltip-position", "top");
   el.addEventListener("click", (ev) => plugin.statusClick(ev).catch((e) => console.error("[螺旋日程] 状态栏", e)));
   plugin.registerInterval(window.setInterval(() => plugin.tickStatus(), 1e3));
@@ -26281,7 +33183,7 @@ function getMainlineHistory(plugin, date) {
 // src/plugin/license-service.js
 var LICENSE_FILE_VERSION = 1;
 function subtleOf(plugin) {
-  return plugin?.host?.subtle || (typeof crypto !== "undefined" ? crypto.subtle : null);
+  return plugin?.host?.subtle || (typeof crypto !== "undefined" ? crypto.subtle : null) || plugin?.host?.safeNode?.("crypto")?.webcrypto?.subtle || null;
 }
 function normalizeRecord(raw) {
   const exists = Boolean(raw && typeof raw === "object");
@@ -26333,15 +33235,17 @@ async function writeStoredRecord(plugin, rec) {
     return false;
   }
 }
-async function rebuildProState(plugin, rec, earliestArtifactMs) {
+async function rebuildProState(plugin, rec, earliestArtifactMs, options = {}) {
   const grant = rec.key ? await verifyLicenseKey(rec.key, { subtle: subtleOf(plugin), buildDate: PRO_BUILD_DATE }) : null;
-  const trial = computeTrialStatus({
+  const trialOpts = {
     trialStart: rec.trialStart,
     reviewOpens: rec.reviewOpens,
     hasRecord: Boolean(rec.exists),
     earliestArtifactMs,
     gateStartDate: PRO_GATE_START_DATE
-  });
+  };
+  if (Number.isFinite(options?.nowMs)) trialOpts.nowMs = options.nowMs;
+  const trial = computeTrialStatus(trialOpts);
   const state = Object.freeze({
     key: rec.key || "",
     trialStart: rec.trialStart ?? null,
@@ -26354,12 +33258,12 @@ async function rebuildProState(plugin, rec, earliestArtifactMs) {
   plugin._proState = state;
   return state;
 }
-async function initProLicense(plugin) {
+async function initProLicense(plugin, options = {}) {
   const [rec, earliest] = await Promise.all([
     readStoredRecord(plugin),
     probeEarliestArtifactMs(plugin)
   ]);
-  return rebuildProState(plugin, rec, earliest);
+  return rebuildProState(plugin, rec, earliest, options);
 }
 async function touchProTrialStart(plugin) {
   if (!plugin) return null;
@@ -26419,7 +33323,7 @@ async function clearProLicense(plugin) {
   plugin.refreshReviewViews?.();
   return next;
 }
-function checkProScope(plugin, scope = "review") {
+function checkProScope(plugin, scope = PRO_SCOPES.REVIEW) {
   const st = plugin?._proState;
   const liveTrial = st ? computeTrialStatus({
     trialStart: st.trialStart ?? null,
@@ -26433,12 +33337,58 @@ function checkProScope(plugin, scope = "review") {
     buildDate: PRO_BUILD_DATE,
     enforce: PRO_ENFORCE_LOCK
   });
-  return local.mode !== "licensed" && plugin?._onlinePro ? { ...local, ...plugin._onlinePro } : local;
+  if (local.mode !== "licensed" && plugin?._onlinePro) {
+    if (local.allowed && local.mode === "trial" && !plugin._onlinePro.allowed && plugin._onlinePro.reason === "service_unavailable") {
+      return local;
+    }
+    return { ...local, ...plugin._onlinePro, scope };
+  }
+  return local;
+}
+async function requireProFeature(plugin, scope = PRO_SCOPES.REVIEW, { touchTrial = true, openModal = true, notice = true, maxAgeMs = 55e3, onChanged = null, notify = null } = {}) {
+  const spec = getProFeatureSpec(scope);
+  await plugin?.refreshOnlinePro?.({ maxAgeMs });
+  const before = plugin?.checkProScope?.(spec.scope);
+  if (touchTrial && spec.trialEligible && before?.mode !== "licensed") {
+    await plugin?.touchProTrialStart?.();
+  }
+  const pro = plugin?.checkProScope?.(spec.scope);
+  if (pro && pro.allowed === false) {
+    const messageKey = resolveProLockMessageKey(pro, spec.scope);
+    if (notice) {
+      const showNotice = notify || plugin?.notifyProNotice;
+      showNotice?.call(plugin, messageKey, 5e3);
+    }
+    if (openModal) {
+      plugin?.openProModal?.(spec.scope, onChanged);
+    }
+    return { allowed: false, pro, messageKey };
+  }
+  return {
+    allowed: true,
+    pro: pro || { allowed: true, mode: "preview", scope: spec.scope },
+    messageKey: null
+  };
 }
 
 // src/plugin/online-license.js
-function refreshOnlineLicense(plugin) {
+var YMD_RE2 = /^\d{4}-\d{2}-\d{2}$/;
+var ONLINE_PRO_OFFLINE_GRACE_MS = 7 * 864e5;
+var UNBOUND_CODES = /* @__PURE__ */ new Set(["device_unbound", "license_not_found", "invalid_license", "invalid_device"]);
+async function clearOnlineLicense(plugin) {
+  const ok = await plugin?.proActivation?.clear?.();
+  if (plugin) {
+    plugin._onlinePro = null;
+    plugin._onlineProCheckedAt = 0;
+  }
+  plugin?.refreshReviewViews?.();
+  return Boolean(ok);
+}
+function refreshOnlineLicense(plugin, { nowMs: nowMs2 = Date.now(), maxAgeMs = 0 } = {}) {
   if (plugin._onlineProCheck) return plugin._onlineProCheck;
+  if (maxAgeMs > 0 && plugin._onlinePro !== void 0 && Number.isFinite(plugin._onlineProCheckedAt) && nowMs2 - plugin._onlineProCheckedAt < maxAgeMs) {
+    return Promise.resolve(plugin._onlinePro);
+  }
   const run2 = async () => {
     if (plugin._proInit) {
       try {
@@ -26448,24 +33398,54 @@ function refreshOnlineLicense(plugin) {
     }
     if (plugin._proState?.grant?.status === "active") {
       plugin._onlinePro = null;
+      plugin._onlineProCheckedAt = nowMs2;
       return null;
     }
     if (!plugin.proActivation) return null;
     const binding = await plugin.proActivation.read();
     if (!binding) {
       plugin._onlinePro = null;
+      plugin._onlineProCheckedAt = nowMs2;
       return null;
     }
     try {
       const { updatesUntil } = await plugin.proActivation.check(binding);
-      if (typeof updatesUntil !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(updatesUntil)) {
+      if (typeof updatesUntil !== "string" || !YMD_RE2.test(updatesUntil)) {
         throw new Error("service_unavailable");
       }
       const allowed = PRO_BUILD_DATE <= updatesUntil;
-      plugin._onlinePro = { allowed, mode: allowed ? "licensed" : "update_expired", updatesUntil };
+      if (binding.updatesUntil !== updatesUntil || !Number.isFinite(binding.lastCheckedAt) || nowMs2 - binding.lastCheckedAt > 36e5) {
+        try {
+          await plugin.proActivation.save?.({ ...binding, updatesUntil, lastCheckedAt: nowMs2 });
+        } catch {
+        }
+      }
+      plugin._onlinePro = { allowed, mode: allowed ? "licensed" : "update_expired", updatesUntil, lastCheckedAt: nowMs2 };
+      plugin._onlineProCheckedAt = nowMs2;
     } catch (error) {
-      const reason = error?.code === "device_unbound" ? "device_unbound" : "service_unavailable";
-      plugin._onlinePro = { allowed: false, mode: "locked", reason };
+      if (UNBOUND_CODES.has(error?.code)) {
+        plugin._onlinePro = { allowed: false, mode: "locked", reason: "device_unbound" };
+        plugin._onlineProCheckedAt = nowMs2;
+        return plugin._onlinePro;
+      }
+      const cachedUntil = typeof binding.updatesUntil === "string" && YMD_RE2.test(binding.updatesUntil) ? binding.updatesUntil : "";
+      const checkedAt = Number(binding.lastCheckedAt);
+      const withinGrace = Boolean(
+        cachedUntil && Number.isFinite(checkedAt) && checkedAt > 0 && nowMs2 >= checkedAt - 3e5 && nowMs2 - checkedAt <= ONLINE_PRO_OFFLINE_GRACE_MS
+      );
+      if (withinGrace) {
+        const allowed = PRO_BUILD_DATE <= cachedUntil;
+        plugin._onlinePro = {
+          allowed,
+          mode: allowed ? "licensed" : "update_expired",
+          updatesUntil: cachedUntil,
+          offlineGrace: allowed,
+          lastCheckedAt: checkedAt
+        };
+      } else {
+        plugin._onlinePro = { allowed: false, mode: "locked", reason: "service_unavailable" };
+      }
+      plugin._onlineProCheckedAt = nowMs2;
     }
     return plugin._onlinePro;
   };
@@ -27311,12 +34291,12 @@ var STEAM_WATCH_DEBOUNCE_MS = 2e3;
 function gameCalendarSig(cfg) {
   return `${journalDayCutoff(cfg)}|${cfg.format || "YYYY-MM-DD"}`;
 }
-function recentDayKeySet(cfg, nowMs) {
+function recentDayKeySet(cfg, nowMs2) {
   const cutoff = journalDayCutoff(cfg);
   const keys = /* @__PURE__ */ new Set();
   const fmt = cfg.format || "YYYY-MM-DD";
   for (let i = -1; i <= RETENTION_DAYS + 2; i++) {
-    const dt = new Date(nowMs - cutoff * 36e5 - i * 864e5);
+    const dt = new Date(nowMs2 - cutoff * 36e5 - i * 864e5);
     keys.add(fmtDate(dt, fmt));
   }
   return keys;
@@ -27394,7 +34374,7 @@ async function readGameLogStore(plugin) {
   }
   return plugin._games;
 }
-async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs = Date.now() } = {}) {
+async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs: nowMs2 = Date.now() } = {}) {
   var _a;
   const cfg = plugin?.settings;
   if (!cfg?.trackGames || !plugin?.host?.capabilities?.gameTracking) {
@@ -27411,24 +34391,24 @@ async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs
     const watching = ensureSteamLogWatcher(plugin);
     let dirty = false;
     let daysChanged = false;
-    const shouldCheckSteam = force || fromWatch || calChanged || !plugin._steamPollAt || Boolean(store.steamCache?.hasActive) || !watching || nowMs - plugin._steamPollAt >= STEAM_IDLE_FALLBACK_MS - 5e3;
+    const shouldCheckSteam = force || fromWatch || calChanged || !plugin._steamPollAt || Boolean(store.steamCache?.hasActive) || !watching || nowMs2 - plugin._steamPollAt >= STEAM_IDLE_FALLBACK_MS - 5e3;
     if (shouldCheckSteam) {
-      plugin._steamPollAt = nowMs;
+      plugin._steamPollAt = nowMs2;
       const steamRes = await readSteamGameLog(plugin.host, {
         steamDir: cfg.steamDir || "",
         prevCache: force || calChanged ? null : store.steamCache,
-        nowMs
+        nowMs: nowMs2
       });
       plugin._steamStatus = {
         found: Boolean(steamRes.found),
         root: steamRes.steamRoot || "",
         logPath: steamRes.logPath || "",
         watching,
-        checkedAt: nowMs
+        checkedAt: nowMs2
       };
       if (steamRes.found && (steamRes.changed || force || calChanged)) {
-        const keepSinceMs = nowMs - RETENTION_DAYS * 864e5;
-        const keepKeys = recentDayKeySet(cfg, nowMs);
+        const keepSinceMs = nowMs2 - RETENTION_DAYS * 864e5;
+        const keepKeys = recentDayKeySet(cfg, nowMs2);
         const byId = /* @__PURE__ */ new Map();
         for (const old of store.sessions || []) {
           if (old && !old.active && old.id && Number(old.endMs) >= keepSinceMs) {
@@ -27470,13 +34450,13 @@ async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs
       plugin._nonSteamActive = false;
     } else {
       const intervalMs = plugin._nonSteamActive ? NON_STEAM_ACTIVE_MS - 5e3 : NON_STEAM_IDLE_MS - 5e3;
-      if (force || !plugin._nonSteamPollAt || nowMs - plugin._nonSteamPollAt >= intervalMs) {
-        plugin._nonSteamPollAt = nowMs;
+      if (force || !plugin._nonSteamPollAt || nowMs2 - plugin._nonSteamPollAt >= intervalMs) {
+        plugin._nonSteamPollAt = nowMs2;
         const nonSteamKw = extractNonSteamKeywords(cfg.gameProcs).join(", ");
         const names = await plugin.host.pollGames(nonSteamKw, cfg.gameFrontApps || "");
         plugin._nonSteamActive = Boolean(names && names.size > 0);
         if (names && names.size) {
-          const { key, t: tMin } = aiDay(nowMs, cfg);
+          const { key, t: tMin } = aiDay(nowMs2, cfg);
           const day = (_a = store.procDays)[key] || (_a[key] = []);
           const now = Math.round(tMin);
           for (const n of names) {
@@ -27496,13 +34476,13 @@ async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs
     }
     if (cfg.gameAutoLog !== false && typeof plugin.editFile === "function") {
       const todayM = typeof plugin.today === "function" ? plugin.today() : null;
-      const targetKeys = todayM ? [todayM.clone().subtract(1, "day").format(cfg.format), todayM.format(cfg.format)] : [aiDay(nowMs - 864e5, cfg).key, aiDay(nowMs, cfg).key];
+      const targetKeys = todayM ? [todayM.clone().subtract(1, "day").format(cfg.format), todayM.format(cfg.format)] : [aiDay(nowMs2 - 864e5, cfg).key, aiDay(nowMs2, cfg).key];
       const uniqueTargetKeys = [...new Set(targetKeys.filter(Boolean))];
       const minMin = Math.max(1, Number(cfg.gameAutoLogMinMinutes ?? 5) || 5);
       const folder = typeof plugin.journalDetect === "function" ? plugin.journalDetect()?.folder ?? cfg.folder ?? "" : cfg.folder ?? "";
       for (const dk of uniqueTargetKeys) {
         const list = (store.daySessions[dk] || []).filter(
-          (s) => s && !s.active && !store.logged[s.id] && s.endMin - s.startMin >= minMin && nowMs - s.endMs >= AUTO_LOG_SETTLE_MS
+          (s) => s && !s.active && !store.logged[s.id] && s.endMin - s.startMin >= minMin && nowMs2 - s.endMs >= AUTO_LOG_SETTLE_MS
         );
         if (!list.length) continue;
         const notePath = joinFolder(folder, `${dk}.md`);
@@ -27716,12 +34696,12 @@ async function startPomodoroSession(plugin, minutes = null, taskSpec = null) {
     taskRef = await findActiveDoingTaskRef(plugin, dayKey);
   }
   const standaloneLabel = taskSpec?.independent ? String(taskSpec.label || "").trim() : "";
-  const nowMs = Date.now();
+  const nowMs2 = Date.now();
   p.active = {
-    id: nowMs,
+    id: nowMs2,
     dayKey,
-    start: nowMs,
-    end: nowMs + mins * 6e4,
+    start: nowMs2,
+    end: nowMs2 + mins * 6e4,
     minutes: mins,
     task: taskRef,
     ...standaloneLabel ? { label: standaloneLabel } : {}
@@ -27854,7 +34834,7 @@ var OB43 = __toESM(require("obsidian"), 1);
 
 // src/core/ai-planner.js
 var AI_ICON = AUTO_MARK.trim();
-var hm8 = (m) => {
+var hm9 = (m) => {
   const x = (Math.round(m) % 1440 + 1440) % 1440;
   return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
 };
@@ -28051,9 +35031,9 @@ function buildHistoryLines(history, reviewSummary, zh) {
       }
       if (history.peakWindow) {
         if (history.peakConfidence === "low") {
-          lines.push(`- 高产 3 小时窗口：\`${hm8(history.peakWindow[0])}–${hm8(history.peakWindow[1])}\`（低置信参考：近 ${history.windowDays} 天仅 ${history.humanTimedDays} 天有人类时段记录，勿据此强推作息或熬夜）。`);
+          lines.push(`- 高产 3 小时窗口：\`${hm9(history.peakWindow[0])}–${hm9(history.peakWindow[1])}\`（低置信参考：近 ${history.windowDays} 天仅 ${history.humanTimedDays} 天有人类时段记录，勿据此强推作息或熬夜）。`);
         } else {
-          lines.push(`- 高产 3 小时窗口：\`${hm8(history.peakWindow[0])}–${hm8(history.peakWindow[1])}\`（优先把高脑力主线放进这段）。`);
+          lines.push(`- 高产 3 小时窗口：\`${hm9(history.peakWindow[0])}–${hm9(history.peakWindow[1])}\`（优先把高脑力主线放进这段）。`);
         }
       }
       if (history.goals) {
@@ -28077,9 +35057,9 @@ function buildHistoryLines(history, reviewSummary, zh) {
       }
       if (history.peakWindow) {
         if (history.peakConfidence === "low") {
-          lines.push(`- Peak 3h window: \`${hm8(history.peakWindow[0])}–${hm8(history.peakWindow[1])}\` (low confidence: only ${history.humanTimedDays}/${history.windowDays} days have human timed records—treat as a rough hint only, not a fixed habit).`);
+          lines.push(`- Peak 3h window: \`${hm9(history.peakWindow[0])}–${hm9(history.peakWindow[1])}\` (low confidence: only ${history.humanTimedDays}/${history.windowDays} days have human timed records—treat as a rough hint only, not a fixed habit).`);
         } else {
-          lines.push(`- Peak 3h window: \`${hm8(history.peakWindow[0])}–${hm8(history.peakWindow[1])}\` (reserve this for deep mainline work).`);
+          lines.push(`- Peak 3h window: \`${hm9(history.peakWindow[0])}–${hm9(history.peakWindow[1])}\` (reserve this for deep mainline work).`);
         }
       }
       if (history.goals) {
@@ -28281,7 +35261,7 @@ function buildAiPlannerSkillMarkdown() {
     "  - `data.json` (**READ-ONLY**, never modify):",
     "    - `config.folder` (daily note folder), `config.format` (Moment date format, e.g. `YYYY-MM-DD` or `YYYY_MM_DD`), `config.dayStart`, `config.dayEnd` (**in hours** — `dayEnd = 32` is valid and means `+1 08:00` next morning), `config.dayCutoff` (hour `0..23`), `config.defaultDur`, `config.splitTasks`",
     "    - `state.workLog` (`workLog[dayKey][taskKey] = [[startMin, endMin | null], ...]` in **minutes from 00:00**; `null` means an active/unclosed timer—never subtract `null` or assume uninterrupted focus since `startMin`), `state.pinnedTasks`",
-    "  - `overview-cache.json` (`v: 2`, caches **past** days only, up to 400 days — **today is never cached**, and entries may lag behind recent note edits; `mtime` is **epoch milliseconds**, and `line` across `segs`/`pts`/`open`/`est` is **0-based**, so add `1` for human line numbers; always check latest date, `has`, and `mtime`):",
+    "  - `overview-cache.json` (`v: 3`, caches **past** days only, up to 400 days — **today is never cached**, and entries may lag behind recent note edits; `mtime` is **epoch milliseconds**, and `line` across `segs`/`pts`/`open`/`est` is **0-based**, so add `1` for human line numbers; always check latest date, `has`, and `mtime`):",
     '    - `entries["YYYY-MM-DD"].summary`:',
     "      - `segs`: `[{ a, b, k, l, line }]` — `a`/`b` are **minutes from 00:00** (`>= 1440` occurs both before `dayCutoff` AND for post-midnight spans inside `dayEnd > 24`, even when `dayCutoff = 0`); `k` in `main | plan | unplan | event | game | ai` (**guard**: older cache rows under `unplan` may still carry `🤖` in `l`—exclude `l` containing `🤖` when summing human focus)",
     "      - `pts`: `[{ t, k, l, line, hasSeg, isAi? }]` — completion timestamps in minutes (`k`: `mainDone | done`)",
@@ -28368,7 +35348,7 @@ async function saveOverviewCache(plugin, cache, todayStr) {
 function dayInputSnapshot(file, has, cfg, dayKey, aiDay2, gameSegs) {
   const mtime = has ? Number(file?.stat?.mtime) || 0 : 0;
   const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
-  const aiSnap = aiDay2 ? `${aiDay2.sessions || 0}:${(aiDay2.segs || []).length}:${Math.round(aiDay2.wall || aiDay2.min || 0)}` : "";
+  const aiSnap = aiDay2 ? `${aiDay2.sessions || 0}:${(aiDay2.segs || []).length}:${(aiDay2.list || []).length}:${Math.round(aiDay2.wall || aiDay2.min || 0)}` : "";
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
   const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";
   return { has, mtime, workSnap, aiSnap, gameSnap };
@@ -28884,17 +35864,10 @@ async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
   };
 }
 async function enforceAiPlannerProAccess(plugin) {
-  await plugin?.refreshOnlinePro?.();
-  const before = plugin?.checkProScope?.("ai-planner");
-  if (before?.mode !== "licensed") await plugin?.touchProTrialStart?.();
-  const pro = plugin?.checkProScope?.("ai-planner");
-  if (pro && pro.allowed === false) {
-    const message = pro.reason === "device_unbound" ? "pro.online_unbound" : pro.reason === "service_unavailable" ? "pro.online_unavailable" : pro.mode === "update_expired" ? "pro.ai_planner_expired_notice" : "pro.ai_planner_locked_notice";
-    new OB43.Notice(t(message), 5e3);
-    plugin.openProModal?.("ai-planner");
-    return false;
-  }
-  return true;
+  const { allowed } = await requireProFeature(plugin, PRO_SCOPES.AI_PLANNER, {
+    notify: (key, ms) => new OB43.Notice(t(key), ms)
+  });
+  return allowed;
 }
 async function copyAiPlanningPrompt(plugin, { offset = 0 } = {}) {
   if (!await enforceAiPlannerProAccess(plugin)) return null;
@@ -28920,11 +35893,11 @@ async function copyAiPlannerSkill(plugin) {
   }
 }
 async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
-  if (!await enforceAiPlannerProAccess(plugin)) return null;
   const deck = plugin.agentDeck?.();
   if (!deck || typeof deck.delegateDrop !== "function") {
     return copyAiPlanningPrompt(plugin, { offset });
   }
+  if (!await enforceAiPlannerProAccess(plugin)) return null;
   const { prompt, dateStr } = await buildAiPlanningContextForDay(plugin, { offset });
   const file = typeof plugin.ensureTodayFile === "function" ? await plugin.ensureTodayFile({ manualTrigger: true, missingNoticeKey: "reviewView.today_s_daily_note_does" }) : (() => {
     const p = plugin.journalPath(plugin.today());
@@ -28974,9 +35947,10 @@ async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive
   const link = (path, kind, text, id, line) => `${scheme}?vault=${vault}&note=${enc(path)}` + (text ? `&kind=${kind}&text=${enc(text)}` : "") + (id ? `&id=${id}` : "") + (line != null ? `&line=${line}` : "");
   const day = plugin.journalPath(today);
   const jf = plugin.todayFile();
-  let plan = plugin.app.vault.getAbstractFileByPath(cfg.widgetPlan);
-  if (writeIds && !plan && /\.md$/.test(cfg.widgetPlan) && plugin._planTried !== cfg.widgetPlan) {
-    plan = await plugin.createPlan(cfg.widgetPlan);
+  const planPath = trimSlash(cfg.widgetPlan);
+  let plan = planPath ? plugin.app.vault.getAbstractFileByPath(planPath) : null;
+  if (writeIds && !plan && /\.md$/i.test(planPath) && plugin._planTried !== planPath) {
+    plan = await plugin.createPlan(planPath);
   }
   const content = jf ? await plugin.readLiveContent(jf) : "";
   const lines = splitLines(content);
@@ -29032,7 +36006,7 @@ async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive
     },
     doing,
     todo,
-    planPath: cfg.widgetPlan,
+    planPath,
     plan: isVaultFile(plan) ? {
       title: plan.basename,
       link: link(plan.path),
@@ -29136,11 +36110,13 @@ function triggerWidgetReload(plugin) {
   else plugin._reloadT = setHostTimeout(go, wait);
 }
 async function createPlanNote(plugin, path) {
-  plugin._planTried = path;
+  const cleanPath = trimSlash(path);
+  plugin._planTried = cleanPath;
+  if (!cleanPath) return null;
   try {
-    const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+    const dir = cleanPath.includes("/") ? cleanPath.slice(0, cleanPath.lastIndexOf("/")) : "";
     if (dir && !plugin.app.vault.getAbstractFileByPath(dir)) await plugin.app.vault.createFolder(dir);
-    return await plugin.app.vault.create(path, planTemplate(plugin.today()));
+    return await plugin.app.vault.create(cleanPath, planTemplate(plugin.today()));
   } catch (e) {
     console.error("[螺旋日程] 新建计划笔记失败", e);
     return null;
@@ -29282,7 +36258,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
   const cfg = plugin.settings, now = plugin.today().format("YYYY-MM-DD");
   if (cmd.kind === "todo") {
     const i = cmd.ref.indexOf(":");
-    const f = plugin.app.vault.getAbstractFileByPath(cmd.ref.slice(i + 1));
+    const f = i >= 0 ? plugin.app.vault.getAbstractFileByPath(trimSlash(cmd.ref.slice(i + 1))) : null;
     if (i < 0 || !isVaultFile(f) || !cmd.done) return false;
     await plugin.editFile(f, (lines) => {
       const base = lines.join("\n"), list = openTasks(base);
@@ -29295,7 +36271,8 @@ async function applyWidgetCommand(plugin, rawCmd) {
     return true;
   }
   if (cmd.kind === "plan") {
-    const f = plugin.app.vault.getAbstractFileByPath(cfg.widgetPlan);
+    const planPath = trimSlash(cfg.widgetPlan);
+    const f = planPath ? plugin.app.vault.getAbstractFileByPath(planPath) : null;
     if (!isVaultFile(f)) return false;
     await plugin.editFile(f, (lines) => {
       const r = ganttOf(lines.join("\n")).find((x) => x.label === cmd.text);
@@ -29434,23 +36411,37 @@ var NautilusSpiral = class extends OB45.Plugin {
       for (const embed of this.spiralEmbeds || []) embed.render();
     }, 300, true);
     this.pruneLogs();
-    this.aiStorePath = `${this.manifest.dir}/ai-usage.json`;
-    this.gameLogPath = `${this.manifest.dir}/game-log.json`;
-    this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
-    this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
-    this.proLicensePath = `${this.manifest.dir}/pro-license.json`;
-    this._proInit = initProLicense(this).then((state) => {
-      if (state?.grant?.status === "active") this.refreshReviewViews();
-      return state;
-    }).catch((e) => {
+    const pluginDir = trimSlash(this.manifest?.dir || (this.app?.vault?.configDir ? `${this.app.vault.configDir}/plugins/${this.manifest?.id || "nautilus-spiral"}` : ""));
+    this.aiStorePath = pluginDir ? joinFolder(pluginDir, "ai-usage.json") : "";
+    this.gameLogPath = pluginDir ? joinFolder(pluginDir, "game-log.json") : "";
+    this.overviewCachePath = pluginDir ? joinFolder(pluginDir, "overview-cache.json") : "";
+    this.overviewMetaPath = pluginDir ? joinFolder(pluginDir, "overview-meta.json") : "";
+    this.proLicensePath = pluginDir ? joinFolder(pluginDir, "pro-license.json") : "";
+    const proInit = initProLicense(this).catch((e) => {
       console.error("[nautilus-spiral] pro license init failed", e);
       return null;
     });
+    this._proInit = proInit;
+    proInit.then(async (state) => {
+      if (this._unloaded) return;
+      if (this.settings?.spiralDepth25d && this.checkProScope(PRO_SCOPES.SPIRAL_25D)?.mode !== "licensed") {
+        await refreshOnlineLicense(this, { maxAgeMs: 55e3 });
+      }
+      if (!this._unloaded && (state?.grant?.status === "active" || this.settings?.spiralDepth25d)) {
+        this.refreshReviewViews();
+      }
+    }).catch((e) => {
+      console.error("[nautilus-spiral] pro post-init refresh failed", e);
+    });
     this.registerInterval(window.setInterval(async () => {
-      if (!this._onlinePro) return;
+      const hasReviewLeaf = Boolean(this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE)?.length);
+      const hasActive25d = Boolean(this.settings?.spiralDepth25d && this.views().length > 0);
+      if (!this._onlinePro || !hasReviewLeaf && !hasActive25d) return;
       const previous = this._onlinePro;
       const current = await refreshOnlineLicense(this);
-      if (previous.allowed !== current?.allowed || previous.reason !== current?.reason) this.refreshReviewViews();
+      if (previous.allowed !== current?.allowed || previous.mode !== current?.mode || previous.offlineGrace !== current?.offlineGrace || previous.reason !== current?.reason || previous.updatesUntil !== current?.updatesUntil) {
+        this.refreshReviewViews();
+      }
     }, 6e4));
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1e3));
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
@@ -29474,7 +36465,7 @@ var NautilusSpiral = class extends OB45.Plugin {
       60 * 1e3
     ));
     this.registerObsidianProtocolHandler("nautilus-open", async (p) => {
-      const f = this.app.vault.getAbstractFileByPath(p.note || "");
+      const f = this.app.vault.getAbstractFileByPath(trimSlash(p.note || ""));
       if (!isVaultFile(f)) return;
       markWidgetUsed(this);
       const text = p.text ? await this.app.vault.cachedRead(f) : "";
@@ -29656,13 +36647,16 @@ var NautilusSpiral = class extends OB45.Plugin {
     return list;
   }
   hotkeyText(id) {
-    const hm9 = this.app?.hotkeyManager;
+    const hm10 = this.app?.hotkeyManager;
     const full = `${this.manifest.id}:${id}`;
-    const k = (hm9?.customKeys?.[full] || hm9?.getDefaultHotkeys?.(full) || [])[0];
+    const k = (hm10?.customKeys?.[full] || hm10?.getDefaultHotkeys?.(full) || [])[0];
     if (!k) return "";
-    const mod = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘", Meta: "⌘" };
+    const mac = this.host?.capabilities?.platform === "darwin";
+    const mod = mac ? { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘", Meta: "⌘" } : { Ctrl: "Ctrl", Alt: "Alt", Shift: "Shift", Mod: "Ctrl", Meta: "Win" };
     const order = ["Ctrl", "Alt", "Shift", "Mod", "Meta"];
-    return [...k.modifiers].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((m) => mod[m] || m).join("") + ({ Enter: "↵", " ": "Space" }[k.key] || k.key.toUpperCase());
+    const mods = [...k.modifiers].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((m) => mod[m] || m);
+    const key = { Enter: "↵", " ": "Space" }[k.key] || k.key.toUpperCase();
+    return mac ? mods.join("") + key : [...mods, key].join("+");
   }
   async showStatus() {
     new StatusModal(this.app, this, await this.statusData()).open();
@@ -29684,7 +36678,10 @@ var NautilusSpiral = class extends OB45.Plugin {
     const valid = (m) => m === "day" || m === "week" || m === "month";
     const resolvedMode = valid(mode) ? mode : valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week";
     if (leaf.view instanceof SpiralReviewView) {
-      if (!isNewLeaf && !wasActive) await this.touchProTrialStart();
+      if (!isNewLeaf && !wasActive) {
+        await this.refreshOnlinePro({ maxAgeMs: 55e3 });
+        if (this.checkProScope(PRO_SCOPES.REVIEW)?.mode !== "licensed") await this.touchProTrialStart();
+      }
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
       leaf.view.offset = offset;
@@ -29714,15 +36711,21 @@ var NautilusSpiral = class extends OB45.Plugin {
   async openDayInSpiral(dateStr) {
     return openDayInSpiral(this, dateStr);
   }
-  checkProScope(scope = "review") {
+  checkProScope(scope = PRO_SCOPES.REVIEW) {
     return checkProScope(this, scope);
+  }
+  notifyProNotice(messageKey, ms = 5e3) {
+    new OB45.Notice(t(messageKey), ms);
+  }
+  requireProFeature(scope = PRO_SCOPES.REVIEW, opts = {}) {
+    return requireProFeature(this, scope, opts);
   }
   get proActivation() {
     if (!this._proActivation) this._proActivation = createProActivationClient(this.host);
     return this._proActivation;
   }
-  refreshOnlinePro() {
-    return refreshOnlineLicense(this);
+  refreshOnlinePro(opts = {}) {
+    return refreshOnlineLicense(this, opts);
   }
   touchProTrialStart() {
     return touchProTrialStart(this);
@@ -29733,12 +36736,18 @@ var NautilusSpiral = class extends OB45.Plugin {
   async clearProLicense() {
     return clearProLicense(this);
   }
-  openProModal(scope = "review", onChanged = null) {
+  async clearOnlineProBinding() {
+    return clearOnlineLicense(this);
+  }
+  openProModal(scope = PRO_SCOPES.REVIEW, onChanged = null) {
     new ProModal(this.app, this, { scope, onChanged }).open();
   }
   refreshReviewViews() {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {
       if (leaf.view instanceof SpiralReviewView) leaf.view.render({ keepScroll: true });
+    }
+    for (const view of this.views?.() || []) {
+      view.render?.({ force: true });
     }
   }
   reviewData() {
@@ -30684,6 +37693,10 @@ var core = {
   SchedulePresetModal,
   GoalModal,
   PomodoroDoneModal,
+  ProModal,
+  OnlineProModal,
+  PRO_SCOPES,
+  PRO_FEATURE_REGISTRY,
   QuickPanel,
   SpiralJournalSetupModal,
   VaultTemplatePickerModal

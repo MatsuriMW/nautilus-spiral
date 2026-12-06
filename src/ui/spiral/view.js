@@ -1,9 +1,10 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { VIEW_TYPE } from "../../core/constants.js";
-import { projectAiDay, aiFor, resolveTaskAgentSessions } from "../../core/ai-core.js";
+import { aiDay as resolveAiDay, aiFor, projectAiDay, resolveTaskAgentSessions } from "../../core/ai-core.js";
 import { pastDayComputeSig, pastDayRenderSig } from "../../core/cache-sig.js";
 import { linkUnder, statusCls } from "../../core/journal.js";
+import { PRO_SCOPES } from "../../core/license.js";
 import { getPinnedTaskKeys } from "../../core/pinned-tasks.js";
 import { taskPriority } from "../../core/priority.js";
 import { capacity, clipWorkedToMinute, isAutoTask, schedule } from "../../core/schedule.js";
@@ -39,6 +40,45 @@ import {
   renderReviewSection,
   renderTaskSectionsInto,
 } from "./task-list.js";
+
+function collectDeckAiPulses(agentDeck, ai, dayKey, cfg) {
+  if (Array.isArray(ai?.pulses) && ai.pulses.length) return ai.pulses;
+  if (!agentDeck || typeof agentDeck.getSessionMeta !== "function" || !Array.isArray(ai?.list)) return null;
+  const buckets = new Map();
+  for (const s of ai.list) {
+    const meta = s?.sid ? agentDeck.getSessionMeta(s.sid) : null;
+    const rounds = Array.isArray(meta?.rounds) ? meta.rounds : [];
+    if (!rounds.length) continue;
+    const avgTok = Math.round(((s.out || 0) + (s.fresh || 0) * 0.25) / rounds.length);
+    for (const r of rounds) {
+      const ms = Number(r?.doneAt || r?.startedAt || r?.at || 0);
+      if (!(ms > 0)) continue;
+      const d = resolveAiDay(ms, cfg);
+      if (d.key !== dayKey) continue;
+      const bMin = Math.floor(normalize(d.t, cfg) / 5) * 5;
+      const row = buckets.get(bMin) || [bMin, 0, 0];
+      const roundTok = Number(r?.out || 0) + Number(r?.tok || 0) || avgTok;
+      row[1] += roundTok;
+      row[2] += 1;
+      buckets.set(bMin, row);
+    }
+  }
+  return buckets.size ? [...buckets.values()].sort((a, b) => a[0] - b[0]) : null;
+}
+
+function collectDayNotePulses(app, dayKey, cfg) {
+  const files = app?.vault?.getMarkdownFiles?.();
+  if (!Array.isArray(files) || !files.length) return [];
+  const out = [];
+  for (const f of files) {
+    const ms = Number(f?.stat?.mtime);
+    if (!(ms > 0)) continue;
+    const d = resolveAiDay(ms, cfg);
+    if (d.key !== dayKey) continue;
+    out.push(Math.round(normalize(d.t, cfg)));
+  }
+  return out;
+}
 
 /**
  * Interactive Nautilus Spiral sidebar view, composing declarative `buildSpiralScene` state
@@ -84,6 +124,7 @@ export class SpiralView extends OB.ItemView {
   go(n) {
     this.stopPlay();
     this._agentHoverExpanded = null;
+    this._flat2dYaw = 0;
     this.offset = n;
     this._enter = true;
     return this.render();
@@ -128,6 +169,56 @@ export class SpiralView extends OB.ItemView {
     this._playStep = null;
   }
 
+  _is25dEffective(cfg = this.plugin.settings) {
+    return Boolean(cfg?.spiralDepth25d) && (this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false);
+  }
+
+  toggleDepth25d() {
+    const cfg = this.plugin.settings;
+    if (!this._is25dEffective(cfg)) {
+      if (this._toggling25d) return null;
+      this._toggling25d = true;
+      return (async () => {
+        try {
+          const gate = this.plugin.requireProFeature
+            ? await this.plugin.requireProFeature(PRO_SCOPES.SPIRAL_25D, {
+              onChanged: () => this.render({ force: true }),
+            })
+            : { allowed: this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false };
+          if (!gate.allowed) return null;
+          this._exiting25d = false;
+          const flatYaw = this._flat2dYaw || 0;
+          this._flat2dYaw = 0;
+          if (Math.abs(flatYaw) > 1e-4 && !this._spiral25dCam) {
+            this._spiral25dCam = { yaw: flatYaw, zoom: 1, panX: 0, panY: 0 };
+          }
+          cfg.spiralDepth25d = true;
+          this._pending25dEnter = true;
+          this.plugin.saveSoon();
+          return await this.render({ force: true });
+        } finally {
+          this._toggling25d = false;
+        }
+      })();
+    }
+    if (this._exiting25d) return;
+    const finishExit = (finalCam) => {
+      const rawYaw = Number.isFinite(finalCam?.yaw) ? finalCam.yaw : (this._spiral25dCam?.yaw || 0);
+      this._exiting25d = false;
+      cfg.spiralDepth25d = false;
+      this._spiral25dCam = null;
+      this._flat2dYaw = Math.abs(rawYaw) > 1e-4 ? rawYaw : 0;
+      this.plugin.saveSoon();
+      return this.render({ force: true, keepFlat2dYaw: true });
+    };
+    if (typeof this._exit25dTransition === "function" && !cfg.spiralCollapsed && this._play == null) {
+      this._exiting25d = true;
+      this._exit25dTransition((finalCam) => { finishExit(finalCam); });
+      return;
+    }
+    return finishExit(this._spiral25dCam);
+  }
+
   _hideDotTip() {
     this._dotTipAc?.abort();
     this._dotTipAc = null;
@@ -169,6 +260,12 @@ export class SpiralView extends OB.ItemView {
     clearTimeout(this._hoverClose);
     this._hoverListeners?.abort();
     this._hoverListeners = null;
+    this._spiral25dCleanup?.();
+    this._spiral25dCleanup = null;
+    this._exit25dTransition = null;
+    this._pending25dEnter = false;
+    this._exiting25d = false;
+    this._flat2dYaw = 0;
     this._clearPomoTimer();
     this._hideDotTip();
     this.stopPlay();
@@ -178,7 +275,7 @@ export class SpiralView extends OB.ItemView {
   date() { return this.plugin.today().add(this.offset, "days"); }
   path() { return this.plugin.journalPath(this.date()); }
 
-  async render({ force = false } = {}) {
+  async render({ force = false, keepFlat2dYaw = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
     const root = this.containerEl.children[1];
     const cfg = this.plugin.settings;
@@ -212,13 +309,15 @@ export class SpiralView extends OB.ItemView {
     const containerW = root.clientWidth || this.containerEl?.clientWidth || 0;
     const labelPolicy = resolveSpiralLabelPolicy(cfg.showSpiralLabels, containerW, { dayRel: realRel, debug: this.plugin.debugSpiralLabels });
     const wideLabels = labelPolicy.show;
+    const allow25d = this._is25dEffective(cfg);
+    const renderCfg = allow25d === Boolean(cfg.spiralDepth25d) ? cfg : { ...cfg, spiralDepth25d: allow25d };
     const computeSig = isPastStatic && effContent != null
       ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: mirrored?.sig || "" })
       : null;
     const pastRenderKey = isPastStatic && computeSig != null
       ? pastDayRenderSig({
         computeSig,
-        cfg,
+        cfg: renderCfg,
         aiDay: aiDayRaw,
         gameDay: gameDayRaw,
         deckCount: deckBindings ? deckBindings.size : 0,
@@ -227,12 +326,19 @@ export class SpiralView extends OB.ItemView {
         pinnedKeys: getPinnedTaskKeys(cfg.pinnedTasks, dayKey),
       })
       : null;
-    if (pastRenderKey && !force && !this._enter && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
+    const resetFlat2d = !allow25d && !keepFlat2dYaw && Math.abs(this._flat2dYaw || 0) > 1e-4;
+    if (!allow25d && !keepFlat2dYaw) this._flat2dYaw = 0;
+    if (pastRenderKey && !force && !this._enter && !resetFlat2d && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
     this._lastPastRenderKey = pastRenderKey;
 
     clearTimeout(this._hoverClose);
     this._hoverListeners?.abort();
     this._hoverListeners = null;
+    this._spiral25dCleanup?.();
+    this._spiral25dCleanup = null;
+    this._exit25dTransition = null;
+    this._exiting25d = false;
+    if (cfg.spiralCollapsed || playing) this._pending25dEnter = false;
     this._clearPomoTimer();
     this._hideDotTip();
     root.empty();
@@ -241,13 +347,13 @@ export class SpiralView extends OB.ItemView {
     root.toggleClass("naut-enter", enter);
     root.toggleClass("naut-playing", playing);
     root.onclick = (e) => {
-      if (e.target?.closest?.(".naut-seg, .naut-hit, .naut-gap, .naut-slot, .naut-log, .naut-row, .naut-ai-col, .naut-proj-head")) {
+      if (e.target?.closest?.(".naut-seg, .naut-seg-3d, .naut-hit, .naut-gap, .naut-slot, .naut-log, .naut-row, .naut-ai-col, .naut-proj-head")) {
         this.plugin.sound("tick");
       }
     };
     root.removeClass("naut-has-hot");
 
-    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing });
+    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d });
     if (hdr.missingFile) return;
 
     const nowM = OB.moment();
@@ -344,7 +450,7 @@ export class SpiralView extends OB.ItemView {
     const pomoSlot = dayRel === 0 && (cfg.showPomodoro !== false || Boolean(cfg.pomodoro?.active)) ? root.createDiv() : null;
     const svgHost = cfg.spiralCollapsed
       ? null
-      : prepareSvgHost({ root, showLabels: !playing && wideLabels });
+      : prepareSvgHost({ root, showLabels: !playing && wideLabels, depth25d: allow25d });
 
     if (cfg.spiralCollapsed) {
       const cBar = root.createDiv({ cls: "naut-collapsed-bar", text: t("spiral.spiral_collapsed_click_to_expand") });
@@ -358,12 +464,16 @@ export class SpiralView extends OB.ItemView {
       items,
       orphans,
       plan,
-      cfg,
+      cfg: renderCfg,
       bounds,
       now,
       dayRel,
       playing,
       aiDay: ai,
+      aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, cfg) : null,
+      notePulses: allow25d ? collectDayNotePulses(this.app, dayKey, cfg) : [],
+      cam25d: allow25d ? (this._spiral25dCam || null) : null,
+      yaw2d: !allow25d ? (this._flat2dYaw || 0) : 0,
       agentCatalog: catalog,
       gameDay: games,
       deckStateOf,
@@ -403,8 +513,10 @@ export class SpiralView extends OB.ItemView {
       svgCtl = renderSpiralSvg({
         root,
         hover: svgHost.hover,
+        stage: svgHost.stage,
         svg: svgHost.svg,
         labelsG: svgHost.labelsG,
+        depth25d: allow25d,
         scene,
         view: this,
         plugin: this.plugin,

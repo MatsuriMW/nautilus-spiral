@@ -25,8 +25,10 @@ function matches(value, pattern) {
 }
 
 function sameToken(a, b) {
-  return typeof a === "string" && typeof b === "string" && a.length === b.length &&
-    timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
 }
 
 function normalizeEmail(value) {
@@ -105,12 +107,22 @@ export function createActivationService({ secret, adminToken, store, sendCode })
     const id = mac("license", input.code);
     const license = await readLicense(id);
     if (!sameToken(license.owner, mac("email", email))) reject(404, "license_not_found");
-    if (!(await store.create("nautilus:pro:v1:resend:" + id, "1", RESEND_WAIT))) reject(429, "resend_wait");
+    const resendKey = "nautilus:pro:v1:resend:" + id;
+    if (!(await store.create(resendKey, "1", RESEND_WAIT))) reject(429, "resend_wait");
     const challenge = randomToken();
     const otp = String(randomInt(1_000_000)).padStart(6, "0");
-    const entry = { license: id, otp: mac("otp", challenge + ":" + otp), attempts: OTP_ATTEMPTS };
-    await store.create(challengePath(challenge), JSON.stringify(entry), OTP_TTL);
-    await sendCode(email, otp);
+    const cPath = challengePath(challenge);
+    const entryRaw = JSON.stringify({ license: id, otp: mac("otp", challenge + ":" + otp), attempts: OTP_ATTEMPTS });
+    await store.create(cPath, entryRaw, OTP_TTL);
+    try {
+      await sendCode(email, otp);
+    } catch (err) {
+      await Promise.all([
+        store.replace(resendKey, "1", null).catch(() => {}),
+        store.replace(cPath, entryRaw, null).catch(() => {}),
+      ]);
+      throw err;
+    }
     return { challenge };
   }
 

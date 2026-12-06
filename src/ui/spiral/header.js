@@ -7,7 +7,7 @@ import { isVaultFile } from "../../host/obsidian-guards.js";
  * Render the SpiralView top navigation and action bar.
  * Returns `{ missingFile: true }` when the target daily note does not exist.
  */
-export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing }) {
+export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive = !!cfg.spiralDepth25d }) {
   const head = root.createDiv({ cls: "naut-head" });
   const prev = head.createEl("button", { text: "‹" });
   head.createSpan({ cls: "naut-date", text: date.format(t("spiral.ddd_mmm_d")) });
@@ -112,6 +112,28 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
       });
     }
     menu.showAtMouseEvent(e);
+  };
+
+  const depthBtn = head.createEl("button", {
+    cls: "naut-playback naut-head-btn" + (depth25dActive ? " is-on" : ""),
+    attr: {
+      "aria-label": depth25dActive
+        ? t("spiral.depth_25d_on")
+        : t("spiral.depth_25d_off"),
+      "aria-pressed": depth25dActive ? "true" : "false",
+    },
+  });
+  if (OB.setIcon) OB.setIcon(depthBtn, "layers");
+  else depthBtn.setText("2.5D");
+  depthBtn.onclick = () => view.toggleDepth25d();
+  depthBtn.oncontextmenu = (e) => {
+    e.preventDefault();
+    cfg.spiral25dAngle = cfg.spiral25dAngle === "high" ? "iso" : "high";
+    if (!depth25dActive) {
+      return view.toggleDepth25d();
+    }
+    plugin.saveSoon();
+    view.render({ force: true });
   };
 
   const collapseBtn = head.createEl("button", {

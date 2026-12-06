@@ -60,7 +60,7 @@ function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
   const mtime = has ? (Number(file?.stat?.mtime) || 0) : 0;
   const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
   const aiSnap = aiDay
-    ? `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}`
+    ? `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${(aiDay.list || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}`
     : "";
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
   const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";

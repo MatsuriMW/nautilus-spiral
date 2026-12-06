@@ -326,6 +326,10 @@ import {
   setLocale,
   t,
 } from "./i18n/index.js";
+import {
+  PRO_FEATURE_REGISTRY,
+  PRO_SCOPES,
+} from "./core/license.js";
 import { JournalWriteQueue } from "./storage/journal-queue.js";
 import {
   SETTINGS_SCHEMA_VERSION,
@@ -374,6 +378,8 @@ import { BoundsModal } from "./ui/modals/bounds-modal.js";
 import { GoalModal } from "./ui/modals/goal-modal.js";
 import { SpiralJournalSetupModal, VaultTemplatePickerModal } from "./ui/modals/journal-setup-modal.js";
 import { PomodoroDoneModal } from "./ui/modals/pomodoro-done-modal.js";
+import { OnlineProModal } from "./ui/modals/online-pro-modal.js";
+import { ProModal } from "./ui/modals/pro-modal.js";
 import { QuickPanel } from "./ui/modals/quick-panel.js";
 import { SchedulePresetModal } from "./ui/modals/schedule-preset-modal.js";
 import { StatusModal } from "./ui/modals/status-modal.js";
@@ -740,6 +746,10 @@ export const core = {
   SchedulePresetModal,
   GoalModal,
   PomodoroDoneModal,
+  ProModal,
+  OnlineProModal,
+  PRO_SCOPES,
+  PRO_FEATURE_REGISTRY,
   QuickPanel,
   SpiralJournalSetupModal,
   VaultTemplatePickerModal,

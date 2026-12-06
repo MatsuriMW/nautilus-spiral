@@ -1,5 +1,5 @@
 import * as OB from "obsidian";
-import { splitList } from "../core/path-utils.js";
+import { splitList, stripOuterQuotes } from "../core/path-utils.js";
 import { splitLines } from "../core/tokens.js";
 import { WIDGETS_JSON_SCHEMA } from "../protocol/contracts.js";
 import {
@@ -257,14 +257,24 @@ export class HostAdapter {
     }
   }
 
-  async writeJsonFileAtomic(p, data) {
+  _uniqueTmpPath(p) {
+    return `${p}.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  }
+
+  async writeJsonFileAtomic(p, data, opts = {}) {
     const fs = this.safeNode("fs");
     if (!fs || !p) return false;
-    const tmp = `${p}.tmp`;
+    const tmp = this._uniqueTmpPath(p);
     await this.mkdirp(this.pathDirname(p));
-    await fs.promises.writeFile(tmp, typeof data === "string" ? data : JSON.stringify(data), "utf8");
-    await this._renameAtomic(fs, tmp, p);
-    return true;
+    const writeOpts = opts?.mode ? { encoding: "utf8", mode: opts.mode } : "utf8";
+    try {
+      await fs.promises.writeFile(tmp, typeof data === "string" ? data : JSON.stringify(data), writeOpts);
+      await this._renameAtomic(fs, tmp, p);
+      return true;
+    } catch (e) {
+      try { await fs.promises.unlink(tmp); } catch { /* ignore */ }
+      throw e;
+    }
   }
 
   async readGzipJson(p) {
@@ -278,22 +288,32 @@ export class HostAdapter {
   writeGzipJsonAtomicSync(p, payloadStr) {
     const fs = this.safeNode("fs"), zlib = this.safeNode("zlib");
     if (!fs || !zlib || !p) return false;
-    const tmp = `${p}.tmp`;
+    const tmp = this._uniqueTmpPath(p);
     fs.mkdirSync(this.pathDirname(p), { recursive: true });
-    fs.writeFileSync(tmp, zlib.gzipSync(payloadStr));
-    this._renameAtomicSync(fs, tmp, p);
-    return true;
+    try {
+      fs.writeFileSync(tmp, zlib.gzipSync(payloadStr));
+      this._renameAtomicSync(fs, tmp, p);
+      return true;
+    } catch (e) {
+      try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+      throw e;
+    }
   }
 
   async writeGzipJsonAtomic(p, payloadStr) {
     const fs = this.safeNode("fs"), zlib = this.safeNode("zlib");
     if (!fs || !zlib || !p) return false;
-    const tmp = `${p}.tmp`;
+    const tmp = this._uniqueTmpPath(p);
     await fs.promises.mkdir(this.pathDirname(p), { recursive: true });
-    const gz = await new Promise((res, rej) => zlib.gzip(payloadStr, (e, out) => (e ? rej(e) : res(out))));
-    await fs.promises.writeFile(tmp, gz);
-    await this._renameAtomic(fs, tmp, p);
-    return true;
+    try {
+      const gz = await new Promise((res, rej) => zlib.gzip(payloadStr, (e, out) => (e ? rej(e) : res(out))));
+      await fs.promises.writeFile(tmp, gz);
+      await this._renameAtomic(fs, tmp, p);
+      return true;
+    } catch (e) {
+      try { await fs.promises.unlink(tmp); } catch { /* ignore */ }
+      throw e;
+    }
   }
 
   async readVaultJson(vaultAdapter, filePath, fallback = null) {
@@ -402,9 +422,15 @@ export class HostAdapter {
   }
 
   activateObsidianApp() {
-    if (!this.isMacDesktop()) return false;
-    this.run("/usr/bin/open", ["-a", "Obsidian"]);
-    return true;
+    if (this.isMacDesktop()) {
+      this.run("/usr/bin/open", ["-a", "Obsidian"]);
+      return true;
+    }
+    if (this.isDesktop() && typeof window !== "undefined" && typeof window.focus === "function") {
+      window.focus();
+      return true;
+    }
+    return false;
   }
 
   triggerWidgetReload() {
@@ -424,7 +450,7 @@ export class HostAdapter {
   playSystemSound(soundSetting) {
     if (this.isMacDesktop()) return this.playMacSound(soundSetting);
     if (this.capabilities.windows && this.capabilities.localAudioFile) {
-      const s = String(soundSetting || "").trim();
+      const s = stripOuterQuotes(soundSetting);
       if (!s) return false;
       if (/\.wav$/i.test(s) && (s.includes("/") || s.includes("\\") || isAbsPath(s))) {
         const full = this.expandHome(s);
@@ -470,7 +496,7 @@ export class HostAdapter {
       }
       const r = await this.run(
         "powershell.exe",
-        ["-NoProfile", "-NonInteractive", "-Command", "[System.Diagnostics.Process]::GetProcesses() | ForEach-Object { try { $_.MainModule.FileName } catch { $_.ProcessName } }"],
+        ["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); [System.Diagnostics.Process]::GetProcesses() | ForEach-Object { try { $_.MainModule.FileName } catch { $_.ProcessName } }"],
         5000,
       );
       return r.code === 0 ? matchGameProcesses(splitLines(r.stdout), gameProcs) : new Set();
@@ -537,7 +563,7 @@ export class HostAdapter {
       if (plat === "win32") {
         cp.execFile(
           "powershell.exe",
-          ["-NoProfile", "-NonInteractive", "-Command", "Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like 'DeepSeek*') { $_.LocalPort } }"],
+          ["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -like 'DeepSeek*') { $_.LocalPort } }"],
           { timeout: 5000, maxBuffer: 4 << 20, windowsHide: true },
           (err, out) => {
             if (!err && out) {

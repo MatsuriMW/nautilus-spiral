@@ -1,22 +1,15 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
-import {
-  OVERVIEW_KINDS,
-  computeCyclePeriod,
-  computeWindowStats,
-} from "../../core/overview.js";
-import {
-  anomaliesOf,
-  computeCorrelations,
-  computePhases,
-  normalizeOverviewMeta,
-} from "../../core/overview-analysis.js";
+import { OVERVIEW_KINDS, computeCyclePeriod, computeWindowStats } from "../../core/overview.js";
+import { anomaliesOf, computeCorrelations, computePhases, normalizeOverviewMeta } from "../../core/overview-analysis.js";
 import { addDaysYmd } from "../../core/time.js";
 import { clearHostTimeout, setHostTimeout } from "../../host/capabilities.js";
 import { svgEl } from "../dom-helpers.js";
 import { renderCompareView } from "./compare.js";
 import { bindCycleInteractions, renderCycle } from "./cycle.js";
 import { applyDialZoom, bindDialInteractions, renderDial } from "./dial.js";
+import { renderAiProjectBar } from "./ai-projects.js";
+import { createDial3dController } from "./dial-3d.js";
 import { createDialPlayback } from "./playback.js";
 import {
   openPhaseRenameModal,
@@ -89,6 +82,9 @@ function drawLegendIcon(svg, doc, kind) {
     svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
   } else if (kind === "hatch") {
     svgEl("rect", { x: 1, y: 1, width: 10, height: 10, fill: "none", stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
+  } else if (kind === "aiStack") {
+    svgEl("rect", { x: 2, y: 6, width: 8, height: 4, rx: 1, fill: "var(--naut-kw-done)" }, svg, doc);
+    svgEl("rect", { x: 2, y: 2, width: 8, height: 4, rx: 1, fill: "var(--naut-ai)" }, svg, doc);
   } else if (kind === "focus") {
     svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-text)", "fill-opacity": 0.08 }, svg, doc);
     svgEl("line", { x1: 0, y1: 2, x2: 12, y2: 2, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
@@ -113,19 +109,21 @@ export function mountOverviewPanel(container, plugin) {
     anomalies: new Map(),
     correlations: [],
     view: "dial",
-    cycle: "week",
+    dial3d: false,
+    cycle: "quarter",
     cmp: "prev",
     cmpExp: 0,
     cmpPhaseA: null,
     cmpPhaseB: null,
     cmpCtx: 0,
-    N: 7,
+    N: 30,
     end: 0,
     focus: 0,
     filter: "all",
     win: null,
     lastWin: [14 * 60, 17 * 60],
-    aiLine: false,
+    aiLine: true,
+    aiProjFilter: null,
     unit: "day",
     lite: true,
     full: false,
@@ -185,16 +183,8 @@ export function mountOverviewPanel(container, plugin) {
     },
   });
 
-  const refreshBtn = bar.createEl("button", {
-    cls: "naut-ov-mini-btn",
-    text: t("reviewView.refresh"),
-    attr: { type: "button" },
-  });
-  const planBtn = bar.createEl("button", {
-    cls: "naut-ov-mini-btn",
-    text: t("overview.copy_ai_plan"),
-    attr: { type: "button", title: t("overview.copy_ai_plan_tip") },
-  });
+  const refreshBtn = bar.createEl("button", { cls: "naut-ov-mini-btn", text: t("reviewView.refresh"), attr: { type: "button" } });
+  const planBtn = bar.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.copy_ai_plan"), attr: { type: "button", title: t("overview.copy_ai_plan_tip") } });
   planBtn.onclick = (ev) => { plugin.openAiPlanMenu?.(ev); };
 
   // Timeline
@@ -231,13 +221,19 @@ export function mountOverviewPanel(container, plugin) {
   const zFullBtn = zoomBar.createEl("button", { text: "⤢", attr: { type: "button", title: t("overview.zoom_full") } });
 
   const dialSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-dial-svg" }, dialWrap, doc);
-  const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, state, plugin, signal });
+  const cycSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cyc-svg" }, dialWrap, doc);
+  const dial3d = createDial3dController({
+    dialWrap, dialSvg, cycSvg, state, signal,
+    onPickDay: (i) => pickDay(i, true), onShowTip: showTip, onHideTip: hideTip,
+    onModeChange: () => renderAll(), render2d: () => renderDial(dialSvg, state, zoomLab), renderCycle2d: () => renderCycle(cycSvg, state),
+  });
+  const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, dial3d, state, plugin, signal });
   const cmpWrap = stage.createDiv({ cls: "naut-ov-cmp-wrap" });
-  const cycSvg = svgEl("svg", { viewBox: "0 0 640 640", class: "naut-ov-cyc-svg" }, stage, doc);
 
   const bigCount = stage.createDiv({ cls: "naut-ov-bigcount" });
   const caption = stage.createDiv({ cls: "naut-ov-caption" });
   const filtersEl = stage.createDiv({ cls: "naut-ov-filters" });
+  const projBar = stage.createDiv({ cls: "naut-ov-proj-bar" });
   const legendEl = stage.createDiv({ cls: "naut-ov-legend" });
 
   // Right aside
@@ -264,13 +260,8 @@ export function mountOverviewPanel(container, plugin) {
   };
 
   const renderStatusState = () => {
-    if (state.loadingMore) {
-      loadBadge.setText(t("overview.loading_history_tpl", { v0: state.loadedDays, v1: state.totalDays }));
-      loadBadge.style.display = "";
-    } else {
-      loadBadge.setText("");
-      loadBadge.style.display = "none";
-    }
+    loadBadge.setText(state.loadingMore ? t("overview.loading_history_tpl", { v0: state.loadedDays, v1: state.totalDays }) : "");
+    loadBadge.style.display = state.loadingMore ? "" : "none";
   };
 
   const renderHighlightBar = () => {
@@ -309,6 +300,7 @@ export function mountOverviewPanel(container, plugin) {
     }
     subbar.style.display = "";
     if (state.view === "dial") {
+      dial3d.mountToggle(subbar);
       const unitSeg = subbar.createSpan({ cls: "naut-ov-seg" });
       unitSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.ring_equals") });
       for (const [id, key] of [["day", "overview.unit_day"], ["week", "overview.unit_week"]]) {
@@ -326,6 +318,7 @@ export function mountOverviewPanel(container, plugin) {
       });
       winBtn.onclick = () => { state.win = state.win ? null : state.lastWin; renderAll(); };
     } else if (days.length) {
+      dial3d.mountToggle(subbar);
       const cycSeg = subbar.createSpan({ cls: "naut-ov-seg" });
       cycSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.two_turns_equals") });
       for (const cm of CYCLE_MODES) {
@@ -367,14 +360,17 @@ export function mountOverviewPanel(container, plugin) {
     legendEl.empty();
     if (state.view === "cmp") {
       filtersEl.style.display = "none";
+      projBar.style.display = "none";
       legendEl.style.display = "none";
       bigCount.style.display = "none";
+      caption.style.display = "";
       caption.setText(t("overview.caption_cmp"));
       return;
     }
     filtersEl.style.display = "";
     legendEl.style.display = "";
     bigCount.style.display = "";
+    caption.style.display = state.dial3d ? "none" : "";
 
     const days = (state.model?.days || []).slice(Math.max(0, state.end - state.N + 1), state.end + 1);
     const cnt = {};
@@ -392,8 +388,8 @@ export function mountOverviewPanel(container, plugin) {
       attr: { type: "button" },
     });
     allBtn.appendText(t("overview.filter_all"));
-    allBtn.createEl("sup", { text: String(humanTotal) });
-    allBtn.onclick = () => { state.filter = "all"; renderAll(); };
+    allBtn.createEl("sup", { text: String(humanTotal + cnt.ai) });
+    allBtn.onclick = () => { state.filter = "all"; state.aiLine = true; renderAll(); };
 
     for (const k of OVERVIEW_KINDS) {
       const b = filtersEl.createEl("button", {
@@ -405,41 +401,43 @@ export function mountOverviewPanel(container, plugin) {
       b.createEl("sup", { text: String(cnt[k.id] || 0) });
       b.onclick = () => { state.filter = k.id; renderAll(); };
     }
+    renderAiProjectBar(projBar, days, state, renderAll);
 
     const recCount = days.filter((d) => d.humanMin || d.doneN).length;
     if (state.view === "dial") {
-      caption.setText(t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
+      if (state.dial3d) caption.setText("");
+      else caption.setText(t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
       if (state.win) {
         const w = computeWindowStats(state.win, days);
         bigCount.setText(t("overview.bigcount_win_tpl", { v0: w.act, v1: w.days }));
       } else {
         bigCount.setText(t("overview.bigcount_rec_tpl", { v0: recCount, v1: days.length }));
       }
-      const items = [
-        [t("overview.legend_start"), "start"],
-        [t("overview.legend_end"), "end"],
-        [t("overview.legend_petal"), "petal"],
-        [t("overview.legend_gravity"), "gravity"],
-        [t("overview.legend_anom"), "anom"],
-        [t("overview.legend_frag"), "frag"],
-        [t("overview.legend_inferred"), "inferred"],
-        [t("overview.legend_note"), "note"],
-        [t("overview.legend_nudge"), "nudge"],
-        [t("overview.legend_ds"), "ds"],
-        [state.win ? t("overview.legend_win_drag") : t("overview.legend_win_off"), "win"],
-      ];
-      for (const [label, kind] of items) {
+      const itemKeys = state.dial3d
+        ? [
+          ["overview.legend_start_3d", "start"], ["overview.legend_ai_stack", "aiStack"],
+          ["overview.legend_petal", "petal"], ["overview.legend_anom", "anom"],
+          ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_3d" : "overview.legend_win_off", "win"],
+        ]
+        : [
+          ["overview.legend_start", "start"], ["overview.legend_end", "end"], ["overview.legend_petal", "petal"],
+          ["overview.legend_gravity", "gravity"], ["overview.legend_anom", "anom"], ["overview.legend_frag", "frag"],
+          ["overview.legend_inferred", "inferred"], ["overview.legend_note", "note"], ["overview.legend_nudge", "nudge"],
+          ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_drag" : "overview.legend_win_off", "win"],
+        ];
+      for (const [key, kind] of itemKeys) {
         const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
         const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
         drawLegendIcon(g, doc, kind);
-        sp.appendText(label);
+        sp.appendText(t(key));
       }
     } else {
       const slots = cyclePeriod?.slots || [];
       const cycRec = slots.filter((x) => x.d && (x.d.humanMin || x.d.doneN)).length;
       bigCount.setText(t("overview.bigcount_rec_tpl", { v0: cycRec, v1: slots.length }));
       const cycName = t(CYCLE_MODES.find((c) => c.id === state.cycle)?.labelKey || "overview.cycle_week");
-      caption.setText(t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
+      if (state.dial3d) caption.setText("");
+      else caption.setText(t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
       for (const [label, kind] of [
         [t("overview.kind_main"), "main"],
         [t("overview.legend_missing"), "hatch"],
@@ -489,7 +487,9 @@ export function mountOverviewPanel(container, plugin) {
     rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
 
     mainGrid.classList.toggle("is-full", state.full);
-    dialWrap.style.display = state.view === "dial" ? "" : "none";
+    dialWrap.style.display = state.view === "cmp" ? "none" : "";
+    dialWrap.classList.toggle("is-cyc", state.view === "cyc");
+    dialSvg.style.display = state.view === "dial" ? "" : "none";
     cycSvg.style.display = state.view === "cyc" ? "" : "none";
     cmpWrap.style.display = state.view === "cmp" ? "" : "none";
 
@@ -521,9 +521,9 @@ export function mountOverviewPanel(container, plugin) {
     renderSubbar();
 
     let cyclePeriod = null;
-    if (state.view === "dial") renderDial(dialSvg, state, zoomLab);
-    else if (state.view === "cyc") cyclePeriod = renderCycle(cycSvg, state);
+    if (state.view === "dial" || state.view === "cyc") cyclePeriod = dial3d.render(zoomLab);
     else {
+      dial3d.pause();
       renderCompareView(cmpWrap, state, plugin, {
         onSetCmpMode: (m) => { state.cmp = m; renderAll(); },
         onSetCmpPhases: (a, b) => { state.cmpPhaseA = a; state.cmpPhaseB = b; renderAll(); },
@@ -627,6 +627,7 @@ export function mountOverviewPanel(container, plugin) {
   };
 
   const zoomBy = (factor, at = null) => {
+    if (state.dial3d) { dial3d.zoomBy(factor, zoomLab); return; }
     const z = state.zoom;
     const nk = Math.min(6, Math.max(1, z.k * factor));
     if (at) {
@@ -644,7 +645,7 @@ export function mountOverviewPanel(container, plugin) {
   liteBtn.onclick = () => { state.lite = !state.lite; renderAll(); };
   zInBtn.onclick = () => zoomBy(1.4);
   zOutBtn.onclick = () => zoomBy(1 / 1.4);
-  zResetBtn.onclick = () => zoomBy(1 / state.zoom.k);
+  zResetBtn.onclick = () => (state.dial3d ? dial3d.resetCamera(zoomLab) : zoomBy(1 / state.zoom.k));
   zFullBtn.onclick = () => { state.full = !state.full; renderAll(); };
 
   bindTimelineInteractions(tlSvg, state, {
@@ -719,10 +720,10 @@ export function mountOverviewPanel(container, plugin) {
     if (!root.isConnected || e.target?.closest?.("input, textarea, select")) return;
     if (e.key === "ArrowLeft") pickDay(state.focus - 1, true);
     else if (e.key === "ArrowRight") pickDay(state.focus + 1, true);
-    else if (state.view === "dial") {
+    else if (state.view === "dial" || (state.view === "cyc" && state.dial3d)) {
       if (e.key === "+" || e.key === "=") zoomBy(1.4);
       else if (e.key === "-") zoomBy(1 / 1.4);
-      else if (e.key === "0") zoomBy(1 / state.zoom.k);
+      else if (e.key === "0") { if (state.dial3d) dial3d.resetCamera(zoomLab); else zoomBy(1 / state.zoom.k); }
     }
   }, { signal });
 
@@ -782,6 +783,7 @@ export function mountOverviewPanel(container, plugin) {
   return {
     destroy() {
       dialPlayback.stop();
+      dial3d.destroy();
       ac.abort();
       if (resizeTimer) clearHostTimeout(resizeTimer);
       tipEl.remove();

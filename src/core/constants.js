@@ -1,4 +1,5 @@
 import { getHooks } from "./hooks.js";
+import { normVaultPath } from "./path-utils.js";
 import { t } from "../i18n/index.js";
 
 export const VIEW_TYPE = "nautilus-spiral";
@@ -52,7 +53,7 @@ export function normalizeSpiralJournalPolicy(raw, { legacyAutoCreate = true } = 
     configured: src.configured === true,
     mode,
     templateSource,
-    templatePath: String(src.templatePath || "").trim(),
+    templatePath: normVaultPath(src.templatePath),
     templateText: String(src.templateText ?? ""),
     aiPlacement,
     aiAnchorHeading: String(src.aiAnchorHeading || "").trim(),
@@ -142,6 +143,8 @@ export function createDefaults() {
     reviewAiPrompt: "",
     hideDoneOnSpiral: false,
     spiralCollapsed: false,
+    spiralDepth25d: false,
+    spiral25dAngle: "iso",
     showSpiralLabels: "auto",
     progressStep: 25,
     respectEventOrder: false,

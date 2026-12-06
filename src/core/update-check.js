@@ -104,6 +104,8 @@ const SAFE_CONFIG_KEYS = [
   "gameAutoLogMinMinutes",
   "hideDoneOnSpiral",
   "spiralCollapsed",
+  "spiralDepth25d",
+  "spiral25dAngle",
   "showSpiralLabels",
   "progressStep",
   "updateCheck",

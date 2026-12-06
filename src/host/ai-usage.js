@@ -1,7 +1,7 @@
 import { t } from "../i18n/index.js";
 import { AI_AGENTS, AI_FRESH_DAYS, AI_IDLE, AI_STORE_V, DSH_TOUCH } from "../core/constants.js";
 import { aiAgent, aiDay, aiIsPrompt, aiJoin, aiOn, aiPick, aiPrimary, aiProject, aiStep, todoOf } from "../core/ai-core.js";
-import { isAbsPath, normPath } from "../core/path-utils.js";
+import { isAbsPath, normPath, stripOuterQuotes } from "../core/path-utils.js";
 import { fmtDate, unionSegs } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
 import { defaultHost } from "./desktop-adapter.js";
@@ -171,7 +171,10 @@ export class AiUsage {
       [host.pathJoin(home, ".claude/projects"), "claude"],
       [host.pathJoin(home, ".config/claude/projects"), "claude"],
     ];
-    for (const d of host.env("CLAUDE_CONFIG_DIR").split(",").filter(Boolean)) r.push([host.pathJoin(d, "projects"), "claude"]);
+    for (const rawDir of host.env("CLAUDE_CONFIG_DIR").split(",")) {
+      const d = stripOuterQuotes(rawDir);
+      if (d) r.push([host.pathJoin(host.expandHome(d), "projects"), "claude"]);
+    }
     const cHome = codexHome(host);
     r.push(
       [host.pathJoin(cHome, "sessions"), "codex"],
@@ -376,7 +379,7 @@ export class AiUsage {
     let s = day.sess.get(sid);
     if (!s) day.sess.set(sid, s = { proj: aiProject(cwd, this.host.homedir()), cwd: cwd || "", app: app || "", agent: fc.agent, ts: [], text: "" });
     s.ts.push(tMin);
-    return { key, day, s };
+    return { key, day, s, t: tMin };
   }
 
   addPrompt(day, s, text) {
@@ -390,7 +393,7 @@ export class AiUsage {
     try { d = JSON.parse(line); } catch { return; }
     if (d.type === "ai-title") { if (d.aiTitle) fc.titles.set(fc.sid, d.aiTitle); return; }
     if (!["message", "reasoning", "function_call", "function_call_result"].includes(d.type) || !+d.timestamp || this.stale("workbuddy", +d.timestamp)) return;
-    const { key, day, s } = this.touchSess(fc, touched, +d.timestamp, fc.sid, d.cwd, "workbuddy");
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, +d.timestamp, fc.sid, d.cwd, "workbuddy");
     const lv = this.liveOf(fc.sid, "workbuddy", +d.timestamp);
     if (lv) lv.state = d.type === "message" && d.role === "assistant" ? "wait" : "run";
     if (d.type === "message" && d.role === "user") {
@@ -411,6 +414,7 @@ export class AiUsage {
       const cached = (u.inputTokensDetails || []).reduce((k, x) => k + ((x && x.cached_tokens) || 0), 0);
       fc.msgs.set("wb:" + pd.messageId, {
         key,
+        t: Math.round(tMin),
         sid: fc.sid,
         proj: s.proj,
         model: pd.requestModelName || pd.model,
@@ -466,7 +470,7 @@ export class AiUsage {
       return;
     }
     if (!DSH_TOUCH.has(typ) || this.stale("dsh", ms)) return;
-    const { key, day, s } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, "dsh");
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, "dsh");
     const v = this.liveOf(fc.sid, "dsh", ms);
     if (typ === "user/message") {
       const content = data.message ? data.message.content : data.content;
@@ -504,6 +508,7 @@ export class AiUsage {
       const id = msg.id || `dsh:${fc.sid}:${d.seq ?? fc.msgs.size}`;
       fc.msgs.set("dsh:" + id, {
         key,
+        t: Math.round(tMin),
         sid: fc.sid,
         proj: s.proj,
         model,
@@ -535,12 +540,13 @@ export class AiUsage {
         const fp = a.Path || a.TargetFile || a.DirectoryPath || "";
         if (typeof fp === "string" && isAbsPath(fp)) {
           const clean = normPath(fp).replace(/\/+$/, "");
-          fc.cwd = clean.includes("/") ? clean.slice(0, clean.lastIndexOf("/")) : clean;
+          const parent = clean.includes("/") ? clean.slice(0, clean.lastIndexOf("/")) : clean;
+          fc.cwd = /^[a-z]:$/i.test(parent) ? `${parent}/` : parent;
           break;
         }
       }
     }
-    const { key, day, s } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd || "Antigravity", "antigravity");
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd || "Antigravity", "antigravity");
     const v = this.liveOf(fc.sid, "antigravity", ms);
     if (d.type === "USER_INPUT") {
       const raw = String(d.content || "");
@@ -568,7 +574,7 @@ export class AiUsage {
             const last = calls[calls.length - 1], n = String(last.name || "").replace(/^default_api:/, ""), a = last.args || last.arguments || {};
             if (n === "run_command") v.step = aiStep("Bash", { description: a.toolSummary || a.CommandLine });
             else if (n === "edit_file" || n === "replace_file_content" || n === "multi_replace_file_content") v.step = aiStep("Edit", { path: a.Path || a.TargetFile });
-            else if (n === "write_file" || n === " write_to_file") v.step = aiStep("Write", { path: a.Path || a.TargetFile });
+            else if (n === "write_file" || n === "write_to_file") v.step = aiStep("Write", { path: a.Path || a.TargetFile });
             else if (n === "read_file" || n === "view_file") v.step = aiStep("Read", { path: a.Path || a.AbsolutePath });
             else v.step = aiStep(n, a);
           }
@@ -582,7 +588,7 @@ export class AiUsage {
       fc._inChars = 0;
       const outTok = Math.ceil(outChars / 3.5), inTok = Math.ceil(inChars / 3.5);
       if (outTok || inTok) {
-        fc.msgs.set(`ag:${fc.sid}:${d.step_index ?? fc.msgs.size}`, { key, sid: fc.sid, proj: s.proj, model: "antigravity", out: outTok, fresh: inTok, cached: 0 });
+        fc.msgs.set(`ag:${fc.sid}:${d.step_index ?? fc.msgs.size}`, { key, t: Math.round(tMin), sid: fc.sid, proj: s.proj, model: "antigravity", out: outTok, fresh: inTok, cached: 0 });
       }
     }
   }
@@ -605,7 +611,7 @@ export class AiUsage {
       if (tk) fc.tot = { out: tk.output_tokens || 0, fresh: Math.max(0, (tk.input_tokens || 0) - (tk.cached_input_tokens || 0)), cached: tk.cached_input_tokens || 0 };
       return;
     }
-    const { key, day, s } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, fc.app);
+    const { key, day, s, t: tMin } = this.touchSess(fc, touched, ms, fc.sid, fc.cwd, fc.app);
     this.liveCodex(d, p, fc.sid, ms);
     if (d.type === "response_item" && p.type === "message" && p.role === "user") {
       const text = (Array.isArray(p.content) ? p.content : []).filter((b) => b && b.type === "input_text").map((b) => b.text || "").join("").trim();
@@ -618,7 +624,7 @@ export class AiUsage {
     if (tk) {
       const prev = fc.tot || { out: 0, fresh: 0, cached: 0 };
       const cur = { out: tk.output_tokens || 0, fresh: Math.max(0, (tk.input_tokens || 0) - (tk.cached_input_tokens || 0)), cached: tk.cached_input_tokens || 0 };
-      const m = { key, sid: fc.sid, proj: s.proj, model: fc.model, out: Math.max(0, cur.out - prev.out), fresh: Math.max(0, cur.fresh - prev.fresh), cached: Math.max(0, cur.cached - prev.cached) };
+      const m = { key, t: Math.round(tMin), sid: fc.sid, proj: s.proj, model: fc.model, out: Math.max(0, cur.out - prev.out), fresh: Math.max(0, cur.fresh - prev.fresh), cached: Math.max(0, cur.cached - prev.cached) };
       if (m.out || m.fresh || m.cached) fc.msgs.set(`codex:${fc.id || fc.sid}:${fc.msgs.size}`, m);
       fc.tot = cur;
     }
@@ -658,6 +664,7 @@ export class AiUsage {
     if (!u || !d.message.id) return;
     fc.msgs.set(d.message.id + ":" + (d.requestId || ""), {
       key,
+      t: Math.round(tMin),
       sid,
       proj: s.proj,
       model: d.message.model,
@@ -708,10 +715,18 @@ export class AiUsage {
     }
     res.wall = res.segs.reduce((s, [a, b]) => s + b - a, 0);
     const seen = new Set();
+    const pulseMap = new Map();
     for (const fc of this.files.values()) for (const [id, m] of fc.msgs) {
       if (m.key !== key || seen.has(id)) continue;
       seen.add(id);
       res.calls++; res.out += m.out; res.fresh += m.fresh; res.cached += m.cached;
+      if (Number.isFinite(m.t)) {
+        const bMin = Math.floor(m.t / 5) * 5;
+        const pb = pulseMap.get(bMin) || [bMin, 0, 0];
+        pb[1] += (m.out || 0) + Math.round((m.fresh || 0) * 0.25);
+        pb[2] += 1;
+        pulseMap.set(bMin, pb);
+      }
       (res.proj[m.proj] ||= { min: 0, out: 0 }).out += m.out;
       const live = m.model && m.model !== "<synthetic>";
       if (sess.has(m.sid)) {
@@ -746,6 +761,7 @@ export class AiUsage {
         segs: s.segs.map(([a, b]) => [Math.round(a), Math.round(b)]),
       });
     }
+    if (pulseMap.size) res.pulses = [...pulseMap.values()].sort((a, b) => a[0] - b[0]);
     const dsh = !(res.by && res.by.dsh) ? this.dshApi.get(key) : null;
     return dsh ? aiJoin(res, dsh) : res;
   }

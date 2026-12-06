@@ -20,7 +20,7 @@ import {
   isAiSubtreeTask,
   upsertAutoClockLine,
 } from "../core/timing-rules.js";
-import { findBlockIdLine, inJournalDir, splitLines } from "../core/tokens.js";
+import { findBlockIdLine, inJournalDir, joinFolder, splitLines, trimSlash } from "../core/tokens.js";
 import { applyWork, fill, schedule } from "../core/schedule.js";
 import { msToNextMinute } from "../core/spiral-math.js";
 import {
@@ -131,13 +131,17 @@ import {
   tickStatusBar,
 } from "./status-main-controller.js";
 import {
+  PRO_SCOPES,
+} from "../core/license.js";
+import {
   activateProLicense,
   checkProScope,
   clearProLicense,
   initProLicense,
+  requireProFeature,
   touchProTrialStart,
 } from "./license-service.js";
-import { refreshOnlineLicense } from "./online-license.js";
+import { clearOnlineLicense, refreshOnlineLicense } from "./online-license.js";
 import {
   accessPluginSecret,
   buildPluginDebugInfo,
@@ -341,23 +345,43 @@ export default class NautilusSpiral extends OB.Plugin {
       for (const embed of this.spiralEmbeds || []) embed.render();
     }, 300, true);
     this.pruneLogs();
-    this.aiStorePath = `${this.manifest.dir}/ai-usage.json`;
-    this.gameLogPath = `${this.manifest.dir}/game-log.json`;
-    this.overviewCachePath = `${this.manifest.dir}/overview-cache.json`;
-    this.overviewMetaPath = `${this.manifest.dir}/overview-meta.json`;
-    this.proLicensePath = `${this.manifest.dir}/pro-license.json`;
-    this._proInit = initProLicense(this).then((state) => {
-      if (state?.grant?.status === "active") this.refreshReviewViews();
-      return state;
-    }).catch((e) => {
+    const pluginDir = trimSlash(this.manifest?.dir || (this.app?.vault?.configDir ? `${this.app.vault.configDir}/plugins/${this.manifest?.id || "nautilus-spiral"}` : ""));
+    this.aiStorePath = pluginDir ? joinFolder(pluginDir, "ai-usage.json") : "";
+    this.gameLogPath = pluginDir ? joinFolder(pluginDir, "game-log.json") : "";
+    this.overviewCachePath = pluginDir ? joinFolder(pluginDir, "overview-cache.json") : "";
+    this.overviewMetaPath = pluginDir ? joinFolder(pluginDir, "overview-meta.json") : "";
+    this.proLicensePath = pluginDir ? joinFolder(pluginDir, "pro-license.json") : "";
+    const proInit = initProLicense(this).catch((e) => {
       console.error("[nautilus-spiral] pro license init failed", e);
       return null;
     });
+    this._proInit = proInit;
+    proInit.then(async (state) => {
+      if (this._unloaded) return;
+      if (this.settings?.spiralDepth25d && this.checkProScope(PRO_SCOPES.SPIRAL_25D)?.mode !== "licensed") {
+        await refreshOnlineLicense(this, { maxAgeMs: 55_000 });
+      }
+      if (!this._unloaded && (state?.grant?.status === "active" || this.settings?.spiralDepth25d)) {
+        this.refreshReviewViews();
+      }
+    }).catch((e) => {
+      console.error("[nautilus-spiral] pro post-init refresh failed", e);
+    });
     this.registerInterval(window.setInterval(async () => {
-      if (!this._onlinePro) return;
+      const hasReviewLeaf = Boolean(this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE)?.length);
+      const hasActive25d = Boolean(this.settings?.spiralDepth25d && this.views().length > 0);
+      if (!this._onlinePro || (!hasReviewLeaf && !hasActive25d)) return;
       const previous = this._onlinePro;
       const current = await refreshOnlineLicense(this);
-      if (previous.allowed !== current?.allowed || previous.reason !== current?.reason) this.refreshReviewViews();
+      if (
+        previous.allowed !== current?.allowed
+        || previous.mode !== current?.mode
+        || previous.offlineGrace !== current?.offlineGrace
+        || previous.reason !== current?.reason
+        || previous.updatesUntil !== current?.updatesUntil
+      ) {
+        this.refreshReviewViews();
+      }
     }, 60_000));
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1000));
 
@@ -381,7 +405,7 @@ export default class NautilusSpiral extends OB.Plugin {
     ));
 
     this.registerObsidianProtocolHandler("nautilus-open", async (p) => {
-      const f = this.app.vault.getAbstractFileByPath(p.note || "");
+      const f = this.app.vault.getAbstractFileByPath(trimSlash(p.note || ""));
       if (!isVaultFile(f)) return;
       markWidgetUsed(this);
       const text = p.text ? await this.app.vault.cachedRead(f) : "";
@@ -568,9 +592,14 @@ export default class NautilusSpiral extends OB.Plugin {
     const full = `${this.manifest.id}:${id}`;
     const k = (hm?.customKeys?.[full] || hm?.getDefaultHotkeys?.(full) || [])[0];
     if (!k) return "";
-    const mod = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘", Meta: "⌘" };
+    const mac = this.host?.capabilities?.platform === "darwin";
+    const mod = mac
+      ? { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘", Meta: "⌘" }
+      : { Ctrl: "Ctrl", Alt: "Alt", Shift: "Shift", Mod: "Ctrl", Meta: "Win" };
     const order = ["Ctrl", "Alt", "Shift", "Mod", "Meta"];
-    return [...k.modifiers].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((m) => mod[m] || m).join("") + ({ Enter: "↵", " ": "Space" }[k.key] || k.key.toUpperCase());
+    const mods = [...k.modifiers].sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((m) => mod[m] || m);
+    const key = { Enter: "↵", " ": "Space" }[k.key] || k.key.toUpperCase();
+    return mac ? mods.join("") + key : [...mods, key].join("+");
   }
 
   async showStatus() {
@@ -593,7 +622,10 @@ export default class NautilusSpiral extends OB.Plugin {
       ? mode
       : (valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week");
     if (leaf.view instanceof SpiralReviewView) {
-      if (!isNewLeaf && !wasActive) await this.touchProTrialStart();
+      if (!isNewLeaf && !wasActive) {
+        await this.refreshOnlinePro({ maxAgeMs: 55_000 });
+        if (this.checkProScope(PRO_SCOPES.REVIEW)?.mode !== "licensed") await this.touchProTrialStart();
+      }
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
       leaf.view.offset = offset;
@@ -613,22 +645,28 @@ export default class NautilusSpiral extends OB.Plugin {
   async appendOverviewDayNote(dateStr, path, noteText) { return appendOverviewNoteToJournal(this, dateStr, path, noteText); }
   async appendOverviewReviewNote(markdown) { return appendOverviewSuggestionToToday(this, markdown); }
   async openDayInSpiral(dateStr) { return openDayInSpiral(this, dateStr); }
-  checkProScope(scope = "review") { return checkProScope(this, scope); }
+  checkProScope(scope = PRO_SCOPES.REVIEW) { return checkProScope(this, scope); }
+  notifyProNotice(messageKey, ms = 5000) { new OB.Notice(t(messageKey), ms); }
+  requireProFeature(scope = PRO_SCOPES.REVIEW, opts = {}) { return requireProFeature(this, scope, opts); }
   get proActivation() {
     if (!this._proActivation) this._proActivation = createProActivationClient(this.host);
     return this._proActivation;
   }
-  refreshOnlinePro() { return refreshOnlineLicense(this); }
+  refreshOnlinePro(opts = {}) { return refreshOnlineLicense(this, opts); }
   touchProTrialStart() { return touchProTrialStart(this); }
   async activateProLicense(rawKey) { return activateProLicense(this, rawKey); }
   async clearProLicense() { return clearProLicense(this); }
-  openProModal(scope = "review", onChanged = null) {
+  async clearOnlineProBinding() { return clearOnlineLicense(this); }
+  openProModal(scope = PRO_SCOPES.REVIEW, onChanged = null) {
     new ProModal(this.app, this, { scope, onChanged }).open();
   }
 
   refreshReviewViews() {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {
       if (leaf.view instanceof SpiralReviewView) leaf.view.render({ keepScroll: true });
+    }
+    for (const view of this.views?.() || []) {
+      view.render?.({ force: true });
     }
   }
 

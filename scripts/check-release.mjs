@@ -58,6 +58,26 @@ for (const art of ["main.js", "styles.css"]) {
   }
 }
 
+const licenseSrc = fs.readFileSync(path.join(ROOT, "src/core/license.js"), "utf8");
+const gateDate = /PRO_GATE_START_DATE\s*=\s*"(\d{4}-\d{2}-\d{2})"/.exec(licenseSrc)?.[1] || "";
+const buildDate = /PRO_BUILD_DATE\s*=\s*"(\d{4}-\d{2}-\d{2})"/.exec(licenseSrc)?.[1] || "";
+if (!gateDate || !buildDate) {
+  errors.push("Missing valid PRO_GATE_START_DATE / PRO_BUILD_DATE in src/core/license.js");
+} else if (buildDate < gateDate) {
+  errors.push(`PRO_BUILD_DATE (${buildDate}) is earlier than PRO_GATE_START_DATE (${gateDate})`);
+} else {
+  try {
+    const manifestCommitDate = execFileSync(
+      "git",
+      ["log", "-1", "--format=%cs", "--", "manifest.json"],
+      { cwd: ROOT, encoding: "utf8", windowsHide: true },
+    ).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(manifestCommitDate) && buildDate < manifestCommitDate) {
+      errors.push(`PRO_BUILD_DATE (${buildDate}) is behind manifest.json commit date (${manifestCommitDate})`);
+    }
+  } catch { /* git unavailable */ }
+}
+
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ns-release-check-"));
 try {
   execFileSync(

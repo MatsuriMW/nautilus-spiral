@@ -1,0 +1,234 @@
+const TWO_PI = Math.PI * 2;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * Wrap an angle in radians to `[-pi, pi]`, preserving `+pi` when `rad > 0`.
+ * @param {number} rad
+ * @returns {number}
+ */
+function wrapAngle25d(rad) {
+  const raw = Number(rad) || 0;
+  let a = ((raw + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
+  if (a === -Math.PI && raw > 0) a = Math.PI;
+  return a === 0 ? 0 : a;
+}
+
+/**
+ * Cubic ease-out curve on `[0, 1]`.
+ * @param {number} t
+ * @returns {number}
+ */
+export function easeOutCubic(t) {
+  const u = clamp(Number(t) || 0, 0, 1);
+  return 1 - (1 - u) ** 3;
+}
+
+/**
+ * Clamp turntable camera (`yaw` wrapped to `[-pi, pi]`, `zoom` & pan clamped with `-0` normalized).
+ * @param {{ yaw?: number, zoom?: number, panX?: number, panY?: number }} [cam]
+ * @param {{ zoomMin?: number, zoomMax?: number, panScale?: number }} [limits]
+ * @returns {{ yaw: number, zoom: number, panX: number, panY: number }}
+ */
+export function clampTurntable25dCam(cam = {}, { zoomMin = 1, zoomMax = 6, panScale = 145 } = {}) {
+  const rawZoom = Number.isFinite(cam?.zoom) ? cam.zoom : 1;
+  const zoom = clamp(rawZoom, zoomMin, zoomMax);
+  const maxPan = Math.max(0, (zoom - 1) * panScale);
+  const clampPan = (v) => (maxPan === 0 ? 0 : clamp(Number.isFinite(v) ? v : 0, -maxPan, maxPan) || 0);
+  return {
+    yaw: wrapAngle25d(cam?.yaw ?? 0),
+    zoom,
+    panX: clampPan(cam?.panX),
+    panY: clampPan(cam?.panY),
+  };
+}
+
+/**
+ * Compute 2D convex hull (CCW in screen coords) using Andrew's monotone chain.
+ * @param {Array<{ x: number, y: number }>} points
+ * @returns {Array<{ x: number, y: number }>}
+ */
+export function computeConvexHull2d(points = []) {
+  const pts = [];
+  for (const p of points) {
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pts.push({ x: p.x, y: p.y });
+  }
+  if (pts.length <= 2) return pts;
+  pts.sort((a, b) => (a.x - b.x) || (a.y - b.y));
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  lower.pop();
+  upper.pop();
+  return [...lower, ...upper];
+}
+
+/**
+ * Check if `(x, y)` lies inside a 2D convex hull (with outward `pad` tolerance in px).
+ * @param {number} x
+ * @param {number} y
+ * @param {Array<{ x: number, y: number }>} hull
+ * @param {number} [pad]
+ * @returns {boolean}
+ */
+export function isPointInConvexHull(x, y, hull = [], pad = 6) {
+  if (!Array.isArray(hull) || hull.length < 3 || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const p = Number(pad) || 0;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i];
+    const b = hull[(i + 1) % hull.length];
+    const ex = b.x - a.x;
+    const ey = b.y - a.y;
+    const len = Math.hypot(ex, ey);
+    if (len < 1e-6) continue;
+    const dist = (ex * (y - a.y) - ey * (x - a.x)) / len;
+    if (dist < -p) return false;
+  }
+  return true;
+}
+
+/**
+ * Scale and translate a 2D convex hull cleanly around `(c, c)` by `zoom` and `(panX, panY)`.
+ * @param {Array<{ x: number, y: number }>} hull
+ * @param {number} [zoom=1]
+ * @param {number} [c=160]
+ * @param {number} [panX=0]
+ * @param {number} [panY=0]
+ * @returns {Array<{ x: number, y: number }>}
+ */
+export function scaleHull2d(hull = [], zoom = 1, c = 160, panX = 0, panY = 0) {
+  if (!Array.isArray(hull) || !hull.length || (zoom === 1 && !panX && !panY)) return hull || [];
+  return hull.map((p) => ({ x: c + panX + (p.x - c) * zoom, y: c + panY + (p.y - c) * zoom }));
+}
+
+/**
+ * Parse `#rgb`, `#rrggbb`, `rgb(...)`, `rgba(...)`, or `color(srgb ...)` into `[r, g, b]`.
+ * @param {string} str
+ * @returns {[number, number, number] | null}
+ */
+export function parseCssColorToRgb(str) {
+  const s = String(str || "").trim();
+  if (!s) return null;
+  const hex3 = /^#([0-9a-f]{3})$/i.exec(s);
+  if (hex3) {
+    const h = hex3[1];
+    return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+  }
+  const hex6 = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(s);
+  if (hex6) {
+    const h = hex6[1];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  const rgbM = /^rgba?\(\s*([0-9.]+)\s*[,\s]\s*([0-9.]+)\s*[,\s]\s*([0-9.]+)/i.exec(s);
+  if (rgbM) {
+    return [
+      clamp(Math.round(Number(rgbM[1])), 0, 255),
+      clamp(Math.round(Number(rgbM[2])), 0, 255),
+      clamp(Math.round(Number(rgbM[3])), 0, 255),
+    ];
+  }
+  const srgbM = /^color\(\s*srgb\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)/i.exec(s);
+  if (srgbM) {
+    return [
+      clamp(Math.round(Number(srgbM[1]) * 255), 0, 255),
+      clamp(Math.round(Number(srgbM[2]) * 255), 0, 255),
+      clamp(Math.round(Number(srgbM[3]) * 255), 0, 255),
+    ];
+  }
+  return null;
+}
+
+/**
+ * Mix two CSS colors in sRGB space (`w1` weight for `c1`), returning `rgb(r, g, b)`.
+ * @param {string} c1
+ * @param {string} c2
+ * @param {number} [w1]
+ * @returns {string}
+ */
+export function mixCssColors(c1, c2, w1 = 0.5) {
+  const a = parseCssColorToRgb(c1);
+  const b = parseCssColorToRgb(c2);
+  if (!a || !b) return c1 || c2 || "#000000";
+  const w = clamp(Number(w1) || 0, 0, 1);
+  const r = Math.round(a[0] * w + b[0] * (1 - w));
+  const g = Math.round(a[1] * w + b[1] * (1 - w));
+  const bl = Math.round(a[2] * w + b[2] * (1 - w));
+  return `rgb(${r}, ${g}, ${bl})`;
+}
+
+/**
+ * Project origin-centered `(x, y, z)` into 2.5D scene coordinates around `(cx, cy)`.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [z=0]
+ * @param {{ cx?: number, cy?: number, pitch?: number, cosY?: number, sinY?: number, zoom?: number, panX?: number, panY?: number }} [opts]
+ * @returns {[number, number]}
+ */
+export function projectOrigin25d(
+  x,
+  y,
+  z = 0,
+  { cx = 0, cy = 0, pitch = 0.68, cosY = 1, sinY = 0, zoom = 1, panX = 0, panY = 0 } = {},
+) {
+  const rx = x * cosY - y * sinY;
+  const ry = x * sinY + y * cosY;
+  return [cx + panX + rx * zoom, cy + panY + (ry * pitch - z) * zoom];
+}
+
+/**
+ * Inverse-project 2.5D ground-plane (`z = 0`) coordinates back into unrotated origin-centered `(gx, gy)`.
+ * @param {number} sx
+ * @param {number} sy
+ * @param {{ cx?: number, cy?: number, pitch?: number, cosY?: number, sinY?: number, zoom?: number, panX?: number, panY?: number }} [opts]
+ * @returns {[number, number]}
+ */
+export function unprojectOrigin25d(
+  sx,
+  sy,
+  { cx = 0, cy = 0, pitch = 0.68, cosY = 1, sinY = 0, zoom = 1, panX = 0, panY = 0 } = {},
+) {
+  const safeZoom = Math.abs(zoom) > 1e-4 ? zoom : 1;
+  const safePitch = Math.abs(pitch) > 1e-4 ? pitch : 0.68;
+  const rx = (sx - cx - panX) / safeZoom;
+  const ry = (sy - cy - panY) / (safeZoom * safePitch);
+  return [rx * cosY + ry * sinY, -rx * sinY + ry * cosY];
+}
+
+/**
+ * Classify a wheel event into turntable `yaw` rotation or `zoom` step, softening discrete
+ * Windows mouse-wheel notches (`±100/±120` / line mode) and supporting `Shift+wheel` rotation.
+ * @param {{ deltaX?: number, deltaY?: number, deltaMode?: number, shiftKey?: boolean, ctrlKey?: boolean }} [ev]
+ * @returns {{ kind: "yaw", deltaYaw: number } | { kind: "zoom", factor: number } | { kind: "none" }}
+ */
+export function classifyWheel25d(ev) {
+  const mode = Number(ev?.deltaMode) || 0;
+  const scale = mode === 1 ? 18 : mode === 2 ? 180 : 1;
+  const rawDx = Number(ev?.deltaX) || 0;
+  const rawDy = Number(ev?.deltaY) || 0;
+  const dx = clamp(rawDx * scale, -140, 140);
+  const dy = clamp(rawDy * scale, -140, 140);
+  const shift = Boolean(ev?.shiftKey);
+  const ctrl = Boolean(ev?.ctrlKey);
+  if (shift && !ctrl) {
+    const d = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+    if (Math.abs(d) > 0.2) return { kind: "yaw", deltaYaw: d * 0.004 };
+    return { kind: "none" };
+  }
+  if (!ctrl && Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 0.2) {
+    return { kind: "yaw", deltaYaw: dx * 0.005 };
+  }
+  if (Math.abs(dy) > 0.2) {
+    const isDiscreteNotch = mode === 1 || (mode === 0 && !ctrl && Math.abs(rawDy) >= 80 && Number.isInteger(rawDy));
+    const coeff = isDiscreteNotch ? 0.0015 : 0.0024;
+    return { kind: "zoom", factor: Math.exp(-dy * coeff) };
+  }
+  return { kind: "none" };
+}

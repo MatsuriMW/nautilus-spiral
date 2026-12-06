@@ -18,7 +18,11 @@ export function setupStatusBarItem(plugin) {
   if (typeof plugin.addStatusBarItem !== "function") return;
   const el = (plugin.statusEl = plugin.addStatusBarItem());
   el.addClass("naut-status", "mod-clickable");
-  el.setAttr("aria-label", t("plugin.click_open_nautilus_spiral_click"));
+  const mac = plugin.host?.capabilities?.platform === "darwin";
+  const tip = mac
+    ? t("plugin.click_open_nautilus_spiral_click")
+    : t("plugin.click_open_nautilus_spiral_click").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+  el.setAttr("aria-label", tip);
   el.setAttr("data-tooltip-position", "top");
   el.addEventListener("click", (ev) => plugin.statusClick(ev).catch((e) => console.error("[螺旋日程] 状态栏", e)));
   plugin.registerInterval(window.setInterval(() => plugin.tickStatus(), 1000));

@@ -11,6 +11,7 @@ import {
   scheduleConflictHint,
 } from "../../core/time.js";
 import { detectObsidianDailyTemplatePath } from "../../core/welcome-guide.js";
+import { trimSlash } from "../../core/tokens.js";
 import { VaultTemplatePickerModal } from "../modals/journal-setup-modal.js";
 import { SchedulePresetModal } from "../modals/schedule-preset-modal.js";
 import { addValidatedTextSetting } from "./controls.js";
@@ -118,17 +119,17 @@ export function renderScheduleSettings(tab, containerEl) {
       tab.display();
     }));
 
-  const jt = (name, desc, key) => new OB.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp
+  const jt = (name, desc, key, norm = (v) => v.trim()) => new OB.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp
     .setValue(s[key])
     .onChange(async (v) => {
-      s[key] = v.trim();
+      s[key] = norm(v);
       s.journalAuto = false;
       await tab.plugin.saveData(s);
       tab.plugin.refresh();
       tab.display();
     }));
-  jt(t("settings.daily_note_folder"), t("settings.filled_in_stop_auto_detecting"), "folder");
-  jt(t("settings.daily_note_file_name_format"), t("settings.moment_js_format_e_g"), "format");
+  jt(t("settings.daily_note_folder"), t("settings.filled_in_stop_auto_detecting"), "folder", trimSlash);
+  jt(t("settings.daily_note_file_name_format"), t("settings.moment_js_format_e_g"), "format", (v) => v.trim().replace(/\\/g, "/"));
 
   const jp = tab.plugin.getJournalPolicy();
   const hasDeck = !!tab.plugin.agentDeck?.();
@@ -173,7 +174,7 @@ export function renderScheduleSettings(tab, containerEl) {
         .addText((inp) => inp
           .setPlaceholder("Templates/Daily.md")
           .setValue(jp.templatePath || "")
-          .onChange(async (v) => { await tab.plugin.updateJournalPolicy({ templatePath: v.trim(), configured: true }); }))
+          .onChange(async (v) => { await tab.plugin.updateJournalPolicy({ templatePath: trimSlash(v), configured: true }); }))
         .addButton((b) => b
           .setButtonText(t("modals.choose_file"))
           .onClick(() => new VaultTemplatePickerModal(tab.app, async (f) => {

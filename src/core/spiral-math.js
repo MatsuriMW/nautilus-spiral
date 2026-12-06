@@ -1,6 +1,21 @@
 import { getHooks } from "./hooks.js";
 import { isCountedDoneTask } from "./journal.js";
+import {
+  clampTurntable25dCam,
+  computeConvexHull2d,
+  isPointInConvexHull,
+  scaleHull2d,
+} from "./projection-25d.js";
+import { buildSpiral25dSliceSkeleton, projectSpiral25dSlices, trim25dSpan } from "./spiral-25d.js";
 import { clockRange, dur } from "./time.js";
+
+export {
+  buildSpiral25dSliceSkeleton,
+  computeConvexHull2d,
+  isPointInConvexHull,
+  projectSpiral25dSlices,
+  scaleHull2d,
+};
 
 export function truncText(s, maxLen = 20) {
   const str = String(s || "");
@@ -253,7 +268,7 @@ export function layoutSpiralLabels(entries, opts = {}) {
 
 export function computeSpiralViewBox(placedLabels, opts = {}) {
   const padX = opts.padX ?? 8, padY = opts.padY ?? 6;
-  let minX = -10, maxX = 330, minY = -10, maxY = 330;
+  let minX = opts.minX ?? -10, maxX = opts.maxX ?? 330, minY = opts.minY ?? -10, maxY = opts.maxY ?? 330;
   for (const lb of placedLabels || []) {
     minX = Math.min(minX, Math.floor(lb.x - padX));
     maxX = Math.max(maxX, Math.ceil(lb.x + lb.w + padX));
@@ -265,9 +280,10 @@ export function computeSpiralViewBox(placedLabels, opts = {}) {
   return { x: minX, y: minY, w, h, viewBox: `${minX} ${minY} ${w} ${h}`, maxWidth: Math.min(680, Math.max(340, Math.ceil(w))) };
 }
 
-export function spiralGeometry(S, E) {
+export function spiralGeometry(S, E, yaw = 0) {
   const size = 320, c = size / 2, R0 = 141, R1 = 41;
-  const ang = (t) => ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2;
+  const rot = Number.isFinite(yaw) ? yaw : 0;
+  const ang = (t) => ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2 + rot;
   const rad = (t) => R0 - (R0 - R1) * (Math.min(Math.max(t, S), E) - S) / (E - S);
   const pt = (t, dr = 0) => [c + (rad(t) + dr) * Math.cos(ang(t)), c + (rad(t) + dr) * Math.sin(ang(t))];
   const arc = (a, b, dr = 0) => {
@@ -383,5 +399,415 @@ export function forEachSpiralSegment(items, plan, orphans, { hideDone, playing, 
   }
   for (const t of shallowTop(plan.queue)) t.segments.forEach(([a, b], i) => {
     if (i >= t.workedN) drawSeg(a, b, (t.main ? "naut-main" : t.prio ? "naut-prio" : "naut-task") + (t.doing && dayRel === 0 ? " naut-live" : "") + (altTasks.has(t) ? " naut-alt" : ""), t);
+  });
+}
+
+export const SPIRAL_25D_PITCH = 0.68;
+export const SPIRAL_25D_MAX_Z = 44;
+export const SPIRAL_25D_PITCH_HIGH = 0.84;
+export const SPIRAL_25D_MAX_Z_HIGH = 34;
+export const SPIRAL_25D_REF_PEAK = 4.0;
+export const SPIRAL_25D_ZOOM_MIN = 1.0;
+export const SPIRAL_25D_ZOOM_MAX = 6.0;
+
+/**
+ * Clamp 2.5D turntable camera (`yaw` wrapped to `[-pi, pi]`, `zoom` & pan clamped to safe bounds)
+ * while keeping the upright center Z-axis fixed at `(c, c)` when unpanned.
+ * @param {{ yaw?: number, zoom?: number, panX?: number, panY?: number }} [cam]
+ * @returns {{ yaw: number, zoom: number, panX: number, panY: number }}
+ */
+export function clampSpiral25dCam(cam = {}) {
+  return clampTurntable25dCam(cam, { zoomMin: SPIRAL_25D_ZOOM_MIN, zoomMax: SPIRAL_25D_ZOOM_MAX, panScale: 145 });
+}
+
+/**
+ * Project a point `(x, y, z)` onto the upright 2.5D isometric spiral plane, rotating around
+ * fixed center `(c, c)` by `yaw` and scaling cleanly by `zoom`.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} [z=0]
+ * @param {{ c?: number, pitch?: number, yaw?: number, zoom?: number }} [opts]
+ * @returns {[number, number]}
+ */
+export function projectSpiral25d(x, y, z = 0, { c = 160, pitch = SPIRAL_25D_PITCH, yaw = 0, zoom = 1 } = {}) {
+  if (!yaw && zoom === 1) return [x, c + (y - c) * pitch - z];
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const dx = x - c;
+  const dy = y - c;
+  const rx = dx * cosY - dy * sinY;
+  const ry = dx * sinY + dy * cosY;
+  return [c + rx * zoom, c + (ry * pitch - z) * zoom];
+}
+
+/**
+ * Exact closed-form ground-plane (`z = 0`) inverse projection for pointer hit-testing under any `yaw` & `zoom`.
+ * @param {number} px
+ * @param {number} py
+ * @param {{ c?: number, pitch?: number, yaw?: number, zoom?: number }} [opts]
+ * @returns {[number, number]}
+ */
+export function unprojectSpiral25d(px, py, { c = 160, pitch = SPIRAL_25D_PITCH, yaw = 0, zoom = 1 } = {}) {
+  const safePitch = Math.abs(pitch) > 1e-4 ? pitch : SPIRAL_25D_PITCH;
+  const safeZoom = Math.abs(zoom) > 1e-4 ? zoom : 1;
+  const rx = (px - c) / safeZoom;
+  const ry = (py - c) / (safeZoom * safePitch);
+  if (!yaw) return [c + rx, c + ry];
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  return [c + rx * cosY + ry * sinY, c - rx * sinY + ry * cosY];
+}
+
+/**
+ * Sample minute-by-minute real workload across `[S, E]` so 2.5D columns show height variation
+ * both between segments and within a single segment as concurrent effort/AI/pomodoro density changes.
+ * @param {Record<string, any>} [opts]
+ */
+export function buildSpiralWorkloadProfile({
+  S = 0,
+  E = 0,
+  items = [],
+  plan = null,
+  orphans = [],
+  aiDay = null,
+  aiPulses = null,
+  notePulses = [],
+  pomoRanges = [],
+  reviewArcs = [],
+  now = 0,
+  dayRel = 0,
+  playing = false,
+  step = 2,
+  refPeak = SPIRAL_25D_REF_PEAK,
+} = {}) {
+  const safeStep = Math.max(1, Number(step) || 2);
+  const emptyMoment = (t = S) => ({
+    minute: Math.round(t),
+    load: 0,
+    human: false,
+    aiSessions: 0,
+    aiTok: 0,
+    pomo: false,
+    log: false,
+    review: false,
+    notes: 0,
+  });
+  if (!(E > S)) {
+    return {
+      S,
+      E,
+      step: safeStep,
+      raw: [0, 0],
+      dayPeak: refPeak,
+      scalePeak: refPeak,
+      loadAt: () => 0,
+      heightForLoad: () => 0,
+      heightAt: () => 0,
+      describeAt: (t) => emptyMoment(t),
+    };
+  }
+  const nBins = Math.max(2, Math.ceil((E - S) / safeStep) + 1);
+  const raw = new Float64Array(nBins);
+  const humanBins = new Uint8Array(nBins);
+  const aiSessBins = new Uint16Array(nBins);
+  const aiTokBins = new Float64Array(nBins);
+  const pomoBins = new Uint8Array(nBins);
+  const logBins = new Uint8Array(nBins);
+  const reviewBins = new Uint8Array(nBins);
+  const noteBins = new Uint16Array(nBins);
+
+  const binRange = (a, b) => {
+    const ca = Math.max(S, a);
+    const cb = Math.min(E, b);
+    if (!(cb > ca)) return null;
+    const i0 = Math.max(0, Math.floor((ca - S) / safeStep));
+    const i1 = Math.max(i0, Math.min(nBins - 1, Math.floor((cb - 1e-6 - S) / safeStep)));
+    return [i0, i1];
+  };
+
+  const addSpan = (a, b, val, flagArr = null) => {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return;
+    const rg = binRange(a, b);
+    if (!rg) return;
+    for (let i = rg[0]; i <= rg[1]; i++) {
+      if (val > 0) raw[i] += val;
+      if (flagArr) flagArr[i] = 1;
+    }
+  };
+
+  for (const item of items || []) {
+    if (!item) continue;
+    if (isCountedDoneTask(item) && !item.game) {
+      const segs = playing ? (item._fullSegments || item.segments || []) : (item.segments || []);
+      const clipEnd = (b) => (playing ? Math.min(b, now) : b);
+      const humanSegs = /** @type {any} */ (item.clock)?.humanSegs;
+      const taskRec = /** @type {any} */ (item);
+      const prioBoost = taskRec.main || taskRec.mainA || taskRec.prio ? 0.2 : 0;
+      if (item.auto) {
+        for (const [a, b] of segs) addSpan(a, clipEnd(b), 0.25);
+      } else if (Array.isArray(humanSegs) && humanSegs.length) {
+        for (const [a, b] of segs) addSpan(a, clipEnd(b), 0.35);
+        for (const [a, b] of humanSegs) addSpan(a, clipEnd(b), 0.65 + prioBoost, humanBins);
+      } else {
+        for (const [a, b] of segs) addSpan(a, clipEnd(b), 1.0 + prioBoost, humanBins);
+      }
+      if ((item.indent || 0) > 0 && Number.isFinite(item.doneAt) && (!playing || item.doneAt <= now)) {
+        const lo = Math.max(0, Math.floor((Math.max(S, item.doneAt - 15) - S) / safeStep));
+        const hi = Math.min(nBins - 1, Math.ceil((Math.min(E, item.doneAt + 15) - S) / safeStep));
+        for (let i = lo; i <= hi; i++) {
+          const tm = S + i * safeStep;
+          const d = (tm - item.doneAt) / 6;
+          if (Math.abs(tm - item.doneAt) <= 15) {
+            raw[i] += 0.65 * Math.exp(-(d * d));
+            if (Math.abs(tm - item.doneAt) <= 6) humanBins[i] = 1;
+          }
+        }
+      }
+    } else if (item.kind === "event" && (item.state === "done" || dayRel < 0 || (dayRel === 0 && item.start < now))) {
+      const endT = item.state === "done" || dayRel < 0 ? item.end : Math.min(item.end, now);
+      addSpan(item.start, endT, 0.45, humanBins);
+    } else if (item.kind === "log" && (!playing || item.start <= now)) {
+      const lo = Math.max(0, Math.floor((Math.max(S, item.start - 18) - S) / safeStep));
+      const hi = Math.min(nBins - 1, Math.ceil((Math.min(E, item.start + 18) - S) / safeStep));
+      for (let i = lo; i <= hi; i++) {
+        const tm = S + i * safeStep;
+        const d = (tm - item.start) / 6;
+        if (Math.abs(tm - item.start) <= 18) {
+          raw[i] += 0.75 * Math.exp(-(d * d));
+          if (Math.abs(tm - item.start) <= 8) logBins[i] = 1;
+        }
+      }
+    }
+  }
+
+  for (const tk of plan?.queue || []) {
+    if (!tk || tk.game) continue;
+    const workedN = Math.max(0, Number(tk.workedN) || 0);
+    const val = tk.auto ? 0.25 : (1.0 + (tk.main || tk.prio ? 0.2 : 0));
+    for (let i = 0; i < workedN && i < (tk.segments || []).length; i++) {
+      const [a, b] = tk.segments[i];
+      addSpan(a, b, val, tk.auto ? null : humanBins);
+    }
+  }
+  for (const tk of plan?.suspended || []) {
+    if (!tk || tk.game) continue;
+    for (const [a, b] of tk.worked || []) addSpan(a, b, 1.0, humanBins);
+  }
+  for (const o of orphans || []) {
+    for (const [a, b] of o?.segs || []) addSpan(a, b, 1.0, humanBins);
+  }
+
+  if (Array.isArray(notePulses) && notePulses.length) {
+    const noteRaw = new Float64Array(nBins);
+    for (const nt of notePulses) {
+      if (!Number.isFinite(nt) || (playing && nt > now)) continue;
+      if (nt < S - 18 || nt > E + 18) continue;
+      const lo = Math.max(0, Math.floor((Math.max(S, nt - 18) - S) / safeStep));
+      const hi = Math.min(nBins - 1, Math.ceil((Math.min(E, nt + 18) - S) / safeStep));
+      for (let i = lo; i <= hi; i++) {
+        const tm = S + i * safeStep;
+        const d = (tm - nt) / 7;
+        if (Math.abs(tm - nt) <= 18) noteRaw[i] += 0.42 * Math.exp(-(d * d));
+        if (Math.abs(tm - nt) <= 9) noteBins[i] += 1;
+      }
+    }
+    for (let i = 0; i < nBins; i++) {
+      if (noteRaw[i] > 0) raw[i] += Math.min(1.25, noteRaw[i]);
+    }
+  }
+
+  const pulses = Array.isArray(aiPulses) && aiPulses.length
+    ? aiPulses
+    : (Array.isArray(aiDay?.pulses) && aiDay.pulses.length ? aiDay.pulses : []);
+  if (Array.isArray(aiDay?.list) && aiDay.list.length) {
+    for (const s of aiDay.list) {
+      const sessTok = (s.out || 0) + (s.fresh || 0) * 0.25;
+      const rate = sessTok / Math.max(1, s.min || 1);
+      const weight = pulses.length ? 0.55 : (0.85 + Math.min(0.85, Math.log10(1 + rate / 50) * 0.45));
+      for (const [sa, sb] of s.segs || []) {
+        const rg = binRange(sa, playing ? Math.min(sb, now) : sb);
+        if (!rg) continue;
+        for (let i = rg[0]; i <= rg[1]; i++) {
+          raw[i] += weight;
+          aiSessBins[i] += 1;
+          if (!pulses.length && sessTok > 0) aiTokBins[i] += rate * safeStep;
+        }
+      }
+    }
+  } else if (Array.isArray(aiDay?.segs)) {
+    for (const [sa, sb] of aiDay.segs) {
+      const rg = binRange(sa, playing ? Math.min(sb, now) : sb);
+      if (!rg) continue;
+      const weight = pulses.length ? 0.55 : 0.9;
+      for (let i = rg[0]; i <= rg[1]; i++) {
+        raw[i] += weight;
+        aiSessBins[i] += 1;
+      }
+    }
+  }
+  for (const p of pulses) {
+    const [bMin, tok = 0, calls = 0] = p || [];
+    if (!Number.isFinite(bMin)) continue;
+    const endB = playing ? Math.min(bMin + 5, now) : bMin + 5;
+    const rg = binRange(bMin, endB);
+    if (!rg) continue;
+    const pulseW = Math.min(1.65, Math.log10(1 + Math.max(0, tok) / 150) * 0.55 + Math.min(0.6, Math.max(0, calls) * 0.14));
+    for (let i = rg[0]; i <= rg[1]; i++) {
+      raw[i] += pulseW;
+      aiTokBins[i] += tok;
+      if (!aiSessBins[i]) aiSessBins[i] = 1;
+    }
+  }
+
+  for (const [pa, pb] of pomoRanges || []) addSpan(pa, pb, 0.9, pomoBins);
+  for (const [ra, rb] of reviewArcs || []) addSpan(ra, rb, 0.7, reviewBins);
+
+  let maxRaw = 0;
+  for (let i = 0; i < nBins; i++) if (raw[i] > maxRaw) maxRaw = raw[i];
+  const scalePeak = maxRaw <= refPeak ? refPeak : refPeak + (maxRaw - refPeak) * 0.75;
+
+  const loadAt = (t) => {
+    const ct = Math.max(S, Math.min(E, Number(t) || S));
+    const u = (ct - S) / safeStep;
+    const i0 = Math.max(0, Math.min(nBins - 1, Math.floor(u)));
+    const i1 = Math.min(nBins - 1, i0 + 1);
+    const frac = u - i0;
+    return raw[i0] + (raw[i1] - raw[i0]) * frac;
+  };
+
+  const heightForLoad = (load, { maxZ = SPIRAL_25D_MAX_Z, minActiveZ = 3.5 } = {}) => {
+    if (!(load > 0.001)) return 0;
+    return Math.max(minActiveZ, Math.min(maxZ, maxZ * ((load / scalePeak) ** 0.82)));
+  };
+
+  const heightAt = (t, opts = {}) => heightForLoad(loadAt(t), opts);
+
+  const describeAt = (t) => {
+    const ct = Math.max(S, Math.min(E, Number(t) || S));
+    const idx = Math.max(0, Math.min(nBins - 1, Math.round((ct - S) / safeStep)));
+    return {
+      minute: Math.round(ct),
+      load: loadAt(ct),
+      human: humanBins[idx] > 0,
+      aiSessions: aiSessBins[idx],
+      aiTok: Math.round(aiTokBins[idx]),
+      pomo: pomoBins[idx] > 0,
+      log: logBins[idx] > 0,
+      review: reviewBins[idx] > 0,
+      notes: noteBins[idx],
+    };
+  };
+
+  return { S, E, step: safeStep, raw: [...raw], dayPeak: scalePeak, scalePeak, loadAt, heightForLoad, heightAt, describeAt };
+}
+
+function stackSegWeightAt(item, t) {
+  if (item?.auto || item?.kind === "event") return 0.55;
+  const prio = (item?.main || item?.mainA || item?.prio) ? 0.2 : 0;
+  const humanSegs = /** @type {any} */ (item?.clock)?.humanSegs;
+  if (Array.isArray(humanSegs) && humanSegs.length) {
+    const inHuman = humanSegs.some(([ha, hb]) => t >= ha - 1e-6 && t <= hb + 1e-6);
+    return inHuman ? 1.0 + prio : 0.45;
+  }
+  return 1.0 + prio;
+}
+
+/**
+ * Partition overlapping 2.5D segments into non-floating vertical Z-stack runs.
+ * @param {Array<{ a: number, b: number, extruded?: boolean, activeEnd?: number, item?: any }>} rawSegs
+ * @param {{ geom?: any, workload?: any, maxZ?: number }} [opts]
+ */
+export function buildSpiral25dStack(rawSegs = [], { geom = null, workload = null, maxZ = SPIRAL_25D_MAX_Z } = {}) {
+  const empty = { runsFor: () => null, topAt: () => 0 };
+  if (!geom || !workload || !Array.isArray(rawSegs) || !rawSegs.length) return empty;
+  const minS = workload.S ?? -Infinity;
+  const maxE = workload.E ?? Infinity;
+
+  /** @type {Array<{ idx: number, item: any, sa: number, sb: number, actB: number, subRuns: any[], trailingFlat: [number, number] | null }>} */
+  const ordered = [];
+  for (let idx = 0; idx < rawSegs.length; idx++) {
+    const seg = rawSegs[idx];
+    if (!seg?.extruded || !(seg.b > seg.a)) continue;
+    const [sa, sb] = trim25dSpan(seg.a, seg.b, geom, minS, maxE);
+    const actB = Math.min(sb, seg.activeEnd ?? seg.b);
+    if (!(actB > sa)) continue;
+    ordered.push({ idx, item: seg.item, sa, sb, actB, subRuns: [], trailingFlat: sb > actB + 1e-3 ? [actB, sb] : null });
+  }
+  if (!ordered.length) return empty;
+
+  ordered.sort((x, y) => ((y.actB - y.sa) - (x.actB - x.sa))
+    || (x.sa - y.sa)
+    || ((x.item?.indent || 0) - (y.item?.indent || 0))
+    || (x.idx - y.idx));
+
+  const rawKnots = [];
+  for (const e of ordered) rawKnots.push(e.sa, e.actB);
+  rawKnots.sort((a, b) => a - b);
+  const allKnots = [];
+  for (const kn of rawKnots) {
+    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > 1e-3) allKnots.push(kn);
+  }
+
+  /** @type {Map<number, any>} */
+  const byIdx = new Map();
+  for (const entry of ordered) {
+    byIdx.set(entry.idx, entry);
+    const breaks = [entry.sa];
+    for (const kn of allKnots) {
+      if (kn > entry.sa + 1e-3 && kn < entry.actB - 1e-3) breaks.push(kn);
+    }
+    breaks.push(entry.actB);
+    for (let r = 0; r < breaks.length - 1; r++) {
+      const u0 = breaks[r], u1 = breaks[r + 1];
+      if (!(u1 > u0 + 1e-4)) continue;
+      const uMid = (u0 + u1) / 2;
+      const active = ordered.filter((e) => e.sa <= uMid && uMid <= e.actB);
+      const stackRank = Math.max(0, active.indexOf(entry));
+      const stackCount = Math.max(1, active.length);
+      const fracAt = (t) => {
+        if (active.length <= 1) return { fracBot: 0, fracTop: 1 };
+        let totalW = 0;
+        let beforeW = 0;
+        let ownW = 0;
+        for (let j = 0; j < active.length; j++) {
+          const w = stackSegWeightAt(active[j].item, t);
+          if (j < stackRank) beforeW += w;
+          else if (j === stackRank) ownW = w;
+          totalW += w;
+        }
+        if (!(totalW > 0)) return { fracBot: 0, fracTop: 1 };
+        return { fracBot: beforeW / totalW, fracTop: (beforeW + ownW) / totalW };
+      };
+      entry.subRuns.push({ u0, u1, fracAt, stackRank, stackCount });
+    }
+  }
+
+  return {
+    runsFor: (idx) => {
+      const ent = byIdx.get(idx);
+      return ent ? { subRuns: ent.subRuns, trailingFlat: ent.trailingFlat } : null;
+    },
+    topAt: (idx, t) => {
+      const ent = byIdx.get(idx);
+      if (!ent || !ent.subRuns.length) return 0;
+      const ct = Math.max(ent.sa, Math.min(ent.actB, Number(t) || ent.sa));
+      const run = ent.subRuns.find((sr) => ct >= sr.u0 - 1e-4 && ct <= sr.u1 + 1e-4) || ent.subRuns[ent.subRuns.length - 1];
+      const h = workload.heightAt(ct, { maxZ });
+      return h * run.fracAt(ct).fracTop;
+    },
+  };
+}
+
+/**
+ * Build back-to-front sortable 2.5D ribbon/extruded-prism slices along a spiral segment `[start, end]`.
+ * @param {Record<string, any>} [opts]
+ */
+export function buildSpiral25dSlices(opts = {}) {
+  const skeleton = buildSpiral25dSliceSkeleton(opts);
+  return projectSpiral25dSlices(skeleton, {
+    c: opts.c ?? 160,
+    pitch: opts.pitch ?? SPIRAL_25D_PITCH,
+    yaw: opts.yaw ?? 0,
+    zoom: opts.zoom ?? 1,
   });
 }

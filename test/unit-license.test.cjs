@@ -179,6 +179,43 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(initReads, 0);
     assert.equal(touchWrites, 0);
 
+    // 1b. NotSupportedError during importKey returns crypto_unavailable (not bad_signature)
+    const unsupportedSubtle = {
+      importKey: async () => { throw Object.assign(new Error("Ed25519 unsupported"), { name: "NotSupportedError" }); },
+      verify: async () => true,
+    };
+    const unsupportedRes = await lic.verifyLicenseKey(validKey, { subtle: unsupportedSubtle, buildDate: "2026-12-04", pubKeyJwk: pubJwk });
+    assert.equal(unsupportedRes.status, "invalid");
+    assert.equal(unsupportedRes.reason, "crypto_unavailable");
+
+    // 1c. initProLicense falls back to host.safeNode("crypto").webcrypto.subtle when globalThis.crypto is unavailable
+    const cryptoDesc = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+    try {
+      if (cryptoDesc?.configurable) {
+        Object.defineProperty(globalThis, "crypto", { value: undefined, configurable: true });
+      }
+      const fallbackPlugin = {
+        proLicensePath: "cfg/pro-license.json",
+        app: { vault: { adapter: {} } },
+        host: {
+          safeNode: (id) => (id === "crypto" ? {
+            webcrypto: {
+              subtle: {
+                importKey: (format, _emb, ...args) => webcrypto.subtle.importKey(format, pubJwk, ...args),
+                verify: (...args) => webcrypto.subtle.verify(...args),
+              },
+            },
+          } : null),
+          readVaultJson: async () => ({ v: 1, key: validKey, trialStart: null, reviewOpens: 0 }),
+          writeVaultJson: async () => true,
+        },
+      };
+      const fbState = await svc.initProLicense(fallbackPlugin);
+      assert.equal(fbState.grant.status, "active");
+    } finally {
+      if (cryptoDesc?.configurable) Object.defineProperty(globalThis, "crypto", cryptoDesc);
+    }
+
     writable = false;
     assert.equal(await svc.clearProLicense(plugin), null);
     assert.equal(svc.checkProScope(plugin).mode, "licensed");
@@ -389,12 +426,26 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(lic.PRO_GATE_START_DATE, "2026-12-04");
     const gateMs = lic.parseYmdUtcMs(lic.PRO_GATE_START_DATE);
     files.delete(plugin.proLicensePath);
-    const sReset = await svc.initProLicense(plugin);
+    const sReset = await svc.initProLicense(plugin, { nowMs: gateMs + 1000 });
     assert.equal(sReset.hasRecord, false);
     assert.equal(sReset.trial.started, true);
     assert.equal(sReset.trial.anchorMs, gateMs);
     assert.equal(sReset.trial.daysLeft, 14);
     assert.equal(sReset.trial.expired, false);
+
+    // Live wall-clock initProLicense(plugin) must match computeTrialStatus on the current clock.
+    const liveNowMs = Date.now();
+    const sLive = await svc.initProLicense(plugin);
+    const expectedLive = lic.computeTrialStatus({
+      trialStart: null,
+      hasRecord: false,
+      earliestArtifactMs: sixteenDaysAgo,
+      gateStartDate: lic.PRO_GATE_START_DATE,
+      nowMs: liveNowMs,
+    });
+    assert.equal(sLive.trial.anchorMs, gateMs);
+    assert.equal(sLive.trial.daysLeft, expectedLive.daysLeft);
+    assert.equal(sLive.trial.expired, expectedLive.expired);
 
     // 14 days after PRO_GATE_START_DATE, default evaluateProAccess (enforced) locks access.
     const tLocked = lic.computeTrialStatus({
@@ -406,6 +457,49 @@ const { ROOT_DIR } = require("./helpers.cjs");
     const gated = lic.evaluateProAccess(null, tLocked, { scope: "review" });
     assert.equal(gated.allowed, false);
     assert.equal(gated.mode, "locked");
+
+    // 5b. PRO_SCOPES, PRO_FEATURE_REGISTRY, resolveProLockMessageKey & requireProFeature unified gate
+    assert.deepEqual(Object.values(lic.PRO_SCOPES).sort(), ["ai-planner", "overview", "review", "spiral-25d"]);
+    assert.equal(lic.getProFeatureSpec(lic.PRO_SCOPES.SPIRAL_25D).lockedNoticeKey, "pro.spiral_25d_locked_notice");
+    assert.equal(lic.getProFeatureSpec("unknown-scope").scope, lic.PRO_SCOPES.REVIEW);
+    assert.equal(lic.resolveProLockMessageKey({ mode: "locked", reason: "device_unbound" }, "spiral-25d"), "pro.online_unbound");
+    assert.equal(lic.resolveProLockMessageKey({ mode: "locked", reason: "service_unavailable" }, "ai-planner"), "pro.online_unavailable");
+    assert.equal(lic.resolveProLockMessageKey({ mode: "update_expired" }, "spiral-25d"), "pro.spiral_25d_expired_notice");
+    assert.equal(lic.resolveProLockMessageKey({ mode: "locked" }, "spiral-25d"), "pro.spiral_25d_locked_notice");
+
+    const gateNotices = [];
+    const gateModals = [];
+    files.delete(plugin.proLicensePath);
+    stats.clear();
+    plugin._proState = await svc.initProLicense(plugin);
+    plugin.checkProScope = (scope) => svc.checkProScope(plugin, scope);
+    plugin.touchProTrialStart = () => svc.touchProTrialStart(plugin);
+    plugin.notifyProNotice = (key) => gateNotices.push(key);
+    plugin.openProModal = (scope, onChanged) => gateModals.push({ scope, onChanged });
+
+    // 1st open via requireProFeature: allowed, records reviewOpens=1 without starting countdown
+    const g1 = await svc.requireProFeature(plugin, lic.PRO_SCOPES.SPIRAL_25D);
+    assert.equal(g1.allowed, true);
+    assert.equal(plugin._proState.reviewOpens, 1);
+    assert.equal(plugin._proState.trial.started, false);
+    assert.equal(gateModals.length, 0);
+
+    // 2nd open starts 14-day trial
+    const g2 = await svc.requireProFeature(plugin, lic.PRO_SCOPES.SPIRAL_25D);
+    assert.equal(g2.allowed, true);
+    assert.equal(plugin._proState.reviewOpens, 2);
+    assert.equal(plugin._proState.trial.started, true);
+
+    // Blocked scope via requireProFeature fires scoped notice and opens ProModal("spiral-25d")
+    plugin.checkProScope = (scope) => ({ allowed: false, mode: "locked", scope });
+    const onChangedCb = () => {};
+    const gLocked = await svc.requireProFeature(plugin, lic.PRO_SCOPES.SPIRAL_25D, { onChanged: onChangedCb });
+    assert.equal(gLocked.allowed, false);
+    assert.equal(gLocked.messageKey, "pro.spiral_25d_locked_notice");
+    assert.deepEqual(gateNotices, ["pro.spiral_25d_locked_notice"]);
+    assert.equal(gateModals.length, 1);
+    assert.equal(gateModals[0].scope, "spiral-25d");
+    assert.equal(gateModals[0].onChanged, onChangedCb);
   }
 
   // 6. License CLI ledger append, lookup, bilingual delivery reply & scrypt+AES-256-GCM key backup

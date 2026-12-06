@@ -2,17 +2,20 @@ import {
   PRO_BUILD_DATE,
   PRO_ENFORCE_LOCK,
   PRO_GATE_START_DATE,
+  PRO_SCOPES,
   PRO_TRIAL_TRIGGER_OPENS,
   computeTrialStatus,
   evaluateProAccess,
+  getProFeatureSpec,
   parseLicenseKey,
+  resolveProLockMessageKey,
   verifyLicenseKey,
 } from "../core/license.js";
 
 const LICENSE_FILE_VERSION = 1;
 
 function subtleOf(plugin) {
-  return plugin?.host?.subtle || (typeof crypto !== "undefined" ? crypto.subtle : null);
+  return plugin?.host?.subtle || (typeof crypto !== "undefined" ? crypto.subtle : null) || plugin?.host?.safeNode?.("crypto")?.webcrypto?.subtle || null;
 }
 
 function normalizeRecord(raw) {
@@ -75,17 +78,19 @@ async function writeStoredRecord(plugin, rec) {
   }
 }
 
-async function rebuildProState(plugin, rec, earliestArtifactMs) {
+async function rebuildProState(plugin, rec, earliestArtifactMs, options = {}) {
   const grant = rec.key
     ? await verifyLicenseKey(rec.key, { subtle: subtleOf(plugin), buildDate: PRO_BUILD_DATE })
     : null;
-  const trial = computeTrialStatus({
+  const trialOpts = {
     trialStart: rec.trialStart,
     reviewOpens: rec.reviewOpens,
     hasRecord: Boolean(rec.exists),
     earliestArtifactMs,
     gateStartDate: PRO_GATE_START_DATE,
-  });
+  };
+  if (Number.isFinite(options?.nowMs)) trialOpts.nowMs = options.nowMs;
+  const trial = computeTrialStatus(trialOpts);
   const state = Object.freeze({
     key: rec.key || "",
     trialStart: rec.trialStart ?? null,
@@ -102,12 +107,12 @@ async function rebuildProState(plugin, rec, earliestArtifactMs) {
 /**
  * Load and cryptographically verify `pro-license.json` plus earliest local artifact anchor.
  */
-export async function initProLicense(plugin) {
+export async function initProLicense(plugin, options = {}) {
   const [rec, earliest] = await Promise.all([
     readStoredRecord(plugin),
     probeEarliestArtifactMs(plugin),
   ]);
-  return rebuildProState(plugin, rec, earliest);
+  return rebuildProState(plugin, rec, earliest, options);
 }
 
 /**
@@ -178,9 +183,9 @@ export async function clearProLicense(plugin) {
 }
 
 /**
- * Evaluate access for a specific Pro scope (`review` | `overview` | `ai-planner`).
+ * Evaluate access for a specific Pro scope (`review` | `overview` | `ai-planner` | `spiral-25d`).
  */
-export function checkProScope(plugin, scope = "review") {
+export function checkProScope(plugin, scope = PRO_SCOPES.REVIEW) {
   const st = plugin?._proState;
   const liveTrial = st
     ? computeTrialStatus({
@@ -196,5 +201,48 @@ export function checkProScope(plugin, scope = "review") {
     buildDate: PRO_BUILD_DATE,
     enforce: PRO_ENFORCE_LOCK,
   });
-  return local.mode !== "licensed" && plugin?._onlinePro ? { ...local, ...plugin._onlinePro } : local;
+  if (local.mode !== "licensed" && plugin?._onlinePro) {
+    if (local.allowed && local.mode === "trial" && !plugin._onlinePro.allowed && plugin._onlinePro.reason === "service_unavailable") {
+      return local;
+    }
+    return { ...local, ...plugin._onlinePro, scope };
+  }
+  return local;
+}
+
+/**
+ * Shared Pro gate for action-triggered Pro capabilities (AI Planner, Main Spiral 2.5D, etc.).
+ * Keeps `license-service.js` Obsidian-free so unit tests can import it directly under Node.
+ * @param {any} plugin
+ * @param {string} [scope]
+ * @param {{ touchTrial?: boolean, openModal?: boolean, notice?: boolean, maxAgeMs?: number, onChanged?: (() => any) | null, notify?: ((key: string, ms?: number) => void) | null }} [opts]
+ */
+export async function requireProFeature(
+  plugin,
+  scope = PRO_SCOPES.REVIEW,
+  { touchTrial = true, openModal = true, notice = true, maxAgeMs = 55_000, onChanged = null, notify = null } = {},
+) {
+  const spec = getProFeatureSpec(scope);
+  await plugin?.refreshOnlinePro?.({ maxAgeMs });
+  const before = plugin?.checkProScope?.(spec.scope);
+  if (touchTrial && spec.trialEligible && before?.mode !== "licensed") {
+    await plugin?.touchProTrialStart?.();
+  }
+  const pro = plugin?.checkProScope?.(spec.scope);
+  if (pro && pro.allowed === false) {
+    const messageKey = resolveProLockMessageKey(pro, spec.scope);
+    if (notice) {
+      const showNotice = notify || plugin?.notifyProNotice;
+      showNotice?.call(plugin, messageKey, 5000);
+    }
+    if (openModal) {
+      plugin?.openProModal?.(spec.scope, onChanged);
+    }
+    return { allowed: false, pro, messageKey };
+  }
+  return {
+    allowed: true,
+    pro: pro || { allowed: true, mode: "preview", scope: spec.scope },
+    messageKey: null,
+  };
 }

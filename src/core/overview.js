@@ -6,7 +6,9 @@ import { spiralGeometry } from "./spiral-math.js";
 import { isCountedDoneTask, isScheduledTask } from "./task-semantics.js";
 import { addDaysYmd, cleanLabel, normalize, pad, unionMin, unionSegs, workKey } from "./time.js";
 
-export const OVERVIEW_CACHE_VERSION = 2;
+export const OVERVIEW_CACHE_VERSION = 3;
+export const AI_PROJ_OTHER_KEY = "__other__";
+export const AI_PROJ_MAX_TOP = 6;
 
 export const OVERVIEW_KINDS = [
   { id: "main", labelKey: "overview.kind_main", color: "color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done))", glyph: "main" },
@@ -84,6 +86,32 @@ const ymdToUtc = (ymd) => {
 const isSleepEvent = (it) => Boolean(it?.morningSleep || SLEEP_LABEL_RE.test(cleanLabel(it?.label || "")));
 
 /**
+ * Normalize raw AI project name (strip trailing slashes, drop unknown `?` / `~`).
+ * @param {string} [raw]
+ * @returns {string}
+ */
+export function normalizeAiProjectName(raw = "") {
+  const s = String(raw || "").trim().replace(/[\\/]+$/, "");
+  if (!s || s === "?" || s === "~") return "";
+  return s;
+}
+
+/**
+ * Extract project name from an Agent Deck task label such as `「proj」->「task」`.
+ * @param {string} [label]
+ * @returns {string}
+ */
+export function extractAiProjectName(label = "") {
+  const s = String(label || "").trim();
+  if (!s) return "";
+  const arrowM = /「([^」]{1,60})」\s*(?:->|→|=>)\s*「/u.exec(s);
+  if (arrowM) return normalizeAiProjectName(arrowM[1]);
+  const leadM = /^(?:🤖\s*)?(?:\*\*|__)?「([^」]{1,60})」/u.exec(s);
+  if (leadM) return normalizeAiProjectName(leadM[1]);
+  return "";
+}
+
+/**
  * Extract a compact, JSON-serializable single-day overview summary from a journal note and sidecars.
  */
 export function extractOverviewDay({
@@ -115,6 +143,30 @@ export function extractOverviewDay({
     const b = a + Math.min(1440, rb - ra);
     if (b > a) ai.push([Math.round(a), Math.round(b)]);
   }
+  const byProjMap = new Map();
+  for (const item of aiDay?.list || []) {
+    const p = normalizeAiProjectName(item?.dir || item?.proj || item?.project);
+    for (const seg of item?.segs || []) {
+      const ra = Number(seg?.[0]), rb = Number(seg?.[1]);
+      if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
+      const a = normalize(ra, cfg);
+      const b = a + Math.min(1440, rb - ra);
+      if (b > a) {
+        if (!byProjMap.has(p)) byProjMap.set(p, []);
+        byProjMap.get(p).push([Math.round(a), Math.round(b)]);
+      }
+    }
+  }
+  const aiProj = [];
+  for (const [p, segList] of byProjMap.entries()) {
+    for (const [a, b] of unionSegs(segList)) {
+      if (b > a) aiProj.push({ a: Math.round(a), b: Math.round(b), p });
+    }
+  }
+  if (!aiProj.length && ai.length) {
+    for (const [a, b] of ai) aiProj.push({ a, b, p: "" });
+  }
+  aiProj.sort((x, y) => x.a - y.a || x.b - y.b);
   const aiSessions = Number(aiDay?.sessions) || 0;
 
   const gameIntervals = [];
@@ -202,6 +254,7 @@ export function extractOverviewDay({
     segs,
     pts,
     ai,
+    aiProj,
     aiSessions,
     mainTotal,
     mainDone,
@@ -227,10 +280,15 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
     const allSegs = (src.segs || []).filter((s) => s && s.b > s.a);
     const isAiSeg = (s) => s.k === "ai" || /🤖/u.test(s.l || "");
     const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k) && !isAiSeg(s));
-    const aiTasks = allSegs.filter(isAiSeg);
+    const aiTasks = allSegs.filter(isAiSeg).map((s) => ({ ...s, p: normalizeAiProjectName(s.p) || extractAiProjectName(s.l) }));
     const ai = (src.ai || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
+    const aiProj = Array.isArray(src.aiProj)
+      ? src.aiProj.filter((s) => s && Number.isFinite(s.a) && Number.isFinite(s.b) && s.b > s.a)
+        .map((s) => ({ a: s.a, b: s.b, p: normalizeAiProjectName(s.p) }))
+      : ai.map(([a, b]) => ({ a, b, p: "" }));
     const pts = (src.pts || []).filter((p) => !p.isAi && !/🤖/u.test(p.l || ""));
-    const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || ""));
+    const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || ""))
+      .map((pt) => ({ ...pt, p: normalizeAiProjectName(pt.p) || extractAiProjectName(pt.l) }));
 
     const starts = [...segs.map((s) => s.a), ...pts.map((p) => p.t)];
     const ends = [...segs.map((s) => s.b), ...pts.map((p) => p.t)];
@@ -262,6 +320,7 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       segs,
       aiTasks,
       ai,
+      aiProj,
       pts,
       aiPts,
       aiSessions: src.aiSessions || 0,
@@ -580,6 +639,84 @@ export function aiHalfHourHist(days = []) {
     for (const bin of hit) hist[bin]++;
   }
   return hist;
+}
+
+/**
+ * Rank top AI projects across `days` (strictly grouped by project, ignoring agent) and assign Top-N tokens.
+ * @param {Array<Record<string, any>>} days
+ * @param {number} [topN]
+ */
+export function buildAiProjectPalette(days = [], topN = AI_PROJ_MAX_TOP) {
+  const stats = new Map();
+  let untaggedMin = 0;
+
+  for (const d of days) {
+    const byProj = new Map();
+    const pushSeg = (a, b, rawP) => {
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return;
+      const p = normalizeAiProjectName(rawP);
+      if (!byProj.has(p)) byProj.set(p, []);
+      byProj.get(p).push([a, b]);
+    };
+    const projSrc = Array.isArray(d?.aiProj) && d.aiProj.length
+      ? d.aiProj
+      : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+    for (const sg of projSrc) pushSeg(sg.a, sg.b, sg.p);
+    for (const sg of d?.aiTasks || []) pushSeg(sg.a, sg.b, sg.p ?? extractAiProjectName(sg.l));
+
+    for (const [p, segList] of byProj.entries()) {
+      const m = unionMin(segList);
+      if (!(m > 0)) continue;
+      if (!p) {
+        untaggedMin += m;
+        continue;
+      }
+      const cur = stats.get(p) || { name: p, min: 0, days: 0 };
+      cur.min += m;
+      cur.days += 1;
+      stats.set(p, cur);
+    }
+  }
+
+  const sorted = [...stats.values()].sort((a, b) => (b.min - a.min) || a.name.localeCompare(b.name));
+  const top = sorted.slice(0, Math.max(0, topN)).map((item, rank) => {
+    const token = `--naut-proj-${rank}`;
+    return {
+      key: item.name,
+      label: item.name,
+      min: Math.round(item.min),
+      days: item.days,
+      rank,
+      token,
+      color: `var(${token})`,
+      isOther: false,
+    };
+  });
+  const byName = new Map(top.map((item) => [item.key, item]));
+  const tail = sorted.slice(top.length);
+  const otherMin = Math.round(untaggedMin + tail.reduce((acc, item) => acc + item.min, 0));
+  const otherCount = tail.length;
+  const totalMin = Math.round(untaggedMin + sorted.reduce((acc, item) => acc + item.min, 0));
+
+  const resolve = (rawP) => {
+    const clean = normalizeAiProjectName(rawP);
+    if (clean && byName.has(clean)) return byName.get(clean);
+    return {
+      key: AI_PROJ_OTHER_KEY,
+      label: clean,
+      rank: top.length,
+      token: "--naut-proj-other",
+      color: "var(--naut-proj-other)",
+      isOther: true,
+    };
+  };
+  const matches = (rawP, filterKey) => {
+    if (!filterKey) return true;
+    const res = resolve(rawP);
+    return filterKey === AI_PROJ_OTHER_KEY ? res.isOther : res.key === filterKey;
+  };
+
+  return { top, otherMin, otherCount, totalMin, byName, resolve, matches };
 }
 
 export function cycleSpiralPoint(cx, cy, r0, r1, f, off = 0) {

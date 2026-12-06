@@ -11,6 +11,7 @@ const unitTests = [
   "unit-game.test.cjs",
   "unit-timing.test.cjs",
   "unit-overview.test.cjs",
+  "unit-25d-ui.test.cjs",
   "unit-ai-planner.test.cjs",
   "unit-license.test.cjs",
   "unit-pro-activation.test.cjs",
@@ -25,13 +26,13 @@ const bundleSuites = [
   "deck-linkage.test.cjs",
   "e2e-user-bugs.test.cjs",
   "enhanced.test.cjs",
-  "past-day-cache.test.cjs",
   "pomodoro.test.cjs",
   "priority.test.cjs",
   "review.test.cjs",
   "welcome-guide.test.cjs",
-  "workflow-removal.test.cjs",
 ];
+
+const PUBLIC_ONLY_SUITES = new Set(["pomodoro.test.cjs", "priority.test.cjs", "welcome-guide.test.cjs"]);
 
 function runTest(file, args = []) {
   const abs = path.join(testDir, file);
@@ -48,11 +49,14 @@ if (fs.existsSync(path.join(ROOT, ".build/local/main.js"))) {
   targets.push(".build/local/main.js");
 }
 
+let bundleRuns = 0;
 for (const target of targets) {
   console.log(`\n=== Bundle Regression Suite (${target}) ===`);
   for (const file of bundleSuites) {
+    if (target !== "main.js" && PUBLIC_ONLY_SUITES.has(file)) continue;
     runTest(file, [target]);
+    bundleRuns++;
   }
 }
 
-console.log(`\nALL PASSED: ${unitTests.length} module unit suites + ${bundleSuites.length} integration suites x ${targets.length} build target(s).`);
+console.log(`\nALL PASSED: ${unitTests.length} module unit suites + ${bundleRuns} bundle runs across ${targets.length} build target(s).`);

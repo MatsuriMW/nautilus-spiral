@@ -482,6 +482,32 @@ function makeMoment(dateStr) {
     assert.ok(rotatedStore.steamDays["2026-11-28"]?.length === 1, "2026-11-28 Steam history survives log rotation");
     assert.ok(rotatedStore.steamDays["2026-11-29"]?.length === 1);
 
+    // Windows quoted Steam path + case-insensitive Windows libraryfolders.vdf dedup
+    const winVdfHost = {
+      platform: () => "win32",
+      homedir: () => "C:\\Users\\Alice",
+      env: () => "",
+      expandHome: (p) => p,
+      pathJoin: (...parts) => path.win32.join(...parts),
+      capabilities: { hasFs: true },
+      readTextFile: async (p) => {
+        if (/libraryfolders\.vdf$/i.test(p)) {
+          return `"libraryfolders"\n{\n\t"0"\t{ "path" "C:\\\\Program Files (x86)\\\\Steam" }\n\t"1"\t{ "path" "c:/program files (x86)/steam/" }\n}`;
+        }
+        return `"AppState"\n{\n\t"appid"\t"646570"\n\t"name"\t"Slay the Spire"\n}`;
+      },
+      readdir: async () => ["appmanifest_646570.acf"],
+    };
+    const winRoots = gameTracker.candidateSteamRoots(winVdfHost, '"C:\\Program Files (x86)\\Steam"');
+    assert.equal(winRoots[0], "C:\\Program Files (x86)\\Steam");
+    assert.equal(winRoots.filter((r) => /^c:\\program files \(x86\)\\steam$/i.test(r)).length, 1, "quoted customSteamDir deduplicates case-insensitively on win32");
+    let vdfAppReads = 0;
+    const origReaddir = winVdfHost.readdir;
+    winVdfHost.readdir = async (dir) => { vdfAppReads++; return origReaddir(dir); };
+    const winNames = await gameTracker.readSteamAppNames(winVdfHost, "C:\\Program Files (x86)\\Steam");
+    assert.equal(winNames["646570"], "Slay the Spire");
+    assert.equal(vdfAppReads, 1, "case-different duplicate library path in VDF is scanned once on win32");
+
     console.log("PASS Steam host reader, watcher, adaptive backoff & pollActiveGames integration verified");
   } finally {
     if (activePlugin && stopWatcherFn) stopWatcherFn(activePlugin);

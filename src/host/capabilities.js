@@ -79,8 +79,14 @@ export function createHostCapabilities({
   });
 }
 
+function trimWinTrailingSlash(raw) {
+  const s = String(raw || "").trim().replace(/\//g, "\\");
+  if (!s || /^[A-Za-z]:\\$/.test(s)) return s;
+  return s.replace(/\\+$/, "");
+}
+
 export function quoteShellPath(p, platformStr = typeof process !== "undefined" ? process.platform : "darwin") {
-  if (platformStr === "win32") return `"${String(p).replace(/"/g, '\\"')}"`;
+  if (platformStr === "win32") return `"${trimWinTrailingSlash(String(p ?? "").replace(/"/g, ""))}"`;
   return `'${String(p).replace(/'/g, `'\\''`)}'`;
 }
 
@@ -99,14 +105,16 @@ export function buildTerminalResumeCommand(
 }
 
 export function buildWindowsTerminalArgs(cmd, cwd = "") {
-  const cleanCwd = String(cwd || "").trim();
-  const wtArgs = cleanCwd ? ["-d", cleanCwd, "cmd", "/k", cmd] : ["cmd", "/k", cmd];
-  const cmdArgs = cleanCwd ? ["/c", "start", "", "/D", cleanCwd, "cmd", "/k", cmd] : ["/c", "start", "", "cmd", "/k", cmd];
+  const cleanCwd = trimWinTrailingSlash(cwd);
+  let runCmd = String(cmd || "").trim();
+  if (cleanCwd) runCmd = runCmd.replace(/^cd\s+\/d\s+"[^"]*"\s*&&\s*/i, "");
+  const wtArgs = cleanCwd ? ["-d", cleanCwd, "cmd", "/k", runCmd] : ["cmd", "/k", runCmd];
+  const cmdArgs = cleanCwd ? ["/c", "start", "", "/D", cleanCwd, "cmd", "/k", runCmd] : ["/c", "start", "", "cmd", "/k", runCmd];
   return { wtArgs, cmdArgs };
 }
 
 export function needsWindowsFullProcessPaths(gameProcs) {
-  return splitList(gameProcs).some((kw) => /[\\/]/.test(kw));
+  return splitList(gameProcs).some((kw) => /[\\/]/.test(kw) || /[^\x20-\x7e]/.test(kw));
 }
 
 export function parseWindowsTasklistCsv(stdout) {
@@ -163,15 +171,23 @@ export function expandHomeWith(p, home) {
 }
 
 export function resolveAppCacheDir({ pathMod, home, platformStr = typeof process !== "undefined" ? process.platform : "darwin", env = typeof process !== "undefined" ? process.env : {} }) {
-  if (!pathMod || !home) return "";
+  if (!pathMod) return "";
+  if (platformStr === "win32") {
+    const base = env?.LOCALAPPDATA || (home ? pathMod.join(home, "AppData", "Local") : "");
+    return base ? pathMod.join(base, "nautilus-spiral", "cache") : "";
+  }
+  if (!home) return "";
   if (platformStr === "darwin") return pathMod.join(home, "Library/Caches/nautilus-spiral");
-  if (platformStr === "win32") return pathMod.join(env.LOCALAPPDATA || pathMod.join(home, "AppData", "Local"), "nautilus-spiral", "cache");
-  return pathMod.join(env.XDG_CACHE_HOME || pathMod.join(home, ".cache"), "nautilus-spiral");
+  return pathMod.join(env?.XDG_CACHE_HOME || pathMod.join(home, ".cache"), "nautilus-spiral");
 }
 
 export function resolveAppDataDir({ pathMod, home, platformStr = typeof process !== "undefined" ? process.platform : "darwin", env = typeof process !== "undefined" ? process.env : {} }) {
-  if (!pathMod || !home) return "";
+  if (!pathMod) return "";
+  if (platformStr === "win32") {
+    const base = env?.APPDATA || (home ? pathMod.join(home, "AppData", "Roaming") : "");
+    return base ? pathMod.join(base, "Nautilus Spiral") : "";
+  }
+  if (!home) return "";
   if (platformStr === "darwin") return pathMod.join(home, "Library/Application Support/Nautilus Spiral");
-  if (platformStr === "win32") return pathMod.join(env.APPDATA || pathMod.join(home, "AppData", "Roaming"), "Nautilus Spiral");
-  return pathMod.join(env.XDG_DATA_HOME || pathMod.join(home, ".local", "share"), "nautilus-spiral");
+  return pathMod.join(env?.XDG_DATA_HOME || pathMod.join(home, ".local", "share"), "nautilus-spiral");
 }

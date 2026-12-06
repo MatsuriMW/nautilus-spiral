@@ -38,8 +38,9 @@ function verifyCreemSignature(rawBody, signature, secret) {
   if (typeof rawBody !== "string" || typeof signature !== "string" || !secret) return false;
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   const normalized = signature.trim().toLowerCase();
-  if (normalized.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(normalized, "utf8"), Buffer.from(expected, "utf8"));
+  const bufA = Buffer.from(normalized, "utf8");
+  const bufB = Buffer.from(expected, "utf8");
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
 }
 
 function json(body, status = 200, extraHeaders = {}) {

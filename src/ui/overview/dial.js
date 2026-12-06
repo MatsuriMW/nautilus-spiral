@@ -4,6 +4,7 @@ import {
   aiHalfHourHist,
   angle24,
   arcPath24,
+  buildAiProjectPalette,
   groupDialUnits,
   halfHourBinsForSeg,
   inWin,
@@ -15,6 +16,7 @@ import {
 import { parseGoalMin } from "../../core/overview-analysis.js";
 import { dur, pad } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
+import { renderDial2dAiDay, renderDial2dAiWeek } from "./ai-projects.js";
 import { renderDialGravity, syncDialGravityHighlight, syncDialGravityWin } from "./gravity.js";
 
 const DIAL_C = 320;
@@ -130,6 +132,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   const rOf = (k) => DIAL_RIN + (k + 0.5) * w;
   const weekly = unit === "week";
   const showAi = state.aiLine || state.filter === "ai";
+  const aiProjPal = showAi ? buildAiProjectPalette(days) : null;
   const segOn = (k) => state.filter === "all" || state.filter === k;
   const ptOn = (p) => state.filter === "all" || state.filter === "done" || (p.k === "mainDone" && state.filter === "main");
   const anomalies = state.anomalies || new Map();
@@ -313,31 +316,8 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
           }, ringG, doc);
         }
       }
-      if (showAi) {
-        for (const [a, b] of d.ai) {
-          const ap = arcPath24(DIAL_C, DIAL_C, r - w * 0.3, a, b);
-          if (ap) {
-            svgEl("path", {
-              d: ap,
-              stroke: "var(--naut-ai)",
-              "stroke-width": f1(state.filter === "ai" ? Math.max(1, w * 0.45) : Math.max(0.6, w * 0.16)),
-              fill: "none",
-            }, ringG, doc);
-          }
-        }
-        for (const sg of d.aiTasks) {
-          const ap = arcPath24(DIAL_C, DIAL_C, r, sg.a, Math.max(sg.b, sg.a + 4));
-          if (ap) {
-            svgEl("path", {
-              d: ap,
-              stroke: "var(--naut-ai)",
-              "stroke-width": f1(state.filter === "ai" ? sw * 0.8 : Math.max(0.7, sw * 0.25)),
-              fill: "none",
-              class: "hit",
-              "data-tip": `${d.date}  ${hm(sg.a)}–${hm(sg.b)}  AI\n${sg.l}`,
-            }, ringG, doc);
-          }
-        }
+      if (showAi && aiProjPal) {
+        renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm, dialC: DIAL_C });
       }
 
       for (const sg of d.segs) {
@@ -369,37 +349,27 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         }, ringG, doc);
       }
 
-      if (showAi) {
-        for (const p of d.aiPts) {
-          const [x, y] = polarPoint(DIAL_C, DIAL_C, r - w * 0.3, angle24(p.t));
-          svgEl("path", {
-            d: `M${f1(x - ptZ * 0.6)},${f1(y - ptZ * 0.8)}L${f1(x + ptZ * 0.8)},${f1(y)}L${f1(x - ptZ * 0.6)},${f1(y + ptZ * 0.8)}Z`,
-            fill: "var(--naut-ai)",
-            class: "hit",
-            "data-tip": `${d.date}  ${hm(p.t)} AI\n${p.l}`,
-          }, ringG, doc);
-        }
+      if (showAi && d.aiPts.length) {
+        // Rendered via renderDial2dAiDay above.
       }
+    } else if (state.filter === "ai" && aiProjPal) {
+      renderDial2dAiWeek(ringG, doc, {
+        u, d0, r, w, state, aiProjPal, hm, dialC: DIAL_C, hasFocusDim, isFocusRing, isPrimaryAiFilter: true,
+      });
     } else {
       const cnt = new Array(48).fill(0);
       for (const d of u.days) {
         const hit = new Set();
-        const segs = state.filter === "ai"
-          ? [...d.ai.map(([a, b]) => ({ a, b })), ...d.aiTasks]
-          : state.filter === "done"
-            ? []
-            : d.segs.filter((x) => segOn(x.k));
+        const segs = state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
         for (const sg of segs) {
           for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
         }
-        if (state.filter !== "ai") {
-          for (const p of d.pts) {
-            if (ptOn(p)) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
-          }
+        for (const p of d.pts) {
+          if (ptOn(p)) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
         }
         for (const bin of hit) cnt[bin]++;
       }
-      const col = state.filter === "ai" ? "var(--naut-ai)" : (OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)");
+      const col = OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)";
       cnt.forEach((c, bin) => {
         if (!c) return;
         const ap = arcPath24(DIAL_C, DIAL_C, r, bin * 30, bin * 30 + 30);
@@ -421,33 +391,9 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         }, ringG, doc);
       });
 
-      if (showAi && state.filter !== "ai") {
-        const aic = new Array(48).fill(0);
-        for (const d of u.days) {
-          const hit = new Set();
-          for (const [s0, s1] of d.ai) for (const bin of halfHourBinsForSeg(s0, s1)) hit.add(bin);
-          for (const sg of d.aiTasks) for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
-          for (const bin of hit) aic[bin]++;
-        }
-        aic.forEach((c, bin) => {
-          if (!c) return;
-          const ap = arcPath24(DIAL_C, DIAL_C, r - w * 0.3, bin * 30, bin * 30 + 30);
-          if (!ap) return;
-          svgEl("path", {
-            d: ap,
-            stroke: "var(--naut-ai)",
-            "stroke-width": f1(Math.max(0.6, w * 0.16)),
-            fill: "none",
-            opacity: (0.15 + (0.85 * c) / u.days.length).toFixed(2),
-            class: "hit",
-            "data-tip": t("overview.tip_week_ai_bin_tpl", {
-              v0: d0.date.slice(5),
-              v1: hm(bin * 30),
-              v2: hm(bin * 30 + 30),
-              v3: c,
-              v4: u.days.length,
-            }),
-          }, ringG, doc);
+      if (showAi && aiProjPal) {
+        renderDial2dAiWeek(ringG, doc, {
+          u, d0, r, w, state, aiProjPal, hm, dialC: DIAL_C, hasFocusDim, isFocusRing, isPrimaryAiFilter: false,
         });
       }
 
@@ -570,8 +516,13 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   const hist = new Array(48).fill(0);
   for (const d of days) {
     const hit = new Set();
+    const aiSegsForDay = () => {
+      const list = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+      const all = [...list, ...(d.aiTasks || [])];
+      return state.aiProjFilter && aiProjPal ? all.filter((sg) => aiProjPal.matches(sg.p, state.aiProjFilter)) : all;
+    };
     const segs = state.filter === "ai"
-      ? [...d.ai.map(([a, b]) => ({ a, b })), ...d.aiTasks]
+      ? aiSegsForDay()
       : state.filter === "done"
         ? []
         : d.segs.filter((x) => segOn(x.k));
@@ -665,10 +616,16 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
   svg.addEventListener("wheel", (e) => {
     if (!(e.ctrlKey || e.metaKey) && state.zoom.k === 1) return;
     e.preventDefault();
-    callbacks.onZoomBy?.(Math.exp(-e.deltaY * 0.0025), svgPoint(e));
+    const mode = Number(e.deltaMode) || 0;
+    const scale = mode === 1 ? 18 : mode === 2 ? 180 : 1;
+    const rawDy = Number(e.deltaY) || 0;
+    const dy = Math.max(-140, Math.min(140, rawDy * scale));
+    const isNotch = mode === 1 || (mode === 0 && !e.ctrlKey && Math.abs(rawDy) >= 80 && Number.isInteger(rawDy));
+    callbacks.onZoomBy?.(Math.exp(-dy * (isNotch ? 0.0015 : 0.0025)), svgPoint(e));
   }, { passive: false, signal });
 
   svg.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
     const target = e.target;
     const role = target?.dataset?.winRole;
     if (role === "h0" || role === "h1") {
@@ -688,7 +645,7 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
         c: [state.zoom.cx, state.zoom.cy],
       };
     }
-    svg.setPointerCapture?.(e.pointerId);
+    try { svg.setPointerCapture?.(e.pointerId); } catch { /* synthetic pointers may not be capturable */ }
     e.preventDefault();
   }, { signal });
 
@@ -776,6 +733,8 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
 
   svg.addEventListener("pointerup", finishDrag, { signal });
   svg.addEventListener("pointercancel", () => { drag = null; }, { signal });
+  svg.addEventListener("lostpointercapture", () => { drag = null; }, { signal });
+  svg.ownerDocument?.defaultView?.addEventListener?.("blur", () => { drag = null; }, { signal });
   svg.addEventListener("pointerleave", () => {
     callbacks.onHideTip?.();
     if (hoverGravity) {

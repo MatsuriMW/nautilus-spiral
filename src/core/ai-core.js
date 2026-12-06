@@ -83,8 +83,21 @@ export function projectAiDay(raw, cfg) {
     return [...(split < b ? [[split, b]] : []), [shifted, split + shifted - a]];
   });
   const entry = (row) => ({ ...row, segs: project(row.segs) });
+  let pulses;
+  if (Array.isArray(day.pulses) && day.pulses.length) {
+    const pm = new Map();
+    for (const [bMin, tok, calls] of day.pulses) {
+      const nb = Math.floor(normalize(bMin, cfg) / 5) * 5;
+      const row = pm.get(nb) || [nb, 0, 0];
+      row[1] += tok || 0;
+      row[2] += calls || 0;
+      pm.set(nb, row);
+    }
+    pulses = [...pm.values()].sort((a, b) => a[0] - b[0]);
+  }
   return {
     ...entry(day),
+    ...(pulses ? { pulses } : {}),
     by: day.by && Object.fromEntries(Object.entries(day.by).map(([agent, row]) => [agent, entry(row)])),
     list: (day.list || []).map(entry),
   };
@@ -102,8 +115,20 @@ export function aiJoin(a, b) {
   const models = { ...(a.models || {}) };
   for (const [m, v] of Object.entries(b.models || {})) models[m] = (models[m] || 0) + v;
   const add = (f) => (a[f] || 0) + (b[f] || 0), list = [...(a.list || []), ...(b.list || [])];
+  let pulses;
+  if (Array.isArray(a.pulses) || Array.isArray(b.pulses)) {
+    const pm = new Map();
+    for (const [bMin, tok, calls] of [...(a.pulses || []), ...(b.pulses || [])]) {
+      const row = pm.get(bMin) || [bMin, 0, 0];
+      row[1] += tok || 0;
+      row[2] += calls || 0;
+      pm.set(bMin, row);
+    }
+    if (pm.size) pulses = [...pm.values()].sort((x, y) => x[0] - y[0]);
+  }
   return {
     ...a,
+    ...(pulses ? { pulses } : {}),
     by: { ...(a.by || {}), ...(b.by || {}) },
     list,
     sessions: list.length,
@@ -123,11 +148,12 @@ export function aiJoin(a, b) {
 export function aiProject(cwd, homeDir = "") {
   if (!cwd) return "?";
   const norm = normPath(cwd);
-  if (/\/WorkBuddy\/\d{4}-\d\d-\d\d/.test(norm)) return "WorkBuddy";
+  if (/\/WorkBuddy\/\d{4}-\d\d-\d\d/i.test(norm)) return "WorkBuddy";
   const p = norm.split("/.claude/worktrees/")[0].replace(/\/+$/, "");
   const resolvedHome = homeDir || getHooks().getHomeDir?.() || "";
   const home = normPath(resolvedHome).replace(/\/+$/, "");
-  return home && p === home ? "~" : pathBase(p) || p;
+  const sameHome = home && (/^[a-z]:\//i.test(p) ? p.toLowerCase() === home.toLowerCase() : p === home);
+  return sameHome ? "~" : pathBase(p) || p;
 }
 
 export function aiIsPrompt(d) {

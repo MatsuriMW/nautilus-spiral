@@ -1,4 +1,5 @@
 import { isZh } from "../i18n/index.js";
+import { normPath, normVaultPath } from "./path-utils.js";
 import { fmtDate, pad } from "./time.js";
 import { splitLines } from "./tokens.js";
 import { SPIRAL_AI_ANCHOR_COMMENT } from "./constants.js";
@@ -71,7 +72,7 @@ export function detectObsidianDailyTemplatePath(app) {
 }
 
 export function resolveSpiralTemplateFile(app, tplPath) {
-  const p = String(tplPath || "").trim();
+  const p = normVaultPath(tplPath);
   if (!p || !app?.vault) return null;
   const f = app.vault.getAbstractFileByPath?.(p)
     || (/\.md$/i.test(p) ? null : app.vault.getAbstractFileByPath?.(`${p}.md`))
@@ -84,7 +85,7 @@ export function expandSpiralTemplateVars(raw, app, d, path = "", keepAiAnchor = 
   try { tplOpts = app?.internalPlugins?.getPluginById?.("templates")?.instance?.options || {}; } catch { /* ignore */ }
   const dateFmt = String(tplOpts.dateFormat || "YYYY-MM-DD").trim() || "YYYY-MM-DD";
   const timeFmt = String(tplOpts.timeFormat || "HH:mm").trim() || "HH:mm";
-  const cleanPath = String(path || "");
+  const cleanPath = normPath(path);
   const title = cleanPath.slice(cleanPath.lastIndexOf("/") + 1).replace(/\.md$/i, "");
   const now = new Date();
   const tMap = { HH: pad(now.getHours()), H: now.getHours(), mm: pad(now.getMinutes()), m: now.getMinutes(), ss: pad(now.getSeconds()), s: now.getSeconds() };
@@ -116,22 +117,22 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "### 🎉🎉🎉 推出 Nautilus Spiral Pro（买断制 · 含半年免费更新 · 插件版 + 后续 iOS 版）",
     "",
     "> [!tip] 想体验或支持 Nautilus Spiral Pro？",
-    "> 日常螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘能力，纳入 **Nautilus Spiral Pro**（从第 2 次打开复盘面板起享 **14 天全功能免费试用**）。",
+    "> 日常 2D 螺旋排程**永久免费**；把碎片日志炼成长期节律洞察的深度复盘与 2.5D 立体视图，纳入 **Nautilus Spiral Pro**（从第 2 次开启复盘面板或主螺旋 2.5D 视图起享 **14 天全功能免费试用**）。",
     "> - **永久免费**：",
-    ">   - 日常螺旋排程",
+    ">   - 日常 2D 螺旋排程",
     ">   - 日记解析",
     ">   - 外沿番茄钟",
     ">   - 日历只读同步与侧栏「今日复盘」",
     ">   - ……",
     "> - **Pro 专属能力**：",
+    ">   - **主螺旋 2.5D 工作量立体视图**（等轴 / 高俯视、360° 旋转、1×–3× 并发负荷高度与平滑出入过渡）",
+    ">   - 7–400 天长程纵览（含 **多日钟盘 2.5D** 与 **周期螺旋 2.5D** 立体浮雕视图）",
     ">   - 六维螺旋复盘",
-    ">   - 7–400 天长程纵览",
     ">   - 一键 AI 日规划画像",
     ">   - 完整清晰的长期日记复盘",
     ">   - 对作息节律、精力高峰的洞察",
-    ">   - 3D 信息展示图（制作中）",
     ">   - ……",
-    "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用、不强制续费）；从第 2 次打开复盘面板起享 14 天全功能免费试用，输入激活码本地离线解锁（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
+    "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用、不强制续费）；从第 2 次开启复盘面板或主螺旋 2.5D 视图起享 14 天全功能免费试用，支持离线激活码或在线两台设备激活（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
     "> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](https://matsuri.site/portfolio/journal-workflow/#wishlist) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](https://matsuri.site/portfolio/journal-workflow/#community)。",
     "> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
@@ -143,6 +144,10 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "![螺旋复盘 · 周期复盘面板](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png)",
     "3. **长程纵览（7–400 天多日钟盘 & 中心节奏重心环）**：一环一天鸟瞰近月作息漂移、中心节奏重心偏心圆、周期螺旋与多维对比：",
     "![螺旋复盘 · 长程纵览多日钟盘与中心节奏重心环](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png)",
+    "4. **2.5D 工作量立体视图（主螺旋 2.5D + 长程纵览多日钟盘 / 周期螺旋 2.5D）**：点主螺旋顶栏叠层图标（右键切等轴 / 高俯视）或纵览页 **`2.5D`** 按钮，把并发工作量与多日投入拔高成 360° 可旋转立体浮雕：",
+    "![主螺旋 2.5D 工作量立体视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png)",
+    "![长程纵览多日钟盘 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png)",
+    "![长程纵览周期螺旋 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png)",
     "",
     "### 👇 1. 最近更新的功能（v2.6.8 – v2.8.x）",
     "",
@@ -315,22 +320,22 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "### 🎉🎉🎉 Introducing Nautilus Spiral Pro (One-Time Purchase · 6 Months Free Updates · Plugin + Upcoming iOS)",
     "",
     "> [!tip] Want to Try or Support Nautilus Spiral Pro?",
-    "> Daily spiral scheduling stays **free forever**; deep multi-day analytics that turn scattered logs into long-term rhythm insights belong to **Nautilus Spiral Pro** (**14-day full free trial** starting on your 2nd Review open).",
+    "> Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics and 2.5D workload relief views belong to **Nautilus Spiral Pro** (**14-day full free trial** starting on your 2nd open of Review or Main Spiral 2.5D).",
     "> - **Free Forever**:",
-    ">   - Daily spiral scheduling",
+    ">   - Daily 2D spiral scheduling",
     ">   - Journal parsing",
     ">   - Outer-rail Pomodoro",
     ">   - Read-only calendar sync & sidebar **Day review**",
     ">   - ...",
     "> - **Pro Capabilities**:",
+    ">   - **2.5D Main Spiral workload relief view** (Isometric / High-Angle, 360° turntable rotation, 1×–3× concurrency relief, smooth transitions)",
+    ">   - 7–400d Long-Range Overview (with **2.5D Multi-Day Dial & Cycle Spiral** relief views)",
     ">   - 6-dimensional Spiral Review",
-    ">   - 7–400d Long-Range Overview",
     ">   - One-click AI daily planning profile",
     ">   - Clear, complete long-term journal review",
     ">   - Insights into daily rhythm & peak energy windows",
-    ">   - 3D visual analytics view (in progress)",
     ">   - ...",
-    "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (owned versions remain usable forever with no forced renewal). Includes a 14-day full free trial starting on your 2nd Review open, unlocks offline with your License Key (zero journal data leaves your device), and **unlocks both the desktop plugin edition and the upcoming standalone iOS edition**.",
+    "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (owned versions remain usable forever with no forced renewal). Includes a 14-day full free trial starting on your 2nd open of Review or 2.5D Spiral, unlocks offline with your License Key or online across 2 devices (zero journal data leaves your device), and **unlocks both the desktop plugin edition and the upcoming standalone iOS edition**.",
     "> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) will be prioritized—or join the [User Group](https://matsuri.site/portfolio/journal-workflow/#community) for direct discussion.",
     "> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**",
     "",
@@ -342,6 +347,10 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "![Spiral Review Period Dashboard](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png)",
     "3. **Long-Range Overview (7–400d Concentric Dial & Rhythm Gravity Ring)**: Zoom out across weeks or months with one-ring-per-day spirals, the centered Rhythm Gravity Ring, Cycle Spiral, and multi-mode Compare views:",
     "![Spiral Review Long-Range Overview Concentric Dial and Rhythm Gravity Ring](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png)",
+    "4. **2.5D Workload Relief Views (Main Spiral 2.5D + Overview Dial & Cycle 2.5D)**: Click the layers toggle in the Main Spiral header (right-click switches Isometric / High-Angle) or **`2.5D`** in Overview to extrude concurrent human + AI effort into a 360° turntable relief:",
+    "![Main Spiral 2.5D Workload Relief View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png)",
+    "![Long-Range Overview Concentric Dial 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png)",
+    "![Long-Range Overview Cycle Spiral 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png)",
     "",
     "### 👇 1. What's New (v2.6.8 – v2.8.x)",
     "",

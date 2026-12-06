@@ -14,6 +14,9 @@ const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
     queueMod,
     settingsMod,
     constantsMod,
+    tokensMod,
+    journalMod,
+    guideMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/host/capabilities.js")).href),
@@ -23,8 +26,11 @@ const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
     import(pathToFileURL(path.join(ROOT_DIR, "src/storage/journal-queue.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/storage/settings-store.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/tokens.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/journal.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/welcome-guide.js")).href),
   ]);
-  const { HostAdapter } = loadBuiltBundle(path.join(ROOT_DIR, "main.js")).core;
+  const { Plugin, core: { HostAdapter } } = loadBuiltBundle(path.join(ROOT_DIR, "main.js"));
 
   // 1. Runtime i18n locale switching (static key parity & missing-key checks live in scripts/lint-arch.mjs)
   i18n.setLocale("zh-CN");
@@ -290,6 +296,53 @@ const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
     "C:\\Program Files\\Minecraft\\Minecraft.exe",
   ], "steamapps/common, Minecraft");
   assert.deepEqual([...winGames].sort(), ["Elden Ring", "Hades", "Minecraft"]);
+  assert.equal(caps.quoteShellPath("D:\\work\\repo\\", "win32"), '"D:\\work\\repo"');
+  assert.equal(caps.quoteShellPath("C:\\", "win32"), '"C:\\"');
+  assert.equal(caps.quoteShellPath('D:\\a"b', "win32"), '"D:\\ab"');
+  assert.deepEqual(caps.buildWindowsTerminalArgs('cd /d "D:\\项目 空格\\" && codex resume abc', "D:\\项目 空格\\"), {
+    wtArgs: ["-d", "D:\\项目 空格", "cmd", "/k", "codex resume abc"],
+    cmdArgs: ["/c", "start", "", "/D", "D:\\项目 空格", "cmd", "/k", "codex resume abc"],
+  });
+  assert.deepEqual(caps.buildWindowsTerminalArgs('cd /d "C:\\" && claude --resume s1', "C:\\"), {
+    wtArgs: ["-d", "C:\\", "cmd", "/k", "claude --resume s1"],
+    cmdArgs: ["/c", "start", "", "/D", "C:\\", "cmd", "/k", "claude --resume s1"],
+  });
+  // Forward-slash Windows cwd values normalize cleanly
+  assert.equal(caps.quoteShellPath("C:/Users/Alice/repo/", "win32"), '"C:\\Users\\Alice\\repo"');
+  assert.deepEqual(caps.buildWindowsTerminalArgs('cd /d "C:\\Users\\Alice" && codex resume s2', "C:/Users/Alice/"), {
+    wtArgs: ["-d", "C:\\Users\\Alice", "cmd", "/k", "codex resume s2"],
+    cmdArgs: ["/c", "start", "", "/D", "C:\\Users\\Alice", "cmd", "/k", "codex resume s2"],
+  });
+  // Windows appDataDir/appCacheDir resolve via APPDATA/LOCALAPPDATA even when homedir is empty
+  assert.equal(caps.resolveAppDataDir({ pathMod: path.win32, home: "", platformStr: "win32", env: { APPDATA: "C:\\Users\\A\\AppData\\Roaming" } }), "C:\\Users\\A\\AppData\\Roaming\\Nautilus Spiral");
+  assert.equal(caps.resolveAppCacheDir({ pathMod: path.win32, home: "", platformStr: "win32", env: { LOCALAPPDATA: "C:\\Users\\A\\AppData\\Local" } }), "C:\\Users\\A\\AppData\\Local\\nautilus-spiral\\cache");
+
+  // Windows backslash vault path normalization across core/storage/plugin helpers
+  assert.equal(tokensMod.trimSlash("\\Daily\\2026\\"), "Daily/2026");
+  assert.equal(tokensMod.joinFolder("Daily\\2026\\", "\\2026-12-07.md"), "Daily/2026/2026-12-07.md");
+  assert.equal(tokensMod.inJournalDir("Daily\\2026\\2026-12-07.md", "Daily\\2026\\"), true);
+  assert.equal(tokensMod.inJournalDir("2026\\12\\2026-12-07.md", "", "YYYY\\MM\\YYYY-MM-DD"), true);
+  assert.equal(Plugin.prototype.journalKey.call({ settings: { folder: "Daily\\2026" } }, { path: "Daily/2026/2026-12-07.md" }), "2026-12-07");
+  assert.equal(Plugin.prototype.journalKey.call({ settings: { folder: "Daily" } }, { path: "Daily\\2026-12-07.MD" }), "2026-12-07");
+  const detWin = journalMod.detectJournal({
+    internalPlugins: { getPluginById: () => ({ enabled: true, instance: { options: { folder: "\\Journal\\", format: "YYYY\\MM\\DD" } } }) },
+  }, { ...constantsMod.DEFAULTS, journalAuto: true });
+  assert.equal(detWin.folder, "Journal");
+  assert.equal(detWin.format, "YYYY/MM/DD");
+  assert.equal(guideMod.expandSpiralTemplateVars("{{title}}", {}, new Date(), "Daily\\2026-12-07.md"), "2026-12-07");
+  assert.ok(guideMod.resolveSpiralTemplateFile({
+    vault: { getAbstractFileByPath: (p) => (p === "Templates/Daily.md" ? { path: p, extension: "md" } : null) },
+  }, "\\Templates\\Daily.md"));
+  const winStore = new settingsMod.SettingsStore(constantsMod.DEFAULTS);
+  winStore.load({ folder: "\\Journal\\Sub\\", format: "YYYY\\MM\\DD", widgetPlan: "\\Plans\\Plan.md" }, constantsMod.DEFAULTS);
+  assert.equal(winStore.settings.folder, "Journal/Sub");
+  assert.equal(winStore.settings.format, "YYYY/MM/DD");
+  assert.equal(winStore.settings.widgetPlan, "Plans/Plan.md");
+  const winQueue = new queueMod.JournalWriteQueue();
+  assert.equal(winQueue.normalizeKey("Daily\\a.md"), winQueue.normalizeKey("Daily/a.md"));
+  assert.equal(constantsMod.normalizeSpiralJournalPolicy({ templatePath: "\\Templates\\Daily.md" }).templatePath, "Templates/Daily.md");
+  assert.equal(caps.needsWindowsFullProcessPaths("原神, Hades"), true);
+  assert.equal(caps.needsWindowsFullProcessPaths("Minecraft, Hades"), false);
   assert.deepEqual(caps.parseDshPortLines("8432\r\n8432\r\nbogus\r\n9001\n", "win32"), [8432, 9001]);
   assert.deepEqual(caps.parseDshPortLines("DeepSeek 123 user 10u IPv4 0t0 TCP 127.0.0.1:8123 (LISTEN)\nnode 99 IPv4 TCP *:3000 (LISTEN)", "darwin"), [8123]);
   console.log("PASS Windows cross-platform capabilities, terminal args, Steam paths, and DSH port parsers verified");
@@ -539,6 +592,128 @@ const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
       console.log("PASS widget-id transaction filter undo/redo/delete bypass verified");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  // 13. Windows client fixes: atomic writes/cleanup, Pro bind without hardlinks, CRLF stylesheet matching
+  {
+    const winTmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "naut-win-arch-"));
+    try {
+      const winHost = new HostAdapter({ platform: { isDesktopApp: true, isWin: true, isMacOS: false }, nodeRequire: require });
+      const targetJson = path.join(winTmp, "cfg.json");
+      assert.equal(await winHost.writeJsonFileAtomic(targetJson, { ok: 1 }), true);
+      assert.deepEqual(JSON.parse(fs.readFileSync(targetJson, "utf8")), { ok: 1 });
+      assert.deepEqual(fs.readdirSync(winTmp), ["cfg.json"]);
+
+      // Simulate rename EPERM failure: temp file is cleaned up cleanly
+      const failFs = {
+        ...fs,
+        promises: {
+          ...fs.promises,
+          rename: async () => { throw Object.assign(new Error("locked"), { code: "EPERM" }); },
+        },
+      };
+      const failHost = new HostAdapter({
+        platform: { isDesktopApp: true, isWin: true, isMacOS: false },
+        nodeRequire: (id) => (id === "fs" ? failFs : require(id)),
+      });
+      await assert.rejects(failHost.writeJsonFileAtomic(path.join(winTmp, "fail.json"), { ok: 0 }), /locked/);
+      assert.deepEqual(fs.readdirSync(winTmp), ["cfg.json"], "failed atomic write cleans up temp file");
+
+      // Pro activation client uses persistent appDataDir, migrates legacy appCacheDir, repairs corrupt device ID, and clears cleanly
+      const dataDir = path.join(winTmp, "data");
+      const cacheDir = path.join(winTmp, "cache");
+      const noLinkFs = {
+        ...fs,
+        promises: {
+          ...fs.promises,
+          link: async () => assert.fail("pro-activation must not require fs.link on Windows"),
+        },
+      };
+      const actBundle = loadBuiltBundle(path.join(ROOT_DIR, "main.js"), {
+        obOverrides: {
+          requestUrl: async () => ({ status: 200, json: { license: "lic-1", token: "tok-1", updatesUntil: "2027-07-01" } }),
+        },
+        appendCode: "module.exports.__winTest = { registerPluginStyles, createProActivationClient };",
+      });
+      const { registerPluginStyles, createProActivationClient } = actBundle.ctx.module.exports.__winTest;
+      const actHost = new actBundle.core.HostAdapter({
+        platform: { isDesktopApp: true, isWin: true, isMacOS: false },
+        nodeRequire: (id) => (id === "fs" ? noLinkFs : require(id)),
+      });
+      actHost.appDataDir = () => dataDir;
+      actHost.appCacheDir = () => cacheDir;
+      const proClient = createProActivationClient(actHost);
+      const bound = await proClient.bind("login-tok", "CODE1", "a@b.c");
+      assert.equal(bound.token, "tok-1");
+      assert.ok(Number.isFinite(bound.lastCheckedAt));
+      assert.ok(fs.existsSync(path.join(dataDir, "pro-device-v1.id")), "device id saved to persistent appDataDir");
+      assert.ok(fs.existsSync(path.join(dataDir, "pro-activation-v1.json")), "binding saved to persistent appDataDir");
+      assert.equal(fs.existsSync(path.join(cacheDir, "pro-activation-v1.json")), false, "new bindings do not write to cacheDir");
+
+      // Legacy migration from appCacheDir -> appDataDir preserves device id and unlinks legacy binding
+      const migDataDir = path.join(winTmp, "mig-data");
+      const migCacheDir = path.join(winTmp, "mig-cache");
+      fs.mkdirSync(migCacheDir, { recursive: true });
+      const legacyId = "legacyDeviceId_0123456789abcdefgh";
+      fs.writeFileSync(path.join(migCacheDir, "pro-device-v1.id"), legacyId, "utf8");
+      fs.writeFileSync(path.join(migCacheDir, "pro-activation-v1.json"), JSON.stringify({ license: "lic-old", device: legacyId, token: "tok-old" }), "utf8");
+      const migHost = new actBundle.core.HostAdapter({
+        platform: { isDesktopApp: true, isWin: true, isMacOS: false },
+        nodeRequire: (id) => (id === "fs" ? noLinkFs : require(id)),
+      });
+      migHost.appDataDir = () => migDataDir;
+      migHost.appCacheDir = () => migCacheDir;
+      const migClient = createProActivationClient(migHost);
+      const migRead = await migClient.read();
+      assert.equal(migRead?.license, "lic-old", "read() migrates legacy binding from cacheDir");
+      assert.ok(fs.existsSync(path.join(migDataDir, "pro-activation-v1.json")), "migrated binding written to appDataDir");
+      assert.equal(fs.existsSync(path.join(migCacheDir, "pro-activation-v1.json")), false, "legacy binding unlinked after migration");
+      assert.equal(await migClient.clear(), true);
+      assert.equal(await migClient.read(), null, "clear() removes local binding");
+      // Empty/corrupt device id in appDataDir falls back to legacy valid ID cleanly, or regenerates valid ID if no legacy exists
+      fs.mkdirSync(migDataDir, { recursive: true });
+      fs.writeFileSync(path.join(migDataDir, "pro-device-v1.id"), "bad", "utf8");
+      let capturedDevice = "";
+      const repBundle = loadBuiltBundle(path.join(ROOT_DIR, "main.js"), {
+        obOverrides: {
+          requestUrl: async (req) => {
+            capturedDevice = JSON.parse(req.body).device;
+            return { status: 200, json: { license: "lic-2", device: capturedDevice, token: "tok-2", updatesUntil: "2027-07-01" } };
+          },
+        },
+        appendCode: "module.exports.__repTest = { createProActivationClient };",
+      });
+      const repHost = new repBundle.core.HostAdapter({
+        platform: { isDesktopApp: true, isWin: true, isMacOS: false },
+        nodeRequire: (id) => (id === "fs" ? noLinkFs : require(id)),
+      });
+      repHost.appDataDir = () => migDataDir;
+      repHost.appCacheDir = () => path.join(winTmp, "no-legacy-cache");
+      const repClient = repBundle.ctx.module.exports.__repTest.createProActivationClient(repHost);
+      await repClient.bind("login-tok", "CODE2", "a@b.c");
+      assert.match(capturedDevice, /^[A-Za-z0-9_-]{32,64}$/, "corrupted device id automatically repaired to valid token");
+
+      // registerPluginStyles matches CRLF native stylesheet without injecting duplicate fallback <style>
+      const appended = [];
+      const crlfCss = fs.readFileSync(path.join(ROOT_DIR, "styles.css"), "utf8").replace(/\n/g, "\r\n");
+      const fakeDoc = {
+        head: { appendChild: (el) => appended.push(el) },
+        getElementById: () => null,
+        styleSheets: [{ ownerNode: { textContent: crlfCss }, disabled: false }],
+        defaultView: { MutationObserver: class { observe() {} disconnect() {} } },
+        createElement: (tag) => ({ tag }),
+      };
+      const fakePlugin = {
+        app: { workspace: { onLayoutReady() {}, on() { return {}; } } },
+        registerEvent() {},
+        register() {},
+      };
+      registerPluginStyles(fakePlugin, fakeDoc);
+      assert.equal(appended.length, 0, "CRLF native styles match bundled CSS with zero duplicate fallback style tag");
+      console.log("PASS Windows atomic write cleanup, hardlink-free Pro bind & CRLF stylesheet dedup verified");
+    } finally {
+      fs.rmSync(winTmp, { recursive: true, force: true });
     }
   }
 })().catch((err) => {

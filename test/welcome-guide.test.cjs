@@ -183,14 +183,18 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.png',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png',
     ]) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
     assert.ok(md.indexOf('螺旋复盘功能图览') < md.indexOf('最近更新的功能'), `${label}: places ZH visual guide above What's New`);
     assert.ok(md.indexOf('Spiral Review Visual Guide') < md.indexOf("What's New"), `${label}: places EN visual guide above What's New`);
     assert.equal(md.includes('AGPL-3.0') || md.includes('Ed25519'), false, `${label}: avoids unnecessary technical jargon (AGPL-3.0 / Ed25519) in Pro copy`);
-    assert.ok(md.includes('完整清晰的长期日记复盘') && md.includes('对作息节律、精力高峰的洞察') && md.includes('3D 信息展示图（制作中）'), `${label}: includes expanded ZH Pro nested list items`);
-    assert.ok(md.includes('Clear, complete long-term journal review') && md.includes('Insights into daily rhythm & peak energy windows') && md.includes('3D visual analytics view (in progress)'), `${label}: includes expanded EN Pro nested list items`);
+    assert.equal(md.includes('3D 信息展示图（制作中）') || md.includes('3D visual analytics view (in progress)'), false, `${label}: removes stale 3D in-progress wording`);
+    assert.ok(md.includes('完整清晰的长期日记复盘') && md.includes('对作息节律、精力高峰的洞察') && md.includes('主螺旋 2.5D 工作量立体视图'), `${label}: includes expanded ZH Pro nested list items`);
+    assert.ok(md.includes('Clear, complete long-term journal review') && md.includes('Insights into daily rhythm & peak energy windows') && md.includes('2.5D Main Spiral workload relief view'), `${label}: includes expanded EN Pro nested list items`);
     assert.ok(md.includes('节奏重心偏心圆') && md.includes('Rhythm Gravity Ring'), `${label}: covers v2.8.2 Rhythm Gravity Ring`);
     assert.ok(md.includes('## 📏 周复盘') && md.includes('## 📏 Weekly review'), `${label}: includes Spiral Review example showcase`);
     assert.ok(md.includes('复制给 AI 规划今日日程') && md.includes('Copy AI daily planning prompt for today'), `${label}: covers AI planning prompt`);

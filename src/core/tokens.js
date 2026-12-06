@@ -1,4 +1,5 @@
 import { KW_ALT } from "./constants.js";
+import { normVaultPath } from "./path-utils.js";
 
 export const LIST_RE = /^(\s*)(?:[-*+]|\d+[.)])\s+(.*)$/;
 export const STAMP_RE = /^\*\*(\d{1,2})[:：](\d{2})\*\*\s*/;
@@ -111,13 +112,20 @@ export function inRanges(pos, end, ranges) {
 
 export const stripInlineCode = (s) => String(s || "").replace(/(`+)[\s\S]*?\1/g, (m) => " ".repeat(m.length));
 
-export const trimSlash = (s) => String(s || "").trim().replace(/^\/+|\/+$/g, "");
+export const trimSlash = normVaultPath;
 export const inJournalDir = (path, folder, format = "") => {
-  if (folder) return path.startsWith(folder + "/");
-  const depth = (String(format || "").match(/\//g) || []).length;
-  return (String(path || "").match(/\//g) || []).length === depth;
+  const p = trimSlash(path);
+  const f = trimSlash(folder);
+  if (f) return p.startsWith(f + "/");
+  const fmt = trimSlash(format);
+  const depth = (fmt.match(/\//g) || []).length;
+  return (p.match(/\//g) || []).length === depth;
 };
-export const joinFolder = (folder, name) => (folder ? `${folder}/${name}` : name);
+export const joinFolder = (folder, name) => {
+  const f = trimSlash(folder);
+  const n = trimSlash(name);
+  return f && n ? `${f}/${n}` : (f || n);
+};
 
 export const splitLines = (text) => String(text ?? "").split(/\r?\n/);
 export const stripCr = (line) => String(line ?? "").replace(/\r$/, "");

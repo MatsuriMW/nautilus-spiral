@@ -2,6 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import { aiFor, aiPick, projectAiDay } from "../core/ai-core.js";
 import { buildAiPlannerSkillMarkdown, formatAiPlanningPrompt, summarizePlanningHistory } from "../core/ai-planner.js";
+import { PRO_SCOPES } from "../core/license.js";
 import { parseJournal } from "../core/journal.js";
 import { buildPeriodReview, extractEstimateRows, summarizeEstimateRows } from "../core/review.js";
 import { applyWork, capacity, dayReview, isAutoTask, schedule } from "../core/schedule.js";
@@ -17,6 +18,7 @@ import {
   useMacCalendar,
 } from "./calendar-service.js";
 import { evaluateJournalDay } from "./journal-service.js";
+import { requireProFeature } from "./license-service.js";
 import { loadOverviewHistory, loadOverviewMeta } from "./overview-service.js";
 
 /**
@@ -342,19 +344,10 @@ export async function buildAiPlanningPromptForDay(plugin, { offset = 0 } = {}) {
 }
 
 async function enforceAiPlannerProAccess(plugin) {
-  await plugin?.refreshOnlinePro?.();
-  const before = plugin?.checkProScope?.("ai-planner");
-  if (before?.mode !== "licensed") await plugin?.touchProTrialStart?.();
-  const pro = plugin?.checkProScope?.("ai-planner");
-  if (pro && pro.allowed === false) {
-    const message = pro.reason === "device_unbound" ? "pro.online_unbound"
-      : pro.reason === "service_unavailable" ? "pro.online_unavailable"
-        : pro.mode === "update_expired" ? "pro.ai_planner_expired_notice" : "pro.ai_planner_locked_notice";
-    new OB.Notice(t(message), 5000);
-    plugin.openProModal?.("ai-planner");
-    return false;
-  }
-  return true;
+  const { allowed } = await requireProFeature(plugin, PRO_SCOPES.AI_PLANNER, {
+    notify: (key, ms) => new OB.Notice(t(key), ms),
+  });
+  return allowed;
 }
 
 /**
@@ -392,11 +385,11 @@ export async function copyAiPlannerSkill(plugin) {
  * Delegate today's daily planning prompt directly to the primary Agent Deck agent (or fall back to clipboard).
  */
 export async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
-  if (!(await enforceAiPlannerProAccess(plugin))) return null;
   const deck = plugin.agentDeck?.();
   if (!deck || typeof deck.delegateDrop !== "function") {
     return copyAiPlanningPrompt(plugin, { offset });
   }
+  if (!(await enforceAiPlannerProAccess(plugin))) return null;
   const { prompt, dateStr } = await buildAiPlanningContextForDay(plugin, { offset });
   const file = typeof plugin.ensureTodayFile === "function"
     ? await plugin.ensureTodayFile({ manualTrigger: true, missingNoticeKey: "reviewView.today_s_daily_note_does" })

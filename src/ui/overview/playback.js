@@ -25,7 +25,7 @@ function hm(m) {
 /**
  * Manage concentric dial growth-ring playback (`年轮生长回放`) inside the Overview stage.
  */
-export function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
+export function createDialPlayback({ zoomBar, svg, dial3d = null, state, plugin, signal }) {
   const doc = svg.ownerDocument;
   const win = doc.defaultView || globalThis;
   const playBtn = doc.createElement("button");
@@ -53,6 +53,7 @@ export function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
     }
     rafId = 0;
     playing = false;
+    dial3d?.endPlayback?.();
     svg.classList.remove("is-playing");
     svg.querySelector('[data-layer="play"]')?.remove();
 
@@ -105,6 +106,35 @@ export function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
     const frames = buildDialPlaybackFrames(U, { filter: state.filter, showAi });
     if (!frames.length) return;
 
+    const durMs = dialPlaybackDurationMs(U.length);
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    let lastStep = -1;
+
+    if (state.dial3d && dial3d) {
+      playing = true;
+      syncBtn();
+      plugin.sound?.("play");
+      dial3d.beginPlayback(U, frames);
+      const tick3d = (ts) => {
+        if (!playing || signal.aborted) return;
+        const p = Math.min(1, (ts - t0) / durMs);
+        if (p >= 1) {
+          stop({ sound: true });
+          return;
+        }
+        const ep = dialPlaybackEase(p);
+        const stepIdx = Math.min(U.length - 1, Math.max(0, Math.floor(ep * U.length)));
+        dial3d.updatePlayback(ep, stepIdx, frames[stepIdx]);
+        rafId = win.requestAnimationFrame(tick3d);
+      };
+      if (typeof win.requestAnimationFrame === "function") {
+        rafId = win.requestAnimationFrame(tick3d);
+      } else {
+        stop({ sound: false });
+      }
+      return;
+    }
+
     const rings = [...svg.querySelectorAll(".naut-ov-ring-g")];
     const curves = [...svg.querySelectorAll(".naut-ov-curve")];
     const ticks = [...svg.querySelectorAll(".naut-ov-curve-tick")];
@@ -128,10 +158,6 @@ export function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
     svg.classList.add("is-playing");
     syncBtn();
     plugin.sound?.("play");
-
-    const durMs = dialPlaybackDurationMs(U.length);
-    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-    let lastStep = -1;
 
     const applyStep = (stepIdx) => {
       const frame = frames[stepIdx];
@@ -217,7 +243,7 @@ export function createDialPlayback({ zoomBar, svg, state, plugin, signal }) {
 
   playBtn.addEventListener("click", toggle, { signal });
   doc.addEventListener("keydown", (e) => {
-    if (e.key !== " " || !svg.isConnected || state.view !== "dial") return;
+    if (e.key !== " " || !(svg.isConnected || dial3d?.isConnected?.()) || state.view !== "dial") return;
     if (e.target?.closest?.("input, textarea, select, button, [contenteditable='true']")) return;
     e.preventDefault();
     toggle();

@@ -37,6 +37,8 @@ function walkJsFiles(dir) {
     priority,
     schedule,
     spiralMath,
+    projection25d,
+    spiral25d,
     spiralScene,
     review,
     pomodoro,
@@ -57,6 +59,8 @@ function walkJsFiles(dir) {
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/priority.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/schedule.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-math.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/projection-25d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-scene.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/review.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/pomodoro.js")).href),
@@ -243,6 +247,398 @@ function walkJsFiles(dir) {
   assert.equal(spiralMath.resolveSpiralLabelPolicy("on", 300).mode, "on");
   assert.equal(spiralMath.resolveSpiralLabelPolicy("off", 900).show, false);
   assert.ok(spiralMath.computeSpiralLabelScale(360, 560) > 1.0, "narrow container compensates physical label font size up");
+
+  // 3b. 2.5D projection, workload relief slices (AI/human/note pulses, stable scale, ruler & angle)
+  assert.equal(constants.createDefaults().spiralDepth25d, false);
+  assert.equal(constants.createDefaults().spiral25dAngle, "iso");
+  const [px25, py25] = spiralMath.projectSpiral25d(210, 240, 0, { c: 160, pitch: spiralMath.SPIRAL_25D_PITCH });
+  const [ux25, uy25] = spiralMath.unprojectSpiral25d(px25, py25, { c: 160, pitch: spiralMath.SPIRAL_25D_PITCH });
+  assert.ok(Math.abs(ux25 - 210) < 1e-9 && Math.abs(uy25 - 240) < 1e-9, "2.5D ground unprojection must round-trip");
+  assert.equal(spiralMath.SPIRAL_25D_ZOOM_MIN, 1);
+  assert.equal(spiralMath.SPIRAL_25D_ZOOM_MAX, 6);
+  for (const [yawT, zoomT] of [[0, 1], [0.85, 1.65], [-2.4, 4.5]]) {
+    const [cx, cy] = spiralMath.projectSpiral25d(160, 160, 25, { c: 160, pitch: spiralMath.SPIRAL_25D_PITCH, yaw: yawT, zoom: zoomT });
+    assert.equal(cx, 160, "2.5D center Z-axis must stay pinned at x = c");
+    assert.ok(cy < 160, "upright center axis extends strictly upward");
+    const [rx, ry] = spiralMath.projectSpiral25d(225, 195, 0, { c: 160, pitch: spiralMath.SPIRAL_25D_PITCH, yaw: yawT, zoom: zoomT });
+    const [bx, by] = spiralMath.unprojectSpiral25d(rx, ry, { c: 160, pitch: spiralMath.SPIRAL_25D_PITCH, yaw: yawT, zoom: zoomT });
+    assert.ok(Math.abs(bx - 225) < 1e-8 && Math.abs(by - 195) < 1e-8, "2.5D yaw+zoom ground unprojection must round-trip");
+  }
+  const clampedMin = spiralMath.clampSpiral25dCam({ yaw: 0, zoom: 0.5, panX: 40, panY: -40 });
+  assert.equal(clampedMin.zoom, 1);
+  assert.equal(clampedMin.panX, 0);
+  assert.equal(clampedMin.panY, 0);
+  const clampedCam = spiralMath.clampSpiral25dCam({ yaw: Math.PI * 3, zoom: 10, panX: 5000, panY: -5000 });
+  assert.ok(clampedCam.yaw <= Math.PI && clampedCam.yaw >= -Math.PI);
+  assert.equal(clampedCam.zoom, 6);
+  assert.ok(clampedCam.panX > 0 && clampedCam.panX <= (6 - 1) * 145);
+  assert.ok(clampedCam.panY < 0 && clampedCam.panY >= -(6 - 1) * 145);
+  const scaledHull = spiralMath.scaleHull2d([{ x: 180, y: 150 }], 2.5, 160);
+  assert.deepEqual(scaledHull, [{ x: 210, y: 135 }]);
+  assert.deepEqual(spiralMath.scaleHull2d([{ x: 180, y: 150 }], 2.5, 160, 12, -8), [{ x: 222, y: 127 }]);
+
+  // Shared 2.5D projection, camera clamping & Windows wheel classification
+  {
+    const cam0 = projection25d.clampTurntable25dCam({ yaw: Math.PI, zoom: 1, panX: -10, panY: -0 }, { zoomMin: 0.75, zoomMax: 4.5, panScale: 280 });
+    assert.equal(cam0.yaw, Math.PI);
+    assert.ok(Object.is(cam0.panX, 0) && Object.is(cam0.panY, 0), "pan -0 normalized to +0");
+    const [ox, oy] = projection25d.projectOrigin25d(60, -40, 12, { cx: 320, cy: 320, pitch: 0.68, cosY: Math.cos(0.7), sinY: Math.sin(0.7), zoom: 1.5, panX: 10, panY: -8 });
+    const [gx, gy] = projection25d.unprojectOrigin25d(ox, oy + 12 * 1.5, { cx: 320, cy: 320, pitch: 0.68, cosY: Math.cos(0.7), sinY: Math.sin(0.7), zoom: 1.5, panX: 10, panY: -8 });
+    assert.ok(Math.abs(gx - 60) < 1e-8 && Math.abs(gy - (-40)) < 1e-8, "origin 2.5D unprojection round-trips");
+
+    const notch = projection25d.classifyWheel25d({ deltaX: 0, deltaY: 120, deltaMode: 0, shiftKey: false, ctrlKey: false });
+    const trackpad = projection25d.classifyWheel25d({ deltaX: 0, deltaY: 20.5, deltaMode: 0, shiftKey: false, ctrlKey: false });
+    const lineWin = projection25d.classifyWheel25d({ deltaX: 0, deltaY: 3, deltaMode: 1, shiftKey: false, ctrlKey: false });
+    assert.equal(notch.kind, "zoom");
+    assert.ok(notch.factor > 0.8 && notch.factor < 0.9, `Windows ±120 notch softened (${notch.factor})`);
+    assert.equal(trackpad.kind, "zoom");
+    assert.equal(lineWin.kind, "zoom");
+    const shiftYaw = projection25d.classifyWheel25d({ deltaX: 0, deltaY: 120, deltaMode: 0, shiftKey: true, ctrlKey: false });
+    assert.equal(shiftYaw.kind, "yaw");
+    assert.ok(shiftYaw.deltaYaw > 0.4, "Shift+vertical wheel triggers turntable yaw on Windows mice");
+    const swipeYaw = projection25d.classifyWheel25d({ deltaX: -24, deltaY: 2, deltaMode: 0, shiftKey: false, ctrlKey: false });
+    assert.equal(swipeYaw.kind, "yaw");
+    assert.equal(projection25d.mixCssColors("#ff0000", "rgb(0, 0, 255)", 0.5), "rgb(128, 0, 128)");
+    assert.deepEqual(projection25d.parseCssColorToRgb("color(srgb 0.5 0.25 1)"), [128, 64, 255]);
+    assert.equal(projection25d.mixCssColors("color(srgb 1 0 0)", "#0000ff", 0.5), "rgb(128, 0, 128)");
+    const squareHull = projection25d.computeConvexHull2d([
+      { x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }, { x: 100, y: 200 }, { x: 150, y: 150 },
+    ]);
+    assert.equal(squareHull.length, 4);
+    assert.equal(projection25d.isPointInConvexHull(96, 150, squareHull, 6), true, "within pad tolerance");
+    assert.equal(projection25d.isPointInConvexHull(92, 150, squareHull, 6), false, "beyond pad tolerance");
+  }
+
+  // Minute-level AI pulse creates peaks inside ONE continuous AI session without needing idle gaps
+  const singleSessProf = spiralMath.buildSpiralWorkloadProfile({
+    S: 480,
+    E: 960,
+    items: [{ kind: "task", state: "done", label: "连续开发", segments: [[600, 660]], actual: [600, 660], doneAt: 660 }],
+    aiDay: {
+      list: [{ sid: "s-one", agent: "claude", min: 60, out: 15000, fresh: 2000, segs: [[600, 660]] }],
+      pulses: [[605, 80, 1], [630, 12000, 6], [650, 120, 1]],
+    },
+  });
+  assert.ok(singleSessProf.heightAt(632) - singleSessProf.heightAt(615) > 8, "minute-level AI pulse must peak inside single continuous session");
+  assert.equal(singleSessProf.describeAt(632).human, true);
+  assert.equal(singleSessProf.describeAt(632).aiSessions, 1);
+  assert.ok(singleSessProf.describeAt(632).aiTok >= 12000);
+
+  // Pure-human block with clocked humanSegs, subtask doneAt & notePulses + sync storm cap
+  const pureHumanProf = spiralMath.buildSpiralWorkloadProfile({
+    S: 480,
+    E: 960,
+    items: [
+      { kind: "task", state: "done", label: "深度写作", segments: [[600, 720]], clock: { humanSegs: [[660, 700]] }, doneAt: 720 },
+      { kind: "task", state: "done", indent: 4, label: "完成第一章", segments: [[625, 635]], doneAt: 635 },
+    ],
+    notePulses: Array.from({ length: 20 }, () => 680),
+  });
+  assert.ok(pureHumanProf.heightAt(680) > pureHumanProf.heightAt(610), "pure-human block must elevate over clocked/subtask/note pulses");
+  assert.ok(pureHumanProf.loadAt(680) <= 2.6, "note pulse bulk-sync storm must stay capped");
+  assert.equal(pureHumanProf.describeAt(680).notes, 20);
+
+  // Stable cross-day scale: solo 1.0 human focus keeps identical height on quiet day vs 3.0-load busy day
+  const quietProf = spiralMath.buildSpiralWorkloadProfile({
+    S: 480,
+    E: 960,
+    items: [{ kind: "task", state: "done", label: "独立写作", segments: [[600, 660]], doneAt: 660 }],
+  });
+  const busyProf = spiralMath.buildSpiralWorkloadProfile({
+    S: 480,
+    E: 960,
+    items: [
+      { kind: "task", state: "done", label: "独立写作", segments: [[600, 660]], doneAt: 660 },
+      { kind: "task", state: "done", label: "高峰协作", segments: [[720, 780]], doneAt: 780 },
+    ],
+    pomoRanges: [[720, 780]],
+    reviewArcs: [[720, 780]],
+  });
+  assert.ok(Math.abs(quietProf.heightAt(630) - busyProf.heightAt(630)) < 0.01, "1x baseline height stays stable below refPeak");
+
+  const reliefItems = [
+    { kind: "task", state: "done", label: "深耕开发", segments: [[600, 660]], actual: [600, 660], doneAt: 660, lane: 0 },
+    { kind: "task", state: "done", game: true, label: "🎮 休闲", segments: [[660, 700]], actual: [660, 700], doneAt: 700, lane: 0 },
+    { kind: "log", label: "阶段节点", start: 630, lane: 0 },
+  ];
+  const reliefFuture = { kind: "task", state: "open", label: "后续计划", dur: 40, workedN: 0, segments: [[720, 760]], lane: 0 };
+  const reliefScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    items: reliefItems,
+    plan: { free: [[760, 900]], queue: [reliefFuture], suspended: [] },
+    orphans: [],
+    cfg: {
+      ...cfg,
+      spiralDepth25d: true,
+      spiral25dAngle: "high",
+      pomodoroHistory: { "2026-11-28": [{ start: 625, end: 645, minutes: 20 }] },
+    },
+    bounds: {},
+    now: 710,
+    dayRel: 0,
+    aiDay: {
+      by: { claude: { segs: [[620, 640]], wall: 20, out: 12000 } },
+      list: [{ sid: "s-relief", agent: "claude", min: 20, out: 12000, fresh: 2000, segs: [[620, 640]] }],
+      segs: [[620, 640]],
+    },
+  });
+  const workSeg25d = reliefScene.segments.find((s) => s.item === reliefItems[0]);
+  const gameSeg25d = reliefScene.segments.find((s) => s.item === reliefItems[1]);
+  const futureSeg25d = reliefScene.segments.find((s) => s.item === reliefFuture);
+  assert.ok(workSeg25d?.slices25d?.length >= 4, "worked segment must be subdivided into 2.5D slices");
+  assert.ok(workSeg25d.slices25d.some((sl) => !sl.flat && sl.zMax > 0 && sl.moment && sl.ridgeBackD), "extruded slices carry moment & back ridge");
+  const workHeights = workSeg25d.slices25d.map((sl) => sl.zAvg);
+  assert.ok(Math.max(...workHeights) - Math.min(...workHeights) > 5, "single segment must show intra-segment height relief from workload bursts");
+  assert.ok(gameSeg25d.slices25d.every((sl) => sl.flat) && gameSeg25d.maxZ25d === 0, "leisure game segment must stay flat");
+  assert.ok(futureSeg25d.slices25d.every((sl) => sl.flat) && futureSeg25d.maxZ25d === 0, "unworked future task must stay flat");
+  assert.equal(reliefScene.angle25d, "high");
+  assert.equal(reliefScene.ruler25d?.ticks?.length, 3);
+  assert.ok(Array.isArray(reliefScene.hull2d) && reliefScene.hull2d.length >= 3, "2.5D scene exposes silhouette convex hull");
+  const spunFrame = reliefScene.reproject25d({ yaw: 1.2, zoom: 1.5 });
+  assert.ok(spunFrame.tracks.mainPath && spunFrame.tracks.mainPath !== reliefScene.tracks.mainPath, "reproject25d rotates track path");
+  assert.equal(spunFrame.center.x, 160, "rotated frame keeps center anchored");
+  assert.ok(Array.isArray(spunFrame.hull2d) && spunFrame.hull2d.length >= 3, "rotated frame recomputes hull2d");
+
+  const labeled25dScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    items: reliefItems,
+    plan: { free: [[760, 900]], queue: [reliefFuture], suspended: [] },
+    orphans: [],
+    cfg: {
+      ...cfg,
+      spiralDepth25d: true,
+      spiral25dAngle: "high",
+      showSpiralLabels: "always",
+    },
+    bounds: {},
+    now: 710,
+    dayRel: 0,
+    containerW: 600,
+  });
+  const baseCand = labeled25dScene.labelCandidates.find((c) => c.item === reliefItems[0]);
+  const flippedFrame = labeled25dScene.reproject25d({ yaw: Math.PI, zoom: 1 });
+  const flippedCand = flippedFrame.labelCandidates.find((c) => c.item === reliefItems[0]);
+  assert.ok(baseCand && flippedCand, "2.5D scene preserves label candidates across yaw reprojection");
+  assert.ok(
+    Math.abs((flippedCand.midAngle - baseCand.midAngle) - Math.PI) < 1e-6,
+    "2.5D labelCandidate midAngle rotates by cam.yaw so outer labels stay aligned with segments",
+  );
+
+  // Skeleton + projectSpiral25dSlices parity, mesh25d gating, zero-callback reproject25d, and orbit moving/settle contract
+  {
+    const skGeom = spiralMath.spiralGeometry(480, 960);
+    const skWl = spiralMath.buildSpiralWorkloadProfile({
+      S: 480,
+      E: 960,
+      items: reliefItems,
+      plan: { free: [[760, 900]], queue: [reliefFuture], suspended: [] },
+      orphans: [],
+      now: 710,
+      dayRel: 0,
+    });
+    const skOpts = { start: 600, end: 660, laneOffset: 0, extruded: true, activeEnd: 660, geom: skGeom, workload: skWl, c: 160, pitch: 0.68, maxZ: 44 };
+    const skeleton = spiral25d.buildSpiral25dSliceSkeleton(skOpts);
+    for (const testYaw of [0, 1.1]) {
+      assert.deepEqual(
+        spiral25d.projectSpiral25dSlices(skeleton, { c: 160, pitch: 0.68, yaw: testYaw, zoom: 1 }),
+        spiralMath.buildSpiral25dSlices({ ...skOpts, yaw: testYaw, zoom: 1 }),
+        `skeleton projection matches buildSpiral25dSlices at yaw=${testYaw}`,
+      );
+    }
+
+    assert.ok(reliefScene.mesh25d && reliefScene.mesh25d.segments.length === reliefScene.segments.length, "2.5D scene exposes mesh25d");
+    const flat2dCheck = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: reliefItems,
+      plan: { free: [[760, 900]], queue: [reliefFuture], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, spiralDepth25d: false },
+      bounds: {},
+      now: 710,
+      dayRel: 0,
+    });
+    assert.equal(flat2dCheck.mesh25d, undefined, "2D scene omits mesh25d");
+
+    let deckCalls = 0;
+    let aiCalls = 0;
+    const cachedScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: reliefItems,
+      plan: { free: [[760, 900]], queue: [reliefFuture], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, spiralDepth25d: true, showSpiralLabels: "always" },
+      bounds: {},
+      now: 710,
+      dayRel: 0,
+      containerW: 600,
+      deckStateOf: () => { deckCalls++; return null; },
+      aiOf: () => { aiCalls++; return []; },
+    });
+    const deckBefore = deckCalls;
+    const aiBefore = aiCalls;
+    const fastFrame = cachedScene.reproject25d({ yaw: 1.2, zoom: 1.5 });
+    assert.equal(deckCalls, deckBefore, "cached reproject25d does not re-call deckStateOf");
+    assert.equal(aiCalls, aiBefore, "cached reproject25d does not re-call aiOf");
+    assert.notEqual(fastFrame.tracks.mainPath, cachedScene.tracks.mainPath, "cached reproject25d rotates tracks.mainPath");
+    assert.ok(fastFrame.segments.length === cachedScene.segments.length && fastFrame.labelCandidates.length === cachedScene.labelCandidates.length);
+    assert.ok(Array.isArray(fastFrame.hull2d) && fastFrame.hull2d.length >= 3);
+  }
+
+  // Plan B: Z-axis stacked relief for overlapping/concurrent tasks
+  const stackContainA = { kind: "task", state: "done", label: "主开发", segments: [[600, 660]], actual: [600, 660], doneAt: 660, lane: 0 };
+  const stackContainB = { kind: "task", state: "done", label: "并行评审", segments: [[620, 640]], actual: [620, 640], doneAt: 640, lane: 1 };
+  const containScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    items: [stackContainA, stackContainB],
+    plan: { free: [[660, 900]], queue: [], suspended: [] },
+    orphans: [],
+    cfg: { ...cfg, spiralDepth25d: true, showSpiralLabels: "always" },
+    bounds: {},
+    now: 710,
+    dayRel: 0,
+    containerW: 600,
+  });
+  const segContainA = containScene.segments.find((s) => s.item === stackContainA);
+  const segContainB = containScene.segments.find((s) => s.item === stackContainB);
+  assert.ok(segContainA.slices25d.every((sl) => (sl.zBotAvg || 0) === 0), "longer base task stays grounded");
+  const overlapSlicesA = segContainA.slices25d.filter((sl) => !sl.flat && sl.start >= 620 && sl.end <= 640);
+  const overlapSlicesB = segContainB.slices25d.filter((sl) => !sl.flat);
+  assert.ok(overlapSlicesA.length > 0 && overlapSlicesB.length > 0, "containment overlap emits stacked slices");
+  assert.ok(overlapSlicesB.every((sl) => sl.zBotAvg > 0), "nested shorter task stacks above ground");
+  assert.ok(
+    Math.abs(overlapSlicesB[0].zBotAvg - overlapSlicesA[0].zAvg) < 0.05,
+    "upper layer bottom height matches lower layer roof height with zero gap",
+  );
+  assert.ok(
+    Math.abs(overlapSlicesB[0].sortY - overlapSlicesA[0].sortY) < 1e-4,
+    "stacked layers share identical ground-plane sortY",
+  );
+  const candContainA = containScene.labelCandidates.find((c) => c.item === stackContainA);
+  const candContainB = containScene.labelCandidates.find((c) => c.item === stackContainB);
+  assert.ok(candContainB.anchorY < candContainA.anchorY, "upper stacked task label anchors visually above base task");
+
+  const stackStagA = { kind: "task", state: "done", label: "错峰任务A", segments: [[600, 660]], actual: [600, 660], doneAt: 660 };
+  const stackStagB = { kind: "task", state: "done", label: "错峰任务B", segments: [[630, 690]], actual: [630, 690], doneAt: 690 };
+  const stagScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    items: [stackStagA, stackStagB],
+    plan: { free: [[690, 900]], queue: [], suspended: [] },
+    orphans: [],
+    cfg: { ...cfg, spiralDepth25d: true },
+    bounds: {},
+    now: 710,
+    dayRel: 0,
+  });
+  const segStagB = stagScene.segments.find((s) => s.item === stackStagB);
+  const stagOverlap = segStagB.slices25d.filter((sl) => sl.end <= 660.5);
+  const stagSolo = segStagB.slices25d.filter((sl) => sl.start >= 659);
+  assert.ok(stagOverlap.length > 0 && stagOverlap.every((sl) => sl.zBotAvg > 0), "staggered task stacks above A during overlap");
+  assert.ok(stagSolo.length > 0 && stagSolo.every((sl) => sl.zBotAvg === 0), "staggered task drops cleanly to ground after A ends");
+
+  const flatGameItem = { kind: "task", state: "done", game: true, label: "🎮 游戏", segments: [[610, 650]], actual: [610, 650], doneAt: 650 };
+  const extrudedWorkItem = { kind: "task", state: "done", label: "正经干活", segments: [[600, 660]], actual: [600, 660], doneAt: 660 };
+  const flatMixedScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    items: [extrudedWorkItem, flatGameItem],
+    plan: { free: [[660, 900]], queue: [], suspended: [] },
+    orphans: [],
+    cfg: { ...cfg, spiralDepth25d: true },
+    bounds: {},
+    now: 710,
+    dayRel: 0,
+  });
+  const flatMixedGame = flatMixedScene.segments.find((s) => s.item === flatGameItem);
+  const flatMixedWork = flatMixedScene.segments.find((s) => s.item === extrudedWorkItem);
+  assert.ok(flatMixedGame.slices25d.every((sl) => sl.flat && sl.zMax === 0), "overlapping game segment stays flat");
+  assert.ok(flatMixedWork.slices25d.every((sl) => (sl.zBotAvg || 0) === 0), "flat segment never lifts overlapping extruded task");
+
+  // 2D view overlap radial sub-bands: visible & individually clickable
+  const ov2dA = { kind: "task", state: "done", label: "主任务", segments: [[600, 660]], actual: [600, 660], doneAt: 660 };
+  const ov2dB = { kind: "task", state: "done", label: "重叠任务1", segments: [[615, 635]], actual: [615, 635], doneAt: 635 };
+  const ov2dC = { kind: "task", state: "done", label: "重叠任务2", segments: [[640, 655]], actual: [640, 655], doneAt: 655 };
+  const ov2dSolo = { kind: "task", state: "done", label: "独立任务", segments: [[720, 750]], actual: [720, 750], doneAt: 750 };
+  const ov2dPairScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    items: [ov2dA, ov2dB, ov2dSolo],
+    plan: { free: [[660, 720], [750, 900]], queue: [], suspended: [] },
+    orphans: [],
+    cfg: { ...cfg, spiralDepth25d: false },
+    bounds: {},
+    now: 710,
+    dayRel: 0,
+  });
+  const seg2dA = ov2dPairScene.segments.find((s) => s.item === ov2dA);
+  const seg2dB = ov2dPairScene.segments.find((s) => s.item === ov2dB);
+  const seg2dSolo = ov2dPairScene.segments.find((s) => s.item === ov2dSolo);
+  assert.equal(seg2dA.overlapLanes, 2, "2 overlapping DONE tasks split into 2 lanes in 2D");
+  assert.equal(seg2dB.overlapLanes, 2);
+  assert.ok(seg2dA.strokeWidth < 9 && seg2dB.strokeWidth === seg2dA.strokeWidth, "sub-band strokeWidth narrows to fit cleanly");
+  assert.ok(Math.abs(seg2dA.laneOffset - seg2dB.laneOffset) >= seg2dA.strokeWidth + 1.0, "overlapping 2D bands stay non-overlapping");
+  assert.notEqual(seg2dA.d, seg2dB.d, "overlapping 2D segments emit distinct SVG paths");
+  assert.equal(seg2dSolo.laneOffset, 0, "non-overlapping task stays centered");
+  assert.equal(seg2dSolo.strokeWidth, undefined, "non-overlapping task retains default full width");
+
+  const ov2dThreeScene = spiralScene.buildSpiralScene({
+    dayKey: "2026-11-28",
+    items: [ov2dA, ov2dB, ov2dC],
+    plan: { free: [[660, 900]], queue: [], suspended: [] },
+    orphans: [],
+    cfg: { ...cfg, spiralDepth25d: false },
+    bounds: {},
+    now: 710,
+    dayRel: 0,
+  });
+  const triA = ov2dThreeScene.segments.find((s) => s.item === ov2dA);
+  const triB = ov2dThreeScene.segments.find((s) => s.item === ov2dB);
+  const triC = ov2dThreeScene.segments.find((s) => s.item === ov2dC);
+  assert.equal(triA.overlapLanes, 2, "non-overlapping sub-tasks reuse second band instead of expanding to 3 lanes");
+  assert.equal(triB.overlapLane, triC.overlapLane);
+  assert.notEqual(triA.overlapLane, triB.overlapLane);
+  assert.notEqual(
+    cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: false } }),
+    cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: true } }),
+  );
+  assert.notEqual(
+    cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: true, spiral25dAngle: "iso" } }),
+    cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: true, spiral25dAngle: "high" } }),
+  );
+
+  // Transient flat 2D yaw rotation aligns exact +yaw2d with projectSpiral25d(..., pitch: 1)
+  {
+    const yaw2d = Math.PI / 2;
+    const g0 = spiralMath.spiralGeometry(480, 960, 0);
+    const gRot = spiralMath.spiralGeometry(480, 960, yaw2d);
+    const [x0, y0] = g0.pt(600);
+    const [xr, yr] = gRot.pt(600);
+    const [xp, yp] = spiralMath.projectSpiral25d(x0, y0, 0, { c: 160, pitch: 1, yaw: yaw2d });
+    assert.ok(Math.abs(xr - xp) < 1e-6 && Math.abs(yr - yp) < 1e-6, "spiralGeometry yaw aligns with projectSpiral25d");
+
+    const base2d = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: [],
+      plan: { free: [[480, 960]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, spiralDepth25d: false },
+      bounds: {},
+      now: 600,
+      dayRel: 0,
+    });
+    const rot2d = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: [],
+      plan: { free: [[480, 960]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, spiralDepth25d: false },
+      bounds: {},
+      now: 600,
+      dayRel: 0,
+      yaw2d,
+    });
+    const [txp, typ] = spiralMath.projectSpiral25d(base2d.ticks[0].x, base2d.ticks[0].y, 0, { c: 160, pitch: 1, yaw: yaw2d });
+    assert.ok(Math.abs(rot2d.ticks[0].x - txp) < 1e-6 && Math.abs(rot2d.ticks[0].y - typ) < 1e-6, "buildSpiralScene yaw2d rotates hour ticks");
+    const [nxp, nyp] = spiralMath.projectSpiral25d(base2d.nowHand.px, base2d.nowHand.py, 0, { c: 160, pitch: 1, yaw: yaw2d });
+    assert.ok(Math.abs(rot2d.nowHand.px - nxp) < 1e-4 && Math.abs(rot2d.nowHand.py - nyp) < 1e-4, "buildSpiralScene yaw2d rotates nowHand");
+  }
 
   // 4. Direct pure module checks (Pomodoro, Review, Journal transforms)
   assert.equal(pomodoro.pomoMinutes({ preset: "15" }), 15);
@@ -1194,6 +1590,10 @@ function walkJsFiles(dir) {
     journalEdits.appendJournalEntryLine(lFence, "- TODO 15:30-16:00 写方案");
     assert.deepEqual(lFence, ["```js", "const a = 1;", "- TODO 15:30-16:00 写方案"]);
   }
+
+  // 1. Direct aiProject Windows path case-insensitivity
+  assert.equal(aiCore.aiProject("c:\\users\\alice", "C:\\Users\\Alice"), "~");
+  assert.equal(aiCore.aiProject("D:\\Work\\App\\", "C:\\Users\\Alice"), "App");
 
   console.log("PASS unit-core: pure core isolation, buildSpiralScene ViewModel, label policy/scale, pomodoro, journal, CRLF, update-check, chip-list, and review passed");
 })().catch((err) => {

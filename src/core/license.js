@@ -4,9 +4,64 @@ export const PRO_TRIAL_DAYS = 14;
 export const PRO_TRIAL_TRIGGER_OPENS = 2;
 export const PRO_ENFORCE_LOCK = true;
 export const PRO_GATE_START_DATE = "2026-12-04";
-export const PRO_BUILD_DATE = "2026-12-04";
+export const PRO_BUILD_DATE = "2026-12-07";
 export const PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 export const PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
+
+export const PRO_SCOPES = Object.freeze({
+  REVIEW: "review",
+  OVERVIEW: "overview",
+  AI_PLANNER: "ai-planner",
+  SPIRAL_25D: "spiral-25d",
+});
+
+export const PRO_FEATURE_REGISTRY = Object.freeze({
+  [PRO_SCOPES.REVIEW]: Object.freeze({
+    scope: PRO_SCOPES.REVIEW,
+    trialEligible: true,
+    lockedNoticeKey: "pro.status_locked",
+    expiredNoticeKey: "pro.lock_title_expired",
+  }),
+  [PRO_SCOPES.OVERVIEW]: Object.freeze({
+    scope: PRO_SCOPES.OVERVIEW,
+    trialEligible: true,
+    lockedNoticeKey: "pro.status_locked",
+    expiredNoticeKey: "pro.lock_title_expired",
+  }),
+  [PRO_SCOPES.AI_PLANNER]: Object.freeze({
+    scope: PRO_SCOPES.AI_PLANNER,
+    trialEligible: true,
+    lockedNoticeKey: "pro.ai_planner_locked_notice",
+    expiredNoticeKey: "pro.ai_planner_expired_notice",
+  }),
+  [PRO_SCOPES.SPIRAL_25D]: Object.freeze({
+    scope: PRO_SCOPES.SPIRAL_25D,
+    trialEligible: true,
+    lockedNoticeKey: "pro.spiral_25d_locked_notice",
+    expiredNoticeKey: "pro.spiral_25d_expired_notice",
+  }),
+});
+
+/**
+ * Look up declarative Pro scope metadata (`review` | `overview` | `ai-planner` | `spiral-25d`).
+ * @param {string} [scope]
+ */
+export function getProFeatureSpec(scope = PRO_SCOPES.REVIEW) {
+  return PRO_FEATURE_REGISTRY[scope] || PRO_FEATURE_REGISTRY[PRO_SCOPES.REVIEW];
+}
+
+/**
+ * Resolve the localized lock/error message key for a blocked Pro scope evaluation.
+ * @param {{ mode?: string, reason?: string } | null | undefined} pro
+ * @param {string} [scope]
+ * @returns {string}
+ */
+export function resolveProLockMessageKey(pro, scope = PRO_SCOPES.REVIEW) {
+  if (pro?.reason === "device_unbound") return "pro.online_unbound";
+  if (pro?.reason === "service_unavailable") return "pro.online_unavailable";
+  const spec = getProFeatureSpec(scope);
+  return pro?.mode === "update_expired" ? spec.expiredNoticeKey : spec.lockedNoticeKey;
+}
 export const PRO_PUBLIC_KEY_JWK = Object.freeze({
   kty: "OKP",
   crv: "Ed25519",
@@ -121,9 +176,17 @@ export async function verifyLicenseKey(raw, { subtle = null, buildDate = PRO_BUI
   if (!subtle || typeof subtle.importKey !== "function" || typeof subtle.verify !== "function") {
     return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
   }
+  let key;
+  try {
+    key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
+  } catch (err) {
+    if (err?.name === "NotSupportedError") {
+      return Object.freeze({ status: "invalid", valid: false, reason: "crypto_unavailable" });
+    }
+    return Object.freeze({ status: "invalid", valid: false, reason: "bad_signature" });
+  }
   let ok = false;
   try {
-    const key = await subtle.importKey("jwk", pubKeyJwk, { name: "Ed25519" }, false, ["verify"]);
     const msgBytes = new TextEncoder().encode(parsed.signingInput);
     const sigCopy = new Uint8Array(parsed.sigBytes);
     ok = await subtle.verify("Ed25519", key, sigCopy, msgBytes);

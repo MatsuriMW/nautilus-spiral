@@ -43,6 +43,7 @@ export function renderSpiralLabels({
   labelsLayout,
   labelCandidates,
   debugSpiralLabels = false,
+  lockViewBox = false,
   view,
   plugin,
   file,
@@ -56,8 +57,10 @@ export function renderSpiralLabels({
   if (!labelsG || !labelsLayout) return;
   labelsG.replaceChildren();
   const { fontScale, placed, viewBox } = labelsLayout;
-  svg.setAttribute("viewBox", viewBox.viewBox);
-  svg.style.maxWidth = `${viewBox.maxWidth}px`;
+  if (!lockViewBox) {
+    svg.setAttribute("viewBox", viewBox.viewBox);
+    svg.style.maxWidth = `${viewBox.maxWidth}px`;
+  }
   labelsG.style.setProperty("--naut-lbl-fs", `${(10.5 * fontScale).toFixed(2)}px`);
   labelsG.style.setProperty("--naut-lbl-dur-fs", `${(9.2 * fontScale).toFixed(2)}px`);
   labelsG.style.setProperty("--naut-lbl-meta-fs", `${(8.8 * fontScale).toFixed(2)}px`);

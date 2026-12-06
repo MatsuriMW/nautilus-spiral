@@ -53,6 +53,8 @@ export function pastDayRenderSig({ computeSig, cfg, aiDay, gameDay, deckCount, w
     !!cfg.reviewFolded,
     !!cfg.hideDoneOnSpiral,
     !!cfg.spiralCollapsed,
+    !!cfg.spiralDepth25d,
+    cfg.spiral25dAngle || "iso",
     cfg.showSpiralLabels || "auto",
     cfg.progressStep || 25,
     !!wideLabels,

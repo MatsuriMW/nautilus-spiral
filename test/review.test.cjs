@@ -463,20 +463,341 @@ const { DEFAULTS } = C;
       walk(lockedView.contentEl, (n) => { if (n.hasClass?.('naut-pro-lock')) lockCards.push(n); });
       assert.equal(lockCards.length, 1, 'locked period tab renders Pro lock card');
 
+      let refreshCalls = 0;
+      const refreshArgs = [];
+      lockedPlugin.refreshOnlinePro = async (opts = {}) => { refreshCalls++; refreshArgs.push(opts); };
       lockedView.tab = 'overview';
       await lockedView.render();
       assert.equal(touchCalls, 1, 'switching tabs inside render() does not double-count review opens');
+      assert.equal(refreshCalls, 1);
+      assert.equal(refreshArgs[0].maxAgeMs, 55_000, 'tab switch render uses throttled online check');
       const ovLockCards = [];
       walk(lockedView.contentEl, (n) => { if (n.hasClass?.('naut-pro-lock')) ovLockCards.push(n); });
       assert.equal(ovLockCards.length, 1, 'locked overview tab renders Pro lock card');
+
+      // Online unbound/unavailable lock card shows online-pending title instead of "Trial ended"
+      lockedPlugin.checkProScope = (scope) => ({
+        allowed: false,
+        mode: 'locked',
+        reason: 'device_unbound',
+        scope,
+        trialDaysLeft: 0,
+        trialStarted: true,
+        enforced: true,
+      });
+      await lockedView.render();
+      const unboundTexts = [];
+      walk(lockedView.contentEl, (n) => { if (n.text) unboundTexts.push(n.text); });
+      assert.ok(unboundTexts.some((txt) => /在线激活|Online activation/.test(txt)), 'device_unbound lock card shows online activation title');
+      assert.equal(unboundTexts.some((txt) => /试用已结束|Trial Ended/.test(txt)), false, 'device_unbound lock card must not falsely show trial-ended title');
 
       const aiRes = await lockedPlugin.copyAiPlanPrompt({ offset: 0 });
       assert.equal(aiRes, null, 'locked AI planner prompt returns null');
       assert.equal(clipboardWrites, 0, 'locked AI planner never writes clipboard');
       assert.equal(openedModalScope, 'ai-planner', 'locked AI planner opens ProModal with ai-planner scope');
+
+      // delegateAiPlanningPrompt fallback without Agent Deck only counts 1 trial touch (not 2)
+      let delegateTouches = 0;
+      const fallbackDelegatePlugin = Object.create(Plugin.prototype);
+      fallbackDelegatePlugin.settings = { ...DEFAULTS };
+      fallbackDelegatePlugin.agentDeck = () => null;
+      fallbackDelegatePlugin.refreshOnlinePro = async () => {};
+      fallbackDelegatePlugin.touchProTrialStart = async () => { delegateTouches++; };
+      fallbackDelegatePlugin.checkProScope = () => ({ allowed: false, mode: 'locked', scope: 'ai-planner' });
+      fallbackDelegatePlugin.openProModal = () => {};
+      await fallbackDelegatePlugin.delegateAiPlanPrompt({ offset: 0 });
+      assert.equal(delegateTouches, 1, 'delegateAiPlanningPrompt fallback calls touchProTrialStart only once');
+
+      // 8b. ProModal & OnlineProModal UI regression checks
+      const makeEventMockEl = (tag = 'div', opts = {}) => {
+        const el = makeMockEl(tag, opts);
+        el._listeners = {};
+        el.validity = { valid: true };
+        el.focus = () => {};
+        el.addEventListener = (type, fn) => { (el._listeners[type] ||= []).push(fn); };
+        el.createEl = (t, o = {}) => {
+          const child = makeEventMockEl(t, o);
+          el.children.push(child);
+          return child;
+        };
+        return el;
+      };
+      let resolveRefresh;
+      const modalPlugin = {
+        app: { workspace: {} },
+        _proState: { key: '', grant: null },
+        _onlinePro: { allowed: true, mode: 'licensed', updatesUntil: '2027-06-05' },
+        proActivation: {
+          async read() { return null; },
+          async deviceId() { return 'dev-fallback-1'; },
+          async request() { return { challenge: 'chl-1' }; },
+          async verify() {
+            const err = new Error('expired');
+            err.code = 'email_verification_required';
+            throw err;
+          },
+          async devices() { return { devices: [] }; },
+          async bind() { return { device: 'dev-fallback-1', updatesUntil: '2027-06-05' }; },
+        },
+        checkProScope: () => modalPlugin._onlinePro,
+        refreshOnlinePro: () => new Promise((r) => { resolveRefresh = r; }),
+        async activateProLicense() { return { status: 'update_expired', updatesUntil: '2026-11-01', valid: false }; },
+        async clearOnlineProBinding() { modalPlugin._onlinePro = null; return true; },
+        host: { openExternalUrl() {} },
+      };
+      const proModal = new C.ProModal(modalPlugin.app, modalPlugin, { scope: 'spiral-25d' });
+      proModal.modalEl = makeEventMockEl('div');
+      proModal.contentEl = makeEventMockEl('div');
+      proModal.close = () => {};
+      proModal.onOpen();
+
+      // Clear-online-binding button renders when _onlinePro is set even with empty offline st.key
+      const clearOnlineBtns = [];
+      walk(proModal.contentEl, (n) => { if (n.tagName === 'BUTTON' && /移除本机绑定|Clear local binding/.test(n.text)) clearOnlineBtns.push(n); });
+      assert.equal(clearOnlineBtns.length, 1, 'ProModal shows clear-online-binding button without requiring offline st.key');
+
+      // Typing a draft key before async refreshOnlinePro completes is preserved when status changes
+      const textarea = [];
+      walk(proModal.contentEl, (n) => { if (n.tagName === 'TEXTAREA') textarea.push(n); });
+      assert.equal(textarea.length, 1);
+      textarea[0].value = 'NSPRO-DRAFT-1234';
+      textarea[0]._listeners?.input?.forEach((fn) => fn());
+      modalPlugin._onlinePro = { allowed: false, mode: 'locked', reason: 'device_unbound' };
+      resolveRefresh();
+      await Promise.resolve();
+      const textareaAfter = [];
+      walk(proModal.contentEl, (n) => { if (n.tagName === 'TEXTAREA') textareaAfter.push(n); });
+      assert.equal(textareaAfter[0].value, 'NSPRO-DRAFT-1234', 'ProModal preserves unsaved draft key across async refresh');
+
+      // update_expired preserves error text in _msgEl after _render()
+      const actButtons = [];
+      walk(proModal.contentEl, (n) => { if (n.tagName === 'BUTTON' && n.hasClass?.('mod-cta')) actButtons.push(n); });
+      assert.equal(actButtons.length, 1);
+      await actButtons[0].onclick();
+      assert.ok(String(proModal._msgEl.text || '').includes('2026-11-01'), 'ProModal keeps update_expired error text visible after re-render');
+
+      // OnlineProModal uses deviceId() fallback and resets to email form on email_verification_required
+      const onlineModal = new C.OnlineProModal(modalPlugin, { code: 'NSR-TEST-1234' });
+      onlineModal.modalEl = makeEventMockEl('div');
+      onlineModal.contentEl = makeEventMockEl('div');
+      onlineModal.close = () => {};
+      await onlineModal.onOpen();
+      assert.equal(onlineModal.currentDevice, 'dev-fallback-1', 'OnlineProModal uses client.deviceId() fallback');
+      onlineModal.email = 'buyer@example.com';
+      onlineModal.challenge = 'chl-1';
+      onlineModal.otp = '12345'; // invalid (< 6 digits)
+      onlineModal.render();
+      const onlineBtns1 = [];
+      walk(onlineModal.contentEl, (n) => { if (n.tagName === 'BUTTON') onlineBtns1.push(n); });
+      const verifyBtn = onlineBtns1.find((b) => b.hasClass?.('mod-cta'));
+      await verifyBtn.onclick();
+      assert.ok(String(onlineModal.message.text || '').length > 0, 'invalid 5-digit OTP fails client-side check immediately');
+
+      onlineModal.otp = '123456';
+      await verifyBtn.onclick();
+      assert.equal(onlineModal.challenge, '', 'email_verification_required resets challenge back to email verification form');
+      assert.equal(onlineModal.otp, '', 'email_verification_required clears stale OTP');
     } finally {
       ctx.document = prevDoc;
     }
+
+    // 9. Overview panel default state (30天 / 一天 / 季度) and hidden caption in 2.5D mode
+    const prevDocOv = ctx.document;
+    const prevAc = ctx.AbortController;
+    try {
+      const fakeCtx2d = {
+        setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+        setLineDash() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, arc() {},
+        fill() {}, stroke() {}, strokeText() {}, fillText() {},
+        measureText: (s) => ({ width: String(s || '').length * 6.5 }),
+      };
+      const fakeWin = {
+        devicePixelRatio: 1,
+        innerWidth: 1200,
+        matchMedia: (q) => ({ matches: String(q).includes('prefers-reduced-motion'), addEventListener() {}, removeEventListener() {} }),
+        getComputedStyle: () => ({ fontFamily: 'sans-serif', getPropertyValue: () => '' }),
+        requestAnimationFrame: (cb) => { cb(1000); return 1; },
+        cancelAnimationFrame() {},
+        addEventListener() {},
+        removeEventListener() {},
+      };
+      const ovDoc = {
+        defaultView: fakeWin,
+        body: null,
+        addEventListener() {},
+        removeEventListener() {},
+        createElement: (tag) => wrapOvEl(makeMockEl(tag)),
+        createElementNS: (_ns, tag) => wrapOvEl(makeMockEl(tag)),
+      };
+      const wrapOvEl = (node) => {
+        node.ownerDocument = ovDoc;
+        node.dataset = node.dataset || {};
+        node.isConnected = true;
+        node.clientWidth = 640;
+        if (!node.addEventListener) node.addEventListener = () => {};
+        if (!node.removeEventListener) node.removeEventListener = () => {};
+        if (!node.remove) node.remove = () => {};
+        if (!node.replaceChildren) node.replaceChildren = () => { node.children = []; };
+        if (!node.querySelector) node.querySelector = () => null;
+        if (!node.querySelectorAll) node.querySelectorAll = () => [];
+        if (!node.contains) node.contains = () => false;
+        if (!node.getBoundingClientRect) node.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 640 });
+        if (!node.setAttributeNS) node.setAttributeNS = (k, v) => { node.attrs[k] = String(v); };
+        if (String(node.tagName).toUpperCase() === 'CANVAS') node.getContext = () => fakeCtx2d;
+        const origCreateEl = node.createEl.bind(node);
+        node.createEl = (t, o = {}) => wrapOvEl(origCreateEl(t, o));
+        node.createDiv = (o = {}) => node.createEl('div', o);
+        node.createSpan = (o = {}) => node.createEl('span', o);
+        return node;
+      };
+      ovDoc.body = wrapOvEl(makeMockEl('body'));
+      ctx.document = ovDoc;
+      ctx.AbortController = AbortController;
+
+      const ovDaysRaw = [];
+      for (let i = 0; i < 35; i++) {
+        const dNum = i + 1;
+        const mm = dNum <= 30 ? '10' : '11';
+        const dd = String(dNum <= 30 ? dNum : dNum - 30).padStart(2, '0');
+        ovDaysRaw.push({
+          date: `2026-${mm}-${dd}`,
+          wd: (i + 4) % 7,
+          has: true,
+          humanMin: 180,
+          aiMin: 60,
+          doneN: 2,
+          mainDone: 1,
+          mainTotal: 1,
+          listed: 2,
+          first: 540,
+          last: 1140,
+          segs: [{ a: 540, b: 660, k: 'main', l: `主线-${i}` }],
+          pts: [{ t: 660, k: 'mainDone', l: `主线-${i}` }],
+          ai: [[560, 620]],
+          aiTasks: [],
+          aiPts: [],
+          aiProjects: {},
+          goals: [],
+          nudges: [],
+          spans: [[540, 660]],
+          loadBins: new Array(48).fill(0),
+        });
+      }
+      const ovModel = C.buildOverviewModel(ovDaysRaw);
+      const ovPlugin = {
+        settings: { ...DEFAULTS, format: 'YYYY-MM-DD' },
+        today: () => makeMoment('2026-11-05'),
+        checkProScope: () => ({ allowed: true, mode: 'trial' }),
+        touchProTrialStart: async () => {},
+        loadOverviewMeta: async () => ({ v: 1, phases: {}, anomalies: {}, ratings: {}, notes: {}, exps: [], ctx: [], goals: {} }),
+        saveOverviewMeta: async () => {},
+        loadOverview: async ({ onUpdate }) => {
+          onUpdate?.({ model: ovModel, loadedDays: ovDaysRaw.length, totalDays: ovDaysRaw.length, done: true });
+          return { model: ovModel };
+        },
+        openLine() {},
+        agentDeck: () => null,
+      };
+      const ovView = new C.SpiralReviewView({ view: null }, ovPlugin);
+      ovView.app = { vault: { getAbstractFileByPath: () => null } };
+      ovView.tab = 'overview';
+      ovView.contentEl = wrapOvEl(makeMockEl('div'));
+      await ovView.onOpen();
+
+      const buttonsByText = new Map();
+      let captionEl = null;
+      const walkOv = (n) => {
+        if (n.tagName === 'BUTTON') buttonsByText.set(n.text, n);
+        if (n.hasClass?.('naut-ov-caption')) captionEl = n;
+        for (const ch of n.children || []) walkOv(ch);
+      };
+      walkOv(ovView.contentEl);
+
+      assert.equal(buttonsByText.get('30天')?.hasClass?.('is-on'), true, 'Overview defaults to 30天 range');
+      assert.equal(buttonsByText.get('一天')?.hasClass?.('is-on'), true, 'Overview multi-day dial defaults to 一环 = 一天');
+      assert.ok(captionEl && captionEl.text.length > 0 && captionEl.style.display !== 'none', '2D dial shows caption text');
+
+      // Switch to 2.5D -> caption hidden & cleared
+      buttonsByText.get('2.5D').onclick();
+      buttonsByText.clear();
+      walkOv(ovView.contentEl);
+      assert.equal(captionEl.text, '', '2.5D dial clears caption text');
+      assert.equal(captionEl.style.display, 'none', '2.5D dial hides caption element');
+
+      // Switch to 周期螺旋 -> defaults to 季 (and remains captionless in 2.5D)
+      buttonsByText.get('周期螺旋').onclick();
+      buttonsByText.clear();
+      walkOv(ovView.contentEl);
+      assert.equal(buttonsByText.get('季')?.hasClass?.('is-on'), true, 'Overview cycle defaults to 季');
+      assert.equal(captionEl.text, '', '2.5D cycle hides caption text');
+
+      await ovView.onClose();
+    } finally {
+      ctx.document = prevDocOv;
+      ctx.AbortController = prevAc;
+    }
+
+    // 10. Startup _proInit + refreshOnlinePro must never deadlock when spiralDepth25d=true and unlicensed
+    const prevWin10 = ctx.window;
+    const prevDoc10 = ctx.document;
+    try {
+      const fakeDoc10 = { body: { style: { setProperty() {}, removeProperty() {} }, querySelectorAll: () => [] } };
+      ctx.document = fakeDoc10;
+      ctx.window = {
+        ...(prevWin10 || {}),
+        document: fakeDoc10,
+        MutationObserver: class { observe() {} disconnect() {} },
+        setInterval: () => 1,
+        clearInterval: () => {},
+        setTimeout: () => 1,
+        clearTimeout: () => {},
+      };
+      const pInit = Object.create(Plugin.prototype);
+      let refreshViewsCalls = 0;
+      pInit.manifest = { id: 'nautilus-spiral', version: '2.8.10', dir: '.obsidian/plugins/nautilus-spiral' };
+      pInit.app = {
+        vault: {
+          configDir: '.obsidian',
+          adapter: { stat: async () => null, read: async () => { throw new Error('ENOENT'); } },
+          on: () => ({}),
+          getAbstractFileByPath: () => null,
+        },
+        workspace: { getLeavesOfType: () => [], on: () => ({}), onLayoutReady: () => {} },
+      };
+      pInit.loadData = async () => ({ spiralDepth25d: true });
+      pInit.saveData = async () => {};
+      pInit.applyColors = () => {};
+      pInit.journalDetect = () => ({ folder: '', format: 'YYYY-MM-DD', from: 'default' });
+      pInit.pruneLogs = () => {};
+      pInit.registerInterval = () => {};
+      pInit.registerView = () => {};
+      pInit.registerSpiralEmbeds = () => {};
+      pInit.addRibbonIcon = () => {};
+      pInit.actions = () => [];
+      pInit.registerEvent = () => {};
+      pInit.registerEditorExtension = () => {};
+      pInit.registerMarkdownPostProcessor = () => {};
+      pInit.addSettingTab = () => {};
+      pInit.registerObsidianProtocolHandler = () => {};
+      pInit.setupWidgetInbox = () => {};
+      pInit.setupStatusBar = () => {};
+      pInit.addStatusBarItem = () => ({ setText() {}, onclick: null });
+      pInit.setupStatus = () => {};
+      pInit.tick = () => {};
+      pInit.refreshReviewViews = () => { refreshViewsCalls++; };
+      pInit._proActivation = { async read() { return null; } };
+      pInit.addCommand = () => {};
+      pInit.register = () => {};
+      await pInit.onload();
+      const timeoutErr = new Promise((_, rej) => setTimeout(() => rej(new Error('_proInit deadlock timeout')), 500));
+      await Promise.race([pInit._proInit, timeoutErr]);
+      await Promise.race([pInit.refreshOnlinePro({ maxAgeMs: 55_000 }), timeoutErr]);
+      assert.ok(refreshViewsCalls >= 1, 'post-init 2.5D reconciliation triggers refreshReviewViews without deadlocking');
+      pInit._unloaded = true;
+    } finally {
+      ctx.window = prevWin10;
+      ctx.document = prevDoc10;
+    }
   }
-  console.log('PASS 7-8. 复盘默认周期、卡片显隐、自定义归因胶囊、openReviewView 与 Pro 门控 UI/AI 拦截验证通过');
+  console.log('PASS 7-9. 复盘默认周期、卡片显隐、自定义归因胶囊、openReviewView、Pro 门控 UI 与纵览默认视图验证通过');
 })();

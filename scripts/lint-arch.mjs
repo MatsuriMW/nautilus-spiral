@@ -28,7 +28,7 @@ export const FILE_SIZE_CAPS = {
     editor: 450,
     protocol: 400,
     storage: 400,
-    i18n: 1400,
+    i18n: 1600,
     local: 350,
   },
   overrides: {

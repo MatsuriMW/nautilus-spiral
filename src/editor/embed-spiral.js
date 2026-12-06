@@ -40,7 +40,7 @@ export function drawEmbeddedSpiral(host, plugin, file, date, data, {
     items: data.items,
     orphans: data.orphans,
     plan: data.plan,
-    cfg: { ...cfg, showSpiralLabels: "off", hideDoneOnSpiral: Boolean(hideDone) },
+    cfg: { ...cfg, showSpiralLabels: "off", hideDoneOnSpiral: Boolean(hideDone), spiralDepth25d: false },
     bounds,
     now,
     dayRel,
@@ -131,8 +131,13 @@ export function drawEmbeddedSpiral(host, plugin, file, date, data, {
     const segment = svgEl("path", { d: seg.d, class: seg.fullClass }, svg);
     svgEl("title", {}, segment).textContent = label;
     if (seg.calColor) segment.style.stroke = seg.calColor;
+    if (seg.strokeWidth != null) {
+      segment.style.setProperty("--naut-seg-w", `${seg.strokeWidth}px`);
+      if (seg.hoverStrokeWidth != null) segment.style.setProperty("--naut-seg-hw", `${seg.hoverStrokeWidth}px`);
+    }
     if (seg.hasProgressDots && dotPatId) {
-      svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, svg);
+      const dots = svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, svg);
+      if (seg.dotStrokeWidth != null) dots.style.setProperty("--naut-seg-dw", `${seg.dotStrokeWidth}px`);
     }
     const item = seg.item;
     if (!item?.kind || ((item.line == null || item.line < 0) && !item.cal)) continue;

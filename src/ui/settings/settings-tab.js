@@ -3,6 +3,7 @@ import { t } from "../../i18n/index.js";
 import { COLORS, DEFAULTS, EXPERIENCE_PRESETS, matchExperiencePreset } from "../../core/constants.js";
 import { getHooks } from "../../core/hooks.js";
 import { fmtHourClock, parseHourClock } from "../../core/time.js";
+import { trimSlash } from "../../core/tokens.js";
 import {
   GITHUB_ISSUES_URL,
   GITHUB_REPO_URL,
@@ -214,7 +215,10 @@ export class SpiralSettings extends OB.PluginSettingTab {
     }
 
     containerEl.createEl("h3", { text: t("settings.status_sound_startup") });
-    this.toggleSetting(containerEl, t("settings.status_bar"), t("settings.a_permanent_item_at_the"), "statusBar", {
+    const statusDesc = macOS
+      ? t("settings.a_permanent_item_at_the")
+      : t("settings.a_permanent_item_at_the").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+    this.toggleSetting(containerEl, t("settings.status_bar"), statusDesc, "statusBar", {
       defaultOn: true,
       redraw: true,
       after: () => this.plugin.refreshCapacity(),
@@ -253,7 +257,7 @@ export class SpiralSettings extends OB.PluginSettingTab {
             .setPlaceholder(t("config.plan_md"))
             .setValue(s.widgetPlan)
             .onChange(async (v) => {
-              s.widgetPlan = v.trim();
+              s.widgetPlan = trimSlash(v);
               await this.plugin.saveData(s);
               this.plugin.refresh();
             }))

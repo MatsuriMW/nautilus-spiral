@@ -65,14 +65,25 @@ export class ProModal extends OB.Modal {
     this.plugin = plugin;
     this.proScope = scope;
     this.onChanged = onChanged;
+    this._draftKey = "";
+    this._draftDirty = false;
+  }
+
+  _statusSig() {
+    const pro = this.plugin.checkProScope?.(this.proScope);
+    const st = this.plugin._proState;
+    return JSON.stringify([pro?.mode, pro?.reason, pro?.updatesUntil, pro?.trialDaysLeft, pro?.trialStarted, Boolean(this.plugin._onlinePro), st?.key, st?.grant?.status]);
   }
 
   onOpen() {
     this._closed = false;
+    this._draftKey = "";
+    this._draftDirty = false;
+    const beforeSig = this._statusSig();
     this._render();
     this.plugin.refreshOnlinePro?.().then(() => {
-      if (!this._closed) this._render();
-    });
+      if (!this._closed && this._statusSig() !== beforeSig) this._render();
+    }).catch(() => {});
   }
 
   _statusText(pro, st) {
@@ -131,14 +142,14 @@ export class ProModal extends OB.Modal {
     card.createDiv({ cls: "naut-pro-status", text: this._statusText(pro, st) });
     card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
 
-    const msgEl = contentEl.createDiv({ cls: "naut-pro-msg" });
+    const msgEl = (this._msgEl = contentEl.createDiv({ cls: "naut-pro-msg" }));
 
     contentEl.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
     const input = contentEl.createEl("textarea", {
       cls: "naut-pro-input",
-      attr: { rows: "3", spellcheck: "false", placeholder: "NSPRO-..." },
+      attr: { rows: "3", spellcheck: "false", placeholder: "NSR-... / NSPRO-..." },
     });
-    if (st.key) input.value = st.key;
+    input.value = this._draftDirty ? this._draftKey : (st.key || "");
 
     const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
     const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
@@ -159,9 +170,24 @@ export class ProModal extends OB.Modal {
           msgEl.setText(t("pro.err_save"));
           return;
         }
+        this._draftDirty = false;
+        this._draftKey = "";
+        await this.plugin.refreshOnlinePro?.().catch(() => {});
         this.onChanged?.();
         this._render();
         new OB.Notice(t("pro.key_removed"));
+      };
+    }
+    if (this.plugin._onlinePro) {
+      const clearOnlineBtn = actions.createEl("button", { text: t("pro.online_clear_binding"), attr: { type: "button" } });
+      clearOnlineBtn.onclick = async () => {
+        if (!(await this.plugin.clearOnlineProBinding?.())) {
+          msgEl.setText(t("pro.err_save"));
+          return;
+        }
+        this.onChanged?.();
+        this._render();
+        new OB.Notice(t("pro.online_binding_removed"));
       };
     }
 
@@ -186,13 +212,17 @@ export class ProModal extends OB.Modal {
       try {
         const res = await this.plugin.activateProLicense?.(raw);
         if (res?.status === "active") {
+          this._draftDirty = false;
+          this._draftKey = "";
           this.onChanged?.();
           new OB.Notice(t("pro.activated_notice_tpl", { v0: res.updatesUntil }));
           this._render();
         } else if (res?.status === "update_expired") {
+          this._draftDirty = false;
+          this._draftKey = "";
           this.onChanged?.();
-          msgEl.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
           this._render();
+          this._msgEl?.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
         } else if (res?.status === "storage_error") {
           msgEl.setText(t("pro.err_save"));
         } else {
@@ -205,6 +235,8 @@ export class ProModal extends OB.Modal {
     };
     activateBtn.onclick = runActivate;
     input.addEventListener("input", () => {
+      this._draftKey = input.value;
+      this._draftDirty = true;
       input.removeClass("naut-bad-input");
       msgEl.setText("");
     });
