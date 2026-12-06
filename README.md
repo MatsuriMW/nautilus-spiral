@@ -16,14 +16,11 @@
 </div>
 
 <p align="center">
-  <img src="./assets/demo.gif" width="380" alt="Nautilus Spiral live demo: spiral day dial, Pomodoro timer, and Up next task list">
+  <img src="./assets/hero-showcase.png" width="840" alt="Nautilus Spiral showcase: refreshed 2D sidebar with Pomodoro and Up next list, Main Spiral 2.5D workload relief view, and 30-day Multi-Day Concentric Dial 2.5D relief" />
 </p>
+<p align="center"><sub><b>At a glance</b> — Refreshed 2D sidebar (left), Main Spiral 2.5D workload relief (center, Pro · 14-day trial), and 30-day Multi-Day Concentric Dial 2.5D relief (right).</sub></p>
 
 Turn today's daily note into a spiral timeline: fixed events stay pinned to their times, and to-dos flow automatically from "now" into the free gaps by list order and estimated duration. As the day moves on, unfinished tasks shift forward and the capacity bar tells you at a glance whether today still fits.
-
-A 50-second tour (Chinese captions, with sound):
-
-https://github.com/user-attachments/assets/c1ccdeaf-1e4b-4798-bcfd-d04401101979
 
 The interface switches automatically between English and Chinese based on Obsidian's language setting.
 
@@ -104,6 +101,10 @@ Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrai
 - **Automatic timing & reviews**: Switching a task to `DOING` starts timing automatically, feeding today's plan-vs-actual review, a 30-day estimate calibration, and a status bar indicator.
 - **Read-only calendar sync**: Optionally pull events from macOS Calendar or Google Calendar into the spiral as fixed blocks.
 - **Subtle motion & sound cues**: Gentle synthesized feedback on clicks and task status changes (can be muted in settings).
+
+<p align="center">
+  <img src="./assets/demo.gif" width="380" alt="Nautilus Spiral live demo: spiral day dial, Pomodoro timer, and Up next task list">
+</p>
 
 ### Lightweight Pomodoro & Up Next Quick Actions
 - **Three-preset Pomodoro (`15m` / `25m` / `Custom`)**: Right under capacity on today's view, pick a preset and click play to reserve an upcoming focus block—independently, auto-bound to your current manual `DOING` task, or linked to a specific task via right-click on a list row or spiral task segment (`🍅 Start Pomodoro` / `🍅 Start with estimate` / quick `25m` & `15m` at the top of the menu, switching to `⏹ Stop current Pomodoro` when that task is already running, plus the editor command for the task at cursor); right-clicking a fixed event row or segment offers a standalone Pomodoro without editing the note. When a round finishes (or stops early after ≥1 min), actual time is automatically written back under the task as `- ⏱ HH:MM–HH:MM · total Xm` for day review and AI planning; switching tasks settles and pauses the previous task cleanly.
