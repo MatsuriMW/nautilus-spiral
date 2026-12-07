@@ -1210,7 +1210,7 @@ const { DEFAULTS } = C;
       assert.equal(stage.classList.contains('is-25d-canvas-active'), false, 'settling deactivates Canvas proxy and restores SVG');
       assert.equal(resolveCalls, 2, 'settling SVG sync reuses cached segSessions (still 2 calls total)');
 
-      // Exiting 2.5D -> 2D flattens in-place (preserving yaw), while refresh and date change reset 2D to 0 deg
+      // Exiting 2.5D -> 2D smoothly unwinds back to default 0 deg and discards 3D rotation
       const rotatedYaw = view._spiral25dCam?.yaw || 0;
       assert.ok(Math.abs(rotatedYaw) > 0.05, `expected non-zero rotated yaw before 2D exit, got ${rotatedYaw}`);
       const drainMorph = () => {
@@ -1220,42 +1220,41 @@ const { DEFAULTS } = C;
           for (const cb of rafQueue.splice(0)) if (cb) cb(ts);
         }
       };
+      const flushMicrotasks = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
       view.toggleDepth25d();
       drainMorph();
-      await Promise.resolve();
-      await Promise.resolve();
+      await flushMicrotasks();
       assert.equal(p.settings.spiralDepth25d, false, 'exiting 2.5D switches mode back to 2D');
       assert.equal(view._spiral25dCam, null, 'exiting 2.5D clears cached 2.5D camera');
-      assert.ok(Math.abs((view._flat2dYaw || 0) - rotatedYaw) < 1e-6, 'exiting 2.5D preserves yaw in transient _flat2dYaw');
+      assert.equal(view._flat2dYaw, undefined, 'exiting 2.5D never retains _flat2dYaw');
       const hourPos = (node) => findByCls(node, 'naut-hour').map((el) => [Number(el.attrs?.x), Number(el.attrs?.y)]);
-      const rotHourPos = hourPos(root);
-      assert.ok(rotHourPos.length > 0, 'rotated 2D spiral renders hour labels');
-
-      // Refreshing 2D resets _flat2dYaw back to default 0 deg
+      const exitHourPos = hourPos(root);
+      assert.ok(exitHourPos.length > 0, '2D spiral renders hour labels after exit');
       await view.render();
-      assert.equal(view._flat2dYaw, 0, 'refreshing 2D resets transient _flat2dYaw to 0');
-      const defHourPos = hourPos(root);
-      assert.ok(
-        rotHourPos.some(([x, y], idx) => Math.hypot(x - defHourPos[idx][0], y - defHourPos[idx][1]) > 1),
-        'rotated 2D hour positions differ from default 0 deg 2D spiral',
-      );
+      assert.deepEqual(hourPos(root), exitHourPos, '2D exit already renders canonical default 0 deg hour positions');
 
-      // Entering 2.5D from a rotated 2D view carries the yaw cleanly, and date switching clears it
-      view._flat2dYaw = rotatedYaw;
+      // Re-entering 2.5D starts fresh at 0 deg (does not inherit prior rotation), and date switch clears _spiral25dCam
       await view.toggleDepth25d();
       drainMorph();
-      await Promise.resolve();
-      assert.ok(Math.abs((view._spiral25dCam?.yaw || 0) - rotatedYaw) < 1e-6, 'entering 2.5D inherits transient _flat2dYaw');
-      assert.equal(view._flat2dYaw, 0, 'entering 2.5D clears _flat2dYaw');
+      await flushMicrotasks();
+      assert.equal(view._spiral25dCam ?? null, null, 're-entering 2.5D starts upright at default 0 deg');
+      const stageReenter = findByCls(root, 'naut-svg-stage')[0];
+      for (const fn of stageReenter._listeners.pointerdown || []) fn({ button: 0, pointerId: 3, clientX: 160, clientY: 140, target: {} });
+      for (const fn of stageReenter._listeners.pointermove || []) fn({ pointerId: 3, clientX: 195, clientY: 140 });
+      for (const fn of stageReenter._listeners.pointerup || []) fn({ pointerId: 3 });
+      for (let step = 0; step < 80 && (rafQueue.length || timerQueue.length); step++) {
+        for (const cb of rafQueue.splice(0)) if (cb) cb(performance.now() + 16 * (step + 2));
+        for (const cb of timerQueue.splice(0)) if (cb) cb();
+      }
+      assert.ok(Math.abs(view._spiral25dCam?.yaw || 0) > 0.05, 'rotated 2.5D before date switch');
+      await view.go(-1);
+      assert.equal(view._spiral25dCam, null, 'switching date clears 2.5D camera');
+      await view.go(0);
+      assert.equal(view._spiral25dCam, null, 'returning to date keeps default 2.5D camera');
       view.toggleDepth25d();
       drainMorph();
-      await Promise.resolve();
-      await Promise.resolve();
-      assert.ok(Math.abs((view._flat2dYaw || 0) - rotatedYaw) < 1e-6, 'second 2.5D exit retains rotated yaw again');
-      await view.go(-1);
-      assert.equal(view._flat2dYaw, 0, 'switching date clears transient _flat2dYaw');
-      await view.go(0);
-      assert.deepEqual(hourPos(root), defHourPos, 'returning to date renders default 0 deg 2D spiral');
+      await flushMicrotasks();
+      assert.deepEqual(hourPos(root), exitHourPos, 'exiting back to 2D restores canonical default 0 deg 2D spiral');
 
       // Windows hardening checks in 2.5D: middle-click autoscroll preventDefault, Shift+wheel yaw, lostpointercapture recovery
       await view.toggleDepth25d();
@@ -1291,7 +1290,7 @@ const { DEFAULTS } = C;
       }
     }
 
-    // 6f. Past-day (offset = -1) rotated 2D reset bypasses pastRenderKey cache; reduced-motion exit preserves yaw
+    // 6f. Past-day (offset = -1) 2.5D exit unwinds cleanly to default 0 deg 2D; reduced-motion & onClose clear camera
     {
       const ymdYesterday = '2026-11-26';
       const ymdToday = '2026-11-27';
@@ -1360,25 +1359,22 @@ const { DEFAULTS } = C;
       const rotYaw = view._spiral25dCam?.yaw || 0;
       assert.ok(Math.abs(rotYaw) > 0.05, `past-day 2.5D yaw rotated (${rotYaw})`);
 
+      const flushMicrotasks = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
       view.toggleDepth25d();
       drain();
-      await Promise.resolve();
-      await Promise.resolve();
+      await flushMicrotasks();
       assert.equal(p.settings.spiralDepth25d, false);
-      assert.ok(Math.abs((view._flat2dYaw || 0) - rotYaw) < 1e-6, 'past-day exit keeps rotated _flat2dYaw');
+      assert.equal(view._spiral25dCam, null, 'past-day exit clears _spiral25dCam');
+      assert.equal(view._flat2dYaw, undefined, 'past-day exit never sets _flat2dYaw');
       assert.ok(view._lastPastRenderKey, 'past-day exit records _lastPastRenderKey');
-      const rotPos = hourPos(root);
+      const exitPos = hourPos(root);
 
-      // Non-forced render() on cached past day must bypass _lastPastRenderKey early-return when resetFlat2d is true
+      // Non-forced render() on cached past day keeps identical default 0 deg 2D hour positions
       await view.render();
-      assert.equal(view._flat2dYaw, 0, 'non-forced past-day render() resets _flat2dYaw despite matching pastRenderKey');
       const resetPos = hourPos(root);
-      assert.ok(
-        rotPos.some(([x, y], idx) => Math.hypot(x - resetPos[idx][0], y - resetPos[idx][1]) > 1),
-        'past-day non-forced refresh restores unrotated 0 deg 2D hour positions',
-      );
+      assert.deepEqual(exitPos, resetPos, 'past-day exit immediately renders default 0 deg 2D hour positions');
 
-      // Reduced-motion exit completes immediately without RAF and preserves rotated yaw in _flat2dYaw
+      // Reduced-motion exit completes immediately without RAF, clears camera, and renders default 0 deg 2D
       p.settings.spiralDepth25d = true;
       await view.render({ force: true });
       const stageRm = findByCls(root, 'naut-svg-stage')[0];
@@ -1396,11 +1392,18 @@ const { DEFAULTS } = C;
         const exitPromise = view.toggleDepth25d();
         assert.equal(rafQueue.length, 0, 'prefers-reduced-motion exit morph schedules zero RAF frames');
         await exitPromise;
+        await flushMicrotasks();
         assert.equal(p.settings.spiralDepth25d, false);
-        assert.ok(Math.abs((view._flat2dYaw || 0) - rmYaw) < 1e-6, 'reduced-motion exit still carries yaw into _flat2dYaw');
+        assert.equal(view._spiral25dCam, null, 'reduced-motion exit clears _spiral25dCam');
+        assert.deepEqual(hourPos(root), resetPos, 'reduced-motion exit renders default 0 deg 2D hour positions');
       } finally {
         fakeWin.matchMedia = prevMatchMedia;
       }
+
+      // Closing the view also clears any cached 2.5D camera
+      view._spiral25dCam = { yaw: 0.7, zoom: 1.5, panX: 10, panY: -5 };
+      await view.onClose();
+      assert.equal(view._spiral25dCam, null, 'onClose clears _spiral25dCam');
 
       // 6g. Main Spiral 2.5D Pro gate: expired fallback -> 2D, modal/notice on toggle, synchronous OFF, live license unlock
       {

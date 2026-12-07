@@ -300,12 +300,12 @@ export function bindSpiralOrbit25d({
     if (!destroyed && !signal?.aborted) onApplyCam(camCtrl.getCam(), { moving: moving || camCtrl.isMotionActive() });
   });
 
-  const playMorph = ({ fromMorph = 0, toMorph = 1, durMs = 340, resetToOrigin = false, keepYaw = false, onFrame, onDone }) => {
+  const playMorph = ({ fromMorph = 0, toMorph = 1, durMs = 340, resetToOrigin = false, onFrame, onDone }) => {
     clearSettleTimer();
     const cur = camCtrl.getCam();
     camCtrl.animateTo({
       fromCam: cur,
-      toYaw: resetToOrigin ? (keepYaw ? cur.yaw : 0) : cur.yaw,
+      toYaw: resetToOrigin ? 0 : cur.yaw,
       toZoom: resetToOrigin ? 1 : cur.zoom,
       toPanX: resetToOrigin ? 0 : cur.panX,
       toPanY: resetToOrigin ? 0 : cur.panY,

@@ -678,6 +678,21 @@ function makeInstrumentedCanvasCtx() {
     assert.ok(textCalls.some((t) => t.text.includes("→")), "playback frame renders progress span label");
     ctrl.endPlayback();
 
+    // Switching Overview relief sub-views (dial <-> cyc) or calling pause() resets camera transform
+    ctrl.render(zoomLab);
+    ctrl.zoomBy(1.5, zoomLab);
+    assert.notEqual(zoomLab.textContent, "100%", "zoomBy updates Overview 2.5D zoom label");
+    state.view = "cyc";
+    state.cycle = "week";
+    ctrl.render(zoomLab);
+    assert.equal(zoomLab.textContent, "100%", "switching dial -> cyc resets camera transform");
+    ctrl.zoomBy(1.5, zoomLab);
+    assert.notEqual(zoomLab.textContent, "100%");
+    ctrl.pause();
+    assert.equal(zoomLab.textContent, "100%", "pause() (switching to cmp) resets camera transform");
+    state.view = "dial";
+    ctrl.render(zoomLab);
+
     // setMode(false) transitions cleanly back to 2D
     segBtns[0].onclick();
     assert.equal(state.dial3d, false);

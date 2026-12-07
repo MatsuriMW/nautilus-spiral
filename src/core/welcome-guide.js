@@ -109,11 +109,6 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
   const zhSection = [
     "## 中文指南",
     "",
-    "> [!info] 安全练习说明（不影响你的真实日程、小组件与统计）",
-    `> - 这份笔记放在 \`${WELCOME_GUIDE_PATH}\`，位于日记目录之外，**不会污染真实日记统计、小组件待办列表或复盘数据**。`,
-    "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
-    "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
-    "",
     "### 🎉🎉🎉 推出 Nautilus Spiral Pro（买断制 · 含半年免费更新 · 插件版 + 后续 iOS 版）",
     "",
     "> [!tip] 想体验或支持 Nautilus Spiral Pro？",
@@ -182,6 +177,11 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "\t- **缺日记智能引导**：当日记尚未创建时可任选 **「自动新建」**（支持 `{{title}}`、`{{date}}`、`{{time}}`、`{{ai}}` 模板）或 **「手动新建」**，启用 Agent Deck 时双方自动共享配置。",
     "",
     "### 🚀 2. 基础使用教程（3 分钟上手）",
+    "",
+    "> [!info] 安全练习说明（不影响你的真实日程、小组件与统计）",
+    `> - 这份笔记放在 \`${WELCOME_GUIDE_PATH}\`，位于日记目录之外，**不会污染真实日记统计、小组件待办列表或复盘数据**。`,
+    "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
+    "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
     "",
     "#### 1）确认日记目录与作息",
     "- 螺旋日程首次启用时会在 **左侧栏** 打开，并自动读取 Obsidian 核心「日记」或 Periodic Notes 的目录与日期格式（可在 **设置 → 作息与日记** 中手动覆盖）。",
@@ -312,11 +312,6 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
   const enSection = [
     "## English Guide",
     "",
-    "> [!info] Safe Practice Note (Zero Impact on Real Stats, Widgets, or Reviews)",
-    `> - This note lives at \`${WELCOME_GUIDE_PATH}\` outside your daily notes folder, so it **never pollutes your real schedule, widgets, or reviews**.`,
-    "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
-    "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
-    "",
     "### 🎉🎉🎉 Introducing Nautilus Spiral Pro (One-Time Purchase · 6 Months Free Updates · Plugin + Upcoming iOS)",
     "",
     "> [!tip] Want to Try or Support Nautilus Spiral Pro?",
@@ -385,6 +380,11 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "\t- **Shared Daily Note Setup**: Missing today's note triggers a clean **Auto-create** (`{{title}}`, `{{date}}`, `{{time}}`, `{{ai}}` templates) or **Create manually** choice—synced automatically with Agent Deck.",
     "",
     "### 🚀 2. Getting Started (3-Minute Quickstart)",
+    "",
+    "> [!info] Safe Practice Note (Zero Impact on Real Stats, Widgets, or Reviews)",
+    `> - This note lives at \`${WELCOME_GUIDE_PATH}\` outside your daily notes folder, so it **never pollutes your real schedule, widgets, or reviews**.`,
+    "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
+    "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
     "",
     "#### Step 1: Check your daily notes folder & schedule preset",
     "- On first enable, Nautilus Spiral opens in the **left sidebar** and auto-detects your Obsidian **Daily Notes** or **Periodic Notes** folder and date format (override anytime in **Settings → Schedule & daily notes**).",
@@ -522,6 +522,13 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     zh
       ? "> 简体中文在前 · [Jump to English Guide](#english-guide)"
       : "> English first · [跳转到中文指南](#中文指南)",
+    "",
+    zh
+      ? "![螺旋日程核心视图一览：新版 2D 侧栏全景、主螺旋 2.5D 工作量立体视图与 30 天多日钟盘 2.5D 浮雕视图](https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png)"
+      : "![Nautilus Spiral showcase: refreshed 2D sidebar with Pomodoro and Up next list, Main Spiral 2.5D workload relief view, and 30-day Multi-Day Concentric Dial 2.5D relief](https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png)",
+    zh
+      ? "*核心视图一览 — 新版 2D 侧栏全景（左）、主螺旋 2.5D 工作量立体视图（中）与 30 天多日钟盘 2.5D 浮雕视图（右）。*"
+      : "*At a glance — Refreshed 2D sidebar (left), Main Spiral 2.5D workload relief (center), and 30-day Multi-Day Concentric Dial 2.5D relief (right).*",
     "",
   ];
 

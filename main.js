@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.9.0 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.9.1 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -7745,10 +7745,9 @@ function computeSpiralViewBox(placedLabels, opts = {}) {
   const h = Math.max(320, maxY - minY);
   return { x: minX, y: minY, w, h, viewBox: `${minX} ${minY} ${w} ${h}`, maxWidth: Math.min(680, Math.max(340, Math.ceil(w))) };
 }
-function spiralGeometry(S, E, yaw = 0) {
+function spiralGeometry(S, E) {
   const size = 320, c = size / 2, R0 = 141, R1 = 41;
-  const rot = Number.isFinite(yaw) ? yaw : 0;
-  const ang = (t2) => t2 / 60 % 12 / 12 * Math.PI * 2 - Math.PI / 2 + rot;
+  const ang = (t2) => t2 / 60 % 12 / 12 * Math.PI * 2 - Math.PI / 2;
   const rad = (t2) => R0 - (R0 - R1) * (Math.min(Math.max(t2, S), E) - S) / (E - S);
   const pt = (t2, dr = 0) => [c + (rad(t2) + dr) * Math.cos(ang(t2)), c + (rad(t2) + dr) * Math.sin(ang(t2))];
   const arc = (a, b, dr = 0) => {
@@ -8915,7 +8914,6 @@ function buildSpiralScene({
   aiPulses = null,
   notePulses = [],
   cam25d = null,
-  yaw2d = 0,
   agentCatalog = null,
   gameDay = [],
   deckStateOf = () => null,
@@ -8942,8 +8940,7 @@ function buildSpiralScene({
   const spiralBounds = computeSpiralBounds(cfg, bounds, daySpans);
   const { S, E } = spiralBounds;
   const depth25d = !!cfg?.spiralDepth25d;
-  const flatYaw2d = !depth25d && Number.isFinite(yaw2d) ? yaw2d : 0;
-  const rawGeom = spiralGeometry(S, E, flatYaw2d);
+  const rawGeom = spiralGeometry(S, E);
   const angle25d = cfg?.spiral25dAngle === "high" ? "high" : "iso";
   const pitch25d = angle25d === "high" ? SPIRAL_25D_PITCH_HIGH : SPIRAL_25D_PITCH;
   const maxZ25d = angle25d === "high" ? SPIRAL_25D_MAX_Z_HIGH : SPIRAL_25D_MAX_Z;
@@ -19604,12 +19601,21 @@ function createDial3dController({
   let playback = null;
   let zoomLabEl = null;
   let transitioningOut = false;
+  let lastReliefView = null;
   let cachedMesh = null;
   let cachedMeshKey = "";
   let cachedActiveProj = { rank: -1, isOther: false, active: false };
   let cachedPalette = null;
   const buffers = createProjectionBuffers();
   const isMotionActive = () => Boolean(camCtrl?.isMotionActive());
+  const resetCamTransform = () => {
+    if (!camCtrl) return;
+    camCtrl.cancelMotions();
+    const cur = camCtrl.getCam();
+    camCtrl.setCam({ ...cur, yaw: 0, zoom: 1, panX: 0, panY: 0 }, { notify: false, syncTargets: true });
+    hitsDirty = true;
+    syncZoomLab();
+  };
   const cancelFrame = (id) => {
     if (id && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
   };
@@ -20023,6 +20029,8 @@ ${p.l}`;
     render(zoomLab) {
       zoomLabEl = zoomLab || zoomLabEl;
       cachedPalette = null;
+      if (lastReliefView && lastReliefView !== state.view) resetCamTransform();
+      lastReliefView = state.view;
       dialWrap.classList.toggle("is-3d", Boolean(state.dial3d));
       if (state.dial3d) {
         if (!isMotionActive() && morph === 0) {
@@ -20066,7 +20074,8 @@ ${p.l}`;
       return Boolean(state.dial3d && canvas.isConnected);
     },
     pause() {
-      camCtrl.cancelMotions();
+      resetCamTransform();
+      lastReliefView = null;
       cancelFrame(drawRaf);
       drawRaf = 0;
       playback = null;
@@ -23150,11 +23159,6 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
   const zhSection = [
     "## 中文指南",
     "",
-    "> [!info] 安全练习说明（不影响你的真实日程、小组件与统计）",
-    `> - 这份笔记放在 \`${WELCOME_GUIDE_PATH}\`，位于日记目录之外，**不会污染真实日记统计、小组件待办列表或复盘数据**。`,
-    "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
-    "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
-    "",
     "### 🎉🎉🎉 推出 Nautilus Spiral Pro（买断制 · 含半年免费更新 · 插件版 + 后续 iOS 版）",
     "",
     "> [!tip] 想体验或支持 Nautilus Spiral Pro？",
@@ -23223,6 +23227,11 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "	- **缺日记智能引导**：当日记尚未创建时可任选 **「自动新建」**（支持 `{{title}}`、`{{date}}`、`{{time}}`、`{{ai}}` 模板）或 **「手动新建」**，启用 Agent Deck 时双方自动共享配置。",
     "",
     "### 🚀 2. 基础使用教程（3 分钟上手）",
+    "",
+    "> [!info] 安全练习说明（不影响你的真实日程、小组件与统计）",
+    `> - 这份笔记放在 \`${WELCOME_GUIDE_PATH}\`，位于日记目录之外，**不会污染真实日记统计、小组件待办列表或复盘数据**。`,
+    "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
+    "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
     "",
     "#### 1）确认日记目录与作息",
     "- 螺旋日程首次启用时会在 **左侧栏** 打开，并自动读取 Obsidian 核心「日记」或 Periodic Notes 的目录与日期格式（可在 **设置 → 作息与日记** 中手动覆盖）。",
@@ -23352,11 +23361,6 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
   const enSection = [
     "## English Guide",
     "",
-    "> [!info] Safe Practice Note (Zero Impact on Real Stats, Widgets, or Reviews)",
-    `> - This note lives at \`${WELCOME_GUIDE_PATH}\` outside your daily notes folder, so it **never pollutes your real schedule, widgets, or reviews**.`,
-    "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
-    "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
-    "",
     "### 🎉🎉🎉 Introducing Nautilus Spiral Pro (One-Time Purchase · 6 Months Free Updates · Plugin + Upcoming iOS)",
     "",
     "> [!tip] Want to Try or Support Nautilus Spiral Pro?",
@@ -23425,6 +23429,11 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "	- **Shared Daily Note Setup**: Missing today's note triggers a clean **Auto-create** (`{{title}}`, `{{date}}`, `{{time}}`, `{{ai}}` templates) or **Create manually** choice—synced automatically with Agent Deck.",
     "",
     "### 🚀 2. Getting Started (3-Minute Quickstart)",
+    "",
+    "> [!info] Safe Practice Note (Zero Impact on Real Stats, Widgets, or Reviews)",
+    `> - This note lives at \`${WELCOME_GUIDE_PATH}\` outside your daily notes folder, so it **never pollutes your real schedule, widgets, or reviews**.`,
+    "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
+    "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
     "",
     "#### Step 1: Check your daily notes folder & schedule preset",
     "- On first enable, Nautilus Spiral opens in the **left sidebar** and auto-detects your Obsidian **Daily Notes** or **Periodic Notes** folder and date format (override anytime in **Settings → Schedule & daily notes**).",
@@ -23559,6 +23568,9 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "---",
     "",
     zh ? "> 简体中文在前 · [Jump to English Guide](#english-guide)" : "> English first · [跳转到中文指南](#中文指南)",
+    "",
+    zh ? "![螺旋日程核心视图一览：新版 2D 侧栏全景、主螺旋 2.5D 工作量立体视图与 30 天多日钟盘 2.5D 浮雕视图](https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png)" : "![Nautilus Spiral showcase: refreshed 2D sidebar with Pomodoro and Up next list, Main Spiral 2.5D workload relief view, and 30-day Multi-Day Concentric Dial 2.5D relief](https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png)",
+    zh ? "*核心视图一览 — 新版 2D 侧栏全景（左）、主螺旋 2.5D 工作量立体视图（中）与 30 天多日钟盘 2.5D 浮雕视图（右）。*" : "*At a glance — Refreshed 2D sidebar (left), Main Spiral 2.5D workload relief (center), and 30-day Multi-Day Concentric Dial 2.5D relief (right).*",
     ""
   ];
   const body = zh ? [...zhSection, "", "---", "", ...enSection] : [...enSection, "", "---", "", ...zhSection];
@@ -30152,12 +30164,12 @@ function bindSpiralOrbit25d({
   observeDprChange(win, signal, () => {
     if (!destroyed && !signal?.aborted) onApplyCam(camCtrl.getCam(), { moving: moving || camCtrl.isMotionActive() });
   });
-  const playMorph = ({ fromMorph = 0, toMorph = 1, durMs = 340, resetToOrigin = false, keepYaw = false, onFrame, onDone }) => {
+  const playMorph = ({ fromMorph = 0, toMorph = 1, durMs = 340, resetToOrigin = false, onFrame, onDone }) => {
     clearSettleTimer();
     const cur = camCtrl.getCam();
     camCtrl.animateTo({
       fromCam: cur,
-      toYaw: resetToOrigin ? keepYaw ? cur.yaw : 0 : cur.yaw,
+      toYaw: resetToOrigin ? 0 : cur.yaw,
       toZoom: resetToOrigin ? 1 : cur.zoom,
       toPanX: resetToOrigin ? 0 : cur.panX,
       toPanY: resetToOrigin ? 0 : cur.panY,
@@ -30971,7 +30983,7 @@ function renderSpiralSvg({
       view._exit25dTransition = (onDone) => {
         clearOccluding();
         hoverController.clearHover();
-        runMorph({ fromMorph: 1, toMorph: 0, durMs: 300, resetToOrigin: true, keepYaw: true, onDone });
+        runMorph({ fromMorph: 1, toMorph: 0, durMs: 300, resetToOrigin: true, onDone });
       };
     }
     if (animateEnter25d) {
@@ -31567,7 +31579,7 @@ var SpiralView = class extends OB32.ItemView {
   go(n) {
     this.stopPlay();
     this._agentHoverExpanded = null;
-    this._flat2dYaw = 0;
+    this._spiral25dCam = null;
     this.offset = n;
     this._enter = true;
     return this.render();
@@ -31624,11 +31636,7 @@ var SpiralView = class extends OB32.ItemView {
           }) : { allowed: this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false };
           if (!gate.allowed) return null;
           this._exiting25d = false;
-          const flatYaw = this._flat2dYaw || 0;
-          this._flat2dYaw = 0;
-          if (Math.abs(flatYaw) > 1e-4 && !this._spiral25dCam) {
-            this._spiral25dCam = { yaw: flatYaw, zoom: 1, panX: 0, panY: 0 };
-          }
+          this._spiral25dCam = null;
           cfg.spiralDepth25d = true;
           this._pending25dEnter = true;
           this.plugin.saveSoon();
@@ -31639,23 +31647,21 @@ var SpiralView = class extends OB32.ItemView {
       })();
     }
     if (this._exiting25d) return;
-    const finishExit = (finalCam) => {
-      const rawYaw = Number.isFinite(finalCam?.yaw) ? finalCam.yaw : this._spiral25dCam?.yaw || 0;
+    const finishExit = () => {
       this._exiting25d = false;
       cfg.spiralDepth25d = false;
       this._spiral25dCam = null;
-      this._flat2dYaw = Math.abs(rawYaw) > 1e-4 ? rawYaw : 0;
       this.plugin.saveSoon();
-      return this.render({ force: true, keepFlat2dYaw: true });
+      return this.render({ force: true });
     };
     if (typeof this._exit25dTransition === "function" && !cfg.spiralCollapsed && this._play == null) {
       this._exiting25d = true;
-      this._exit25dTransition((finalCam) => {
-        finishExit(finalCam);
+      this._exit25dTransition(() => {
+        finishExit();
       });
       return;
     }
-    return finishExit(this._spiral25dCam);
+    return finishExit();
   }
   _hideDotTip() {
     this._dotTipAc?.abort();
@@ -31700,7 +31706,7 @@ var SpiralView = class extends OB32.ItemView {
     this._exit25dTransition = null;
     this._pending25dEnter = false;
     this._exiting25d = false;
-    this._flat2dYaw = 0;
+    this._spiral25dCam = null;
     this._clearPomoTimer();
     this._hideDotTip();
     this.stopPlay();
@@ -31712,7 +31718,7 @@ var SpiralView = class extends OB32.ItemView {
   path() {
     return this.plugin.journalPath(this.date());
   }
-  async render({ force = false, keepFlat2dYaw = false } = {}) {
+  async render({ force = false } = {}) {
     const seq = this._renderSeq = (this._renderSeq || 0) + 1;
     const root = this.containerEl.children[1];
     const cfg = this.plugin.settings;
@@ -31759,9 +31765,8 @@ var SpiralView = class extends OB32.ItemView {
       labelWidthBucket: wideLabels ? Math.round(containerW / 24) : 0,
       pinnedKeys: getPinnedTaskKeys(cfg.pinnedTasks, dayKey)
     }) : null;
-    const resetFlat2d = !allow25d && !keepFlat2dYaw && Math.abs(this._flat2dYaw || 0) > 1e-4;
-    if (!allow25d && !keepFlat2dYaw) this._flat2dYaw = 0;
-    if (pastRenderKey && !force && !this._enter && !resetFlat2d && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
+    if (!allow25d) this._spiral25dCam = null;
+    if (pastRenderKey && !force && !this._enter && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
     this._lastPastRenderKey = pastRenderKey;
     clearTimeout(this._hoverClose);
     this._hoverListeners?.abort();
@@ -31903,7 +31908,6 @@ var SpiralView = class extends OB32.ItemView {
       aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, cfg) : null,
       notePulses: allow25d ? collectDayNotePulses(this.app, dayKey, cfg) : [],
       cam25d: allow25d ? this._spiral25dCam || null : null,
-      yaw2d: !allow25d ? this._flat2dYaw || 0 : 0,
       agentCatalog: catalog,
       gameDay: games,
       deckStateOf,

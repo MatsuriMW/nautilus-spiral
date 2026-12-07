@@ -280,10 +280,9 @@ export function computeSpiralViewBox(placedLabels, opts = {}) {
   return { x: minX, y: minY, w, h, viewBox: `${minX} ${minY} ${w} ${h}`, maxWidth: Math.min(680, Math.max(340, Math.ceil(w))) };
 }
 
-export function spiralGeometry(S, E, yaw = 0) {
+export function spiralGeometry(S, E) {
   const size = 320, c = size / 2, R0 = 141, R1 = 41;
-  const rot = Number.isFinite(yaw) ? yaw : 0;
-  const ang = (t) => ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2 + rot;
+  const ang = (t) => ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2;
   const rad = (t) => R0 - (R0 - R1) * (Math.min(Math.max(t, S), E) - S) / (E - S);
   const pt = (t, dr = 0) => [c + (rad(t) + dr) * Math.cos(ang(t)), c + (rad(t) + dr) * Math.sin(ang(t))];
   const arc = (a, b, dr = 0) => {

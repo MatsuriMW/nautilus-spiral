@@ -776,7 +776,7 @@ export function renderSpiralSvg({
       view._exit25dTransition = (onDone) => {
         clearOccluding();
         hoverController.clearHover();
-        runMorph({ fromMorph: 1, toMorph: 0, durMs: 300, resetToOrigin: true, keepYaw: true, onDone });
+        runMorph({ fromMorph: 1, toMorph: 0, durMs: 300, resetToOrigin: true, onDone });
       };
     }
     if (animateEnter25d) {

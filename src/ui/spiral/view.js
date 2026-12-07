@@ -124,7 +124,7 @@ export class SpiralView extends OB.ItemView {
   go(n) {
     this.stopPlay();
     this._agentHoverExpanded = null;
-    this._flat2dYaw = 0;
+    this._spiral25dCam = null;
     this.offset = n;
     this._enter = true;
     return this.render();
@@ -187,11 +187,7 @@ export class SpiralView extends OB.ItemView {
             : { allowed: this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false };
           if (!gate.allowed) return null;
           this._exiting25d = false;
-          const flatYaw = this._flat2dYaw || 0;
-          this._flat2dYaw = 0;
-          if (Math.abs(flatYaw) > 1e-4 && !this._spiral25dCam) {
-            this._spiral25dCam = { yaw: flatYaw, zoom: 1, panX: 0, panY: 0 };
-          }
+          this._spiral25dCam = null;
           cfg.spiralDepth25d = true;
           this._pending25dEnter = true;
           this.plugin.saveSoon();
@@ -202,21 +198,19 @@ export class SpiralView extends OB.ItemView {
       })();
     }
     if (this._exiting25d) return;
-    const finishExit = (finalCam) => {
-      const rawYaw = Number.isFinite(finalCam?.yaw) ? finalCam.yaw : (this._spiral25dCam?.yaw || 0);
+    const finishExit = () => {
       this._exiting25d = false;
       cfg.spiralDepth25d = false;
       this._spiral25dCam = null;
-      this._flat2dYaw = Math.abs(rawYaw) > 1e-4 ? rawYaw : 0;
       this.plugin.saveSoon();
-      return this.render({ force: true, keepFlat2dYaw: true });
+      return this.render({ force: true });
     };
     if (typeof this._exit25dTransition === "function" && !cfg.spiralCollapsed && this._play == null) {
       this._exiting25d = true;
-      this._exit25dTransition((finalCam) => { finishExit(finalCam); });
+      this._exit25dTransition(() => { finishExit(); });
       return;
     }
-    return finishExit(this._spiral25dCam);
+    return finishExit();
   }
 
   _hideDotTip() {
@@ -265,7 +259,7 @@ export class SpiralView extends OB.ItemView {
     this._exit25dTransition = null;
     this._pending25dEnter = false;
     this._exiting25d = false;
-    this._flat2dYaw = 0;
+    this._spiral25dCam = null;
     this._clearPomoTimer();
     this._hideDotTip();
     this.stopPlay();
@@ -275,7 +269,7 @@ export class SpiralView extends OB.ItemView {
   date() { return this.plugin.today().add(this.offset, "days"); }
   path() { return this.plugin.journalPath(this.date()); }
 
-  async render({ force = false, keepFlat2dYaw = false } = {}) {
+  async render({ force = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
     const root = this.containerEl.children[1];
     const cfg = this.plugin.settings;
@@ -326,9 +320,8 @@ export class SpiralView extends OB.ItemView {
         pinnedKeys: getPinnedTaskKeys(cfg.pinnedTasks, dayKey),
       })
       : null;
-    const resetFlat2d = !allow25d && !keepFlat2dYaw && Math.abs(this._flat2dYaw || 0) > 1e-4;
-    if (!allow25d && !keepFlat2dYaw) this._flat2dYaw = 0;
-    if (pastRenderKey && !force && !this._enter && !resetFlat2d && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
+    if (!allow25d) this._spiral25dCam = null;
+    if (pastRenderKey && !force && !this._enter && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
     this._lastPastRenderKey = pastRenderKey;
 
     clearTimeout(this._hoverClose);
@@ -473,7 +466,6 @@ export class SpiralView extends OB.ItemView {
       aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, cfg) : null,
       notePulses: allow25d ? collectDayNotePulses(this.app, dayKey, cfg) : [],
       cam25d: allow25d ? (this._spiral25dCam || null) : null,
-      yaw2d: !allow25d ? (this._flat2dYaw || 0) : 0,
       agentCatalog: catalog,
       gameDay: games,
       deckStateOf,

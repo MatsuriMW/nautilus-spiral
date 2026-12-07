@@ -603,15 +603,11 @@ function walkJsFiles(dir) {
     cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: true, spiral25dAngle: "high" } }),
   );
 
-  // Transient flat 2D yaw rotation aligns exact +yaw2d with projectSpiral25d(..., pitch: 1)
+  // 2D spiralGeometry & buildSpiralScene always render at default 0° orientation even if stale cam25d is passed
   {
-    const yaw2d = Math.PI / 2;
-    const g0 = spiralMath.spiralGeometry(480, 960, 0);
-    const gRot = spiralMath.spiralGeometry(480, 960, yaw2d);
-    const [x0, y0] = g0.pt(600);
-    const [xr, yr] = gRot.pt(600);
-    const [xp, yp] = spiralMath.projectSpiral25d(x0, y0, 0, { c: 160, pitch: 1, yaw: yaw2d });
-    assert.ok(Math.abs(xr - xp) < 1e-6 && Math.abs(yr - yp) < 1e-6, "spiralGeometry yaw aligns with projectSpiral25d");
+    const g0 = spiralMath.spiralGeometry(480, 960);
+    const [x12, y12] = g0.pt(720);
+    assert.ok(Math.abs(x12 - 160) < 1e-6 && Math.abs(y12 - (160 - g0.rad(720))) < 1e-6, "spiralGeometry keeps 12 o'clock at top (0°)");
 
     const base2d = spiralScene.buildSpiralScene({
       dayKey: "2026-11-28",
@@ -623,7 +619,7 @@ function walkJsFiles(dir) {
       now: 600,
       dayRel: 0,
     });
-    const rot2d = spiralScene.buildSpiralScene({
+    const withStaleCam = spiralScene.buildSpiralScene({
       dayKey: "2026-11-28",
       items: [],
       plan: { free: [[480, 960]], queue: [], suspended: [] },
@@ -632,12 +628,10 @@ function walkJsFiles(dir) {
       bounds: {},
       now: 600,
       dayRel: 0,
-      yaw2d,
+      cam25d: { yaw: Math.PI / 2, zoom: 2 },
     });
-    const [txp, typ] = spiralMath.projectSpiral25d(base2d.ticks[0].x, base2d.ticks[0].y, 0, { c: 160, pitch: 1, yaw: yaw2d });
-    assert.ok(Math.abs(rot2d.ticks[0].x - txp) < 1e-6 && Math.abs(rot2d.ticks[0].y - typ) < 1e-6, "buildSpiralScene yaw2d rotates hour ticks");
-    const [nxp, nyp] = spiralMath.projectSpiral25d(base2d.nowHand.px, base2d.nowHand.py, 0, { c: 160, pitch: 1, yaw: yaw2d });
-    assert.ok(Math.abs(rot2d.nowHand.px - nxp) < 1e-4 && Math.abs(rot2d.nowHand.py - nyp) < 1e-4, "buildSpiralScene yaw2d rotates nowHand");
+    assert.deepEqual(withStaleCam.ticks, base2d.ticks, "2D buildSpiralScene ignores stale cam25d rotation/zoom");
+    assert.deepEqual(withStaleCam.nowHand, base2d.nowHand, "2D buildSpiralScene keeps default nowHand");
   }
 
   // 4. Direct pure module checks (Pomodoro, Review, Journal transforms)

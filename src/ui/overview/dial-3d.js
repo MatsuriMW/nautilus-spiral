@@ -102,6 +102,7 @@ export function createDial3dController({
   let playback = null;
   let zoomLabEl = null;
   let transitioningOut = false;
+  let lastReliefView = null;
 
   let cachedMesh = null;
   let cachedMeshKey = "";
@@ -111,6 +112,14 @@ export function createDial3dController({
   const buffers = createProjectionBuffers();
 
   const isMotionActive = () => Boolean(camCtrl?.isMotionActive());
+  const resetCamTransform = () => {
+    if (!camCtrl) return;
+    camCtrl.cancelMotions();
+    const cur = camCtrl.getCam();
+    camCtrl.setCam({ ...cur, yaw: 0, zoom: 1, panX: 0, panY: 0 }, { notify: false, syncTargets: true });
+    hitsDirty = true;
+    syncZoomLab();
+  };
   const cancelFrame = (id) => {
     if (id && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
   };
@@ -537,6 +546,8 @@ export function createDial3dController({
     render(zoomLab) {
       zoomLabEl = zoomLab || zoomLabEl;
       cachedPalette = null;
+      if (lastReliefView && lastReliefView !== state.view) resetCamTransform();
+      lastReliefView = state.view;
       dialWrap.classList.toggle("is-3d", Boolean(state.dial3d));
       if (state.dial3d) {
         if (!isMotionActive() && morph === 0) {
@@ -564,7 +575,7 @@ export function createDial3dController({
     updatePlayback(ep, stepIdx, frame) { if (!playback) return; playback.ep = ep; playback.stepIdx = stepIdx; playback.frame = frame || null; draw({ buildHits: false }); },
     endPlayback() { if (!playback) return; playback = null; draw({ buildHits: true }); },
     isConnected() { return Boolean(state.dial3d && canvas.isConnected); },
-    pause() { camCtrl.cancelMotions(); cancelFrame(drawRaf); drawRaf = 0; playback = null; help.close(); onHideTip?.(); },
+    pause() { resetCamTransform(); lastReliefView = null; cancelFrame(drawRaf); drawRaf = 0; playback = null; help.close(); onHideTip?.(); },
     destroy() { camCtrl.destroy(); cancelFrame(drawRaf); drawRaf = 0; playback = null; help.close(); hitList = []; silhouetteHull = []; cachedMesh = null; cachedPalette = null; void dialSvg; void cycSvg; },
   };
 }

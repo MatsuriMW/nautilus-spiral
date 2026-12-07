@@ -180,6 +180,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.indexOf('推出 Nautilus Spiral Pro') < md.indexOf('最近更新的功能'), `${label}: places ZH Pro spotlight before What's New`);
     assert.ok(md.indexOf('Introducing Nautilus Spiral Pro') < md.indexOf("What's New"), `${label}: places EN Pro spotlight before What's New`);
     for (const imgUrl of [
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.png',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png',
@@ -189,6 +190,19 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     ]) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
+    const heroIdx = md.indexOf('https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png');
+    assert.ok(heroIdx > 0 && heroIdx < md.indexOf('## 中文指南') && heroIdx < md.indexOf('## English Guide'), `${label}: places hero showcase image at the opening before both language sections`);
+    assert.equal(md.includes('Pro · 14-day trial') || md.includes('Pro · 14 天试用'), false, `${label}: omits Pro trial label from At a glance caption`);
+    assert.ok(
+      md.indexOf('### 🚀 2. 基础使用教程（3 分钟上手）') < md.indexOf('> [!info] 安全练习说明')
+      && md.indexOf('> [!info] 安全练习说明') < md.indexOf('#### 1）确认日记目录与作息'),
+      `${label}: places 安全练习说明 immediately under 2. 基础使用教程（3 分钟上手）`,
+    );
+    assert.ok(
+      md.indexOf('### 🚀 2. Getting Started (3-Minute Quickstart)') < md.indexOf('> [!info] Safe Practice Note')
+      && md.indexOf('> [!info] Safe Practice Note') < md.indexOf('#### Step 1: Check your daily notes folder & schedule preset'),
+      `${label}: places Safe Practice Note immediately under 2. Getting Started (3-Minute Quickstart)`,
+    );
     assert.ok(md.indexOf('螺旋复盘功能图览') < md.indexOf('最近更新的功能'), `${label}: places ZH visual guide above What's New`);
     assert.ok(md.indexOf('Spiral Review Visual Guide') < md.indexOf("What's New"), `${label}: places EN visual guide above What's New`);
     assert.equal(md.includes('AGPL-3.0') || md.includes('Ed25519'), false, `${label}: avoids unnecessary technical jargon (AGPL-3.0 / Ed25519) in Pro copy`);

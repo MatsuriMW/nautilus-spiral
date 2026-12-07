@@ -143,7 +143,6 @@ export function describePlaybackMoment(simNow, { items = [], plan = null, orphan
  * @property {Array<[number, number, number]> | null} [aiPulses]
  * @property {number[]} [notePulses]
  * @property {{ yaw?: number, zoom?: number } | null} [cam25d]
- * @property {number} [yaw2d]
  * @property {Record<string, any> | null} [agentCatalog]
  * @property {Array<[number, number, string]>} [gameDay]
  * @property {(sid: string) => (string | null)} [deckStateOf]
@@ -253,7 +252,6 @@ export function buildSpiralScene({
   aiPulses = null,
   notePulses = [],
   cam25d = null,
-  yaw2d = 0,
   agentCatalog = null,
   gameDay = [],
   deckStateOf = () => null,
@@ -293,8 +291,7 @@ export function buildSpiralScene({
   const spiralBounds = computeSpiralBounds(cfg, bounds, daySpans);
   const { S, E } = spiralBounds;
   const depth25d = !!cfg?.spiralDepth25d;
-  const flatYaw2d = !depth25d && Number.isFinite(yaw2d) ? yaw2d : 0;
-  const rawGeom = spiralGeometry(S, E, flatYaw2d);
+  const rawGeom = spiralGeometry(S, E);
   const angle25d = cfg?.spiral25dAngle === "high" ? "high" : "iso";
   const pitch25d = angle25d === "high" ? SPIRAL_25D_PITCH_HIGH : SPIRAL_25D_PITCH;
   const maxZ25d = angle25d === "high" ? SPIRAL_25D_MAX_Z_HIGH : SPIRAL_25D_MAX_Z;

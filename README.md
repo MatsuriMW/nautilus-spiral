@@ -18,7 +18,7 @@
 <p align="center">
   <img src="./assets/hero-showcase.png" width="840" alt="Nautilus Spiral showcase: refreshed 2D sidebar with Pomodoro and Up next list, Main Spiral 2.5D workload relief view, and 30-day Multi-Day Concentric Dial 2.5D relief" />
 </p>
-<p align="center"><sub><b>At a glance</b> — Refreshed 2D sidebar (left), Main Spiral 2.5D workload relief (center, Pro · 14-day trial), and 30-day Multi-Day Concentric Dial 2.5D relief (right).</sub></p>
+<p align="center"><sub><b>At a glance</b> — Refreshed 2D sidebar (left), Main Spiral 2.5D workload relief (center), and 30-day Multi-Day Concentric Dial 2.5D relief (right).</sub></p>
 
 Turn today's daily note into a spiral timeline: fixed events stay pinned to their times, and to-dos flow automatically from "now" into the free gaps by list order and estimated duration. As the day moves on, unfinished tasks shift forward and the capacity bar tells you at a glance whether today still fits.
 
@@ -40,7 +40,7 @@ The interface switches automatically between English and Chinese based on Obsidi
 
 Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrain + Long-Range Overview Multi-Day Concentric Dial & Cycle Spiral 2.5D), the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
 
-- **2.5D Workload Relief Views (Pro · 14-day free trial)**: Click the **2.5D** toggle in the Main Spiral header (right-click to switch Isometric / High-Angle camera) or inside **Long-Range Overview** (`Dial` / `Cycle`) to extrude human effort, concurrent AI sessions, Pomodoros, and daily note pulses into an interactive 3D relief with `1×–3×` / daily-total rulers, 360° turntable rotation, zoom/pan, double-click reset, and a `?` reading guide.
+- **2.5D Workload Relief Views**: Click the **2.5D** toggle in the Main Spiral header (right-click to switch Isometric / High-Angle camera) or inside **Long-Range Overview** (`Dial` / `Cycle`) to extrude human effort, concurrent AI sessions, Pomodoros, and daily note pulses into an interactive 3D relief with `1×–3×` / daily-total rulers, 360° turntable rotation, zoom/pan, double-click reset, and a `?` reading guide.
 - [**Long-Range Overview (Multi-Day History Review)**](#long-range-overview-multi-day-history--rhythm-insights): Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify up to 400 days of journals across six integrated modules: **Toolbar & Timeline**, **Multi-Day Concentric Dial (2D / 2.5D)**, **Cycle Spiral (Week/Month/Quarter/Year · 2D / 2.5D)**, **Compare View**, **Selected Day & Time-Window Cards**, and **Findings, Insights & Persistence**.
 - **Outer spiral callout labels**: Two-line detail cards and compact contour-aligned labels automatically stack along the spiral rim—or drop below the dial for lower-arc blocks—to stay collision-free even on dense multi-agent days.
 - **Hover-linked inspection**: Hovering any task arc or hatched unrecorded gap highlights its leader line and reveals the exact time span, duration, and project summary in the top bar.
@@ -81,7 +81,7 @@ Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrai
 <p align="center">
   <img src="./assets/spiral-25d.png" width="420" alt="Main Spiral 2.5D workload relief view showing isometric/high-angle camera, 1×–3× intensity ruler, and extruded human + AI concurrency blocks" />
 </p>
-<p align="center"><b>Main Spiral 2.5D Workload Relief (Pro · 14-day trial)</b> — extrudes concurrent human + AI workload and Pomodoros into an interactive turntable relief with isometric/high-angle toggle, 360° rotation, zoom/pan, and a <code>?</code> reading guide.</p>
+<p align="center"><b>Main Spiral 2.5D Workload Relief</b> — extrudes concurrent human + AI workload and Pomodoros into an interactive turntable relief with isometric/high-angle toggle, 360° rotation, zoom/pan, and a <code>?</code> reading guide.</p>
 
 <p align="center">
   <img src="./assets/whats-new-review-dashboard.png" width="840" alt="6-dimensional Spiral Review dashboard with Day/Week/Month switcher, estimation accuracy, mainline fulfillment, human-AI parallel leverage, time bill breakdown, 8-week trend, 24-hour rhythm heatmap, and rollover list" />
@@ -115,10 +115,8 @@ A walkthrough of Pomodoro timing, multi-segment actual-time logging, and daily r
 
 https://github.com/user-attachments/assets/253781c1-fbfe-43d4-9c41-cc9446c6a369
 
-### Long-Range Overview: Multi-Day History & Rhythm Insights (Pro · 14-day free trial)
+### Long-Range Overview: Multi-Day History & Rhythm Insights
 Switch to the **Overview** tab in the Spiral Review view, or run **Open long-term history overview (dial / cycle spiral)** from the Command Palette to inspect multi-day patterns across your journals, Pomodoro logs, AI sessions, and optional game logs:
-
-> **Pro License**: Daily 2D spiral scheduling, journal logging, Pomodoro, and sidebar **Day review** stay **free forever**. The **2.5D Main Spiral view**, full **6-dimensional Spiral Review**, **Long-Range Overview** (including **2.5D Dial & Cycle relief**), and **AI planning profile export** come with a **14-day full free trial** starting on your **2nd open of Review or 2.5D**, and unlock permanently via License Key (**$9** early-bird one-time perpetual purchase including **6 months of free version updates**—owned versions remain usable forever with no forced renewal).
 
 - **Toolbar & Timeline**: Opens to the last 7 days by default; switch presets (`7 / 30 / 60` days) or enter a **Custom** day count (`1–400` days), click any month tick to view the whole month, or scrub dates via pointer drag and `←` / `→` keys; the top strip segments rhythm phases automatically (left-click to scope a phase, double-click or right-click to rename), overlays special context bands plus outlier/note/rating/experiment markers, and loads the last 90 days instantly from an incremental cache (`overview-cache.json`) while backfilling up to 400 days in the background.
 - **Multi-Day Concentric Dial (2D / 2.5D Workload Relief)**: Toggle between **1 day** and **1 week** per ring and switch seamlessly between **2D** and **2.5D** (stacking human base effort with concurrent AI elevation, `1×–3×` workload ruler, Isometric/High angle, 360° drag rotation, per-project AI color chips, and a `?` reading popover); zoom and pan with wheel, buttons, `+` / `-` / `0` keys, double-click, or full-width toggle; drag and resize the radial **Time window**, read smoothed start/end median curves, inspect inner 48-bin half-hour frequency petals, filter categories, and overlay calm rhythm goal guides.
