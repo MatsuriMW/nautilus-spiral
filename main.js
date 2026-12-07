@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.9.1 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.9.2 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -23184,15 +23184,15 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "### 🌀 螺旋复盘功能图览（入口 · 周期复盘 · 长程纵览）",
     "",
     "1. **入口在哪**：点击左侧螺旋顶栏右上角的统计图标（或在命令面板运行 `预估 vs 实际（复盘）` / `打开长程历史纵览`），即可打开全屏复盘工作台：",
-    "![螺旋复盘入口：点击左侧螺旋顶栏右上角统计图标](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.png)",
+    "![螺旋复盘入口：点击左侧螺旋顶栏右上角统计图标](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.webp)",
     "2. **周期复盘（日 / 周 / 月六维复盘）**：一屏看清时间账单分布、预估准确度、主线与计划兑现、人机并行杠杆与 24 小时节律热力分布：",
-    "![螺旋复盘 · 周期复盘面板](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png)",
+    "![螺旋复盘 · 周期复盘面板](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.webp)",
     "3. **长程纵览（7–400 天多日钟盘 & 中心节奏重心环）**：一环一天鸟瞰近月作息漂移、中心节奏重心偏心圆、周期螺旋与多维对比：",
-    "![螺旋复盘 · 长程纵览多日钟盘与中心节奏重心环](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png)",
+    "![螺旋复盘 · 长程纵览多日钟盘与中心节奏重心环](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.webp)",
     "4. **2.5D 工作量立体视图（主螺旋 2.5D + 长程纵览多日钟盘 / 周期螺旋 2.5D）**：点主螺旋顶栏叠层图标（右键切等轴 / 高俯视）或纵览页 **`2.5D`** 按钮，把并发工作量与多日投入拔高成 360° 可旋转立体浮雕：",
-    "![主螺旋 2.5D 工作量立体视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png)",
-    "![长程纵览多日钟盘 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png)",
-    "![长程纵览周期螺旋 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png)",
+    "![主螺旋 2.5D 工作量立体视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp)",
+    "![长程纵览多日钟盘 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp)",
+    "![长程纵览周期螺旋 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp)",
     "",
     "### 👇 1. 最近更新的功能（v2.6.8 – v2.8.x）",
     "",
@@ -23386,15 +23386,15 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "### 🌀 Spiral Review Visual Guide (Entry · Period Review · Long-Range Overview)",
     "",
     "1. **Where to open**: Click the bar-chart review icon at the top-right of the left Spiral header (or run `Estimate vs actual (review)` / `Open long-term history overview`):",
-    "![Spiral Review entry: click the top-right review icon in the Spiral sidebar](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.png)",
+    "![Spiral Review entry: click the top-right review icon in the Spiral sidebar](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.webp)",
     "2. **Period Review (Day / Week / Month 6D Dashboard)**: Inspect your time budget, estimate calibration, mainline fulfillment, human-AI parallel leverage, and 24-hour rhythm heatmap at a glance:",
-    "![Spiral Review Period Dashboard](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png)",
+    "![Spiral Review Period Dashboard](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.webp)",
     "3. **Long-Range Overview (7–400d Concentric Dial & Rhythm Gravity Ring)**: Zoom out across weeks or months with one-ring-per-day spirals, the centered Rhythm Gravity Ring, Cycle Spiral, and multi-mode Compare views:",
-    "![Spiral Review Long-Range Overview Concentric Dial and Rhythm Gravity Ring](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png)",
+    "![Spiral Review Long-Range Overview Concentric Dial and Rhythm Gravity Ring](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.webp)",
     "4. **2.5D Workload Relief Views (Main Spiral 2.5D + Overview Dial & Cycle 2.5D)**: Click the layers toggle in the Main Spiral header (right-click switches Isometric / High-Angle) or **`2.5D`** in Overview to extrude concurrent human + AI effort into a 360° turntable relief:",
-    "![Main Spiral 2.5D Workload Relief View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png)",
-    "![Long-Range Overview Concentric Dial 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png)",
-    "![Long-Range Overview Cycle Spiral 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png)",
+    "![Main Spiral 2.5D Workload Relief View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp)",
+    "![Long-Range Overview Concentric Dial 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp)",
+    "![Long-Range Overview Cycle Spiral 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp)",
     "",
     "### 👇 1. What's New (v2.6.8 – v2.8.x)",
     "",
@@ -23569,7 +23569,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "",
     zh ? "> 简体中文在前 · [Jump to English Guide](#english-guide)" : "> English first · [跳转到中文指南](#中文指南)",
     "",
-    zh ? "![螺旋日程核心视图一览：新版 2D 侧栏全景、主螺旋 2.5D 工作量立体视图与 30 天多日钟盘 2.5D 浮雕视图](https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png)" : "![Nautilus Spiral showcase: refreshed 2D sidebar with Pomodoro and Up next list, Main Spiral 2.5D workload relief view, and 30-day Multi-Day Concentric Dial 2.5D relief](https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png)",
+    zh ? "![螺旋日程核心视图一览：新版 2D 侧栏全景、主螺旋 2.5D 工作量立体视图与 30 天多日钟盘 2.5D 浮雕视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp)" : "![Nautilus Spiral showcase: refreshed 2D sidebar with Pomodoro and Up next list, Main Spiral 2.5D workload relief view, and 30-day Multi-Day Concentric Dial 2.5D relief](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp)",
     zh ? "*核心视图一览 — 新版 2D 侧栏全景（左）、主螺旋 2.5D 工作量立体视图（中）与 30 天多日钟盘 2.5D 浮雕视图（右）。*" : "*At a glance — Refreshed 2D sidebar (left), Main Spiral 2.5D workload relief (center), and 30-day Multi-Day Concentric Dial 2.5D relief (right).*",
     ""
   ];

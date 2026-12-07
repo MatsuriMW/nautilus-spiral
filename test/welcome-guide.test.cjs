@@ -180,17 +180,22 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.indexOf('推出 Nautilus Spiral Pro') < md.indexOf('最近更新的功能'), `${label}: places ZH Pro spotlight before What's New`);
     assert.ok(md.indexOf('Introducing Nautilus Spiral Pro') < md.indexOf("What's New"), `${label}: places EN Pro spotlight before What's New`);
     for (const imgUrl of [
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.png',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.png',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.png',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.png',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.png',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.png',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp',
     ]) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
-    const heroIdx = md.indexOf('https://cdn.jsdelivr.net/gh/MatsuriMW/nautilus-spiral@main/assets/hero-showcase.png');
+    const extImgUrls = [...md.matchAll(/!\[[^\]]*\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
+    assert.equal(extImgUrls.length, 13, `${label}: embeds 1 hero + 6 ZH + 6 EN external images`);
+    for (const u of extImgUrls) {
+      assert.ok(u.startsWith('https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/') && u.endsWith('.webp'), `${label}: image uses jsDelivr WebP CDN (${u})`);
+    }
+    const heroIdx = md.indexOf('https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp');
     assert.ok(heroIdx > 0 && heroIdx < md.indexOf('## 中文指南') && heroIdx < md.indexOf('## English Guide'), `${label}: places hero showcase image at the opening before both language sections`);
     assert.equal(md.includes('Pro · 14-day trial') || md.includes('Pro · 14 天试用'), false, `${label}: omits Pro trial label from At a glance caption`);
     assert.ok(
