@@ -5,8 +5,8 @@ import { execFileSync } from "child_process";
 
 const args = process.argv.slice(2);
 const targetArg = args.find((a) => a.startsWith("--target="))?.split("=")[1] || "public";
-if (!["public", "local"].includes(targetArg)) {
-  console.error(`Unknown --target=${targetArg}. Expected "public" or "local".`);
+if (!["public", "local", "core"].includes(targetArg)) {
+  console.error(`Unknown --target=${targetArg}. Expected "public", "local", or "core".`);
   process.exit(1);
 }
 
@@ -29,12 +29,13 @@ const VAULT_PLUGIN_DIR = String(process.env.NAUTILUS_VAULT_PLUGIN_DIR || localSy
 const VAULT_NAME = String(process.env.NAUTILUS_VAULT_NAME || localSync.vaultName || "").trim();
 
 const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
-const outDir = outDirArg || (targetArg === "local" ? path.join(".build", "local") : ".");
+const isCoreTarget = targetArg === "core";
+const outDir = outDirArg || (isCoreTarget ? path.join(".build", "core") : (targetArg === "local" ? path.join(".build", "local") : "."));
 fs.mkdirSync(outDir, { recursive: true });
 
-const outfile = path.join(outDir, "main.js");
+const outfile = path.join(outDir, isCoreTarget ? "nautilus-core.js" : "main.js");
 const outCss = path.join(outDir, "styles.css");
-const entryPoint = targetArg === "local" ? "src/entry-local.js" : "src/entry-public.js";
+const entryPoint = isCoreTarget ? "src/entry-core.js" : (targetArg === "local" ? "src/entry-local.js" : "src/entry-public.js");
 const cssSource = fs.existsSync("src/styles.css") ? "src/styles.css" : "styles.css";
 
 if (targetArg === "local" && !fs.existsSync(entryPoint)) {
@@ -44,48 +45,70 @@ if (targetArg === "local" && !fs.existsSync(entryPoint)) {
 
 const banner = `/* Nautilus Spiral ${manifest.version} (${targetArg}) — built from src/ by \`npm run build\` */`;
 
-const jsOptions = {
-  entryPoints: [entryPoint],
-  bundle: true,
-  outfile,
-  format: "cjs",
-  platform: "node",
-  target: "es2020",
-  charset: "utf8",
-  minify: false,
-  legalComments: "inline",
-  sourcemap: false,
-  alias: { "nautilus-styles.css": path.resolve(cssSource) },
-  loader: { ".css": "text" },
-  external: [
-    "obsidian",
-    "electron",
-    "@codemirror/view",
-    "@codemirror/state",
-    "@codemirror/language",
-    "@lezer/common",
-    "fs",
-    "path",
-    "os",
-    "child_process",
-    "crypto",
-    "http",
-    "https",
-    "zlib",
-    "node:*",
-  ],
-  banner: { js: banner },
-  footer: {
-    js: "\nif (module.exports && module.exports.default) { const __core = module.exports.core || module.exports.default.core; module.exports = module.exports.default; if (__core) module.exports.core = __core; }",
-  },
-  define: {
-    __NAUTILUS_BUILD_TARGET__: JSON.stringify(targetArg),
-    __NAUTILUS_VERSION__: JSON.stringify(manifest.version),
-  },
-  logLevel: "info",
-};
+const jsOptions = isCoreTarget
+  ? {
+      entryPoints: [entryPoint],
+      bundle: true,
+      outfile,
+      format: "iife",
+      globalName: "NautilusCore",
+      platform: "neutral",
+      target: "es2020",
+      charset: "utf8",
+      minify: false,
+      legalComments: "inline",
+      sourcemap: false,
+      external: [],
+      banner: { js: banner },
+      define: {
+        __NAUTILUS_BUILD_TARGET__: JSON.stringify("core"),
+        __NAUTILUS_VERSION__: JSON.stringify(manifest.version),
+      },
+      logLevel: "info",
+    }
+  : {
+      entryPoints: [entryPoint],
+      bundle: true,
+      outfile,
+      format: "cjs",
+      platform: "node",
+      target: "es2020",
+      charset: "utf8",
+      minify: false,
+      legalComments: "inline",
+      sourcemap: false,
+      alias: { "nautilus-styles.css": path.resolve(cssSource) },
+      loader: { ".css": "text" },
+      external: [
+        "obsidian",
+        "electron",
+        "@codemirror/view",
+        "@codemirror/state",
+        "@codemirror/language",
+        "@lezer/common",
+        "fs",
+        "path",
+        "os",
+        "child_process",
+        "crypto",
+        "http",
+        "https",
+        "zlib",
+        "node:*",
+      ],
+      banner: { js: banner },
+      footer: {
+        js: "\nif (module.exports && module.exports.default) { const __core = module.exports.core || module.exports.default.core; module.exports = module.exports.default; if (__core) module.exports.core = __core; }",
+      },
+      define: {
+        __NAUTILUS_BUILD_TARGET__: JSON.stringify(targetArg),
+        __NAUTILUS_VERSION__: JSON.stringify(manifest.version),
+      },
+      logLevel: "info",
+    };
 
 function copyArtifacts() {
+  if (isCoreTarget) return;
   if (path.resolve(cssSource) !== path.resolve(outCss)) {
     fs.copyFileSync(cssSource, outCss);
   }

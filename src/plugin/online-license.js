@@ -1,8 +1,26 @@
-import { PRO_BUILD_DATE } from "../core/license.js";
+import {
+  ONLINE_PRO_CHECK_INTERVAL_MS,
+  ONLINE_PRO_CHECK_JITTER_MS,
+  ONLINE_PRO_RETRY_THROTTLE_MS,
+  PRO_BUILD_DATE,
+} from "../core/license.js";
+
+export {
+  ONLINE_PRO_CHECK_INTERVAL_MS,
+  ONLINE_PRO_CHECK_JITTER_MS,
+  ONLINE_PRO_RETRY_THROTTLE_MS,
+};
 
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const ONLINE_PRO_OFFLINE_GRACE_MS = 7 * 86_400_000;
 const UNBOUND_CODES = new Set(["device_unbound", "license_not_found", "invalid_license", "invalid_device"]);
+
+/** Return next background check delay (30 min + [0, 5 min) jitter) to avoid synchronized check spikes. */
+export function nextOnlineCheckDelayMs(random = Math.random) {
+  const r = Number(random());
+  const unit = Number.isFinite(r) ? Math.max(0, Math.min(0.999999, r)) : 0;
+  return ONLINE_PRO_CHECK_INTERVAL_MS + Math.floor(unit * ONLINE_PRO_CHECK_JITTER_MS);
+}
 
 /** Clear the saved online device binding and refresh Review views. */
 export async function clearOnlineLicense(plugin) {
@@ -18,11 +36,13 @@ export async function clearOnlineLicense(plugin) {
 /** Verify the current machine's online Pro binding with 7-day offline grace for previously verified bindings. */
 export function refreshOnlineLicense(plugin, { nowMs = Date.now(), maxAgeMs = 0 } = {}) {
   if (plugin._onlineProCheck) return plugin._onlineProCheck;
+  const isFreshLicensed = Boolean(plugin._onlinePro?.allowed && !plugin._onlinePro?.offlineGrace);
+  const effectiveMaxAgeMs = isFreshLicensed ? maxAgeMs : Math.min(maxAgeMs, ONLINE_PRO_RETRY_THROTTLE_MS);
   if (
-    maxAgeMs > 0
+    effectiveMaxAgeMs > 0
     && plugin._onlinePro !== undefined
     && Number.isFinite(plugin._onlineProCheckedAt)
-    && nowMs - plugin._onlineProCheckedAt < maxAgeMs
+    && nowMs - plugin._onlineProCheckedAt < effectiveMaxAgeMs
   ) {
     return Promise.resolve(plugin._onlinePro);
   }

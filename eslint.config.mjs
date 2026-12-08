@@ -299,6 +299,29 @@ export default [
       "no-restricted-syntax": ["error", ...reviewSyntaxRules({ allowSplitLines: true })],
     },
   },
+  // 1b. Core standalone entrypoint: strict zero-host + physical exclusion of license/update/welcome/local/host
+  {
+    files: ["src/entry-core.js"],
+    languageOptions: {
+      globals: {
+        Intl: "readonly",
+        TextEncoder: "readonly",
+        TextDecoder: "readonly",
+        structuredClone: "readonly",
+      },
+    },
+    rules: {
+      "no-restricted-globals": ["error", ...CORE_RESTRICTED_GLOBALS],
+      "no-restricted-imports": ["error", {
+        paths: CORE_RESTRICTED_IMPORTS.paths,
+        patterns: [
+          ...CORE_RESTRICTED_IMPORTS.patterns,
+          { group: ["**/license.js", "**/update-check.js", "**/welcome-guide.js"], message: "src/entry-core.js must physically exclude license.js, update-check.js, and welcome-guide.js." },
+        ],
+      }],
+      "no-restricted-syntax": ["error", ...reviewSyntaxRules()],
+    },
+  },
   // 2a. Non-host non-plugin public modules: NO Node require/imports, NO local/ imports, full review AST guards
   {
     files: [
@@ -408,6 +431,16 @@ export default [
     files: ["esbuild.config.mjs", "eslint.config.mjs", "scripts/**/*.mjs"],
     languageOptions: {
       globals: NODE_GLOBALS,
+    },
+  },
+  // 6. Serverless Pro activation & webhook handlers
+  {
+    files: ["services/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        ...NODE_GLOBALS,
+        Response: "readonly",
+      },
     },
   },
 ];

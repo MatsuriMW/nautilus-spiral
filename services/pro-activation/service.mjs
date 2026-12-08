@@ -12,8 +12,8 @@ const OTP_ATTEMPTS = 5;
 const RESEND_WAIT = 60;
 const UPDATE_WINDOW_DAYS = 183;
 
-function reject(status, code) {
-  throw Object.assign(new Error(code), { status, code });
+function reject(status, code, extra) {
+  throw Object.assign(new Error(code), { status, code, ...extra });
 }
 
 function randomToken() {
@@ -53,19 +53,24 @@ export function createActivationService({ secret, adminToken, store, sendCode })
   const sessionPath = (token) => "nautilus:pro:v1:session:" + mac("session", token);
   const challengePath = (challenge) => "nautilus:pro:v1:challenge:" + mac("challenge", challenge);
 
-  async function readLicense(id) {
+  async function readRawLicense(id) {
     if (!matches(id, TOKEN)) reject(400, "invalid_license");
     const raw = await store.read(licensePath(id));
     if (raw === null) reject(404, "license_not_found");
-    return JSON.parse(raw);
+    return { raw, license: JSON.parse(raw) };
+  }
+
+  async function readLicense(id) {
+    const { license } = await readRawLicense(id);
+    if (license.revoked) reject(404, "license_not_found");
+    return license;
   }
 
   async function updateLicense(id, update) {
     const path = licensePath(id);
     for (let attempt = 0; attempt < 12; attempt++) {
-      const raw = await store.read(path);
-      if (raw === null) reject(404, "license_not_found");
-      const license = JSON.parse(raw);
+      const { raw, license } = await readRawLicense(id);
+      if (license.revoked) reject(404, "license_not_found");
       const result = update(license);
       if (await store.replace(path, raw, JSON.stringify(license))) return result;
     }
@@ -94,11 +99,52 @@ export function createActivationService({ secret, adminToken, store, sendCode })
     const updatesUntil = input.updatesUntil || new Date(Date.now() + UPDATE_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
     const registration = { owner, updatesUntil, devices: [] };
     if (!(await store.create(path, JSON.stringify(registration)))) {
-      const existing = await readLicense(id);
+      const { license: existing } = await readRawLicense(id);
+      if (existing.revoked) reject(409, "license_revoked");
       if (existing.owner !== owner || (input.updatesUntil && existing.updatesUntil !== input.updatesUntil)) reject(409, "order_already_assigned");
       return { code, updatesUntil: existing.updatesUntil };
     }
     return { code, updatesUntil };
+  }
+
+  async function revoke(input, token) {
+    if (!sameToken(mac("admin", token || ""), mac("admin", adminToken))) reject(401, "unauthorized");
+    const hasOrder = input?.order != null && input.order !== "";
+    const hasCode = input?.code != null && input.code !== "";
+    if (!hasOrder && !hasCode) reject(400, "invalid_order");
+    if (hasOrder && !matches(input.order, ORDER)) reject(400, "invalid_order");
+    if (hasCode && !matches(input.code, CODE)) reject(400, "invalid_redemption_code");
+    const derivedCode = hasOrder ? "NSR-" + mac("order", input.order) : "";
+    if (hasOrder && hasCode && !sameToken(derivedCode, input.code)) reject(400, "order_code_mismatch");
+    const resolvedCode = hasCode ? input.code : derivedCode;
+    const reason = typeof input?.reason === "string" ? input.reason.trim().slice(0, 120) : "";
+    const id = mac("license", resolvedCode);
+    const path = licensePath(id);
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const { raw, license } = await readRawLicense(id);
+      if (license.revoked) {
+        return {
+          revoked: true,
+          alreadyRevoked: true,
+          revokedAt: typeof license.revokedAt === "string" ? license.revokedAt : null,
+          clearedDevices: 0,
+        };
+      }
+      const revokedAt = new Date().toISOString();
+      const clearedDevices = Array.isArray(license.devices) ? license.devices.length : 0;
+      const tombstone = {
+        owner: license.owner,
+        updatesUntil: license.updatesUntil,
+        devices: [],
+        revoked: true,
+        revokedAt,
+        ...(reason ? { revokeReason: reason } : {}),
+      };
+      if (await store.replace(path, raw, JSON.stringify(tombstone))) {
+        return { revoked: true, alreadyRevoked: false, revokedAt, clearedDevices };
+      }
+    }
+    reject(503, "retry");
   }
 
   async function request(input) {
@@ -108,7 +154,7 @@ export function createActivationService({ secret, adminToken, store, sendCode })
     const license = await readLicense(id);
     if (!sameToken(license.owner, mac("email", email))) reject(404, "license_not_found");
     const resendKey = "nautilus:pro:v1:resend:" + id;
-    if (!(await store.create(resendKey, "1", RESEND_WAIT))) reject(429, "resend_wait");
+    if (!(await store.create(resendKey, "1", RESEND_WAIT))) reject(429, "resend_wait", { retryAfter: RESEND_WAIT });
     const challenge = randomToken();
     const otp = String(randomInt(1_000_000)).padStart(6, "0");
     const cPath = challengePath(challenge);
@@ -182,13 +228,14 @@ export function createActivationService({ secret, adminToken, store, sendCode })
   async function check(input, token) {
     const device = requireDevice(input.device);
     if (!matches(token, TOKEN)) reject(401, "device_unbound");
-    const license = await readLicense(input.license);
+    const { license } = await readRawLicense(input.license);
+    if (license.revoked) reject(401, "device_unbound");
     const entry = license.devices.find((candidate) => candidate.id === device);
     if (!entry || !sameToken(mac("device", [input.license, device, entry.generation].join(":")), token)) reject(401, "device_unbound");
     return { updatesUntil: license.updatesUntil };
   }
 
-  const actions = new Map(Object.entries({ issue, request, verify, bind, devices, unbind, check }));
+  const actions = new Map(Object.entries({ issue, revoke, request, verify, bind, devices, unbind, check }));
   return async (input, token) => {
     const handler = actions.get(input?.action);
     if (!handler) reject(400, "unknown_action");

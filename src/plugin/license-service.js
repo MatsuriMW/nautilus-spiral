@@ -1,4 +1,5 @@
 import {
+  ONLINE_PRO_CHECK_INTERVAL_MS,
   PRO_BUILD_DATE,
   PRO_ENFORCE_LOCK,
   PRO_GATE_START_DATE,
@@ -220,7 +221,7 @@ export function checkProScope(plugin, scope = PRO_SCOPES.REVIEW) {
 export async function requireProFeature(
   plugin,
   scope = PRO_SCOPES.REVIEW,
-  { touchTrial = true, openModal = true, notice = true, maxAgeMs = 55_000, onChanged = null, notify = null } = {},
+  { touchTrial = true, openModal = true, notice = true, maxAgeMs = ONLINE_PRO_CHECK_INTERVAL_MS, onChanged = null, notify = null } = {},
 ) {
   const spec = getProFeatureSpec(scope);
   await plugin?.refreshOnlinePro?.({ maxAgeMs });

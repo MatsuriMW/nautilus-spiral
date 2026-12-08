@@ -3,7 +3,7 @@ import { t } from "../../i18n/index.js";
 import { fmtTok } from "../../core/ai-core.js";
 import { REVIEW_VIEW_TYPE } from "../../core/constants.js";
 import { getHooks } from "../../core/hooks.js";
-import { PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
+import { ONLINE_PRO_CHECK_INTERVAL_MS, PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
 import { formatReviewAiPrompt, formatReviewMarkdown, resolveReviewReasonLabel, resolveReviewReasons } from "../../core/review.js";
 import { cleanLabel, dur, pad, signed } from "../../core/time.js";
 import { splitLines } from "../../core/tokens.js";
@@ -159,7 +159,7 @@ export class SpiralReviewView extends OB.ItemView {
 
   async render({ keepScroll = false, forceOnlineCheck = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
-    await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: 55_000 });
+    await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
     if (seq !== this._renderSeq) return;
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;

@@ -470,7 +470,7 @@ const { DEFAULTS } = C;
       await lockedView.render();
       assert.equal(touchCalls, 1, 'switching tabs inside render() does not double-count review opens');
       assert.equal(refreshCalls, 1);
-      assert.equal(refreshArgs[0].maxAgeMs, 55_000, 'tab switch render uses throttled online check');
+      assert.equal(refreshArgs[0].maxAgeMs, 30 * 60_000, 'tab switch render uses throttled online check');
       const ovLockCards = [];
       walk(lockedView.contentEl, (n) => { if (n.hasClass?.('naut-pro-lock')) ovLockCards.push(n); });
       assert.equal(ovLockCards.length, 1, 'locked overview tab renders Pro lock card');

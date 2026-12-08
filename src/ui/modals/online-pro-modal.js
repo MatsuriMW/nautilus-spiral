@@ -11,6 +11,7 @@ const ERROR_MESSAGES = {
   invalid_redemption_code: "pro.online_err_input",
   invalid_verification_code: "pro.online_err_code",
   resend_wait: "pro.online_err_wait",
+  rate_limited: "pro.online_err_wait",
   device_limit: "pro.online_err_limit",
   email_verification_required: "pro.online_err_expired",
   storage_error: "pro.err_save",

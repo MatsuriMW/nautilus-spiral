@@ -1,3 +1,19 @@
 # yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
 reviews:
   profile: chill
+  path_filters:
+    - "!main.js"
+    - "!package-lock.json"
+  path_instructions:
+    - path: "services/pro-activation/**"
+      instructions: |
+        重点审查支付、自动发货与在线激活的可靠性及安全边界：
+        1. Creem Webhook 须保持 pending:<token> 带 TTL 租约 -> 永久 sent 的状态机（崩溃后可恢复，不永久锁单），同时兼容旧版 "1" 幂等标记；调用 Resend 须带 Idempotency-Key。
+        2. 所有外部 fetch 须带 AbortSignal.timeout；timingSafeEqual 比较前须检查 UTF-8 Buffer 字节长度而非字符串 .length。
+        3. Redis 失败记录键不得写入买家邮箱、兑换码或密钥等敏感信息；429 限流/冷却响应须返回 Retry-After。
+    - path: "src/core/license.js"
+      instructions: |
+        保持纯核心零宿主/DOM/Node 依赖（符合 LAYER_ALLOW），核对 PRO_BUILD_DATE <= updatesUntil 日期边界与作用域门控逻辑。
+    - path: "src/plugin/online-license.js"
+      instructions: |
+        检查瞬时网络异常保留 7 天离线宽限、明确吊销错误码（device_unbound / license_not_found / invalid_license / invalid_device）立即锁定而不走宽限，且 maxAgeMs 节流不得阻塞从离线/未绑定态恢复。

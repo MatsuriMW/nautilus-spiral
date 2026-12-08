@@ -4,9 +4,12 @@ export const PRO_TRIAL_DAYS = 14;
 export const PRO_TRIAL_TRIGGER_OPENS = 2;
 export const PRO_ENFORCE_LOCK = true;
 export const PRO_GATE_START_DATE = "2026-12-04";
-export const PRO_BUILD_DATE = "2026-12-07";
+export const PRO_BUILD_DATE = "2026-12-09";
 export const PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 export const PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
+export const ONLINE_PRO_CHECK_INTERVAL_MS = 30 * 60_000;
+export const ONLINE_PRO_CHECK_JITTER_MS = 5 * 60_000;
+export const ONLINE_PRO_RETRY_THROTTLE_MS = 55_000;
 
 export const PRO_SCOPES = Object.freeze({
   REVIEW: "review",

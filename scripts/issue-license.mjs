@@ -99,13 +99,72 @@ function searchLedgerRecords(ledgerPath, query) {
     let rec;
     try { rec = JSON.parse(trimmed); } catch { continue; }
     if (!q) { matches.push(rec); continue; }
-    const hay = [rec.id, rec.buyer, rec.channel, rec.tier, rec.note, rec.key, rec.issued, rec.updatesUntil]
+    const hay = [rec.id, rec.order, rec.buyer, rec.channel, rec.tier, rec.status, rec.revokeReason, rec.note, rec.key, rec.issued, rec.updatesUntil]
       .filter(Boolean)
       .join("\n")
       .toLowerCase();
     if (hay.includes(q)) matches.push(rec);
   }
   return matches;
+}
+
+function markLedgerRevoked(ledgerPath, { order = "", code = "", reason = "refund", revokedAt = new Date().toISOString() } = {}) {
+  if (!ledgerPath) return { updated: 0, alreadyRevoked: 0, appended: false };
+  const existingLines = fs.existsSync(ledgerPath)
+    ? fs.readFileSync(ledgerPath, "utf8").split(/\r?\n/).filter((l) => l.trim().length > 0)
+    : [];
+  let updated = 0;
+  let alreadyRevoked = 0;
+  const outLines = [];
+  for (const line of existingLines) {
+    const trimmed = line.trim();
+    let rec;
+    try {
+      rec = JSON.parse(trimmed);
+    } catch {
+      outLines.push(trimmed);
+      continue;
+    }
+    const matched = Boolean(
+      (order && (rec.order === order || rec.id === order)) ||
+      (code && rec.key === code),
+    );
+    if (matched) {
+      if (rec.status === "revoked") {
+        alreadyRevoked++;
+      } else {
+        rec.status = "revoked";
+        rec.revokedAt = rec.revokedAt || revokedAt;
+        if (reason && !rec.revokeReason) rec.revokeReason = reason;
+        updated++;
+      }
+    }
+    outLines.push(JSON.stringify(rec));
+  }
+  let appended = false;
+  if (updated === 0 && alreadyRevoked === 0) {
+    outLines.push(JSON.stringify({
+      type: "revocation",
+      status: "revoked",
+      revokedAt,
+      ...(order ? { id: order, order } : {}),
+      ...(code ? { key: code } : {}),
+      ...(reason ? { revokeReason: reason } : {}),
+    }));
+    appended = true;
+  }
+  fs.mkdirSync(path.dirname(ledgerPath), { recursive: true });
+  const tmpPath = `${ledgerPath}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`;
+  try {
+    fs.writeFileSync(tmpPath, outLines.join("\n") + "\n", { encoding: "utf8", mode: 0o600 });
+    try { fs.chmodSync(tmpPath, 0o600); } catch { /* Windows no-op */ }
+    fs.renameSync(tmpPath, ledgerPath);
+    try { fs.chmodSync(ledgerPath, 0o600); } catch { /* Windows no-op */ }
+  } catch (err) {
+    try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch { /* Best-effort cleanup */ }
+    throw err;
+  }
+  return { updated, alreadyRevoked, appended };
 }
 
 function formatDeliveryReply(lang, { key, updatesUntil }) {
@@ -240,6 +299,46 @@ async function main() {
     if (!/^NSR-[A-Za-z0-9_-]{43}$/.test(code)) throw new Error("Online activation service returned an invalid code");
     console.log(code);
     console.error("Updates through " + updatesUntil);
+    return;
+  }
+  if (cmd === "revoke-online") {
+    const token = readOnlineAdminToken();
+    const order = typeof flags.order === "string" ? flags.order.trim() : "";
+    const code = typeof flags.code === "string" ? flags.code.trim() : "";
+    const reason = typeof flags.reason === "string" ? flags.reason.trim() : "";
+    if (!token || (!order && !code)) {
+      throw new Error("Usage: with NAUTILUS_LICENSE_ADMIN_TOKEN set (or stored in macOS Keychain), run revoke-online (--order <payment-id> | --code <NSR-...>) [--reason <text>] [--ledger <f.jsonl>]");
+    }
+    const response = await fetch(PRO_ACTIVATION_URL, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "revoke",
+        ...(order ? { order } : {}),
+        ...(code ? { code } : {}),
+        ...(reason ? { reason } : {}),
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      let errCode = "";
+      try { errCode = String((await response.json())?.error || ""); } catch { /* Non-JSON error */ }
+      throw new Error(`Online revocation failed (HTTP ${response.status}${errCode ? ": " + errCode : ""})`);
+    }
+    const result = await response.json();
+    const ledgerPath = resolveLedgerPath(flags);
+    let ledgerSummary = "";
+    if (ledgerPath) {
+      const ledgerRes = markLedgerRevoked(ledgerPath, {
+        order,
+        code,
+        reason: reason || "refund",
+        revokedAt: result.revokedAt || new Date().toISOString(),
+      });
+      ledgerSummary = ` -> ${ledgerPath} (updated=${ledgerRes.updated}, alreadyRevoked=${ledgerRes.alreadyRevoked}, appended=${ledgerRes.appended})`;
+    }
+    console.log(JSON.stringify(result));
+    console.error(`Revoked (${result.alreadyRevoked ? "already revoked" : `clearedDevices=${result.clearedDevices ?? 0}`}, revokedAt=${result.revokedAt || "-"})${ledgerSummary}`);
     return;
   }
   if (cmd === "init") {
@@ -409,6 +508,8 @@ async function main() {
     "  issue [--days 183] [--until YYYY-MM-DD] [--tier early] [--buyer x] [--channel wechat] [--note txt] [--ledger f.jsonl] [--reply zh|en]",
     "  issue-online --order <payment-id> --buyer <purchase-email> [--until YYYY-MM-DD]",
     "                                                    Issue, self-verify, optionally log & print reply",
+    "  revoke-online (--order <payment-id> | --code <NSR-...>) [--reason <text>] [--ledger f.jsonl]",
+    "                                                    Revoke an online NSR- key and optionally mark ledger",
     "  batch --count <N> [--days 210] [--out keys.txt] [--ledger f.jsonl]",
     "                                                    Generate N unique keys for card-code delivery",
     "  lookup [query] --ledger <f.jsonl>                 Search issued key ledger by id/buyer/channel",
@@ -425,6 +526,7 @@ export {
   decryptPrivateKeyEnvelope,
   encryptPrivateKeyEnvelope,
   formatDeliveryReply,
+  markLedgerRevoked,
   searchLedgerRecords,
 };
 

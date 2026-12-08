@@ -2,7 +2,13 @@ const assert = require("node:assert/strict");
 
 (async () => {
   const { createActivationService } = await import("../services/pro-activation/service.mjs");
-  const { refreshOnlineLicense, clearOnlineLicense, ONLINE_PRO_OFFLINE_GRACE_MS } = await import("../src/plugin/online-license.js");
+  const {
+    refreshOnlineLicense,
+    clearOnlineLicense,
+    nextOnlineCheckDelayMs,
+    ONLINE_PRO_CHECK_INTERVAL_MS,
+    ONLINE_PRO_OFFLINE_GRACE_MS,
+  } = await import("../src/plugin/online-license.js");
   const { activateProLicense, checkProScope } = await import("../src/plugin/license-service.js");
   const { PRO_BUILD_DATE, PRO_KEY_PREFIX, base64UrlEncode } = await import("../src/core/license.js");
   const { webcrypto } = require("node:crypto");
@@ -20,11 +26,11 @@ const assert = require("node:assert/strict");
       data.set(key, { value, expires: ttl ? now + ttl * 1000 : Infinity });
       return true;
     },
-    async replace(key, expected, value) {
+    async replace(key, expected, value, opts) {
       const entry = data.get(key);
       if (!entry || entry.expires <= now || entry.value !== expected) return false;
       if (value === null) data.delete(key);
-      else data.set(key, { ...entry, value });
+      else data.set(key, { ...entry, value, expires: opts?.persist ? Infinity : entry.expires });
       return true;
     },
   };
@@ -280,6 +286,56 @@ const assert = require("node:assert/strict");
     }
   }
 
+  // Jittered 30-35 min polling helper + smart maxAgeMs cap (30m for fresh licensed, 55s for grace/error/null)
+  {
+    assert.equal(ONLINE_PRO_CHECK_INTERVAL_MS, 1_800_000);
+    assert.equal(nextOnlineCheckDelayMs(() => 0), 1_800_000);
+    const maxJitterDelay = nextOnlineCheckDelayMs(() => 0.9999);
+    assert.ok(maxJitterDelay >= 1_800_000 && maxJitterDelay < 2_100_000);
+
+    let calls = 0;
+    let shouldFail = false;
+    let hasBinding = true;
+    const baseMs = Date.UTC(2026, 11, 7, 15, 0, 0);
+    const smartPlugin = {
+      proActivation: {
+        read: async () => (hasBinding ? { ...replacement, updatesUntil: "2027-07-01", lastCheckedAt: baseMs } : null),
+        save: async () => true,
+        check: async () => {
+          calls++;
+          if (shouldFail) throw Object.assign(new Error("service_unavailable"), { code: "service_unavailable" });
+          return { updatesUntil: "2027-07-01" };
+        },
+      },
+    };
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs });
+    assert.equal(calls, 1);
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 20 * 60_000, maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
+    assert.equal(calls, 1, "fresh licensed state respects full 30m window");
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 30 * 60_000, maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
+    assert.equal(calls, 2, "re-checks after 30m window expires");
+
+    shouldFail = true;
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 31 * 60_000 });
+    assert.equal(smartPlugin._onlinePro.offlineGrace, true);
+    assert.equal(calls, 3);
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 31 * 60_000 + 10_000, maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
+    assert.equal(calls, 3, "offlineGrace state skips within 55s retry throttle");
+    shouldFail = false;
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 31 * 60_000 + 60_000, maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
+    assert.equal(calls, 4, "offlineGrace state recovers after 55s even when maxAgeMs is 30m");
+    assert.equal(smartPlugin._onlinePro.offlineGrace, undefined);
+
+    hasBinding = false;
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 33 * 60_000 });
+    assert.equal(smartPlugin._onlinePro, null);
+    hasBinding = true;
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 33 * 60_000 + 10_000, maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
+    assert.equal(calls, 4, "null cached state skips within 55s");
+    await refreshOnlineLicense(smartPlugin, { nowMs: baseMs + 33 * 60_000 + 60_000, maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
+    assert.equal(calls, 5, "null cached state picks up new cross-vault binding after 55s");
+  }
+
   // Multi-byte UTF-8 token of matching .length (43 chars, 86 bytes) must not throw RangeError in timingSafeEqual
   {
     const utf8Token = "é".repeat(43);
@@ -340,6 +396,72 @@ const assert = require("node:assert/strict");
     assert.ok(retried.challenge, "immediate retry succeeds after sendCode failure rolls back 60s lock");
   }
 
+  // Service revoke action: auth, validation, tombstone, idempotency, immediate device lock & anti-reissue
+  {
+    await assert.rejects(call("revoke", { order: "wechat:revoke-test-1" }, "invalid"), { status: 401 });
+    await assert.rejects(call("revoke", { order: "wechat:revoke-test-1" }, "é".repeat(43)), { status: 401 });
+    const adminTok = "test-only-admin-secret-with-32-bytes";
+    await assert.rejects(call("revoke", {}, adminTok), { status: 400 });
+    await assert.rejects(call("revoke", { order: "bad order" }, adminTok), { status: 400 });
+    await assert.rejects(call("revoke", { code: "NSR-bad" }, adminTok), { status: 400 });
+    await assert.rejects(call("revoke", { order: "wechat:never-issued" }, adminTok), { status: 404, code: "license_not_found" });
+
+    const revOrder = "wechat:revoke-test-1";
+    const revIssued = await call("issue", { order: revOrder, email: buyer, updatesUntil: "2027-07-01" }, adminTok);
+    const otherIssued = await call("issue", { order: "wechat:revoke-other", email: buyer, updatesUntil: "2027-07-01" }, adminTok);
+    await assert.rejects(call("revoke", { order: revOrder, code: otherIssued.code }, adminTok), { status: 400, code: "order_code_mismatch" });
+
+    const req1 = await call("request", { code: revIssued.code, email: buyer });
+    const ver1 = await call("verify", { challenge: req1.challenge, otp: messages.at(-1).otp });
+    const dev1 = await call("bind", { device: id("f"), name: "MacBook" }, ver1.token);
+    await call("bind", { device: id("g"), name: "Desktop" }, ver1.token);
+
+    // Keep an active verification session token across revocation
+    now += 61_000;
+    const req2 = await call("request", { code: revIssued.code, email: buyer });
+    const ver2 = await call("verify", { challenge: req2.challenge, otp: messages.at(-1).otp });
+
+    const revRes = await call("revoke", { order: revOrder, reason: "refund" }, adminTok);
+    assert.equal(revRes.revoked, true);
+    assert.equal(revRes.alreadyRevoked, false);
+    assert.equal(revRes.clearedDevices, 2);
+    assert.ok(Number.isFinite(Date.parse(revRes.revokedAt)));
+
+    const revAgain = await call("revoke", { code: revIssued.code, reason: "dispute" }, adminTok);
+    assert.equal(revAgain.revoked, true);
+    assert.equal(revAgain.alreadyRevoked, true);
+    assert.equal(revAgain.clearedDevices, 0);
+    assert.equal(revAgain.revokedAt, revRes.revokedAt);
+
+    await assert.rejects(call("check", { license: dev1.license, device: dev1.device }, dev1.token), { status: 401, code: "device_unbound" });
+    const revokedPlugin = {
+      proActivation: {
+        read: async () => ({ ...dev1, updatesUntil: "2027-07-01", lastCheckedAt: now }),
+        save: async () => true,
+        check: (binding) => call("check", { license: binding.license, device: binding.device }, binding.token),
+      },
+    };
+    await refreshOnlineLicense(revokedPlugin, { nowMs: now + 1000 });
+    assert.equal(checkProScope(revokedPlugin, "review").allowed, false);
+    assert.equal(checkProScope(revokedPlugin, "review").mode, "locked");
+    assert.equal(checkProScope(revokedPlugin, "review").reason, "device_unbound");
+
+    const msgCountBefore = messages.length;
+    now += 61_000;
+    await assert.rejects(call("request", { code: revIssued.code, email: buyer }), { status: 404, code: "license_not_found" });
+    assert.equal(messages.length, msgCountBefore, "revoked license sends 0 OTP emails");
+
+    await assert.rejects(call("bind", { device: id("h"), name: "New" }, ver2.token), { status: 404, code: "license_not_found" });
+    await assert.rejects(call("devices", {}, ver2.token), { status: 404, code: "license_not_found" });
+    await assert.rejects(call("unbind", { device: dev1.device }, ver2.token), { status: 404, code: "license_not_found" });
+    await assert.rejects(call("issue", { order: revOrder, email: buyer, updatesUntil: "2027-07-01" }, adminTok), { status: 409, code: "license_revoked" });
+
+    const revByCode = await call("revoke", { code: otherIssued.code, reason: "manual" }, adminTok);
+    assert.equal(revByCode.revoked, true);
+    assert.equal(revByCode.alreadyRevoked, false);
+    assert.equal(revByCode.clearedDevices, 0);
+  }
+
   const { default: handle } = await import("../services/pro-activation/api/nautilus-license.mjs");
   const settings = {
     KV_REST_API_URL: "https://redis.example.test",
@@ -352,6 +474,7 @@ const assert = require("node:assert/strict");
   const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
   const fetchBefore = globalThis.fetch;
   Object.assign(process.env, settings);
+  const rlCounters = new Map();
   try {
     globalThis.fetch = async (url, request) => {
       if (url === "https://api.resend.com/emails") {
@@ -370,23 +493,79 @@ const assert = require("node:assert/strict");
       }
       assert.equal(command, "EVAL");
       assert.equal(params[1], 1);
-      return Response.json({ result: await store.replace(params[2], params[3], params[4] === "" ? null : params[4]) ? 1 : 0 });
+      if (params[0].includes("INCR")) {
+        const key = params[2];
+        const winSec = Number(params[3]);
+        assert.ok(Number.isInteger(winSec) && winSec > 0, `rate-limit TTL must be positive integer, got ${params[3]}`);
+        const cur = rlCounters.get(key);
+        const entry = !cur || cur.expires <= now ? { count: 0, expires: now + winSec * 1000 } : cur;
+        entry.count++;
+        rlCounters.set(key, entry);
+        return Response.json({ result: [entry.count, Math.max(1, Math.ceil((entry.expires - now) / 1000))] });
+      }
+      return Response.json({
+        result: await store.replace(params[2], params[3], params[4] === "" ? null : params[4], { persist: params[5] === "PERSIST" }) ? 1 : 0,
+      });
     };
-    const http = async (action, fields, token) => {
-      const result = {};
-      await handle({ method: "POST", headers: { authorization: token ? "Bearer " + token : "" }, body: { action, ...fields } }, {
-        setHeader() {},
+    const httpRaw = async (action, fields, token, extraHeaders = {}) => {
+      const result = { headers: {} };
+      await handle({ method: "POST", headers: { authorization: token ? "Bearer " + token : "", ...extraHeaders }, body: { action, ...fields } }, {
+        setHeader(name, val) { result.headers[String(name).toLowerCase()] = String(val); },
         status(status) { result.status = status; return this; },
         json(body) { result.body = body; return this; },
       });
+      return result;
+    };
+    const http = async (action, fields, token) => {
+      const result = await httpRaw(action, fields, token);
       assert.equal(result.status, 200, result.body?.error);
       return result.body;
     };
     const issued = await http("issue", { ...order, order: "wechat:http-test" }, settings.NAUTILUS_LICENSE_ADMIN_TOKEN);
     const { challenge } = await http("request", { code: issued.code, email: buyer });
+    const waitRes = await httpRaw("request", { code: issued.code, email: buyer });
+    assert.equal(waitRes.status, 429);
+    assert.equal(waitRes.body.error, "resend_wait");
+    assert.equal(waitRes.headers["retry-after"], "60");
     const verified = await http("verify", { challenge, otp: messages.at(-1).otp });
     const registered = await http("bind", { device: id("e"), name: "HTTP test" }, verified.token);
     assert.equal((await http("check", { license: registered.license, device: registered.device }, registered.token)).updatesUntil, order.updatesUntil);
+
+    // Per-IP fixed-window rate limiting on request (10 per 600s) + Retry-After header + IP isolation
+    for (let i = 0; i < 10; i++) {
+      const r = await httpRaw("request", { code: issued.code, email: "other@example.test" }, "", {
+        "x-forwarded-for": "203.0.113.10, 10.0.0.1",
+      });
+      assert.equal(r.status, 404);
+    }
+    const blocked = await httpRaw("request", { code: issued.code, email: "other@example.test" }, "", {
+      "x-forwarded-for": "203.0.113.10, 10.0.0.1",
+    });
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.body.error, "rate_limited");
+    const ra = Number(blocked.headers["retry-after"]);
+    assert.ok(Number.isFinite(ra) && ra >= 1 && ra <= 600);
+    const otherIp = await httpRaw("request", { code: issued.code, email: "other@example.test" }, "", {
+      "x-real-ip": "203.0.113.11",
+    });
+    assert.equal(otherIp.status, 404, "separate IP is not affected by another IP's rate limit");
+
+    for (const badAction of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      const protoRes = await httpRaw(badAction, {}, "", { "x-real-ip": "203.0.113.12" });
+      assert.equal(protoRes.status, 400);
+      assert.equal(protoRes.body.error, "unknown_action");
+    }
+
+    const revHttp = await http("revoke", { order: "wechat:http-test", reason: "refund" }, settings.NAUTILUS_LICENSE_ADMIN_TOKEN);
+    assert.equal(revHttp.revoked, true);
+    assert.equal(revHttp.alreadyRevoked, false);
+    assert.equal(revHttp.clearedDevices, 1);
+    const checkRevHttp = await httpRaw("check", { license: registered.license, device: registered.device }, registered.token);
+    assert.equal(checkRevHttp.status, 401);
+    assert.equal(checkRevHttp.body.error, "device_unbound");
+    const reissueHttp = await httpRaw("issue", { ...order, order: "wechat:http-test" }, settings.NAUTILUS_LICENSE_ADMIN_TOKEN);
+    assert.equal(reissueHttp.status, 409);
+    assert.equal(reissueHttp.body.error, "license_revoked");
   } finally {
     globalThis.fetch = fetchBefore;
     for (const [key, value] of Object.entries(previous)) {
@@ -397,7 +576,7 @@ const assert = require("node:assert/strict");
   console.log("PASS pro-activation: unique order allocation, email verification, concurrent device limit, replacement and revocation");
 
   const { createHmac } = require("node:crypto");
-  const { createCreemWebhookHandler } = await import("../services/pro-activation/api/creem-webhook.mjs");
+  const { createCreemWebhookHandler, POST: liveCreemPost } = await import("../services/pro-activation/api/creem-webhook.mjs");
   const deliveredEmails = [];
   let failNextDelivery = false;
   const webhookSecret = "creem-test-webhook-secret-32-bytes";
@@ -406,6 +585,7 @@ const assert = require("node:assert/strict");
     productId: "prod_nautilus_pro",
     store,
     issueLicense: ({ order, email }) => call("issue", { order, email }, "test-only-admin-secret-with-32-bytes"),
+    revokeLicense: ({ order, reason }) => call("revoke", { order, reason }, "test-only-admin-secret-with-32-bytes"),
     sendLicenseEmail: async (payload) => {
       if (failNextDelivery) {
         failNextDelivery = false;
@@ -427,7 +607,7 @@ const assert = require("node:assert/strict");
 
   assert.equal((await sendWebhook({ eventType: "checkout.completed" }, "deadbeef")).status, 401);
   assert.equal((await sendWebhook({ eventType: "checkout.completed" }, "é".repeat(64))).status, 401);
-  const ignoredEvt = await sendWebhook({ eventType: "refund.created", object: { id: "ref_1" } });
+  const ignoredEvt = await sendWebhook({ eventType: "subscription.paid", object: { id: "sub_1" } });
   assert.equal(ignoredEvt.status, 200);
   assert.equal((await ignoredEvt.json()).ignored, true);
 
@@ -451,18 +631,196 @@ const assert = require("node:assert/strict");
   failNextDelivery = true;
   assert.equal((await sendWebhook(validCheckout)).status, 503, "transient email error must trigger retry and roll back delivery marker");
   assert.equal(deliveredEmails.length, 0);
+  const failedRaw = await store.read("nautilus:pro:v1:delivery_failed:creem:ord_creem_1001");
+  assert.ok(failedRaw, "failed delivery writes failure metadata");
+  const failedMeta = JSON.parse(failedRaw);
+  assert.equal(failedMeta.attempts, 1);
+  assert.equal(failedMeta.lastError, "transient resend error");
+  assert.ok(!failedRaw.includes("creembuyer") && !failedRaw.includes("NSR-"), "failure record omits PII and license code");
 
   const okWebhook = await sendWebhook(validCheckout);
   assert.equal(okWebhook.status, 200);
   assert.equal((await okWebhook.json()).delivered, true);
   assert.equal(deliveredEmails.length, 1);
   assert.equal(deliveredEmails[0].email, "creembuyer@example.test");
+  assert.equal(deliveredEmails[0].idempotencyKey, "creem-license-ord_creem_1001");
   assert.match(deliveredEmails[0].code, /^NSR-[A-Za-z0-9_-]{43}$/);
+  assert.equal(await store.read("nautilus:pro:v1:delivery_failed:creem:ord_creem_1001"), null, "successful retry clears failure record");
+  assert.equal(await store.read("nautilus:pro:v1:delivered:creem:ord_creem_1001"), "sent");
 
+  now += 600_000;
   const dupWebhook = await sendWebhook(validCheckout);
   assert.equal(dupWebhook.status, 200);
   assert.equal((await dupWebhook.json()).duplicate, true);
-  assert.equal(deliveredEmails.length, 1, "duplicate webhook must not re-send code email");
+  assert.equal(deliveredEmails.length, 1, "persisted sent marker survives past pending TTL and suppresses duplicate webhook");
 
-  console.log("PASS creem-webhook: signature check, product filter, idempotent allocation, transient rollback, duplicate suppression");
+  // Backward compatibility with legacy "1" delivery markers
+  await store.create("nautilus:pro:v1:delivered:creem:ord_legacy_1", "1");
+  const legacyEvt = {
+    ...validCheckout,
+    object: { ...validCheckout.object, order: { id: "ord_legacy_1" } },
+  };
+  const legacyRes = await sendWebhook(legacyEvt);
+  assert.equal(legacyRes.status, 200);
+  assert.equal((await legacyRes.json()).duplicate, true);
+  assert.equal(deliveredEmails.length, 1);
+
+  // Crashed / in-flight pending lease returns 503 while active, then recovers once 300s lease expires
+  await store.create("nautilus:pro:v1:delivered:creem:ord_crash_1", "pending:stale-worker", 300);
+  const crashEvt = {
+    ...validCheckout,
+    object: { ...validCheckout.object, order: { id: "ord_crash_1" } },
+  };
+  now += 10_000;
+  const inFlightRes = await sendWebhook(crashEvt);
+  assert.equal(inFlightRes.status, 503);
+  assert.equal((await inFlightRes.json()).error, "delivery_in_progress");
+  assert.equal(inFlightRes.headers.get("retry-after"), "30");
+
+  now += 301_000;
+  const recoveredRes = await sendWebhook(crashEvt);
+  assert.equal(recoveredRes.status, 200);
+  assert.equal((await recoveredRes.json()).delivered, true);
+  assert.equal(deliveredEmails.length, 2);
+  assert.equal(await store.read("nautilus:pro:v1:delivered:creem:ord_crash_1"), "sent");
+
+  // Creem refund.created (via transaction.order without product_id) & dispute.created (via order_id)
+  const refundRes = await sendWebhook({
+    id: "evt_ref_1",
+    eventType: "refund.created",
+    object: {
+      id: "ref_1001",
+      transaction: { order: "ord_creem_1001" },
+    },
+  });
+  assert.equal(refundRes.status, 200);
+  assert.deepEqual(await refundRes.json(), { received: true, revoked: true, alreadyRevoked: false });
+
+  const refundDupRes = await sendWebhook({
+    id: "evt_ref_1_dup",
+    eventType: "refund.created",
+    object: {
+      id: "ref_1001",
+      transaction: { order: "ord_creem_1001" },
+    },
+  });
+  assert.equal(refundDupRes.status, 200);
+  assert.deepEqual(await refundDupRes.json(), { received: true, revoked: true, alreadyRevoked: true });
+
+  // Delayed checkout.completed for an already-revoked order must return 200 without resending email
+  data.delete("nautilus:pro:v1:delivered:creem:ord_creem_1001");
+  const delayedCheckoutRes = await sendWebhook(validCheckout);
+  assert.equal(delayedCheckoutRes.status, 200);
+  assert.deepEqual(await delayedCheckoutRes.json(), { received: true, delivered: false, revoked: true });
+  assert.equal(deliveredEmails.length, 2);
+
+  const disputeRes = await sendWebhook({
+    id: "evt_disp_1",
+    eventType: "dispute.created",
+    object: {
+      id: "disp_1",
+      order_id: "ord_crash_1",
+    },
+  });
+  assert.equal(disputeRes.status, 200);
+  assert.deepEqual(await disputeRes.json(), { received: true, revoked: true, alreadyRevoked: false });
+
+  const otherProdRefund = await sendWebhook({
+    id: "evt_ref_other",
+    eventType: "refund.created",
+    object: { id: "ref_other", product_id: "prod_unrelated", transaction: { order: "ord_other" } },
+  });
+  assert.equal(otherProdRefund.status, 200);
+  assert.equal((await otherProdRefund.json()).ignored, true);
+
+  const unknownRefund = await sendWebhook({
+    id: "evt_ref_unknown",
+    eventType: "refund.created",
+    object: { id: "ref_unknown", transaction: { order: "ord_never_issued" } },
+  });
+  assert.equal(unknownRefund.status, 200);
+  assert.deepEqual(await unknownRefund.json(), { received: true, revoked: false, notFound: true });
+
+  const missingOrderRefund = await sendWebhook({
+    id: "evt_ref_missing",
+    eventType: "refund.created",
+    object: { id: "ref_missing" },
+  });
+  assert.equal(missingOrderRefund.status, 400);
+  assert.equal((await missingOrderRefund.json()).error, "missing_order");
+
+  // Live POST handler passes Idempotency-Key header to Resend
+  {
+    const liveSettings = {
+      ...settings,
+      CREEM_WEBHOOK_SECRET: webhookSecret,
+      CREEM_PRODUCT_ID: "prod_nautilus_pro",
+    };
+    const prevEnv = Object.fromEntries(Object.keys(liveSettings).map(k => [k, process.env[k]]));
+    const prevFetch = globalThis.fetch;
+    const resendCalls = [];
+    Object.assign(process.env, liveSettings);
+    try {
+      globalThis.fetch = async (url, req) => {
+        if (url === "https://api.resend.com/emails") {
+          resendCalls.push({ headers: req.headers, body: JSON.parse(req.body) });
+          return Response.json({ id: "live-email-1" });
+        }
+        assert.equal(url, liveSettings.KV_REST_API_URL);
+        const [command, ...params] = JSON.parse(req.body);
+        if (command === "GET") return Response.json({ result: await store.read(params[0]) });
+        if (command === "SET") {
+          assert.equal(params[2], "NX");
+          return Response.json({ result: await store.create(params[0], params[1], params[4]) ? "OK" : null });
+        }
+        assert.equal(command, "EVAL");
+        return Response.json({
+          result: await store.replace(params[2], params[3], params[4] === "" ? null : params[4], { persist: params[5] === "PERSIST" }) ? 1 : 0,
+        });
+      };
+      const livePayload = JSON.stringify({
+        id: "evt_live_1",
+        eventType: "checkout.completed",
+        object: {
+          id: "ch_live_1",
+          product_id: "prod_nautilus_pro",
+          order: { id: "ord_live_idem_1" },
+          customer: { email: "livebuyer@example.test" },
+        },
+      });
+      const liveRes = await liveCreemPost(new Request("https://matsuri.site/api/creem-webhook", {
+        method: "POST",
+        headers: { "creem-signature": signCreem(livePayload), "Content-Type": "application/json" },
+        body: livePayload,
+      }));
+      assert.equal(liveRes.status, 200);
+      assert.equal((await liveRes.json()).delivered, true);
+      assert.equal(resendCalls.length, 1);
+      assert.equal(resendCalls[0].headers["Idempotency-Key"], "creem-license-ord_live_idem_1");
+
+      const liveRefundPayload = JSON.stringify({
+        id: "evt_live_ref_1",
+        eventType: "refund.created",
+        object: {
+          id: "ref_live_1",
+          transaction: { order: "ord_live_idem_1" },
+        },
+      });
+      const liveRefundRes = await liveCreemPost(new Request("https://matsuri.site/api/creem-webhook", {
+        method: "POST",
+        headers: { "creem-signature": signCreem(liveRefundPayload), "Content-Type": "application/json" },
+        body: liveRefundPayload,
+      }));
+      assert.equal(liveRefundRes.status, 200);
+      assert.deepEqual(await liveRefundRes.json(), { received: true, revoked: true, alreadyRevoked: false });
+    } finally {
+      globalThis.fetch = prevFetch;
+      for (const [k, v] of Object.entries(prevEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  }
+
+  console.log("PASS creem-webhook: signature check, product filter, idempotent allocation, pending->sent lease, Idempotency-Key, transient rollback & failure record");
 })().catch(error => { console.error(error); process.exitCode = 1; });

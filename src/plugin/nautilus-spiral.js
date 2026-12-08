@@ -131,6 +131,7 @@ import {
   tickStatusBar,
 } from "./status-main-controller.js";
 import {
+  ONLINE_PRO_CHECK_INTERVAL_MS,
   PRO_SCOPES,
 } from "../core/license.js";
 import {
@@ -141,7 +142,7 @@ import {
   requireProFeature,
   touchProTrialStart,
 } from "./license-service.js";
-import { clearOnlineLicense, refreshOnlineLicense } from "./online-license.js";
+import { clearOnlineLicense, nextOnlineCheckDelayMs, refreshOnlineLicense } from "./online-license.js";
 import {
   accessPluginSecret,
   buildPluginDebugInfo,
@@ -359,7 +360,7 @@ export default class NautilusSpiral extends OB.Plugin {
     proInit.then(async (state) => {
       if (this._unloaded) return;
       if (this.settings?.spiralDepth25d && this.checkProScope(PRO_SCOPES.SPIRAL_25D)?.mode !== "licensed") {
-        await refreshOnlineLicense(this, { maxAgeMs: 55_000 });
+        await refreshOnlineLicense(this, { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
       }
       if (!this._unloaded && (state?.grant?.status === "active" || this.settings?.spiralDepth25d)) {
         this.refreshReviewViews();
@@ -367,22 +368,35 @@ export default class NautilusSpiral extends OB.Plugin {
     }).catch((e) => {
       console.error("[nautilus-spiral] pro post-init refresh failed", e);
     });
-    this.registerInterval(window.setInterval(async () => {
-      const hasReviewLeaf = Boolean(this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE)?.length);
-      const hasActive25d = Boolean(this.settings?.spiralDepth25d && this.views().length > 0);
-      if (!this._onlinePro || (!hasReviewLeaf && !hasActive25d)) return;
-      const previous = this._onlinePro;
-      const current = await refreshOnlineLicense(this);
-      if (
-        previous.allowed !== current?.allowed
-        || previous.mode !== current?.mode
-        || previous.offlineGrace !== current?.offlineGrace
-        || previous.reason !== current?.reason
-        || previous.updatesUntil !== current?.updatesUntil
-      ) {
-        this.refreshReviewViews();
-      }
-    }, 60_000));
+    const scheduleOnlineProCheck = () => {
+      if (this._unloaded) return;
+      this._onlineProTimer = setHostTimeout(async () => {
+        try {
+          const hasReviewLeaf = Boolean(this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE)?.length);
+          const hasActive25d = Boolean(this.settings?.spiralDepth25d && this.views().length > 0);
+          if (!this._unloaded && this._onlinePro && (hasReviewLeaf || hasActive25d)) {
+            const previous = this._onlinePro;
+            const current = await refreshOnlineLicense(this, { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS - 30_000 });
+            if (
+              !this._unloaded && (
+                previous.allowed !== current?.allowed
+                || previous.mode !== current?.mode
+                || previous.offlineGrace !== current?.offlineGrace
+                || previous.reason !== current?.reason
+                || previous.updatesUntil !== current?.updatesUntil
+              )
+            ) {
+              this.refreshReviewViews();
+            }
+          }
+        } catch (e) {
+          console.error("[nautilus-spiral] online pro refresh failed", e);
+        } finally {
+          scheduleOnlineProCheck();
+        }
+      }, nextOnlineCheckDelayMs());
+    };
+    scheduleOnlineProCheck();
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1000));
 
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
@@ -623,7 +637,7 @@ export default class NautilusSpiral extends OB.Plugin {
       : (valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week");
     if (leaf.view instanceof SpiralReviewView) {
       if (!isNewLeaf && !wasActive) {
-        await this.refreshOnlinePro({ maxAgeMs: 55_000 });
+        await this.refreshOnlinePro({ maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
         if (this.checkProScope(PRO_SCOPES.REVIEW)?.mode !== "licensed") await this.touchProTrialStart();
       }
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
@@ -1064,6 +1078,7 @@ export default class NautilusSpiral extends OB.Plugin {
     clearHostTimeout(this._nqTimer);
     clearHostTimeout(this._clockTimer);
     clearHostTimeout(this._minuteTimer);
+    clearHostTimeout(this._onlineProTimer);
     if (typeof document !== "undefined") {
       document.querySelectorAll(".naut-dot-tip").forEach((el) => el.remove());
       if (document.body) {

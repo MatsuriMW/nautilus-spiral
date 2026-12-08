@@ -210,6 +210,13 @@ export function checkLayerBoundaries(graph) {
         }
         continue;
       }
+      if (fromRel === "entry-core.js") {
+        const forbiddenCore = new Set(["core/license.js", "core/update-check.js", "core/welcome-guide.js"]);
+        if (!["core", "i18n", "protocol"].includes(toLayer) || forbiddenCore.has(toRel)) {
+          errors.push(`Layer violation: ${fromRel} cannot import ${toRel}`);
+        }
+        continue;
+      }
       if (fromRel === "entry-local.js") {
         if (toRel !== "entry-public.js" && toRel !== "host/init-obsidian-locale.js" && toLayer !== "local" && toLayer !== "core" && toLayer !== "i18n") {
           errors.push(`Layer violation: ${fromRel} should only bootstrap entry-public.js, local/*, and init-obsidian-locale (found ${toRel})`);
@@ -237,6 +244,30 @@ export function checkPublicLocalIsolation(graph) {
     if (cur.startsWith("local/") || cur === "entry-local.js") {
       leaks.push(`Public closure leak: src/entry-public.js transitively reaches src/${cur}`);
       continue;
+    }
+    for (const dep of graph.get(cur) || []) {
+      if (!visited.has(dep)) stack.push(dep);
+    }
+  }
+  return leaks;
+}
+
+export function checkCoreEntryIsolation(graph) {
+  if (!graph.has("entry-core.js")) return [];
+  const visited = new Set();
+  const stack = ["entry-core.js"];
+  const leaks = [];
+  const forbidden = new Set(["core/license.js", "core/update-check.js", "core/welcome-guide.js"]);
+  while (stack.length) {
+    const cur = stack.pop();
+    if (visited.has(cur)) continue;
+    visited.add(cur);
+    if (cur !== "entry-core.js") {
+      const layer = layerOfRel(cur);
+      if (!["core", "i18n", "protocol"].includes(layer) || forbidden.has(cur)) {
+        leaks.push(`Core entry closure leak: src/entry-core.js transitively reaches src/${cur}`);
+        continue;
+      }
     }
     for (const dep of graph.get(cur) || []) {
       if (!visited.has(dep)) stack.push(dep);
@@ -649,6 +680,7 @@ export async function runArchLint(root = DEFAULT_ROOT) {
   }
   errors.push(...checkLayerBoundaries(graph));
   errors.push(...checkPublicLocalIsolation(graph));
+  errors.push(...checkCoreEntryIsolation(graph));
   errors.push(...checkFileSizes(filesByRel));
   errors.push(...checkHostSubprocessWindowsHide(filesByRel));
   errors.push(...checkDirectiveComments(filesByRel));

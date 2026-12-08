@@ -112,9 +112,42 @@ if (fs.existsSync(path.join(ROOT, ".git"))) {
   } catch { /* git unavailable */ }
 }
 
+let apiMirrorsChecked = false;
+const localSyncPath = path.join(ROOT, ".local-sync.json");
+if (fs.existsSync(localSyncPath)) {
+  let localSync = null;
+  try {
+    localSync = JSON.parse(fs.readFileSync(localSyncPath, "utf8"));
+  } catch {
+    errors.push("Invalid JSON in .local-sync.json");
+  }
+  const apiDir = typeof localSync?.proActivationApiDir === "string" ? localSync.proActivationApiDir.trim() : "";
+  if (apiDir && fs.existsSync(apiDir)) {
+    apiMirrorsChecked = true;
+    const normEol = (s) => s.replace(/\r\n/g, "\n");
+    const rewriteImport = (s) => s.replace('from "../service.mjs";', 'from "./_lib/nautilus-license-service.mjs";');
+    const pairs = [
+      ["services/pro-activation/service.mjs", path.join(apiDir, "_lib", "nautilus-license-service.mjs"), false],
+      ["services/pro-activation/api/creem-webhook.mjs", path.join(apiDir, "creem-webhook.mjs"), true],
+      ["services/pro-activation/api/nautilus-license.mjs", path.join(apiDir, "nautilus-license.mjs"), true],
+    ];
+    for (const [srcRel, dstPath, rewrite] of pairs) {
+      if (!fs.existsSync(dstPath)) {
+        errors.push(`Local proActivationApiDir mirror missing ${path.basename(dstPath)} for ${srcRel}`);
+        continue;
+      }
+      const expected = normEol(rewrite ? rewriteImport(fs.readFileSync(path.join(ROOT, srcRel), "utf8")) : fs.readFileSync(path.join(ROOT, srcRel), "utf8"));
+      const actual = normEol(fs.readFileSync(dstPath, "utf8"));
+      if (expected !== actual) {
+        errors.push(`Local proActivationApiDir mirror out of sync with ${srcRel} (${path.basename(dstPath)})`);
+      }
+    }
+  }
+}
+
 if (errors.length) {
   console.error(`✗ check-release failed (${errors.length} issue(s)):\n- ${errors.join("\n- ")}`);
   process.exit(1);
 }
 
-console.log(`PASS check-release: v${version} aligned (manifest/package/lock/versions), main.js & styles.css fresh, assets/ unstaged`);
+console.log(`PASS check-release: v${version} aligned (manifest/package/lock/versions), main.js & styles.css fresh, assets/ unstaged${apiMirrorsChecked ? ", local API mirrors synced" : ""}`);

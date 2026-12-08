@@ -520,6 +520,46 @@ const { ROOT_DIR } = require("./helpers.cjs");
       assert.ok(zhMsg.includes("2027-06-05") && zhMsg.includes("klauschen2799@gmail.com"));
       assert.ok(enMsg.includes("2027-06-05") && enMsg.includes("klauschen2799@gmail.com"));
 
+      // Ledger revocation marking by order, by key, idempotency, unmatched append & raw line preservation
+      const revokeLedgerPath = path.join(tmpDir, "revoke-ledger.jsonl");
+      fs.writeFileSync(
+        revokeLedgerPath,
+        [
+          JSON.stringify({ issued: "2026-12-07", id: "wechat:ord-1", order: "wechat:ord-1", buyer: "u1@example.com", key: "NSR-key1" }),
+          "not-valid-json-comment",
+          JSON.stringify({ issued: "2026-12-08", id: "wechat:ord-2", order: "wechat:ord-2", buyer: "u2@example.com", key: "NSR-key2" }),
+        ].join("\n") + "\n",
+        "utf8",
+      );
+      const r1 = cli.markLedgerRevoked(revokeLedgerPath, { order: "wechat:ord-1", reason: "refund", revokedAt: "2026-12-08T10:00:00.000Z" });
+      assert.deepEqual(r1, { updated: 1, alreadyRevoked: 0, appended: false });
+      const r2 = cli.markLedgerRevoked(revokeLedgerPath, { code: "NSR-key2", reason: "dispute", revokedAt: "2026-12-08T10:05:00.000Z" });
+      assert.deepEqual(r2, { updated: 1, alreadyRevoked: 0, appended: false });
+      const rDup = cli.markLedgerRevoked(revokeLedgerPath, { order: "wechat:ord-1", reason: "later-reason", revokedAt: "2026-12-09T00:00:00.000Z" });
+      assert.deepEqual(rDup, { updated: 0, alreadyRevoked: 1, appended: false });
+      const rUnmatched = cli.markLedgerRevoked(revokeLedgerPath, { order: "creem:ord-3", reason: "refund.created", revokedAt: "2026-12-08T10:10:00.000Z" });
+      assert.deepEqual(rUnmatched, { updated: 0, alreadyRevoked: 0, appended: true });
+
+      const outLines = fs.readFileSync(revokeLedgerPath, "utf8").trim().split("\n");
+      assert.equal(outLines.length, 4);
+      assert.equal(outLines[1], "not-valid-json-comment");
+      const rec1 = JSON.parse(outLines[0]);
+      assert.equal(rec1.status, "revoked");
+      assert.equal(rec1.revokedAt, "2026-12-08T10:00:00.000Z");
+      assert.equal(rec1.revokeReason, "refund");
+      const rec2 = JSON.parse(outLines[2]);
+      assert.equal(rec2.status, "revoked");
+      assert.equal(rec2.revokeReason, "dispute");
+      const rec3 = JSON.parse(outLines[3]);
+      assert.equal(rec3.type, "revocation");
+      assert.equal(rec3.order, "creem:ord-3");
+      if (process.platform !== "win32") {
+        assert.equal(fs.statSync(revokeLedgerPath).mode & 0o777, 0o600);
+      }
+      assert.equal(cli.searchLedgerRecords(revokeLedgerPath, "revoked").length, 3);
+      assert.equal(cli.searchLedgerRecords(revokeLedgerPath, "dispute").length, 1);
+      assert.equal(cli.searchLedgerRecords(revokeLedgerPath, "creem:ord-3").length, 1);
+
       const fakeJwk = { kty: "OKP", crv: "Ed25519", x: lic.PRO_PUBLIC_KEY_JWK.x, d: "test-private-scalar" };
       const enc = cli.encryptPrivateKeyEnvelope(fakeJwk, "strong-passphrase-123");
       const dec = cli.decryptPrivateKeyEnvelope(enc, "strong-passphrase-123");

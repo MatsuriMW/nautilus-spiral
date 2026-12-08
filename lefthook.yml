@@ -2,7 +2,7 @@ pre-commit:
   parallel: true
   commands:
     eslint-staged:
-      glob: "{src,scripts}/**/*.{js,mjs}"
+      glob: "{src,scripts,services}/**/*.{js,mjs}"
       run: npx eslint {staged_files}
     arch-lint:
       glob: "{src,scripts,test,specs}/**"

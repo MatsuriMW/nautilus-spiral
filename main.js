@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.9.2 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.9.3 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -11309,9 +11309,12 @@ var PRO_TRIAL_DAYS = 14;
 var PRO_TRIAL_TRIGGER_OPENS = 2;
 var PRO_ENFORCE_LOCK = true;
 var PRO_GATE_START_DATE = "2026-12-04";
-var PRO_BUILD_DATE = "2026-12-07";
+var PRO_BUILD_DATE = "2026-12-09";
 var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 var PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
+var ONLINE_PRO_CHECK_INTERVAL_MS = 30 * 6e4;
+var ONLINE_PRO_CHECK_JITTER_MS = 5 * 6e4;
+var ONLINE_PRO_RETRY_THROTTLE_MS = 55e3;
 var PRO_SCOPES = Object.freeze({
   REVIEW: "review",
   OVERVIEW: "overview",
@@ -12791,6 +12794,7 @@ var ERROR_MESSAGES = {
   invalid_redemption_code: "pro.online_err_input",
   invalid_verification_code: "pro.online_err_code",
   resend_wait: "pro.online_err_wait",
+  rate_limited: "pro.online_err_wait",
   device_limit: "pro.online_err_limit",
   email_verification_required: "pro.online_err_expired",
   storage_error: "pro.err_save"
@@ -22381,7 +22385,7 @@ var SpiralReviewView = class extends OB17.ItemView {
   }
   async render({ keepScroll = false, forceOnlineCheck = false } = {}) {
     const seq = this._renderSeq = (this._renderSeq || 0) + 1;
-    await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: 55e3 });
+    await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
     if (seq !== this._renderSeq) return;
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
@@ -33349,7 +33353,7 @@ function checkProScope(plugin, scope = PRO_SCOPES.REVIEW) {
   }
   return local;
 }
-async function requireProFeature(plugin, scope = PRO_SCOPES.REVIEW, { touchTrial = true, openModal = true, notice = true, maxAgeMs = 55e3, onChanged = null, notify = null } = {}) {
+async function requireProFeature(plugin, scope = PRO_SCOPES.REVIEW, { touchTrial = true, openModal = true, notice = true, maxAgeMs = ONLINE_PRO_CHECK_INTERVAL_MS, onChanged = null, notify = null } = {}) {
   const spec = getProFeatureSpec(scope);
   await plugin?.refreshOnlinePro?.({ maxAgeMs });
   const before = plugin?.checkProScope?.(spec.scope);
@@ -33379,6 +33383,11 @@ async function requireProFeature(plugin, scope = PRO_SCOPES.REVIEW, { touchTrial
 var YMD_RE2 = /^\d{4}-\d{2}-\d{2}$/;
 var ONLINE_PRO_OFFLINE_GRACE_MS = 7 * 864e5;
 var UNBOUND_CODES = /* @__PURE__ */ new Set(["device_unbound", "license_not_found", "invalid_license", "invalid_device"]);
+function nextOnlineCheckDelayMs(random = Math.random) {
+  const r = Number(random());
+  const unit = Number.isFinite(r) ? Math.max(0, Math.min(0.999999, r)) : 0;
+  return ONLINE_PRO_CHECK_INTERVAL_MS + Math.floor(unit * ONLINE_PRO_CHECK_JITTER_MS);
+}
 async function clearOnlineLicense(plugin) {
   const ok = await plugin?.proActivation?.clear?.();
   if (plugin) {
@@ -33390,7 +33399,9 @@ async function clearOnlineLicense(plugin) {
 }
 function refreshOnlineLicense(plugin, { nowMs: nowMs2 = Date.now(), maxAgeMs = 0 } = {}) {
   if (plugin._onlineProCheck) return plugin._onlineProCheck;
-  if (maxAgeMs > 0 && plugin._onlinePro !== void 0 && Number.isFinite(plugin._onlineProCheckedAt) && nowMs2 - plugin._onlineProCheckedAt < maxAgeMs) {
+  const isFreshLicensed = Boolean(plugin._onlinePro?.allowed && !plugin._onlinePro?.offlineGrace);
+  const effectiveMaxAgeMs = isFreshLicensed ? maxAgeMs : Math.min(maxAgeMs, ONLINE_PRO_RETRY_THROTTLE_MS);
+  if (effectiveMaxAgeMs > 0 && plugin._onlinePro !== void 0 && Number.isFinite(plugin._onlineProCheckedAt) && nowMs2 - plugin._onlineProCheckedAt < effectiveMaxAgeMs) {
     return Promise.resolve(plugin._onlinePro);
   }
   const run2 = async () => {
@@ -36429,7 +36440,7 @@ var NautilusSpiral = class extends OB45.Plugin {
     proInit.then(async (state) => {
       if (this._unloaded) return;
       if (this.settings?.spiralDepth25d && this.checkProScope(PRO_SCOPES.SPIRAL_25D)?.mode !== "licensed") {
-        await refreshOnlineLicense(this, { maxAgeMs: 55e3 });
+        await refreshOnlineLicense(this, { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
       }
       if (!this._unloaded && (state?.grant?.status === "active" || this.settings?.spiralDepth25d)) {
         this.refreshReviewViews();
@@ -36437,16 +36448,27 @@ var NautilusSpiral = class extends OB45.Plugin {
     }).catch((e) => {
       console.error("[nautilus-spiral] pro post-init refresh failed", e);
     });
-    this.registerInterval(window.setInterval(async () => {
-      const hasReviewLeaf = Boolean(this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE)?.length);
-      const hasActive25d = Boolean(this.settings?.spiralDepth25d && this.views().length > 0);
-      if (!this._onlinePro || !hasReviewLeaf && !hasActive25d) return;
-      const previous = this._onlinePro;
-      const current = await refreshOnlineLicense(this);
-      if (previous.allowed !== current?.allowed || previous.mode !== current?.mode || previous.offlineGrace !== current?.offlineGrace || previous.reason !== current?.reason || previous.updatesUntil !== current?.updatesUntil) {
-        this.refreshReviewViews();
-      }
-    }, 6e4));
+    const scheduleOnlineProCheck = () => {
+      if (this._unloaded) return;
+      this._onlineProTimer = setHostTimeout(async () => {
+        try {
+          const hasReviewLeaf = Boolean(this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE)?.length);
+          const hasActive25d = Boolean(this.settings?.spiralDepth25d && this.views().length > 0);
+          if (!this._unloaded && this._onlinePro && (hasReviewLeaf || hasActive25d)) {
+            const previous = this._onlinePro;
+            const current = await refreshOnlineLicense(this, { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS - 3e4 });
+            if (!this._unloaded && (previous.allowed !== current?.allowed || previous.mode !== current?.mode || previous.offlineGrace !== current?.offlineGrace || previous.reason !== current?.reason || previous.updatesUntil !== current?.updatesUntil)) {
+              this.refreshReviewViews();
+            }
+          }
+        } catch (e) {
+          console.error("[nautilus-spiral] online pro refresh failed", e);
+        } finally {
+          scheduleOnlineProCheck();
+        }
+      }, nextOnlineCheckDelayMs());
+    };
+    scheduleOnlineProCheck();
     this.registerInterval(window.setInterval(() => this.pollGames(), 60 * 1e3));
     this.registerView(VIEW_TYPE, (leaf) => new SpiralView(leaf, this));
     this.registerView(REVIEW_VIEW_TYPE, (leaf) => new SpiralReviewView(leaf, this));
@@ -36683,7 +36705,7 @@ var NautilusSpiral = class extends OB45.Plugin {
     const resolvedMode = valid(mode) ? mode : valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week";
     if (leaf.view instanceof SpiralReviewView) {
       if (!isNewLeaf && !wasActive) {
-        await this.refreshOnlinePro({ maxAgeMs: 55e3 });
+        await this.refreshOnlinePro({ maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
         if (this.checkProScope(PRO_SCOPES.REVIEW)?.mode !== "licensed") await this.touchProTrialStart();
       }
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
@@ -37345,6 +37367,7 @@ var NautilusSpiral = class extends OB45.Plugin {
     clearHostTimeout(this._nqTimer);
     clearHostTimeout(this._clockTimer);
     clearHostTimeout(this._minuteTimer);
+    clearHostTimeout(this._onlineProTimer);
     if (typeof document !== "undefined") {
       document.querySelectorAll(".naut-dot-tip").forEach((el) => el.remove());
       if (document.body) {
