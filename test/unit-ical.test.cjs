@@ -8,6 +8,16 @@ const local = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, 
 const utc = (y, mo, d, h = 0, mi = 0, s = 0) => Date.UTC(y, mo - 1, d, h, mi, s);
 const iso = (ms) => new Date(ms).toISOString();
 
+/** Read a wall clock in a fixed zone, so assertions never depend on the runner's TZ. */
+function inZone(ms, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, hour12: false, weekday: "short",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  }).formatToParts(new Date(ms));
+  const pick = (type) => parts.find((p) => p.type === type)?.value || "";
+  return { y: +pick("year"), mo: +pick("month"), d: +pick("day"), h: (+pick("hour")) % 24, mi: +pick("minute"), wd: pick("weekday") };
+}
+
 function ics(...lines) {
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//test//EN", "X-WR-CALNAME:测试日历", ...lines, "END:VCALENDAR"].join("\r\n");
 }
@@ -98,12 +108,13 @@ function vevent(props) {
       "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE",
     ]));
     const r = parseIcal(text, { from: local(2026, 12, 1), to: local(2027, 1, 1) });
-    const days = r.events.map((e) => new Date(e.start).getDate()).sort((a, b) => a - b);
+    const local8 = r.events.map((e) => inZone(e.start, "Asia/Shanghai"));
+    const days = local8.map((w) => w.d).sort((a, b) => a - b);
     assert.deepEqual(days, [7, 9, 21, 23], `expected 12-07,12-09,12-21,12-23, got ${days}`);
-    for (const e of r.events) {
-      const wd = new Date(e.start).getDay();
-      assert.ok(wd === 1 || wd === 3, "only Monday and Wednesday");
-      assert.equal(new Date(e.start).getHours(), 10, "wall clock preserved");
+    for (const w of local8) {
+      assert.ok(w.wd === "Mon" || w.wd === "Wed", "only Monday and Wednesday");
+      assert.equal(w.h, 10, "wall clock preserved in the event's own zone");
+      assert.equal(w.mi, 0);
     }
   }
 
@@ -208,11 +219,14 @@ function vevent(props) {
       "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
     ]));
     const begin = Date.now();
-    const r = parseIcal(text, { from: local(2026, 12, 10), to: local(2026, 12, 11) });
+    // window pinned to 2026-12-10 in the event's own zone (Asia/Shanghai), independent of the runner TZ
+    const r = parseIcal(text, { from: utc(2026, 12, 9, 16), to: utc(2026, 12, 10, 16) });
     assert.ok(Date.now() - begin < 500, "expansion stays fast");
     assert.equal(r.events.length, 1, "Thursday 2026-12-10 is in the window");
-    assert.equal(new Date(r.events[0].start).getHours(), 9);
-    assert.equal(new Date(r.events[0].start).getMinutes(), 30);
+    const w17 = inZone(r.events[0].start, "Asia/Shanghai");
+    assert.equal(w17.wd, "Thu");
+    assert.equal(w17.h, 9);
+    assert.equal(w17.mi, 30);
   }
 
   // 18. Garbage input never throws
