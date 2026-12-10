@@ -26,6 +26,7 @@ const SECRET_KEY_PREFIX = "nautilus-spiral-";
  */
 export function accessPluginSecret(plugin, id, value) {
   if (!hasSecretStorage(plugin.app)) return "";
+  if ((id.startsWith("google-") || id === "ical-urls") && !hasEncryptedSecretStore(plugin.app)) return "";
   const key = `${SECRET_KEY_PREFIX}${id}`;
   const store = plugin.app.secretStorage;
   if (value === undefined) return store.getSecret(key) || "";

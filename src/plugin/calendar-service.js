@@ -47,8 +47,9 @@ export function getCalendarForDate(plugin, date) {
  * Fetch and deduplicate macOS + Google + iCal events for the logical day window of `date`.
  */
 export async function loadCalendarForDate(plugin, date, key) {
-  if (plugin.cal.busy.has(key)) return;
-  plugin.cal.busy.add(key);
+  const pending = plugin.cal.busy;
+  if (pending.has(key)) return;
+  pending.add(key);
   const prev = plugin.cal.cache.get(key);
   let next;
   try {
@@ -69,7 +70,10 @@ export async function loadCalendarForDate(plugin, date, key) {
       try { raw.push(...await plugin.gcal.events(from, to, skip)); } catch (e) { errors.push(String(e.message || e)); }
     }
     if (ical) {
-      try { raw.push(...await plugin.ical.events(from, to, skip)); } catch (e) { errors.push(String(e.message || e)); }
+      if (pending !== plugin.cal.busy) return;
+      const result = await plugin.ical.events(from, to, skip);
+      raw.push(...result.events);
+      errors.push(...result.errors);
     }
     for (const e of raw) {
       if (skip.has(e.calendar)) continue;
@@ -87,8 +91,9 @@ export async function loadCalendarForDate(plugin, date, key) {
     console.error("[螺旋日程] 读取日历失败", e);
     next = { at: Date.now(), items: [], allDay: [], error: String(e.message || e) };
   } finally {
-    plugin.cal.busy.delete(key);
+    pending.delete(key);
   }
+  if (pending !== plugin.cal.busy) return;
   plugin.cal.cache.set(key, next);
   const sig = (c) => c && JSON.stringify([c.items.map((i) => [i.label, i.start, i.end, i.cal?.color]), c.allDay.map((e) => e.title), c.error]);
   if (sig(prev) !== sig(next)) plugin.refresh?.();

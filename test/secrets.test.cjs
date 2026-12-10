@@ -52,9 +52,17 @@ function loadWith({ apiVersion, notices }) {
     const { Plugin } = loadWith({ apiVersion: "1.11.4", notices });
     const plugin = { settings: { ...Plugin.core.DEFAULTS }, app: { secretStorage: store } };
     assert.equal(Plugin.prototype.secret.call(plugin, "discord-webhook", "https://discord.com/api/webhooks/1/t"), "https://discord.com/api/webhooks/1/t", "Discord webhook unchanged on 1.11.4");
+    for (const id of ["google-secret", "google-refresh", "ical-urls"]) {
+      const key = `nautilus-spiral-${id}`;
+      store.map.set(key, "legacy-value");
+      assert.equal(Plugin.prototype.secret.call(plugin, id), "", "unencrypted calendar credentials cannot be read");
+      assert.equal(Plugin.prototype.secret.call(plugin, id, "new-value"), "", "unencrypted calendar credentials cannot be written");
+      assert.equal(store.map.get(key), "legacy-value");
+      store.map.delete(key);
+    }
 
     const inst = Object.create(Plugin.prototype);
-    inst.loadData = async () => ({ googleCal: true, icalCal: true, secrets: { "nautilus-spiral-google-refresh": "plain-refresh" } });
+    inst.loadData = async () => ({ autoCreateJournal: true, googleCal: true, icalCal: true, secrets: { "nautilus-spiral-google-refresh": "plain-refresh" } });
     let saved = null;
     inst.saveData = async (d) => { saved = JSON.parse(JSON.stringify(d)); };
     inst.app = { secretStorage: store };
@@ -75,6 +83,7 @@ function loadWith({ apiVersion, notices }) {
     const { Plugin } = loadWith({ apiVersion: "1.12.2", notices });
     const inst = Object.create(Plugin.prototype);
     inst.loadData = async () => ({
+      autoCreateJournal: true,
       googleCal: true,
       secrets: {
         "nautilus-spiral-google-refresh": "plain-refresh",

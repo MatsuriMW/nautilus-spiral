@@ -41,7 +41,7 @@ export class SpiralSettings extends OB.PluginSettingTab {
     this.removeTocScroll?.();
     this.removeTocScroll = null;
     if (this.skipWas !== undefined && this.skipWas !== this.plugin.settings.calendarSkip) {
-      this.plugin.cal.cache.clear();
+      this.plugin.cal.resetCache();
       this.plugin.refresh();
     }
     this.skipWas = undefined;

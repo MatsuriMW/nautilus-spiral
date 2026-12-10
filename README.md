@@ -99,7 +99,7 @@ Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrai
 - **Mainline tasks (`[#A]`) & priority badges**: Mark top-priority blocks as mainline to schedule them first and track progress at the top; `[#A]` / `[#B]` / `[#C]` (and fuzzy shortcuts like `todo a`, `todoa`, `[ ] b`, `DOING 14:05 a`, or `- a` under `todos:`) auto-normalize on line leave and render as red `A` / amber `B` / blue `C` square badges in both the editor and the spiral sidebar.
 - **Unrecorded time & day playback**: Past stretches with no records appear hatched; click Play in the header to replay the whole day in 6 seconds without touching your note.
 - **Automatic timing & reviews**: Switching a task to `DOING` starts timing automatically, feeding today's plan-vs-actual review, a 30-day estimate calibration, and a status bar indicator.
-- **Read-only calendar sync**: Optionally pull events from macOS Calendar, Google Calendar, or subscribed iCal feeds (Google's secret address) into the spiral as fixed blocks.
+- **Read-only calendar sync**: Optionally pull events from macOS Calendar, Google Calendar, or iCal feeds into the spiral as fixed blocks. Google Calendar and iCal subscriptions require Obsidian 1.11.5 or later for encrypted credential storage.
 - **Subtle motion & sound cues**: Gentle synthesized feedback on clicks and task status changes (can be muted in settings).
 
 <p align="center">

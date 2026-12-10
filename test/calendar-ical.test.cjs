@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { makeMoment } = require("./helpers.cjs");
 
 const ROOT_DIR = path.resolve(__dirname, "..");
 const DAY = 864e5;
@@ -17,6 +18,8 @@ function event(uid, summary, startIso, endIso, extra = []) {
 (async () => {
   const { IcalCalendar, normalizeFeedUrl, feedLinesFromSecret } =
     await import(pathToFileURL(path.join(ROOT_DIR, "src/host/calendar-ical.js")).href);
+  const { loadCalendarForDate, getCalendarForDate } =
+    await import(pathToFileURL(path.join(ROOT_DIR, "src/plugin/calendar-service.js")).href);
 
   // 1. URL normalization: https kept, webcal upgraded, everything else rejected
   assert.equal(normalizeFeedUrl("https://calendar.google.com/calendar/ical/a/private-b/basic.ics"),
@@ -45,12 +48,12 @@ function event(uid, summary, startIso, endIso, extra = []) {
     http: async ({ url }) => { calls.push(url); return { status: 200, text: store[url] }; },
   });
   const from = Date.UTC(2026, 11, 10), to = Date.UTC(2026, 11, 11);
-  const all = await reader.events(from, to);
+  const { events: all } = await reader.events(from, to);
   assert.equal(all.length, 2);
   assert.deepEqual(all.map((e) => e.calendar).sort(), ["家庭", "工作"]);
   assert.ok(all.every((e) => e.source === "ical"));
 
-  const skipped = await reader.events(from, to, new Set(["工作"]));
+  const { events: skipped } = await reader.events(from, to, new Set(["工作"]));
   assert.equal(skipped.length, 1);
   assert.equal(skipped[0].calendar, "家庭");
 
@@ -67,13 +70,14 @@ function event(uid, summary, startIso, endIso, extra = []) {
       : { status: 200, text: feed("可用", event("ok", "站会", "2026-12-10T05:00:00Z", "2026-12-10T05:30:00Z")) }),
   });
   const mixed = await flaky.events(from, to);
-  assert.equal(mixed.length, 1, "healthy feed still returns events");
-  assert.equal(flaky.errors.length, 1);
-  assert.ok(!flaky.errors[0].includes("private-"), "error text must not leak the secret URL path");
+  assert.equal(mixed.events.length, 1, "healthy feed still returns events");
+  assert.equal(mixed.errors.length, 1);
 
   // 6. Non-calendar bodies are treated as errors
   const html = new IcalCalendar({ urls: () => ["https://example.com/x.ics"], http: async () => ({ status: 200, text: "<html>login</html>" }) });
-  await assert.rejects(() => html.events(from, to), /iCal/);
+  const invalid = await html.events(from, to);
+  assert.deepEqual(invalid.events, []);
+  assert.match(invalid.errors[0], /iCal/);
 
   // 7. Unsupported recurrences are aggregated and surfaced, supported ones still render
   const mixedRules = new IcalCalendar({
@@ -86,7 +90,7 @@ function event(uid, summary, startIso, endIso, extra = []) {
       ]),
     }),
   });
-  const rules = await mixedRules.events(Date.UTC(2026, 11, 7), Date.UTC(2026, 11, 8));
+  const { events: rules } = await mixedRules.events(Date.UTC(2026, 11, 7), Date.UTC(2026, 11, 8));
   assert.equal(rules.length, 1, "supported weekly instance still returned");
   assert.equal(mixedRules.unsupported, 1, "unsupported rule counted for the settings hint");
 
@@ -98,6 +102,70 @@ function event(uid, summary, startIso, endIso, extra = []) {
   await resetReader.events(from, to);
   resetReader.reset();
   assert.equal(resetReader.cache.size, 0);
+
+  // Use the same day-cache entry the spiral renders, including partial errors.
+  const date = makeMoment(new Date(2026, 11, 10));
+  const key = date.format("YYYY-MM-DD");
+  const healthyUrl = "https://example.invalid/healthy.ics";
+  const failingUrls = ["https://example.invalid/sample.ics?token=sample", "https://example.invalid/sample/path/event.ics"];
+  const dayFeed = feed("订阅日历", [
+    "BEGIN:VEVENT", "UID:holiday", "SUMMARY:假日", "DTSTART;VALUE=DATE:20261210", "DTEND;VALUE=DATE:20261211", "END:VEVENT",
+    "BEGIN:VEVENT", "UID:overnight", "SUMMARY:跨夜", "DTSTART:20261209T230000", "DTEND:20261210T080000", "END:VEVENT",
+  ]);
+  function pluginFor(ical) {
+    return {
+      settings: { dayStart: 7, dayEnd: 24, icalCal: true, calendar: true },
+      host: { isMacDesktop: () => true },
+      today: () => date,
+      cal: { cache: new Map(), busy: new Set(), call: async () => [] },
+      ical,
+    };
+  }
+  const plugin = pluginFor(new IcalCalendar({
+    urls: () => [...failingUrls, healthyUrl],
+    http: async ({ url }) => {
+      if (url === failingUrls[0]) return { status: 403, text: "" };
+      if (url === failingUrls[1]) throw new Error(`request failed for ${url}`);
+      return { status: 200, text: dayFeed };
+    },
+  }));
+  await loadCalendarForDate(plugin, date, key);
+  const day = getCalendarForDate(plugin, date);
+  assert.ok(day.error, "partial problems reach the spiral");
+  assert.match(day.error, /iCal.*1.*iCal.*2/, "both failed feeds are identified by their position");
+  for (const url of failingUrls) assert.ok(!day.error.includes(new URL(url).pathname), "error never includes any URL path");
+  assert.ok(!day.error.includes("token=sample"));
+  assert.deepEqual(day.items.map((e) => e.label), ["跨夜"]);
+  assert.deepEqual(day.allDay.map((e) => e.title), ["假日"]);
+
+  // Replacing the subscriptions must refresh even if the old day request has not finished.
+  let finishOld;
+  const oldResponse = new Promise((resolve) => { finishOld = resolve; });
+  let markOldStarted;
+  const oldStarted = new Promise((resolve) => { markOldStarted = resolve; });
+  const oldUrl = "https://example.invalid/old.ics";
+  let urls = [oldUrl];
+  const racing = pluginFor(new IcalCalendar({
+    urls: () => urls,
+    http: async ({ url }) => {
+      if (url !== oldUrl) return { status: 200, text: feed("新订阅", []) };
+      markOldStarted();
+      return oldResponse;
+    },
+  }));
+  const pending = loadCalendarForDate(racing, date, key);
+  await oldStarted;
+  urls = [healthyUrl];
+  racing.ical.reset();
+  racing.cal.cache.clear();
+  racing.cal.busy = new Set();
+  await loadCalendarForDate(racing, date, key);
+  const updated = racing.cal.cache.get(key);
+  finishOld({ status: 200, text: dayFeed });
+  await pending;
+  assert.ok(updated, "new request was able to load while the old one was busy");
+  assert.equal(racing.cal.cache.get(key), updated, "old response cannot replace the new cache");
+  assert.deepEqual([...racing.ical.cache.keys()], [healthyUrl], "results from the old URL are not retained");
 
   console.log("PASS iCal feed fetch, URL policy, cache, skip filter, error isolation and unsupported aggregation verified");
 })();

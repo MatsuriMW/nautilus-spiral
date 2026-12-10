@@ -293,7 +293,7 @@ export default class NautilusSpiral extends OB.Plugin {
         } catch { /* ignore in test harness */ }
       }
     }
-    if (mig.meta.needsSave || applySecretStoragePolicy(this)) await this.saveData(this.settings);
+    if (applySecretStoragePolicy(this) || mig.meta.needsSave) await this.saveData(this.settings);
     this.ensurePomodoro();
     registerPluginStyles(this);
     this.applyColors();

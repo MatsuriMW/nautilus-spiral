@@ -66,6 +66,12 @@ export class MacCalendar {
     this.busy = new Set();
   }
 
+  /** Drop cached days and disown any requests started with the old calendar settings. */
+  resetCache() {
+    this.cache.clear();
+    this.busy = new Set();
+  }
+
   async call(args) {
     if (!this.host.capabilities.macCalendar) throw new Error(t("ai.the_calendar_helper_returned_nothing"));
     const bin = await swiftTool("calendar", CAL_SWIFT, this.host);

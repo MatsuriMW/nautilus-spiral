@@ -237,5 +237,50 @@ function vevent(props) {
     }
   }
 
+  // Select instances by overlap with the requested window, even when they began earlier.
+  {
+    const text = ics(
+      ...vevent(["UID:all-day", "DTSTART;VALUE=DATE:20261210", "DTEND;VALUE=DATE:20261211"]),
+      ...vevent(["UID:overnight", "DTSTART:20261209T230000", "DTEND:20261210T080000"]),
+      ...vevent(["UID:daily", "DTSTART:20261209T060000", "DTEND:20261209T080000", "RRULE:FREQ=DAILY;COUNT=2"]),
+      ...vevent(["UID:ended", "DTSTART:20261209T210000", "DTEND:20261210T070000"]),
+    );
+    const result = parseIcal(text, { from: local(2026, 12, 10, 7), to: local(2026, 12, 11) });
+    assert.deepEqual(result.events.map((e) => e.id.split("@")[0]), ["all-day", "overnight", "daily"]);
+  }
+
+  // A rescheduled instance is visible in its destination window and gone from its original window.
+  {
+    const text = ics(
+      ...vevent(["UID:moved", "DTSTART:20261207T100000Z", "DTEND:20261207T110000Z", "RRULE:FREQ=WEEKLY;COUNT=4"]),
+      ...vevent(["UID:moved", "RECURRENCE-ID:20261207T100000Z", "DTSTART:20261210T100000Z", "DTEND:20261210T110000Z"]),
+    );
+    const from = utc(2026, 12, 10);
+    assert.deepEqual(parseIcal(text, { from, to: from + DAY }).events.map((e) => e.start), [utc(2026, 12, 10, 10)]);
+    assert.equal(parseIcal(text, { from: utc(2026, 12, 7), to: utc(2026, 12, 8) }).events.length, 0);
+  }
+
+  // Sunday and Monday are visited in week order, and BYMONTH filters monthly rules.
+  {
+    const text = ics(
+      ...vevent(["UID:weekly", "DTSTART:20261206T100000Z", "DURATION:PT1H", "RRULE:FREQ=WEEKLY;BYDAY=MO,SU"]),
+      ...vevent(["UID:monthly", "DTSTART:20261210T100000Z", "DURATION:PT1H", "RRULE:FREQ=MONTHLY;BYMONTH=12"]),
+    );
+    const monday = utc(2026, 12, 14);
+    assert.deepEqual(parseIcal(text, { from: monday, to: monday + DAY }).events.map((e) => e.start), [monday + 36e6]);
+    const january = utc(2027, 1, 10);
+    assert.deepEqual(parseIcal(text, { from: january, to: january + DAY }).events.map((e) => e.id.split("@")[0]), ["weekly"]);
+  }
+
+  // A different week start changes which Sundays belong to alternating weeks.
+  {
+    const text = ics(...vevent([
+      "UID:week-start", "DTSTART:19970805T090000Z", "DURATION:PT1H",
+      "RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=4;BYDAY=TU,SU;WKST=SU",
+    ]));
+    const events = parseIcal(text, { from: utc(1997, 8, 1), to: utc(1997, 9, 1) }).events;
+    assert.deepEqual(events.map((e) => new Date(e.start).getUTCDate()), [5, 17, 19, 31]);
+  }
+
   console.log("PASS iCal parsing, time zones, all-day, folding, RRULE expansion, EXDATE/RECURRENCE-ID and unsupported reporting verified");
 })();

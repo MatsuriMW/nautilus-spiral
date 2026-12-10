@@ -1,5 +1,6 @@
 import { parseIcal } from "../core/ical.js";
 import { splitLines } from "../core/tokens.js";
+import { t } from "../i18n/index.js";
 
 const FEED_TTL_MS = 600e3;
 const MAX_FEEDS = 10;
@@ -26,7 +27,6 @@ export class IcalCalendar {
     this.host = host;
     this.cache = new Map();
     this.unsupported = 0;
-    this.errors = [];
   }
 
   /** Normalized, de-duplicated, capped feed URLs. */
@@ -42,48 +42,50 @@ export class IcalCalendar {
 
   /** Raw feed text, cached briefly so one day-window does not refetch every feed. */
   async text(url) {
-    const hit = this.cache.get(url);
+    const cache = this.cache;
+    const hit = cache.get(url);
     if (hit && Date.now() - hit.at < FEED_TTL_MS) return hit.text;
     const r = await this.host.http({ url, method: "GET" });
     const text = typeof r?.text === "string" ? r.text : "";
-    if (r?.status !== 200 || !/BEGIN:VCALENDAR/i.test(text)) throw new Error(`iCal ${r?.status || 0} ${url.replace(/\/private-[^/]+/, "/private-***")}`);
-    this.cache.set(url, { at: Date.now(), text });
+    if (r?.status !== 200 || !/BEGIN:VCALENDAR/i.test(text)) throw new Error("Invalid iCal response");
+    if (cache === this.cache) cache.set(url, { at: Date.now(), text });
     return text;
   }
 
   /**
    * Events overlapping `[from, to)`, tagged with `calendar` (feed name) so the shared skip filter applies.
-   * A failing feed is reported through `errors` and does not drop the others.
+   * Return errors alongside events so a failed feed does not hide healthy ones.
    */
   async events(from, to, skip = new Set()) {
-    this.errors = [];
+    const cache = this.cache;
+    const errors = [];
     let unsupported = 0;
-    const out = [];
-    for (const url of this.feeds()) {
+    const events = [];
+    for (const [index, url] of this.feeds().entries()) {
+      if (cache !== this.cache) break;
       let parsed;
       try {
         parsed = parseIcal(await this.text(url), { from, to });
-      } catch (e) {
-        this.errors.push(String(e?.message || e));
+      } catch {
+        // The entire URL is a credential, and the transport error may include it.
+        errors.push(t("plugin.ical_feed_failed", { v0: index + 1 }));
         continue;
       }
       unsupported += parsed.unsupported;
       const name = parsed.calendar || "iCal";
       for (const e of parsed.events) {
         if (skip.has(name) || skip.has(e.calendar)) continue;
-        out.push({ ...e, calendar: e.calendar || name });
+        events.push({ ...e, calendar: e.calendar || name });
       }
     }
-    this.unsupported = unsupported;
-    if (this.errors.length && !out.length) throw new Error(this.errors.join("\n"));
-    return out;
+    if (cache === this.cache) this.unsupported = unsupported;
+    return { events, errors };
   }
 
   /** Clear cached feed text (used when the user edits the URL list). */
   reset() {
-    this.cache.clear();
+    this.cache = new Map();
     this.unsupported = 0;
-    this.errors = [];
   }
 }
 

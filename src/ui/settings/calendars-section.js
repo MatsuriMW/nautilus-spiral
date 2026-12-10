@@ -20,7 +20,7 @@ export function renderCalendarsSettings(tab, containerEl) {
       .setDesc(t("settings.place_events_from_the_calendar"))
       .addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
         s.calendar = v;
-        tab.plugin.cal.cache.clear();
+        tab.plugin.cal.resetCache();
         await tab.plugin.saveData(s);
         tab.plugin.refresh();
         tab.display();
@@ -57,7 +57,7 @@ export function renderCalendarsSettings(tab, containerEl) {
       .setDesc(t("settings.reads_the_calendars_checked_in"))
       .addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
         s.googleCal = v;
-        tab.plugin.cal.cache.clear();
+        tab.plugin.cal.resetCache();
         await tab.plugin.saveData(s);
         tab.plugin.refresh();
         tab.display();
@@ -98,7 +98,7 @@ export function renderCalendarsSettings(tab, containerEl) {
       }));
       conn.addButton((b) => b.setButtonText(t("settings.disconnect")).onClick(() => {
         g.disconnect();
-        tab.plugin.cal.cache.clear();
+        tab.plugin.cal.resetCache();
         tab.plugin.refresh();
         tab.display();
       }));
@@ -108,7 +108,7 @@ export function renderCalendarsSettings(tab, containerEl) {
         try {
           await g.connect();
           new OB.Notice(t("settings.google_calendar_connected"));
-          tab.plugin.cal.cache.clear();
+          tab.plugin.cal.resetCache();
           tab.plugin.refresh();
         } catch (e) {
           new OB.Notice(t("settings.not_connected_1") + String(e.message || e), 8000);
@@ -130,7 +130,7 @@ export function renderCalendarsSettings(tab, containerEl) {
       .setDesc(t("settings.read_ical_feeds_desc"))
       .addToggle((tgl) => tgl.setValue(!!s.icalCal).onChange(async (v) => {
         s.icalCal = v;
-        tab.plugin.cal.cache.clear();
+        tab.plugin.cal.resetCache();
         await tab.plugin.saveData(s);
         tab.plugin.refresh();
         tab.display();
@@ -250,7 +250,7 @@ function renderIcalFeeds(tab, containerEl) {
     plugin.secret("ical-urls", urls.join("\n"));
     plugin.ical?.reset();
     plugin.settings.icalCal = urls.length > 0;
-    plugin.cal.cache.clear();
+    plugin.cal.resetCache();
     await plugin.saveData(plugin.settings);
     plugin.refresh();
     if (lines.length > 10) new OB.Notice(t("settings.ical_too_many"), 6000);
@@ -261,7 +261,7 @@ function renderIcalFeeds(tab, containerEl) {
       plugin.secret("ical-urls", "");
       plugin.ical?.reset();
       plugin.settings.icalCal = false;
-      plugin.cal.cache.clear();
+      plugin.cal.resetCache();
       await plugin.saveData(plugin.settings);
       plugin.refresh();
       tab.display();

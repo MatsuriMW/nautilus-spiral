@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.10.0 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.10.1 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -646,6 +646,7 @@ var ZH_MESSAGES = {
   "plugin.goal_tpl": "{v0}	- 🎯 目标：{v1}",
   "plugin.go_update": "去更新",
   "plugin.i_send_now_anytime_to": "<i>💬 回「?」随时看 · 「睡了」「起了」记作息</i>",
+  "plugin.ical_feed_failed": "第 {v0} 个 iCal 订阅读取失败。请检查地址，或稍后重试。",
   "plugin.insert_spiral_chart_into_daily": "在日记里插入螺旋图",
   "plugin.just_finished_tpl": "🎉 刚做完：{v0}",
   "plugin.left_tpl": "      {v0} {v1}剩 {v2}",
@@ -1077,7 +1078,7 @@ var ZH_MESSAGES = {
   "settings.google_antigravity_session_logs": "Google Antigravity 会话日志",
   "settings.google_calendar": "Google 日历",
   "settings.google_calendar_connected": "Google 日历连上了",
-  "settings.google_calendar_needs_encrypted_storage": "需要 Obsidian 1.11.5 或更高版本才能保存 Google 授权：从该版本起秘密存储才在磁盘上加密，更低的版本只能把令牌明文写进 data.json，所以这项功能已经停用。升级 Obsidian 后重新打开设置即可连接",
+  "settings.google_calendar_needs_encrypted_storage": "Google 日历需要 Obsidian 1.11.5 或更高版本的加密存储。请升级 Obsidian 后再连接。",
   "settings.hard_rules_today_s_note": "硬规则（只管今天的日记）",
   "settings.heading_from_your_template_e": "输入模板中的标题（如 ## AI 记录），找不到时自动落到日记末尾",
   "settings.highlight_continuous_work_after_minutes": "持续工作高亮（分钟）",
@@ -1085,7 +1086,7 @@ var ZH_MESSAGES = {
   "settings.ical_clear": "清除地址",
   "settings.ical_feeds": "iCal 订阅（Google 私密地址）",
   "settings.ical_invalid": "有地址不是 https 链接，什么都没保存",
-  "settings.ical_needs_encrypted_storage": "需要 Obsidian 1.11.5 或更高版本才能保存日历地址（地址等于该日历的密码）；更低版本只能明文写进 data.json，所以这项功能已停用",
+  "settings.ical_needs_encrypted_storage": "iCal 订阅需要 Obsidian 1.11.5 或更高版本的加密存储。请升级 Obsidian 后再保存订阅地址。",
   "settings.ical_no_addresses": "还没有地址。粘一个私密 iCal 地址，再点「保存地址」",
   "settings.ical_paste_placeholder": "粘贴私密 iCal 地址，每行一个，最多 10 个",
   "settings.ical_save": "保存地址",
@@ -2089,6 +2090,7 @@ var EN_MESSAGES = {
   "plugin.goal_tpl": "{v0}	- 🎯 Goal: {v1}",
   "plugin.go_update": "Update",
   "plugin.i_send_now_anytime_to": "<i>💬 Send /now anytime to check</i>",
+  "plugin.ical_feed_failed": "Couldn’t read iCal subscription {v0}. Check its address or try again later.",
   "plugin.insert_spiral_chart_into_daily": "Insert spiral chart into daily note",
   "plugin.just_finished_tpl": "🎉 Just finished: {v0}",
   "plugin.left_tpl": "      {v0} {v1}{v2} left",
@@ -2520,7 +2522,7 @@ var EN_MESSAGES = {
   "settings.google_antigravity_session_logs": "Google Antigravity session logs",
   "settings.google_calendar": "Google Calendar",
   "settings.google_calendar_connected": "Google Calendar connected",
-  "settings.google_calendar_needs_encrypted_storage": "Saving a Google authorization needs Obsidian 1.11.5 or newer: secret storage is only encrypted on disk from that version, and older versions could only write the token to data.json in plaintext, so this feature is disabled here. Update Obsidian and reopen settings to connect",
+  "settings.google_calendar_needs_encrypted_storage": "Google Calendar requires encrypted secret storage in Obsidian 1.11.5 or later. Update Obsidian to connect.",
   "settings.hard_rules_today_s_note": "Hard rules (today's note only)",
   "settings.heading_from_your_template_e": "Heading from your template (e.g. ## AI Log); falls back to bottom if missing",
   "settings.highlight_continuous_work_after_minutes": "Highlight continuous work after (minutes)",
@@ -2528,7 +2530,7 @@ var EN_MESSAGES = {
   "settings.ical_clear": "Clear addresses",
   "settings.ical_feeds": "iCal subscriptions (Google secret address)",
   "settings.ical_invalid": "Some address is not an https link, nothing was saved",
-  "settings.ical_needs_encrypted_storage": "Saving calendar addresses needs Obsidian 1.11.5 or newer, because an address works like that calendar's password; older versions could only write it to data.json in plaintext, so this feature is disabled here",
+  "settings.ical_needs_encrypted_storage": "iCal subscriptions require encrypted secret storage in Obsidian 1.11.5 or later. Update Obsidian to save subscription addresses.",
   "settings.ical_no_addresses": "No address yet. Paste a secret iCal address, then click Save addresses",
   "settings.ical_paste_placeholder": "Paste secret iCal addresses, one per line, up to 10",
   "settings.ical_save": "Save addresses",
@@ -11520,12 +11522,15 @@ function expandRule(dtstart, rule, from, to) {
   }
   if (freq === "WEEKLY") {
     const base = new Date(wall.y, wall.mo - 1, wall.d).getDay();
-    const monday = new Date(wall.y, wall.mo - 1, wall.d - (base + 6) % 7);
-    const weekdays = byday.length ? [...new Set(byday.map((b) => b.wd))].sort((a, b) => a - b) : [base];
+    const weekStart = WEEKDAY_INDEX[String(rule.WKST || "MO").toUpperCase()] ?? WEEKDAY_INDEX.MO;
+    const offset = (wd) => (wd - weekStart + 7) % 7;
+    const firstWeek = new Date(wall.y, wall.mo - 1, wall.d - offset(base));
+    const weekdays = byday.length ? byday.map((b) => b.wd) : [base];
+    const offsets = [...new Set(weekdays.map(offset))].sort((a, b) => a - b);
     const startW = count ? 0 : Math.max(0, Math.floor((from - dtstart.ms) / (7 * interval * DAY_MS)) - 2);
     for (let w = startW; w < startW + MAX_PERIODS && !done; w++) {
-      for (const wd of weekdays) {
-        const cursor = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + w * interval * 7 + (wd + 6) % 7);
+      for (const dayOffset of offsets) {
+        const cursor = new Date(firstWeek.getFullYear(), firstWeek.getMonth(), firstWeek.getDate() + w * interval * 7 + dayOffset);
         if (!take(emit(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate()))) break;
       }
     }
@@ -11541,6 +11546,7 @@ function expandRule(dtstart, rule, from, to) {
     const year = monthly ? Math.floor(totalMonths / 12) : wall.y + p * interval;
     const monthList = monthly ? [totalMonths % 12 + 1] : months;
     for (const mo of monthList) {
+      if (monthly && bymonth.length && !bymonth.includes(mo)) continue;
       for (const d of candidateDays(year, mo, wall.d, byday, bymonthday)) {
         if (!take(emit(year, mo, d))) break;
       }
@@ -11573,12 +11579,14 @@ function parseIcal(text, { from = 0, to = Number.MAX_SAFE_INTEGER } = {}) {
     if (current) current.push(prop);
     else if (prop.name === "X-WR-CALNAME") calendar = unescapeIcsText(prop.value);
   }
-  const overridesByKey = /* @__PURE__ */ new Map();
+  const overridesByUid = /* @__PURE__ */ new Map();
   for (const props of overrides) {
     const uid = props.find((p) => p.name === "UID")?.value || "";
     const rid = props.find((p) => p.name === "RECURRENCE-ID");
     const stamp = rid ? parseStamp(rid.value, rid.params.TZID || "") : null;
-    if (uid && stamp) overridesByKey.set(`${uid}@${stamp.ms}`, props);
+    if (!uid || !stamp) continue;
+    if (!overridesByUid.has(uid)) overridesByUid.set(uid, /* @__PURE__ */ new Map());
+    overridesByUid.get(uid).set(stamp.ms, props);
   }
   const events = [];
   for (const props of masters) {
@@ -11608,17 +11616,19 @@ function parseIcal(text, { from = 0, to = Number.MAX_SAFE_INTEGER } = {}) {
     const rrule = prop("RRULE");
     let starts = [];
     if (rrule) {
-      const result = expandRule(dtstart, parseRule(rrule.value), from, to);
+      const result = expandRule(dtstart, parseRule(rrule.value), from - durationMs, to);
       if (result.unsupported) {
         unsupported += 1;
         continue;
       }
       starts = result.starts;
-    } else if (dtstart.ms >= from && dtstart.ms < to) {
+    } else {
       starts = [dtstart.ms];
     }
+    const seriesOverrides = overridesByUid.get(uid);
+    if (seriesOverrides) starts = [.../* @__PURE__ */ new Set([...starts, ...seriesOverrides.keys()])].sort((a, b) => a - b);
     for (const start of starts) {
-      const override = uid ? overridesByKey.get(`${uid}@${start}`) : null;
+      const override = seriesOverrides?.get(start);
       if (override) {
         if (String(override.find((p) => p.name === "STATUS")?.value || "").toUpperCase() === "CANCELLED") continue;
         const osProp = override.find((p) => p.name === "DTSTART");
@@ -11626,7 +11636,7 @@ function parseIcal(text, { from = 0, to = Number.MAX_SAFE_INTEGER } = {}) {
         const oeProp = override.find((p) => p.name === "DTEND");
         const startMs = os ? os.ms : start;
         const endMs = oeProp ? parseStamp(oeProp.value, oeProp.params.TZID || "")?.ms ?? startMs + durationMs : startMs + durationMs;
-        if (endMs <= from || startMs >= to) continue;
+        if (endMs <= startMs || endMs <= from || startMs >= to) continue;
         events.push({
           id: `${uid}@${start}`,
           title: unescapeIcsText(override.find((p) => p.name === "SUMMARY")?.value || "") || title,
@@ -11680,7 +11690,6 @@ var IcalCalendar = class {
     this.host = host;
     this.cache = /* @__PURE__ */ new Map();
     this.unsupported = 0;
-    this.errors = [];
   }
   /** Normalized, de-duplicated, capped feed URLs. */
   feeds() {
@@ -11694,46 +11703,47 @@ var IcalCalendar = class {
   }
   /** Raw feed text, cached briefly so one day-window does not refetch every feed. */
   async text(url) {
-    const hit = this.cache.get(url);
+    const cache = this.cache;
+    const hit = cache.get(url);
     if (hit && Date.now() - hit.at < FEED_TTL_MS) return hit.text;
     const r = await this.host.http({ url, method: "GET" });
     const text = typeof r?.text === "string" ? r.text : "";
-    if (r?.status !== 200 || !/BEGIN:VCALENDAR/i.test(text)) throw new Error(`iCal ${r?.status || 0} ${url.replace(/\/private-[^/]+/, "/private-***")}`);
-    this.cache.set(url, { at: Date.now(), text });
+    if (r?.status !== 200 || !/BEGIN:VCALENDAR/i.test(text)) throw new Error("Invalid iCal response");
+    if (cache === this.cache) cache.set(url, { at: Date.now(), text });
     return text;
   }
   /**
    * Events overlapping `[from, to)`, tagged with `calendar` (feed name) so the shared skip filter applies.
-   * A failing feed is reported through `errors` and does not drop the others.
+   * Return errors alongside events so a failed feed does not hide healthy ones.
    */
   async events(from, to, skip = /* @__PURE__ */ new Set()) {
-    this.errors = [];
+    const cache = this.cache;
+    const errors = [];
     let unsupported = 0;
-    const out = [];
-    for (const url of this.feeds()) {
+    const events = [];
+    for (const [index, url] of this.feeds().entries()) {
+      if (cache !== this.cache) break;
       let parsed;
       try {
         parsed = parseIcal(await this.text(url), { from, to });
-      } catch (e) {
-        this.errors.push(String(e?.message || e));
+      } catch {
+        errors.push(t("plugin.ical_feed_failed", { v0: index + 1 }));
         continue;
       }
       unsupported += parsed.unsupported;
       const name = parsed.calendar || "iCal";
       for (const e of parsed.events) {
         if (skip.has(name) || skip.has(e.calendar)) continue;
-        out.push({ ...e, calendar: e.calendar || name });
+        events.push({ ...e, calendar: e.calendar || name });
       }
     }
-    this.unsupported = unsupported;
-    if (this.errors.length && !out.length) throw new Error(this.errors.join("\n"));
-    return out;
+    if (cache === this.cache) this.unsupported = unsupported;
+    return { events, errors };
   }
   /** Clear cached feed text (used when the user edits the URL list). */
   reset() {
-    this.cache.clear();
+    this.cache = /* @__PURE__ */ new Map();
     this.unsupported = 0;
-    this.errors = [];
   }
 };
 function feedLinesFromSecret(value) {
@@ -11801,6 +11811,11 @@ var MacCalendar = class {
   constructor(host = defaultHost) {
     this.host = host;
     this.cache = /* @__PURE__ */ new Map();
+    this.busy = /* @__PURE__ */ new Set();
+  }
+  /** Drop cached days and disown any requests started with the old calendar settings. */
+  resetCache() {
+    this.cache.clear();
     this.busy = /* @__PURE__ */ new Set();
   }
   async call(args) {
@@ -26101,7 +26116,7 @@ function renderCalendarsSettings(tab, containerEl) {
     containerEl.createEl("h3", { text: t("settings.macos_calendar") });
     new OB20.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
       s.calendar = v;
-      tab.plugin.cal.cache.clear();
+      tab.plugin.cal.resetCache();
       await tab.plugin.saveData(s);
       tab.plugin.refresh();
       tab.display();
@@ -26128,7 +26143,7 @@ function renderCalendarsSettings(tab, containerEl) {
   } else {
     new OB20.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
       s.googleCal = v;
-      tab.plugin.cal.cache.clear();
+      tab.plugin.cal.resetCache();
       await tab.plugin.saveData(s);
       tab.plugin.refresh();
       tab.display();
@@ -26159,7 +26174,7 @@ function renderCalendarsSettings(tab, containerEl) {
       }));
       conn.addButton((b) => b.setButtonText(t("settings.disconnect")).onClick(() => {
         g.disconnect();
-        tab.plugin.cal.cache.clear();
+        tab.plugin.cal.resetCache();
         tab.plugin.refresh();
         tab.display();
       }));
@@ -26169,7 +26184,7 @@ function renderCalendarsSettings(tab, containerEl) {
         try {
           await g.connect();
           new OB20.Notice(t("settings.google_calendar_connected"));
-          tab.plugin.cal.cache.clear();
+          tab.plugin.cal.resetCache();
           tab.plugin.refresh();
         } catch (e) {
           new OB20.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
@@ -26184,7 +26199,7 @@ function renderCalendarsSettings(tab, containerEl) {
   } else {
     new OB20.Setting(containerEl).setName(t("settings.read_ical_feeds")).setDesc(t("settings.read_ical_feeds_desc")).addToggle((tgl) => tgl.setValue(!!s.icalCal).onChange(async (v) => {
       s.icalCal = v;
-      tab.plugin.cal.cache.clear();
+      tab.plugin.cal.resetCache();
       await tab.plugin.saveData(s);
       tab.plugin.refresh();
       tab.display();
@@ -26288,7 +26303,7 @@ function renderIcalFeeds(tab, containerEl) {
     plugin.secret("ical-urls", urls.join("\n"));
     plugin.ical?.reset();
     plugin.settings.icalCal = urls.length > 0;
-    plugin.cal.cache.clear();
+    plugin.cal.resetCache();
     await plugin.saveData(plugin.settings);
     plugin.refresh();
     if (lines.length > 10) new OB20.Notice(t("settings.ical_too_many"), 6e3);
@@ -26299,7 +26314,7 @@ function renderIcalFeeds(tab, containerEl) {
       plugin.secret("ical-urls", "");
       plugin.ical?.reset();
       plugin.settings.icalCal = false;
-      plugin.cal.cache.clear();
+      plugin.cal.resetCache();
       await plugin.saveData(plugin.settings);
       plugin.refresh();
       tab.display();
@@ -26948,7 +26963,7 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
     this.removeTocScroll?.();
     this.removeTocScroll = null;
     if (this.skipWas !== void 0 && this.skipWas !== this.plugin.settings.calendarSkip) {
-      this.plugin.cal.cache.clear();
+      this.plugin.cal.resetCache();
       this.plugin.refresh();
     }
     this.skipWas = void 0;
@@ -33147,8 +33162,9 @@ function getCalendarForDate(plugin, date) {
   return c || null;
 }
 async function loadCalendarForDate(plugin, date, key) {
-  if (plugin.cal.busy.has(key)) return;
-  plugin.cal.busy.add(key);
+  const pending = plugin.cal.busy;
+  if (pending.has(key)) return;
+  pending.add(key);
   const prev = plugin.cal.cache.get(key);
   let next;
   try {
@@ -33177,11 +33193,10 @@ async function loadCalendarForDate(plugin, date, key) {
       }
     }
     if (ical) {
-      try {
-        raw.push(...await plugin.ical.events(from, to, skip));
-      } catch (e) {
-        errors.push(String(e.message || e));
-      }
+      if (pending !== plugin.cal.busy) return;
+      const result = await plugin.ical.events(from, to, skip);
+      raw.push(...result.events);
+      errors.push(...result.errors);
     }
     for (const e of raw) {
       if (skip.has(e.calendar)) continue;
@@ -33202,8 +33217,9 @@ async function loadCalendarForDate(plugin, date, key) {
     console.error("[螺旋日程] 读取日历失败", e);
     next = { at: Date.now(), items: [], allDay: [], error: String(e.message || e) };
   } finally {
-    plugin.cal.busy.delete(key);
+    pending.delete(key);
   }
+  if (pending !== plugin.cal.busy) return;
   plugin.cal.cache.set(key, next);
   const sig = (c) => c && JSON.stringify([c.items.map((i) => [i.label, i.start, i.end, i.cal?.color]), c.allDay.map((e) => e.title), c.error]);
   if (sig(prev) !== sig(next)) plugin.refresh?.();
@@ -33992,6 +34008,7 @@ var OB37 = __toESM(require("obsidian"), 1);
 var SECRET_KEY_PREFIX = "nautilus-spiral-";
 function accessPluginSecret(plugin, id, value) {
   if (!hasSecretStorage2(plugin.app)) return "";
+  if ((id.startsWith("google-") || id === "ical-urls") && !hasEncryptedSecretStore(plugin.app)) return "";
   const key = `${SECRET_KEY_PREFIX}${id}`;
   const store = plugin.app.secretStorage;
   if (value === void 0) return store.getSecret(key) || "";
@@ -36907,7 +36924,7 @@ var NautilusSpiral = class extends OB45.Plugin {
         }
       }
     }
-    if (mig.meta.needsSave || applySecretStoragePolicy(this)) await this.saveData(this.settings);
+    if (applySecretStoragePolicy(this) || mig.meta.needsSave) await this.saveData(this.settings);
     this.ensurePomodoro();
     registerPluginStyles(this);
     this.applyColors();

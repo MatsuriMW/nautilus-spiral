@@ -966,7 +966,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
         },
         secret(id, value) { return proto.secret.call(this, id, value); },
         ical: { unsupported: 0, reset() { plugin._reset = true; } },
-        cal: { cache: new Map() },
+        cal: { resetCache() { plugin._resetDays = true; } },
         saveData: async () => {},
         refresh: () => {},
       };
@@ -987,6 +987,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       assert.equal(secretMap.get('nautilus-spiral-ical-urls'), feedUrl, 'address lives in SecretStorage');
       assert.equal(plugin.settings.icalCal, true, 'saving addresses also turns the toggle on');
       assert.equal(plugin._reset, true, 'feed cache is reset so the new address is used immediately');
+      assert.equal(plugin._resetDays, true, 'cached dates are invalidated when subscriptions change');
       assert.equal(plugin.settings.secrets, undefined, 'no plaintext bag is created in data.json');
 
       render();

@@ -189,12 +189,15 @@ function expandRule(dtstart, rule, from, to) {
 
   if (freq === "WEEKLY") {
     const base = new Date(wall.y, wall.mo - 1, wall.d).getDay();
-    const monday = new Date(wall.y, wall.mo - 1, wall.d - ((base + 6) % 7));
-    const weekdays = byday.length ? [...new Set(byday.map((b) => b.wd))].sort((a, b) => a - b) : [base];
+    const weekStart = WEEKDAY_INDEX[String(rule.WKST || "MO").toUpperCase()] ?? WEEKDAY_INDEX.MO;
+    const offset = (wd) => (wd - weekStart + 7) % 7;
+    const firstWeek = new Date(wall.y, wall.mo - 1, wall.d - offset(base));
+    const weekdays = byday.length ? byday.map((b) => b.wd) : [base];
+    const offsets = [...new Set(weekdays.map(offset))].sort((a, b) => a - b);
     const startW = count ? 0 : Math.max(0, Math.floor((from - dtstart.ms) / (7 * interval * DAY_MS)) - 2);
     for (let w = startW; w < startW + MAX_PERIODS && !done; w++) {
-      for (const wd of weekdays) {
-        const cursor = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + w * interval * 7 + ((wd + 6) % 7));
+      for (const dayOffset of offsets) {
+        const cursor = new Date(firstWeek.getFullYear(), firstWeek.getMonth(), firstWeek.getDate() + w * interval * 7 + dayOffset);
         if (!take(emit(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate()))) break;
       }
     }
@@ -211,6 +214,7 @@ function expandRule(dtstart, rule, from, to) {
     const year = monthly ? Math.floor(totalMonths / 12) : wall.y + p * interval;
     const monthList = monthly ? [(totalMonths % 12) + 1] : months;
     for (const mo of monthList) {
+      if (monthly && bymonth.length && !bymonth.includes(mo)) continue;
       for (const d of candidateDays(year, mo, wall.d, byday, bymonthday)) {
         if (!take(emit(year, mo, d))) break;
       }
@@ -246,12 +250,14 @@ export function parseIcal(text, { from = 0, to = Number.MAX_SAFE_INTEGER } = {})
     else if (prop.name === "X-WR-CALNAME") calendar = unescapeIcsText(prop.value);
   }
 
-  const overridesByKey = new Map();
+  const overridesByUid = new Map();
   for (const props of overrides) {
     const uid = props.find((p) => p.name === "UID")?.value || "";
     const rid = props.find((p) => p.name === "RECURRENCE-ID");
     const stamp = rid ? parseStamp(rid.value, rid.params.TZID || "") : null;
-    if (uid && stamp) overridesByKey.set(`${uid}@${stamp.ms}`, props);
+    if (!uid || !stamp) continue;
+    if (!overridesByUid.has(uid)) overridesByUid.set(uid, new Map());
+    overridesByUid.get(uid).set(stamp.ms, props);
   }
 
   const events = [];
@@ -282,15 +288,18 @@ export function parseIcal(text, { from = 0, to = Number.MAX_SAFE_INTEGER } = {})
     const rrule = prop("RRULE");
     let starts = [];
     if (rrule) {
-      const result = expandRule(dtstart, parseRule(rrule.value), from, to);
+      const result = expandRule(dtstart, parseRule(rrule.value), from - durationMs, to);
       if (result.unsupported) { unsupported += 1; continue; }
       starts = result.starts;
-    } else if (dtstart.ms >= from && dtstart.ms < to) {
+    } else {
       starts = [dtstart.ms];
     }
 
+    // An override can move into the window even when its original occurrence is outside it.
+    const seriesOverrides = overridesByUid.get(uid);
+    if (seriesOverrides) starts = [...new Set([...starts, ...seriesOverrides.keys()])].sort((a, b) => a - b);
     for (const start of starts) {
-      const override = uid ? overridesByKey.get(`${uid}@${start}`) : null;
+      const override = seriesOverrides?.get(start);
       if (override) {
         if (String(override.find((p) => p.name === "STATUS")?.value || "").toUpperCase() === "CANCELLED") continue;
         const osProp = override.find((p) => p.name === "DTSTART");
@@ -298,7 +307,7 @@ export function parseIcal(text, { from = 0, to = Number.MAX_SAFE_INTEGER } = {})
         const oeProp = override.find((p) => p.name === "DTEND");
         const startMs = os ? os.ms : start;
         const endMs = oeProp ? (parseStamp(oeProp.value, oeProp.params.TZID || "")?.ms ?? startMs + durationMs) : startMs + durationMs;
-        if (endMs <= from || startMs >= to) continue;
+        if (endMs <= startMs || endMs <= from || startMs >= to) continue;
         events.push({
           id: `${uid}@${start}`,
           title: unescapeIcsText(override.find((p) => p.name === "SUMMARY")?.value || "") || title,
