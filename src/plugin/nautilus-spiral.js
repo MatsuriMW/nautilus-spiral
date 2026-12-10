@@ -43,6 +43,7 @@ import {
   serializeSettingsPayload,
 } from "../storage/settings-store.js";
 import { GoogleCalendar } from "../host/calendar-google.js";
+import { IcalCalendar, feedLinesFromSecret } from "../host/calendar-ical.js";
 import { MacCalendar } from "../host/calendar-mac.js";
 import { defaultHost } from "../host/desktop-adapter.js";
 import { buildTerminalResumeCommand, clearHostTimeout, hostManagesPluginUpdates, setHostTimeout } from "../host/capabilities.js";
@@ -106,6 +107,7 @@ import {
   loadCalendarForDate,
   mergeCalendarItems,
   useGoogleCalendar,
+  useIcalCalendar,
   useMacCalendar,
 } from "./calendar-service.js";
 import {
@@ -145,6 +147,7 @@ import {
 import { clearOnlineLicense, nextOnlineCheckDelayMs, refreshOnlineLicense } from "./online-license.js";
 import {
   accessPluginSecret,
+  applySecretStoragePolicy,
   buildPluginDebugInfo,
   checkPluginUpdates,
   copyPluginDebugInfo,
@@ -290,7 +293,7 @@ export default class NautilusSpiral extends OB.Plugin {
         } catch { /* ignore in test harness */ }
       }
     }
-    if (mig.meta.needsSave) await this.saveData(this.settings);
+    if (mig.meta.needsSave || applySecretStoragePolicy(this)) await this.saveData(this.settings);
     this.ensurePomodoro();
     registerPluginStyles(this);
     this.applyColors();
@@ -304,18 +307,21 @@ export default class NautilusSpiral extends OB.Plugin {
     this.states = new Map();
     this.pastDayCache = new Map();
     this.cal = new MacCalendar(this.host);
+    const http = async (req) => {
+      const r = await OB.requestUrl({ ...req, throw: false });
+      let json = null, text = "";
+      try { json = r.json; } catch { /* non-JSON body */ }
+      try { text = r.text; } catch { /* binary body */ }
+      return { status: r.status, json: json || {}, text };
+    };
     this.gcal = new GoogleCalendar({
       get: (id) => this.secret(`google-${id}`),
       set: (id, value) => this.secret(`google-${id}`, value),
       clientId: () => String(this.settings.googleClientId || "").trim(),
-      http: async (req) => {
-        const r = await OB.requestUrl({ ...req, throw: false });
-        let json = null;
-        try { json = r.json; } catch { /* non-JSON body */ }
-        return { status: r.status, json: json || {} };
-      },
+      http,
       open: (url) => this.host.openExternalUrl(url),
     }, this.host);
+    this.ical = new IcalCalendar({ urls: () => feedLinesFromSecret(this.secret("ical-urls")), http });
 
     this.core = {
       parseJournal,
@@ -717,6 +723,7 @@ export default class NautilusSpiral extends OB.Plugin {
 
   useMacCal() { return useMacCalendar(this); }
   useGoogleCal() { return useGoogleCalendar(this); }
+  useIcalCal() { return useIcalCalendar(this); }
   calendarFor(date) { return getCalendarForDate(this, date); }
   async loadCalendar(date, key) { return loadCalendarForDate(this, date, key); }
   withCalendar(items, date) { return mergeCalendarItems(this, items, date); }

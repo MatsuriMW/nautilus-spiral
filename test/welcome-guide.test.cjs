@@ -594,6 +594,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       constructor(parent) { this.parent = parent; this.el = parent.createDiv({ cls: 'setting-item' }); this.settingEl = this.el; this.controlEl = this.el; this.buttons = []; this.texts = []; this.toggles = []; this.dropdowns = []; this.textAreas = []; this.extraButtons = []; }
       setName(n) { this.name = n; this.el.createDiv({ cls: 'setting-item-name', text: n }); return this; }
       setDesc(d) { this.desc = d; this.el.createDiv({ cls: 'setting-item-description', text: d }); return this; }
+      setDisabled(v) { this.disabled = v; return this; }
       addToggle(fn) { const t = { val: false, setValue: (v) => { t.val = v; return t; }, setDisabled: () => t, onChange: (cb) => { t.cb = cb; return t; } }; fn(t); this.toggles.push(t); return this; }
       addDropdown(fn) { const d = { options: [], val: '', addOption: (k, v) => { d.options.push([k, v]); return d; }, setValue: (v) => { d.val = v; return d; }, onChange: (cb) => { d.cb = cb; return d; } }; fn(d); this.dropdowns.push(d); return this; }
       addText(fn) { const i = makeEl('input'); const t = { inputEl: i, setPlaceholder: () => t, setValue: (v) => { i.value = v; return t; }, setDisabled: () => t, onChange: (cb) => { t.cb = cb; return t; } }; fn(t); this.texts.push(t); return this; }
@@ -862,6 +863,13 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     revTab.page = 1;
     revTab.display();
     assert.ok(createdSettings.some((x) => x.name === '读 Google 日历'), 'Calendars section renders extracted controls');
+    const googleRow = createdSettings.find((x) => x.name === '读 Google 日历');
+    assert.ok(String(googleRow.desc).includes('1.11.5'), 'a host without encrypted secret storage gets the upgrade prompt');
+    assert.equal(googleRow.toggles.length, 0, 'no Google Calendar toggle is offered on such a host');
+    const icalRow = createdSettings.find((x) => x.name === '读 iCal 订阅');
+    assert.ok(icalRow, 'iCal subscription row renders');
+    assert.ok(String(icalRow.desc).includes('1.11.5'), 'iCal row explains the encrypted-storage requirement too');
+    assert.equal(icalRow.toggles.length, 0, 'no iCal toggle on a host without encrypted secret storage');
     assert.ok(createdSettings.some((x) => x.name === 'Discord Webhook 提醒'), 'Calendars section renders advanced Discord webhook option');
 
     // Update checker runtime lifecycle (throttle, manual check, prompt, unloaded guard, command)
@@ -929,6 +937,75 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       assert.equal(await up.checkForUpdates({ manual: true }), null);
     } finally {
       global.fetch = origFetch;
+    }
+
+    // iCal subscriptions on a host WITH encrypted SecretStorage: paste → save → keychain only, clear, reject invalid
+    {
+      const collected = [];
+      class SpySecure extends FakeSetting { constructor(parent) { super(parent); collected.push(this); } }
+      const notices = [];
+      const obSecure = {
+        ...obSettings,
+        apiVersion: '1.12.2',
+        Setting: SpySecure,
+        Notice: function FakeNotice(msg) { notices.push(msg); this.hide = () => {}; },
+      };
+      const ctxSecure = { require: (id) => (id === 'obsidian' ? obSecure : require(id)), module: { exports: {} }, console, process, Buffer, Date, URL, URLSearchParams, setTimeout, clearTimeout };
+      vm.runInNewContext(code, ctxSecure, { filename: source });
+      const { SpiralSettings: SecureTab, DEFAULTS: SecureDefaults } = ctxSecure.module.exports.core;
+      const proto = ctxSecure.module.exports.prototype;
+      const secretMap = new Map();
+      const plugin = {
+        settings: { ...SecureDefaults, icalCal: true },
+        app: {
+          secretStorage: {
+            getSecret: (k) => secretMap.get(k) || '',
+            setSecret: (k, v) => secretMap.set(k, v),
+            deleteSecret: (k) => secretMap.delete(k),
+          },
+        },
+        secret(id, value) { return proto.secret.call(this, id, value); },
+        ical: { unsupported: 0, reset() { plugin._reset = true; } },
+        cal: { cache: new Map() },
+        saveData: async () => {},
+        refresh: () => {},
+      };
+      const tab = new SecureTab({}, plugin);
+      tab.display = () => {};
+      const render = () => { collected.length = 0; tab.renderCalendars(makeEl('div')); };
+      const rowOf = (name) => collected.find((s) => s.name === name);
+      const feedUrl = 'https://calendar.google.com/calendar/ical/x/private-y/basic.ics';
+
+      render();
+      const addressRow = rowOf('日历地址');
+      assert.ok(addressRow, 'iCal address row renders once the toggle is on');
+      assert.equal(addressRow.desc, '还没有地址。粘一个私密 iCal 地址，再点「保存地址」');
+
+      addressRow.textAreas[0].inputEl.value = feedUrl;
+      await addressRow.buttons.find((b) => b.text === '保存地址').cb();
+      assert.equal(plugin.secret('ical-urls'), feedUrl, 'save writes the pasted address');
+      assert.equal(secretMap.get('nautilus-spiral-ical-urls'), feedUrl, 'address lives in SecretStorage');
+      assert.equal(plugin.settings.icalCal, true, 'saving addresses also turns the toggle on');
+      assert.equal(plugin._reset, true, 'feed cache is reset so the new address is used immediately');
+      assert.equal(plugin.settings.secrets, undefined, 'no plaintext bag is created in data.json');
+
+      render();
+      const savedRow = rowOf('日历地址');
+      assert.ok(String(savedRow.desc).includes('已保存 1 个地址'), 'settings report the saved count');
+      assert.ok(!String(savedRow.desc).includes('private-y'), 'the secret address is never echoed back');
+
+      await savedRow.buttons.find((b) => b.text === '清除地址').cb();
+      assert.equal(plugin.secret('ical-urls'), '', 'clear removes the address from SecretStorage');
+      assert.equal(plugin.settings.icalCal, false, 'clear also turns the toggle off');
+
+      plugin.settings.icalCal = true;
+      render();
+      const invalidRow = rowOf('日历地址');
+      invalidRow.textAreas[0].inputEl.value = 'http://insecure.example.com/a.ics';
+      await invalidRow.buttons.find((b) => b.text === '保存地址').cb();
+      assert.ok(notices.some((m) => m.includes('https')), 'non-https input is rejected with a notice');
+      assert.equal(plugin.secret('ical-urls'), '', 'rejected input writes nothing');
+      assert.equal(plugin.settings.icalCal, true, 'rejected input leaves the toggle untouched');
     }
   }
 

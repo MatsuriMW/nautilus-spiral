@@ -84,6 +84,7 @@ const SAFE_CONFIG_KEYS = [
   "format",
   "calendar",
   "googleCal",
+  "icalCal",
   "showAi",
   "showMain",
   "requireMainGoal",

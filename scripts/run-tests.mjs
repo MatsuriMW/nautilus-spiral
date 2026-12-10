@@ -18,6 +18,9 @@ const unitTests = [
   "unit-lint.test.cjs",
   "unit-design-lint.test.cjs",
   "unit-protocol-golden.test.cjs",
+  "unit-ical.test.cjs",
+  "calendar-ical.test.cjs",
+  "unit-secret-store.test.cjs",
   "unit-submenu-aim.test.cjs",
 ];
 
@@ -28,6 +31,7 @@ const bundleSuites = [
   "enhanced.test.cjs",
   "pomodoro.test.cjs",
   "priority.test.cjs",
+  "secrets.test.cjs",
   "review.test.cjs",
   "welcome-guide.test.cjs",
 ];

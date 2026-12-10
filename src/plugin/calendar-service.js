@@ -17,12 +17,21 @@ export function useGoogleCalendar(plugin) {
 }
 
 /**
+ * Determine whether subscribed iCal feeds are enabled and configured.
+ */
+export function useIcalCalendar(plugin) {
+  if (!plugin.settings.icalCal) return false;
+  return Boolean(plugin.ical?.feeds?.().length);
+}
+
+/**
  * Read cached calendar events for `date` and refresh asynchronously when missing or stale.
  */
 export function getCalendarForDate(plugin, date) {
   const mac = typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin);
   const gcal = typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin);
-  if (!mac && !gcal) return null;
+  const ical = typeof plugin.useIcalCal === "function" ? plugin.useIcalCal() : useIcalCalendar(plugin);
+  if (!mac && !gcal && !ical) return null;
   const key = date.format("YYYY-MM-DD");
   const c = plugin.cal.cache.get(key);
   const past = isPastDate(date, plugin.today());
@@ -35,7 +44,7 @@ export function getCalendarForDate(plugin, date) {
 }
 
 /**
- * Fetch and deduplicate macOS + Google Calendar events for the logical day window of `date`.
+ * Fetch and deduplicate macOS + Google + iCal events for the logical day window of `date`.
  */
 export async function loadCalendarForDate(plugin, date, key) {
   if (plugin.cal.busy.has(key)) return;
@@ -52,11 +61,15 @@ export async function loadCalendarForDate(plugin, date, key) {
     const raw = [], errors = [];
     const mac = typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin);
     const gcal = typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin);
+    const ical = typeof plugin.useIcalCal === "function" ? plugin.useIcalCal() : useIcalCalendar(plugin);
     if (mac) {
       try { raw.push(...await plugin.cal.call([from, to])); } catch (e) { errors.push(String(e.message || e)); }
     }
     if (gcal) {
       try { raw.push(...await plugin.gcal.events(from, to, skip)); } catch (e) { errors.push(String(e.message || e)); }
+    }
+    if (ical) {
+      try { raw.push(...await plugin.ical.events(from, to, skip)); } catch (e) { errors.push(String(e.message || e)); }
     }
     for (const e of raw) {
       if (skip.has(e.calendar)) continue;

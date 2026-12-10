@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.9.3 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.10.0 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -1077,9 +1077,21 @@ var ZH_MESSAGES = {
   "settings.google_antigravity_session_logs": "Google Antigravity 会话日志",
   "settings.google_calendar": "Google 日历",
   "settings.google_calendar_connected": "Google 日历连上了",
+  "settings.google_calendar_needs_encrypted_storage": "需要 Obsidian 1.11.5 或更高版本才能保存 Google 授权：从该版本起秘密存储才在磁盘上加密，更低的版本只能把令牌明文写进 data.json，所以这项功能已经停用。升级 Obsidian 后重新打开设置即可连接",
   "settings.hard_rules_today_s_note": "硬规则（只管今天的日记）",
   "settings.heading_from_your_template_e": "输入模板中的标题（如 ## AI 记录），找不到时自动落到日记末尾",
   "settings.highlight_continuous_work_after_minutes": "持续工作高亮（分钟）",
+  "settings.ical_addresses": "日历地址",
+  "settings.ical_clear": "清除地址",
+  "settings.ical_feeds": "iCal 订阅（Google 私密地址）",
+  "settings.ical_invalid": "有地址不是 https 链接，什么都没保存",
+  "settings.ical_needs_encrypted_storage": "需要 Obsidian 1.11.5 或更高版本才能保存日历地址（地址等于该日历的密码）；更低版本只能明文写进 data.json，所以这项功能已停用",
+  "settings.ical_no_addresses": "还没有地址。粘一个私密 iCal 地址，再点「保存地址」",
+  "settings.ical_paste_placeholder": "粘贴私密 iCal 地址，每行一个，最多 10 个",
+  "settings.ical_save": "保存地址",
+  "settings.ical_saved_count": "已保存 {v0} 个地址（存在系统钥匙串，这里不显示原文）",
+  "settings.ical_too_many": "最多支持 10 个地址，多出来的没保存",
+  "settings.ical_unsupported": "上次读取有 {v0} 个循环事件暂不支持，已跳过",
   "settings.if_neither_the_line_nor": "这一行和它下面的子项都没改过，超过这么久就改成 PAUSED，并发系统通知。0 = 不管",
   "settings.important_markers": "重要标记",
   "settings.list": "列出",
@@ -1124,6 +1136,8 @@ var ZH_MESSAGES = {
   "settings.progress_quick_step": "快捷进度步进",
   "settings.progress_shortcuts": "进度快捷操作",
   "settings.read_google_calendar": "读 Google 日历",
+  "settings.read_ical_feeds": "读 iCal 订阅",
+  "settings.read_ical_feeds_desc": "不需要在 Google Cloud 里建客户端：在 Google 日历里打开某个日历的设置和共享 → 「集成日历」→ 复制「iCal 格式的私密地址」，粘到下面就能用。只支持你自己拥有、拿得到私密地址的日历；地址等于那个日历的密码，会存进系统钥匙串，不写进 data.json",
   "settings.read_macos_calendar": "读 macOS 日历",
   "settings.reads_the_calendars_checked_in": "只读取 Google 日历中勾选显示的日历",
   "settings.reminder_sound_on_this_mac": "本机提醒的提示音",
@@ -2506,9 +2520,21 @@ var EN_MESSAGES = {
   "settings.google_antigravity_session_logs": "Google Antigravity session logs",
   "settings.google_calendar": "Google Calendar",
   "settings.google_calendar_connected": "Google Calendar connected",
+  "settings.google_calendar_needs_encrypted_storage": "Saving a Google authorization needs Obsidian 1.11.5 or newer: secret storage is only encrypted on disk from that version, and older versions could only write the token to data.json in plaintext, so this feature is disabled here. Update Obsidian and reopen settings to connect",
   "settings.hard_rules_today_s_note": "Hard rules (today's note only)",
   "settings.heading_from_your_template_e": "Heading from your template (e.g. ## AI Log); falls back to bottom if missing",
   "settings.highlight_continuous_work_after_minutes": "Highlight continuous work after (minutes)",
+  "settings.ical_addresses": "Calendar addresses",
+  "settings.ical_clear": "Clear addresses",
+  "settings.ical_feeds": "iCal subscriptions (Google secret address)",
+  "settings.ical_invalid": "Some address is not an https link, nothing was saved",
+  "settings.ical_needs_encrypted_storage": "Saving calendar addresses needs Obsidian 1.11.5 or newer, because an address works like that calendar's password; older versions could only write it to data.json in plaintext, so this feature is disabled here",
+  "settings.ical_no_addresses": "No address yet. Paste a secret iCal address, then click Save addresses",
+  "settings.ical_paste_placeholder": "Paste secret iCal addresses, one per line, up to 10",
+  "settings.ical_save": "Save addresses",
+  "settings.ical_saved_count": "{v0} address(es) saved in the system keychain; the values are not shown here",
+  "settings.ical_too_many": "Up to 10 addresses are supported; the extra ones were not saved",
+  "settings.ical_unsupported": "Last read skipped {v0} recurring event(s) this plugin cannot expand yet",
   "settings.if_neither_the_line_nor": "If neither the line nor its children have changed for this long, it becomes PAUSED and you get a system notification. 0 = never",
   "settings.important_markers": "Important markers",
   "settings.list": "List",
@@ -2553,6 +2579,8 @@ var EN_MESSAGES = {
   "settings.progress_quick_step": "Progress quick-step",
   "settings.progress_shortcuts": "Progress shortcuts",
   "settings.read_google_calendar": "Read Google Calendar",
+  "settings.read_ical_feeds": "Read iCal subscriptions",
+  "settings.read_ical_feeds_desc": "No Google Cloud client needed: open a calendar's Settings and sharing in Google Calendar → Integrate calendar → copy the secret address in iCal format and paste it below. Only calendars you own and can get a secret address for are supported; the address works like that calendar's password, is kept in the system keychain and never written to data.json",
   "settings.read_macos_calendar": "Read macOS Calendar",
   "settings.reads_the_calendars_checked_in": "Reads the calendars checked in Google Calendar",
   "settings.reminder_sound_on_this_mac": "Reminder sound on this Mac",
@@ -3085,6 +3113,7 @@ function createDefaults() {
     dshApiPort: 0,
     aiPrimary: "claude",
     googleCal: false,
+    icalCal: false,
     googleClientId: "",
     showUnrecorded: true,
     showDayReview: true,
@@ -10173,6 +10202,162 @@ var SettingsStore = class {
 // src/host/desktop-adapter.js
 var OB2 = __toESM(require("obsidian"), 1);
 
+// src/core/update-check.js
+var GITHUB_REPO_URL = "https://github.com/MatsuriMW/nautilus-spiral";
+var GITHUB_WIKI_URL = "https://github.com/MatsuriMW/nautilus-spiral/wiki";
+var GITHUB_ISSUES_URL = "https://github.com/MatsuriMW/nautilus-spiral/issues";
+var ROADMAP_URL = "https://matsuri.site/portfolio/journal-workflow/#wishlist";
+var RELEASES_API_URL = "https://api.github.com/repos/MatsuriMW/nautilus-spiral/releases/latest";
+var RELEASES_PAGE_URL = "https://github.com/MatsuriMW/nautilus-spiral/releases/latest";
+var UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1e3;
+function normalizeVersion(raw) {
+  const clean = String(raw || "").trim().replace(/^v/i, "").split(/[-+]/)[0];
+  return clean || "";
+}
+function compareVersions(a, b) {
+  const pa = normalizeVersion(a).split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const pb = normalizeVersion(b).split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const da = pa[i] || 0;
+    const db = pb[i] || 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
+}
+function isNewerVersion(latest, current) {
+  if (!normalizeVersion(latest) || !normalizeVersion(current)) return false;
+  return compareVersions(latest, current) > 0;
+}
+function shouldAutoCheckUpdate(settings, now = Date.now()) {
+  if (settings?.updateCheck === false) return false;
+  const last = Number(settings?.updateCheckLastAt || 0);
+  return !last || now - last >= UPDATE_CHECK_INTERVAL_MS;
+}
+function shouldPromptUpdate(latest, current, settings, { manual = false } = {}) {
+  if (!isNewerVersion(latest, current)) return false;
+  if (!manual && settings?.updateSkippedVersion && compareVersions(latest, settings.updateSkippedVersion) === 0) {
+    return false;
+  }
+  return true;
+}
+async function checkLatestRelease({ currentVersion, fetchJson, url = RELEASES_API_URL } = {}) {
+  if (typeof fetchJson !== "function") {
+    throw new Error("fetchJson is required");
+  }
+  const data = await fetchJson(url);
+  if (!data || typeof data !== "object") {
+    throw new Error("Invalid release payload");
+  }
+  const latestVersion = normalizeVersion(data.tag_name || data.name || "");
+  if (!latestVersion) {
+    throw new Error("Missing release version");
+  }
+  const releaseUrl = String(data.html_url || "").trim() || RELEASES_PAGE_URL;
+  const notes = String(data.body || "").trim().slice(0, 600);
+  return {
+    currentVersion: normalizeVersion(currentVersion),
+    latestVersion,
+    hasUpdate: isNewerVersion(latestVersion, currentVersion),
+    url: releaseUrl,
+    notes,
+    publishedAt: String(data.published_at || "")
+  };
+}
+var SAFE_CONFIG_KEYS = [
+  "dayStart",
+  "dayEnd",
+  "dayCutoff",
+  "defaultDur",
+  "minChunk",
+  "splitTasks",
+  "topLevelBudgetOnly",
+  "parallelDoing",
+  "respectEventOrder",
+  "journalAuto",
+  "format",
+  "calendar",
+  "googleCal",
+  "icalCal",
+  "showAi",
+  "showMain",
+  "requireMainGoal",
+  "showPomodoro",
+  "showReview",
+  "showDayReview",
+  "reviewDefaultMode",
+  "reviewShowTrend",
+  "reviewShowRhythm",
+  "reviewShowAiSynergy",
+  "clockToNote",
+  "statusBar",
+  "uiSound",
+  "widgets",
+  "trackGames",
+  "trackNonSteamGames",
+  "gameAutoLog",
+  "gameAutoLogMinMinutes",
+  "hideDoneOnSpiral",
+  "spiralCollapsed",
+  "spiralDepth25d",
+  "spiral25dAngle",
+  "showSpiralLabels",
+  "progressStep",
+  "updateCheck",
+  "updateCheckLastAt",
+  "updateSkippedVersion"
+];
+function buildSanitizedDebugInfo({
+  version = "",
+  schemaVersion = 2,
+  platform = "",
+  locale = "",
+  obsidianVersion = "",
+  hasAgentDeck = false,
+  capabilities = null,
+  config = null,
+  stats = null
+} = {}) {
+  const safeCaps = capabilities && typeof capabilities === "object" ? Object.fromEntries(Object.entries(capabilities).filter(([k]) => k !== "homedir")) : null;
+  const safeConfig = {};
+  if (config && typeof config === "object") {
+    for (const k of SAFE_CONFIG_KEYS) {
+      if (k in config && config[k] !== void 0) safeConfig[k] = config[k];
+    }
+    if (config.journalPolicy && typeof config.journalPolicy === "object") {
+      safeConfig.journalPolicy = {
+        configured: Boolean(config.journalPolicy.configured),
+        mode: config.journalPolicy.mode || "auto",
+        templateSource: config.journalPolicy.templateSource || "obsidian",
+        aiPlacement: config.journalPolicy.aiPlacement || "bottom"
+      };
+    }
+  }
+  return {
+    plugin: "nautilus-spiral",
+    version: String(version || ""),
+    schemaVersion,
+    platform: String(platform || ""),
+    locale: String(locale || ""),
+    obsidianVersion: String(obsidianVersion || ""),
+    hasAgentDeck: Boolean(hasAgentDeck),
+    capabilities: safeCaps,
+    config: safeConfig,
+    stats: stats && typeof stats === "object" ? { ...stats } : {}
+  };
+}
+
+// src/core/secret-store.js
+var MIN_ENCRYPTED_SECRET_API = "1.11.5";
+function hasSecretStorage(secretStorage) {
+  return Boolean(secretStorage) && typeof secretStorage.getSecret === "function" && typeof secretStorage.setSecret === "function";
+}
+function supportsEncryptedSecretStore(secretStorage, apiVersion3) {
+  if (!hasSecretStorage(secretStorage)) return false;
+  return compareVersions(String(apiVersion3 || ""), MIN_ENCRYPTED_SECRET_API) >= 0;
+}
+
 // src/host/capabilities.js
 function hostManagesPluginUpdates(app) {
   return app?.hostBridge?.managesPluginUpdates === true;
@@ -10368,6 +10553,8 @@ var safeNode = (id) => {
   }
 };
 var isDesktop = () => !!OB2.Platform?.isDesktopApp;
+var hasSecretStorage2 = (app) => hasSecretStorage(app?.secretStorage);
+var hasEncryptedSecretStore = (app) => supportsEncryptedSecretStore(app?.secretStorage, OB2.apiVersion);
 var isMacDesktop = () => !!(OB2.Platform?.isMacOS && OB2.Platform?.isDesktopApp);
 var homedir = () => safeNode("os")?.homedir?.() || "";
 var appCacheDir = () => {
@@ -11154,6 +11341,405 @@ var GoogleCalendar = class _GoogleCalendar {
   }
 };
 
+// src/core/ical.js
+var DAY_MS = 864e5;
+var MAX_PERIODS = 8e3;
+var WEEKDAY_INDEX = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+var SUPPORTED_FREQ = /* @__PURE__ */ new Set(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]);
+var UNSUPPORTED_RULE_KEYS = /* @__PURE__ */ new Set(["BYSETPOS", "BYWEEKNO", "BYYEARDAY", "BYHOUR", "BYMINUTE", "BYSECOND", "RSCALE", "SKIP"]);
+var UNSUPPORTED_PROPS = /* @__PURE__ */ new Set(["RDATE", "EXRULE"]);
+function daysInMonth(y, mo) {
+  return new Date(y, mo, 0).getDate();
+}
+function zoneOffsetMs(ms, tz) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hour12: false,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    }).formatToParts(new Date(ms));
+    const pick = (type) => Number(parts.find((p) => p.type === type)?.value || 0);
+    const asUtc = Date.UTC(pick("year"), pick("month") - 1, pick("day"), pick("hour") % 24, pick("minute"), pick("second"));
+    return asUtc - ms;
+  } catch {
+    return 0;
+  }
+}
+function wallToMs(wall, tz) {
+  if (!tz) return new Date(wall.y, wall.mo - 1, wall.d, wall.h, wall.mi, wall.s).getTime();
+  const asUtc = Date.UTC(wall.y, wall.mo - 1, wall.d, wall.h, wall.mi, wall.s);
+  if (tz === "UTC") return asUtc;
+  const first = zoneOffsetMs(asUtc, tz);
+  const second = zoneOffsetMs(asUtc - first, tz);
+  return second === first ? asUtc - first : asUtc - second;
+}
+function parseStamp(raw, tz = "") {
+  const v = String(raw || "").replace(/\s+/g, "");
+  let m = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
+  if (m) {
+    const wall2 = { y: +m[1], mo: +m[2], d: +m[3], h: 0, mi: 0, s: 0 };
+    return { wall: wall2, tz: "", allDay: true, ms: new Date(wall2.y, wall2.mo - 1, wall2.d).getTime() };
+  }
+  m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/.exec(v);
+  if (!m) return null;
+  const wall = { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5], s: +m[6] };
+  const zone = m[7] ? "UTC" : tz;
+  return { wall, tz: zone, allDay: false, ms: wallToMs(wall, zone) };
+}
+function parseDurationMs(raw) {
+  const m = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(String(raw || "").trim().toUpperCase());
+  if (!m) return 0;
+  const sign = m[1] === "-" ? -1 : 1;
+  return sign * ((+m[2] || 0) * 7 * DAY_MS + (+m[3] || 0) * DAY_MS + (+m[4] || 0) * 36e5 + (+m[5] || 0) * 6e4 + (+m[6] || 0) * 1e3);
+}
+function splitProperty(line) {
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') quoted = !quoted;
+    else if (line[i] === ":" && !quoted) return { head: line.slice(0, i), value: line.slice(i + 1) };
+  }
+  return null;
+}
+function parseProperty(line) {
+  const split = splitProperty(line);
+  if (!split) return null;
+  const chunks = split.head.split(";");
+  const params = {};
+  for (const chunk of chunks.slice(1)) {
+    const eq = chunk.indexOf("=");
+    if (eq > 0) params[chunk.slice(0, eq).toUpperCase()] = chunk.slice(eq + 1).replace(/^"|"$/g, "");
+  }
+  return { name: String(chunks[0] || "").toUpperCase(), params, value: split.value };
+}
+function unescapeIcsText(raw) {
+  return String(raw || "").replace(/\\([\\;,nN])/g, (_m, c) => c === "n" || c === "N" ? "\n" : c);
+}
+function unfoldIcs(text) {
+  const out = [];
+  for (const line of splitLines(String(text || ""))) {
+    if (/^[ \t]/.test(line) && out.length) out[out.length - 1] += line.slice(1);
+    else out.push(line);
+  }
+  return out;
+}
+function parseRule(raw) {
+  const rule = {};
+  for (const chunk of String(raw || "").split(";")) {
+    const eq = chunk.indexOf("=");
+    if (eq > 0) rule[chunk.slice(0, eq).toUpperCase()] = chunk.slice(eq + 1).trim();
+  }
+  return rule;
+}
+function parseNumList(raw) {
+  return String(raw || "").split(",").map((x) => Number.parseInt(x.trim(), 10)).filter((n) => Number.isFinite(n) && n !== 0);
+}
+function parseByDay(raw) {
+  return String(raw || "").split(",").map((x) => {
+    const m = /^([+-]?\d)?(SU|MO|TU|WE|TH|FR|SA)$/i.exec(x.trim());
+    if (!m) return null;
+    return { ord: m[1] ? Number.parseInt(m[1], 10) : 0, wd: WEEKDAY_INDEX[m[2].toUpperCase()] };
+  }).filter(Boolean);
+}
+function nthWeekdayOfMonth(y, mo, wd, ord) {
+  const total = daysInMonth(y, mo);
+  if (ord > 0) {
+    const first = new Date(y, mo - 1, 1).getDay();
+    const day2 = 1 + (wd - first + 7) % 7 + (ord - 1) * 7;
+    return day2 <= total ? day2 : 0;
+  }
+  const last = new Date(y, mo - 1, total).getDay();
+  const day = total - (last - wd + 7) % 7 + (ord + 1) * 7;
+  return day >= 1 ? day : 0;
+}
+function candidateDays(y, mo, baseDay, byday, bymonthday) {
+  const total = daysInMonth(y, mo);
+  if (bymonthday.length) {
+    return bymonthday.map((d) => d > 0 ? d : total + d + 1).filter((d) => d >= 1 && d <= total).sort((a, b) => a - b);
+  }
+  if (byday.length) {
+    const ordinal = byday.filter((b) => b.ord !== 0).map((b) => nthWeekdayOfMonth(y, mo, b.wd, b.ord));
+    if (ordinal.length) return [...new Set(ordinal)].filter((d) => d > 0).sort((a, b) => a - b);
+    const out = [];
+    for (let d = 1; d <= total; d++) if (byday.some((b) => new Date(y, mo - 1, d).getDay() === b.wd)) out.push(d);
+    return out;
+  }
+  return baseDay >= 1 && baseDay <= total ? [baseDay] : [];
+}
+function expandRule(dtstart, rule, from, to) {
+  const freq = String(rule.FREQ || "").toUpperCase();
+  if (!SUPPORTED_FREQ.has(freq)) return { starts: [], unsupported: true };
+  for (const key of Object.keys(rule)) {
+    if (UNSUPPORTED_RULE_KEYS.has(key)) return { starts: [], unsupported: true };
+    if (key === "BYMONTH" && freq !== "MONTHLY" && freq !== "YEARLY") return { starts: [], unsupported: true };
+  }
+  const interval = Math.max(1, Number.parseInt(rule.INTERVAL || "1", 10) || 1);
+  const count = Number.parseInt(rule.COUNT || "0", 10) || 0;
+  const until = rule.UNTIL ? parseStamp(rule.UNTIL, "") : null;
+  const untilMs = until ? until.ms : 0;
+  const byday = parseByDay(rule.BYDAY);
+  const bymonthday = parseNumList(rule.BYMONTHDAY);
+  const bymonth = parseNumList(rule.BYMONTH);
+  const { wall, tz } = dtstart;
+  const time = { h: wall.h, mi: wall.mi, s: wall.s };
+  const emit = (y, mo, d) => wallToMs({ y, mo, d, ...time }, tz);
+  const starts = [];
+  let emitted = 0;
+  let done = false;
+  const take = (ms) => {
+    if (done) return false;
+    if (ms < dtstart.ms) return true;
+    if (untilMs && ms > untilMs) {
+      done = true;
+      return false;
+    }
+    if (count && emitted >= count) {
+      done = true;
+      return false;
+    }
+    emitted += 1;
+    if (ms >= from && ms < to) starts.push(ms);
+    if (ms >= to) {
+      done = true;
+      return false;
+    }
+    return true;
+  };
+  if (freq === "DAILY") {
+    const startK = count ? 0 : Math.max(0, Math.floor((from - dtstart.ms) / (interval * DAY_MS)) - 2);
+    for (let k = startK; k < startK + MAX_PERIODS && !done; k++) {
+      const cursor = new Date(wall.y, wall.mo - 1, wall.d + k * interval);
+      if (byday.length && !byday.some((b) => b.wd === cursor.getDay())) continue;
+      if (!take(emit(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate()))) break;
+    }
+    return { starts, unsupported: false };
+  }
+  if (freq === "WEEKLY") {
+    const base = new Date(wall.y, wall.mo - 1, wall.d).getDay();
+    const monday = new Date(wall.y, wall.mo - 1, wall.d - (base + 6) % 7);
+    const weekdays = byday.length ? [...new Set(byday.map((b) => b.wd))].sort((a, b) => a - b) : [base];
+    const startW = count ? 0 : Math.max(0, Math.floor((from - dtstart.ms) / (7 * interval * DAY_MS)) - 2);
+    for (let w = startW; w < startW + MAX_PERIODS && !done; w++) {
+      for (const wd of weekdays) {
+        const cursor = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + w * interval * 7 + (wd + 6) % 7);
+        if (!take(emit(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate()))) break;
+      }
+    }
+    return { starts, unsupported: false };
+  }
+  const monthly = freq === "MONTHLY";
+  const months = bymonth.length ? [...bymonth].sort((a, b) => a - b) : [wall.mo];
+  const fromDate = new Date(from);
+  const monthDiff = fromDate.getFullYear() * 12 + fromDate.getMonth() - (wall.y * 12 + wall.mo - 1);
+  const startP = count ? 0 : Math.max(0, Math.floor(monthDiff / (monthly ? interval : interval * 12)) - 2);
+  for (let p = startP; p < startP + MAX_PERIODS && !done; p++) {
+    const totalMonths = monthly ? wall.y * 12 + wall.mo - 1 + p * interval : null;
+    const year = monthly ? Math.floor(totalMonths / 12) : wall.y + p * interval;
+    const monthList = monthly ? [totalMonths % 12 + 1] : months;
+    for (const mo of monthList) {
+      for (const d of candidateDays(year, mo, wall.d, byday, bymonthday)) {
+        if (!take(emit(year, mo, d))) break;
+      }
+      if (done) break;
+    }
+  }
+  return { starts, unsupported: false };
+}
+function parseIcal(text, { from = 0, to = Number.MAX_SAFE_INTEGER } = {}) {
+  const masters = [];
+  const overrides = [];
+  let calendar = "";
+  let unsupported = 0;
+  let current = null;
+  for (const line of unfoldIcs(text)) {
+    if (/^BEGIN:VEVENT$/i.test(line.trim())) {
+      current = [];
+      continue;
+    }
+    if (/^END:VEVENT$/i.test(line.trim())) {
+      if (current) {
+        if (current.some((p) => p.name === "RECURRENCE-ID")) overrides.push(current);
+        else masters.push(current);
+      }
+      current = null;
+      continue;
+    }
+    const prop = parseProperty(line);
+    if (!prop) continue;
+    if (current) current.push(prop);
+    else if (prop.name === "X-WR-CALNAME") calendar = unescapeIcsText(prop.value);
+  }
+  const overridesByKey = /* @__PURE__ */ new Map();
+  for (const props of overrides) {
+    const uid = props.find((p) => p.name === "UID")?.value || "";
+    const rid = props.find((p) => p.name === "RECURRENCE-ID");
+    const stamp = rid ? parseStamp(rid.value, rid.params.TZID || "") : null;
+    if (uid && stamp) overridesByKey.set(`${uid}@${stamp.ms}`, props);
+  }
+  const events = [];
+  for (const props of masters) {
+    const prop = (name) => props.find((p) => p.name === name);
+    if (props.some((p) => UNSUPPORTED_PROPS.has(p.name))) {
+      unsupported += 1;
+      continue;
+    }
+    if (String(prop("STATUS")?.value || "").toUpperCase() === "CANCELLED") continue;
+    const dtstartProp = prop("DTSTART");
+    if (!dtstartProp) continue;
+    const dtstart = parseStamp(dtstartProp.value, dtstartProp.params.TZID || "");
+    if (!dtstart) continue;
+    const uid = prop("UID")?.value || "";
+    const title = unescapeIcsText(prop("SUMMARY")?.value || "");
+    const location = unescapeIcsText(prop("LOCATION")?.value || "");
+    const dtendProp = prop("DTEND");
+    const dtend = dtendProp ? parseStamp(dtendProp.value, dtendProp.params.TZID || "") : null;
+    const durationMs = dtend ? dtend.ms - dtstart.ms : parseDurationMs(prop("DURATION")?.value) || (dtstart.allDay ? DAY_MS : 0);
+    const exdates = /* @__PURE__ */ new Set();
+    for (const p of props.filter((p2) => p2.name === "EXDATE")) {
+      for (const raw of String(p.value).split(",")) {
+        const stamp = parseStamp(raw, p.params.TZID || "");
+        if (stamp) exdates.add(stamp.ms);
+      }
+    }
+    const rrule = prop("RRULE");
+    let starts = [];
+    if (rrule) {
+      const result = expandRule(dtstart, parseRule(rrule.value), from, to);
+      if (result.unsupported) {
+        unsupported += 1;
+        continue;
+      }
+      starts = result.starts;
+    } else if (dtstart.ms >= from && dtstart.ms < to) {
+      starts = [dtstart.ms];
+    }
+    for (const start of starts) {
+      const override = uid ? overridesByKey.get(`${uid}@${start}`) : null;
+      if (override) {
+        if (String(override.find((p) => p.name === "STATUS")?.value || "").toUpperCase() === "CANCELLED") continue;
+        const osProp = override.find((p) => p.name === "DTSTART");
+        const os = osProp ? parseStamp(osProp.value, osProp.params.TZID || "") : null;
+        const oeProp = override.find((p) => p.name === "DTEND");
+        const startMs = os ? os.ms : start;
+        const endMs = oeProp ? parseStamp(oeProp.value, oeProp.params.TZID || "")?.ms ?? startMs + durationMs : startMs + durationMs;
+        if (endMs <= from || startMs >= to) continue;
+        events.push({
+          id: `${uid}@${start}`,
+          title: unescapeIcsText(override.find((p) => p.name === "SUMMARY")?.value || "") || title,
+          start: startMs,
+          end: endMs,
+          allDay: os ? os.allDay : dtstart.allDay,
+          calendar,
+          color: "",
+          location,
+          url: "",
+          source: "ical"
+        });
+        continue;
+      }
+      if (exdates.has(start)) continue;
+      const end = start + durationMs;
+      if (end <= start || end <= from || start >= to) continue;
+      events.push({
+        id: `${uid || title}@${start}`,
+        title,
+        start,
+        end,
+        allDay: dtstart.allDay,
+        calendar,
+        color: "",
+        location,
+        url: "",
+        source: "ical"
+      });
+    }
+  }
+  return { calendar, events, unsupported };
+}
+
+// src/host/calendar-ical.js
+var FEED_TTL_MS = 6e5;
+var MAX_FEEDS = 10;
+function normalizeFeedUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const https = /^webcal:\/\//i.test(s) ? s.replace(/^webcal:/i, "https:") : s;
+  try {
+    const url = new URL(https);
+    return url.protocol === "https:" ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+var IcalCalendar = class {
+  constructor(host) {
+    this.host = host;
+    this.cache = /* @__PURE__ */ new Map();
+    this.unsupported = 0;
+    this.errors = [];
+  }
+  /** Normalized, de-duplicated, capped feed URLs. */
+  feeds() {
+    const out = [];
+    for (const raw of this.host.urls() || []) {
+      const url = normalizeFeedUrl(raw);
+      if (url && !out.includes(url)) out.push(url);
+      if (out.length >= MAX_FEEDS) break;
+    }
+    return out;
+  }
+  /** Raw feed text, cached briefly so one day-window does not refetch every feed. */
+  async text(url) {
+    const hit = this.cache.get(url);
+    if (hit && Date.now() - hit.at < FEED_TTL_MS) return hit.text;
+    const r = await this.host.http({ url, method: "GET" });
+    const text = typeof r?.text === "string" ? r.text : "";
+    if (r?.status !== 200 || !/BEGIN:VCALENDAR/i.test(text)) throw new Error(`iCal ${r?.status || 0} ${url.replace(/\/private-[^/]+/, "/private-***")}`);
+    this.cache.set(url, { at: Date.now(), text });
+    return text;
+  }
+  /**
+   * Events overlapping `[from, to)`, tagged with `calendar` (feed name) so the shared skip filter applies.
+   * A failing feed is reported through `errors` and does not drop the others.
+   */
+  async events(from, to, skip = /* @__PURE__ */ new Set()) {
+    this.errors = [];
+    let unsupported = 0;
+    const out = [];
+    for (const url of this.feeds()) {
+      let parsed;
+      try {
+        parsed = parseIcal(await this.text(url), { from, to });
+      } catch (e) {
+        this.errors.push(String(e?.message || e));
+        continue;
+      }
+      unsupported += parsed.unsupported;
+      const name = parsed.calendar || "iCal";
+      for (const e of parsed.events) {
+        if (skip.has(name) || skip.has(e.calendar)) continue;
+        out.push({ ...e, calendar: e.calendar || name });
+      }
+    }
+    this.unsupported = unsupported;
+    if (this.errors.length && !out.length) throw new Error(this.errors.join("\n"));
+    return out;
+  }
+  /** Clear cached feed text (used when the user edits the URL list). */
+  reset() {
+    this.cache.clear();
+    this.unsupported = 0;
+    this.errors = [];
+  }
+};
+function feedLinesFromSecret(value) {
+  return splitLines(String(value || "")).map((line) => line.trim()).filter(Boolean);
+}
+
 // src/host/calendar-mac.js
 var CAL_SWIFT = String.raw`import EventKit
 import Foundation
@@ -11309,7 +11895,7 @@ var PRO_TRIAL_DAYS = 14;
 var PRO_TRIAL_TRIGGER_OPENS = 2;
 var PRO_ENFORCE_LOCK = true;
 var PRO_GATE_START_DATE = "2026-12-04";
-var PRO_BUILD_DATE = "2026-12-09";
+var PRO_BUILD_DATE = "2026-12-10";
 var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 var PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
 var ONLINE_PRO_CHECK_INTERVAL_MS = 30 * 6e4;
@@ -11368,7 +11954,7 @@ var B64U_LUT = (() => {
   return m;
 })();
 var YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
-var DAY_MS = 864e5;
+var DAY_MS2 = 864e5;
 function base64UrlDecode(str) {
   if (typeof str !== "string" || !str.length) return null;
   const s = str.replace(/=+$/, "");
@@ -11510,14 +12096,14 @@ function computeTrialStatus({
   const gateStartMs = parseYmdUtcMs(gateStartDate);
   const anchorMs = gateStartMs != null ? Math.max(rawAnchorMs, gateStartMs) : rawAnchorMs;
   const elapsedMs = Math.max(0, Number(nowMs2) - anchorMs);
-  const daysUsed = Math.floor(elapsedMs / DAY_MS);
+  const daysUsed = Math.floor(elapsedMs / DAY_MS2);
   const daysLeft = Math.max(0, trialDays - daysUsed);
   return Object.freeze({
     started: true,
     anchorMs,
     daysUsed,
     daysLeft,
-    expired: elapsedMs >= trialDays * DAY_MS,
+    expired: elapsedMs >= trialDays * DAY_MS2,
     reviewOpens: Math.max(opens, PRO_TRIAL_TRIGGER_OPENS)
   });
 }
@@ -22909,151 +23495,6 @@ var SpiralReviewView = class extends OB17.ItemView {
 // src/ui/settings/settings-tab.js
 var OB25 = __toESM(require("obsidian"), 1);
 
-// src/core/update-check.js
-var GITHUB_REPO_URL = "https://github.com/MatsuriMW/nautilus-spiral";
-var GITHUB_WIKI_URL = "https://github.com/MatsuriMW/nautilus-spiral/wiki";
-var GITHUB_ISSUES_URL = "https://github.com/MatsuriMW/nautilus-spiral/issues";
-var ROADMAP_URL = "https://matsuri.site/portfolio/journal-workflow/#wishlist";
-var RELEASES_API_URL = "https://api.github.com/repos/MatsuriMW/nautilus-spiral/releases/latest";
-var RELEASES_PAGE_URL = "https://github.com/MatsuriMW/nautilus-spiral/releases/latest";
-var UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1e3;
-function normalizeVersion(raw) {
-  const clean = String(raw || "").trim().replace(/^v/i, "").split(/[-+]/)[0];
-  return clean || "";
-}
-function compareVersions(a, b) {
-  const pa = normalizeVersion(a).split(".").map((n) => Number.parseInt(n, 10) || 0);
-  const pb = normalizeVersion(b).split(".").map((n) => Number.parseInt(n, 10) || 0);
-  const len = Math.max(pa.length, pb.length);
-  for (let i = 0; i < len; i++) {
-    const da = pa[i] || 0;
-    const db = pb[i] || 0;
-    if (da > db) return 1;
-    if (da < db) return -1;
-  }
-  return 0;
-}
-function isNewerVersion(latest, current) {
-  if (!normalizeVersion(latest) || !normalizeVersion(current)) return false;
-  return compareVersions(latest, current) > 0;
-}
-function shouldAutoCheckUpdate(settings, now = Date.now()) {
-  if (settings?.updateCheck === false) return false;
-  const last = Number(settings?.updateCheckLastAt || 0);
-  return !last || now - last >= UPDATE_CHECK_INTERVAL_MS;
-}
-function shouldPromptUpdate(latest, current, settings, { manual = false } = {}) {
-  if (!isNewerVersion(latest, current)) return false;
-  if (!manual && settings?.updateSkippedVersion && compareVersions(latest, settings.updateSkippedVersion) === 0) {
-    return false;
-  }
-  return true;
-}
-async function checkLatestRelease({ currentVersion, fetchJson, url = RELEASES_API_URL } = {}) {
-  if (typeof fetchJson !== "function") {
-    throw new Error("fetchJson is required");
-  }
-  const data = await fetchJson(url);
-  if (!data || typeof data !== "object") {
-    throw new Error("Invalid release payload");
-  }
-  const latestVersion = normalizeVersion(data.tag_name || data.name || "");
-  if (!latestVersion) {
-    throw new Error("Missing release version");
-  }
-  const releaseUrl = String(data.html_url || "").trim() || RELEASES_PAGE_URL;
-  const notes = String(data.body || "").trim().slice(0, 600);
-  return {
-    currentVersion: normalizeVersion(currentVersion),
-    latestVersion,
-    hasUpdate: isNewerVersion(latestVersion, currentVersion),
-    url: releaseUrl,
-    notes,
-    publishedAt: String(data.published_at || "")
-  };
-}
-var SAFE_CONFIG_KEYS = [
-  "dayStart",
-  "dayEnd",
-  "dayCutoff",
-  "defaultDur",
-  "minChunk",
-  "splitTasks",
-  "topLevelBudgetOnly",
-  "parallelDoing",
-  "respectEventOrder",
-  "journalAuto",
-  "format",
-  "calendar",
-  "googleCal",
-  "showAi",
-  "showMain",
-  "requireMainGoal",
-  "showPomodoro",
-  "showReview",
-  "showDayReview",
-  "reviewDefaultMode",
-  "reviewShowTrend",
-  "reviewShowRhythm",
-  "reviewShowAiSynergy",
-  "clockToNote",
-  "statusBar",
-  "uiSound",
-  "widgets",
-  "trackGames",
-  "trackNonSteamGames",
-  "gameAutoLog",
-  "gameAutoLogMinMinutes",
-  "hideDoneOnSpiral",
-  "spiralCollapsed",
-  "spiralDepth25d",
-  "spiral25dAngle",
-  "showSpiralLabels",
-  "progressStep",
-  "updateCheck",
-  "updateCheckLastAt",
-  "updateSkippedVersion"
-];
-function buildSanitizedDebugInfo({
-  version = "",
-  schemaVersion = 2,
-  platform = "",
-  locale = "",
-  obsidianVersion = "",
-  hasAgentDeck = false,
-  capabilities = null,
-  config = null,
-  stats = null
-} = {}) {
-  const safeCaps = capabilities && typeof capabilities === "object" ? Object.fromEntries(Object.entries(capabilities).filter(([k]) => k !== "homedir")) : null;
-  const safeConfig = {};
-  if (config && typeof config === "object") {
-    for (const k of SAFE_CONFIG_KEYS) {
-      if (k in config && config[k] !== void 0) safeConfig[k] = config[k];
-    }
-    if (config.journalPolicy && typeof config.journalPolicy === "object") {
-      safeConfig.journalPolicy = {
-        configured: Boolean(config.journalPolicy.configured),
-        mode: config.journalPolicy.mode || "auto",
-        templateSource: config.journalPolicy.templateSource || "obsidian",
-        aiPlacement: config.journalPolicy.aiPlacement || "bottom"
-      };
-    }
-  }
-  return {
-    plugin: "nautilus-spiral",
-    version: String(version || ""),
-    schemaVersion,
-    platform: String(platform || ""),
-    locale: String(locale || ""),
-    obsidianVersion: String(obsidianVersion || ""),
-    hasAgentDeck: Boolean(hasAgentDeck),
-    capabilities: safeCaps,
-    config: safeConfig,
-    stats: stats && typeof stats === "object" ? { ...stats } : {}
-  };
-}
-
 // src/ui/modals/journal-setup-modal.js
 var OB18 = __toESM(require("obsidian"), 1);
 
@@ -25680,15 +26121,20 @@ function renderCalendarsSettings(tab, containerEl) {
     }
   }
   containerEl.createEl("h3", { text: t("settings.google_calendar") });
+  const secureStore = hasEncryptedSecretStore(tab.plugin.app);
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
-  new OB20.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
-    s.googleCal = v;
-    tab.plugin.cal.cache.clear();
-    await tab.plugin.saveData(s);
-    tab.plugin.refresh();
-    tab.display();
-  }));
-  if (s.googleCal) {
+  if (!secureStore) {
+    new OB20.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.google_calendar_needs_encrypted_storage")).setDisabled(true);
+  } else {
+    new OB20.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
+      s.googleCal = v;
+      tab.plugin.cal.cache.clear();
+      await tab.plugin.saveData(s);
+      tab.plugin.refresh();
+      tab.display();
+    }));
+  }
+  if (secureStore && s.googleCal) {
     const g = tab.plugin.gcal;
     new OB20.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
       s.googleClientId = v.trim();
@@ -25732,7 +26178,20 @@ function renderCalendarsSettings(tab, containerEl) {
       }));
     }
   }
-  if (macOS && s.calendar || s.googleCal) {
+  containerEl.createEl("h3", { text: t("settings.ical_feeds") });
+  if (!secureStore) {
+    new OB20.Setting(containerEl).setName(t("settings.read_ical_feeds")).setDesc(t("settings.ical_needs_encrypted_storage")).setDisabled(true);
+  } else {
+    new OB20.Setting(containerEl).setName(t("settings.read_ical_feeds")).setDesc(t("settings.read_ical_feeds_desc")).addToggle((tgl) => tgl.setValue(!!s.icalCal).onChange(async (v) => {
+      s.icalCal = v;
+      tab.plugin.cal.cache.clear();
+      await tab.plugin.saveData(s);
+      tab.plugin.refresh();
+      tab.display();
+    }));
+    if (s.icalCal) renderIcalFeeds(tab, containerEl);
+  }
+  if (macOS && s.calendar || s.googleCal || s.icalCal) {
     containerEl.createEl("h3", { text: t("settings.calendar_filters") });
     tab.chipListSetting(containerEl, t("settings.skip_these_calendars"), t("settings.calendar_names_comma_separated_e"), "calendarSkip", {
       placeholder: t("settings.add_item_placeholder")
@@ -25801,6 +26260,51 @@ function renderCalendarsSettings(tab, containerEl) {
   });
   syncWebhookUi(Boolean(savedWebhook));
   getHooks().renderLocalDiscordOption?.(options, tab);
+}
+function renderIcalFeeds(tab, containerEl) {
+  const plugin = tab.plugin;
+  const saved = feedLinesFromSecret(plugin.secret("ical-urls"));
+  const skipped = Number(plugin.ical?.unsupported || 0);
+  let area = null;
+  const setting = new OB20.Setting(containerEl).setName(t("settings.ical_addresses")).setDesc(saved.length ? t("settings.ical_saved_count", { v0: saved.length }) + (skipped ? t("settings.ical_unsupported", { v0: skipped }) : "") : t("settings.ical_no_addresses"));
+  setting.addTextArea((ta) => {
+    area = ta;
+    ta.setPlaceholder(t("settings.ical_paste_placeholder"));
+    if (ta.inputEl) ta.inputEl.rows = 3;
+  });
+  setting.addButton((b) => b.setButtonText(t("settings.ical_save")).setCta().onClick(async () => {
+    const lines = feedLinesFromSecret(area?.inputEl?.value ?? area?.value ?? "");
+    const urls = [];
+    let rejected = false;
+    for (const line of lines) {
+      const url = normalizeFeedUrl(line);
+      if (!url) rejected = true;
+      else if (urls.length < 10 && !urls.includes(url)) urls.push(url);
+    }
+    if (rejected) {
+      new OB20.Notice(t("settings.ical_invalid"), 6e3);
+      return;
+    }
+    plugin.secret("ical-urls", urls.join("\n"));
+    plugin.ical?.reset();
+    plugin.settings.icalCal = urls.length > 0;
+    plugin.cal.cache.clear();
+    await plugin.saveData(plugin.settings);
+    plugin.refresh();
+    if (lines.length > 10) new OB20.Notice(t("settings.ical_too_many"), 6e3);
+    tab.display();
+  }));
+  if (saved.length) {
+    setting.addButton((b) => b.setButtonText(t("settings.ical_clear")).onClick(async () => {
+      plugin.secret("ical-urls", "");
+      plugin.ical?.reset();
+      plugin.settings.icalCal = false;
+      plugin.cal.cache.clear();
+      await plugin.saveData(plugin.settings);
+      plugin.refresh();
+      tab.display();
+    }));
+  }
 }
 
 // src/ui/settings/controls.js
@@ -32623,10 +33127,15 @@ function useMacCalendar(plugin) {
 function useGoogleCalendar(plugin) {
   return Boolean(plugin.settings.googleCal) && Boolean(plugin.gcal?.connected?.());
 }
+function useIcalCalendar(plugin) {
+  if (!plugin.settings.icalCal) return false;
+  return Boolean(plugin.ical?.feeds?.().length);
+}
 function getCalendarForDate(plugin, date) {
   const mac = typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin);
   const gcal = typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin);
-  if (!mac && !gcal) return null;
+  const ical = typeof plugin.useIcalCal === "function" ? plugin.useIcalCal() : useIcalCalendar(plugin);
+  if (!mac && !gcal && !ical) return null;
   const key = date.format("YYYY-MM-DD");
   const c = plugin.cal.cache.get(key);
   const past = isPastDate(date, plugin.today());
@@ -32652,6 +33161,7 @@ async function loadCalendarForDate(plugin, date, key) {
     const raw = [], errors = [];
     const mac = typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin);
     const gcal = typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin);
+    const ical = typeof plugin.useIcalCal === "function" ? plugin.useIcalCal() : useIcalCalendar(plugin);
     if (mac) {
       try {
         raw.push(...await plugin.cal.call([from, to]));
@@ -32662,6 +33172,13 @@ async function loadCalendarForDate(plugin, date, key) {
     if (gcal) {
       try {
         raw.push(...await plugin.gcal.events(from, to, skip));
+      } catch (e) {
+        errors.push(String(e.message || e));
+      }
+    }
+    if (ical) {
+      try {
+        raw.push(...await plugin.ical.events(from, to, skip));
       } catch (e) {
         errors.push(String(e.message || e));
       }
@@ -33472,24 +33989,44 @@ function refreshOnlineLicense(plugin, { nowMs: nowMs2 = Date.now(), maxAgeMs = 0
 
 // src/plugin/lifecycle-tools.js
 var OB37 = __toESM(require("obsidian"), 1);
+var SECRET_KEY_PREFIX = "nautilus-spiral-";
 function accessPluginSecret(plugin, id, value) {
-  var _a;
-  const key = `nautilus-spiral-${id}`;
-  const store = plugin.app?.secretStorage;
-  if (store && typeof store.getSecret === "function") {
-    if (value === void 0) return store.getSecret(key) || "";
-    if (value) store.setSecret(key, value);
-    else if (typeof store.deleteSecret === "function") store.deleteSecret(key);
-    else store.setSecret(key, "");
-    return value;
-  }
-  if (id === "discord-webhook") return "";
-  const bag = (_a = plugin.settings).secrets || (_a.secrets = {});
-  if (value === void 0) return bag[key] || "";
-  if (value) bag[key] = value;
-  else delete bag[key];
-  plugin.saveSoon();
+  if (!hasSecretStorage2(plugin.app)) return "";
+  const key = `${SECRET_KEY_PREFIX}${id}`;
+  const store = plugin.app.secretStorage;
+  if (value === void 0) return store.getSecret(key) || "";
+  if (value) store.setSecret(key, value);
+  else if (typeof store.deleteSecret === "function") store.deleteSecret(key);
+  else store.setSecret(key, "");
   return value;
+}
+function migrateLegacySecrets(plugin) {
+  if (!hasEncryptedSecretStore(plugin.app)) return false;
+  const bag = plugin.settings?.secrets;
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return false;
+  const store = plugin.app.secretStorage;
+  let moved = false;
+  for (const [key, value] of Object.entries(bag)) {
+    if (!key.startsWith(SECRET_KEY_PREFIX) || !value) continue;
+    if (!store.getSecret(key)) store.setSecret(key, String(value));
+    delete bag[key];
+    moved = true;
+  }
+  if (moved && !Object.keys(bag).length) delete plugin.settings.secrets;
+  return moved;
+}
+function applySecretStoragePolicy(plugin) {
+  const migrated = migrateLegacySecrets(plugin);
+  if (hasEncryptedSecretStore(plugin.app)) return migrated;
+  const enabled = ["googleCal", "icalCal"].filter((key) => plugin.settings?.[key]);
+  if (!enabled.length) return migrated;
+  for (const key of enabled) plugin.settings[key] = false;
+  try {
+    const message = enabled.includes("googleCal") ? "settings.google_calendar_needs_encrypted_storage" : "settings.ical_needs_encrypted_storage";
+    new OB37.Notice(t(message), 1e4);
+  } catch {
+  }
+  return true;
 }
 function shouldAutoOpenGuide(plugin) {
   if (plugin.app?.isDesktopHost) return false;
@@ -35796,7 +36333,7 @@ async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
   plugin.checkProScope?.("ai-planner");
   const targetDate = plugin.today().clone().add(offset, "days").startOf("day");
   const dateStr = targetDate.format("YYYY-MM-DD");
-  const hasCal = (typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin)) || (typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin));
+  const hasCal = (typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin)) || (typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin)) || (typeof plugin.useIcalCal === "function" ? plugin.useIcalCal() : useIcalCalendar(plugin));
   if (hasCal && plugin.cal?.cache && !plugin.cal.cache.get(dateStr)) {
     try {
       await loadCalendarForDate(plugin, targetDate.clone(), dateStr);
@@ -36370,7 +36907,7 @@ var NautilusSpiral = class extends OB45.Plugin {
         }
       }
     }
-    if (mig.meta.needsSave) await this.saveData(this.settings);
+    if (mig.meta.needsSave || applySecretStoragePolicy(this)) await this.saveData(this.settings);
     this.ensurePomodoro();
     registerPluginStyles(this);
     this.applyColors();
@@ -36383,21 +36920,27 @@ var NautilusSpiral = class extends OB45.Plugin {
     this.states = /* @__PURE__ */ new Map();
     this.pastDayCache = /* @__PURE__ */ new Map();
     this.cal = new MacCalendar(this.host);
+    const http = async (req) => {
+      const r = await OB45.requestUrl({ ...req, throw: false });
+      let json = null, text = "";
+      try {
+        json = r.json;
+      } catch {
+      }
+      try {
+        text = r.text;
+      } catch {
+      }
+      return { status: r.status, json: json || {}, text };
+    };
     this.gcal = new GoogleCalendar({
       get: (id) => this.secret(`google-${id}`),
       set: (id, value) => this.secret(`google-${id}`, value),
       clientId: () => String(this.settings.googleClientId || "").trim(),
-      http: async (req) => {
-        const r = await OB45.requestUrl({ ...req, throw: false });
-        let json = null;
-        try {
-          json = r.json;
-        } catch {
-        }
-        return { status: r.status, json: json || {} };
-      },
+      http,
       open: (url) => this.host.openExternalUrl(url)
     }, this.host);
+    this.ical = new IcalCalendar({ urls: () => feedLinesFromSecret(this.secret("ical-urls")), http });
     this.core = {
       parseJournal,
       parseDuration,
@@ -36822,6 +37365,9 @@ var NautilusSpiral = class extends OB45.Plugin {
   }
   useGoogleCal() {
     return useGoogleCalendar(this);
+  }
+  useIcalCal() {
+    return useIcalCalendar(this);
   }
   calendarFor(date) {
     return getCalendarForDate(this, date);

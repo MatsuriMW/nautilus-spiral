@@ -90,6 +90,7 @@ export function createDefaults() {
     dshApiPort: 0,
     aiPrimary: "claude",
     googleCal: false,
+    icalCal: false,
     googleClientId: "",
     showUnrecorded: true,
     showDayReview: true,

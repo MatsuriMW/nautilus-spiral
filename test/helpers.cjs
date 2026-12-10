@@ -205,6 +205,8 @@ function loadBuiltBundle(sourcePath = DEFAULT_SOURCE, {
     process,
     Buffer,
     Date,
+    URL,
+    URLSearchParams,
     setTimeout,
     clearTimeout,
     setInterval,

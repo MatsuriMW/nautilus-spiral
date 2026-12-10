@@ -1,5 +1,6 @@
 import * as OB from "obsidian";
 import { splitList, stripOuterQuotes } from "../core/path-utils.js";
+import { hasSecretStorage as hasSecretStorageApi, supportsEncryptedSecretStore } from "../core/secret-store.js";
 import { splitLines } from "../core/tokens.js";
 import { WIDGETS_JSON_SCHEMA } from "../protocol/contracts.js";
 import {
@@ -28,6 +29,8 @@ const safeNode = (id) => {
 };
 
 export const isDesktop = () => !!OB.Platform?.isDesktopApp;
+export const hasSecretStorage = (app) => hasSecretStorageApi(app?.secretStorage);
+export const hasEncryptedSecretStore = (app) => supportsEncryptedSecretStore(app?.secretStorage, OB.apiVersion);
 export const isMacDesktop = () => !!(OB.Platform?.isMacOS && OB.Platform?.isDesktopApp);
 
 export const homedir = () => safeNode("os")?.homedir?.() || "";

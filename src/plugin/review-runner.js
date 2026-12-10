@@ -15,6 +15,7 @@ import {
   loadCalendarForDate,
   mergeCalendarItems,
   useGoogleCalendar,
+  useIcalCalendar,
   useMacCalendar,
 } from "./calendar-service.js";
 import { evaluateJournalDay } from "./journal-service.js";
@@ -251,7 +252,8 @@ export async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) 
   const targetDate = plugin.today().clone().add(offset, "days").startOf("day");
   const dateStr = targetDate.format("YYYY-MM-DD");
   const hasCal = (typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin))
-    || (typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin));
+    || (typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin))
+    || (typeof plugin.useIcalCal === "function" ? plugin.useIcalCal() : useIcalCalendar(plugin));
   if (hasCal && plugin.cal?.cache && !plugin.cal.cache.get(dateStr)) {
     try { await loadCalendarForDate(plugin, targetDate.clone(), dateStr); } catch { /* calendar optional */ }
   }

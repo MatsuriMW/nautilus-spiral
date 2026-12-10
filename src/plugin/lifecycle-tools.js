@@ -13,29 +13,67 @@ import {
   shouldAutoOpenWelcomeGuide,
 } from "../core/welcome-guide.js";
 import { hostManagesPluginUpdates } from "../host/capabilities.js";
+import { hasEncryptedSecretStore, hasSecretStorage } from "../host/desktop-adapter.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { SETTINGS_SCHEMA_VERSION } from "../storage/settings-store.js";
 
+const SECRET_KEY_PREFIX = "nautilus-spiral-";
+
 /**
- * Read/write secret values via Obsidian `secretStorage` when available, with legacy fallback.
+ * Read/write secret values through Obsidian `secretStorage`.
+ * There is deliberately no `data.json` fallback: a host without SecretStorage cannot persist a secret,
+ * so a token is never written in plaintext next to the plugin data.
  */
 export function accessPluginSecret(plugin, id, value) {
-  const key = `nautilus-spiral-${id}`;
-  const store = plugin.app?.secretStorage;
-  if (store && typeof store.getSecret === "function") {
-    if (value === undefined) return store.getSecret(key) || "";
-    if (value) store.setSecret(key, value);
-    else if (typeof store.deleteSecret === "function") store.deleteSecret(key);
-    else store.setSecret(key, "");
-    return value;
-  }
-  if (id === "discord-webhook") return "";
-  const bag = (plugin.settings.secrets ||= {});
-  if (value === undefined) return bag[key] || "";
-  if (value) bag[key] = value;
-  else delete bag[key];
-  plugin.saveSoon();
+  if (!hasSecretStorage(plugin.app)) return "";
+  const key = `${SECRET_KEY_PREFIX}${id}`;
+  const store = plugin.app.secretStorage;
+  if (value === undefined) return store.getSecret(key) || "";
+  if (value) store.setSecret(key, value);
+  else if (typeof store.deleteSecret === "function") store.deleteSecret(key);
+  else store.setSecret(key, "");
   return value;
+}
+
+/**
+ * Move secrets that older builds left in `data.json` into SecretStorage once the host encrypts it at rest.
+ * Hosts that cannot encrypt keep their values untouched, so nothing is destroyed before it can be stored safely.
+ * @returns {boolean} whether anything moved and the settings need saving
+ */
+function migrateLegacySecrets(plugin) {
+  if (!hasEncryptedSecretStore(plugin.app)) return false;
+  const bag = plugin.settings?.secrets;
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) return false;
+  const store = plugin.app.secretStorage;
+  let moved = false;
+  for (const [key, value] of Object.entries(bag)) {
+    if (!key.startsWith(SECRET_KEY_PREFIX) || !value) continue;
+    if (!store.getSecret(key)) store.setSecret(key, String(value));
+    delete bag[key];
+    moved = true;
+  }
+  if (moved && !Object.keys(bag).length) delete plugin.settings.secrets;
+  return moved;
+}
+
+/**
+ * Apply the credential-storage policy on startup: migrate legacy plaintext where the host encrypts secrets,
+ * and switch Google Calendar off where a token could only be written to `data.json` in plaintext.
+ * @returns {boolean} whether settings changed and need saving
+ */
+export function applySecretStoragePolicy(plugin) {
+  const migrated = migrateLegacySecrets(plugin);
+  if (hasEncryptedSecretStore(plugin.app)) return migrated;
+  const enabled = ["googleCal", "icalCal"].filter((key) => plugin.settings?.[key]);
+  if (!enabled.length) return migrated;
+  for (const key of enabled) plugin.settings[key] = false;
+  try {
+    const message = enabled.includes("googleCal")
+      ? "settings.google_calendar_needs_encrypted_storage"
+      : "settings.ical_needs_encrypted_storage";
+    new OB.Notice(t(message), 10000);
+  } catch { /* ignore in test harness */ }
+  return true;
 }
 
 /**

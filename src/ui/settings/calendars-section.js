@@ -2,7 +2,8 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { getHooks } from "../../core/hooks.js";
 import { isValidDiscordWebhook } from "../../core/validation.js";
-import { defaultHost } from "../../host/desktop-adapter.js";
+import { defaultHost, hasEncryptedSecretStore } from "../../host/desktop-adapter.js";
+import { feedLinesFromSecret, normalizeFeedUrl } from "../../host/calendar-ical.js";
 
 /**
  * Render the "Calendars & reminders" settings tab.
@@ -43,19 +44,27 @@ export function renderCalendarsSettings(tab, containerEl) {
   }
 
   containerEl.createEl("h3", { text: t("settings.google_calendar") });
+  const secureStore = hasEncryptedSecretStore(tab.plugin.app);
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
-  new OB.Setting(containerEl)
-    .setName(t("settings.read_google_calendar"))
-    .setDesc(t("settings.reads_the_calendars_checked_in"))
-    .addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
-      s.googleCal = v;
-      tab.plugin.cal.cache.clear();
-      await tab.plugin.saveData(s);
-      tab.plugin.refresh();
-      tab.display();
-    }));
+  if (!secureStore) {
+    new OB.Setting(containerEl)
+      .setName(t("settings.read_google_calendar"))
+      .setDesc(t("settings.google_calendar_needs_encrypted_storage"))
+      .setDisabled(true);
+  } else {
+    new OB.Setting(containerEl)
+      .setName(t("settings.read_google_calendar"))
+      .setDesc(t("settings.reads_the_calendars_checked_in"))
+      .addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
+        s.googleCal = v;
+        tab.plugin.cal.cache.clear();
+        await tab.plugin.saveData(s);
+        tab.plugin.refresh();
+        tab.display();
+      }));
+  }
 
-  if (s.googleCal) {
+  if (secureStore && s.googleCal) {
     const g = tab.plugin.gcal;
     new OB.Setting(containerEl)
       .setName(t("settings.client_id"))
@@ -109,7 +118,27 @@ export function renderCalendarsSettings(tab, containerEl) {
     }
   }
 
-  if ((macOS && s.calendar) || s.googleCal) {
+  containerEl.createEl("h3", { text: t("settings.ical_feeds") });
+  if (!secureStore) {
+    new OB.Setting(containerEl)
+      .setName(t("settings.read_ical_feeds"))
+      .setDesc(t("settings.ical_needs_encrypted_storage"))
+      .setDisabled(true);
+  } else {
+    new OB.Setting(containerEl)
+      .setName(t("settings.read_ical_feeds"))
+      .setDesc(t("settings.read_ical_feeds_desc"))
+      .addToggle((tgl) => tgl.setValue(!!s.icalCal).onChange(async (v) => {
+        s.icalCal = v;
+        tab.plugin.cal.cache.clear();
+        await tab.plugin.saveData(s);
+        tab.plugin.refresh();
+        tab.display();
+      }));
+    if (s.icalCal) renderIcalFeeds(tab, containerEl);
+  }
+
+  if ((macOS && s.calendar) || s.googleCal || s.icalCal) {
     containerEl.createEl("h3", { text: t("settings.calendar_filters") });
     tab.chipListSetting(containerEl, t("settings.skip_these_calendars"), t("settings.calendar_names_comma_separated_e"), "calendarSkip", {
       placeholder: t("settings.add_item_placeholder"),
@@ -187,4 +216,55 @@ export function renderCalendarsSettings(tab, containerEl) {
     });
   syncWebhookUi(Boolean(savedWebhook));
   getHooks().renderLocalDiscordOption?.(options, tab);
+}
+
+/**
+ * Paste-and-save UI for iCal feed addresses. The addresses are bearer credentials, so they live in
+ * SecretStorage only and are never echoed back into the settings UI.
+ */
+function renderIcalFeeds(tab, containerEl) {
+  const plugin = tab.plugin;
+  const saved = feedLinesFromSecret(plugin.secret("ical-urls"));
+  const skipped = Number(plugin.ical?.unsupported || 0);
+  let area = null;
+  const setting = new OB.Setting(containerEl)
+    .setName(t("settings.ical_addresses"))
+    .setDesc(saved.length
+      ? t("settings.ical_saved_count", { v0: saved.length }) + (skipped ? t("settings.ical_unsupported", { v0: skipped }) : "")
+      : t("settings.ical_no_addresses"));
+  setting.addTextArea((ta) => {
+    area = ta;
+    ta.setPlaceholder(t("settings.ical_paste_placeholder"));
+    if (ta.inputEl) ta.inputEl.rows = 3;
+  });
+  setting.addButton((b) => b.setButtonText(t("settings.ical_save")).setCta().onClick(async () => {
+    const lines = feedLinesFromSecret(area?.inputEl?.value ?? area?.value ?? "");
+    const urls = [];
+    let rejected = false;
+    for (const line of lines) {
+      const url = normalizeFeedUrl(line);
+      if (!url) rejected = true;
+      else if (urls.length < 10 && !urls.includes(url)) urls.push(url);
+    }
+    if (rejected) { new OB.Notice(t("settings.ical_invalid"), 6000); return; }
+    plugin.secret("ical-urls", urls.join("\n"));
+    plugin.ical?.reset();
+    plugin.settings.icalCal = urls.length > 0;
+    plugin.cal.cache.clear();
+    await plugin.saveData(plugin.settings);
+    plugin.refresh();
+    if (lines.length > 10) new OB.Notice(t("settings.ical_too_many"), 6000);
+    tab.display();
+  }));
+  if (saved.length) {
+    setting.addButton((b) => b.setButtonText(t("settings.ical_clear")).onClick(async () => {
+      plugin.secret("ical-urls", "");
+      plugin.ical?.reset();
+      plugin.settings.icalCal = false;
+      plugin.cal.cache.clear();
+      await plugin.saveData(plugin.settings);
+      plugin.refresh();
+      tab.display();
+    }));
+  }
 }
