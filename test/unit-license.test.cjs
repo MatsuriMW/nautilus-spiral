@@ -459,13 +459,16 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(gated.mode, "locked");
 
     // 5b. PRO_SCOPES, PRO_FEATURE_REGISTRY, resolveProLockMessageKey & requireProFeature unified gate
-    assert.deepEqual(Object.values(lic.PRO_SCOPES).sort(), ["ai-planner", "overview", "review", "spiral-25d"]);
+    assert.deepEqual(Object.values(lic.PRO_SCOPES).sort(), ["ai-planner", "overview", "overview-stream", "review", "spiral-25d"]);
     assert.equal(lic.getProFeatureSpec(lic.PRO_SCOPES.SPIRAL_25D).lockedNoticeKey, "pro.spiral_25d_locked_notice");
+    assert.equal(lic.getProFeatureSpec(lic.PRO_SCOPES.OVERVIEW_STREAM).lockedNoticeKey, "pro.overview_stream_locked_notice");
     assert.equal(lic.getProFeatureSpec("unknown-scope").scope, lic.PRO_SCOPES.REVIEW);
     assert.equal(lic.resolveProLockMessageKey({ mode: "locked", reason: "device_unbound" }, "spiral-25d"), "pro.online_unbound");
     assert.equal(lic.resolveProLockMessageKey({ mode: "locked", reason: "service_unavailable" }, "ai-planner"), "pro.online_unavailable");
     assert.equal(lic.resolveProLockMessageKey({ mode: "update_expired" }, "spiral-25d"), "pro.spiral_25d_expired_notice");
     assert.equal(lic.resolveProLockMessageKey({ mode: "locked" }, "spiral-25d"), "pro.spiral_25d_locked_notice");
+    assert.equal(lic.resolveProLockMessageKey({ mode: "update_expired" }, "overview-stream"), "pro.overview_stream_expired_notice");
+    assert.equal(lic.resolveProLockMessageKey({ mode: "locked" }, "overview-stream"), "pro.overview_stream_locked_notice");
 
     const gateNotices = [];
     const gateModals = [];
@@ -500,6 +503,11 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(gateModals.length, 1);
     assert.equal(gateModals[0].scope, "spiral-25d");
     assert.equal(gateModals[0].onChanged, onChangedCb);
+
+    const streamLocked = await svc.requireProFeature(plugin, lic.PRO_SCOPES.OVERVIEW_STREAM, { onChanged: onChangedCb });
+    assert.equal(streamLocked.allowed, false);
+    assert.equal(streamLocked.messageKey, "pro.overview_stream_locked_notice");
+    assert.equal(gateModals[1].scope, "overview-stream");
   }
 
   // 6. License CLI ledger append, lookup, bilingual delivery reply & scrypt+AES-256-GCM key backup

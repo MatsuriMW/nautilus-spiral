@@ -187,11 +187,16 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-projects.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-models.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-agents.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-energy.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-ink.webp',
     ]) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
     const extImgUrls = [...md.matchAll(/!\[[^\]]*\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
-    assert.equal(extImgUrls.length, 13, `${label}: embeds 1 hero + 6 ZH + 6 EN external images`);
+    assert.equal(extImgUrls.length, 23, `${label}: embeds 1 hero + 11 ZH + 11 EN external images`);
     for (const u of extImgUrls) {
       assert.ok(u.startsWith('https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/') && u.endsWith('.webp'), `${label}: image uses jsDelivr WebP CDN (${u})`);
     }
