@@ -586,4 +586,34 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
   assert.equal(prep(origin, 'yesterday', null).items[0].spentToday, 60);
   assert.equal(prep(origin + '\n' + ref).orphans.length, 0);
   assert.equal(days.today.deckBlockKeys, undefined);
+
+  // 6-char permanentBlockId, no-alias ref fallback, mismatched short suffix, ReadOnlySnapshotAgentDeckAdapter, and taskStatus
+  const permState = {
+    perm: { blockId: 'abc123', crossDayLinked: true },
+    first: { blockId: block, crossDayLinked: true },
+  };
+  const permDays = {
+    today: { list: [
+      { sid: 'perm', title: 'Perm Session Title', segs: [[700, 720]] },
+      { sid: 'first', title: 'First Session', segs: [[730, 750]] },
+    ] },
+  };
+  const ro = new core.ReadOnlySnapshotAgentDeckAdapter({
+    days: permDays,
+    autoLogState: { yesterday: permState },
+  });
+  const roSnap = ro.getAiUsageSnapshot();
+  assert.equal(roSnap.days.today.deckBlockKeys.perm, 'abc123');
+  assert.equal(permDays.today.deckBlockKeys, undefined);
+
+  const permOrigin = '- DONE 🤖 Perm Task ^abc123\n\t- ⏱ 09:00–10:00 · 共 1h · Codex <!-- ad-clock:11223344 -->';
+  assert.equal(prep(permOrigin, 'today', roSnap.days.today).items[0].spentToday, 20);
+  const noAliasRef = '- 📎 续聊 [[2026-01-01#^abc123]] · 11:40–12:00 <!-- ad-cont:9988776655:abcdef01 -->';
+  const mismatchRef = '- 📎 续聊 [[2026-01-01#^' + block + '|Mismatch]] <!-- ad-cont:wrongkey99:abcdef01 -->';
+  const permPrep = prep([noAliasRef, mismatchRef].join('\n'), 'today', roSnap.days.today);
+  assert.equal(permPrep.orphans.length, 1);
+  assert.equal(permPrep.orphans[0].label, 'Perm Session Title');
+  assert.equal(taskStatus({ continuationSid: 's1' }, 'run'), 'doing');
+  assert.equal(taskStatus({ continuationSid: 's1' }, 'wait'), 'toreview');
+  assert.equal(taskStatus({ continuationSid: 's1' }, null), null);
 }

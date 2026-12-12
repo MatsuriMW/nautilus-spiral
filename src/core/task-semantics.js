@@ -131,7 +131,7 @@ export function taskStatus(item, deckState = null) {
   if (item.kind === "task" && item.state === "done" && (isReviewItem(item) || item.game)) return null;
   const kw = item.kw ? KW_STATUS[String(item.kw).toUpperCase()] || null : null;
   const live = deckState ? DECK_STATE_STATUS[deckState] || null : null;
-  if (live && item.state === "open" && (!kw || kw === "doing" || kw === "delegated" || kw === "todo")) return live;
+  if (live && (item.state === "open" || item.continuationSid) && (!kw || kw === "doing" || kw === "delegated" || kw === "todo")) return live;
   return kw;
 }
 

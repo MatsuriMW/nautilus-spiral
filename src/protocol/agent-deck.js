@@ -10,6 +10,7 @@ import { cleanLabel, fmtDate, workKey } from "../core/time.js";
  * @property {Array<Record<string, any>>} [list]
  * @property {string} [imported]
  * @property {boolean} [_fromDeck]
+ * @property {Record<string, string>} [deckBlockKeys]
  */
 
 /**
@@ -29,6 +30,7 @@ import { cleanLabel, fmtDate, workKey } from "../core/time.js";
  * @property {string} [key]
  * @property {boolean} [skip]
  * @property {boolean} [gone]
+ * @property {boolean} [crossDayLinked]
  */
 
 /**
@@ -44,6 +46,24 @@ import { cleanLabel, fmtDate, workKey } from "../core/time.js";
  * @property {Record<string, Record<string, any>>} sessionMeta
  * @property {Record<string, any> | null} journalPolicy
  */
+
+function attachCrossDayBlockKeys(days, autoLogState) {
+  const crossDay = new Map();
+  for (const state of Object.values(autoLogState || {})) {
+    for (const [sid, rec] of Object.entries(state || {})) {
+      if (!rec?.crossDayLinked || rec.skip || rec.gone) continue;
+      const blockId = String(rec.blockId || "").trim();
+      if (blockId) crossDay.set(sid, blockId);
+    }
+  }
+  if (!crossDay.size) return;
+  for (const d of Object.values(days || {})) {
+    if (!d) continue;
+    for (const { sid } of d.list || []) {
+      if (crossDay.has(sid)) (d.deckBlockKeys ??= {})[sid] = crossDay.get(sid);
+    }
+  }
+}
 
 /**
  * Explicit Agent Deck integration contract (`AgentDeckAdapter`), with both:
@@ -109,22 +129,10 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     const snap = deck.spiralUsageSnapshot(format);
     if (!snap || !snap.days) return null;
     const days = {};
-    const crossDay = new Map();
-    for (const state of Object.values(deck.settings?.autoLogState || {})) {
-      for (const [sid, rec] of Object.entries(state || {})) {
-        if (!rec?.crossDayLinked || rec.skip || rec.gone) continue;
-        const key = /-([a-z0-9]{10})$/.exec(rec.blockId || "")?.[1];
-        if (key) crossDay.set(sid, key);
-      }
-    }
     for (const [k, d] of Object.entries(snap.days)) {
-      if (!d) continue;
-      days[k] = { ...d, _fromDeck: true };
-      if (!crossDay.size) continue;
-      for (const { sid } of d.list || []) {
-        if (crossDay.has(sid)) (days[k].deckBlockKeys ??= {})[sid] = crossDay.get(sid);
-      }
+      if (d) days[k] = { ...d, _fromDeck: true };
     }
+    attachCrossDayBlockKeys(days, deck.settings?.autoLogState);
     return {
       days,
       _fromDeck: true,
@@ -273,6 +281,7 @@ export class ReadOnlySnapshotAgentDeckAdapter extends AgentDeckAdapter {
     for (const [k, d] of Object.entries(this._snap.days)) {
       if (d) days[k] = { ...d, _fromDeck: true };
     }
+    attachCrossDayBlockKeys(days, this._snap.autoLogState);
     return {
       days,
       _fromDeck: true,

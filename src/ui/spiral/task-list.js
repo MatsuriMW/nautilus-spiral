@@ -6,7 +6,7 @@ import { getPinnedTaskKeys, partitionPinnedRows } from "../../core/pinned-tasks.
 import { calibratedEstimate } from "../../core/review.js";
 import { dayReview, formatTaskDur, formatTaskTip, isAutoTask, isUntimedDoneTask, resolveDoneTaskActualMinutes } from "../../core/schedule.js";
 import { formatDoneTaskTime, resolveTaskOwner } from "../../core/task-semantics.js";
-import { clock, unionMin, clockDay, clockRange, dur, signed, workKey } from "../../core/time.js";
+import { clockDay, clockRange, dur, signed, unionMin, workKey } from "../../core/time.js";
 import { appendPriorityBadge } from "../../editor/priority-dom.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
@@ -91,7 +91,7 @@ export function renderTaskSectionsInto({
     labelEl.appendText(r.item.label);
     if (r.liveProgress) {
       labelEl.createEl("br");
-      labelEl.createSpan({ cls: "naut-time", text: r.liveProgress, attr: { title: r.liveProgress } });
+      labelEl.createSpan({ cls: "naut-cont-progress", text: r.liveProgress, attr: { title: r.liveProgress } });
     }
     if (r.item.mirror?.path) {
       labelEl.createSpan({
@@ -377,8 +377,8 @@ export function renderTaskSectionsInto({
       const round = meta?.turns > 0 ? t("ai.turn_tpl", { v0: meta.turns }) : info?.progress;
       return {
         item: o,
-        cls: "is-continuation",
-        time: states[state] || "↪ " + clock(o.segs[0][0]),
+        cls: "is-continuation" + (state === "run" ? " is-doing" : ""),
+        time: states[state] || "↪ " + clockDay(o.segs[0][0]),
         liveProgress: [round, state === "run" && info?.step].filter(Boolean).join(" · "),
         dur: dur(unionMin(o.segs)),
         tip: o.segs.map(([a, b]) => clockRange(a, b)).join(", "),

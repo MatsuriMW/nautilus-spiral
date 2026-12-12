@@ -1,3 +1,4 @@
+import { projectAiDay } from "./ai-core.js";
 import { projectDeckWork } from "./deck-work.js";
 import { splitLines } from "./tokens.js";
 import { t } from "../i18n/index.js";
@@ -8,7 +9,7 @@ import { spiralGeometry } from "./spiral-math.js";
 import { isCountedDoneTask, isScheduledTask } from "./task-semantics.js";
 import { addDaysYmd, cleanLabel, normalize, pad, unionMin, unionSegs, workKey } from "./time.js";
 
-export const OVERVIEW_CACHE_VERSION = 4;
+export const OVERVIEW_CACHE_VERSION = 5;
 export const AI_PROJ_OTHER_KEY = "__other__";
 export const AI_PROJ_MAX_TOP = 6;
 
@@ -200,7 +201,7 @@ export function extractOverviewDay({
     const items = parseJournal(content, cfg);
     const M = mainOf(content);
     markMain(items, M);
-    if (aiDay?._fromDeck) projectDeckWork(items, splitLines(content), aiDay);
+    if (aiDay?._fromDeck) projectDeckWork(items, splitLines(content), projectAiDay(aiDay, cfg));
     applyWork(items, cfg, dayKey, isToday ? now : 0, isToday ? 0 : -1, bounds || {});
     const mTasks = M?.tasks || [];
     mainTotal = mTasks.length;

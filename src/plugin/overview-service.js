@@ -67,7 +67,8 @@ function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
     }
     let agentWall = 0;
     for (const row of Object.values(aiDay.by || {})) agentWall += Number(row?.wall) || 0;
-    aiSnap = `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${(aiDay.list || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}:${Object.keys(aiDay.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay.by || {}).length}:${Math.round(agentWall)}`;
+    const deckKeyCount = Object.keys(aiDay.deckBlockKeys || {}).length;
+    aiSnap = `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${(aiDay.list || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}:${Object.keys(aiDay.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay.by || {}).length}:${Math.round(agentWall)}${deckKeyCount ? `:${deckKeyCount}` : ""}`;
   }
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
   const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";

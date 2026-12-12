@@ -51,7 +51,7 @@ export function renderCapacitySection({
     ...items.filter((i) => isCountedDoneTask(i)).flatMap((tk) => tk.segments || []),
     ...plan.queue.flatMap((tk) => tk.segments.slice(0, tk.workedN)),
     ...plan.suspended.flatMap((tk) => tk.worked || []),
-    ...orphans.flatMap((o) => o.segs || []),
+    ...orphans.filter((o) => !o.continuationSid).flatMap((o) => o.segs || []),
   ];
 
   const notes = [

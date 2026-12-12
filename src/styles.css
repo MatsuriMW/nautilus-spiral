@@ -353,6 +353,8 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-rev-root {
 .naut-row.is-done { border-left-color: var(--naut-done); color: var(--naut-text-muted); }
 .naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }
 .naut-row.is-susp { border-left-color: var(--naut-text-faint); color: var(--naut-text-muted); }
+.naut-row.is-continuation { border-left-color: var(--naut-ai); }
+.naut-cont-progress { color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }
 .naut-row.is-kw-todo { border-left-color: var(--naut-kw-todo); }
 .naut-row.is-kw-doing { border-left-color: var(--naut-kw-doing); }
 .naut-row.is-kw-done { border-left-color: var(--naut-kw-done); }

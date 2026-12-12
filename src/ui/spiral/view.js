@@ -307,7 +307,7 @@ export class SpiralView extends OB.ItemView {
     const renderCfg = allow25d === Boolean(cfg.spiralDepth25d) ? cfg : { ...cfg, spiralDepth25d: allow25d };
     const ai = projectAiDay(aiDayRaw, cfg);
     const computeSig = isPastStatic && effContent != null
-      ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + (ai?.deckBlockKeys ? JSON.stringify([ai.deckBlockKeys, ai.list.filter(x => ai.deckBlockKeys[x.sid]).map(x => [x.sid, x.segs])]) : "") })
+      ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + (ai?.deckBlockKeys ? JSON.stringify([ai.deckBlockKeys, (ai.list || []).filter(x => ai.deckBlockKeys[x.sid]).map(x => [x.sid, x.segs])]) : "") })
       : null;
     const pastRenderKey = isPastStatic && computeSig != null
       ? pastDayRenderSig({

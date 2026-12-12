@@ -1,7 +1,7 @@
 import { projectDeckWork } from "./deck-work.js";
 import { t } from "../i18n/index.js";
 import { DEFAULTS, REVIEW_REASON_MAP, getReviewReasons } from "./constants.js";
-import { aiAgent, aiFor, fmtTok, tokUsed } from "./ai-core.js";
+import { aiAgent, aiFor, fmtTok, projectAiDay, tokUsed } from "./ai-core.js";
 import { isCarriedOverLabel, isCountedDoneTask, isReviewItem, isScheduledTask, mainOf, markMain, parseJournal, parseLink, subtree } from "./journal.js";
 import { pathBase, splitList } from "./path-utils.js";
 import { applyWork, hasRecordedTaskWork, isAutoTask, pastGaps, resolveTaskActualMinutes, resolveTaskWorkSegments } from "./schedule.js";
@@ -304,7 +304,8 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       const dup = items.some((i) => i.kind === "event" && Math.abs(i.start - e.start) <= 5 && (i.label.includes(e.label) || e.label.includes(i.label)));
       if (!dup) items.push({ ...e });
     }
-    const continuations = projectDeckWork(items, lines, snap.aiDay);
+    const projectedAiDay = snap.aiDay?._fromDeck ? projectAiDay(snap.aiDay, cfg) : null;
+    const continuations = projectedAiDay ? projectDeckWork(items, lines, projectedAiDay) : [];
     const dayCfg = { ...cfg, workLog: opts.fullWorkLog || { [dayKey]: snap.workLog || {} } };
     applyWork(items, dayCfg, dayKey, snap.isToday && snap.now != null ? snap.now : E1, snap.isToday ? 0 : -1, bounds);
 

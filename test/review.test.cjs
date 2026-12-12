@@ -268,6 +268,61 @@ const { DEFAULTS } = C;
   assert.equal(rev4b.agentInsights.assistCompare.aiTrackedCount, 3, '无预估时实绩对比兜底统计 3 个 AI 任务');
   assert.equal(rev4b.agentInsights.assistCompare.humanTrackedCount, 1, '无预估时实绩对比兜底统计 1 个纯人工任务');
   assert.ok(C.formatReviewMarkdown(rev4b, DEFAULTS).includes('AI 记入 40%'), 'Markdown 导出无 NaN 且正确输出 AI 记入比例');
+
+  // 5c. 跨夜作息下，Deck 跨天链接会话在 buildPeriodReview 中先经 projectAiDay 归一化，且续聊引用归入 journaledAi
+  {
+    const lateCfg = { ...DEFAULTS, format: 'YYYY_MM_DD', dayStart: 8, dayEnd: 32, dayCutoff: 0 };
+    const blk = 'codex-overnight-012345abcd';
+    const blkMain = 'codex-mainlate-012345abce';
+    const d1Content = [
+      '- DONE [#A] 人工主线',
+      `  - DONE 🤖 跨夜主线子项 ^${blkMain}`,
+      '    - ⏱ 01:00–03:00 · 共 2h · 10k tok · Codex <!-- ad-clock:abcdef02 -->',
+      `- DONE 🤖 跨夜任务 ^${blk}`,
+      '  - ⏱ 01:00–03:00 · 共 2h · 10k tok · Codex <!-- ad-clock:abcdef01 -->',
+    ].join('\n');
+    const d2Content = `- 📎 续聊 [[2026_11_29#^${blk}|跨夜任务]] · 02:00–02:15 <!-- ad-cont:012345abcd:abcdef01 -->`;
+    const revLate = C.buildPeriodReview([
+      {
+        dayKey: '2026_11_29', dateStr: '2026-11-29', path: '日记/2026_11_29.md', content: d1Content,
+        bounds: { start: 8 * 60, end: 32 * 60 },
+        deckBindings: new Map([
+          ['sid-d1', { sid: 'sid-d1', blockId: blk, key: '跨夜任务', agent: 'codex' }],
+          ['sid-main', { sid: 'sid-main', blockId: blkMain, key: '跨夜主线子项', agent: 'codex' }],
+        ]),
+        aiDay: {
+          _fromDeck: true, wall: 15, agent: 15, out: 2000, fresh: 400, cached: 0, prompts: 2, calls: 4,
+          segs: [[120, 135]],
+          deckBlockKeys: { 'sid-d1': blk, 'sid-main': blkMain },
+          list: [
+            { sid: 'sid-d1', agent: 'codex', dir: 'proj', min: 15, out: 1000, fresh: 200, cached: 0, turns: 2, segs: [[120, 135]] },
+            { sid: 'sid-main', agent: 'codex', dir: 'proj', min: 15, out: 1000, fresh: 200, cached: 0, turns: 2, segs: [[120, 135]] },
+          ],
+        },
+        gameSegs: [], pomoDone: [], pomoInterrupted: [],
+      },
+      {
+        dayKey: '2026_11_30', dateStr: '2026-11-30', path: '日记/2026_11_30.md', content: d2Content,
+        bounds: { start: 8 * 60, end: 32 * 60 },
+        deckBindings: new Map(),
+        aiDay: {
+          _fromDeck: true, wall: 15, agent: 15, out: 1000, fresh: 200, cached: 0, prompts: 1, calls: 2,
+          segs: [[150, 165]],
+          deckBlockKeys: { 'sid-d2': blk },
+          list: [{ sid: 'sid-d2', agent: 'codex', dir: 'proj', min: 15, out: 1000, fresh: 200, cached: 0, turns: 3, segs: [[150, 165]] }],
+        },
+        gameSegs: [], pomoDone: [], pomoInterrupted: [],
+      },
+    ], lateCfg, {
+      mode: 'week', label: '2026-W49', hasDeck: true,
+      autoKeysByDay: { '2026_11_29': new Set(['🤖 跨夜任务', '🤖 跨夜主线子项']), '2026_11_30': new Set() },
+    });
+    assert.equal(revLate.timeBudget.mainline, 15, '跨夜主线子项经 projectAiDay 归一化至 [1560,1575]，上卷后主线工时为 15m');
+    assert.equal(revLate.rhythm.hourly[2].mainMin, 15, '归一化后主线工时落在次日 02:00 小时桶');
+    assert.equal(revLate.humanAi.aiTaskMin, 45, '跨夜主线(上卷15m) + 子项(15m) + 独立项(15m) 应为投影后的 45m，而非原 2h ⏱');
+    assert.equal(revLate.agentInsights.alignment.journaledAi.sessions, 3, 'Day 1 两项任务与 Day 2 续聊共 3 个会话均归入 journaledAi 而非 unlinked');
+    assert.equal(revLate.agentInsights.alignment.unlinked.sessions, 0);
+  }
   console.log('PASS 5. Agent Deck 交叉复盘（对齐/漂移、人机效率对比、高拉扯返工、并发节律与跨凌晨）验证通过');
 
   // 6. 重叠展示清理 & 独立用户回退验证
