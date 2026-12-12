@@ -1384,6 +1384,7 @@ export const EN_MESSAGES = {
   "spiral.review_scope_live": "Today's",
   "spiral.right_click_to_record_actual": "Right-click to record actual time",
   "spiral.rounds_tpl": "{v0} rounds",
+  "spiral.continuations": "Continued sessions",
   "spiral.running": "Running",
   "spiral.schedulable_time_is_slipping_away": "🔥 Schedulable time is slipping away",
   "spiral.schedulable_time_you_can_still_tpl": "Schedulable {v0} / {v1}: time you can still schedule from now until the end of day / schedulable time for the whole day after events",

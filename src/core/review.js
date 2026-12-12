@@ -1,3 +1,4 @@
+import { projectDeckWork } from "./deck-work.js";
 import { t } from "../i18n/index.js";
 import { DEFAULTS, REVIEW_REASON_MAP, getReviewReasons } from "./constants.js";
 import { aiAgent, aiFor, fmtTok, tokUsed } from "./ai-core.js";
@@ -72,7 +73,7 @@ export function calibratedEstimate(rawLine, estMin, catMap) {
   return best;
 }
 
-export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, deckBindings = null, autoSet = null) {
+export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, deckBindings = null, autoSet = null, continuations = []) {
   const bindings = typeof deckBindings?.entries === "function"
     ? new Map(deckBindings.entries())
     : new Map(deckBindings && typeof deckBindings === "object" ? Object.entries(deckBindings) : []);
@@ -104,7 +105,8 @@ export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, 
   };
   const targets = items.filter((tk) => ((isScheduledTask(tk) && !isReviewItem(tk)) || tk.kind === "event"));
   const explicitSidsByTask = new Map();
-  const explicitClaimed = new Set();
+  const continued = new Set(continuations.map(row => row.continuationSid));
+  const explicitClaimed = new Set(continued);
   for (const tk of targets) {
     const sids = new Set();
     const raw = tk.line != null ? (lines[tk.line] || "") : "";
@@ -170,7 +172,7 @@ export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, 
     let bucket = "unlinked";
     if (linked.some((tk) => tk.main || tk.mainA)) bucket = "mainline";
     else if (linked.some(isPlannedTask)) bucket = "planned";
-    else if (linked.length) bucket = "unplannedTask";
+    else if (linked.length || continued.has(s.sid)) bucket = "unplannedTask";
     return {
       session: s,
       bucket,
@@ -302,6 +304,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       const dup = items.some((i) => i.kind === "event" && Math.abs(i.start - e.start) <= 5 && (i.label.includes(e.label) || e.label.includes(i.label)));
       if (!dup) items.push({ ...e });
     }
+    const continuations = projectDeckWork(items, lines, snap.aiDay);
     const dayCfg = { ...cfg, workLog: opts.fullWorkLog || { [dayKey]: snap.workLog || {} } };
     applyWork(items, dayCfg, dayKey, snap.isToday && snap.now != null ? snap.now : E1, snap.isToday ? 0 : -1, bounds);
 
@@ -312,7 +315,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     totalPrompts += Number(dayAi?.prompts) || 0;
     totalCalls += Number(dayAi?.calls) || 0;
     totalCached += Number(dayAi?.cached) || 0;
-    const { taskAiMap, sessionAlignments } = correlateDayAgentSessions(items, lines, dayAi, snap.deckBindings, autoSet);
+    const { taskAiMap, sessionAlignments } = correlateDayAgentSessions(items, lines, dayAi, snap.deckBindings, autoSet, continuations);
     for (const sa of sessionAlignments) {
       aiSessionsTotal++;
       aiSessMinTotal += sa.agentMin;

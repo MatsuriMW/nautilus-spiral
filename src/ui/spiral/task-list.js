@@ -6,7 +6,7 @@ import { getPinnedTaskKeys, partitionPinnedRows } from "../../core/pinned-tasks.
 import { calibratedEstimate } from "../../core/review.js";
 import { dayReview, formatTaskDur, formatTaskTip, isAutoTask, isUntimedDoneTask, resolveDoneTaskActualMinutes } from "../../core/schedule.js";
 import { formatDoneTaskTime, resolveTaskOwner } from "../../core/task-semantics.js";
-import { clockDay, clockRange, dur, signed, workKey } from "../../core/time.js";
+import { clock, unionMin, clockDay, clockRange, dur, signed, workKey } from "../../core/time.js";
 import { appendPriorityBadge } from "../../editor/priority-dom.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
@@ -294,7 +294,7 @@ export function renderTaskSectionsInto({
     tip: tipOf(tk),
     taskPriority: view._taskPriority,
   }));
-  const orphanRows = orphans.filter((o) => o.segs.length).map((o) => ({
+  const orphanRows = orphans.filter((o) => !o.continuationSid && o.segs.length).map((o) => ({
     item: o,
     cls: "is-done",
     time: clockRange(o.segs[0][0], o.segs.at(-1)[1]),
@@ -357,6 +357,17 @@ export function renderTaskSectionsInto({
     unpinnedOverRows,
   );
   section(t("spiral.parked"), unpinnedParkedRows);
+  const continued = orphans.filter(o => o.continuationSid && o.segs.length);
+  if (continued.length) {
+    const wall = unionMin(continued.flatMap(o => o.segs));
+    section(t("spiral.continuations") + " · " + dur(wall), continued.map(o => ({
+      item: o,
+      cls: "is-continuation",
+      time: deckStateOf(o) === "run" ? t("spiral.running") : "↪ " + clock(o.segs[0][0]),
+      dur: dur(unionMin(o.segs)),
+      tip: o.segs.map(([a,b]) => clockRange(a,b)).join(", ")
+    })));
+  }
   section(t("spiral.worked_on_moved_away"), orphanRows);
   section(t("spiral.done_tpl", { v0: doneTasks.length }), doneRows);
 }
