@@ -1,0 +1,494 @@
+import { mixCssColors, parseCssColorToRgb } from "../../core/projection-25d.js";
+import { CANVAS_25D_MAX_DPR, resolveCanvasFontFamily } from "../canvas-25d-primitives.js";
+
+const SPARK_LUT = [
+  "rgba(255,252,244,0.60)",
+  "rgba(255,252,244,0.72)",
+  "rgba(255,252,244,0.84)",
+  "rgba(255,252,244,0.95)",
+];
+const galaxyCache = new WeakMap();
+
+function getGalaxyAssets(geom) {
+  let cached = galaxyCache.get(geom);
+  if (cached) return cached;
+  const { W, H, padB, xs, samples, layers } = geom;
+  const bgRand = mulberry32(99173);
+  const starYMax = Math.max(20, H - padB);
+  const stars = [];
+  for (let i = 0; i < 150; i++) {
+    stars.push({
+      x: bgRand() * W,
+      y: bgRand() * starYMax,
+      r: 0.4 + bgRand() * 0.95,
+      fill: `rgba(220, 232, 255, ${(0.08 + bgRand() * 0.28).toFixed(2)})`,
+    });
+  }
+
+  const layerParticles = layers.map((L, li) => {
+    const rgb = colorToRgb(L.galaxyColor);
+    const alphaLUT = Array.from({ length: 8 }, (_, k) => rgba(rgb, 0.14 + (k / 7) * 0.58));
+    const pts = [];
+    if (samples > 0) {
+      const pRand = mulberry32(7717 + li * 997);
+      let areaPx = 0;
+      for (let xi = 0; xi < samples; xi += 4) areaPx += Math.max(0, L.y0[xi] - L.y1[xi]);
+      const pCount = Math.max(220, Math.min(2000, Math.round(350 + areaPx * 0.32)));
+      for (let pi = 0; pi < pCount; pi++) {
+        const u = pRand();
+        const fxi = u * (samples - 1);
+        const i0 = Math.floor(fxi);
+        const i1 = Math.min(samples - 1, i0 + 1);
+        const fracX = fxi - i0;
+        const x = xs[i0] + (xs[i1] - xs[i0]) * fracX;
+        const yTop = L.y1[i0] + (L.y1[i1] - L.y1[i0]) * fracX;
+        const yBot = L.y0[i0] + (L.y0[i1] - L.y0[i0]) * fracX;
+        const rawV = (pRand() + pRand() + pRand()) / 3;
+        const isSpark = pRand() < 0.032;
+        const r = isSpark ? (1.1 + pRand() * 1.1) : (0.55 + pRand() * 1.0);
+        const sparkAlphaIdx = Math.min(3, Math.floor(pRand() * 4));
+        const span = yBot - yTop;
+        if (span < 1.2) continue;
+        pts.push({ u, x, yTop, span, rawV, r, isSpark, sparkAlphaIdx });
+      }
+    }
+    return { alphaLUT, pts };
+  });
+
+  cached = { stars, layerParticles };
+  galaxyCache.set(geom, cached);
+  return cached;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function rgba(rgb, a) {
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+}
+
+function mixRgb(a, b, t) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+}
+
+function colorToRgb(col, fallback = [120, 130, 145]) {
+  return parseCssColorToRgb(col) || fallback;
+}
+
+/**
+ * Read CSS theme tokens for the Overview Streamgraph canvas (Ink + Galaxy).
+ */
+export function readStreamInkPalette(win, el) {
+  const cs = typeof win?.getComputedStyle === "function" && el ? win.getComputedStyle(el) : null;
+  const g = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
+
+  const bg = g("--naut-bg", "#ffffff");
+  const bg2 = g("--naut-bg-2", "#f5f6f8");
+  const border = g("--naut-border", "#e0e2e6");
+  const text = g("--naut-text", "#222222");
+  const muted = g("--naut-text-muted", "#5c6370");
+  const faint = g("--naut-text-faint", "#8b919d");
+  const streamSpace = g("--naut-stream-space", "#050608");
+  const font = resolveCanvasFontFamily(cs);
+  const mono = g("--naut-font-mono", "ui-monospace, SFMono-Regular, Menlo, monospace");
+
+  const bgRgb = colorToRgb(bg, [255, 255, 255]);
+  const isDark = (bgRgb[0] * 299 + bgRgb[1] * 587 + bgRgb[2] * 114) / 1000 < 128;
+
+  const tokens = {
+    "--naut-main": mixCssColors(g("--naut-main", "#cf4d4a"), g("--naut-kw-done", "#629c7f"), 0.45),
+    "--naut-kw-done": g("--naut-kw-done", "#629c7f"),
+    "--naut-done": g("--naut-done", "#9ed6b4"),
+    "--naut-event": g("--naut-event", "#d9a441"),
+    "--naut-game": g("--naut-game", "#9c6496"),
+    "--naut-ai": g("--naut-ai", "#d97757"),
+    "--naut-ai-claude": g("--naut-ai-claude", "#d97757"),
+    "--naut-ai-codex": g("--naut-ai-codex", "#525663"),
+    "--naut-ai-workbuddy": g("--naut-ai-workbuddy", "#17a57f"),
+    "--naut-ai-dsh": g("--naut-ai-dsh", "#4d6bfe"),
+    "--naut-ai-antigravity": g("--naut-ai-antigravity", "#558ce6"),
+    "--naut-proj-0": g("--naut-proj-0", "#c76f52"),
+    "--naut-proj-1": g("--naut-proj-1", "#4f8a8b"),
+    "--naut-proj-2": g("--naut-proj-2", "#7b6ea8"),
+    "--naut-proj-3": g("--naut-proj-3", "#b88a44"),
+    "--naut-proj-4": g("--naut-proj-4", "#567ea8"),
+    "--naut-proj-5": g("--naut-proj-5", "#a8647c"),
+    "--naut-proj-other": g("--naut-proj-other", faint),
+  };
+
+  return {
+    bg,
+    bg2,
+    border,
+    text,
+    muted,
+    faint,
+    streamSpace,
+    isDark,
+    font,
+    mono,
+    resolveToken: (tokenVar, fallback) => tokens[tokenVar] || fallback || faint,
+  };
+}
+
+function drawDateAxis(ctx, geom, pal, forceDark) {
+  const { days, padL, plotW, H, padB } = geom;
+  const n = days?.length || 0;
+  if (!n) return;
+
+  ctx.save();
+  ctx.font = `11px ${pal.mono}`;
+  ctx.textBaseline = "bottom";
+  ctx.textAlign = "center";
+
+  const tickColor = forceDark ? "rgba(218, 224, 235, 0.52)" : pal.faint;
+  const lineColor = forceDark
+    ? "rgba(255, 255, 255, 0.06)"
+    : rgba(colorToRgb(pal.border), pal.isDark ? 0.55 : 0.7);
+
+  const stepPx = n > 200 ? 64 : 58;
+  let lastX = -999;
+  for (let i = 0; i < n; i++) {
+    const x = n === 1 ? padL + plotW * 0.5 : padL + (plotW * i) / (n - 1);
+    const d = days[i].date || "";
+    const isMonthStart = d.endsWith("-01");
+    const isSparse = (n <= 40 && i % 5 === 0) || (n > 40 && n <= 120 && (isMonthStart || d.endsWith("-15")));
+    const show = n === 1 || (n > 150 ? isMonthStart : (isMonthStart || isSparse || i === 0 || i === n - 1));
+    if (!show || x - lastX < stepPx) continue;
+    lastX = x;
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, 14);
+    ctx.lineTo(x, H - padB + 4);
+    ctx.stroke();
+
+    ctx.fillStyle = tickColor;
+    const label = n > 150 ? d.slice(2, 7).replace("-", "/") : d.slice(5);
+    ctx.fillText(label, x, H - 6);
+  }
+  ctx.restore();
+}
+
+function drawRoundedPill(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === "function") {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+}
+
+function renderInkBuffer(ctx, geom, pal, focusKey) {
+  const { W, H, padT, padB, xs, samples, layers, labels } = geom;
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, W, H);
+  drawDateAxis(ctx, geom, pal, pal.isDark);
+  if (!samples || !layers.length) return;
+
+  const textRgb = colorToRgb(pal.text, pal.isDark ? [218, 218, 218] : [34, 34, 34]);
+  const bgRgb = colorToRgb(pal.bg, pal.isDark ? [30, 30, 30] : [255, 255, 255]);
+
+  for (const L of layers) {
+    const isDim = focusKey != null && L.key !== focusKey;
+    const isHit = focusKey != null && L.key === focusKey;
+    const col = pal.resolveToken(L.tokenVar, L.fallbackColor);
+    const rgb = colorToRgb(col);
+
+    ctx.save();
+    ctx.globalAlpha = isDim ? 0.16 : isHit ? 1.0 : 0.92;
+
+    ctx.beginPath();
+    ctx.moveTo(xs[0], L.y1[0]);
+    for (let xi = 1; xi < samples; xi++) ctx.lineTo(xs[xi], L.y1[xi]);
+    for (let xi = samples - 1; xi >= 0; xi--) ctx.lineTo(xs[xi], L.y0[xi]);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, rgba(rgb, pal.isDark ? 0.42 : 0.34));
+    grad.addColorStop(0.5, rgba(rgb, pal.isDark ? 0.28 : 0.22));
+    grad.addColorStop(1, rgba(rgb, pal.isDark ? 0.40 : 0.32));
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Nautilus shell growth-line striations clipped inside the ribbon
+    ctx.clip();
+    const striaCount = 7;
+    for (let k = 1; k <= striaCount; k++) {
+      const frac = k / (striaCount + 1);
+      const edgeBias = 0.5 + 0.5 * Math.sin((frac - 0.5) * Math.PI);
+      const tPos = 0.5 * frac + 0.5 * edgeBias;
+      ctx.beginPath();
+      for (let xi = 0; xi < samples; xi++) {
+        const py = L.y1[xi] + (L.y0[xi] - L.y1[xi]) * tPos;
+        if (xi === 0) ctx.moveTo(xs[xi], py);
+        else ctx.lineTo(xs[xi], py);
+      }
+      const nearCore = Math.abs(tPos - 0.5) < 0.15;
+      ctx.strokeStyle = rgba(mixRgb(rgb, textRgb, nearCore ? 0.24 : 0.12), nearCore ? 0.34 : 0.18);
+      ctx.lineWidth = nearCore ? 1.05 : 0.7;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = isDim ? 0.18 : 0.85;
+    ctx.strokeStyle = rgba(mixRgb(rgb, textRgb, 0.26), 0.72);
+    ctx.lineWidth = isHit ? 1.5 : 1.05;
+    ctx.beginPath();
+    for (let xi = 0; xi < samples; xi++) (xi === 0 ? ctx.moveTo(xs[xi], L.y1[xi]) : ctx.lineTo(xs[xi], L.y1[xi]));
+    ctx.stroke();
+    ctx.beginPath();
+    for (let xi = 0; xi < samples; xi++) (xi === 0 ? ctx.moveTo(xs[xi], L.y0[xi]) : ctx.lineTo(xs[xi], L.y0[xi]));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.font = `600 11px ${pal.font}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const lb of labels) {
+    const isDim = focusKey != null && lb.key !== focusKey;
+    ctx.globalAlpha = isDim ? 0.22 : 0.96;
+    const col = pal.resolveToken(lb.tokenVar, lb.fallbackColor);
+    const w = Math.min(180, ctx.measureText(lb.label).width + 14);
+    const h = 18;
+    ctx.fillStyle = rgba(bgRgb, 0.88);
+    ctx.strokeStyle = rgba(colorToRgb(col), 0.55);
+    ctx.lineWidth = 1;
+    drawRoundedPill(ctx, lb.x - w / 2, lb.y - h / 2, w, h, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.text;
+    ctx.fillText(lb.label, lb.x, lb.y + 0.5, w - 10);
+  }
+  ctx.restore();
+}
+
+function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
+  const { W, H, xs, samples, layers, labels } = geom;
+  ctx.fillStyle = pal.streamSpace;
+  ctx.fillRect(0, 0, W, H);
+
+  const gAssets = getGalaxyAssets(geom);
+  ctx.save();
+  for (const st of gAssets.stars) {
+    ctx.fillStyle = st.fill;
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  drawDateAxis(ctx, geom, pal, true);
+  if (!samples || !layers.length) return;
+
+  for (let li = 0; li < layers.length; li++) {
+    const L = layers[li];
+    const isDim = focusKey != null && L.key !== focusKey;
+    const isHit = focusKey != null && L.key === focusKey;
+    const rgb = colorToRgb(L.galaxyColor);
+    const coreWhite = mixRgb(rgb, [255, 252, 245], 0.62);
+    const deepTint = mixRgb(rgb, [10, 12, 18], 0.58);
+
+    ctx.save();
+    ctx.globalAlpha = isDim ? 0.14 : 1.0;
+
+    ctx.beginPath();
+    ctx.moveTo(xs[0], L.y1[0]);
+    for (let xi = 1; xi < samples; xi++) ctx.lineTo(xs[xi], L.y1[xi]);
+    for (let xi = samples - 1; xi >= 0; xi--) ctx.lineTo(xs[xi], L.y0[xi]);
+    ctx.closePath();
+
+    ctx.fillStyle = rgba(deepTint, 0.36);
+    ctx.fill();
+    ctx.clip();
+
+    ctx.globalCompositeOperation = "lighter";
+    const filCount = 8;
+    for (let f = 0; f < filCount; f++) {
+      const frac = (f + 0.5) / filCount;
+      const distCenter = Math.abs(frac - 0.5) * 2;
+      const isMainFilament = f === 3 || f === 4;
+      ctx.beginPath();
+      for (let xi = 0; xi < samples; xi++) {
+        const span = L.y0[xi] - L.y1[xi];
+        const ripple = Math.sin(xi * 0.12 + f * 1.7 + li + driftPhase) * Math.min(3.4, span * 0.06);
+        const py = L.y1[xi] + span * frac + ripple;
+        if (xi === 0) ctx.moveTo(xs[xi], py);
+        else ctx.lineTo(xs[xi], py);
+      }
+      ctx.strokeStyle = isMainFilament
+        ? rgba(coreWhite, isHit ? 0.42 : 0.28)
+        : rgba(rgb, (1 - distCenter * 0.45) * (isHit ? 0.24 : 0.15));
+      ctx.lineWidth = isMainFilament ? 2.15 : 1.05;
+      ctx.stroke();
+    }
+
+    const { alphaLUT, pts } = gAssets.layerParticles[li];
+    const phaseShift = li * 2.1 + driftPhase * 0.5;
+    for (let pi = 0; pi < pts.length; pi++) {
+      const p = pts[pi];
+      const ridge = 0.5 + 0.14 * Math.sin(p.u * 14 + phaseShift);
+      const v = Math.max(0.03, Math.min(0.97, ridge + (p.rawV - 0.5) * 0.92));
+      const py = p.yTop + p.span * v;
+      if (p.isSpark) {
+        ctx.fillStyle = SPARK_LUT[p.sparkAlphaIdx];
+      } else {
+        const alpha = (0.16 + 0.52 * (1 - Math.abs(v - ridge) * 1.6)) * Math.min(1, p.span / 14);
+        if (alpha <= 0.04) continue;
+        const bin = Math.min(7, Math.max(0, Math.round(((alpha - 0.14) / 0.58) * 7)));
+        ctx.fillStyle = alphaLUT[bin];
+      }
+      ctx.fillRect(p.x - p.r * 0.5, py - p.r * 0.5, p.r, p.r);
+    }
+
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = isDim ? 0.12 : 0.4;
+    ctx.strokeStyle = rgba(rgb, 0.7);
+    ctx.lineWidth = isHit ? 1.4 : 0.8;
+    ctx.beginPath();
+    for (let xi = 0; xi < samples; xi++) (xi === 0 ? ctx.moveTo(xs[xi], L.y1[xi]) : ctx.lineTo(xs[xi], L.y1[xi]));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.font = `600 11px ${pal.mono}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const lb of labels) {
+    const isDim = focusKey != null && lb.key !== focusKey;
+    ctx.globalAlpha = isDim ? 0.25 : 0.98;
+    const text = lb.label;
+    const w = Math.min(180, ctx.measureText(text).width + 14);
+    const h = 18;
+    ctx.fillStyle = "rgba(8, 10, 14, 0.78)";
+    ctx.strokeStyle = rgba(colorToRgb(lb.galaxyColor), 0.52);
+    ctx.lineWidth = 1;
+    drawRoundedPill(ctx, lb.x - w / 2, lb.y - h / 2, w, h, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(244, 246, 251, 0.96)";
+    ctx.fillText(text, lb.x, lb.y + 0.5, w - 10);
+  }
+  ctx.restore();
+}
+
+/**
+ * Render static offscreen Streamgraph buffer in either `"galaxy"` or `"ink"` skin.
+ */
+export function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, driftPhase = 0 }) {
+  if (!ctx || !geom) return;
+  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey);
+  else renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase);
+}
+
+/**
+ * Render interactive day focus & hover crosshair overlay on top of the cached Streamgraph buffer.
+ */
+export function renderStreamOverlay({ ctx, geom, skin = "galaxy", pal, hoverIdx = -1, focusDayIdx = -1, hoverSeriesKey = null }) {
+  if (!ctx || !geom || !geom.days?.length) return;
+  const { days, padL, plotW, padT, padB, H } = geom;
+  const isGalaxy = skin !== "ink";
+  const xAtIdx = (idx) => (days.length === 1 ? padL + plotW * 0.5 : padL + (plotW * idx) / (days.length - 1));
+
+  if (focusDayIdx >= 0 && focusDayIdx < days.length) {
+    const fx = xAtIdx(focusDayIdx);
+    ctx.save();
+    ctx.strokeStyle = isGalaxy ? "rgba(255, 255, 255, 0.24)" : rgba(colorToRgb(pal.text), 0.24);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(fx, padT - 4);
+    ctx.lineTo(fx, H - padB + 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (hoverIdx >= 0 && hoverIdx < days.length) {
+    const hx = xAtIdx(hoverIdx);
+    ctx.save();
+    ctx.strokeStyle = isGalaxy ? "rgba(255, 255, 255, 0.48)" : rgba(colorToRgb(pal.text), 0.45);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(hx, padT - 4);
+    ctx.lineTo(hx, H - padB + 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (hoverSeriesKey && geom.samples) {
+      const layer = geom.layers.find((l) => l.key === hoverSeriesKey);
+      if (layer) {
+        const u = (hx - padL) / Math.max(1, plotW);
+        const xi = Math.min(geom.samples - 1, Math.max(0, Math.round(u * (geom.samples - 1))));
+        const midY = 0.5 * (layer.y0[xi] + layer.y1[xi]);
+        if (layer.y0[xi] - layer.y1[xi] > 2) {
+          ctx.fillStyle = isGalaxy ? layer.galaxyColor : pal.resolveToken(layer.tokenVar, layer.fallbackColor);
+          ctx.strokeStyle = isGalaxy ? pal.streamSpace : pal.bg;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(hx, midY, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+}
+
+/**
+ * Compose a titled PNG from the offscreen Streamgraph buffer and trigger a download.
+ */
+export function exportStreamPng({ doc, win, offscreen, geomW = 0, skin, pal, titleText, subText, filename }) {
+  if (!doc || !offscreen || !offscreen.width || !offscreen.height) return false;
+  const dpr = geomW > 0
+    ? Math.max(1, offscreen.width / geomW)
+    : Math.min(CANVAS_25D_MAX_DPR, win?.devicePixelRatio || 1);
+  const headH = Math.round(52 * dpr);
+  const out = doc.createElement("canvas");
+  out.width = offscreen.width;
+  out.height = offscreen.height + headH;
+  const ctx = out.getContext("2d");
+  if (!ctx) return false;
+
+  const dark = skin !== "ink" || pal.isDark;
+  ctx.fillStyle = skin !== "ink" ? pal.streamSpace : pal.bg;
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(offscreen, 0, headH);
+
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = dark ? "rgba(241, 245, 249, 0.96)" : pal.text;
+  ctx.font = `600 14px ${pal.font}`;
+  ctx.fillText(titleText, 16, 24);
+  ctx.fillStyle = dark ? "rgba(226, 232, 240, 0.62)" : pal.muted;
+  ctx.font = `11px ${pal.mono}`;
+  ctx.fillText(subText, 16, 41);
+
+  const a = doc.createElement("a");
+  a.download = filename || "nautilus-stream.png";
+  a.href = out.toDataURL("image/png");
+  doc.body?.appendChild?.(a);
+  a.click();
+  a.remove?.();
+  return true;
+}

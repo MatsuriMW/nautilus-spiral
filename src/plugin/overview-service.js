@@ -59,9 +59,16 @@ async function saveOverviewCache(plugin, cache, todayStr) {
 function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
   const mtime = has ? (Number(file?.stat?.mtime) || 0) : 0;
   const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
-  const aiSnap = aiDay
-    ? `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${(aiDay.list || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}`
-    : "";
+  let aiSnap = "";
+  if (aiDay) {
+    let modelTok = 0;
+    for (const v of Object.values(aiDay.models || {})) {
+      modelTok += typeof v === "number" ? (Number(v) || 0) : (Number(v?.out || 0) + Number(v?.fresh || 0));
+    }
+    let agentWall = 0;
+    for (const row of Object.values(aiDay.by || {})) agentWall += Number(row?.wall) || 0;
+    aiSnap = `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${(aiDay.list || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}:${Object.keys(aiDay.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay.by || {}).length}:${Math.round(agentWall)}`;
+  }
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
   const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";
   return { has, mtime, workSnap, aiSnap, gameSnap };

@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.10.1 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.11.0 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -439,6 +439,27 @@ var ZH_MESSAGES = {
   "overview.unit_week": "一周",
   "overview.view_cycle": "周期螺旋",
   "overview.view_dial": "多日钟盘",
+  "overview.view_stream": "流向图",
+  "overview.caption_stream": "横轴 = 日期 · 带宽 = 投入规模（点图例单选聚焦 · 点画布跳转单日）",
+  "overview.stream_skin_galaxy": "星流",
+  "overview.stream_skin_ink": "壳纹",
+  "overview.stream_facet_projects": "AI 项目",
+  "overview.stream_facet_models": "AI 模型",
+  "overview.stream_facet_agents": "AI 助手",
+  "overview.stream_facet_energy": "精力结构",
+  "overview.stream_base_wiggle": "居中流图",
+  "overview.stream_base_percent": "100% 占比",
+  "overview.stream_base_stacked": "绝对堆叠",
+  "overview.stream_smooth": "平滑",
+  "overview.stream_drift": "微动",
+  "overview.stream_export": "导出 PNG",
+  "overview.stream_expand_tip": "流向图占满宽度",
+  "overview.stream_readout_hint": "移动鼠标查看单日构成 · 点击跳转该日详情",
+  "overview.stream_readout_empty": "当日该维度无记录",
+  "overview.stream_readout_total_tpl": "当日 {v0}",
+  "overview.stream_empty_title_tpl": "当前时间窗内暂无「{v0}」记录",
+  "overview.stream_empty_switch_tpl": "切换到「{v0}」",
+  "overview.stream_export_title_tpl": "Nautilus Spiral · {v0}",
   "overview.vs_typical_tpl": "和平时（前 {v0} 个有记录的日子）比：{v1}",
   "overview.week_chars": "一二三四五六日",
   "overview.week_of_tpl": "{v0} 那周（中位）",
@@ -759,11 +780,13 @@ var ZH_MESSAGES = {
   "pro.online_unbind": "解绑",
   "pro.online_unbound": "当前设备已解绑。验证购买邮箱后可重新激活。",
   "pro.online_verify": "验证邮箱",
+  "pro.overview_stream_expired_notice": "当前 License Key 的更新期已结束，请激活新 Key 或使用更新期内的版本继续使用长程纵览流向图（Streamgraph）。",
+  "pro.overview_stream_locked_notice": "Pro 14 天试用已结束，请先激活 License Key 以继续使用长程纵览流向图（Streamgraph）。",
   "pro.err_update_expired_tpl": "该 Key 包含至 {v0} 的版本更新，当前构建日期为 {v1}（可回退旧版永久使用，或优惠续延更新期）。",
   "pro.input_label": "输入 License Key",
   "pro.key_removed": "已移除本地 License Key",
   "pro.lock_activate_btn": "输入 License Key 激活",
-  "pro.lock_desc": "日常螺旋排程、日记解析、外沿番茄钟与侧栏「今日复盘」永久免费。主螺旋 2.5D 立体视图、六维螺旋复盘、7–400 天长程纵览（含多日钟盘 & 周期螺旋 2.5D）与一键 AI 日规划画像属于 Nautilus Spiral Pro（买断制 · 含半年免费更新，到期后已购版本永久可用；含桌面插件版 + 后续 iOS 版）。",
+  "pro.lock_desc": "日常螺旋排程、日记解析、外沿番茄钟与侧栏「今日复盘」永久免费。主螺旋 2.5D 立体视图、六维螺旋复盘、7–400 天长程纵览（含多日钟盘 & 周期螺旋 2.5D、星流/壳纹流向图）与一键 AI 日规划画像属于 Nautilus Spiral Pro（买断制 · 含半年免费更新，到期后已购版本永久可用；含桌面插件版 + 后续 iOS 版）。",
   "pro.lock_desc_expired_tpl": "当前激活码包含至 {v0} 的版本更新（当前版本构建于 {v1}）。你可以继续永久使用更新期内的已购版本，或激活新的 License Key 获取新版更新。",
   "pro.lock_title": "14 天免费试用已结束",
   "pro.lock_title_expired": "此 Key 的更新期已结束",
@@ -1883,6 +1906,27 @@ var EN_MESSAGES = {
   "overview.unit_week": "Week",
   "overview.view_cycle": "Cycle spiral",
   "overview.view_dial": "Multi-day dial",
+  "overview.view_stream": "Stream",
+  "overview.caption_stream": "X = date · Width = volume (click chip to isolate · click stream to inspect day)",
+  "overview.stream_skin_galaxy": "Galaxy",
+  "overview.stream_skin_ink": "Ink",
+  "overview.stream_facet_projects": "AI projects",
+  "overview.stream_facet_models": "Models",
+  "overview.stream_facet_agents": "Agents",
+  "overview.stream_facet_energy": "Energy",
+  "overview.stream_base_wiggle": "Stream",
+  "overview.stream_base_percent": "100% share",
+  "overview.stream_base_stacked": "Stacked",
+  "overview.stream_smooth": "Smooth",
+  "overview.stream_drift": "Drift",
+  "overview.stream_export": "Export PNG",
+  "overview.stream_expand_tip": "Expand stream width",
+  "overview.stream_readout_hint": "Hover to inspect a day · Click to jump to day details",
+  "overview.stream_readout_empty": "No data for this day",
+  "overview.stream_readout_total_tpl": "Day {v0}",
+  "overview.stream_empty_title_tpl": 'No "{v0}" data in the current range',
+  "overview.stream_empty_switch_tpl": 'Switch to "{v0}"',
+  "overview.stream_export_title_tpl": "Nautilus Spiral · {v0}",
   "overview.vs_typical_tpl": "vs typical prior {v0} days: {v1}",
   "overview.week_chars": "MTWTFSS",
   "overview.week_of_tpl": "Week of {v0} (med)",
@@ -2203,11 +2247,13 @@ var EN_MESSAGES = {
   "pro.online_unbind": "Unlink",
   "pro.online_unbound": "This device is unlinked. Verify the purchase email to activate it again.",
   "pro.online_verify": "Verify email",
+  "pro.overview_stream_expired_notice": "Your License Key update window has ended. Activate a new key or use an earlier release within your window for the Overview Streamgraph view.",
+  "pro.overview_stream_locked_notice": "Pro 14-day trial ended — activate a License Key to continue using the Overview Streamgraph view.",
   "pro.err_update_expired_tpl": "This key covers updates through {v0}, while this build is from {v1} (earlier builds work forever).",
   "pro.input_label": "Enter License Key",
   "pro.key_removed": "Removed local License Key",
   "pro.lock_activate_btn": "Activate License Key",
-  "pro.lock_desc": "Daily spiral scheduling, journal logging, outer-rim Pomodoro, and sidebar Day review stay free forever. The 2.5D Main Spiral view, 6D Spiral Review, 7–400d Long-Range Overview (with 2.5D dial & cycle relief), and AI daily planning belong to Nautilus Spiral Pro (one-time purchase · 6 months of free updates; owned versions work forever; unlocks both the plugin and upcoming iOS edition).",
+  "pro.lock_desc": "Daily spiral scheduling, journal logging, outer-rim Pomodoro, and sidebar Day review stay free forever. The 2.5D Main Spiral view, 6D Spiral Review, 7–400d Long-Range Overview (with 2.5D dial/cycle relief & Galaxy/Ink Streamgraph), and AI daily planning belong to Nautilus Spiral Pro (one-time purchase · 6 months of free updates; owned versions work forever; unlocks both the plugin and upcoming iOS edition).",
   "pro.lock_desc_expired_tpl": "Your License Key covers updates through {v0} (this build is from {v1}). Earlier releases within your window remain usable forever, or activate a new License Key for newer builds.",
   "pro.lock_title": "14-Day Free Trial Ended",
   "pro.lock_title_expired": "License Update Window Ended",
@@ -11850,7 +11896,7 @@ function isMarkdownView(view) {
 }
 
 // src/styles.css
-var styles_default = '/* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；\n   内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。\n   Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-3d-shade: #1c212b;\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n    --naut-3d-shade: #07090d;\n  }\n}\n.theme-dark .naut-root, .theme-dark .naut-embed, .theme-dark .naut-rev-root { --naut-3d-shade: #07090d; }\n.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);   /* 主线（[#A]）：柔砖红 */\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad: linear-gradient(90deg, #558ce6 0%, #4bb5a2 54%, #6cc48c 76%, #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-proj-0: #c76f52;\n  --naut-proj-1: #4f8a8b;\n  --naut-proj-2: #7b6ea8;\n  --naut-proj-3: #b88a44;\n  --naut-proj-4: #567ea8;\n  --naut-proj-5: #a8647c;\n  --naut-proj-other: var(--naut-text-faint);\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-root { padding: 10px 12px 24px; }\n/* macOS 窗口半透明（body.is-translucent）下，侧边栏透明滚动容器在 Chromium/Electron 合成器里滑动会产生严重重影/拖影；补上宿主侧栏底色以消除拖影 */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-root,\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-rev-root {\n  background-color: var(--naut-bg-2);\n}\n.naut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }\n.naut-head button { padding: 2px 8px; font-size: var(--naut-font-sm); }\n.naut-date { flex: 1; text-align: center; font-weight: 600; }\n/* 回放一整天 & 顶栏轻量操作（平时淡隐、悬停浮现、开启态保持常亮） */\n.naut-head .naut-playback { display: inline-flex; align-items: center; padding: 2px 6px; color: var(--naut-text-muted); opacity: 0.42; transition: opacity .18s ease-out, color .16s ease-out, transform .14s var(--naut-ease); }\n.naut-head:hover .naut-playback, .naut-head .naut-playback:focus-visible { opacity: 0.85; }\n.naut-head .naut-playback:hover:not(:disabled) { opacity: 1; color: var(--naut-task); transform: scale(1.08); }\n.naut-head .naut-playback:active:not(:disabled) { transform: scale(.9); }\n.naut-head .naut-playback:disabled, .naut-head .naut-playback.is-playing, .naut-head .naut-head-btn.is-on { color: var(--naut-task); opacity: 1; }\n.naut-head .naut-playback svg { width: 14px; height: 14px; }\n/* 起床 / 收工弹窗 */\n.naut-bounds-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }\n.naut-bounds-name { width: 5em; }\n.naut-bounds-row input { width: 7em; font-variant-numeric: tabular-nums; }\n.naut-bounds-row input.naut-preset-name-inp { flex: 1; min-width: 10em; font-variant-numeric: normal; }\n.naut-actual-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px 5.5em; }\n.naut-actual-presets button { font-size: var(--naut-font-sm); padding: 2px 10px; }\n.naut-slot-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }\n.naut-slot-pills button { font-size: var(--naut-font-sm); padding: 3px 10px; }\n.naut-slot-pills button.is-active { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: transparent; }\n.naut-slot-prio { margin: 0; }\n.naut-slot-preview { font-family: var(--font-monospace, monospace); opacity: .78; min-height: 1.2em; }\n.naut-bounds-row.is-hidden { display: none; }\n.naut-bounds-err { color: var(--naut-error); font-size: var(--naut-font-sm); min-height: 1.2em; margin: 4px 0; line-height: 1.4; }\n.naut-bounds-err.is-warn { color: var(--naut-orange); }\n.naut-preset-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }\n.naut-preset-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--naut-border); }\n.naut-preset-info { display: flex; flex-direction: column; min-width: 0; }\n.naut-preset-title { font-weight: 600; font-size: var(--naut-font-sm); color: var(--naut-text); }\n.naut-preset-meta { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-preset-actions { display: flex; gap: 6px; flex: none; }\n.naut-empty { color: var(--naut-text-muted); text-align: center; margin-top: 40px; }\n\n/* 容量条 */\n.naut-cap { margin-bottom: 6px; }\n.naut-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }\n.naut-bar > div { border-radius: 1px; transition: width .24s var(--naut-ease); }\n.naut-bar-task { background: var(--naut-task); }\n.naut-bar-free { background: var(--naut-border); }\n.naut-bar-over { background: var(--naut-prio); }\n.naut-over-text { color: var(--naut-prio); font-weight: 600; }\n.naut-left.is-positive { color: var(--naut-green); }\n.naut-left.is-warning { color: var(--naut-prio); font-weight: 600; }\n.naut-burn { display: inline-block; margin-right: 2px; font-size: .9em; transform-origin: 50% 90%; animation: naut-flicker 1.9s ease-in-out infinite; cursor: help; }\n.naut-muted { color: var(--naut-text-faint); }\n\n/* 容量条上的 Agent 色块与按 Agent 上色 */\n.naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }\n.naut-sw + .naut-sw { margin-left: -3px; }\n/* 按 Agent 上色：带 naut-by-xxx 的元素自己和里面用到 --naut-ai 的地方都换成那个 Agent 的颜色 */\n.naut-by-claude { --naut-ai: var(--naut-ai-claude); }\n.naut-by-codex { --naut-ai: var(--naut-ai-codex); }\n.naut-by-workbuddy { --naut-ai: var(--naut-ai-workbuddy); }\n.naut-by-dsh { --naut-ai: var(--naut-ai-dsh); }\n.naut-by-antigravity { --naut-ai: var(--naut-ai-antigravity); }\n.naut-bg-claude { background: var(--naut-ai-claude); }\n.naut-bg-codex { background: var(--naut-ai-codex); }\n.naut-bg-workbuddy { background: var(--naut-ai-workbuddy); }\n.naut-bg-dsh { background: var(--naut-ai-dsh); }\n.naut-bg-antigravity { background: var(--naut-ai-antigravity-grad); }\n\n/* 螺旋上方固定的一行：鼠标划到哪一段，立刻显示那一段的时间和做的事。高度定死，有字没字下面都不跳 */\n.naut-hover { display: flex; justify-content: center; align-items: baseline; gap: 8px; height: 1.6em; line-height: 1.6em; margin: 6px 0 -4px; padding: 0 4px; white-space: nowrap; overflow: hidden; font-size: var(--naut-font-sm); }\n.naut-hover-time { flex: none; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-hover-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--naut-text); }\n.naut-hover-sub { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n\n/* 螺旋 */\n.naut-svg-stage { position: relative; width: 100%; }\n.naut-svg-stage.is-25d { cursor: grab; touch-action: none; }\n.naut-svg-stage.is-25d.is-dragging { cursor: grabbing; }\n.naut-25d-canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; opacity: 0; border-radius: 8px; }\n.naut-svg-stage.is-25d-canvas-active .naut-25d-canvas { opacity: 1; }\n.naut-svg-stage.is-25d-canvas-active .naut-svg { visibility: hidden; }\n.naut-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .05)); }\n.naut-svg.is-25d { filter: none; overflow: hidden; border-radius: 8px; }\n.naut-25d-shadow { fill: none; stroke: var(--naut-border); stroke-width: 20; stroke-linecap: round; opacity: 0.48; pointer-events: none; transform: translateY(6px); filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .09)); }\n.theme-dark .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n.theme-dark .naut-svg.is-25d { filter: none; }\n.theme-dark .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n@media (prefers-color-scheme: dark) {\n  .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n  .naut-svg.is-25d { filter: none; }\n  .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n}\n.naut-snap .naut-svg { filter: none; }\n.naut-snap .naut-25d-shadow { display: none; }\n\n/* 2.5D 工作量等轴立体柱 */\n.naut-seg-3d { --naut-seg-c: var(--naut-task); --naut-seg-face: var(--naut-seg-c); cursor: pointer; }\n.naut-seg-3d.naut-event { --naut-seg-c: var(--naut-event); }\n.naut-seg-3d.naut-task { --naut-seg-c: var(--naut-task); }\n.naut-seg-3d.naut-prio { --naut-seg-c: var(--naut-prio); }\n.naut-seg-3d.naut-main { --naut-seg-c: var(--naut-main); }\n.naut-seg-3d.naut-done { --naut-seg-c: var(--naut-done); }\n.naut-seg-3d.naut-kw-todo { --naut-seg-c: var(--naut-kw-todo); }\n.naut-seg-3d.naut-kw-doing { --naut-seg-c: var(--naut-kw-doing); }\n.naut-seg-3d.naut-kw-done { --naut-seg-c: var(--naut-kw-done); }\n.naut-seg-3d.naut-kw-paused { --naut-seg-c: var(--naut-kw-paused); }\n.naut-seg-3d.naut-kw-waiting { --naut-seg-c: var(--naut-kw-waiting); }\n.naut-seg-3d.naut-kw-suspended { --naut-seg-c: var(--naut-kw-suspended); }\n.naut-seg-3d.naut-kw-toreview { --naut-seg-c: var(--naut-kw-toreview); }\n.naut-seg-3d.naut-kw-needok { --naut-seg-c: var(--naut-kw-needok); }\n.naut-seg-3d.naut-kw-errored { --naut-seg-c: var(--naut-kw-errored); }\n.naut-seg-3d.naut-kw-hitlimit { --naut-seg-c: var(--naut-kw-hitlimit); }\n.naut-seg-3d.naut-kw-queued { --naut-seg-c: var(--naut-kw-queued); }\n.naut-seg-3d.naut-kw-delegated { --naut-seg-c: var(--naut-kw-delegated); }\n.naut-seg-3d.naut-main-done { --naut-seg-c: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg-3d.naut-review { --naut-seg-c: var(--naut-review); }\n.naut-seg-3d.naut-game-seg { --naut-seg-c: var(--naut-game); }\n.naut-seg-3d.naut-worked, .naut-seg-3d.naut-done-event, .naut-seg-3d.naut-expired-event { --naut-seg-face: color-mix(in srgb, var(--naut-seg-c) 52%, var(--naut-bg)); }\n.naut-seg-3d.naut-alt { filter: saturate(0.88) brightness(1.06); }\n.naut-seg-3d.is-flat .naut-3d-flat { fill: var(--naut-seg-face); fill-opacity: 0.24; stroke: var(--naut-seg-c); stroke-width: 0.9; stroke-dasharray: 2.8 2.2; }\n.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat { fill-opacity: 0.34; stroke-dasharray: none; stroke-width: 0.6; }\n.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat, .naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat { fill-opacity: 0.20; opacity: 0.62; }\n.naut-3d-top { --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg)); fill: var(--naut-top-fill); stroke: var(--naut-top-fill); stroke-width: 0.45; }\n.naut-3d-wall-out { --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade)); fill: var(--naut-wout); stroke: var(--naut-wout); stroke-width: 0.35; }\n.naut-3d-wall-in { --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade)); fill: var(--naut-win); stroke: var(--naut-win); stroke-width: 0.35; }\n.naut-3d-wall-cap { fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade)); stroke: none; }\n.naut-3d-ridge-back { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade)); stroke-width: 0.45; stroke-linecap: round; opacity: 0.48; pointer-events: none; }\n.naut-3d-ridge { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg)); stroke-width: 0.72; stroke-linecap: round; opacity: 0.85; pointer-events: none; }\n.naut-seg-3d.is-extruded { transition: opacity .16s ease; }\n.naut-seg-3d.is-occluding { opacity: 0.22; }\n.naut-seg-3d.is-hot .naut-3d-top, .naut-seg-3d.is-hot .naut-3d-flat { filter: brightness(1.09); }\n.naut-seg-3d.is-hot .naut-3d-ridge { stroke: var(--naut-bg); stroke-width: 1.05; opacity: 0.95; }\n.naut-now-stem { stroke: var(--naut-now); stroke-width: 1.3; stroke-linecap: round; opacity: 0.7; pointer-events: none; }\n.naut-25d-ruler { pointer-events: none; opacity: 0.7; }\n.naut-25d-center-g, .naut-svg.is-25d .naut-center, .naut-svg.is-25d .naut-center-sub { pointer-events: none; }\n.naut-25d-ruler-axis, .naut-25d-ruler-tick { stroke: var(--naut-text-faint); stroke-width: 0.85; }\n.naut-25d-ruler-lbl { font-size: 7.5px; fill: var(--naut-text-faint); dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-25d-controls { position: absolute; top: 2px; right: 4px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px; border-radius: 99px; border: 1px solid var(--naut-border); background: var(--naut-bg); opacity: 0.3; transition: opacity .18s ease, border-color .15s ease; }\n.naut-svg-stage:hover .naut-25d-controls, .naut-svg-stage:focus-within .naut-25d-controls { opacity: 0.96; }\n@media (hover: none), (pointer: coarse) { .naut-25d-controls { opacity: 0.9; } }\n.naut-25d-ctrl-btn { padding: 1px 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10px; line-height: 1.45; cursor: pointer; font-variant-numeric: tabular-nums; transition: background-color .14s ease, color .14s ease; }\n.naut-25d-ctrl-btn.is-step { padding: 1px 5px; font-weight: 600; }\n.naut-25d-ctrl-btn.is-zoom-pct { min-width: 34px; text-align: center; }\n.naut-25d-ctrl-btn.is-transformed { color: var(--naut-task); font-weight: 600; }\n.naut-25d-ctrl-btn.is-help { width: 17px; padding: 1px 0; text-align: center; font-weight: 600; }\n.naut-25d-ctrl-btn:hover, .naut-25d-ctrl-btn.is-active { background: var(--naut-hover-bg); color: var(--naut-task); }\n.naut-25d-ctrl-btn:disabled { opacity: 0.32; cursor: default; pointer-events: none; }\n.naut-25d-help-pop { position: absolute; top: 28px; right: 4px; z-index: 4; width: min(296px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 11.5px; line-height: 1.5; text-align: left; }\n.naut-25d-help-title { font-weight: 700; font-size: 12px; color: var(--naut-text); margin-bottom: 6px; }\n.naut-25d-help-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 2px 0; align-items: baseline; }\n.naut-25d-help-k { color: var(--naut-task); font-weight: 600; font-size: 11px; }\n.naut-25d-help-v { color: var(--naut-text-muted); font-size: 11px; }\n.naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: 10.5px; }\n.naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }\n.naut-embed-wrap { position: relative; display: inline-block; width: 100%; max-width: 340px; margin: 0 auto; }\n.naut-embed-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0.22; transition: opacity .2s ease; z-index: 2; }\n.naut-embed-wrap:hover .naut-embed-controls, .naut-embed-wrap:focus-within .naut-embed-controls { opacity: 1; }\n.naut-embed-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .14s var(--naut-ease); }\n.naut-embed-btn:hover { background: var(--naut-hover-bg); color: var(--naut-text); transform: scale(1.08); }\n.naut-embed-btn:active { transform: scale(.92); }\n.naut-embed-btn.is-on { color: var(--naut-task); }\n.naut-embed-btn svg { width: 14px; height: 14px; }\n.naut-embed .naut-hour { pointer-events: none; }\n.naut-embed .naut-seg:not([role="link"]) { cursor: default; }\n.naut-embed [role="link"]:focus-visible { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.14); }\n.naut-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-hour-tick { stroke: var(--naut-bg); stroke-width: 1.1; stroke-linecap: butt; opacity: 0.65; pointer-events: none; }\n/* 没有记录的过去：斜纹（图案在螺旋自己的 <defs> 里，颜色跟着这里的 stripe） */\n.naut-gap { fill: none; stroke-width: 17; stroke-linecap: butt; opacity: .42; transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-gap:hover { opacity: .85; stroke-width: 21; }\n.naut-hatch-stripe { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n/* 还空着的时段：平时看不见，鼠标划过去亮一下；「现在」正落在里面的那一段更亮一点 */\n.naut-slot { fill: none; stroke: var(--naut-task); stroke-opacity: 0; stroke-width: 17; stroke-linecap: butt; pointer-events: stroke; transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-slot:hover { stroke-opacity: .14; stroke-width: 21; }\n.naut-slot.is-now:hover { stroke-opacity: .24; }\n.naut-seg { fill: none; stroke-width: var(--naut-seg-w, 17); stroke-linecap: butt; cursor: pointer; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out, filter .16s ease-out; }\n.naut-event { stroke: var(--naut-event); }\n.naut-task { stroke: var(--naut-task); }\n.naut-prio { stroke: var(--naut-prio); }\n.naut-main { stroke: var(--naut-main); }\n.naut-done { stroke: var(--naut-done); }\n/* 螺旋块跟随任务状态色（与 Agent Deck / Logseq Style Tasks keyword.css 一致） */\n.naut-seg.naut-kw-todo { stroke: var(--naut-kw-todo); }\n.naut-seg.naut-kw-doing { stroke: var(--naut-kw-doing); }\n.naut-seg.naut-kw-done { stroke: var(--naut-kw-done); }\n.naut-seg.naut-kw-paused { stroke: var(--naut-kw-paused); }\n.naut-seg.naut-kw-waiting { stroke: var(--naut-kw-waiting); }\n.naut-seg.naut-kw-suspended { stroke: var(--naut-kw-suspended); }\n.naut-seg.naut-kw-toreview { stroke: var(--naut-kw-toreview); }\n.naut-seg.naut-kw-needok { stroke: var(--naut-kw-needok); }\n.naut-seg.naut-kw-errored { stroke: var(--naut-kw-errored); }\n.naut-seg.naut-kw-hitlimit { stroke: var(--naut-kw-hitlimit); }\n.naut-seg.naut-kw-queued { stroke: var(--naut-kw-queued); }\n.naut-seg.naut-kw-delegated { stroke: var(--naut-kw-delegated); }\n.naut-seg.naut-main-done { stroke: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg.naut-review { stroke: var(--naut-review); }\n.naut-seg.naut-game-seg { stroke: var(--naut-game); }\n.naut-done-event, .naut-seg.naut-expired-event { opacity: 0.42; }\n.naut-seg.naut-alt { filter: saturate(0.84) brightness(1.12); }\n/* 做到一半：已经做过的几段画淡，后面排的画实 */\n.naut-seg.naut-worked { opacity: 0.45; }\n.naut-hour { font-size: 8px; fill: var(--naut-text-muted); opacity: 0.75; text-anchor: middle; dominant-baseline: middle; }\n.naut-log { fill: var(--naut-text); opacity: 0.7; }\n.naut-center { font-size: 16px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub { font-size: 9.5px; font-weight: 500; fill: var(--naut-text-muted); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub.is-over { fill: var(--naut-prio); font-weight: 600; }\n/* 中间时间下面的复习张数 */\n.naut-center-rev { font-size: 9.5px; font-weight: 600; fill: var(--naut-review); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; cursor: help; }\n/* 现在：一根中性色的指针（红色留给「重要」），圆点外面一圈底色，压在线段上也看得清 */\n.naut-now { stroke: var(--naut-now); stroke-width: 1.1; stroke-linecap: round; opacity: 0.42; pointer-events: none; }\n.naut-now-dot { fill: var(--naut-now); stroke: var(--naut-bg); stroke-width: 1.75; pointer-events: none; }\n.naut-now-halo { fill: var(--naut-now); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.6s ease-out infinite; }\n\n/* 🤖 人机协作 / 🎮 游戏：内圈细线 */\n.naut-ai, .naut-game, .naut-rev { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.82; transition: stroke-width .16s var(--naut-ease); }\n.naut-ai { stroke: var(--naut-ai); }\n.naut-ai.is-live { opacity: 0.94; animation: naut-pomo-breathe 2.6s ease-in-out infinite; }\n.naut-ai-flow { fill: none; stroke: var(--naut-ai); stroke-width: 4.1; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: 0.42; pointer-events: none; animation: naut-ai-flow 2.8s linear infinite; }\n.naut-ai-live-dot { fill: var(--naut-ai); stroke: var(--naut-bg); stroke-width: 1.3; pointer-events: none; }\n.naut-ai-live-halo { fill: var(--naut-ai); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-ai.is-live.is-hot, .naut-ai.is-live.is-pinned { animation: none; opacity: 1; }\n.naut-ai.is-hot ~ .naut-ai-flow, .naut-ai.is-pinned ~ .naut-ai-flow { animation-play-state: paused; }\n.naut-game { stroke: var(--naut-game); }\n.naut-rev { stroke: var(--naut-review); }\n.naut-ai.is-hot, .naut-ai.is-pinned, .naut-game.is-hot, .naut-rev.is-hot { stroke-width: 5; opacity: 1; }\n/* 细线上面叠的一条看不见的粗线，只管接鼠标 */\n.naut-hit { fill: none; stroke: transparent; stroke-width: 9; stroke-linecap: round; pointer-events: stroke; }\n.naut-hit.is-clickable { cursor: pointer; }\n\n/* 这天实际开始之前 / 结束之后 */\n.naut-off { fill: none; stroke: var(--naut-border); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }\n/* 起止把手 */\n.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }\n.naut-handle:hover { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }\n.naut-handle-label { font-size: 10px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }\n\n/* 鼠标停在螺旋的一段或列表的一行上：仅高亮这一件事本身的线段和列表行，其余背景与色块保持稳定不闪烁 */\n.naut-seg:hover, .naut-seg.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }\n.naut-seg.is-hot { opacity: 1; }\n.naut-row.is-hot { background: var(--naut-hover-bg); }\n\n/* 列表 */\n.naut-list { margin-top: 8px; font-size: var(--naut-font-sm); }\n.naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }\n.naut-row { display: flex; gap: 8px; padding: 3px 6px; border-radius: 0 4px 4px 0; border-left: 3px solid transparent; cursor: pointer; transition: background-color .12s ease-out; }\n.naut-row.is-upnext { cursor: default; }\n.naut-row:hover { background: var(--naut-hover-bg); }\n.naut-st-dot { flex: none; width: 1.1em; text-align: center; font-size: .85em; line-height: 1.4; color: var(--naut-task); opacity: .85; user-select: none; cursor: pointer; transition: transform .12s ease-out, opacity .12s ease-out; }\n.naut-st-dot:hover { opacity: 1; transform: scale(1.18); }\n.naut-dot-tip { position: fixed; z-index: 9999; pointer-events: none; max-width: 240px; padding: 5px 9px; border-radius: 7px; font-size: 12px; line-height: 1.45; color: var(--naut-text); background: var(--naut-bg-2); border: 1px solid var(--naut-border); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); white-space: pre-line; }\n.naut-row.is-main .naut-st-dot { color: var(--naut-main); }\n.naut-row.is-prio .naut-st-dot { color: var(--naut-prio); }\n.naut-row.is-kw-todo .naut-st-dot { color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing .naut-st-dot { color: var(--naut-kw-doing); }\n.naut-row.is-kw-done .naut-st-dot { color: var(--naut-kw-done); }\n.naut-row.is-kw-paused .naut-st-dot { color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting .naut-st-dot { color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended .naut-st-dot { color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview .naut-st-dot { color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok .naut-st-dot { color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored .naut-st-dot { color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit .naut-st-dot { color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued .naut-st-dot { color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated .naut-st-dot { color: var(--naut-kw-delegated); }\n.naut-time { min-width: 3.6em; flex: none; white-space: nowrap; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-dur { flex: none; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-row.is-event { border-left-color: var(--naut-event); }\n.naut-row.is-task { border-left-color: var(--naut-task); }\n.naut-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-row.is-main { border-left-color: var(--naut-main); }\n.naut-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-row.is-done { border-left-color: var(--naut-done); color: var(--naut-text-muted); }\n.naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }\n.naut-row.is-susp { border-left-color: var(--naut-text-faint); color: var(--naut-text-muted); }\n.naut-row.is-kw-todo { border-left-color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing { border-left-color: var(--naut-kw-doing); }\n.naut-row.is-kw-done { border-left-color: var(--naut-kw-done); }\n.naut-row.is-kw-paused { border-left-color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting { border-left-color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended { border-left-color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview { border-left-color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok { border-left-color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored { border-left-color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit { border-left-color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued { border-left-color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated { border-left-color: var(--naut-kw-delegated); }\n.naut-row.is-main.is-done { border-left-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-row.is-review { border-left-color: var(--naut-review); }\n.naut-row.is-game { border-left-color: var(--naut-game); }\n.naut-row.is-game .naut-st-dot { color: var(--naut-game); }\n.naut-row.naut-ai-row { border-left-color: var(--naut-ai); cursor: pointer; }\n.naut-row.naut-ai-row .naut-dur { color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text)); font-weight: 600; }\n/* 进行中的那一行：时间前面一个跟着呼吸的小圆点；「接下来」已有左侧状态圆点，不重复画左边条和第二个圆点，直接让状态圆点呼吸 */\n.naut-row.is-doing .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-row.is-doing.is-prio .naut-time::before { background: var(--naut-prio); }\n.naut-row.is-doing.is-main .naut-time::before { background: var(--naut-main); }\n.naut-row.is-doing.is-kw-doing .naut-time::before { background: var(--naut-kw-doing); }\n.naut-row.is-upnext { border-left: 0; border-radius: 4px; padding-left: 4px; }\n.naut-row.is-upnext.is-doing .naut-time::before { display: none; }\n.naut-row.is-upnext.is-doing .naut-st-dot { animation: naut-breathe 2.8s ease-in-out infinite; }\n\n/* 置顶任务区：最上方的轻提示容器 */\n.naut-sec-pinned { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.naut-pin-clear { padding: 0 5px; height: auto; border: 0; border-radius: 4px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); text-transform: none; letter-spacing: normal; color: var(--naut-text-faint); cursor: pointer; opacity: 0.75; transition: opacity .15s ease, color .15s ease, background-color .15s ease; }\n.naut-pin-clear:hover { opacity: 1; color: var(--naut-text); background: var(--naut-hover-bg); }\n.naut-pin-group { margin: 2px 0 8px; padding: 3px 4px; border-radius: 6px; background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent); border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent); }\n\n/* 列表里能折叠的小节标题、小字说明 */\n.naut-proj-head { cursor: pointer; user-select: none; }\n.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }\n\n/* 🤖 人机协作：近 7 天 */\n.naut-ai-week { display: flex; gap: 4px; height: 44px; margin: 6px 4px 2px; }\n.naut-ai-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }\n.naut-ai-bar { display: flex; flex-direction: column-reverse; gap: 1px; overflow: hidden; opacity: 0.45; border-radius: 3px 3px 0 0; transform-origin: bottom; transition: opacity .15s; }\n.naut-ai-part { flex: 1 0 0; min-height: 1px; }\n.naut-ai-col.is-cur .naut-ai-bar, .naut-ai-col:hover .naut-ai-bar { opacity: 1; }\n.naut-ai-day { font-size: 9px; text-align: center; color: var(--naut-text-faint); margin-top: 2px; }\n\n/* 🤖 这件任务期间的 Claude 会话 */\n.naut-ai-badge { flex: none; font-size: .8em; color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text)); margin-left: 4px; cursor: pointer; }\n.naut-ai-badge:hover { text-decoration: underline; }\n.naut-ai-badge.is-weak { opacity: .45; }\n.naut-ai-modal .naut-ai-sess { border-left: 3px solid var(--naut-ai); padding: 6px 10px; margin: 10px 0; }\n.naut-ai-sess.is-weak { opacity: .65; border-left-color: var(--naut-border); }\n.naut-ai-sess-title { font-weight: 600; }\n.naut-ai-sess-text { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin-top: 2px; }\n.naut-ai-sess-meta { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-top: 4px; word-break: break-all; }\n.naut-ai-sess-btns { display: flex; gap: 8px; margin-top: 6px; }\n\n/* 📏 预估 vs 实际 */\n.naut-review-row { border-left-color: var(--naut-text-faint); }\n/* 📋 当日复盘：一件一行，左边的色条是状态。多用了的偏差用橙色提一下，少用的不特别标（省下时间不算功，多花时间也不算过） */\n.naut-dayrev { border-left-color: var(--naut-border); }\n.naut-dayrev .naut-time { min-width: 4.2em; }\n.naut-dayrev.is-compared { border-left-color: var(--naut-task); }\n.naut-dayrev.is-compared .naut-time { color: var(--naut-text); font-weight: 600; }\n.naut-dayrev.is-over-est .naut-time { color: var(--naut-orange); }\n.naut-dayrev.is-live { border-left-color: var(--naut-task); }\n.naut-dayrev.is-live .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-dayrev.is-paused { border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-dayrev.is-no-estimate { border-left-color: var(--naut-ai); }\n.naut-dayrev.is-not-started .naut-label, .naut-dayrev.is-not-tracked .naut-label { color: var(--naut-text-muted); }\n\n/* 快捷操作 */\n.naut-ai-group { font-weight: 600; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--naut-border); }\n.naut-quick-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.naut-kbd { flex: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ai-more { margin-top: 8px; }\n.naut-ai-more > summary { cursor: pointer; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }\n\n/* ---------------- 动效 ---------------- */\n\n/* 一直在动的只有三处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸；容量条上正在流逝的那一笔前面的小火苗 */\n@keyframes naut-pulse { from { transform: scale(1); opacity: 0.32; } to { transform: scale(3.4); opacity: 0; } }\n@keyframes naut-breathe { 50% { opacity: 0.5; } }\n@keyframes naut-pomo-breathe { 50% { opacity: 0.72; } }\n@keyframes naut-dash-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -15; } }\n@keyframes naut-ai-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }\n@keyframes naut-flicker { 30% { transform: scale(1.1, 1.16) rotate(-3deg); } 60% { transform: scale(.96, 1.04) rotate(3deg); opacity: .82; } }\n.naut-seg.naut-live { animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-seg.naut-live:hover, .naut-seg.naut-live.is-hot { animation: none; opacity: 1; }\n\n/* 入场（.naut-enter）：只在打开视图、换一天时放一次，每分钟的刷新不放。\n   轨道从早上往夜里画出来，各段按自己的开始时间（--naut-d）跟着长出来，指针转到现在，列表一行行浮上来 */\n@keyframes naut-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-draw-soft { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 18% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-fade { from { opacity: 0; } }\n@keyframes naut-rise { from { opacity: 0; transform: translateY(6px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }\n@keyframes naut-sweep { from { opacity: 0; transform: rotate(-38deg); } to { opacity: 1; transform: rotate(0deg); } }\n@keyframes naut-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n@keyframes naut-grow { from { transform: scaleY(0); } }\n\n.naut-enter .naut-track { animation: naut-draw .48s var(--naut-ease) backwards; }\n.naut-enter .naut-off { animation: naut-fade .28s ease-out .18s backwards; }\n.naut-enter .naut-gap { animation: naut-fade .32s ease-out .2s backwards; }\n.naut-enter .naut-seg { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-seg.naut-live { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }\n.naut-enter .naut-ai, .naut-enter .naut-game, .naut-enter .naut-rev { animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards; }\n.naut-enter .naut-hour, .naut-enter .naut-hour-tick, .naut-enter .naut-log { animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-now-g { transform-origin: 160px 160px; animation: naut-sweep .45s var(--naut-ease) .08s backwards; }\n.naut-enter .naut-handle, .naut-enter .naut-center, .naut-enter .naut-center-rev { animation: naut-fade .25s ease-out .2s backwards; }\n.naut-enter .naut-bar { transform-origin: left center; animation: naut-wipe .36s var(--naut-ease) backwards; }\n.naut-enter .naut-cap > :not(.naut-bar) { animation: naut-fade .24s ease-out .06s backwards; }\n.naut-enter .naut-list > * { animation: naut-rise .24s var(--naut-ease) backwards; animation-delay: calc(80ms + var(--naut-i, 0) * 12ms); }\n.naut-enter .naut-ai-bar { animation: naut-grow .32s var(--naut-ease) backwards; }\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar { animation-delay: 22ms; }\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar { animation-delay: 44ms; }\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar { animation-delay: 66ms; }\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar { animation-delay: 88ms; }\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar { animation-delay: 110ms; }\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar { animation-delay: 132ms; }\n\n/* 回放：指针、彗星拖尾和中间的时刻跟着连续模拟时间滑行，中间的字与指针换成强调色；呼吸先停，免得和扫过去的动作打架 */\n.naut-play-trail { fill: none; stroke: var(--naut-task); stroke-width: 15; stroke-linecap: round; opacity: 0.16; pointer-events: none; }\n.naut-playing .naut-bar > div { transition: none; }\n.naut-playing .naut-center { fill: var(--naut-task); font-weight: 700; }\n.naut-playing .naut-hover-time { color: var(--naut-task); }\n.naut-playing .naut-now { stroke: var(--naut-task); stroke-width: 1.45; opacity: 0.72; }\n.naut-playing .naut-now-dot { fill: var(--naut-task); }\n.naut-playing .naut-now-halo { fill: var(--naut-task); animation-duration: 1.05s; }\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo { animation: none; }\n\n/* 截成 PNG 发 Telegram 的那份离屏副本：不动。系统设了「减弱动态效果」的也不动 */\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n}\n\n/* ---------------- 主线目标弹窗 ---------------- */\n.naut-goal-modal { --naut-ease: cubic-bezier(.2, .7, .2, 1); width: min(460px, 92vw); }\n.naut-fm-title { font-size: 1.25em; font-weight: 700; }\n.naut-fm-sub { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin: 4px 0 14px; line-height: 1.5; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-goal-modal *, .modal.naut-goal-modal { animation: none; transition: none; }\n}\n\n/* ---------------- 状态栏 ---------------- */\n/* 在做事：计时；连着做过了番茄钟阈值变红，开太久像是忘了关就提醒检查。没在做：今天的容量，超载 / 空档不足时变橙 */\n.status-bar-item.naut-status { font-variant-numeric: tabular-nums; transition: color .3s ease; }\n.status-bar-item.naut-status.is-warning { color: var(--naut-orange); }\n.status-bar-item.naut-status.is-overdue { color: var(--naut-error); }\n.status-bar-item.naut-status.is-forgotten { color: var(--naut-error); font-weight: 600; animation: naut-breathe 2.8s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) {\n  .status-bar-item.naut-status.is-forgotten, .status-bar-item.naut-status { animation: none; transition: none; }\n}\n\n/* ---------------- ⌃⌥V 现在怎样 ---------------- */\n/* 从上到下：时刻和今天过了多少 → 三块容量数字 → 在做的（计时每秒走）→ 接下来 → 今天的成绩 → 一排按钮。打开时一块一块浮上来 */\n.modal.naut-status-modal { width: min(480px, 92vw); padding: 22px 22px 18px; border-radius: 16px; }\n.naut-status-modal .modal-content > * { animation: naut-rise .34s var(--naut-ease) backwards; animation-delay: calc(var(--naut-i, 0) * 26ms); }\n.naut-st-head { display: flex; align-items: flex-end; gap: 14px; }\n.naut-st-clock { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--naut-text); }\n.naut-st-headright { padding-bottom: 3px; min-width: 0; }\n.naut-st-date { font-weight: 600; }\n.naut-st-sub { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 今天过了多少：一条细轨道，蓝的一段是已经过去的，小圆点是现在 */\n.naut-st-day { position: relative; height: 4px; margin: 14px 0 16px; border-radius: 2px; background: var(--naut-border); }\n.naut-st-day-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--naut-task) 35%, transparent), var(--naut-task)); transform-origin: left; animation: naut-st-grow .7s var(--naut-ease) .12s backwards; }\n.naut-st-day-now { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--naut-bg); border: 2.5px solid var(--naut-task); box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent); animation: naut-st-ping 2.6s ease-out infinite; }\n@keyframes naut-st-grow { from { transform: scaleX(0); } }\n@keyframes naut-st-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }\n/* 三块数字 */\n.naut-st-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n.naut-st-tile { padding: 10px 12px 9px; border-radius: 12px; background: var(--naut-bg-2); border: 1px solid var(--naut-border); transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease); }\n.naut-st-tile:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .06); }\n.naut-st-tile-v { font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }\n.naut-st-tile-l { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 1px; }\n.naut-st-tile.is-positive { background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-green) 30%, transparent); }\n.naut-st-tile.is-positive .naut-st-tile-v { color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text)); }\n.naut-st-tile.is-warning { background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent); }\n.naut-st-tile.is-warning .naut-st-tile-v { color: var(--naut-prio); }\n.naut-st-budget { margin-top: 8px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 小节标题：字后面拖一条细线 */\n.naut-st-sec { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); letter-spacing: .04em; }\n.naut-st-sec::after { content: ""; flex: 1; height: 1px; background: var(--naut-border); }\n/* 一行一件事：左边是时刻 / 状态，右边是时长 / 计时；左边的色条和螺旋上同一种颜色 */\n.naut-st-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid var(--naut-border); cursor: default; transition: background-color .12s ease, transform .12s var(--naut-ease); }\n.naut-st-row.is-doing, .naut-st-row.is-task, .naut-st-row.is-prio, .naut-st-row.is-event, .naut-st-row.is-paused, .naut-st-row.is-over { cursor: pointer; }\n.naut-st-row:hover { background: var(--naut-hover-bg); }\n.naut-st-row:active { transform: scale(.985); }\n.naut-st-left { flex: none; min-width: 3.4em; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-st-right { flex: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-row.is-doing { border-left-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 6%, transparent); }\n.naut-st-row.is-doing .naut-st-label { font-weight: 600; }\n.naut-st-row.is-doing .naut-st-right { color: var(--naut-task); font-weight: 600; }\n.naut-st-row.is-doing .naut-st-left { min-width: 0; }\n.naut-st-row.is-doing .naut-st-left::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--naut-task); vertical-align: 1px; animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-st-row.is-doing.is-auto { border-left-color: var(--naut-ai); background: color-mix(in srgb, var(--naut-ai) 7%, transparent); }\n.naut-st-row.is-doing.is-auto .naut-st-left::before { background: var(--naut-ai); }\n.naut-st-row.is-doing.is-auto .naut-st-right { color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text)); }\n.naut-st-row.is-paused .naut-st-left { min-width: 0; }\n.naut-st-row.is-task { border-left-color: var(--naut-task); }\n.naut-st-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-st-row.is-event { border-left-color: var(--naut-event); }\n.naut-st-row.is-paused .naut-st-label { color: var(--naut-text-muted); }\n.naut-st-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-st-empty { padding: 14px 0 4px; text-align: center; color: var(--naut-text-muted); }\n/* 今天的成绩：几个小胶囊 */\n.naut-st-chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-st-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: var(--naut-font-sm); background: var(--naut-bg-2); border: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-st-chip.is-over { color: var(--naut-orange); border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent); }\n.naut-st-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }\n.naut-st-btns button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; cursor: pointer; transition: transform .12s var(--naut-ease), filter .15s; }\n.naut-st-btns button:active { transform: scale(.96); }\n.naut-st-btns button .naut-kbd { opacity: .65; font-size: var(--naut-font-xs); }\n.naut-st-btns button.mod-cta .naut-kbd { color: inherit; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before { animation: none; transition: none; }\n}\n\n.naut-sec-ai { display: flex; align-items: center; justify-content: space-between; }\n\n@keyframes naut-prog-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }\n/* 设置里填得不对的输入框（比如日期分界写成了 25:00）：边框换成低饱和的砖红 */\n/* 主线进度条：紧贴在主线块第一行下面，细轨、主线色调淡，不抢正文；悬停或拖动时才清楚一点 */\n.naut-main-slider { display: block; max-width: 240px; margin: 0 0 3px; text-indent: 0; font-size: var(--naut-font-xs); color: var(--naut-text-faint); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint)); --slider-thumb-width: 7px; --slider-thumb-height: 7px; --slider-thumb-radius: 50%; --slider-thumb-y: 1.5px; --slider-track-height: 2px; --slider-thumb-border-width: 1.5px; --slider-thumb-border-color: var(--naut-ms); animation: naut-prog-in .3s ease-out both; }\n.naut-ms-row { display: flex; align-items: center; gap: 6px; line-height: 1.4; transition: color .2s ease; }\n.naut-ms-row + .naut-ms-row { margin-top: 2px; }\n.naut-ms-row:hover, .naut-ms-row:focus-within { color: var(--naut-text-muted); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted)); }\n.naut-ms-name { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-main-slider input.naut-ms-range { flex: 1; min-width: 80px; height: 2px; margin: 0; padding: 4px 0; box-sizing: content-box; border-radius: 1px; -webkit-appearance: none; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--naut-ms) var(--v, 0%), color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box; }\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 7px; margin-top: 1.5px; border-radius: 50%; background: var(--naut-bg); border: 1.5px solid var(--naut-ms); box-shadow: 0 0 0 1.5px var(--naut-bg); transition: transform .15s ease; }\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb { transform: scale(1.25); }\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb { transform: scale(1.45); }\n.naut-ms-val { flex: none; width: 2.6em; text-align: right; font-size: .92em; font-variant-numeric: tabular-nums; }\n.naut-ms-done { color: var(--naut-text-faint); }\n.cm-line > .naut-main-slider + br { display: none; }   /* 行尾是挂件时 CodeMirror 补的 <br> 会多出一行空白 */\n/* 先定目标的弹框：沿用专注弹框的标题和说明，输入框和按钮依次升上来 */\n.naut-goal-input { width: 100%; resize: vertical; min-height: 4.5em; font-size: var(--naut-font-md); line-height: 1.5; animation: naut-rise .32s ease-out .05s backwards; }\n.naut-goal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; animation: naut-rise .32s ease-out .12s backwards; }\n@media (prefers-reduced-motion: reduce) { .naut-main-slider, .naut-goal-input, .naut-goal-btns { animation: none; } .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { transition: none; } }\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input { border-color: #c8635f; box-shadow: 0 0 0 1px rgba(200, 99, 95, .25); }\n.naut-setting-warn { color: var(--naut-orange); margin: -6px 0 12px; font-size: 12px; line-height: 1.5; }\n.vertical-tab-content.naut-settings { padding-block-start: 0; }\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs, .naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover, .naut-settings-toc button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-settings-tabs button[aria-current="page"] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span { color: var(--naut-text-muted); margin-inline-end: 2px; }\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current="location"] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible { outline: 2px solid var(--naut-interactive); outline-offset: -2px; }\n.naut-settings-body { padding-block-start: 12px; }\n.naut-settings-body > p.setting-item-description { margin: 2px 0 10px; }\n.naut-settings-advanced { margin-block: 10px; }\n.naut-settings-advanced summary { color: var(--naut-text-muted); cursor: pointer; padding-block: 4px; }\n\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list { display: contents; }\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset { flex: none; }\n\n/* 进度条下面那几行：左边一格图标、文字从同一条线开始，数字等宽；细账在悬停提示里 */\n.naut-cap-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; margin-top: 3px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; cursor: help; }\n.naut-cap-row.naut-cap-plan { margin-top: 6px; color: var(--naut-text); }\n.naut-cap-row.naut-cap-budget { margin-top: 2px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-cap-row.naut-cap-budget .naut-cap-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; white-space: normal; }\n.naut-cap-budget-events { display: inline-flex; align-items: baseline; gap: 3px; }\n.naut-cap-row.naut-cap-budget .naut-burn { margin-right: 0; font-size: .88em; }\n.naut-cap-ico { justify-self: center; font-size: .95em; line-height: 1; }\n.naut-cap-ico.naut-burn { margin-right: 0; }\n.naut-cap-val { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.naut-cap-val > span { transition: color .3s ease; }\n.naut-cap-val .naut-sw { margin: 0 0 0 6px; }\n.naut-cap-val .naut-sw + .naut-sw { margin-left: 3px; }\n/* 🎯 主线那一行：●◐○ 用主线的绿 */\n.naut-cap-row.naut-cap-main.mod-clickable { color: var(--naut-text); cursor: pointer; }   /* 有主线时才可点；还没定主线的那句照常灰 */\n.naut-main-pips { color: var(--naut-main); letter-spacing: 1px; }\n.naut-cap-row.is-error .naut-cap-val { white-space: normal; color: var(--naut-error); }\n\n/* 界面图标：emoji 显示成 Lucide（main.js「界面图标」一节）。跟字号走，和文字基线对齐 */\n.naut-ico { display: inline-flex; vertical-align: -0.14em; margin: 0 0.12em; color: var(--naut-text-muted); }\n.naut-ico svg { width: 1em; height: 1em; stroke-width: 2; }\n.naut-ico[data-tone="red"] { color: var(--naut-red); }\n.naut-ico[data-tone="green"] { color: var(--naut-green); }\n.naut-ico[data-tone="orange"] { color: var(--naut-orange); }\n.naut-ico[data-tone] svg { fill: currentColor; }\n.naut-ico[data-emoji="🗄"] { color: var(--naut-purple); }\n\n/* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播。只要有一个循环动画在播，整个窗口每一帧都要重新算样式、重画，\n   窗口大的时候很费：实测空闲时渲染进程 CPU 约 50%、GPU 约 11%，停下来以后约 23%、2%。入场动画不停，免得卡在没画出来的第一帧 */\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before { animation-play-state: paused; }\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }   /* 这条同时挂着入场描线和呼吸：只停呼吸 */\n\n/* Agent 内圈详情浮层不撑动螺旋，鼠标可移入卡片点击操作。 */\n.naut-hover.is-agent { position: relative; overflow: visible; z-index: 8; }\n.naut-hover.is-agent.is-pinned { border-radius: 6px; background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent); }\n.naut-hover.is-agent .naut-hover-text { color: var(--naut-hover-agent); flex: none; }\n.naut-ai-hover-card { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: min(420px, 60vh); overflow: auto; padding: 10px 12px; border: 1px solid var(--naut-border); border-top: 2px solid var(--naut-hover-agent); border-radius: 8px; background: var(--naut-bg); box-shadow: var(--naut-shadow-s); text-align: left; white-space: normal; line-height: 1.5; font-size: var(--naut-font-sm); }\n.naut-ai-hover-caption { color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n.naut-ai-hover-session { padding: 8px 0; }\n.naut-ai-hover-session + .naut-ai-hover-session { border-top: 1px solid var(--naut-border); }\n.naut-ai-hover-title { font-weight: 600; color: var(--naut-text); overflow-wrap: anywhere; }\n.naut-ai-hover-progress { color: var(--naut-hover-agent); }\n.naut-ai-hover-stats, .naut-ai-hover-context, .naut-ai-hover-reply { color: var(--naut-text-muted); overflow-wrap: anywhere; }\n.naut-ai-hover-context { font-size: var(--naut-font-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.naut-ai-hover-reply { margin-top: 4px; }\n.naut-ai-hover-actions { display: flex; gap: 6px; margin-top: 6px; }\n.naut-ai-hover-actions button, button.naut-ai-hover-more { height: 24px; padding: 2px 7px; font-size: var(--naut-font-xs); box-shadow: none; }\n\n.naut-hover button.naut-ai-hover-toggle { flex: none; height: 20px; padding: 0 5px; border: 0; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-hover button.naut-ai-hover-toggle:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n\n/* 🍅 轻量化番茄钟栏与螺旋外沿预订轨 */\n.naut-pomo { margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent); }\n.naut-pomo.is-active { border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-pomo) 7%, transparent); }\n.naut-pomo-row { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); }\n.naut-pomo-ico { flex: none; line-height: 1; }\n.naut-pomo-presets { display: inline-flex; gap: 2px; padding: 1px; border-radius: 6px; background: var(--naut-border); }\n.naut-pomo-presets button.naut-pomo-pill { height: 21px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: pointer; }\n.naut-pomo-presets button.naut-pomo-pill:hover { color: var(--naut-text); }\n.naut-pomo-presets button.naut-pomo-pill.is-on { background: var(--naut-bg); color: var(--naut-pomo); font-weight: 600; }\n.naut-pomo-custom { width: 4.2em; height: 22px; padding: 0 5px; font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; text-align: center; }\n.naut-pomo-row button.naut-pomo-btn { height: 22px; padding: 0 8px; font-size: var(--naut-font-xs); box-shadow: none; cursor: pointer; }\n.naut-pomo-row button.naut-pomo-btn.is-start { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--naut-text); opacity: 0.82; transition: opacity .12s ease-out, transform .12s var(--naut-ease), background-color .12s ease-out; }\n.naut-pomo-row button.naut-pomo-btn.is-start:hover { opacity: 1; background: var(--naut-hover-bg); }\n.naut-pomo-row button.naut-pomo-btn.is-start:active { transform: scale(.9); }\n.naut-pomo-row button.naut-pomo-btn.is-start svg { width: 12px; height: 12px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; }\n.naut-pomo-count { margin-left: auto; font-size: var(--naut-font-xs); color: var(--naut-pomo); font-variant-numeric: tabular-nums; opacity: 0.85; cursor: help; }\n.naut-pomo-cd { font-weight: 700; color: var(--naut-pomo); font-variant-numeric: tabular-nums; }\n.naut-pomo-end { color: var(--naut-text-muted); font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; }\n.naut-pomo-task { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--naut-text); font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-pomo-task:hover { text-decoration: underline; }\n.naut-pomo-task.is-static { cursor: default; }\n.naut-pomo-task.is-static:hover { text-decoration: none; }\n.naut-pomo.is-active .naut-pomo-btn { margin-left: auto; }\n.naut-pomo-prog { height: 3px; margin-top: 5px; border-radius: 2px; background: color-mix(in srgb, var(--naut-pomo) 16%, transparent); overflow: hidden; }\n.naut-pomo-fill { height: 100%; border-radius: 2px; background: var(--naut-pomo); transition: width .4s linear; }\n\n/* 螺旋外沿番茄钟弧段：已完成淡细弧、进行中已兑现实线、未实现预订虚线 + 终点圆点 */\n.naut-pomo-hist { fill: none; stroke: var(--naut-pomo); stroke-width: 2.5; stroke-linecap: round; opacity: 0.42; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; }\n.naut-pomo-hist.is-hot { stroke-width: 4; opacity: 0.92; }\n.naut-pomo-elapsed { fill: none; stroke: var(--naut-pomo); stroke-width: 3.5; stroke-linecap: round; opacity: 0.92; transition: stroke-width .16s var(--naut-ease); animation: naut-pomo-breathe 2.8s ease-in-out infinite; }\n.naut-pomo-elapsed.is-hot { stroke-width: 4.5; animation: none; opacity: 1; }\n.naut-pomo-plan { fill: none; stroke: var(--naut-pomo); stroke-width: 2.8; stroke-dasharray: 4 3.5; stroke-linecap: round; opacity: 0.58; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; animation: naut-dash-flow 2.4s linear infinite; }\n.naut-pomo-plan.is-hot { stroke-width: 4; opacity: 0.9; animation: none; }\n.naut-pomo-now-dot { fill: var(--naut-pomo); stroke: var(--naut-bg); stroke-width: 1.4; pointer-events: none; }\n.naut-pomo-now-halo { fill: var(--naut-pomo); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-pomo-end-dot { fill: var(--naut-bg); stroke: var(--naut-pomo); stroke-width: 1.6; cursor: pointer; }\n.theme-dark .naut-ai.is-live { opacity: 1; }\n.theme-dark .naut-ai-flow { opacity: 0.56; }\n.theme-dark .naut-pomo-plan { opacity: 0.68; }\n@media (prefers-color-scheme: dark) {\n  .naut-ai.is-live { opacity: 1; }\n  .naut-ai-flow { opacity: 0.56; }\n  .naut-pomo-plan { opacity: 0.68; }\n}\n\n/* 优先级小方块（[#A] / [#B] / [#C] 及模糊简写）：同时作用于编辑器、阅读视图与螺旋面板，变量不限于 .naut-root */\n.naut-prio-badge, .naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a { background: var(--naut-prio-a); }\n.naut-prio-badge.is-prio-b { background: var(--naut-prio-b); }\n.naut-prio-badge.is-prio-c { background: var(--naut-prio-c); }\n.cm-line .naut-prio-badge { cursor: pointer; }\n.cm-line .naut-prio-badge.is-attached, .markdown-reading-view .naut-prio-badge.is-attached { margin-left: 0.22em; }\n.naut-prio-raw { font-family: var(--naut-font-mono); font-weight: 600; border-radius: 3px; padding: 0 1px; }\n.naut-prio-raw.is-prio-a { color: var(--naut-prio-a); background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent); }\n.naut-prio-raw.is-prio-b { color: var(--naut-prio-b); background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent); }\n.naut-prio-raw.is-prio-c { color: var(--naut-prio-c); background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent); }\n.naut-row .naut-prio-badge, .naut-st-row .naut-prio-badge { margin-right: 5px; border-radius: 3px; min-width: 1.38em; height: 1.38em; }\n.naut-row.is-done .naut-prio-badge { opacity: 0.65; }\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden { display: none; }\n\n/* 📏 独立螺旋复盘视图（日 / 周 / 月） */\n.naut-rev-linkbtn { margin-top: 6px; padding: 3px 9px; font-size: var(--naut-font-xs); }\n.naut-rev-root { padding: 16px 22px 36px; overflow: auto; max-width: 1120px; margin: 0 auto; }\n.naut-rev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--naut-border); margin-bottom: 16px; }\n.naut-rev-title { font-size: 16px; font-weight: 700; color: var(--naut-text); }\n.naut-rev-seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--naut-border); gap: 2px; }\n.naut-rev-seg button { height: 24px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-sm); color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-seg button.is-on { background: var(--naut-bg); color: var(--naut-text); font-weight: 600; }\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition: border-color .15s, color .15s, background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }\n.naut-pro-lock-desc { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; }\n.naut-pro-lock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }\n.naut-pro-modal { width: min(500px, 92vw); }\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status { font-size: var(--naut-font-sm); color: var(--naut-text); line-height: 1.5; }\n.naut-pro-terms { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 6px; line-height: 1.5; }\n.naut-pro-lbl { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin-bottom: 4px; }\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg { min-height: 18px; font-size: var(--naut-font-xs); color: var(--naut-orange); margin-bottom: 6px; }\n.naut-pro-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }\n.naut-pro-spacer { flex: 1; }\n.naut-rev-nav { display: inline-flex; gap: 4px; }\n.naut-rev-nav button, .naut-rev-actions button { height: 26px; padding: 0 9px; font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-rev-range { font-size: var(--naut-font-sm); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-rev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n\n.naut-rev-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }\n.naut-rev-kpi { padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 9px; background: var(--naut-bg-2); }\n.naut-rev-kpi.is-warn { border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border)); }\n.naut-rev-kpi.is-ok { border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border)); }\n.naut-rev-kpi-k { font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-kpi-v { font-size: 20px; font-weight: 700; color: var(--naut-text); font-variant-numeric: tabular-nums; margin: 2px 0; }\n.naut-rev-kpi-s { font-size: var(--naut-font-xs); color: var(--naut-text-faint); line-height: 1.4; }\n\n.naut-rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }\n.naut-rev-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-rev-card.is-wide { grid-column: 1 / -1; }\n.naut-rev-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; }\n\n.naut-rev-svg-bar { width: 100%; height: 28px; display: block; margin-bottom: 8px; }\n.naut-rev-svg-trend { width: 100%; height: 120px; display: block; }\n.naut-rev-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n.naut-rev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }\n\n.naut-rev-daily { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--naut-border); }\n.naut-rev-dcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }\n.naut-rev-dstack { width: 100%; max-width: 18px; flex: 1; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 3px 3px 0 0; }\n.naut-rev-dseg { width: 100%; }\n.naut-rev-dlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n\n.naut-rev-heat { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }\n.naut-rev-hcell { display: flex; flex-direction: column; align-items: center; gap: 2px; }\n.naut-rev-hwork { width: 100%; height: 18px; border-radius: 3px; background: var(--naut-task); }\n.naut-rev-hai { width: 100%; height: 8px; border-radius: 2px; background: var(--naut-ai-claude); }\n.naut-rev-hai.is-conc { background: var(--naut-main); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent); }\n.naut-rev-hgap { width: 100%; height: 10px; border-radius: 2px; background: var(--naut-text-faint); }\n.naut-rev-hlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-rev-meta-row { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 4px; line-height: 1.5; }\n.naut-rev-ai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }\n.naut-rev-ai-col { min-width: 0; }\n.naut-rev-align-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--naut-border); margin-bottom: 8px; }\n.naut-rev-ai-item { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-ai-item:last-child { border-bottom: 0; }\n.naut-rev-ai-item .naut-rev-dev-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-rev-ai-item .naut-rev-badge { flex-shrink: 0; }\n\n.naut-rev-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-rev-table th, .naut-rev-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }\n.naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-subh { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin: 8px 0 4px; }\n.naut-rev-dev { padding: 6px 0; border-bottom: 1px solid var(--naut-border); }\n.naut-rev-dev:last-child { border-bottom: 0; }\n.naut-rev-dev-top { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); flex-wrap: wrap; }\n.naut-rev-dev-lbl { font-weight: 600; cursor: pointer; color: var(--naut-text); }\n.naut-rev-dev-lbl:hover { text-decoration: underline; }\n.naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; border-radius: 99px; background: var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n.naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }\n.naut-rev-pill { height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--naut-border); background: transparent; box-shadow: none; font-size: 10px; color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-pill:hover { border-color: var(--naut-text-muted); color: var(--naut-text); }\n.naut-rev-pill.is-on { background: color-mix(in srgb, var(--naut-main) 16%, transparent); border-color: var(--naut-main); color: var(--naut-main); font-weight: 600; }\n\n.naut-rev-roll { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-roll.is-stalled .naut-rev-badge { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n\n/* nautilus-enhanced 灵感 9 项视觉增强 */\n.naut-head .naut-head-btn.is-on { color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, transparent); }\n.naut-head .naut-head-btn[data-mode="active"].is-on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-head .naut-head-btn[data-mode="on"].is-on { background: color-mix(in srgb, var(--naut-task) 24%, transparent); font-weight: 600; }\n.naut-svg.has-labels { max-width: 680px; }\n.naut-seg.naut-alt:hover, .naut-seg.naut-alt.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); opacity: 1; }\n.naut-seg-dots { fill: none; stroke-width: var(--naut-seg-dw, 14); stroke-linecap: butt; pointer-events: none; }\n.naut-prog-dot { fill: var(--naut-bg); opacity: 0.72; }\n.naut-label-group { --naut-lbl-c: var(--naut-task); cursor: pointer; }\n.naut-label-group.is-main { --naut-lbl-c: var(--naut-main); }\n.naut-label-group.is-prio { --naut-lbl-c: var(--naut-prio); }\n.naut-label-group.is-event { --naut-lbl-c: var(--naut-event); }\n.naut-label-group.is-review { --naut-lbl-c: var(--naut-review); }\n.naut-label-group.is-game { --naut-lbl-c: var(--naut-game); }\n.naut-label-group.is-kw-todo { --naut-lbl-c: var(--naut-kw-todo); }\n.naut-label-group.is-kw-doing { --naut-lbl-c: var(--naut-kw-doing); }\n.naut-label-group.is-kw-done { --naut-lbl-c: var(--naut-kw-done); }\n.naut-label-group.is-kw-paused { --naut-lbl-c: var(--naut-kw-paused); }\n.naut-label-group.is-kw-waiting { --naut-lbl-c: var(--naut-kw-waiting); }\n.naut-label-group.is-kw-suspended { --naut-lbl-c: var(--naut-kw-suspended); }\n.naut-label-group.is-kw-toreview { --naut-lbl-c: var(--naut-kw-toreview); }\n.naut-label-group.is-kw-needok { --naut-lbl-c: var(--naut-kw-needok); }\n.naut-label-group.is-kw-errored { --naut-lbl-c: var(--naut-kw-errored); }\n.naut-label-group.is-kw-hitlimit { --naut-lbl-c: var(--naut-kw-hitlimit); }\n.naut-label-group.is-kw-queued { --naut-lbl-c: var(--naut-kw-queued); }\n.naut-label-group.is-kw-delegated { --naut-lbl-c: var(--naut-kw-delegated); }\n.naut-link-line { fill: none; stroke: var(--naut-lbl-c); stroke-width: 0.9; stroke-dasharray: 2.5 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.30; transition: opacity .18s, stroke-width .15s, stroke-dasharray .18s; }\n.naut-label-box { fill: none; stroke: var(--naut-interactive); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-link-dot { fill: var(--naut-lbl-c); opacity: 0.48; transition: opacity .18s, transform .18s; }\n.naut-label-body { transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s; }\n.naut-label-bar { fill: var(--naut-lbl-c); opacity: 0.72; transition: opacity .15s; }\n.naut-label-text { font-size: var(--naut-lbl-fs, 10.5px); font-weight: 500; fill: color-mix(in srgb, var(--naut-lbl-c) 40%, var(--naut-text)); transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-dur { font-size: var(--naut-lbl-dur-fs, 9px); font-weight: 400; fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label-meta { font-size: var(--naut-lbl-meta-fs, 8.6px); fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; opacity: 0.88; transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-group.is-done .naut-label-body { opacity: 0.62; }\n.naut-label-group.is-done .naut-label-bar { opacity: 0.45; }\n.naut-label-group.is-done .naut-label-text { text-decoration: line-through; }\n.naut-label-group.is-done .naut-link-line, .naut-label-group.is-done .naut-link-dot { opacity: 0.22; }\n.naut-label-group.is-done:hover .naut-label-text, .naut-label-group.is-done.is-hot .naut-label-text { text-decoration: none; }\n.naut-label-group:hover .naut-link-line, .naut-label-group.is-hot .naut-link-line { stroke-dasharray: none; stroke-width: 1.5; opacity: 0.92; }\n.naut-label-group:hover .naut-link-dot, .naut-label-group.is-hot .naut-link-dot { opacity: 1; }\n.naut-label-group:hover .naut-label-bar, .naut-label-group.is-hot .naut-label-bar { opacity: 1; }\n.naut-label-group:hover .naut-label-body, .naut-label-group.is-hot .naut-label-body { opacity: 1; }\n.naut-label-group:hover .naut-label-text, .naut-label-group.is-hot .naut-label-text { fill: var(--naut-lbl-c); font-weight: 600; opacity: 1; }\n.naut-label-group:hover .naut-label-meta, .naut-label-group.is-hot .naut-label-meta { opacity: 1; }\n.naut-label-group.is-right:hover .naut-label-body, .naut-label-group.is-right.is-hot .naut-label-body { transform: translateX(3px); }\n.naut-label-group.is-left:hover .naut-label-body, .naut-label-group.is-left.is-hot .naut-label-body { transform: translateX(-3px); }\n.naut-svg.is-25d.is-25d-moving .naut-label-text,\n.naut-svg.is-25d.is-25d-moving .naut-label-meta { opacity: 0; pointer-events: none; }\n.naut-collapsed-bar { margin: 6px 0 4px; padding: 6px 10px; border: 1px dashed var(--naut-border); border-radius: 6px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); text-align: center; cursor: pointer; }\n.naut-collapsed-bar:hover { color: var(--naut-text); border-color: var(--naut-text-faint); }\n.naut-mirror-tag { display: inline-block; margin-left: 4px; font-size: 0.8em; color: var(--naut-text-faint); vertical-align: baseline; }\n\n@media (max-width: 780px) {\n  .naut-rev-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .naut-rev-grid { grid-template-columns: minmax(0, 1fr); }\n  .naut-rev-ai-grid { grid-template-columns: minmax(0, 1fr); }\n}\n\n.naut-jsetup-why { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; margin: 6px 0 8px; }\n.naut-jsetup-path { display: inline-block; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); }\n.naut-jsetup-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n.naut-jsetup-lbl { font-size: var(--naut-font-sm); font-weight: 600; margin-bottom: 8px; }\n.naut-jsetup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }\n.naut-jsetup-choice { text-align: left; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg-2); cursor: pointer; height: auto; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }\n.naut-jsetup-choice.is-on { border-color: var(--naut-interactive); background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2)); }\n.naut-jsetup-choice-t { font-size: var(--naut-font-sm); font-weight: 600; }\n.naut-jsetup-choice-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.5; }\n.naut-jsetup-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }\n.naut-jsetup-segbtn.is-on { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: var(--naut-interactive); }\n.naut-jsetup-filerow { display: flex; gap: 8px; align-items: center; }\n.naut-jsetup-filerow input { flex: 1; min-width: 0; }\n.naut-jsetup-ta, .naut-jpolicy-ta { width: 100%; min-height: 92px; font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); line-height: 1.5; }\n.naut-jsetup-select, .naut-jsetup-input { width: 100%; margin-top: 4px; }\n.naut-jsetup-hint { margin-top: 6px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.55; }\n.naut-jsetup-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n\n.naut-about-stack { display: flex; flex-direction: column; gap: 16px; }\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.naut-about-card-title { font-size: 16px; font-weight: 650; line-height: 1.45; color: var(--naut-text); }\n.naut-about-intro .naut-about-card-title { font-size: 20px; letter-spacing: -0.02em; }\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub { margin-top: 6px; font-size: var(--naut-font-sm); line-height: 1.6; color: var(--naut-text-muted); }\n.naut-about-intro .naut-about-actions { margin-top: 12px; }\n.naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }\n.naut-about-pro-note { color: var(--naut-text-muted); }\n.naut-about-pro-note.is-active { color: var(--naut-green); font-weight: 600; }\n.naut-about-pro-note.is-locked { color: var(--naut-text-muted); font-weight: 500; }\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover { background: transparent; }\n.naut-about-divider { height: 1px; background: var(--naut-border); margin: 4px 0 14px; }\n.naut-about-actions { display: flex; flex-wrap: wrap; gap: 8px; }\n.naut-about-actions button { cursor: pointer; }\n.naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }\n.naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-update-notice-actions button { cursor: pointer; }\n\n/* 长程纵览（多日钟盘 + 周期螺旋 + 日详情检查器） */\n.naut-rev-root.is-overview { max-width: 1320px; }\n.naut-ov-root { font-variant-numeric: tabular-nums; }\n.naut-ov-root svg text { font-variant-numeric: tabular-nums; }\n.naut-ov-root .hit { cursor: pointer; }\n.naut-ov-ring-hit, .naut-ov-cyc-hit { pointer-events: stroke; }\n.naut-ov-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.naut-ov-range-lbl { font-size: var(--naut-font-sm); color: var(--naut-text-muted); }\n.naut-ov-load-badge { font-size: var(--naut-font-xs); color: var(--naut-task); }\n.naut-ov-spacer { flex: 1; }\n.naut-ov-seg { display: inline-flex; gap: 2px; align-items: center; }\n.naut-ov-seg-lab { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-right: 4px; }\n.naut-ov-seg button, .naut-ov-toggle, .naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on, .naut-ov-toggle.is-on, .naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover, .naut-ov-toggle:hover, .naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled { opacity: 0.35; cursor: default; }\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden, .naut-ov-seg button.is-hidden { display: none; }\n.naut-ov-period-lbl { padding: 2px 6px; font-size: var(--naut-font-sm); color: var(--naut-text); }\n\n.naut-ov-tl-wrap { position: relative; height: 160px; user-select: none; margin-top: 4px; }\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 52px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize; }\n.naut-ov-tl-win { fill: var(--naut-task); fill-opacity: 0.08; }\n.naut-ov-tl-base { stroke: var(--naut-border); }\n.naut-ov-tl-bar { fill: var(--naut-task); }\n.naut-ov-tl-bar.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-bar.is-ghost { opacity: 0.3; }\n.naut-ov-tl-ai { fill: var(--naut-ai); opacity: 0.75; }\n.naut-ov-tl-ai.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-maindot { fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-tl-cov.is-seg { fill: var(--naut-text-muted); opacity: 0.75; }\n.naut-ov-tl-cov.is-pt { fill: var(--naut-text-faint); opacity: 0.35; }\n.naut-ov-tl-mon text { font-size: 9px; fill: var(--naut-text-muted); }\n.naut-ov-tl-mon.is-on text { fill: var(--naut-task); font-weight: 700; text-decoration: underline; }\n.naut-ov-tl-tick { stroke: var(--naut-text-faint); }\n.naut-ov-tl-cursor { stroke: var(--naut-text-muted); stroke-width: 0.7; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-ov-tl-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; color: var(--naut-text-faint); font-size: 11px; margin-bottom: 12px; }\n.naut-ov-tl-hint { text-align: center; }\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n\n.naut-ov-main { display: grid; grid-template-columns: minmax(380px, 1.25fr) minmax(300px, 1fr); gap: 16px; }\n.naut-ov-main.is-full { grid-template-columns: 1fr; }\n.naut-ov-main.is-full .naut-ov-dial-svg,\n.naut-ov-main.is-full .naut-ov-cyc-svg,\n.naut-ov-main.is-full .naut-ov-dial-3d { max-width: 920px; }\n.naut-ov-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-ov-card.is-hidden { display: none; }\n.naut-ov-aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }\n.naut-ov-stage { display: flex; flex-direction: column; align-items: center; }\n.naut-ov-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }\n.naut-ov-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }\n\n.naut-ov-subbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; min-height: 26px; }\n.naut-ov-dial-wrap { position: relative; width: 100%; display: flex; justify-content: center; }\n.naut-ov-zoombar { position: absolute; top: 0; right: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-zoombar button { font: inherit; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); width: 26px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-zoombar button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-zoombar button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-zoombar span { font-size: 11px; color: var(--naut-text-faint); min-width: 36px; text-align: center; }\n.naut-ov-dial-svg, .naut-ov-cyc-svg, .naut-ov-dial-3d { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }\n.naut-ov-dial-3d { cursor: grab; display: block; }\n.naut-ov-dial-3d.is-dragging { cursor: grabbing; }\n.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,\n.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg { display: none; }\n.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar { display: none; }\n.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn { display: none; }\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop { display: none; }\n.naut-ov-3d-presets { position: absolute; top: 0; left: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-3d-presets button { font: inherit; font-size: 11px; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); padding: 0 7px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-3d-presets button.naut-ov-3d-help-btn { width: 22px; padding: 0; font-weight: 600; }\n.naut-ov-3d-presets button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-3d-presets button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-3d-help-pop { position: absolute; top: 34px; left: 0; z-index: 4; width: min(330px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 12px; line-height: 1.5; text-align: left; }\n.naut-ov-play-front { fill: none; stroke: var(--naut-task); stroke-width: 1.5; stroke-opacity: 0.42; pointer-events: none; }\n.theme-dark .naut-ov-play-front { stroke-opacity: 0.58; }\n@media (prefers-color-scheme: dark) { .naut-ov-play-front { stroke-opacity: 0.58; } }\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl { transition: none; }\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track { stroke: var(--naut-task); stroke-width: 0.9; opacity: 0.72; }\n\n.naut-ov-bezel-outer { fill: none; stroke: var(--naut-border); stroke-width: 1.4; }\n.naut-ov-bezel-inner { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-bezel-core { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.6; }\n.naut-ov-tick { stroke: var(--naut-text-muted); stroke-width: 0.6; }\n.naut-ov-tick.is-major { stroke-width: 1.2; }\n.naut-ov-grid { stroke: var(--naut-border); stroke-width: 0.4; }\n.naut-ov-grid.is-major { stroke-width: 0.8; }\n.naut-ov-hour-lbl { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-ds-line { stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.7; }\n.naut-ov-nudge-tri { fill: var(--naut-text-faint); }\n.naut-ov-ring-track { fill: none; stroke: var(--naut-border); stroke-width: 0.45; }\n.naut-ov-ring-track.is-empty { stroke: var(--naut-text-faint); stroke-width: 0.5; stroke-dasharray: 1 4; }\n.naut-ov-week-sep { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; }\n.naut-ov-rest-arc { fill: none; stroke: var(--naut-text); stroke-opacity: 0.04; }\n.naut-ov-frag-arc { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.9; stroke-dasharray: 1.5 1.8; }\n.naut-ov-pt { stroke: var(--naut-bg); stroke-width: 0.8; }\n.naut-ov-ring-date { font-size: 7.5px; fill: var(--naut-text-muted); }\n.naut-ov-ring-g { transition: opacity .18s; }\n.naut-ov-ring-g.is-dim { opacity: 0.22; }\n.naut-ov-ring-g.is-focus { opacity: 1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve { opacity: 0.26; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick { opacity: 0.24; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band { stroke-opacity: 0.1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus { stroke-opacity: 0.82; stroke-width: 1.1; }\n.naut-ov-ring-focus-band { fill: none; stroke: var(--naut-text); stroke-opacity: 0.07; pointer-events: none; }\n.naut-ov-ring-focus { fill: none; stroke: var(--naut-text-muted); stroke-width: 0.9; stroke-opacity: 0.6; pointer-events: none; }\n.naut-ov-dial-hov { fill: none; stroke: var(--naut-text); stroke-width: 0.7; }\n.naut-ov-curve { fill: none; stroke: var(--naut-text-muted); stroke-width: 1.2; opacity: 0.75; }\n.naut-ov-curve.is-end { stroke-dasharray: 5 3; }\n.naut-ov-curve-tick { stroke: var(--naut-text); stroke-linecap: round; opacity: 0.8; }\n.naut-ov-curve-tick.is-end { opacity: 0.45; }\n.naut-ov-curve-tick.is-inferred { stroke-dasharray: 1 2; opacity: 0.4; }\n.naut-ov-petal { stroke: var(--naut-task); stroke-width: 3; stroke-linecap: round; opacity: 0.45; transition: opacity .15s, stroke-width .15s, stroke .15s; }\n.naut-ov-petal.is-in-win { stroke: var(--naut-task); opacity: 0.95; }\n.naut-ov-petal:hover { opacity: 1; stroke-width: 4; }\n.naut-ov-petal.is-grav-lit { opacity: 0.96; stroke-width: 3.8; }\n.naut-ov-petal.is-grav-lit.is-grav-ai { stroke: var(--naut-ai); }\n.naut-ov-petal.is-grav-dim { opacity: 0.15; }\n.naut-ov-gravity-ref { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; stroke-opacity: 0.35; pointer-events: none; transition: stroke-opacity .15s; }\n.naut-ov-gravity-ref.is-lit { stroke-opacity: 0.62; }\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition: stroke-width .15s, stroke-opacity .15s, fill-opacity .15s;\n}\n.naut-ov-gravity-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }\n.naut-ov-gravity-needle { stroke: var(--naut-task); stroke-width: 1.3; stroke-linecap: round; opacity: 0.65; transition: stroke-width .15s, opacity .15s; }\n.naut-ov-gravity-dot { fill: var(--naut-task); opacity: 0.78; transition: opacity .15s; }\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring { stroke-dasharray: 4 3; fill-opacity: 0.025; stroke-opacity: 0.34; }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring { fill: var(--naut-ai); stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle { stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot { fill: var(--naut-ai); }\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring { stroke-width: 2.2; stroke-opacity: 0.92; fill-opacity: 0.1; stroke-dasharray: none; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle { stroke-width: 2.1; opacity: 1; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot { opacity: 1; }\n.naut-ov-gravity-lbl { font-size: 9px; text-anchor: middle; fill: var(--naut-text-muted); opacity: 0.82; transition: opacity .15s, fill .15s; }\n.naut-ov-gravity-lbl.is-ai { fill: var(--naut-ai); }\n.naut-ov-gravity-lbl.is-lit { opacity: 1; fill: var(--naut-task); font-weight: 600; }\n.naut-ov-gravity-lbl.is-lit.is-ai { fill: var(--naut-ai); }\n.naut-ov-dial-center { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-win-sector { fill: var(--naut-task); fill-opacity: 0.08; stroke: var(--naut-task); stroke-width: 0.8; pointer-events: none; }\n.naut-ov-win-center { font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--naut-task); }\n.naut-ov-win-body { fill: var(--naut-task); fill-opacity: 0.22; stroke: var(--naut-task); stroke-width: 0.8; cursor: grab; }\n.naut-ov-win-handle { fill: var(--naut-bg); stroke: var(--naut-task); stroke-width: 1.6; cursor: ew-resize; }\n\n.naut-ov-cyc-track { fill: none; stroke: var(--naut-border); stroke-linecap: round; }\n.naut-ov-cyc-hatch-line { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n.naut-ov-cyc-missing { fill: none; opacity: 0.42; }\n.naut-ov-cyc-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-cyc-tick.is-strong { stroke: var(--naut-text-faint); stroke-width: 1; opacity: 1; }\n.naut-ov-cyc-lbl { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cyc-lbl.is-wkend { fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-sm { font-size: 9px; }\n.naut-ov-cyc-lbl.is-xs { font-size: 8px; fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-month { font-size: 11px; fill: var(--naut-text); }\n.naut-ov-cyc-focus { fill: none; stroke: var(--naut-text); stroke-width: 1.5; stroke-opacity: 0.7; }\n.naut-ov-cyc-knob { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; }\n.naut-ov-cyc-title { font-size: 30px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cyc-sub { font-size: 12px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-bigcount { font-size: var(--naut-font-md); font-weight: 600; margin-top: 4px; text-align: center; }\n.naut-ov-caption { color: var(--naut-text-muted); margin-top: 2px; text-align: center; font-size: var(--naut-font-xs); }\n.naut-ov-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 10px 0 6px; max-width: 620px; }\n.naut-ov-filters sup { font-size: 10px; margin-left: 2px; color: var(--naut-text-faint); font-weight: 400; }\n.naut-ov-proj-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin: 2px 0 6px; max-width: 620px; }\n.naut-ov-proj-lbl { font-size: 11px; color: var(--naut-text-faint); margin-right: 2px; }\n.naut-ov-proj-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-proj-chip:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-proj-chip.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 12%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-proj-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--naut-proj-chip-col, var(--naut-proj-other)); }\n.naut-ov-proj-dur { color: var(--naut-text-faint); font-size: 10px; }\n.naut-ov-glyph { vertical-align: middle; margin-right: 3px; }\n.naut-ov-legend { color: var(--naut-text-muted); font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: 620px; margin-top: 6px; }\n.naut-ov-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n\n.naut-ov-daynav { display: flex; align-items: center; gap: 10px; }\n.naut-ov-navbtn { border: 1px solid var(--naut-border); border-radius: 50%; width: 28px; height: 28px; padding: 0; cursor: pointer; flex: none; }\n.naut-ov-dayinfo { flex: 1; min-width: 0; }\n.naut-ov-dayhead { font-size: var(--naut-font-md); font-weight: 600; }\n.naut-ov-daymeta { color: var(--naut-text-muted); font-size: var(--naut-font-xs); margin-top: 2px; line-height: 1.45; }\n.naut-ov-daymeta.is-faint { color: var(--naut-text-faint); }\n.naut-ov-dayspiral { width: 100%; max-width: 250px; display: block; margin: 8px auto; }\n.naut-ov-dsp-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-ov-dsp-typical { fill: none; stroke: var(--naut-task); stroke-width: 4; }\n.naut-ov-dsp-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-dsp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-dsp-ai { fill: none; stroke: var(--naut-ai); stroke-width: 3; stroke-linecap: round; opacity: 0.82; }\n.naut-ov-dsp-center { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-items { max-height: 210px; overflow: auto; border-top: 1px solid var(--naut-border); }\n.naut-ov-item-row { display: grid; grid-template-columns: 92px 14px 1fr; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--naut-border); border-radius: 4px; font-size: var(--naut-font-xs); }\n.naut-ov-item-row:hover { background: var(--naut-hover-bg); }\n.naut-ov-item-row.is-link { cursor: pointer; }\n.naut-ov-item-row.is-ai { color: var(--naut-text-faint); }\n.naut-ov-item-t { color: var(--naut-text-muted); }\n.naut-ov-item-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-item-lbl.is-muted { color: var(--naut-text-faint); }\n.naut-ov-sym.is-main { color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-sym.is-plan, .naut-ov-sym.is-done { color: var(--naut-kw-done); }\n.naut-ov-sym.is-unplan { color: var(--naut-done); }\n.naut-ov-sym.is-event { color: var(--naut-event); }\n.naut-ov-sym.is-game { color: var(--naut-game); }\n.naut-ov-sym.is-ai { color: var(--naut-ai); }\n\n.naut-ov-sub-h { font-size: var(--naut-font-xs); font-weight: 700; color: var(--naut-text); margin: 12px 0 4px; }\n.naut-ov-plan-list { margin-top: 4px; }\n.naut-ov-plan-row { display: grid; grid-template-columns: 74px 1fr; gap: 6px; padding: 2px 0; font-size: var(--naut-font-xs); }\n.naut-ov-plan-row.is-link { cursor: pointer; }\n.naut-ov-plan-row.is-link:hover { background: var(--naut-hover-bg); }\n.naut-ov-age { color: var(--naut-text-faint); font-size: 11px; }\n.naut-ov-age.is-old { color: var(--naut-orange); font-weight: 600; }\n\n.naut-ov-mini-btn { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 6px; padding: 2px 9px; cursor: pointer; }\n.naut-ov-mini-btn:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n.naut-ov-collapse-btn { display: none; }\n\n.naut-ov-win-tag { color: var(--naut-task); }\n.naut-ov-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }\n.naut-ov-stat-top b { font-weight: 700; font-size: 16px; }\n.naut-ov-stat-top i { font-style: normal; font-size: 11px; margin-left: 6px; }\n.naut-ov-stat-top i.is-up { color: var(--naut-kw-done); }\n.naut-ov-stat-top i.is-down { color: var(--naut-orange); }\n.naut-ov-stat-top i.is-flat { color: var(--naut-text-faint); }\n.naut-ov-stat-cell span { color: var(--naut-text-muted); font-size: 11px; display: block; }\n.naut-ov-cmpnote { color: var(--naut-text-faint); font-size: 11px; margin-top: 8px; }\n\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  box-shadow: var(--naut-shadow-s);\n  padding: 6px 10px;\n  font-size: var(--naut-font-xs);\n  max-width: 320px;\n  z-index: 99;\n  white-space: pre-line;\n}\n\n.naut-ov-root.is-lite .naut-ov-adv { display: none; }\n.naut-ov-toggle { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 7px; padding: 3px 10px; cursor: pointer; }\n.naut-ov-toggle:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-tl-ctx { fill: var(--naut-task); fill-opacity: 0.10; }\n.naut-ov-tl-ctx-lbl { font-size: 10px; fill: var(--naut-task); }\n.naut-ov-tl-phase { cursor: pointer; }\n.naut-ov-tl-ph-rect { fill: var(--naut-bg-2); stroke: var(--naut-border); stroke-width: 0.8; rx: 2; }\n.naut-ov-tl-ph-rect.is-alt { fill: var(--naut-border); }\n.naut-ov-tl-ph-rect.is-gap { fill: transparent; stroke-dasharray: 2 2; }\n.naut-ov-tl-ph-txt { font-size: 9px; fill: var(--naut-text-muted); pointer-events: none; }\n.naut-ov-tl-hl { fill: var(--naut-orange); fill-opacity: 0.18; pointer-events: none; }\n.naut-ov-tl-anom { fill: var(--naut-orange); stroke: var(--naut-bg); stroke-width: 0.9; }\n.naut-ov-tl-note { fill: var(--naut-purple); }\n.naut-ov-tl-rate { fill: var(--naut-kw-done); }\n.naut-ov-tl-exp-line { stroke: var(--naut-main); stroke-width: 1.2; stroke-dasharray: 3 2; opacity: 0.75; }\n.naut-ov-tl-exp { fill: var(--naut-main); cursor: pointer; }\n\n.naut-ov-hour-lbl.is-mini { font-size: 8px; }\n.naut-ov-dial-center.is-mini { font-size: 9px; }\n.naut-ov-goal-line { stroke: var(--naut-kw-done); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.65; pointer-events: none; }\n.naut-ov-goal-line.is-end { stroke: var(--naut-orange); }\n.naut-ov-goal-lbl { font-size: 9px; fill: var(--naut-kw-done); font-weight: 600; pointer-events: none; }\n.naut-ov-goal-lbl.is-end { fill: var(--naut-orange); }\n.naut-ov-goal-main { fill: none; stroke: var(--naut-main); stroke-width: 3; stroke-linecap: round; opacity: 0.72; }\n.naut-ov-ring-hl { fill: none; stroke: var(--naut-task); opacity: 0.2; pointer-events: none; }\n.naut-ov-ring-anom-dot { fill: var(--naut-orange); opacity: 0.78; cursor: pointer; }\n.naut-ov-ring-note { fill: var(--naut-purple); stroke: var(--naut-bg); stroke-width: 0.7; cursor: pointer; }\n.naut-ov-ring-rate { fill: var(--naut-kw-done); stroke: var(--naut-bg); stroke-width: 0.7; }\n.naut-ov-cyc-anom { fill: none; stroke: var(--naut-orange); stroke-width: 1.1; stroke-dasharray: 2.5 2; opacity: 0.6; pointer-events: none; }\n\n.naut-ov-daymeta.is-warn { color: var(--naut-orange); }\n.naut-ov-rate { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.naut-ov-rate button { height: 24px; min-width: 26px; padding: 0 7px; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-rate button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-rate button.clear { min-width: auto; color: var(--naut-text-faint); }\n.naut-ov-note-ta { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: var(--naut-font-xs); padding: 6px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); margin-top: 4px; }\n.naut-ov-note-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }\n\n.naut-ov-findings { margin: 10px 0 8px; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg-2); }\n.naut-ov-find-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--naut-font-sm); }\n.naut-ov-find-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }\n.naut-ov-find { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg); border-left: 2.5px solid var(--naut-task); }\n.naut-ov-find.is-warn { border-left-color: var(--naut-orange); }\n.naut-ov-find.is-ok { border-left-color: var(--naut-kw-done); }\n.naut-ov-find-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-find-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.4; margin-top: 2px; }\n.naut-ov-spark { display: block; margin-top: 5px; width: 100%; max-width: 140px; height: 22px; }\n.naut-ov-spark-line { fill: none; stroke: var(--naut-task); stroke-width: 1.4; }\n.naut-ov-spark-dot { fill: var(--naut-orange); }\n\n.naut-ov-hl-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg)); font-size: var(--naut-font-xs); }\n.naut-ov-hl-bar:not(:empty) { display: flex; }\n\n.naut-ov-cmp-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }\n.naut-ov-cmp-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }\n.naut-ov-cmp-modes button { font: inherit; font-size: var(--naut-font-xs); padding: 3px 10px; border: 1px solid var(--naut-border); border-radius: 99px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-cmp-modes button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-cmp-modes button:disabled { opacity: 0.45; cursor: not-allowed; }\n.naut-ov-cmp-sels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: var(--naut-font-xs); }\n.naut-ov-select { font: inherit; font-size: var(--naut-font-xs); padding: 3px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); max-width: 240px; }\n.naut-ov-cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; width: 100%; align-items: start; }\n.naut-ov-cmp-name { text-align: center; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); margin-bottom: 4px; }\n.naut-ov-cmp-svg { width: 100%; max-width: 290px; display: block; margin: 0 auto; }\n.naut-ov-cmp-ring { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-cmp-ring.is-dashed { stroke-dasharray: 2 3; stroke: var(--naut-text-faint); }\n.naut-ov-cmp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-cmp-bar { stroke-width: 3.4; stroke-linecap: round; }\n.naut-ov-cmp-bar.is-more { stroke: var(--naut-kw-done); }\n.naut-ov-cmp-bar.is-less { stroke: var(--naut-orange); }\n.naut-ov-cmp-center-title { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cmp-center-sub { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cmp-tbl-wrap { width: 100%; overflow-x: auto; }\n.naut-ov-cmp-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-ov-cmp-table th, .naut-ov-cmp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-ov-cmp-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-ov-cmp-delta { font-weight: 600; color: var(--naut-text); }\n\n.naut-ov-sugg { padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg-2); margin-bottom: 8px; }\n.naut-ov-sugg.is-mark { border-left: 3px solid var(--naut-orange); }\n.naut-ov-sugg-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-sugg-why { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.45; margin-top: 3px; }\n.naut-ov-sugg-warn { font-size: var(--naut-font-xs); color: var(--naut-orange); margin-top: 3px; }\n.naut-ov-sugg-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }\n.naut-ov-sugg-actions button { font: inherit; font-size: 11px; padding: 2px 8px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-sugg-actions button:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-corr { padding: 7px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-corr:last-of-type { border-bottom: 0; }\n.naut-ov-corr.is-weak { opacity: 0.72; }\n.naut-ov-tag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--naut-border); color: var(--naut-text-muted); margin-left: 6px; }\n.naut-ov-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-li .is-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-addrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }\n.naut-ov-addrow input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 7px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); min-width: 0; }\n.naut-ov-addrow input.is-grow { flex: 1 1 120px; }\n.naut-ov-goal-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }\n.naut-ov-goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ov-goal-form input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 6px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); width: 100%; box-sizing: border-box; }\n.naut-ov-note { font-size: 11px; color: var(--naut-text-faint); margin-top: 8px; line-height: 1.45; grid-column: 1 / -1; }\n.naut-ov-modal-input { width: 100%; box-sizing: border-box; margin: 10px 0 12px; }\n.naut-ov-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }\n\n@media (max-width: 900px) {\n  .naut-ov-main { grid-template-columns: 1fr; }\n  .naut-ov-tl-ghost { font-size: 34px; }\n  .naut-ov-tl-hint { display: none; }\n  .naut-ov-collapse-btn { display: inline-flex; }\n  .naut-ov-goal-form { grid-template-columns: 1fr; }\n}\n';
+var styles_default = '/* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；\n   内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。\n   Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-3d-shade: #1c212b;\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n    --naut-3d-shade: #07090d;\n  }\n}\n.theme-dark .naut-root, .theme-dark .naut-embed, .theme-dark .naut-rev-root { --naut-3d-shade: #07090d; }\n.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);   /* 主线（[#A]）：柔砖红 */\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad: linear-gradient(90deg, #558ce6 0%, #4bb5a2 54%, #6cc48c 76%, #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-proj-0: #c76f52;\n  --naut-proj-1: #4f8a8b;\n  --naut-proj-2: #7b6ea8;\n  --naut-proj-3: #b88a44;\n  --naut-proj-4: #567ea8;\n  --naut-proj-5: #a8647c;\n  --naut-proj-other: var(--naut-text-faint);\n  --naut-stream-space: #050608;\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-root { padding: 10px 12px 24px; }\n/* macOS 窗口半透明（body.is-translucent）下，侧边栏透明滚动容器在 Chromium/Electron 合成器里滑动会产生严重重影/拖影；补上宿主侧栏底色以消除拖影 */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-root,\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-rev-root {\n  background-color: var(--naut-bg-2);\n}\n.naut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }\n.naut-head button { padding: 2px 8px; font-size: var(--naut-font-sm); }\n.naut-date { flex: 1; text-align: center; font-weight: 600; }\n/* 回放一整天 & 顶栏轻量操作（平时淡隐、悬停浮现、开启态保持常亮） */\n.naut-head .naut-playback { display: inline-flex; align-items: center; padding: 2px 6px; color: var(--naut-text-muted); opacity: 0.42; transition: opacity .18s ease-out, color .16s ease-out, transform .14s var(--naut-ease); }\n.naut-head:hover .naut-playback, .naut-head .naut-playback:focus-visible { opacity: 0.85; }\n.naut-head .naut-playback:hover:not(:disabled) { opacity: 1; color: var(--naut-task); transform: scale(1.08); }\n.naut-head .naut-playback:active:not(:disabled) { transform: scale(.9); }\n.naut-head .naut-playback:disabled, .naut-head .naut-playback.is-playing, .naut-head .naut-head-btn.is-on { color: var(--naut-task); opacity: 1; }\n.naut-head .naut-playback svg { width: 14px; height: 14px; }\n/* 起床 / 收工弹窗 */\n.naut-bounds-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }\n.naut-bounds-name { width: 5em; }\n.naut-bounds-row input { width: 7em; font-variant-numeric: tabular-nums; }\n.naut-bounds-row input.naut-preset-name-inp { flex: 1; min-width: 10em; font-variant-numeric: normal; }\n.naut-actual-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px 5.5em; }\n.naut-actual-presets button { font-size: var(--naut-font-sm); padding: 2px 10px; }\n.naut-slot-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }\n.naut-slot-pills button { font-size: var(--naut-font-sm); padding: 3px 10px; }\n.naut-slot-pills button.is-active { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: transparent; }\n.naut-slot-prio { margin: 0; }\n.naut-slot-preview { font-family: var(--font-monospace, monospace); opacity: .78; min-height: 1.2em; }\n.naut-bounds-row.is-hidden { display: none; }\n.naut-bounds-err { color: var(--naut-error); font-size: var(--naut-font-sm); min-height: 1.2em; margin: 4px 0; line-height: 1.4; }\n.naut-bounds-err.is-warn { color: var(--naut-orange); }\n.naut-preset-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }\n.naut-preset-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--naut-border); }\n.naut-preset-info { display: flex; flex-direction: column; min-width: 0; }\n.naut-preset-title { font-weight: 600; font-size: var(--naut-font-sm); color: var(--naut-text); }\n.naut-preset-meta { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-preset-actions { display: flex; gap: 6px; flex: none; }\n.naut-empty { color: var(--naut-text-muted); text-align: center; margin-top: 40px; }\n\n/* 容量条 */\n.naut-cap { margin-bottom: 6px; }\n.naut-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }\n.naut-bar > div { border-radius: 1px; transition: width .24s var(--naut-ease); }\n.naut-bar-task { background: var(--naut-task); }\n.naut-bar-free { background: var(--naut-border); }\n.naut-bar-over { background: var(--naut-prio); }\n.naut-over-text { color: var(--naut-prio); font-weight: 600; }\n.naut-left.is-positive { color: var(--naut-green); }\n.naut-left.is-warning { color: var(--naut-prio); font-weight: 600; }\n.naut-burn { display: inline-block; margin-right: 2px; font-size: .9em; transform-origin: 50% 90%; animation: naut-flicker 1.9s ease-in-out infinite; cursor: help; }\n.naut-muted { color: var(--naut-text-faint); }\n\n/* 容量条上的 Agent 色块与按 Agent 上色 */\n.naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }\n.naut-sw + .naut-sw { margin-left: -3px; }\n/* 按 Agent 上色：带 naut-by-xxx 的元素自己和里面用到 --naut-ai 的地方都换成那个 Agent 的颜色 */\n.naut-by-claude { --naut-ai: var(--naut-ai-claude); }\n.naut-by-codex { --naut-ai: var(--naut-ai-codex); }\n.naut-by-workbuddy { --naut-ai: var(--naut-ai-workbuddy); }\n.naut-by-dsh { --naut-ai: var(--naut-ai-dsh); }\n.naut-by-antigravity { --naut-ai: var(--naut-ai-antigravity); }\n.naut-bg-claude { background: var(--naut-ai-claude); }\n.naut-bg-codex { background: var(--naut-ai-codex); }\n.naut-bg-workbuddy { background: var(--naut-ai-workbuddy); }\n.naut-bg-dsh { background: var(--naut-ai-dsh); }\n.naut-bg-antigravity { background: var(--naut-ai-antigravity-grad); }\n\n/* 螺旋上方固定的一行：鼠标划到哪一段，立刻显示那一段的时间和做的事。高度定死，有字没字下面都不跳 */\n.naut-hover { display: flex; justify-content: center; align-items: baseline; gap: 8px; height: 1.6em; line-height: 1.6em; margin: 6px 0 -4px; padding: 0 4px; white-space: nowrap; overflow: hidden; font-size: var(--naut-font-sm); }\n.naut-hover-time { flex: none; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-hover-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--naut-text); }\n.naut-hover-sub { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n\n/* 螺旋 */\n.naut-svg-stage { position: relative; width: 100%; }\n.naut-svg-stage.is-25d { cursor: grab; touch-action: none; }\n.naut-svg-stage.is-25d.is-dragging { cursor: grabbing; }\n.naut-25d-canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; opacity: 0; border-radius: 8px; }\n.naut-svg-stage.is-25d-canvas-active .naut-25d-canvas { opacity: 1; }\n.naut-svg-stage.is-25d-canvas-active .naut-svg { visibility: hidden; }\n.naut-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .05)); }\n.naut-svg.is-25d { filter: none; overflow: hidden; border-radius: 8px; }\n.naut-25d-shadow { fill: none; stroke: var(--naut-border); stroke-width: 20; stroke-linecap: round; opacity: 0.48; pointer-events: none; transform: translateY(6px); filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .09)); }\n.theme-dark .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n.theme-dark .naut-svg.is-25d { filter: none; }\n.theme-dark .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n@media (prefers-color-scheme: dark) {\n  .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n  .naut-svg.is-25d { filter: none; }\n  .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n}\n.naut-snap .naut-svg { filter: none; }\n.naut-snap .naut-25d-shadow { display: none; }\n\n/* 2.5D 工作量等轴立体柱 */\n.naut-seg-3d { --naut-seg-c: var(--naut-task); --naut-seg-face: var(--naut-seg-c); cursor: pointer; }\n.naut-seg-3d.naut-event { --naut-seg-c: var(--naut-event); }\n.naut-seg-3d.naut-task { --naut-seg-c: var(--naut-task); }\n.naut-seg-3d.naut-prio { --naut-seg-c: var(--naut-prio); }\n.naut-seg-3d.naut-main { --naut-seg-c: var(--naut-main); }\n.naut-seg-3d.naut-done { --naut-seg-c: var(--naut-done); }\n.naut-seg-3d.naut-kw-todo { --naut-seg-c: var(--naut-kw-todo); }\n.naut-seg-3d.naut-kw-doing { --naut-seg-c: var(--naut-kw-doing); }\n.naut-seg-3d.naut-kw-done { --naut-seg-c: var(--naut-kw-done); }\n.naut-seg-3d.naut-kw-paused { --naut-seg-c: var(--naut-kw-paused); }\n.naut-seg-3d.naut-kw-waiting { --naut-seg-c: var(--naut-kw-waiting); }\n.naut-seg-3d.naut-kw-suspended { --naut-seg-c: var(--naut-kw-suspended); }\n.naut-seg-3d.naut-kw-toreview { --naut-seg-c: var(--naut-kw-toreview); }\n.naut-seg-3d.naut-kw-needok { --naut-seg-c: var(--naut-kw-needok); }\n.naut-seg-3d.naut-kw-errored { --naut-seg-c: var(--naut-kw-errored); }\n.naut-seg-3d.naut-kw-hitlimit { --naut-seg-c: var(--naut-kw-hitlimit); }\n.naut-seg-3d.naut-kw-queued { --naut-seg-c: var(--naut-kw-queued); }\n.naut-seg-3d.naut-kw-delegated { --naut-seg-c: var(--naut-kw-delegated); }\n.naut-seg-3d.naut-main-done { --naut-seg-c: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg-3d.naut-review { --naut-seg-c: var(--naut-review); }\n.naut-seg-3d.naut-game-seg { --naut-seg-c: var(--naut-game); }\n.naut-seg-3d.naut-worked, .naut-seg-3d.naut-done-event, .naut-seg-3d.naut-expired-event { --naut-seg-face: color-mix(in srgb, var(--naut-seg-c) 52%, var(--naut-bg)); }\n.naut-seg-3d.naut-alt { filter: saturate(0.88) brightness(1.06); }\n.naut-seg-3d.is-flat .naut-3d-flat { fill: var(--naut-seg-face); fill-opacity: 0.24; stroke: var(--naut-seg-c); stroke-width: 0.9; stroke-dasharray: 2.8 2.2; }\n.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat { fill-opacity: 0.34; stroke-dasharray: none; stroke-width: 0.6; }\n.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat, .naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat { fill-opacity: 0.20; opacity: 0.62; }\n.naut-3d-top { --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg)); fill: var(--naut-top-fill); stroke: var(--naut-top-fill); stroke-width: 0.45; }\n.naut-3d-wall-out { --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade)); fill: var(--naut-wout); stroke: var(--naut-wout); stroke-width: 0.35; }\n.naut-3d-wall-in { --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade)); fill: var(--naut-win); stroke: var(--naut-win); stroke-width: 0.35; }\n.naut-3d-wall-cap { fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade)); stroke: none; }\n.naut-3d-ridge-back { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade)); stroke-width: 0.45; stroke-linecap: round; opacity: 0.48; pointer-events: none; }\n.naut-3d-ridge { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg)); stroke-width: 0.72; stroke-linecap: round; opacity: 0.85; pointer-events: none; }\n.naut-seg-3d.is-extruded { transition: opacity .16s ease; }\n.naut-seg-3d.is-occluding { opacity: 0.22; }\n.naut-seg-3d.is-hot .naut-3d-top, .naut-seg-3d.is-hot .naut-3d-flat { filter: brightness(1.09); }\n.naut-seg-3d.is-hot .naut-3d-ridge { stroke: var(--naut-bg); stroke-width: 1.05; opacity: 0.95; }\n.naut-now-stem { stroke: var(--naut-now); stroke-width: 1.3; stroke-linecap: round; opacity: 0.7; pointer-events: none; }\n.naut-25d-ruler { pointer-events: none; opacity: 0.7; }\n.naut-25d-center-g, .naut-svg.is-25d .naut-center, .naut-svg.is-25d .naut-center-sub { pointer-events: none; }\n.naut-25d-ruler-axis, .naut-25d-ruler-tick { stroke: var(--naut-text-faint); stroke-width: 0.85; }\n.naut-25d-ruler-lbl { font-size: 7.5px; fill: var(--naut-text-faint); dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-25d-controls { position: absolute; top: 2px; right: 4px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px; border-radius: 99px; border: 1px solid var(--naut-border); background: var(--naut-bg); opacity: 0.3; transition: opacity .18s ease, border-color .15s ease; }\n.naut-svg-stage:hover .naut-25d-controls, .naut-svg-stage:focus-within .naut-25d-controls { opacity: 0.96; }\n@media (hover: none), (pointer: coarse) { .naut-25d-controls { opacity: 0.9; } }\n.naut-25d-ctrl-btn { padding: 1px 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10px; line-height: 1.45; cursor: pointer; font-variant-numeric: tabular-nums; transition: background-color .14s ease, color .14s ease; }\n.naut-25d-ctrl-btn.is-step { padding: 1px 5px; font-weight: 600; }\n.naut-25d-ctrl-btn.is-zoom-pct { min-width: 34px; text-align: center; }\n.naut-25d-ctrl-btn.is-transformed { color: var(--naut-task); font-weight: 600; }\n.naut-25d-ctrl-btn.is-help { width: 17px; padding: 1px 0; text-align: center; font-weight: 600; }\n.naut-25d-ctrl-btn:hover, .naut-25d-ctrl-btn.is-active { background: var(--naut-hover-bg); color: var(--naut-task); }\n.naut-25d-ctrl-btn:disabled { opacity: 0.32; cursor: default; pointer-events: none; }\n.naut-25d-help-pop { position: absolute; top: 28px; right: 4px; z-index: 4; width: min(296px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 11.5px; line-height: 1.5; text-align: left; }\n.naut-25d-help-title { font-weight: 700; font-size: 12px; color: var(--naut-text); margin-bottom: 6px; }\n.naut-25d-help-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 2px 0; align-items: baseline; }\n.naut-25d-help-k { color: var(--naut-task); font-weight: 600; font-size: 11px; }\n.naut-25d-help-v { color: var(--naut-text-muted); font-size: 11px; }\n.naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: 10.5px; }\n.naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }\n.naut-embed-wrap { position: relative; display: inline-block; width: 100%; max-width: 340px; margin: 0 auto; }\n.naut-embed-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0.22; transition: opacity .2s ease; z-index: 2; }\n.naut-embed-wrap:hover .naut-embed-controls, .naut-embed-wrap:focus-within .naut-embed-controls { opacity: 1; }\n.naut-embed-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .14s var(--naut-ease); }\n.naut-embed-btn:hover { background: var(--naut-hover-bg); color: var(--naut-text); transform: scale(1.08); }\n.naut-embed-btn:active { transform: scale(.92); }\n.naut-embed-btn.is-on { color: var(--naut-task); }\n.naut-embed-btn svg { width: 14px; height: 14px; }\n.naut-embed .naut-hour { pointer-events: none; }\n.naut-embed .naut-seg:not([role="link"]) { cursor: default; }\n.naut-embed [role="link"]:focus-visible { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.14); }\n.naut-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-hour-tick { stroke: var(--naut-bg); stroke-width: 1.1; stroke-linecap: butt; opacity: 0.65; pointer-events: none; }\n/* 没有记录的过去：斜纹（图案在螺旋自己的 <defs> 里，颜色跟着这里的 stripe） */\n.naut-gap { fill: none; stroke-width: 17; stroke-linecap: butt; opacity: .42; transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-gap:hover { opacity: .85; stroke-width: 21; }\n.naut-hatch-stripe { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n/* 还空着的时段：平时看不见，鼠标划过去亮一下；「现在」正落在里面的那一段更亮一点 */\n.naut-slot { fill: none; stroke: var(--naut-task); stroke-opacity: 0; stroke-width: 17; stroke-linecap: butt; pointer-events: stroke; transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-slot:hover { stroke-opacity: .14; stroke-width: 21; }\n.naut-slot.is-now:hover { stroke-opacity: .24; }\n.naut-seg { fill: none; stroke-width: var(--naut-seg-w, 17); stroke-linecap: butt; cursor: pointer; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out, filter .16s ease-out; }\n.naut-event { stroke: var(--naut-event); }\n.naut-task { stroke: var(--naut-task); }\n.naut-prio { stroke: var(--naut-prio); }\n.naut-main { stroke: var(--naut-main); }\n.naut-done { stroke: var(--naut-done); }\n/* 螺旋块跟随任务状态色（与 Agent Deck / Logseq Style Tasks keyword.css 一致） */\n.naut-seg.naut-kw-todo { stroke: var(--naut-kw-todo); }\n.naut-seg.naut-kw-doing { stroke: var(--naut-kw-doing); }\n.naut-seg.naut-kw-done { stroke: var(--naut-kw-done); }\n.naut-seg.naut-kw-paused { stroke: var(--naut-kw-paused); }\n.naut-seg.naut-kw-waiting { stroke: var(--naut-kw-waiting); }\n.naut-seg.naut-kw-suspended { stroke: var(--naut-kw-suspended); }\n.naut-seg.naut-kw-toreview { stroke: var(--naut-kw-toreview); }\n.naut-seg.naut-kw-needok { stroke: var(--naut-kw-needok); }\n.naut-seg.naut-kw-errored { stroke: var(--naut-kw-errored); }\n.naut-seg.naut-kw-hitlimit { stroke: var(--naut-kw-hitlimit); }\n.naut-seg.naut-kw-queued { stroke: var(--naut-kw-queued); }\n.naut-seg.naut-kw-delegated { stroke: var(--naut-kw-delegated); }\n.naut-seg.naut-main-done { stroke: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg.naut-review { stroke: var(--naut-review); }\n.naut-seg.naut-game-seg { stroke: var(--naut-game); }\n.naut-done-event, .naut-seg.naut-expired-event { opacity: 0.42; }\n.naut-seg.naut-alt { filter: saturate(0.84) brightness(1.12); }\n/* 做到一半：已经做过的几段画淡，后面排的画实 */\n.naut-seg.naut-worked { opacity: 0.45; }\n.naut-hour { font-size: 8px; fill: var(--naut-text-muted); opacity: 0.75; text-anchor: middle; dominant-baseline: middle; }\n.naut-log { fill: var(--naut-text); opacity: 0.7; }\n.naut-center { font-size: 16px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub { font-size: 9.5px; font-weight: 500; fill: var(--naut-text-muted); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub.is-over { fill: var(--naut-prio); font-weight: 600; }\n/* 中间时间下面的复习张数 */\n.naut-center-rev { font-size: 9.5px; font-weight: 600; fill: var(--naut-review); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; cursor: help; }\n/* 现在：一根中性色的指针（红色留给「重要」），圆点外面一圈底色，压在线段上也看得清 */\n.naut-now { stroke: var(--naut-now); stroke-width: 1.1; stroke-linecap: round; opacity: 0.42; pointer-events: none; }\n.naut-now-dot { fill: var(--naut-now); stroke: var(--naut-bg); stroke-width: 1.75; pointer-events: none; }\n.naut-now-halo { fill: var(--naut-now); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.6s ease-out infinite; }\n\n/* 🤖 人机协作 / 🎮 游戏：内圈细线 */\n.naut-ai, .naut-game, .naut-rev { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.82; transition: stroke-width .16s var(--naut-ease); }\n.naut-ai { stroke: var(--naut-ai); }\n.naut-ai.is-live { opacity: 0.94; animation: naut-pomo-breathe 2.6s ease-in-out infinite; }\n.naut-ai-flow { fill: none; stroke: var(--naut-ai); stroke-width: 4.1; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: 0.42; pointer-events: none; animation: naut-ai-flow 2.8s linear infinite; }\n.naut-ai-live-dot { fill: var(--naut-ai); stroke: var(--naut-bg); stroke-width: 1.3; pointer-events: none; }\n.naut-ai-live-halo { fill: var(--naut-ai); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-ai.is-live.is-hot, .naut-ai.is-live.is-pinned { animation: none; opacity: 1; }\n.naut-ai.is-hot ~ .naut-ai-flow, .naut-ai.is-pinned ~ .naut-ai-flow { animation-play-state: paused; }\n.naut-game { stroke: var(--naut-game); }\n.naut-rev { stroke: var(--naut-review); }\n.naut-ai.is-hot, .naut-ai.is-pinned, .naut-game.is-hot, .naut-rev.is-hot { stroke-width: 5; opacity: 1; }\n/* 细线上面叠的一条看不见的粗线，只管接鼠标 */\n.naut-hit { fill: none; stroke: transparent; stroke-width: 9; stroke-linecap: round; pointer-events: stroke; }\n.naut-hit.is-clickable { cursor: pointer; }\n\n/* 这天实际开始之前 / 结束之后 */\n.naut-off { fill: none; stroke: var(--naut-border); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }\n/* 起止把手 */\n.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }\n.naut-handle:hover { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }\n.naut-handle-label { font-size: 10px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }\n\n/* 鼠标停在螺旋的一段或列表的一行上：仅高亮这一件事本身的线段和列表行，其余背景与色块保持稳定不闪烁 */\n.naut-seg:hover, .naut-seg.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }\n.naut-seg.is-hot { opacity: 1; }\n.naut-row.is-hot { background: var(--naut-hover-bg); }\n\n/* 列表 */\n.naut-list { margin-top: 8px; font-size: var(--naut-font-sm); }\n.naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }\n.naut-row { display: flex; gap: 8px; padding: 3px 6px; border-radius: 0 4px 4px 0; border-left: 3px solid transparent; cursor: pointer; transition: background-color .12s ease-out; }\n.naut-row.is-upnext { cursor: default; }\n.naut-row:hover { background: var(--naut-hover-bg); }\n.naut-st-dot { flex: none; width: 1.1em; text-align: center; font-size: .85em; line-height: 1.4; color: var(--naut-task); opacity: .85; user-select: none; cursor: pointer; transition: transform .12s ease-out, opacity .12s ease-out; }\n.naut-st-dot:hover { opacity: 1; transform: scale(1.18); }\n.naut-dot-tip { position: fixed; z-index: 9999; pointer-events: none; max-width: 240px; padding: 5px 9px; border-radius: 7px; font-size: 12px; line-height: 1.45; color: var(--naut-text); background: var(--naut-bg-2); border: 1px solid var(--naut-border); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); white-space: pre-line; }\n.naut-row.is-main .naut-st-dot { color: var(--naut-main); }\n.naut-row.is-prio .naut-st-dot { color: var(--naut-prio); }\n.naut-row.is-kw-todo .naut-st-dot { color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing .naut-st-dot { color: var(--naut-kw-doing); }\n.naut-row.is-kw-done .naut-st-dot { color: var(--naut-kw-done); }\n.naut-row.is-kw-paused .naut-st-dot { color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting .naut-st-dot { color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended .naut-st-dot { color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview .naut-st-dot { color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok .naut-st-dot { color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored .naut-st-dot { color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit .naut-st-dot { color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued .naut-st-dot { color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated .naut-st-dot { color: var(--naut-kw-delegated); }\n.naut-time { min-width: 3.6em; flex: none; white-space: nowrap; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-dur { flex: none; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-row.is-event { border-left-color: var(--naut-event); }\n.naut-row.is-task { border-left-color: var(--naut-task); }\n.naut-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-row.is-main { border-left-color: var(--naut-main); }\n.naut-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-row.is-done { border-left-color: var(--naut-done); color: var(--naut-text-muted); }\n.naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }\n.naut-row.is-susp { border-left-color: var(--naut-text-faint); color: var(--naut-text-muted); }\n.naut-row.is-kw-todo { border-left-color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing { border-left-color: var(--naut-kw-doing); }\n.naut-row.is-kw-done { border-left-color: var(--naut-kw-done); }\n.naut-row.is-kw-paused { border-left-color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting { border-left-color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended { border-left-color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview { border-left-color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok { border-left-color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored { border-left-color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit { border-left-color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued { border-left-color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated { border-left-color: var(--naut-kw-delegated); }\n.naut-row.is-main.is-done { border-left-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-row.is-review { border-left-color: var(--naut-review); }\n.naut-row.is-game { border-left-color: var(--naut-game); }\n.naut-row.is-game .naut-st-dot { color: var(--naut-game); }\n.naut-row.naut-ai-row { border-left-color: var(--naut-ai); cursor: pointer; }\n.naut-row.naut-ai-row .naut-dur { color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text)); font-weight: 600; }\n/* 进行中的那一行：时间前面一个跟着呼吸的小圆点；「接下来」已有左侧状态圆点，不重复画左边条和第二个圆点，直接让状态圆点呼吸 */\n.naut-row.is-doing .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-row.is-doing.is-prio .naut-time::before { background: var(--naut-prio); }\n.naut-row.is-doing.is-main .naut-time::before { background: var(--naut-main); }\n.naut-row.is-doing.is-kw-doing .naut-time::before { background: var(--naut-kw-doing); }\n.naut-row.is-upnext { border-left: 0; border-radius: 4px; padding-left: 4px; }\n.naut-row.is-upnext.is-doing .naut-time::before { display: none; }\n.naut-row.is-upnext.is-doing .naut-st-dot { animation: naut-breathe 2.8s ease-in-out infinite; }\n\n/* 置顶任务区：最上方的轻提示容器 */\n.naut-sec-pinned { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.naut-pin-clear { padding: 0 5px; height: auto; border: 0; border-radius: 4px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); text-transform: none; letter-spacing: normal; color: var(--naut-text-faint); cursor: pointer; opacity: 0.75; transition: opacity .15s ease, color .15s ease, background-color .15s ease; }\n.naut-pin-clear:hover { opacity: 1; color: var(--naut-text); background: var(--naut-hover-bg); }\n.naut-pin-group { margin: 2px 0 8px; padding: 3px 4px; border-radius: 6px; background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent); border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent); }\n\n/* 列表里能折叠的小节标题、小字说明 */\n.naut-proj-head { cursor: pointer; user-select: none; }\n.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }\n\n/* 🤖 人机协作：近 7 天 */\n.naut-ai-week { display: flex; gap: 4px; height: 44px; margin: 6px 4px 2px; }\n.naut-ai-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }\n.naut-ai-bar { display: flex; flex-direction: column-reverse; gap: 1px; overflow: hidden; opacity: 0.45; border-radius: 3px 3px 0 0; transform-origin: bottom; transition: opacity .15s; }\n.naut-ai-part { flex: 1 0 0; min-height: 1px; }\n.naut-ai-col.is-cur .naut-ai-bar, .naut-ai-col:hover .naut-ai-bar { opacity: 1; }\n.naut-ai-day { font-size: 9px; text-align: center; color: var(--naut-text-faint); margin-top: 2px; }\n\n/* 🤖 这件任务期间的 Claude 会话 */\n.naut-ai-badge { flex: none; font-size: .8em; color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text)); margin-left: 4px; cursor: pointer; }\n.naut-ai-badge:hover { text-decoration: underline; }\n.naut-ai-badge.is-weak { opacity: .45; }\n.naut-ai-modal .naut-ai-sess { border-left: 3px solid var(--naut-ai); padding: 6px 10px; margin: 10px 0; }\n.naut-ai-sess.is-weak { opacity: .65; border-left-color: var(--naut-border); }\n.naut-ai-sess-title { font-weight: 600; }\n.naut-ai-sess-text { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin-top: 2px; }\n.naut-ai-sess-meta { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-top: 4px; word-break: break-all; }\n.naut-ai-sess-btns { display: flex; gap: 8px; margin-top: 6px; }\n\n/* 📏 预估 vs 实际 */\n.naut-review-row { border-left-color: var(--naut-text-faint); }\n/* 📋 当日复盘：一件一行，左边的色条是状态。多用了的偏差用橙色提一下，少用的不特别标（省下时间不算功，多花时间也不算过） */\n.naut-dayrev { border-left-color: var(--naut-border); }\n.naut-dayrev .naut-time { min-width: 4.2em; }\n.naut-dayrev.is-compared { border-left-color: var(--naut-task); }\n.naut-dayrev.is-compared .naut-time { color: var(--naut-text); font-weight: 600; }\n.naut-dayrev.is-over-est .naut-time { color: var(--naut-orange); }\n.naut-dayrev.is-live { border-left-color: var(--naut-task); }\n.naut-dayrev.is-live .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-dayrev.is-paused { border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-dayrev.is-no-estimate { border-left-color: var(--naut-ai); }\n.naut-dayrev.is-not-started .naut-label, .naut-dayrev.is-not-tracked .naut-label { color: var(--naut-text-muted); }\n\n/* 快捷操作 */\n.naut-ai-group { font-weight: 600; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--naut-border); }\n.naut-quick-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.naut-kbd { flex: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ai-more { margin-top: 8px; }\n.naut-ai-more > summary { cursor: pointer; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }\n\n/* ---------------- 动效 ---------------- */\n\n/* 一直在动的只有三处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸；容量条上正在流逝的那一笔前面的小火苗 */\n@keyframes naut-pulse { from { transform: scale(1); opacity: 0.32; } to { transform: scale(3.4); opacity: 0; } }\n@keyframes naut-breathe { 50% { opacity: 0.5; } }\n@keyframes naut-pomo-breathe { 50% { opacity: 0.72; } }\n@keyframes naut-dash-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -15; } }\n@keyframes naut-ai-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }\n@keyframes naut-flicker { 30% { transform: scale(1.1, 1.16) rotate(-3deg); } 60% { transform: scale(.96, 1.04) rotate(3deg); opacity: .82; } }\n.naut-seg.naut-live { animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-seg.naut-live:hover, .naut-seg.naut-live.is-hot { animation: none; opacity: 1; }\n\n/* 入场（.naut-enter）：只在打开视图、换一天时放一次，每分钟的刷新不放。\n   轨道从早上往夜里画出来，各段按自己的开始时间（--naut-d）跟着长出来，指针转到现在，列表一行行浮上来 */\n@keyframes naut-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-draw-soft { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 18% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-fade { from { opacity: 0; } }\n@keyframes naut-rise { from { opacity: 0; transform: translateY(6px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }\n@keyframes naut-sweep { from { opacity: 0; transform: rotate(-38deg); } to { opacity: 1; transform: rotate(0deg); } }\n@keyframes naut-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n@keyframes naut-grow { from { transform: scaleY(0); } }\n\n.naut-enter .naut-track { animation: naut-draw .48s var(--naut-ease) backwards; }\n.naut-enter .naut-off { animation: naut-fade .28s ease-out .18s backwards; }\n.naut-enter .naut-gap { animation: naut-fade .32s ease-out .2s backwards; }\n.naut-enter .naut-seg { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-seg.naut-live { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }\n.naut-enter .naut-ai, .naut-enter .naut-game, .naut-enter .naut-rev { animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards; }\n.naut-enter .naut-hour, .naut-enter .naut-hour-tick, .naut-enter .naut-log { animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-now-g { transform-origin: 160px 160px; animation: naut-sweep .45s var(--naut-ease) .08s backwards; }\n.naut-enter .naut-handle, .naut-enter .naut-center, .naut-enter .naut-center-rev { animation: naut-fade .25s ease-out .2s backwards; }\n.naut-enter .naut-bar { transform-origin: left center; animation: naut-wipe .36s var(--naut-ease) backwards; }\n.naut-enter .naut-cap > :not(.naut-bar) { animation: naut-fade .24s ease-out .06s backwards; }\n.naut-enter .naut-list > * { animation: naut-rise .24s var(--naut-ease) backwards; animation-delay: calc(80ms + var(--naut-i, 0) * 12ms); }\n.naut-enter .naut-ai-bar { animation: naut-grow .32s var(--naut-ease) backwards; }\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar { animation-delay: 22ms; }\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar { animation-delay: 44ms; }\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar { animation-delay: 66ms; }\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar { animation-delay: 88ms; }\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar { animation-delay: 110ms; }\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar { animation-delay: 132ms; }\n\n/* 回放：指针、彗星拖尾和中间的时刻跟着连续模拟时间滑行，中间的字与指针换成强调色；呼吸先停，免得和扫过去的动作打架 */\n.naut-play-trail { fill: none; stroke: var(--naut-task); stroke-width: 15; stroke-linecap: round; opacity: 0.16; pointer-events: none; }\n.naut-playing .naut-bar > div { transition: none; }\n.naut-playing .naut-center { fill: var(--naut-task); font-weight: 700; }\n.naut-playing .naut-hover-time { color: var(--naut-task); }\n.naut-playing .naut-now { stroke: var(--naut-task); stroke-width: 1.45; opacity: 0.72; }\n.naut-playing .naut-now-dot { fill: var(--naut-task); }\n.naut-playing .naut-now-halo { fill: var(--naut-task); animation-duration: 1.05s; }\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo { animation: none; }\n\n/* 截成 PNG 发 Telegram 的那份离屏副本：不动。系统设了「减弱动态效果」的也不动 */\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n}\n\n/* ---------------- 主线目标弹窗 ---------------- */\n.naut-goal-modal { --naut-ease: cubic-bezier(.2, .7, .2, 1); width: min(460px, 92vw); }\n.naut-fm-title { font-size: 1.25em; font-weight: 700; }\n.naut-fm-sub { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin: 4px 0 14px; line-height: 1.5; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-goal-modal *, .modal.naut-goal-modal { animation: none; transition: none; }\n}\n\n/* ---------------- 状态栏 ---------------- */\n/* 在做事：计时；连着做过了番茄钟阈值变红，开太久像是忘了关就提醒检查。没在做：今天的容量，超载 / 空档不足时变橙 */\n.status-bar-item.naut-status { font-variant-numeric: tabular-nums; transition: color .3s ease; }\n.status-bar-item.naut-status.is-warning { color: var(--naut-orange); }\n.status-bar-item.naut-status.is-overdue { color: var(--naut-error); }\n.status-bar-item.naut-status.is-forgotten { color: var(--naut-error); font-weight: 600; animation: naut-breathe 2.8s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) {\n  .status-bar-item.naut-status.is-forgotten, .status-bar-item.naut-status { animation: none; transition: none; }\n}\n\n/* ---------------- ⌃⌥V 现在怎样 ---------------- */\n/* 从上到下：时刻和今天过了多少 → 三块容量数字 → 在做的（计时每秒走）→ 接下来 → 今天的成绩 → 一排按钮。打开时一块一块浮上来 */\n.modal.naut-status-modal { width: min(480px, 92vw); padding: 22px 22px 18px; border-radius: 16px; }\n.naut-status-modal .modal-content > * { animation: naut-rise .34s var(--naut-ease) backwards; animation-delay: calc(var(--naut-i, 0) * 26ms); }\n.naut-st-head { display: flex; align-items: flex-end; gap: 14px; }\n.naut-st-clock { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--naut-text); }\n.naut-st-headright { padding-bottom: 3px; min-width: 0; }\n.naut-st-date { font-weight: 600; }\n.naut-st-sub { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 今天过了多少：一条细轨道，蓝的一段是已经过去的，小圆点是现在 */\n.naut-st-day { position: relative; height: 4px; margin: 14px 0 16px; border-radius: 2px; background: var(--naut-border); }\n.naut-st-day-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--naut-task) 35%, transparent), var(--naut-task)); transform-origin: left; animation: naut-st-grow .7s var(--naut-ease) .12s backwards; }\n.naut-st-day-now { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--naut-bg); border: 2.5px solid var(--naut-task); box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent); animation: naut-st-ping 2.6s ease-out infinite; }\n@keyframes naut-st-grow { from { transform: scaleX(0); } }\n@keyframes naut-st-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }\n/* 三块数字 */\n.naut-st-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n.naut-st-tile { padding: 10px 12px 9px; border-radius: 12px; background: var(--naut-bg-2); border: 1px solid var(--naut-border); transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease); }\n.naut-st-tile:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .06); }\n.naut-st-tile-v { font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }\n.naut-st-tile-l { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 1px; }\n.naut-st-tile.is-positive { background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-green) 30%, transparent); }\n.naut-st-tile.is-positive .naut-st-tile-v { color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text)); }\n.naut-st-tile.is-warning { background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent); }\n.naut-st-tile.is-warning .naut-st-tile-v { color: var(--naut-prio); }\n.naut-st-budget { margin-top: 8px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 小节标题：字后面拖一条细线 */\n.naut-st-sec { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); letter-spacing: .04em; }\n.naut-st-sec::after { content: ""; flex: 1; height: 1px; background: var(--naut-border); }\n/* 一行一件事：左边是时刻 / 状态，右边是时长 / 计时；左边的色条和螺旋上同一种颜色 */\n.naut-st-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid var(--naut-border); cursor: default; transition: background-color .12s ease, transform .12s var(--naut-ease); }\n.naut-st-row.is-doing, .naut-st-row.is-task, .naut-st-row.is-prio, .naut-st-row.is-event, .naut-st-row.is-paused, .naut-st-row.is-over { cursor: pointer; }\n.naut-st-row:hover { background: var(--naut-hover-bg); }\n.naut-st-row:active { transform: scale(.985); }\n.naut-st-left { flex: none; min-width: 3.4em; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-st-right { flex: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-row.is-doing { border-left-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 6%, transparent); }\n.naut-st-row.is-doing .naut-st-label { font-weight: 600; }\n.naut-st-row.is-doing .naut-st-right { color: var(--naut-task); font-weight: 600; }\n.naut-st-row.is-doing .naut-st-left { min-width: 0; }\n.naut-st-row.is-doing .naut-st-left::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--naut-task); vertical-align: 1px; animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-st-row.is-doing.is-auto { border-left-color: var(--naut-ai); background: color-mix(in srgb, var(--naut-ai) 7%, transparent); }\n.naut-st-row.is-doing.is-auto .naut-st-left::before { background: var(--naut-ai); }\n.naut-st-row.is-doing.is-auto .naut-st-right { color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text)); }\n.naut-st-row.is-paused .naut-st-left { min-width: 0; }\n.naut-st-row.is-task { border-left-color: var(--naut-task); }\n.naut-st-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-st-row.is-event { border-left-color: var(--naut-event); }\n.naut-st-row.is-paused .naut-st-label { color: var(--naut-text-muted); }\n.naut-st-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-st-empty { padding: 14px 0 4px; text-align: center; color: var(--naut-text-muted); }\n/* 今天的成绩：几个小胶囊 */\n.naut-st-chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-st-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: var(--naut-font-sm); background: var(--naut-bg-2); border: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-st-chip.is-over { color: var(--naut-orange); border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent); }\n.naut-st-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }\n.naut-st-btns button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; cursor: pointer; transition: transform .12s var(--naut-ease), filter .15s; }\n.naut-st-btns button:active { transform: scale(.96); }\n.naut-st-btns button .naut-kbd { opacity: .65; font-size: var(--naut-font-xs); }\n.naut-st-btns button.mod-cta .naut-kbd { color: inherit; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before { animation: none; transition: none; }\n}\n\n.naut-sec-ai { display: flex; align-items: center; justify-content: space-between; }\n\n@keyframes naut-prog-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }\n/* 设置里填得不对的输入框（比如日期分界写成了 25:00）：边框换成低饱和的砖红 */\n/* 主线进度条：紧贴在主线块第一行下面，细轨、主线色调淡，不抢正文；悬停或拖动时才清楚一点 */\n.naut-main-slider { display: block; max-width: 240px; margin: 0 0 3px; text-indent: 0; font-size: var(--naut-font-xs); color: var(--naut-text-faint); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint)); --slider-thumb-width: 7px; --slider-thumb-height: 7px; --slider-thumb-radius: 50%; --slider-thumb-y: 1.5px; --slider-track-height: 2px; --slider-thumb-border-width: 1.5px; --slider-thumb-border-color: var(--naut-ms); animation: naut-prog-in .3s ease-out both; }\n.naut-ms-row { display: flex; align-items: center; gap: 6px; line-height: 1.4; transition: color .2s ease; }\n.naut-ms-row + .naut-ms-row { margin-top: 2px; }\n.naut-ms-row:hover, .naut-ms-row:focus-within { color: var(--naut-text-muted); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted)); }\n.naut-ms-name { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-main-slider input.naut-ms-range { flex: 1; min-width: 80px; height: 2px; margin: 0; padding: 4px 0; box-sizing: content-box; border-radius: 1px; -webkit-appearance: none; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--naut-ms) var(--v, 0%), color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box; }\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 7px; margin-top: 1.5px; border-radius: 50%; background: var(--naut-bg); border: 1.5px solid var(--naut-ms); box-shadow: 0 0 0 1.5px var(--naut-bg); transition: transform .15s ease; }\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb { transform: scale(1.25); }\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb { transform: scale(1.45); }\n.naut-ms-val { flex: none; width: 2.6em; text-align: right; font-size: .92em; font-variant-numeric: tabular-nums; }\n.naut-ms-done { color: var(--naut-text-faint); }\n.cm-line > .naut-main-slider + br { display: none; }   /* 行尾是挂件时 CodeMirror 补的 <br> 会多出一行空白 */\n/* 先定目标的弹框：沿用专注弹框的标题和说明，输入框和按钮依次升上来 */\n.naut-goal-input { width: 100%; resize: vertical; min-height: 4.5em; font-size: var(--naut-font-md); line-height: 1.5; animation: naut-rise .32s ease-out .05s backwards; }\n.naut-goal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; animation: naut-rise .32s ease-out .12s backwards; }\n@media (prefers-reduced-motion: reduce) { .naut-main-slider, .naut-goal-input, .naut-goal-btns { animation: none; } .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { transition: none; } }\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input { border-color: #c8635f; box-shadow: 0 0 0 1px rgba(200, 99, 95, .25); }\n.naut-setting-warn { color: var(--naut-orange); margin: -6px 0 12px; font-size: 12px; line-height: 1.5; }\n.vertical-tab-content.naut-settings { padding-block-start: 0; }\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs, .naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover, .naut-settings-toc button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-settings-tabs button[aria-current="page"] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span { color: var(--naut-text-muted); margin-inline-end: 2px; }\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current="location"] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible { outline: 2px solid var(--naut-interactive); outline-offset: -2px; }\n.naut-settings-body { padding-block-start: 12px; }\n.naut-settings-body > p.setting-item-description { margin: 2px 0 10px; }\n.naut-settings-advanced { margin-block: 10px; }\n.naut-settings-advanced summary { color: var(--naut-text-muted); cursor: pointer; padding-block: 4px; }\n\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list { display: contents; }\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset { flex: none; }\n\n/* 进度条下面那几行：左边一格图标、文字从同一条线开始，数字等宽；细账在悬停提示里 */\n.naut-cap-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; margin-top: 3px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; cursor: help; }\n.naut-cap-row.naut-cap-plan { margin-top: 6px; color: var(--naut-text); }\n.naut-cap-row.naut-cap-budget { margin-top: 2px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-cap-row.naut-cap-budget .naut-cap-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; white-space: normal; }\n.naut-cap-budget-events { display: inline-flex; align-items: baseline; gap: 3px; }\n.naut-cap-row.naut-cap-budget .naut-burn { margin-right: 0; font-size: .88em; }\n.naut-cap-ico { justify-self: center; font-size: .95em; line-height: 1; }\n.naut-cap-ico.naut-burn { margin-right: 0; }\n.naut-cap-val { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.naut-cap-val > span { transition: color .3s ease; }\n.naut-cap-val .naut-sw { margin: 0 0 0 6px; }\n.naut-cap-val .naut-sw + .naut-sw { margin-left: 3px; }\n/* 🎯 主线那一行：●◐○ 用主线的绿 */\n.naut-cap-row.naut-cap-main.mod-clickable { color: var(--naut-text); cursor: pointer; }   /* 有主线时才可点；还没定主线的那句照常灰 */\n.naut-main-pips { color: var(--naut-main); letter-spacing: 1px; }\n.naut-cap-row.is-error .naut-cap-val { white-space: normal; color: var(--naut-error); }\n\n/* 界面图标：emoji 显示成 Lucide（main.js「界面图标」一节）。跟字号走，和文字基线对齐 */\n.naut-ico { display: inline-flex; vertical-align: -0.14em; margin: 0 0.12em; color: var(--naut-text-muted); }\n.naut-ico svg { width: 1em; height: 1em; stroke-width: 2; }\n.naut-ico[data-tone="red"] { color: var(--naut-red); }\n.naut-ico[data-tone="green"] { color: var(--naut-green); }\n.naut-ico[data-tone="orange"] { color: var(--naut-orange); }\n.naut-ico[data-tone] svg { fill: currentColor; }\n.naut-ico[data-emoji="🗄"] { color: var(--naut-purple); }\n\n/* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播。只要有一个循环动画在播，整个窗口每一帧都要重新算样式、重画，\n   窗口大的时候很费：实测空闲时渲染进程 CPU 约 50%、GPU 约 11%，停下来以后约 23%、2%。入场动画不停，免得卡在没画出来的第一帧 */\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before { animation-play-state: paused; }\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }   /* 这条同时挂着入场描线和呼吸：只停呼吸 */\n\n/* Agent 内圈详情浮层不撑动螺旋，鼠标可移入卡片点击操作。 */\n.naut-hover.is-agent { position: relative; overflow: visible; z-index: 8; }\n.naut-hover.is-agent.is-pinned { border-radius: 6px; background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent); }\n.naut-hover.is-agent .naut-hover-text { color: var(--naut-hover-agent); flex: none; }\n.naut-ai-hover-card { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: min(420px, 60vh); overflow: auto; padding: 10px 12px; border: 1px solid var(--naut-border); border-top: 2px solid var(--naut-hover-agent); border-radius: 8px; background: var(--naut-bg); box-shadow: var(--naut-shadow-s); text-align: left; white-space: normal; line-height: 1.5; font-size: var(--naut-font-sm); }\n.naut-ai-hover-caption { color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n.naut-ai-hover-session { padding: 8px 0; }\n.naut-ai-hover-session + .naut-ai-hover-session { border-top: 1px solid var(--naut-border); }\n.naut-ai-hover-title { font-weight: 600; color: var(--naut-text); overflow-wrap: anywhere; }\n.naut-ai-hover-progress { color: var(--naut-hover-agent); }\n.naut-ai-hover-stats, .naut-ai-hover-context, .naut-ai-hover-reply { color: var(--naut-text-muted); overflow-wrap: anywhere; }\n.naut-ai-hover-context { font-size: var(--naut-font-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.naut-ai-hover-reply { margin-top: 4px; }\n.naut-ai-hover-actions { display: flex; gap: 6px; margin-top: 6px; }\n.naut-ai-hover-actions button, button.naut-ai-hover-more { height: 24px; padding: 2px 7px; font-size: var(--naut-font-xs); box-shadow: none; }\n\n.naut-hover button.naut-ai-hover-toggle { flex: none; height: 20px; padding: 0 5px; border: 0; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-hover button.naut-ai-hover-toggle:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n\n/* 🍅 轻量化番茄钟栏与螺旋外沿预订轨 */\n.naut-pomo { margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent); }\n.naut-pomo.is-active { border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-pomo) 7%, transparent); }\n.naut-pomo-row { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); }\n.naut-pomo-ico { flex: none; line-height: 1; }\n.naut-pomo-presets { display: inline-flex; gap: 2px; padding: 1px; border-radius: 6px; background: var(--naut-border); }\n.naut-pomo-presets button.naut-pomo-pill { height: 21px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: pointer; }\n.naut-pomo-presets button.naut-pomo-pill:hover { color: var(--naut-text); }\n.naut-pomo-presets button.naut-pomo-pill.is-on { background: var(--naut-bg); color: var(--naut-pomo); font-weight: 600; }\n.naut-pomo-custom { width: 4.2em; height: 22px; padding: 0 5px; font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; text-align: center; }\n.naut-pomo-row button.naut-pomo-btn { height: 22px; padding: 0 8px; font-size: var(--naut-font-xs); box-shadow: none; cursor: pointer; }\n.naut-pomo-row button.naut-pomo-btn.is-start { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--naut-text); opacity: 0.82; transition: opacity .12s ease-out, transform .12s var(--naut-ease), background-color .12s ease-out; }\n.naut-pomo-row button.naut-pomo-btn.is-start:hover { opacity: 1; background: var(--naut-hover-bg); }\n.naut-pomo-row button.naut-pomo-btn.is-start:active { transform: scale(.9); }\n.naut-pomo-row button.naut-pomo-btn.is-start svg { width: 12px; height: 12px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; }\n.naut-pomo-count { margin-left: auto; font-size: var(--naut-font-xs); color: var(--naut-pomo); font-variant-numeric: tabular-nums; opacity: 0.85; cursor: help; }\n.naut-pomo-cd { font-weight: 700; color: var(--naut-pomo); font-variant-numeric: tabular-nums; }\n.naut-pomo-end { color: var(--naut-text-muted); font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; }\n.naut-pomo-task { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--naut-text); font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-pomo-task:hover { text-decoration: underline; }\n.naut-pomo-task.is-static { cursor: default; }\n.naut-pomo-task.is-static:hover { text-decoration: none; }\n.naut-pomo.is-active .naut-pomo-btn { margin-left: auto; }\n.naut-pomo-prog { height: 3px; margin-top: 5px; border-radius: 2px; background: color-mix(in srgb, var(--naut-pomo) 16%, transparent); overflow: hidden; }\n.naut-pomo-fill { height: 100%; border-radius: 2px; background: var(--naut-pomo); transition: width .4s linear; }\n\n/* 螺旋外沿番茄钟弧段：已完成淡细弧、进行中已兑现实线、未实现预订虚线 + 终点圆点 */\n.naut-pomo-hist { fill: none; stroke: var(--naut-pomo); stroke-width: 2.5; stroke-linecap: round; opacity: 0.42; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; }\n.naut-pomo-hist.is-hot { stroke-width: 4; opacity: 0.92; }\n.naut-pomo-elapsed { fill: none; stroke: var(--naut-pomo); stroke-width: 3.5; stroke-linecap: round; opacity: 0.92; transition: stroke-width .16s var(--naut-ease); animation: naut-pomo-breathe 2.8s ease-in-out infinite; }\n.naut-pomo-elapsed.is-hot { stroke-width: 4.5; animation: none; opacity: 1; }\n.naut-pomo-plan { fill: none; stroke: var(--naut-pomo); stroke-width: 2.8; stroke-dasharray: 4 3.5; stroke-linecap: round; opacity: 0.58; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; animation: naut-dash-flow 2.4s linear infinite; }\n.naut-pomo-plan.is-hot { stroke-width: 4; opacity: 0.9; animation: none; }\n.naut-pomo-now-dot { fill: var(--naut-pomo); stroke: var(--naut-bg); stroke-width: 1.4; pointer-events: none; }\n.naut-pomo-now-halo { fill: var(--naut-pomo); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-pomo-end-dot { fill: var(--naut-bg); stroke: var(--naut-pomo); stroke-width: 1.6; cursor: pointer; }\n.theme-dark .naut-ai.is-live { opacity: 1; }\n.theme-dark .naut-ai-flow { opacity: 0.56; }\n.theme-dark .naut-pomo-plan { opacity: 0.68; }\n@media (prefers-color-scheme: dark) {\n  .naut-ai.is-live { opacity: 1; }\n  .naut-ai-flow { opacity: 0.56; }\n  .naut-pomo-plan { opacity: 0.68; }\n}\n\n/* 优先级小方块（[#A] / [#B] / [#C] 及模糊简写）：同时作用于编辑器、阅读视图与螺旋面板，变量不限于 .naut-root */\n.naut-prio-badge, .naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a { background: var(--naut-prio-a); }\n.naut-prio-badge.is-prio-b { background: var(--naut-prio-b); }\n.naut-prio-badge.is-prio-c { background: var(--naut-prio-c); }\n.cm-line .naut-prio-badge { cursor: pointer; }\n.cm-line .naut-prio-badge.is-attached, .markdown-reading-view .naut-prio-badge.is-attached { margin-left: 0.22em; }\n.naut-prio-raw { font-family: var(--naut-font-mono); font-weight: 600; border-radius: 3px; padding: 0 1px; }\n.naut-prio-raw.is-prio-a { color: var(--naut-prio-a); background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent); }\n.naut-prio-raw.is-prio-b { color: var(--naut-prio-b); background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent); }\n.naut-prio-raw.is-prio-c { color: var(--naut-prio-c); background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent); }\n.naut-row .naut-prio-badge, .naut-st-row .naut-prio-badge { margin-right: 5px; border-radius: 3px; min-width: 1.38em; height: 1.38em; }\n.naut-row.is-done .naut-prio-badge { opacity: 0.65; }\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden { display: none; }\n\n/* 📏 独立螺旋复盘视图（日 / 周 / 月） */\n.naut-rev-linkbtn { margin-top: 6px; padding: 3px 9px; font-size: var(--naut-font-xs); }\n.naut-rev-root { padding: 16px 22px 36px; overflow: auto; max-width: 1120px; margin: 0 auto; }\n.naut-rev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--naut-border); margin-bottom: 16px; }\n.naut-rev-title { font-size: 16px; font-weight: 700; color: var(--naut-text); }\n.naut-rev-seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--naut-border); gap: 2px; }\n.naut-rev-seg button { height: 24px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-sm); color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-seg button.is-on { background: var(--naut-bg); color: var(--naut-text); font-weight: 600; }\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition: border-color .15s, color .15s, background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }\n.naut-pro-lock-desc { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; }\n.naut-pro-lock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }\n.naut-pro-modal { width: min(500px, 92vw); }\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status { font-size: var(--naut-font-sm); color: var(--naut-text); line-height: 1.5; }\n.naut-pro-terms { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 6px; line-height: 1.5; }\n.naut-pro-lbl { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin-bottom: 4px; }\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg { min-height: 18px; font-size: var(--naut-font-xs); color: var(--naut-orange); margin-bottom: 6px; }\n.naut-pro-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }\n.naut-pro-spacer { flex: 1; }\n.naut-rev-nav { display: inline-flex; gap: 4px; }\n.naut-rev-nav button, .naut-rev-actions button { height: 26px; padding: 0 9px; font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-rev-range { font-size: var(--naut-font-sm); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-rev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n\n.naut-rev-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }\n.naut-rev-kpi { padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 9px; background: var(--naut-bg-2); }\n.naut-rev-kpi.is-warn { border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border)); }\n.naut-rev-kpi.is-ok { border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border)); }\n.naut-rev-kpi-k { font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-kpi-v { font-size: 20px; font-weight: 700; color: var(--naut-text); font-variant-numeric: tabular-nums; margin: 2px 0; }\n.naut-rev-kpi-s { font-size: var(--naut-font-xs); color: var(--naut-text-faint); line-height: 1.4; }\n\n.naut-rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }\n.naut-rev-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-rev-card.is-wide { grid-column: 1 / -1; }\n.naut-rev-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; }\n\n.naut-rev-svg-bar { width: 100%; height: 28px; display: block; margin-bottom: 8px; }\n.naut-rev-svg-trend { width: 100%; height: 120px; display: block; }\n.naut-rev-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n.naut-rev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }\n\n.naut-rev-daily { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--naut-border); }\n.naut-rev-dcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }\n.naut-rev-dstack { width: 100%; max-width: 18px; flex: 1; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 3px 3px 0 0; }\n.naut-rev-dseg { width: 100%; }\n.naut-rev-dlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n\n.naut-rev-heat { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }\n.naut-rev-hcell { display: flex; flex-direction: column; align-items: center; gap: 2px; }\n.naut-rev-hwork { width: 100%; height: 18px; border-radius: 3px; background: var(--naut-task); }\n.naut-rev-hai { width: 100%; height: 8px; border-radius: 2px; background: var(--naut-ai-claude); }\n.naut-rev-hai.is-conc { background: var(--naut-main); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent); }\n.naut-rev-hgap { width: 100%; height: 10px; border-radius: 2px; background: var(--naut-text-faint); }\n.naut-rev-hlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-rev-meta-row { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 4px; line-height: 1.5; }\n.naut-rev-ai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }\n.naut-rev-ai-col { min-width: 0; }\n.naut-rev-align-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--naut-border); margin-bottom: 8px; }\n.naut-rev-ai-item { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-ai-item:last-child { border-bottom: 0; }\n.naut-rev-ai-item .naut-rev-dev-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-rev-ai-item .naut-rev-badge { flex-shrink: 0; }\n\n.naut-rev-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-rev-table th, .naut-rev-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }\n.naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-subh { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin: 8px 0 4px; }\n.naut-rev-dev { padding: 6px 0; border-bottom: 1px solid var(--naut-border); }\n.naut-rev-dev:last-child { border-bottom: 0; }\n.naut-rev-dev-top { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); flex-wrap: wrap; }\n.naut-rev-dev-lbl { font-weight: 600; cursor: pointer; color: var(--naut-text); }\n.naut-rev-dev-lbl:hover { text-decoration: underline; }\n.naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; border-radius: 99px; background: var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n.naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }\n.naut-rev-pill { height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--naut-border); background: transparent; box-shadow: none; font-size: 10px; color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-pill:hover { border-color: var(--naut-text-muted); color: var(--naut-text); }\n.naut-rev-pill.is-on { background: color-mix(in srgb, var(--naut-main) 16%, transparent); border-color: var(--naut-main); color: var(--naut-main); font-weight: 600; }\n\n.naut-rev-roll { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-roll.is-stalled .naut-rev-badge { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n\n/* nautilus-enhanced 灵感 9 项视觉增强 */\n.naut-head .naut-head-btn.is-on { color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, transparent); }\n.naut-head .naut-head-btn[data-mode="active"].is-on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-head .naut-head-btn[data-mode="on"].is-on { background: color-mix(in srgb, var(--naut-task) 24%, transparent); font-weight: 600; }\n.naut-svg.has-labels { max-width: 680px; }\n.naut-seg.naut-alt:hover, .naut-seg.naut-alt.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); opacity: 1; }\n.naut-seg-dots { fill: none; stroke-width: var(--naut-seg-dw, 14); stroke-linecap: butt; pointer-events: none; }\n.naut-prog-dot { fill: var(--naut-bg); opacity: 0.72; }\n.naut-label-group { --naut-lbl-c: var(--naut-task); cursor: pointer; }\n.naut-label-group.is-main { --naut-lbl-c: var(--naut-main); }\n.naut-label-group.is-prio { --naut-lbl-c: var(--naut-prio); }\n.naut-label-group.is-event { --naut-lbl-c: var(--naut-event); }\n.naut-label-group.is-review { --naut-lbl-c: var(--naut-review); }\n.naut-label-group.is-game { --naut-lbl-c: var(--naut-game); }\n.naut-label-group.is-kw-todo { --naut-lbl-c: var(--naut-kw-todo); }\n.naut-label-group.is-kw-doing { --naut-lbl-c: var(--naut-kw-doing); }\n.naut-label-group.is-kw-done { --naut-lbl-c: var(--naut-kw-done); }\n.naut-label-group.is-kw-paused { --naut-lbl-c: var(--naut-kw-paused); }\n.naut-label-group.is-kw-waiting { --naut-lbl-c: var(--naut-kw-waiting); }\n.naut-label-group.is-kw-suspended { --naut-lbl-c: var(--naut-kw-suspended); }\n.naut-label-group.is-kw-toreview { --naut-lbl-c: var(--naut-kw-toreview); }\n.naut-label-group.is-kw-needok { --naut-lbl-c: var(--naut-kw-needok); }\n.naut-label-group.is-kw-errored { --naut-lbl-c: var(--naut-kw-errored); }\n.naut-label-group.is-kw-hitlimit { --naut-lbl-c: var(--naut-kw-hitlimit); }\n.naut-label-group.is-kw-queued { --naut-lbl-c: var(--naut-kw-queued); }\n.naut-label-group.is-kw-delegated { --naut-lbl-c: var(--naut-kw-delegated); }\n.naut-link-line { fill: none; stroke: var(--naut-lbl-c); stroke-width: 0.9; stroke-dasharray: 2.5 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.30; transition: opacity .18s, stroke-width .15s, stroke-dasharray .18s; }\n.naut-label-box { fill: none; stroke: var(--naut-interactive); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-link-dot { fill: var(--naut-lbl-c); opacity: 0.48; transition: opacity .18s, transform .18s; }\n.naut-label-body { transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s; }\n.naut-label-bar { fill: var(--naut-lbl-c); opacity: 0.72; transition: opacity .15s; }\n.naut-label-text { font-size: var(--naut-lbl-fs, 10.5px); font-weight: 500; fill: color-mix(in srgb, var(--naut-lbl-c) 40%, var(--naut-text)); transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-dur { font-size: var(--naut-lbl-dur-fs, 9px); font-weight: 400; fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label-meta { font-size: var(--naut-lbl-meta-fs, 8.6px); fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; opacity: 0.88; transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-group.is-done .naut-label-body { opacity: 0.62; }\n.naut-label-group.is-done .naut-label-bar { opacity: 0.45; }\n.naut-label-group.is-done .naut-label-text { text-decoration: line-through; }\n.naut-label-group.is-done .naut-link-line, .naut-label-group.is-done .naut-link-dot { opacity: 0.22; }\n.naut-label-group.is-done:hover .naut-label-text, .naut-label-group.is-done.is-hot .naut-label-text { text-decoration: none; }\n.naut-label-group:hover .naut-link-line, .naut-label-group.is-hot .naut-link-line { stroke-dasharray: none; stroke-width: 1.5; opacity: 0.92; }\n.naut-label-group:hover .naut-link-dot, .naut-label-group.is-hot .naut-link-dot { opacity: 1; }\n.naut-label-group:hover .naut-label-bar, .naut-label-group.is-hot .naut-label-bar { opacity: 1; }\n.naut-label-group:hover .naut-label-body, .naut-label-group.is-hot .naut-label-body { opacity: 1; }\n.naut-label-group:hover .naut-label-text, .naut-label-group.is-hot .naut-label-text { fill: var(--naut-lbl-c); font-weight: 600; opacity: 1; }\n.naut-label-group:hover .naut-label-meta, .naut-label-group.is-hot .naut-label-meta { opacity: 1; }\n.naut-label-group.is-right:hover .naut-label-body, .naut-label-group.is-right.is-hot .naut-label-body { transform: translateX(3px); }\n.naut-label-group.is-left:hover .naut-label-body, .naut-label-group.is-left.is-hot .naut-label-body { transform: translateX(-3px); }\n.naut-svg.is-25d.is-25d-moving .naut-label-text,\n.naut-svg.is-25d.is-25d-moving .naut-label-meta { opacity: 0; pointer-events: none; }\n.naut-collapsed-bar { margin: 6px 0 4px; padding: 6px 10px; border: 1px dashed var(--naut-border); border-radius: 6px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); text-align: center; cursor: pointer; }\n.naut-collapsed-bar:hover { color: var(--naut-text); border-color: var(--naut-text-faint); }\n.naut-mirror-tag { display: inline-block; margin-left: 4px; font-size: 0.8em; color: var(--naut-text-faint); vertical-align: baseline; }\n\n@media (max-width: 780px) {\n  .naut-rev-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .naut-rev-grid { grid-template-columns: minmax(0, 1fr); }\n  .naut-rev-ai-grid { grid-template-columns: minmax(0, 1fr); }\n}\n\n.naut-jsetup-why { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; margin: 6px 0 8px; }\n.naut-jsetup-path { display: inline-block; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); }\n.naut-jsetup-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n.naut-jsetup-lbl { font-size: var(--naut-font-sm); font-weight: 600; margin-bottom: 8px; }\n.naut-jsetup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }\n.naut-jsetup-choice { text-align: left; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg-2); cursor: pointer; height: auto; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }\n.naut-jsetup-choice.is-on { border-color: var(--naut-interactive); background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2)); }\n.naut-jsetup-choice-t { font-size: var(--naut-font-sm); font-weight: 600; }\n.naut-jsetup-choice-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.5; }\n.naut-jsetup-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }\n.naut-jsetup-segbtn.is-on { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: var(--naut-interactive); }\n.naut-jsetup-filerow { display: flex; gap: 8px; align-items: center; }\n.naut-jsetup-filerow input { flex: 1; min-width: 0; }\n.naut-jsetup-ta, .naut-jpolicy-ta { width: 100%; min-height: 92px; font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); line-height: 1.5; }\n.naut-jsetup-select, .naut-jsetup-input { width: 100%; margin-top: 4px; }\n.naut-jsetup-hint { margin-top: 6px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.55; }\n.naut-jsetup-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n\n.naut-about-stack { display: flex; flex-direction: column; gap: 16px; }\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.naut-about-card-title { font-size: 16px; font-weight: 650; line-height: 1.45; color: var(--naut-text); }\n.naut-about-intro .naut-about-card-title { font-size: 20px; letter-spacing: -0.02em; }\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub { margin-top: 6px; font-size: var(--naut-font-sm); line-height: 1.6; color: var(--naut-text-muted); }\n.naut-about-intro .naut-about-actions { margin-top: 12px; }\n.naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }\n.naut-about-pro-note { color: var(--naut-text-muted); }\n.naut-about-pro-note.is-active { color: var(--naut-green); font-weight: 600; }\n.naut-about-pro-note.is-locked { color: var(--naut-text-muted); font-weight: 500; }\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover { background: transparent; }\n.naut-about-divider { height: 1px; background: var(--naut-border); margin: 4px 0 14px; }\n.naut-about-actions { display: flex; flex-wrap: wrap; gap: 8px; }\n.naut-about-actions button { cursor: pointer; }\n.naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }\n.naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-update-notice-actions button { cursor: pointer; }\n\n/* 长程纵览（多日钟盘 + 周期螺旋 + 日详情检查器） */\n.naut-rev-root.is-overview { max-width: 1320px; }\n.naut-ov-root { font-variant-numeric: tabular-nums; }\n.naut-ov-root svg text { font-variant-numeric: tabular-nums; }\n.naut-ov-root .hit { cursor: pointer; }\n.naut-ov-ring-hit, .naut-ov-cyc-hit { pointer-events: stroke; }\n.naut-ov-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.naut-ov-range-lbl { font-size: var(--naut-font-sm); color: var(--naut-text-muted); }\n.naut-ov-load-badge { font-size: var(--naut-font-xs); color: var(--naut-task); }\n.naut-ov-spacer { flex: 1; }\n.naut-ov-seg { display: inline-flex; gap: 2px; align-items: center; }\n.naut-ov-seg-lab { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-right: 4px; }\n.naut-ov-seg button, .naut-ov-toggle, .naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on, .naut-ov-toggle.is-on, .naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover, .naut-ov-toggle:hover, .naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled { opacity: 0.35; cursor: default; }\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden, .naut-ov-seg button.is-hidden { display: none; }\n.naut-ov-period-lbl { padding: 2px 6px; font-size: var(--naut-font-sm); color: var(--naut-text); }\n\n.naut-ov-tl-wrap { position: relative; height: 160px; user-select: none; margin-top: 4px; }\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 52px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize; }\n.naut-ov-tl-win { fill: var(--naut-task); fill-opacity: 0.08; }\n.naut-ov-tl-base { stroke: var(--naut-border); }\n.naut-ov-tl-bar { fill: var(--naut-task); }\n.naut-ov-tl-bar.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-bar.is-ghost { opacity: 0.3; }\n.naut-ov-tl-ai { fill: var(--naut-ai); opacity: 0.75; }\n.naut-ov-tl-ai.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-maindot { fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-tl-cov.is-seg { fill: var(--naut-text-muted); opacity: 0.75; }\n.naut-ov-tl-cov.is-pt { fill: var(--naut-text-faint); opacity: 0.35; }\n.naut-ov-tl-mon text { font-size: 9px; fill: var(--naut-text-muted); }\n.naut-ov-tl-mon.is-on text { fill: var(--naut-task); font-weight: 700; text-decoration: underline; }\n.naut-ov-tl-tick { stroke: var(--naut-text-faint); }\n.naut-ov-tl-cursor { stroke: var(--naut-text-muted); stroke-width: 0.7; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-ov-tl-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; color: var(--naut-text-faint); font-size: 11px; margin-bottom: 12px; }\n.naut-ov-tl-hint { text-align: center; }\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n\n.naut-ov-main { display: grid; grid-template-columns: minmax(380px, 1.25fr) minmax(300px, 1fr); gap: 16px; }\n.naut-ov-main.is-full { grid-template-columns: 1fr; }\n.naut-ov-main.is-full .naut-ov-dial-svg,\n.naut-ov-main.is-full .naut-ov-cyc-svg,\n.naut-ov-main.is-full .naut-ov-dial-3d { max-width: 920px; }\n.naut-ov-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-ov-card.is-hidden { display: none; }\n.naut-ov-aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }\n.naut-ov-stage { display: flex; flex-direction: column; align-items: center; }\n.naut-ov-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }\n.naut-ov-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }\n\n.naut-ov-subbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; min-height: 26px; }\n.naut-ov-dial-wrap { position: relative; width: 100%; display: flex; justify-content: center; }\n.naut-ov-zoombar { position: absolute; top: 0; right: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-zoombar button { font: inherit; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); width: 26px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-zoombar button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-zoombar button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-zoombar span { font-size: 11px; color: var(--naut-text-faint); min-width: 36px; text-align: center; }\n.naut-ov-dial-svg, .naut-ov-cyc-svg, .naut-ov-dial-3d { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }\n.naut-ov-dial-3d { cursor: grab; display: block; }\n.naut-ov-dial-3d.is-dragging { cursor: grabbing; }\n.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,\n.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg { display: none; }\n.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar { display: none; }\n.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn { display: none; }\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop { display: none; }\n.naut-ov-3d-presets { position: absolute; top: 0; left: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-3d-presets button { font: inherit; font-size: 11px; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); padding: 0 7px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-3d-presets button.naut-ov-3d-help-btn { width: 22px; padding: 0; font-weight: 600; }\n.naut-ov-3d-presets button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-3d-presets button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-3d-help-pop { position: absolute; top: 34px; left: 0; z-index: 4; width: min(330px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 12px; line-height: 1.5; text-align: left; }\n.naut-ov-play-front { fill: none; stroke: var(--naut-task); stroke-width: 1.5; stroke-opacity: 0.42; pointer-events: none; }\n.theme-dark .naut-ov-play-front { stroke-opacity: 0.58; }\n@media (prefers-color-scheme: dark) { .naut-ov-play-front { stroke-opacity: 0.58; } }\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl { transition: none; }\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track { stroke: var(--naut-task); stroke-width: 0.9; opacity: 0.72; }\n\n.naut-ov-bezel-outer { fill: none; stroke: var(--naut-border); stroke-width: 1.4; }\n.naut-ov-bezel-inner { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-bezel-core { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.6; }\n.naut-ov-tick { stroke: var(--naut-text-muted); stroke-width: 0.6; }\n.naut-ov-tick.is-major { stroke-width: 1.2; }\n.naut-ov-grid { stroke: var(--naut-border); stroke-width: 0.4; }\n.naut-ov-grid.is-major { stroke-width: 0.8; }\n.naut-ov-hour-lbl { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-ds-line { stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.7; }\n.naut-ov-nudge-tri { fill: var(--naut-text-faint); }\n.naut-ov-ring-track { fill: none; stroke: var(--naut-border); stroke-width: 0.45; }\n.naut-ov-ring-track.is-empty { stroke: var(--naut-text-faint); stroke-width: 0.5; stroke-dasharray: 1 4; }\n.naut-ov-week-sep { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; }\n.naut-ov-rest-arc { fill: none; stroke: var(--naut-text); stroke-opacity: 0.04; }\n.naut-ov-frag-arc { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.9; stroke-dasharray: 1.5 1.8; }\n.naut-ov-pt { stroke: var(--naut-bg); stroke-width: 0.8; }\n.naut-ov-ring-date { font-size: 7.5px; fill: var(--naut-text-muted); }\n.naut-ov-ring-g { transition: opacity .18s; }\n.naut-ov-ring-g.is-dim { opacity: 0.22; }\n.naut-ov-ring-g.is-focus { opacity: 1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve { opacity: 0.26; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick { opacity: 0.24; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band { stroke-opacity: 0.1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus { stroke-opacity: 0.82; stroke-width: 1.1; }\n.naut-ov-ring-focus-band { fill: none; stroke: var(--naut-text); stroke-opacity: 0.07; pointer-events: none; }\n.naut-ov-ring-focus { fill: none; stroke: var(--naut-text-muted); stroke-width: 0.9; stroke-opacity: 0.6; pointer-events: none; }\n.naut-ov-dial-hov { fill: none; stroke: var(--naut-text); stroke-width: 0.7; }\n.naut-ov-curve { fill: none; stroke: var(--naut-text-muted); stroke-width: 1.2; opacity: 0.75; }\n.naut-ov-curve.is-end { stroke-dasharray: 5 3; }\n.naut-ov-curve-tick { stroke: var(--naut-text); stroke-linecap: round; opacity: 0.8; }\n.naut-ov-curve-tick.is-end { opacity: 0.45; }\n.naut-ov-curve-tick.is-inferred { stroke-dasharray: 1 2; opacity: 0.4; }\n.naut-ov-petal { stroke: var(--naut-task); stroke-width: 3; stroke-linecap: round; opacity: 0.45; transition: opacity .15s, stroke-width .15s, stroke .15s; }\n.naut-ov-petal.is-in-win { stroke: var(--naut-task); opacity: 0.95; }\n.naut-ov-petal:hover { opacity: 1; stroke-width: 4; }\n.naut-ov-petal.is-grav-lit { opacity: 0.96; stroke-width: 3.8; }\n.naut-ov-petal.is-grav-lit.is-grav-ai { stroke: var(--naut-ai); }\n.naut-ov-petal.is-grav-dim { opacity: 0.15; }\n.naut-ov-gravity-ref { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; stroke-opacity: 0.35; pointer-events: none; transition: stroke-opacity .15s; }\n.naut-ov-gravity-ref.is-lit { stroke-opacity: 0.62; }\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition: stroke-width .15s, stroke-opacity .15s, fill-opacity .15s;\n}\n.naut-ov-gravity-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }\n.naut-ov-gravity-needle { stroke: var(--naut-task); stroke-width: 1.3; stroke-linecap: round; opacity: 0.65; transition: stroke-width .15s, opacity .15s; }\n.naut-ov-gravity-dot { fill: var(--naut-task); opacity: 0.78; transition: opacity .15s; }\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring { stroke-dasharray: 4 3; fill-opacity: 0.025; stroke-opacity: 0.34; }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring { fill: var(--naut-ai); stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle { stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot { fill: var(--naut-ai); }\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring { stroke-width: 2.2; stroke-opacity: 0.92; fill-opacity: 0.1; stroke-dasharray: none; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle { stroke-width: 2.1; opacity: 1; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot { opacity: 1; }\n.naut-ov-gravity-lbl { font-size: 9px; text-anchor: middle; fill: var(--naut-text-muted); opacity: 0.82; transition: opacity .15s, fill .15s; }\n.naut-ov-gravity-lbl.is-ai { fill: var(--naut-ai); }\n.naut-ov-gravity-lbl.is-lit { opacity: 1; fill: var(--naut-task); font-weight: 600; }\n.naut-ov-gravity-lbl.is-lit.is-ai { fill: var(--naut-ai); }\n.naut-ov-dial-center { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-win-sector { fill: var(--naut-task); fill-opacity: 0.08; stroke: var(--naut-task); stroke-width: 0.8; pointer-events: none; }\n.naut-ov-win-center { font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--naut-task); }\n.naut-ov-win-body { fill: var(--naut-task); fill-opacity: 0.22; stroke: var(--naut-task); stroke-width: 0.8; cursor: grab; }\n.naut-ov-win-handle { fill: var(--naut-bg); stroke: var(--naut-task); stroke-width: 1.6; cursor: ew-resize; }\n\n.naut-ov-cyc-track { fill: none; stroke: var(--naut-border); stroke-linecap: round; }\n.naut-ov-cyc-hatch-line { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n.naut-ov-cyc-missing { fill: none; opacity: 0.42; }\n.naut-ov-cyc-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-cyc-tick.is-strong { stroke: var(--naut-text-faint); stroke-width: 1; opacity: 1; }\n.naut-ov-cyc-lbl { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cyc-lbl.is-wkend { fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-sm { font-size: 9px; }\n.naut-ov-cyc-lbl.is-xs { font-size: 8px; fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-month { font-size: 11px; fill: var(--naut-text); }\n.naut-ov-cyc-focus { fill: none; stroke: var(--naut-text); stroke-width: 1.5; stroke-opacity: 0.7; }\n.naut-ov-cyc-knob { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; }\n.naut-ov-cyc-title { font-size: 30px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cyc-sub { font-size: 12px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-bigcount { font-size: var(--naut-font-md); font-weight: 600; margin-top: 4px; text-align: center; }\n.naut-ov-caption { color: var(--naut-text-muted); margin-top: 2px; text-align: center; font-size: var(--naut-font-xs); }\n.naut-ov-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 10px 0 6px; max-width: 620px; }\n.naut-ov-filters sup { font-size: 10px; margin-left: 2px; color: var(--naut-text-faint); font-weight: 400; }\n.naut-ov-proj-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin: 2px 0 6px; max-width: 620px; }\n.naut-ov-proj-lbl { font-size: 11px; color: var(--naut-text-faint); margin-right: 2px; }\n.naut-ov-proj-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-proj-chip:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-proj-chip.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 12%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-proj-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--naut-proj-chip-col, var(--naut-proj-other)); }\n.naut-ov-proj-dur { color: var(--naut-text-faint); font-size: 10px; }\n.naut-ov-glyph { vertical-align: middle; margin-right: 3px; }\n.naut-ov-legend { color: var(--naut-text-muted); font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: 620px; margin-top: 6px; }\n.naut-ov-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n\n.naut-ov-daynav { display: flex; align-items: center; gap: 10px; }\n.naut-ov-navbtn { border: 1px solid var(--naut-border); border-radius: 50%; width: 28px; height: 28px; padding: 0; cursor: pointer; flex: none; }\n.naut-ov-dayinfo { flex: 1; min-width: 0; }\n.naut-ov-dayhead { font-size: var(--naut-font-md); font-weight: 600; }\n.naut-ov-daymeta { color: var(--naut-text-muted); font-size: var(--naut-font-xs); margin-top: 2px; line-height: 1.45; }\n.naut-ov-daymeta.is-faint { color: var(--naut-text-faint); }\n.naut-ov-dayspiral { width: 100%; max-width: 250px; display: block; margin: 8px auto; }\n.naut-ov-dsp-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-ov-dsp-typical { fill: none; stroke: var(--naut-task); stroke-width: 4; }\n.naut-ov-dsp-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-dsp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-dsp-ai { fill: none; stroke: var(--naut-ai); stroke-width: 3; stroke-linecap: round; opacity: 0.82; }\n.naut-ov-dsp-center { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-items { max-height: 210px; overflow: auto; border-top: 1px solid var(--naut-border); }\n.naut-ov-item-row { display: grid; grid-template-columns: 92px 14px 1fr; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--naut-border); border-radius: 4px; font-size: var(--naut-font-xs); }\n.naut-ov-item-row:hover { background: var(--naut-hover-bg); }\n.naut-ov-item-row.is-link { cursor: pointer; }\n.naut-ov-item-row.is-ai { color: var(--naut-text-faint); }\n.naut-ov-item-t { color: var(--naut-text-muted); }\n.naut-ov-item-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-item-lbl.is-muted { color: var(--naut-text-faint); }\n.naut-ov-sym.is-main { color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-sym.is-plan, .naut-ov-sym.is-done { color: var(--naut-kw-done); }\n.naut-ov-sym.is-unplan { color: var(--naut-done); }\n.naut-ov-sym.is-event { color: var(--naut-event); }\n.naut-ov-sym.is-game { color: var(--naut-game); }\n.naut-ov-sym.is-ai { color: var(--naut-ai); }\n\n.naut-ov-sub-h { font-size: var(--naut-font-xs); font-weight: 700; color: var(--naut-text); margin: 12px 0 4px; }\n.naut-ov-plan-list { margin-top: 4px; }\n.naut-ov-plan-row { display: grid; grid-template-columns: 74px 1fr; gap: 6px; padding: 2px 0; font-size: var(--naut-font-xs); }\n.naut-ov-plan-row.is-link { cursor: pointer; }\n.naut-ov-plan-row.is-link:hover { background: var(--naut-hover-bg); }\n.naut-ov-age { color: var(--naut-text-faint); font-size: 11px; }\n.naut-ov-age.is-old { color: var(--naut-orange); font-weight: 600; }\n\n.naut-ov-mini-btn { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 6px; padding: 2px 9px; cursor: pointer; }\n.naut-ov-mini-btn:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n.naut-ov-collapse-btn { display: none; }\n\n.naut-ov-win-tag { color: var(--naut-task); }\n.naut-ov-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }\n.naut-ov-stat-top b { font-weight: 700; font-size: 16px; }\n.naut-ov-stat-top i { font-style: normal; font-size: 11px; margin-left: 6px; }\n.naut-ov-stat-top i.is-up { color: var(--naut-kw-done); }\n.naut-ov-stat-top i.is-down { color: var(--naut-orange); }\n.naut-ov-stat-top i.is-flat { color: var(--naut-text-faint); }\n.naut-ov-stat-cell span { color: var(--naut-text-muted); font-size: 11px; display: block; }\n.naut-ov-cmpnote { color: var(--naut-text-faint); font-size: 11px; margin-top: 8px; }\n\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  box-shadow: var(--naut-shadow-s);\n  padding: 6px 10px;\n  font-size: var(--naut-font-xs);\n  max-width: 320px;\n  z-index: 99;\n  white-space: pre-line;\n}\n\n.naut-ov-root.is-lite .naut-ov-adv { display: none; }\n.naut-ov-toggle { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 7px; padding: 3px 10px; cursor: pointer; }\n.naut-ov-toggle:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-tl-ctx { fill: var(--naut-task); fill-opacity: 0.10; }\n.naut-ov-tl-ctx-lbl { font-size: 10px; fill: var(--naut-task); }\n.naut-ov-tl-phase { cursor: pointer; }\n.naut-ov-tl-ph-rect { fill: var(--naut-bg-2); stroke: var(--naut-border); stroke-width: 0.8; rx: 2; }\n.naut-ov-tl-ph-rect.is-alt { fill: var(--naut-border); }\n.naut-ov-tl-ph-rect.is-gap { fill: transparent; stroke-dasharray: 2 2; }\n.naut-ov-tl-ph-txt { font-size: 9px; fill: var(--naut-text-muted); pointer-events: none; }\n.naut-ov-tl-hl { fill: var(--naut-orange); fill-opacity: 0.18; pointer-events: none; }\n.naut-ov-tl-anom { fill: var(--naut-orange); stroke: var(--naut-bg); stroke-width: 0.9; }\n.naut-ov-tl-note { fill: var(--naut-purple); }\n.naut-ov-tl-rate { fill: var(--naut-kw-done); }\n.naut-ov-tl-exp-line { stroke: var(--naut-main); stroke-width: 1.2; stroke-dasharray: 3 2; opacity: 0.75; }\n.naut-ov-tl-exp { fill: var(--naut-main); cursor: pointer; }\n\n.naut-ov-hour-lbl.is-mini { font-size: 8px; }\n.naut-ov-dial-center.is-mini { font-size: 9px; }\n.naut-ov-goal-line { stroke: var(--naut-kw-done); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.65; pointer-events: none; }\n.naut-ov-goal-line.is-end { stroke: var(--naut-orange); }\n.naut-ov-goal-lbl { font-size: 9px; fill: var(--naut-kw-done); font-weight: 600; pointer-events: none; }\n.naut-ov-goal-lbl.is-end { fill: var(--naut-orange); }\n.naut-ov-goal-main { fill: none; stroke: var(--naut-main); stroke-width: 3; stroke-linecap: round; opacity: 0.72; }\n.naut-ov-ring-hl { fill: none; stroke: var(--naut-task); opacity: 0.2; pointer-events: none; }\n.naut-ov-ring-anom-dot { fill: var(--naut-orange); opacity: 0.78; cursor: pointer; }\n.naut-ov-ring-note { fill: var(--naut-purple); stroke: var(--naut-bg); stroke-width: 0.7; cursor: pointer; }\n.naut-ov-ring-rate { fill: var(--naut-kw-done); stroke: var(--naut-bg); stroke-width: 0.7; }\n.naut-ov-cyc-anom { fill: none; stroke: var(--naut-orange); stroke-width: 1.1; stroke-dasharray: 2.5 2; opacity: 0.6; pointer-events: none; }\n\n.naut-ov-daymeta.is-warn { color: var(--naut-orange); }\n.naut-ov-rate { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.naut-ov-rate button { height: 24px; min-width: 26px; padding: 0 7px; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-rate button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-rate button.clear { min-width: auto; color: var(--naut-text-faint); }\n.naut-ov-note-ta { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: var(--naut-font-xs); padding: 6px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); margin-top: 4px; }\n.naut-ov-note-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }\n\n.naut-ov-findings { margin: 10px 0 8px; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg-2); }\n.naut-ov-find-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--naut-font-sm); }\n.naut-ov-find-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }\n.naut-ov-find { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg); border-left: 2.5px solid var(--naut-task); }\n.naut-ov-find.is-warn { border-left-color: var(--naut-orange); }\n.naut-ov-find.is-ok { border-left-color: var(--naut-kw-done); }\n.naut-ov-find-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-find-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.4; margin-top: 2px; }\n.naut-ov-spark { display: block; margin-top: 5px; width: 100%; max-width: 140px; height: 22px; }\n.naut-ov-spark-line { fill: none; stroke: var(--naut-task); stroke-width: 1.4; }\n.naut-ov-spark-dot { fill: var(--naut-orange); }\n\n.naut-ov-hl-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg)); font-size: var(--naut-font-xs); }\n.naut-ov-hl-bar:not(:empty) { display: flex; }\n\n.naut-ov-cmp-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }\n.naut-ov-cmp-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }\n.naut-ov-cmp-modes button { font: inherit; font-size: var(--naut-font-xs); padding: 3px 10px; border: 1px solid var(--naut-border); border-radius: 99px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-cmp-modes button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-cmp-modes button:disabled { opacity: 0.45; cursor: not-allowed; }\n.naut-ov-cmp-sels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: var(--naut-font-xs); }\n.naut-ov-select { font: inherit; font-size: var(--naut-font-xs); padding: 3px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); max-width: 240px; }\n.naut-ov-cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; width: 100%; align-items: start; }\n.naut-ov-cmp-name { text-align: center; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); margin-bottom: 4px; }\n.naut-ov-cmp-svg { width: 100%; max-width: 290px; display: block; margin: 0 auto; }\n.naut-ov-cmp-ring { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-cmp-ring.is-dashed { stroke-dasharray: 2 3; stroke: var(--naut-text-faint); }\n.naut-ov-cmp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-cmp-bar { stroke-width: 3.4; stroke-linecap: round; }\n.naut-ov-cmp-bar.is-more { stroke: var(--naut-kw-done); }\n.naut-ov-cmp-bar.is-less { stroke: var(--naut-orange); }\n.naut-ov-cmp-center-title { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cmp-center-sub { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cmp-tbl-wrap { width: 100%; overflow-x: auto; }\n.naut-ov-cmp-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-ov-cmp-table th, .naut-ov-cmp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-ov-cmp-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-ov-cmp-delta { font-weight: 600; color: var(--naut-text); }\n\n.naut-ov-sugg { padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg-2); margin-bottom: 8px; }\n.naut-ov-sugg.is-mark { border-left: 3px solid var(--naut-orange); }\n.naut-ov-sugg-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-sugg-why { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.45; margin-top: 3px; }\n.naut-ov-sugg-warn { font-size: var(--naut-font-xs); color: var(--naut-orange); margin-top: 3px; }\n.naut-ov-sugg-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }\n.naut-ov-sugg-actions button { font: inherit; font-size: 11px; padding: 2px 8px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-sugg-actions button:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-corr { padding: 7px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-corr:last-of-type { border-bottom: 0; }\n.naut-ov-corr.is-weak { opacity: 0.72; }\n.naut-ov-tag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--naut-border); color: var(--naut-text-muted); margin-left: 6px; }\n.naut-ov-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-li .is-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-addrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }\n.naut-ov-addrow input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 7px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); min-width: 0; }\n.naut-ov-addrow input.is-grow { flex: 1 1 120px; }\n.naut-ov-goal-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }\n.naut-ov-goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ov-goal-form input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 6px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); width: 100%; box-sizing: border-box; }\n.naut-ov-note { font-size: 11px; color: var(--naut-text-faint); margin-top: 8px; line-height: 1.45; grid-column: 1 / -1; }\n.naut-ov-modal-input { width: 100%; box-sizing: border-box; margin: 10px 0 12px; }\n.naut-ov-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }\n\n.naut-ov-stream-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.naut-ov-stream-readout { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 24px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; }\n.naut-ov-stream-readout-date { font-weight: 600; color: var(--naut-text); }\n.naut-ov-stream-readout-total { color: var(--naut-text); font-weight: 600; }\n.naut-ov-stream-readout-hint { color: var(--naut-text-faint); }\n.naut-ov-stream-readout-items { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--naut-text-muted); }\n.naut-ov-stream-readout-item { display: inline-flex; align-items: center; gap: 4px; }\n.naut-ov-stream-box { position: relative; width: 100%; border-radius: 10px; border: 1px solid var(--naut-border); overflow: hidden; background: var(--naut-bg); }\n.naut-ov-stream-box.is-galaxy { background: var(--naut-stream-space); }\n.naut-ov-stream-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }\n.naut-ov-stream-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; background: color-mix(in srgb, var(--naut-bg) 82%, transparent); color: var(--naut-text-muted); font-size: var(--naut-font-xs); }\n.naut-ov-stream-box.is-galaxy .naut-ov-stream-empty { background: color-mix(in srgb, var(--naut-stream-space) 82%, transparent); }\n.naut-ov-stream-empty.is-hidden { display: none; }\n.naut-ov-stream-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }\n.naut-ov-stream-legend .naut-ov-proj-chip.is-dim { opacity: 0.36; }\n.naut-ov-stream-smooth { display: inline-flex; align-items: center; gap: 5px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ov-stream-smooth input { width: 72px; accent-color: var(--naut-interactive); cursor: pointer; }\n.naut-ov-stream-smooth-val { font-family: var(--naut-font-mono); font-variant-numeric: tabular-nums; min-width: 24px; color: var(--naut-text); }\n\n@media (max-width: 900px) {\n  .naut-ov-main { grid-template-columns: 1fr; }\n  .naut-ov-tl-ghost { font-size: 34px; }\n  .naut-ov-tl-hint { display: none; }\n  .naut-ov-collapse-btn { display: inline-flex; }\n  .naut-ov-goal-form { grid-template-columns: 1fr; }\n}\n';
 
 // src/host/plugin-styles.js
 var FALLBACK_STYLE_ID = "nautilus-spiral-fallback-styles";
@@ -11910,7 +11956,7 @@ var PRO_TRIAL_DAYS = 14;
 var PRO_TRIAL_TRIGGER_OPENS = 2;
 var PRO_ENFORCE_LOCK = true;
 var PRO_GATE_START_DATE = "2026-12-04";
-var PRO_BUILD_DATE = "2026-12-10";
+var PRO_BUILD_DATE = "2026-12-13";
 var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 var PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
 var ONLINE_PRO_CHECK_INTERVAL_MS = 30 * 6e4;
@@ -11919,6 +11965,7 @@ var ONLINE_PRO_RETRY_THROTTLE_MS = 55e3;
 var PRO_SCOPES = Object.freeze({
   REVIEW: "review",
   OVERVIEW: "overview",
+  OVERVIEW_STREAM: "overview-stream",
   AI_PLANNER: "ai-planner",
   SPIRAL_25D: "spiral-25d"
 });
@@ -11946,6 +11993,12 @@ var PRO_FEATURE_REGISTRY = Object.freeze({
     trialEligible: true,
     lockedNoticeKey: "pro.spiral_25d_locked_notice",
     expiredNoticeKey: "pro.spiral_25d_expired_notice"
+  }),
+  [PRO_SCOPES.OVERVIEW_STREAM]: Object.freeze({
+    scope: PRO_SCOPES.OVERVIEW_STREAM,
+    trialEligible: true,
+    lockedNoticeKey: "pro.overview_stream_locked_notice",
+    expiredNoticeKey: "pro.overview_stream_expired_notice"
   })
 });
 function getProFeatureSpec(scope = PRO_SCOPES.REVIEW) {
@@ -14861,7 +14914,7 @@ ${md}`;
 var OB16 = __toESM(require("obsidian"), 1);
 
 // src/core/overview.js
-var OVERVIEW_CACHE_VERSION = 3;
+var OVERVIEW_CACHE_VERSION = 4;
 var AI_PROJ_OTHER_KEY = "__other__";
 var AI_PROJ_MAX_TOP = 6;
 var OVERVIEW_KINDS = [
@@ -14980,6 +15033,21 @@ function extractOverviewDay({
   }
   aiProj.sort((x, y) => x.a - y.a || x.b - y.b);
   const aiSessions = Number(aiDay2?.sessions) || 0;
+  const aiModels = {};
+  for (const [m, v] of Object.entries(aiDay2?.models || {})) {
+    const key = String(m || "").trim();
+    const tok = typeof v === "number" ? v : Number(v?.out || 0) + Number(v?.fresh || 0);
+    if (key && Number.isFinite(tok) && tok > 0) aiModels[key] = Math.round(tok);
+  }
+  const aiAgents = {};
+  for (const [ag, row] of Object.entries(aiDay2?.by || {})) {
+    const key = String(ag || "").trim();
+    const wall = Math.round(Number(row?.wall) || 0);
+    if (key && wall > 0) aiAgents[key] = wall;
+  }
+  if (!Object.keys(aiAgents).length && (Number(aiDay2?.wall) || 0) > 0) {
+    aiAgents.claude = Math.round(Number(aiDay2.wall));
+  }
   const gameIntervals = [];
   for (const g of gameSegs || []) {
     const ga = Number(g?.[0]), gb = Number(g?.[1]);
@@ -15055,6 +15123,8 @@ function extractOverviewDay({
     ai,
     aiProj,
     aiSessions,
+    aiModels,
+    aiAgents,
     mainTotal,
     mainDone,
     main,
@@ -15110,6 +15180,8 @@ function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       pts,
       aiPts,
       aiSessions: src.aiSessions || 0,
+      aiModels: src.aiModels && typeof src.aiModels === "object" ? src.aiModels : {},
+      aiAgents: src.aiAgents && typeof src.aiAgents === "object" ? src.aiAgents : {},
       mainTotal: src.mainTotal || 0,
       mainDone: src.mainDone || 0,
       mainList: src.main || [],
@@ -16295,6 +16367,60 @@ function renderDial2dAiWeek(ringG, doc, {
       }) + projSuffix
     }, ringG, doc);
   });
+}
+function appendLegendGlyph(parent, doc, kind) {
+  const svg = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12", class: "naut-ov-glyph" }, parent, doc);
+  if (kind === "main") {
+    svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
+  } else if (kind === "done") {
+    svgEl("circle", { cx: 6, cy: 6, r: 3.5, fill: "var(--naut-kw-done)" }, svg, doc);
+  } else if (kind === "ai") {
+    svgEl("path", { d: "M3,2L10,6L3,10Z", fill: "var(--naut-ai)" }, svg, doc);
+  } else {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: kind.color, "stroke-width": "3" }, svg, doc);
+  }
+}
+function drawLegendIcon(svg, doc, kind) {
+  if (kind === "start") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-muted)", "stroke-width": 1.2 }, svg, doc);
+    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-width": 2, "stroke-linecap": "round" }, svg, doc);
+  } else if (kind === "end") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-muted)", "stroke-width": 1.2, "stroke-dasharray": "4 2" }, svg, doc);
+    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-opacity": 0.45, "stroke-width": 2, "stroke-linecap": "round" }, svg, doc);
+  } else if (kind === "petal") {
+    svgEl("line", { x1: 1, y1: 11, x2: 1, y2: 2, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
+    svgEl("line", { x1: 6, y1: 11, x2: 6, y2: 5, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
+    svgEl("line", { x1: 11, y1: 11, x2: 11, y2: 7, stroke: "var(--naut-task)", "stroke-width": 3 }, svg, doc);
+  } else if (kind === "gravity") {
+    svgEl("circle", { cx: 6.8, cy: 5.2, r: 3.8, fill: "var(--naut-task)", "fill-opacity": 0.08, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 1 }, svg, doc);
+    svgEl("circle", { cx: 9.5, cy: 2.5, r: 1.3, fill: "var(--naut-task)", opacity: 0.75 }, svg, doc);
+  } else if (kind === "anom") {
+    svgEl("circle", { cx: 6, cy: 6, r: 3, fill: "var(--naut-orange)", opacity: 0.78 }, svg, doc);
+  } else if (kind === "frag") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-faint)", "stroke-dasharray": "1.5 1.8" }, svg, doc);
+  } else if (kind === "inferred") {
+    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-width": 2, "stroke-dasharray": "1 2", opacity: 0.5 }, svg, doc);
+  } else if (kind === "note") {
+    const txt = svgEl("text", { x: 6, y: 10, "font-size": 10, "text-anchor": "middle", fill: "var(--naut-text-muted)" }, svg, doc);
+    txt.textContent = "✎";
+  } else if (kind === "nudge") {
+    svgEl("path", { d: "M6,9 L3,4 L9,4Z", fill: "var(--naut-text-faint)" }, svg, doc);
+  } else if (kind === "ds") {
+    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
+  } else if (kind === "win") {
+    svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-task)", "fill-opacity": 0.25, stroke: "var(--naut-task)" }, svg, doc);
+  } else if (kind === "main") {
+    svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
+  } else if (kind === "hatch") {
+    svgEl("rect", { x: 1, y: 1, width: 10, height: 10, fill: "none", stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
+  } else if (kind === "aiStack") {
+    svgEl("rect", { x: 2, y: 6, width: 8, height: 4, rx: 1, fill: "var(--naut-kw-done)" }, svg, doc);
+    svgEl("rect", { x: 2, y: 2, width: 8, height: 4, rx: 1, fill: "var(--naut-ai)" }, svg, doc);
+  } else if (kind === "focus") {
+    svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-text)", "fill-opacity": 0.08 }, svg, doc);
+    svgEl("line", { x1: 0, y1: 2, x2: 12, y2: 2, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
+    svgEl("line", { x1: 0, y1: 10, x2: 12, y2: 10, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
+  }
 }
 
 // src/ui/overview/gravity.js
@@ -20925,6 +21051,1355 @@ function createDialPlayback({ zoomBar, svg, dial3d = null, state, plugin, signal
   };
 }
 
+// src/core/overview-stream.js
+var STREAM_SKINS = Object.freeze(["galaxy", "ink"]);
+var STREAM_FACETS = Object.freeze(["projects", "models", "agents", "energy"]);
+var STREAM_BASELINES = Object.freeze(["wiggle", "percent", "stacked"]);
+var STREAM_GALAXY_PALETTE = Object.freeze([
+  "#f39b6d",
+  "#4fd8cb",
+  "#6aa9ff",
+  "#b88cff",
+  "#f2c15a",
+  "#ec7aa8"
+]);
+var STREAM_GALAXY_OTHER = "#92a2b8";
+var ENERGY_SPECS = Object.freeze([
+  Object.freeze({ key: "main", labelKey: "overview.kind_main", tokenVar: "--naut-main", galaxyColor: "#ff8c69" }),
+  Object.freeze({ key: "plan", labelKey: "overview.kind_plan", tokenVar: "--naut-kw-done", galaxyColor: "#52e3a8" }),
+  Object.freeze({ key: "unplan", labelKey: "overview.kind_unplan", tokenVar: "--naut-done", galaxyColor: "#4dd4cc" }),
+  Object.freeze({ key: "event", labelKey: "overview.kind_event", tokenVar: "--naut-event", galaxyColor: "#f5c256" }),
+  Object.freeze({ key: "game", labelKey: "overview.kind_game", tokenVar: "--naut-game", galaxyColor: "#d978c4" }),
+  Object.freeze({ key: "ai", labelKey: "overview.kind_ai", tokenVar: "--naut-ai", galaxyColor: "#f59e6c" })
+]);
+var BUILTIN_AGENT_GALAXY = Object.freeze({
+  claude: "#f6976a",
+  antigravity: "#46e2bd",
+  codex: "#80a6ff",
+  dsh: "#6d88ff",
+  workbuddy: "#5be39d"
+});
+var clamp6 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var capWord = (w) => w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : "";
+function normalizeStreamModelName(raw = "") {
+  let s = String(raw || "").trim();
+  if (!s) return "";
+  s = s.replace(/^(?:claude|anthropic|openai|google|deepseek)\//i, "").trim();
+  s = s.replace(/-\d{8}$/, "");
+  const claudeM = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/i.exec(s);
+  if (claudeM) {
+    const fam = capWord(claudeM[1]);
+    return claudeM[3] ? `${fam} ${claudeM[2]}.${claudeM[3]}` : `${fam} ${claudeM[2]}`;
+  }
+  const gptM = /^gpt-(\d+(?:\.\d+)?)(?:-([a-z0-9]+))?/i.exec(s);
+  if (gptM) {
+    return gptM[2] ? `GPT-${gptM[1]} ${capWord(gptM[2])}` : `GPT-${gptM[1]}`;
+  }
+  const gemM = /^gemini-(\d+(?:\.\d+)?)(?:-([a-z0-9]+))?/i.exec(s);
+  if (gemM) {
+    return gemM[2] ? `Gemini ${gemM[1]} ${capWord(gemM[2])}` : `Gemini ${gemM[1]}`;
+  }
+  if (/^deepseek/i.test(s)) {
+    const dsM = /^deepseek[-_ ]?(v\d+(?:\.\d+)?|r\d+|flash|pro|chat|reasoner)/i.exec(s);
+    if (dsM) {
+      const tok = dsM[1];
+      const suffix = /^[vr]\d/i.test(tok) ? tok.toUpperCase() : capWord(tok);
+      return `DeepSeek ${suffix}`.slice(0, 18);
+    }
+    return "DeepSeek";
+  }
+  if (/^antigravity$/i.test(s)) return "Antigravity";
+  return s.length > 20 ? `${s.slice(0, 19)}…` : s;
+}
+function gaussianSmooth1d2(values, radiusDays = 5) {
+  const n = values?.length || 0;
+  const out = new Float64Array(n);
+  if (!n) return out;
+  if (radiusDays <= 1 || n < 3) {
+    for (let i = 0; i < n; i++) out[i] = Math.max(0, Number(values[i]) || 0);
+    return out;
+  }
+  const sigma = Math.max(0.6, radiusDays * 0.42);
+  const half = Math.ceil(sigma * 2.4);
+  const kernel = new Float64Array(half * 2 + 1);
+  for (let k = -half; k <= half; k++) {
+    kernel[k + half] = Math.exp(-(k * k) / (2 * sigma * sigma));
+  }
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let wSum = 0;
+    for (let k = -half; k <= half; k++) {
+      const j = i + k;
+      if (j < 0 || j >= n) continue;
+      const w = kernel[k + half];
+      sum += (Number(values[j]) || 0) * w;
+      wSum += w;
+    }
+    out[i] = wSum > 0 ? Math.max(0, sum / wSum) : 0;
+  }
+  return out;
+}
+function sampleStreamSpline(vals, tNorm) {
+  const n = vals?.length || 0;
+  if (n === 0) return 0;
+  if (n === 1) return Math.max(0, Number(vals[0]) || 0);
+  const u = clamp6(tNorm, 0, 1) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(u));
+  const f = u - i;
+  const p0 = Number(vals[Math.max(0, i - 1)]) || 0;
+  const p1 = Number(vals[i]) || 0;
+  const p2 = Number(vals[i + 1]) || 0;
+  const p3 = Number(vals[Math.min(n - 1, i + 2)]) || 0;
+  const f2 = f * f;
+  const f3 = f2 * f;
+  const v = 0.5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2 + (-p0 + 3 * p1 - 3 * p2 + p3) * f3);
+  return Number.isFinite(v) ? Math.max(0, v) : 0;
+}
+function createOtherBucket(tailCount, n) {
+  return {
+    key: AI_PROJ_OTHER_KEY,
+    label: tailCount > 0 ? t("overview.ai_proj_other_tpl", { v0: tailCount }) : t("overview.ai_proj_other"),
+    tokenVar: "--naut-proj-other",
+    galaxyColor: STREAM_GALAXY_OTHER,
+    raw: new Float64Array(n),
+    total: 0
+  };
+}
+function finalizeBuckets(bucketList, n) {
+  let totalSum = 0;
+  let activeDays = 0;
+  for (let i = 0; i < n; i++) {
+    let daySum = 0;
+    for (const s of bucketList) daySum += s.raw[i];
+    if (daySum > 0) activeDays++;
+    totalSum += daySum;
+  }
+  return { series: bucketList, totalSum, activeDays };
+}
+function extractStreamSeries(days = [], facet = "projects", { topN = AI_PROJ_MAX_TOP, catalog = null } = {}) {
+  const n = days.length;
+  if (facet === "projects") {
+    const pal = buildAiProjectPalette(days, topN);
+    const buckets2 = pal.top.map((item) => ({
+      key: item.key,
+      label: item.label,
+      tokenVar: `--naut-proj-${item.rank}`,
+      galaxyColor: STREAM_GALAXY_PALETTE[item.rank % STREAM_GALAXY_PALETTE.length],
+      raw: new Float64Array(n),
+      total: 0
+    }));
+    const otherBucket = createOtherBucket(pal.otherCount, n);
+    const byKey2 = new Map(buckets2.map((b) => [b.key, b]));
+    byKey2.set(AI_PROJ_OTHER_KEY, otherBucket);
+    for (let i = 0; i < n; i++) {
+      const d = days[i];
+      const segsByBucket = /* @__PURE__ */ new Map();
+      const pushSeg = (a, b, rawP) => {
+        if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return;
+        const res = pal.resolve(rawP);
+        if (!segsByBucket.has(res.key)) segsByBucket.set(res.key, []);
+        segsByBucket.get(res.key).push([a, b]);
+      };
+      const projSrc = Array.isArray(d?.aiProj) && d.aiProj.length ? d.aiProj : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+      for (const sg of projSrc) pushSeg(sg.a, sg.b, sg.p);
+      for (const sg of d?.aiTasks || []) pushSeg(sg.a, sg.b, sg.p ?? extractAiProjectName(sg.l));
+      for (const [key, segs] of segsByBucket.entries()) {
+        const m = Math.round(unionMin(segs));
+        if (!(m > 0)) continue;
+        const b = byKey2.get(key) || otherBucket;
+        b.raw[i] += m;
+        b.total += m;
+      }
+    }
+    const nonEmpty2 = [...buckets2, ...otherBucket.total > 0 ? [otherBucket] : []].filter((b) => b.total > 0);
+    return { facet, unit: "min", ...finalizeBuckets(nonEmpty2, n) };
+  }
+  if (facet === "models") {
+    const totals = /* @__PURE__ */ new Map();
+    const perDay = [];
+    for (let i = 0; i < n; i++) {
+      const mMap = /* @__PURE__ */ new Map();
+      for (const [rawName, tokRaw] of Object.entries(days[i]?.aiModels || {})) {
+        const tok = Number(tokRaw) || 0;
+        const name = normalizeStreamModelName(rawName);
+        if (!name || !(tok > 0)) continue;
+        mMap.set(name, (mMap.get(name) || 0) + tok);
+        totals.set(name, (totals.get(name) || 0) + tok);
+      }
+      perDay.push(mMap);
+    }
+    const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const top = sorted.slice(0, Math.max(1, topN));
+    const tailCount = Math.max(0, sorted.length - top.length);
+    const buckets2 = top.map(([name], rank) => ({
+      key: name,
+      label: name,
+      tokenVar: `--naut-proj-${rank % 6}`,
+      galaxyColor: STREAM_GALAXY_PALETTE[rank % STREAM_GALAXY_PALETTE.length],
+      raw: new Float64Array(n),
+      total: 0
+    }));
+    const otherBucket = createOtherBucket(tailCount, n);
+    const byKey2 = new Map(buckets2.map((b) => [b.key, b]));
+    for (let i = 0; i < n; i++) {
+      for (const [name, tok] of perDay[i].entries()) {
+        const b = byKey2.get(name) || otherBucket;
+        b.raw[i] += tok;
+        b.total += tok;
+      }
+    }
+    const nonEmpty2 = [...buckets2, ...otherBucket.total > 0 ? [otherBucket] : []].filter((b) => b.total > 0);
+    return { facet, unit: "tok", ...finalizeBuckets(nonEmpty2, n) };
+  }
+  if (facet === "agents") {
+    const totals = /* @__PURE__ */ new Map();
+    for (let i = 0; i < n; i++) {
+      for (const [ag, wall] of Object.entries(days[i]?.aiAgents || {})) {
+        const m = Number(wall) || 0;
+        if (m > 0) totals.set(ag, (totals.get(ag) || 0) + m);
+      }
+    }
+    const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const buckets2 = sorted.map(([ag], idx) => ({
+      key: ag,
+      label: aiAgentName(ag, catalog),
+      tokenVar: AI_AGENTS[ag] ? `--naut-ai-${ag}` : `--naut-proj-${idx % 6}`,
+      fallbackColor: aiAgentColor(ag, catalog),
+      galaxyColor: BUILTIN_AGENT_GALAXY[ag] || STREAM_GALAXY_PALETTE[idx % STREAM_GALAXY_PALETTE.length],
+      raw: new Float64Array(n),
+      total: 0
+    }));
+    const byKey2 = new Map(buckets2.map((b) => [b.key, b]));
+    for (let i = 0; i < n; i++) {
+      for (const [ag, wall] of Object.entries(days[i]?.aiAgents || {})) {
+        const b = byKey2.get(ag);
+        const m = Number(wall) || 0;
+        if (b && m > 0) {
+          b.raw[i] += m;
+          b.total += m;
+        }
+      }
+    }
+    return { facet, unit: "min", ...finalizeBuckets(buckets2, n) };
+  }
+  const buckets = ENERGY_SPECS.map((spec) => ({
+    key: spec.key,
+    label: t(spec.labelKey),
+    tokenVar: spec.tokenVar,
+    galaxyColor: spec.galaxyColor,
+    raw: new Float64Array(n),
+    total: 0
+  }));
+  const byKey = new Map(buckets.map((b) => [b.key, b]));
+  for (let i = 0; i < n; i++) {
+    const d = days[i];
+    const kindSegs = { main: [], plan: [], unplan: [], event: [], game: [] };
+    for (const sg of d?.segs || []) {
+      if (kindSegs[sg.k] && sg.b > sg.a) kindSegs[sg.k].push([sg.a, sg.b]);
+    }
+    for (const [k, list] of Object.entries(kindSegs)) {
+      const m = Math.round(unionMin(list));
+      if (m > 0) {
+        const b = byKey.get(k);
+        b.raw[i] = m;
+        b.total += m;
+      }
+    }
+    const aiMin = Math.round(Number(d?.aiMin) || 0);
+    if (aiMin > 0) {
+      const b = byKey.get("ai");
+      b.raw[i] = aiMin;
+      b.total += aiMin;
+    }
+  }
+  const nonEmpty = buckets.filter((b) => b.total > 0);
+  return { facet: "energy", unit: "min", ...finalizeBuckets(nonEmpty, n) };
+}
+function chooseDefaultStreamFacet(days = []) {
+  for (const d of days) {
+    if ((d?.aiProj || []).some((s) => normalizeAiProjectName(s.p))) return "projects";
+  }
+  for (const d of days) {
+    if (Object.keys(d?.aiModels || {}).length) return "models";
+  }
+  for (const d of days) {
+    if (Object.keys(d?.aiAgents || {}).length) return "agents";
+  }
+  return "energy";
+}
+function buildStreamGeometry({
+  days = [],
+  facet = "projects",
+  baseline = "wiggle",
+  smooth = 5,
+  width = 760,
+  height = 360,
+  topN = AI_PROJ_MAX_TOP,
+  catalog = null
+} = {}) {
+  const W = Math.max(240, Math.round(Number(width) || 760));
+  const H = Math.max(180, Math.round(Number(height) || 360));
+  const padL = 16;
+  const padR = 16;
+  const padT = 22;
+  const padB = 30;
+  const plotW = Math.max(80, W - padL - padR);
+  const plotH = Math.max(60, H - padT - padB);
+  const extracted = extractStreamSeries(days, facet, { topN, catalog });
+  const n = days.length;
+  if (!n || !(extracted.totalSum > 0) || !extracted.series.length) {
+    return {
+      ...extracted,
+      days,
+      baseline,
+      W,
+      H,
+      padL,
+      padR,
+      padT,
+      padB,
+      plotW,
+      plotH,
+      samples: 0,
+      xs: new Float64Array(0),
+      layers: [],
+      labels: []
+    };
+  }
+  const effSmooth = n >= 120 ? Math.max(smooth, Math.round(smooth * 1.4)) : smooth;
+  const smoothed = extracted.series.map((s) => ({
+    ...s,
+    smooth: gaussianSmooth1d2(s.raw, effSmooth)
+  }));
+  const bySize = [...smoothed].sort((a, b) => b.total - a.total);
+  const ordered = [];
+  for (let i = 0; i < bySize.length; i++) {
+    if (i % 2 === 0) ordered.push(bySize[i]);
+    else ordered.unshift(bySize[i]);
+  }
+  const samples = clamp6(Math.floor(plotW / 2), 96, 680);
+  const xs = new Float64Array(samples);
+  for (let xi = 0; xi < samples; xi++) {
+    xs[xi] = padL + plotW * xi / (samples - 1);
+  }
+  const m = ordered.length;
+  const vals = ordered.map((s) => {
+    const arr = new Float64Array(samples);
+    for (let xi = 0; xi < samples; xi++) {
+      arr[xi] = n === 1 ? s.smooth[0] : sampleStreamSpline(s.smooth, xi / (samples - 1));
+    }
+    return arr;
+  });
+  const totalsAtX = new Float64Array(samples);
+  for (let xi = 0; xi < samples; xi++) {
+    let sum = 0;
+    for (let j = 0; j < m; j++) sum += vals[j][xi];
+    totalsAtX[xi] = sum;
+    if (baseline === "percent" && sum > 0) {
+      for (let j = 0; j < m; j++) vals[j][xi] /= sum;
+    }
+  }
+  const g0 = new Float64Array(samples);
+  if (baseline === "wiggle" && m > 0) {
+    let yBase = 0;
+    g0[0] = 0;
+    for (let xi = 1; xi < samples; xi++) {
+      const tot = totalsAtX[xi];
+      if (tot > 1e-9) {
+        let num = 0;
+        for (let j = 0; j < m; j++) {
+          const df = vals[j][xi] - vals[j][xi - 1];
+          let inner = 0;
+          for (let k = 0; k < j; k++) inner += vals[k][xi] - vals[k][xi - 1];
+          num += (0.5 * df + inner) * vals[j][xi];
+        }
+        yBase -= num / tot;
+      }
+      g0[xi] = yBase;
+    }
+    let minMid = Infinity;
+    let maxMid = -Infinity;
+    for (let xi = 0; xi < samples; xi++) {
+      minMid = Math.min(minMid, g0[xi]);
+      maxMid = Math.max(maxMid, g0[xi] + totalsAtX[xi]);
+    }
+    const shift = -0.5 * (minMid + maxMid);
+    for (let xi = 0; xi < samples; xi++) g0[xi] += shift;
+  }
+  let minV = Infinity;
+  let maxV = -Infinity;
+  for (let xi = 0; xi < samples; xi++) {
+    const bot = g0[xi];
+    let top = bot;
+    for (let j = 0; j < m; j++) top += vals[j][xi];
+    minV = Math.min(minV, bot);
+    maxV = Math.max(maxV, top);
+  }
+  const spanV = Math.max(1e-6, maxV - minV);
+  const yScale = plotH * 0.9 / spanV;
+  const yOffset = padT + plotH * 0.5 + (maxV + minV) * 0.5 * yScale;
+  const layers = ordered.map((s, j) => ({
+    ...s,
+    y0: new Float64Array(samples),
+    y1: new Float64Array(samples),
+    valAtX: vals[j]
+  }));
+  for (let xi = 0; xi < samples; xi++) {
+    let acc = g0[xi];
+    for (let j = 0; j < m; j++) {
+      const v = vals[j][xi];
+      const botPx = yOffset - acc * yScale;
+      acc += v;
+      const topPx = yOffset - acc * yScale;
+      layers[j].y0[xi] = botPx;
+      layers[j].y1[xi] = topPx;
+    }
+  }
+  const labels = [];
+  const placedBoxes = [];
+  const margin = Math.max(8, Math.floor(samples * 0.08));
+  for (let j = 0; j < layers.length; j++) {
+    const L = layers[j];
+    let bestXi = -1;
+    let bestH = 0;
+    for (let xi = margin; xi < samples - margin; xi++) {
+      const h = L.y0[xi] - L.y1[xi];
+      if (h > bestH) {
+        bestH = h;
+        bestXi = xi;
+      }
+    }
+    if (bestXi < 0 || bestH < 18) continue;
+    const cx = xs[bestXi];
+    const cy = 0.5 * (L.y0[bestXi] + L.y1[bestXi]);
+    let textW = 0;
+    for (let ci = 0; ci < L.label.length; ci++) textW += L.label.charCodeAt(ci) > 127 ? 11.2 : 7;
+    const approxW = Math.min(180, textW + 16);
+    const box = { x0: cx - approxW / 2, x1: cx + approxW / 2, y0: cy - 10, y1: cy + 10 };
+    const collides = placedBoxes.some(
+      (b) => !(box.x1 < b.x0 - 6 || box.x0 > b.x1 + 6 || box.y1 < b.y0 - 4 || box.y0 > b.y1 + 4)
+    );
+    if (!collides && box.x0 > padL + 4 && box.x1 < W - padR - 4) {
+      placedBoxes.push(box);
+      labels.push({
+        label: L.label,
+        key: L.key,
+        x: cx,
+        y: cy,
+        h: bestH,
+        tokenVar: L.tokenVar,
+        fallbackColor: L.fallbackColor,
+        galaxyColor: L.galaxyColor
+      });
+    }
+  }
+  return {
+    ...extracted,
+    days,
+    baseline,
+    W,
+    H,
+    padL,
+    padR,
+    padT,
+    padB,
+    plotW,
+    plotH,
+    samples,
+    xs,
+    layers,
+    labels
+  };
+}
+function dayIndexFromStreamX(geom, x) {
+  const n = geom?.days?.length || 0;
+  if (!n) return -1;
+  if (n === 1) return 0;
+  const u = ((Number(x) || 0) - (geom.padL || 0)) / Math.max(1, geom.plotW || 1);
+  return clamp6(Math.round(u * (n - 1)), 0, n - 1);
+}
+function seriesKeyAtStreamPoint(geom, x, y) {
+  const samples = geom?.samples || 0;
+  if (!samples || !geom?.layers?.length) return null;
+  const u = clamp6(((Number(x) || 0) - (geom.padL || 0)) / Math.max(1, geom.plotW || 1), 0, 1);
+  const xi = Math.min(samples - 1, Math.round(u * (samples - 1)));
+  for (let i = geom.layers.length - 1; i >= 0; i--) {
+    const L = geom.layers[i];
+    if (y >= L.y1[xi] && y <= L.y0[xi]) return L.key;
+  }
+  return null;
+}
+
+// src/ui/overview/stream-render.js
+var SPARK_LUT = [
+  "rgba(255,252,244,0.60)",
+  "rgba(255,252,244,0.72)",
+  "rgba(255,252,244,0.84)",
+  "rgba(255,252,244,0.95)"
+];
+var galaxyCache = /* @__PURE__ */ new WeakMap();
+function getGalaxyAssets(geom) {
+  let cached = galaxyCache.get(geom);
+  if (cached) return cached;
+  const { W, H, padB, xs, samples, layers } = geom;
+  const bgRand = mulberry32(99173);
+  const starYMax = Math.max(20, H - padB);
+  const stars = [];
+  for (let i = 0; i < 150; i++) {
+    stars.push({
+      x: bgRand() * W,
+      y: bgRand() * starYMax,
+      r: 0.4 + bgRand() * 0.95,
+      fill: `rgba(220, 232, 255, ${(0.08 + bgRand() * 0.28).toFixed(2)})`
+    });
+  }
+  const layerParticles = layers.map((L, li) => {
+    const rgb = colorToRgb(L.galaxyColor);
+    const alphaLUT = Array.from({ length: 8 }, (_, k) => rgba(rgb, 0.14 + k / 7 * 0.58));
+    const pts = [];
+    if (samples > 0) {
+      const pRand = mulberry32(7717 + li * 997);
+      let areaPx = 0;
+      for (let xi = 0; xi < samples; xi += 4) areaPx += Math.max(0, L.y0[xi] - L.y1[xi]);
+      const pCount = Math.max(220, Math.min(2e3, Math.round(350 + areaPx * 0.32)));
+      for (let pi = 0; pi < pCount; pi++) {
+        const u = pRand();
+        const fxi = u * (samples - 1);
+        const i0 = Math.floor(fxi);
+        const i1 = Math.min(samples - 1, i0 + 1);
+        const fracX = fxi - i0;
+        const x = xs[i0] + (xs[i1] - xs[i0]) * fracX;
+        const yTop = L.y1[i0] + (L.y1[i1] - L.y1[i0]) * fracX;
+        const yBot = L.y0[i0] + (L.y0[i1] - L.y0[i0]) * fracX;
+        const rawV = (pRand() + pRand() + pRand()) / 3;
+        const isSpark = pRand() < 0.032;
+        const r = isSpark ? 1.1 + pRand() * 1.1 : 0.55 + pRand() * 1;
+        const sparkAlphaIdx = Math.min(3, Math.floor(pRand() * 4));
+        const span = yBot - yTop;
+        if (span < 1.2) continue;
+        pts.push({ u, x, yTop, span, rawV, r, isSpark, sparkAlphaIdx });
+      }
+    }
+    return { alphaLUT, pts };
+  });
+  cached = { stars, layerParticles };
+  galaxyCache.set(geom, cached);
+  return cached;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = a + 1831565813 | 0;
+    let t2 = Math.imul(a ^ a >>> 15, 1 | a);
+    t2 = t2 + Math.imul(t2 ^ t2 >>> 7, 61 | t2) ^ t2;
+    return ((t2 ^ t2 >>> 14) >>> 0) / 4294967296;
+  };
+}
+function rgba(rgb, a) {
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+}
+function mixRgb(a, b, t2) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t2),
+    Math.round(a[1] + (b[1] - a[1]) * t2),
+    Math.round(a[2] + (b[2] - a[2]) * t2)
+  ];
+}
+function colorToRgb(col, fallback = [120, 130, 145]) {
+  return parseCssColorToRgb(col) || fallback;
+}
+function readStreamInkPalette(win, el) {
+  const cs = typeof win?.getComputedStyle === "function" && el ? win.getComputedStyle(el) : null;
+  const g = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
+  const bg = g("--naut-bg", "#ffffff");
+  const bg2 = g("--naut-bg-2", "#f5f6f8");
+  const border = g("--naut-border", "#e0e2e6");
+  const text = g("--naut-text", "#222222");
+  const muted = g("--naut-text-muted", "#5c6370");
+  const faint = g("--naut-text-faint", "#8b919d");
+  const streamSpace = g("--naut-stream-space", "#050608");
+  const font = resolveCanvasFontFamily(cs);
+  const mono = g("--naut-font-mono", "ui-monospace, SFMono-Regular, Menlo, monospace");
+  const bgRgb = colorToRgb(bg, [255, 255, 255]);
+  const isDark = (bgRgb[0] * 299 + bgRgb[1] * 587 + bgRgb[2] * 114) / 1e3 < 128;
+  const tokens = {
+    "--naut-main": mixCssColors(g("--naut-main", "#cf4d4a"), g("--naut-kw-done", "#629c7f"), 0.45),
+    "--naut-kw-done": g("--naut-kw-done", "#629c7f"),
+    "--naut-done": g("--naut-done", "#9ed6b4"),
+    "--naut-event": g("--naut-event", "#d9a441"),
+    "--naut-game": g("--naut-game", "#9c6496"),
+    "--naut-ai": g("--naut-ai", "#d97757"),
+    "--naut-ai-claude": g("--naut-ai-claude", "#d97757"),
+    "--naut-ai-codex": g("--naut-ai-codex", "#525663"),
+    "--naut-ai-workbuddy": g("--naut-ai-workbuddy", "#17a57f"),
+    "--naut-ai-dsh": g("--naut-ai-dsh", "#4d6bfe"),
+    "--naut-ai-antigravity": g("--naut-ai-antigravity", "#558ce6"),
+    "--naut-proj-0": g("--naut-proj-0", "#c76f52"),
+    "--naut-proj-1": g("--naut-proj-1", "#4f8a8b"),
+    "--naut-proj-2": g("--naut-proj-2", "#7b6ea8"),
+    "--naut-proj-3": g("--naut-proj-3", "#b88a44"),
+    "--naut-proj-4": g("--naut-proj-4", "#567ea8"),
+    "--naut-proj-5": g("--naut-proj-5", "#a8647c"),
+    "--naut-proj-other": g("--naut-proj-other", faint)
+  };
+  return {
+    bg,
+    bg2,
+    border,
+    text,
+    muted,
+    faint,
+    streamSpace,
+    isDark,
+    font,
+    mono,
+    resolveToken: (tokenVar, fallback) => tokens[tokenVar] || fallback || faint
+  };
+}
+function drawDateAxis(ctx, geom, pal, forceDark) {
+  const { days, padL, plotW, H, padB } = geom;
+  const n = days?.length || 0;
+  if (!n) return;
+  ctx.save();
+  ctx.font = `11px ${pal.mono}`;
+  ctx.textBaseline = "bottom";
+  ctx.textAlign = "center";
+  const tickColor = forceDark ? "rgba(218, 224, 235, 0.52)" : pal.faint;
+  const lineColor = forceDark ? "rgba(255, 255, 255, 0.06)" : rgba(colorToRgb(pal.border), pal.isDark ? 0.55 : 0.7);
+  const stepPx = n > 200 ? 64 : 58;
+  let lastX = -999;
+  for (let i = 0; i < n; i++) {
+    const x = n === 1 ? padL + plotW * 0.5 : padL + plotW * i / (n - 1);
+    const d = days[i].date || "";
+    const isMonthStart = d.endsWith("-01");
+    const isSparse = n <= 40 && i % 5 === 0 || n > 40 && n <= 120 && (isMonthStart || d.endsWith("-15"));
+    const show = n === 1 || (n > 150 ? isMonthStart : isMonthStart || isSparse || i === 0 || i === n - 1);
+    if (!show || x - lastX < stepPx) continue;
+    lastX = x;
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, 14);
+    ctx.lineTo(x, H - padB + 4);
+    ctx.stroke();
+    ctx.fillStyle = tickColor;
+    const label = n > 150 ? d.slice(2, 7).replace("-", "/") : d.slice(5);
+    ctx.fillText(label, x, H - 6);
+  }
+  ctx.restore();
+}
+function drawRoundedPill(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === "function") {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+}
+function renderInkBuffer(ctx, geom, pal, focusKey) {
+  const { W, H, padT, padB, xs, samples, layers, labels } = geom;
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, W, H);
+  drawDateAxis(ctx, geom, pal, pal.isDark);
+  if (!samples || !layers.length) return;
+  const textRgb = colorToRgb(pal.text, pal.isDark ? [218, 218, 218] : [34, 34, 34]);
+  const bgRgb = colorToRgb(pal.bg, pal.isDark ? [30, 30, 30] : [255, 255, 255]);
+  for (const L of layers) {
+    const isDim = focusKey != null && L.key !== focusKey;
+    const isHit = focusKey != null && L.key === focusKey;
+    const col = pal.resolveToken(L.tokenVar, L.fallbackColor);
+    const rgb = colorToRgb(col);
+    ctx.save();
+    ctx.globalAlpha = isDim ? 0.16 : isHit ? 1 : 0.92;
+    ctx.beginPath();
+    ctx.moveTo(xs[0], L.y1[0]);
+    for (let xi = 1; xi < samples; xi++) ctx.lineTo(xs[xi], L.y1[xi]);
+    for (let xi = samples - 1; xi >= 0; xi--) ctx.lineTo(xs[xi], L.y0[xi]);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, rgba(rgb, pal.isDark ? 0.42 : 0.34));
+    grad.addColorStop(0.5, rgba(rgb, pal.isDark ? 0.28 : 0.22));
+    grad.addColorStop(1, rgba(rgb, pal.isDark ? 0.4 : 0.32));
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.clip();
+    const striaCount = 7;
+    for (let k = 1; k <= striaCount; k++) {
+      const frac = k / (striaCount + 1);
+      const edgeBias = 0.5 + 0.5 * Math.sin((frac - 0.5) * Math.PI);
+      const tPos = 0.5 * frac + 0.5 * edgeBias;
+      ctx.beginPath();
+      for (let xi = 0; xi < samples; xi++) {
+        const py = L.y1[xi] + (L.y0[xi] - L.y1[xi]) * tPos;
+        if (xi === 0) ctx.moveTo(xs[xi], py);
+        else ctx.lineTo(xs[xi], py);
+      }
+      const nearCore = Math.abs(tPos - 0.5) < 0.15;
+      ctx.strokeStyle = rgba(mixRgb(rgb, textRgb, nearCore ? 0.24 : 0.12), nearCore ? 0.34 : 0.18);
+      ctx.lineWidth = nearCore ? 1.05 : 0.7;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = isDim ? 0.18 : 0.85;
+    ctx.strokeStyle = rgba(mixRgb(rgb, textRgb, 0.26), 0.72);
+    ctx.lineWidth = isHit ? 1.5 : 1.05;
+    ctx.beginPath();
+    for (let xi = 0; xi < samples; xi++) xi === 0 ? ctx.moveTo(xs[xi], L.y1[xi]) : ctx.lineTo(xs[xi], L.y1[xi]);
+    ctx.stroke();
+    ctx.beginPath();
+    for (let xi = 0; xi < samples; xi++) xi === 0 ? ctx.moveTo(xs[xi], L.y0[xi]) : ctx.lineTo(xs[xi], L.y0[xi]);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.font = `600 11px ${pal.font}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const lb of labels) {
+    const isDim = focusKey != null && lb.key !== focusKey;
+    ctx.globalAlpha = isDim ? 0.22 : 0.96;
+    const col = pal.resolveToken(lb.tokenVar, lb.fallbackColor);
+    const w = Math.min(180, ctx.measureText(lb.label).width + 14);
+    const h = 18;
+    ctx.fillStyle = rgba(bgRgb, 0.88);
+    ctx.strokeStyle = rgba(colorToRgb(col), 0.55);
+    ctx.lineWidth = 1;
+    drawRoundedPill(ctx, lb.x - w / 2, lb.y - h / 2, w, h, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.text;
+    ctx.fillText(lb.label, lb.x, lb.y + 0.5, w - 10);
+  }
+  ctx.restore();
+}
+function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
+  const { W, H, xs, samples, layers, labels } = geom;
+  ctx.fillStyle = pal.streamSpace;
+  ctx.fillRect(0, 0, W, H);
+  const gAssets = getGalaxyAssets(geom);
+  ctx.save();
+  for (const st of gAssets.stars) {
+    ctx.fillStyle = st.fill;
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  drawDateAxis(ctx, geom, pal, true);
+  if (!samples || !layers.length) return;
+  for (let li = 0; li < layers.length; li++) {
+    const L = layers[li];
+    const isDim = focusKey != null && L.key !== focusKey;
+    const isHit = focusKey != null && L.key === focusKey;
+    const rgb = colorToRgb(L.galaxyColor);
+    const coreWhite = mixRgb(rgb, [255, 252, 245], 0.62);
+    const deepTint = mixRgb(rgb, [10, 12, 18], 0.58);
+    ctx.save();
+    ctx.globalAlpha = isDim ? 0.14 : 1;
+    ctx.beginPath();
+    ctx.moveTo(xs[0], L.y1[0]);
+    for (let xi = 1; xi < samples; xi++) ctx.lineTo(xs[xi], L.y1[xi]);
+    for (let xi = samples - 1; xi >= 0; xi--) ctx.lineTo(xs[xi], L.y0[xi]);
+    ctx.closePath();
+    ctx.fillStyle = rgba(deepTint, 0.36);
+    ctx.fill();
+    ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
+    const filCount = 8;
+    for (let f = 0; f < filCount; f++) {
+      const frac = (f + 0.5) / filCount;
+      const distCenter = Math.abs(frac - 0.5) * 2;
+      const isMainFilament = f === 3 || f === 4;
+      ctx.beginPath();
+      for (let xi = 0; xi < samples; xi++) {
+        const span = L.y0[xi] - L.y1[xi];
+        const ripple = Math.sin(xi * 0.12 + f * 1.7 + li + driftPhase) * Math.min(3.4, span * 0.06);
+        const py = L.y1[xi] + span * frac + ripple;
+        if (xi === 0) ctx.moveTo(xs[xi], py);
+        else ctx.lineTo(xs[xi], py);
+      }
+      ctx.strokeStyle = isMainFilament ? rgba(coreWhite, isHit ? 0.42 : 0.28) : rgba(rgb, (1 - distCenter * 0.45) * (isHit ? 0.24 : 0.15));
+      ctx.lineWidth = isMainFilament ? 2.15 : 1.05;
+      ctx.stroke();
+    }
+    const { alphaLUT, pts } = gAssets.layerParticles[li];
+    const phaseShift = li * 2.1 + driftPhase * 0.5;
+    for (let pi = 0; pi < pts.length; pi++) {
+      const p = pts[pi];
+      const ridge = 0.5 + 0.14 * Math.sin(p.u * 14 + phaseShift);
+      const v = Math.max(0.03, Math.min(0.97, ridge + (p.rawV - 0.5) * 0.92));
+      const py = p.yTop + p.span * v;
+      if (p.isSpark) {
+        ctx.fillStyle = SPARK_LUT[p.sparkAlphaIdx];
+      } else {
+        const alpha = (0.16 + 0.52 * (1 - Math.abs(v - ridge) * 1.6)) * Math.min(1, p.span / 14);
+        if (alpha <= 0.04) continue;
+        const bin = Math.min(7, Math.max(0, Math.round((alpha - 0.14) / 0.58 * 7)));
+        ctx.fillStyle = alphaLUT[bin];
+      }
+      ctx.fillRect(p.x - p.r * 0.5, py - p.r * 0.5, p.r, p.r);
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = isDim ? 0.12 : 0.4;
+    ctx.strokeStyle = rgba(rgb, 0.7);
+    ctx.lineWidth = isHit ? 1.4 : 0.8;
+    ctx.beginPath();
+    for (let xi = 0; xi < samples; xi++) xi === 0 ? ctx.moveTo(xs[xi], L.y1[xi]) : ctx.lineTo(xs[xi], L.y1[xi]);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.font = `600 11px ${pal.mono}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const lb of labels) {
+    const isDim = focusKey != null && lb.key !== focusKey;
+    ctx.globalAlpha = isDim ? 0.25 : 0.98;
+    const text = lb.label;
+    const w = Math.min(180, ctx.measureText(text).width + 14);
+    const h = 18;
+    ctx.fillStyle = "rgba(8, 10, 14, 0.78)";
+    ctx.strokeStyle = rgba(colorToRgb(lb.galaxyColor), 0.52);
+    ctx.lineWidth = 1;
+    drawRoundedPill(ctx, lb.x - w / 2, lb.y - h / 2, w, h, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(244, 246, 251, 0.96)";
+    ctx.fillText(text, lb.x, lb.y + 0.5, w - 10);
+  }
+  ctx.restore();
+}
+function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, driftPhase = 0 }) {
+  if (!ctx || !geom) return;
+  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey);
+  else renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase);
+}
+function renderStreamOverlay({ ctx, geom, skin = "galaxy", pal, hoverIdx = -1, focusDayIdx = -1, hoverSeriesKey = null }) {
+  if (!ctx || !geom || !geom.days?.length) return;
+  const { days, padL, plotW, padT, padB, H } = geom;
+  const isGalaxy = skin !== "ink";
+  const xAtIdx = (idx) => days.length === 1 ? padL + plotW * 0.5 : padL + plotW * idx / (days.length - 1);
+  if (focusDayIdx >= 0 && focusDayIdx < days.length) {
+    const fx = xAtIdx(focusDayIdx);
+    ctx.save();
+    ctx.strokeStyle = isGalaxy ? "rgba(255, 255, 255, 0.24)" : rgba(colorToRgb(pal.text), 0.24);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(fx, padT - 4);
+    ctx.lineTo(fx, H - padB + 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (hoverIdx >= 0 && hoverIdx < days.length) {
+    const hx = xAtIdx(hoverIdx);
+    ctx.save();
+    ctx.strokeStyle = isGalaxy ? "rgba(255, 255, 255, 0.48)" : rgba(colorToRgb(pal.text), 0.45);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(hx, padT - 4);
+    ctx.lineTo(hx, H - padB + 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (hoverSeriesKey && geom.samples) {
+      const layer = geom.layers.find((l) => l.key === hoverSeriesKey);
+      if (layer) {
+        const u = (hx - padL) / Math.max(1, plotW);
+        const xi = Math.min(geom.samples - 1, Math.max(0, Math.round(u * (geom.samples - 1))));
+        const midY = 0.5 * (layer.y0[xi] + layer.y1[xi]);
+        if (layer.y0[xi] - layer.y1[xi] > 2) {
+          ctx.fillStyle = isGalaxy ? layer.galaxyColor : pal.resolveToken(layer.tokenVar, layer.fallbackColor);
+          ctx.strokeStyle = isGalaxy ? pal.streamSpace : pal.bg;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(hx, midY, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+}
+function exportStreamPng({ doc, win, offscreen, geomW = 0, skin, pal, titleText, subText, filename }) {
+  if (!doc || !offscreen || !offscreen.width || !offscreen.height) return false;
+  const dpr = geomW > 0 ? Math.max(1, offscreen.width / geomW) : Math.min(CANVAS_25D_MAX_DPR, win?.devicePixelRatio || 1);
+  const headH = Math.round(52 * dpr);
+  const out = doc.createElement("canvas");
+  out.width = offscreen.width;
+  out.height = offscreen.height + headH;
+  const ctx = out.getContext("2d");
+  if (!ctx) return false;
+  const dark = skin !== "ink" || pal.isDark;
+  ctx.fillStyle = skin !== "ink" ? pal.streamSpace : pal.bg;
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(offscreen, 0, headH);
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = dark ? "rgba(241, 245, 249, 0.96)" : pal.text;
+  ctx.font = `600 14px ${pal.font}`;
+  ctx.fillText(titleText, 16, 24);
+  ctx.fillStyle = dark ? "rgba(226, 232, 240, 0.62)" : pal.muted;
+  ctx.font = `11px ${pal.mono}`;
+  ctx.fillText(subText, 16, 41);
+  const a = doc.createElement("a");
+  a.download = filename || "nautilus-stream.png";
+  a.href = out.toDataURL("image/png");
+  doc.body?.appendChild?.(a);
+  a.click();
+  a.remove?.();
+  return true;
+}
+
+// src/ui/overview/stream.js
+var FACET_LABEL_KEYS = {
+  projects: "overview.stream_facet_projects",
+  models: "overview.stream_facet_models",
+  agents: "overview.stream_facet_agents",
+  energy: "overview.stream_facet_energy"
+};
+var BASELINE_LABEL_KEYS = {
+  wiggle: "overview.stream_base_wiggle",
+  percent: "overview.stream_base_percent",
+  stacked: "overview.stream_base_stacked"
+};
+var SKIN_LABEL_KEYS = {
+  galaxy: "overview.stream_skin_galaxy",
+  ink: "overview.stream_skin_ink"
+};
+var fmtStreamVal = (val, unit) => unit === "tok" ? fmtTok(val) : dur(Math.round(val));
+function createOverviewStreamController({ container, state, plugin, signal, onPickDay, onToggleFull }) {
+  const doc = container.ownerDocument;
+  const win = doc.defaultView || globalThis;
+  const readoutEl = container.createDiv({ cls: "naut-ov-stream-readout" });
+  const boxEl = container.createDiv({ cls: "naut-ov-stream-box is-galaxy" });
+  const canvas = doc.createElement("canvas");
+  canvas.className = "naut-ov-stream-canvas";
+  boxEl.appendChild(canvas);
+  const emptyEl = boxEl.createDiv({ cls: "naut-ov-stream-empty is-hidden" });
+  const legendEl = container.createDiv({ cls: "naut-ov-stream-legend" });
+  const offscreen = doc.createElement("canvas");
+  let curDays = [];
+  let curRangeStart = 0;
+  let curGeom = null;
+  let curPal = null;
+  let hoverIdx = -1;
+  let hoverSeriesKey = null;
+  let hoverLegendKey = null;
+  let rafId = 0;
+  let resizeTimer = null;
+  let themeTimer = null;
+  let smoothLabelEl = null;
+  let lastDriftMs = 0;
+  const isReducedMotion = () => Boolean(win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  const refreshPalette = () => {
+    curPal = readStreamInkPalette(win, boxEl);
+    return curPal;
+  };
+  const stopDrift = () => {
+    if (rafId && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(rafId);
+    rafId = 0;
+    lastDriftMs = 0;
+  };
+  const focusKey = () => hoverLegendKey || hoverSeriesKey || state.streamSolo || null;
+  const drawOverlay = () => {
+    if (!curGeom || !curPal || !canvas.width || !canvas.height) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(offscreen, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const focusDayIdx = state.focus - curRangeStart;
+    renderStreamOverlay({
+      ctx,
+      geom: curGeom,
+      skin: state.streamSkin,
+      pal: curPal,
+      hoverIdx,
+      focusDayIdx: focusDayIdx >= 0 && focusDayIdx < curDays.length ? focusDayIdx : -1,
+      hoverSeriesKey: hoverSeriesKey || hoverLegendKey
+    });
+  };
+  const paintStatic = (driftPhase = 0) => {
+    if (!curGeom) return;
+    if (!curPal) refreshPalette();
+    const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+    const pxW = Math.max(1, Math.round(curGeom.W * dpr));
+    const pxH = Math.max(1, Math.round(curGeom.H * dpr));
+    if (canvas.width !== pxW || canvas.height !== pxH) {
+      canvas.width = pxW;
+      canvas.height = pxH;
+    }
+    if (offscreen.width !== pxW || offscreen.height !== pxH) {
+      offscreen.width = pxW;
+      offscreen.height = pxH;
+    }
+    const octx = offscreen.getContext("2d");
+    if (!octx) return;
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderStreamStaticBuffer({
+      ctx: octx,
+      geom: curGeom,
+      skin: state.streamSkin,
+      pal: curPal,
+      focusKey: focusKey(),
+      driftPhase
+    });
+    drawOverlay();
+  };
+  const renderReadout = () => {
+    readoutEl.empty();
+    const idx = hoverIdx >= 0 && hoverIdx < curDays.length ? hoverIdx : state.focus - curRangeStart;
+    const day = idx >= 0 && idx < curDays.length ? curDays[idx] : null;
+    if (!day || !curGeom) {
+      readoutEl.createSpan({ cls: "naut-ov-stream-readout-hint", text: t("overview.stream_readout_hint") });
+      return;
+    }
+    const wdNames = t("overview.weekdays_short").split("|");
+    const wd = wdNames[day.wd] || "";
+    readoutEl.createSpan({ cls: "naut-ov-stream-readout-date", text: `${day.date} ${wd}`.trim() });
+    const rows = (curGeom.series || []).map((s) => ({ ...s, v: s.raw[idx] || 0 })).filter((s) => s.v > 0).sort((a, b) => b.v - a.v);
+    if (!rows.length) {
+      readoutEl.createSpan({ cls: "naut-ov-stream-readout-hint", text: t("overview.stream_readout_empty") });
+      return;
+    }
+    const dayTotal = rows.reduce((a, b) => a + b.v, 0) || 1;
+    readoutEl.createSpan({
+      cls: "naut-ov-stream-readout-total",
+      text: t("overview.stream_readout_total_tpl", { v0: fmtStreamVal(dayTotal, curGeom.unit) })
+    });
+    const isGalaxy = state.streamSkin !== "ink";
+    const itemsWrap = readoutEl.createSpan({ cls: "naut-ov-stream-readout-items" });
+    for (const r of rows.slice(0, 4)) {
+      const item = itemsWrap.createSpan({ cls: "naut-ov-stream-readout-item" });
+      const dot = item.createSpan({ cls: "naut-ov-proj-dot" });
+      dot.style.setProperty("--naut-proj-chip-col", isGalaxy ? r.galaxyColor : `var(${r.tokenVar}, var(--naut-proj-other))`);
+      item.createSpan({ text: `${r.label} ${fmtStreamVal(r.v, curGeom.unit)} (${Math.round(r.v / dayTotal * 100)}%)` });
+    }
+  };
+  const renderLegend = () => {
+    legendEl.empty();
+    const series = curGeom?.series || [];
+    if (!series.length) {
+      legendEl.style.display = "none";
+      return;
+    }
+    legendEl.style.display = "";
+    const grand = curGeom.totalSum || 1;
+    const isGalaxy = state.streamSkin !== "ink";
+    for (const s of [...series].sort((a, b) => b.total - a.total)) {
+      const pct = Math.round(s.total / grand * 100);
+      const isSolo = state.streamSolo === s.key;
+      const isDim = state.streamSolo != null && !isSolo;
+      const chip = legendEl.createEl("button", {
+        cls: `naut-ov-proj-chip${isSolo ? " is-on" : ""}${isDim ? " is-dim" : ""}`,
+        attr: { type: "button", title: `${s.label} · ${fmtStreamVal(s.total, curGeom.unit)} (${pct}%)` }
+      });
+      const dot = chip.createSpan({ cls: "naut-ov-proj-dot" });
+      dot.style.setProperty("--naut-proj-chip-col", isGalaxy ? s.galaxyColor : `var(${s.tokenVar}, var(--naut-proj-other))`);
+      chip.createSpan({ text: s.label });
+      chip.createSpan({ cls: "naut-ov-proj-dur", text: `${fmtStreamVal(s.total, curGeom.unit)} · ${pct}%` });
+      chip.onclick = () => {
+        state.streamSolo = state.streamSolo === s.key ? null : s.key;
+        renderLegend();
+        paintStatic();
+      };
+      chip.onpointerenter = () => {
+        hoverLegendKey = s.key;
+        paintStatic();
+      };
+      chip.onpointerleave = () => {
+        hoverLegendKey = null;
+        paintStatic();
+      };
+    }
+  };
+  const renderEmptyState = () => {
+    emptyEl.empty();
+    const hasData = Boolean(curGeom?.layers?.length);
+    emptyEl.classList.toggle("is-hidden", hasData);
+    if (hasData) return;
+    const facetName = t(FACET_LABEL_KEYS[state.streamFacet] || "overview.stream_facet_projects");
+    emptyEl.createDiv({
+      cls: "naut-ov-stream-empty-msg",
+      text: t("overview.stream_empty_title_tpl", { v0: facetName })
+    });
+    const fallbackFacet = chooseDefaultStreamFacet(curDays);
+    if (fallbackFacet !== state.streamFacet) {
+      const btn = emptyEl.createEl("button", {
+        cls: "naut-ov-mini-btn",
+        text: t("overview.stream_empty_switch_tpl", { v0: t(FACET_LABEL_KEYS[fallbackFacet]) }),
+        attr: { type: "button" }
+      });
+      btn.onclick = () => {
+        state.streamFacet = fallbackFacet;
+        state.streamFacetTouched = true;
+        state.streamSolo = null;
+        mountSubbarOnly();
+        render(curDays, curRangeStart);
+      };
+    }
+  };
+  const syncDriftLoop = () => {
+    const active = state.view === "stream" && state.streamSkin !== "ink" && Boolean(state.streamDrift) && !isReducedMotion() && Boolean(curGeom?.layers?.length);
+    if (!active) {
+      stopDrift();
+      return;
+    }
+    if (rafId || typeof win.requestAnimationFrame !== "function") return;
+    const step = (nowMs2) => {
+      if (signal?.aborted || state.view !== "stream" || state.streamSkin === "ink" || !state.streamDrift) {
+        rafId = 0;
+        return;
+      }
+      if (!lastDriftMs || nowMs2 - lastDriftMs >= 33) {
+        lastDriftMs = nowMs2;
+        paintStatic(nowMs2 * 65e-5);
+      }
+      rafId = win.requestAnimationFrame(step);
+    };
+    rafId = win.requestAnimationFrame(step);
+  };
+  const render = (days = curDays, rangeStart = curRangeStart) => {
+    curDays = Array.isArray(days) ? days : [];
+    curRangeStart = Number(rangeStart) || 0;
+    const prevFacet = state.streamFacet;
+    if (!state.streamFacetTouched) {
+      state.streamFacet = chooseDefaultStreamFacet(curDays);
+    }
+    if (state.streamFacet !== prevFacet) mountSubbarOnly();
+    const rectW = boxEl.clientWidth || container.clientWidth || 720;
+    const W = Math.max(280, Math.round(rectW));
+    const H = state.full ? 430 : 340;
+    boxEl.style.height = `${H}px`;
+    boxEl.classList.toggle("is-galaxy", state.streamSkin !== "ink");
+    refreshPalette();
+    const deckCatalog = plugin?.agentDeck?.()?.agentCatalog?.() || null;
+    curGeom = buildStreamGeometry({
+      days: curDays,
+      facet: state.streamFacet,
+      baseline: state.streamBaseline,
+      smooth: state.streamSmooth,
+      width: W,
+      height: H,
+      catalog: deckCatalog
+    });
+    if (hoverIdx >= curDays.length) hoverIdx = -1;
+    const seriesKeys = new Set(curGeom.series.map((s) => s.key));
+    if (hoverSeriesKey && !seriesKeys.has(hoverSeriesKey)) hoverSeriesKey = null;
+    if (hoverLegendKey && !seriesKeys.has(hoverLegendKey)) hoverLegendKey = null;
+    if (state.streamSolo && !seriesKeys.has(state.streamSolo)) {
+      state.streamSolo = null;
+    }
+    renderEmptyState();
+    paintStatic();
+    renderReadout();
+    renderLegend();
+    syncDriftLoop();
+  };
+  const mountSubbar = (subbar) => {
+    const skinSeg = subbar.createSpan({ cls: "naut-ov-seg" });
+    for (const sk of STREAM_SKINS) {
+      const b = skinSeg.createEl("button", {
+        cls: state.streamSkin === sk ? "is-on" : "",
+        text: t(SKIN_LABEL_KEYS[sk]),
+        attr: { type: "button" }
+      });
+      b.onclick = () => {
+        if (state.streamSkin === sk) return;
+        state.streamSkin = sk;
+        mountSubbarOnly();
+        render(curDays, curRangeStart);
+      };
+    }
+    const facetSeg = subbar.createSpan({ cls: "naut-ov-seg" });
+    for (const fc of STREAM_FACETS) {
+      const b = facetSeg.createEl("button", {
+        cls: state.streamFacet === fc ? "is-on" : "",
+        text: t(FACET_LABEL_KEYS[fc]),
+        attr: { type: "button" }
+      });
+      b.onclick = () => {
+        if (state.streamFacet === fc) return;
+        state.streamFacet = fc;
+        state.streamFacetTouched = true;
+        state.streamSolo = null;
+        mountSubbarOnly();
+        render(curDays, curRangeStart);
+      };
+    }
+    const baseSeg = subbar.createSpan({ cls: "naut-ov-seg" });
+    for (const bs of STREAM_BASELINES) {
+      const b = baseSeg.createEl("button", {
+        cls: state.streamBaseline === bs ? "is-on" : "",
+        text: t(BASELINE_LABEL_KEYS[bs]),
+        attr: { type: "button" }
+      });
+      b.onclick = () => {
+        if (state.streamBaseline === bs) return;
+        state.streamBaseline = bs;
+        mountSubbarOnly();
+        render(curDays, curRangeStart);
+      };
+    }
+    const smoothWrap = subbar.createSpan({ cls: "naut-ov-stream-smooth" });
+    smoothWrap.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.stream_smooth") });
+    const slider = smoothWrap.createEl("input", {
+      attr: { type: "range", min: "1", max: "14", value: String(state.streamSmooth) }
+    });
+    smoothLabelEl = smoothWrap.createSpan({ cls: "naut-ov-stream-smooth-val", text: `${state.streamSmooth}d` });
+    slider.oninput = () => {
+      state.streamSmooth = Number(slider.value) || 5;
+      if (smoothLabelEl) smoothLabelEl.setText(`${state.streamSmooth}d`);
+      render(curDays, curRangeStart);
+    };
+    if (state.streamSkin !== "ink") {
+      const driftBtn = subbar.createEl("button", {
+        cls: `naut-ov-toggle${state.streamDrift ? " is-on" : ""}`,
+        text: `${state.streamDrift ? "◉" : "○"} ${t("overview.stream_drift")}`,
+        attr: { type: "button" }
+      });
+      driftBtn.onclick = () => {
+        state.streamDrift = !state.streamDrift;
+        mountSubbarOnly();
+        syncDriftLoop();
+        if (!state.streamDrift) paintStatic(0);
+      };
+    }
+    const expBtn = subbar.createEl("button", {
+      cls: "naut-ov-mini-btn",
+      text: t("overview.stream_export"),
+      attr: { type: "button" }
+    });
+    expBtn.onclick = () => {
+      if (!curGeom || !curDays.length) return;
+      const facetTitle = t(FACET_LABEL_KEYS[state.streamFacet]);
+      const titleText = t("overview.stream_export_title_tpl", { v0: facetTitle });
+      const subText = `${curDays[0].date} — ${curDays[curDays.length - 1].date} (${curDays.length}d)`;
+      exportStreamPng({
+        doc,
+        win,
+        offscreen,
+        geomW: curGeom.W,
+        skin: state.streamSkin,
+        pal: curPal || refreshPalette(),
+        titleText,
+        subText,
+        filename: `nautilus-stream-${state.streamSkin}-${state.streamFacet}-${curDays.length}d.png`
+      });
+    };
+    const fullBtn = subbar.createEl("button", {
+      cls: `naut-ov-mini-btn${state.full ? " is-on" : ""}`,
+      text: "⤢",
+      attr: { type: "button", title: t("overview.stream_expand_tip") }
+    });
+    fullBtn.onclick = () => onToggleFull?.();
+  };
+  let subbarHost = null;
+  const mountSubbarOnly = () => {
+    if (!subbarHost) return;
+    subbarHost.empty();
+    mountSubbar(subbarHost);
+  };
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!curGeom || !curDays.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const y = ev.clientY - rect.top;
+    const idx = dayIndexFromStreamX(curGeom, x);
+    const sKey = seriesKeyAtStreamPoint(curGeom, x, y);
+    const bandChanged = sKey !== hoverSeriesKey;
+    const dayChanged = idx !== hoverIdx;
+    hoverIdx = idx;
+    hoverSeriesKey = sKey;
+    if (bandChanged) paintStatic();
+    else if (dayChanged) drawOverlay();
+    if (dayChanged) renderReadout();
+  }, { signal });
+  canvas.addEventListener("pointerleave", () => {
+    const hadHover = hoverIdx !== -1 || hoverSeriesKey !== null;
+    hoverIdx = -1;
+    hoverSeriesKey = null;
+    if (hadHover) {
+      paintStatic();
+      renderReadout();
+    }
+  }, { signal });
+  canvas.addEventListener("click", (ev) => {
+    if (!curGeom || !curDays.length) return;
+    const rect = canvas.getBoundingClientRect();
+    const idx = dayIndexFromStreamX(curGeom, ev.clientX - rect.left);
+    if (idx >= 0 && idx < curDays.length) onPickDay?.(curRangeStart + idx);
+  }, { signal });
+  if (typeof win.ResizeObserver === "function") {
+    const ro = new win.ResizeObserver(() => {
+      if (signal?.aborted || state.view !== "stream") return;
+      const cw = boxEl.clientWidth;
+      if (!(cw > 0) || Math.max(280, Math.round(cw)) === curGeom?.W) return;
+      if (resizeTimer) clearHostTimeout(resizeTimer);
+      resizeTimer = setHostTimeout(() => {
+        if (!signal?.aborted && state.view === "stream" && curDays.length) render(curDays, curRangeStart);
+      }, 60);
+    });
+    ro.observe(boxEl);
+    signal?.addEventListener("abort", () => ro.disconnect(), { once: true });
+  }
+  if (typeof win.MutationObserver === "function" && doc.body) {
+    const mo = new win.MutationObserver(() => {
+      if (signal?.aborted || state.view !== "stream") return;
+      curPal = null;
+      if (state.streamSkin !== "ink") return;
+      if (themeTimer) clearHostTimeout(themeTimer);
+      themeTimer = setHostTimeout(() => {
+        if (!signal?.aborted && state.view === "stream" && state.streamSkin === "ink") {
+          refreshPalette();
+          paintStatic();
+          renderLegend();
+        }
+      }, 40);
+    });
+    mo.observe(doc.body, { attributes: true, attributeFilter: ["class"] });
+    signal?.addEventListener("abort", () => mo.disconnect(), { once: true });
+  }
+  observeDprChange(win, signal, () => {
+    if (!signal?.aborted && state.view === "stream" && curGeom) paintStatic();
+  });
+  return {
+    mountSubbar(subbar) {
+      subbarHost = subbar;
+      mountSubbar(subbar);
+    },
+    render,
+    pause() {
+      stopDrift();
+      hoverIdx = -1;
+      hoverSeriesKey = null;
+      hoverLegendKey = null;
+    },
+    destroy() {
+      stopDrift();
+      if (resizeTimer) {
+        clearHostTimeout(resizeTimer);
+        resizeTimer = null;
+      }
+      if (themeTimer) {
+        clearHostTimeout(themeTimer);
+        themeTimer = null;
+      }
+      subbarHost = null;
+      smoothLabelEl = null;
+      curGeom = null;
+      curPal = null;
+    }
+  };
+}
+
 // src/ui/overview/insights.js
 var OB14 = __toESM(require("obsidian"), 1);
 var f18 = (n) => n.toFixed(1);
@@ -22030,62 +23505,9 @@ var RANGE_OPTIONS = [
   { n: 30, labelKey: "overview.range_30" },
   { n: 60, labelKey: "overview.range_60" }
 ];
-function appendLegendGlyph(parent, doc, kind) {
-  const svg = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12", class: "naut-ov-glyph" }, parent, doc);
-  if (kind === "main") {
-    svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
-  } else if (kind === "done") {
-    svgEl("circle", { cx: 6, cy: 6, r: 3.5, fill: "var(--naut-kw-done)" }, svg, doc);
-  } else if (kind === "ai") {
-    svgEl("path", { d: "M3,2L10,6L3,10Z", fill: "var(--naut-ai)" }, svg, doc);
-  } else {
-    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: kind.color, "stroke-width": "3" }, svg, doc);
-  }
-}
-function drawLegendIcon(svg, doc, kind) {
-  if (kind === "start") {
-    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-muted)", "stroke-width": 1.2 }, svg, doc);
-    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-width": 2, "stroke-linecap": "round" }, svg, doc);
-  } else if (kind === "end") {
-    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-muted)", "stroke-width": 1.2, "stroke-dasharray": "4 2" }, svg, doc);
-    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-opacity": 0.45, "stroke-width": 2, "stroke-linecap": "round" }, svg, doc);
-  } else if (kind === "petal") {
-    svgEl("line", { x1: 1, y1: 11, x2: 1, y2: 2, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
-    svgEl("line", { x1: 6, y1: 11, x2: 6, y2: 5, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 3 }, svg, doc);
-    svgEl("line", { x1: 11, y1: 11, x2: 11, y2: 7, stroke: "var(--naut-task)", "stroke-width": 3 }, svg, doc);
-  } else if (kind === "gravity") {
-    svgEl("circle", { cx: 6.8, cy: 5.2, r: 3.8, fill: "var(--naut-task)", "fill-opacity": 0.08, stroke: "var(--naut-task)", "stroke-opacity": 0.45, "stroke-width": 1 }, svg, doc);
-    svgEl("circle", { cx: 9.5, cy: 2.5, r: 1.3, fill: "var(--naut-task)", opacity: 0.75 }, svg, doc);
-  } else if (kind === "anom") {
-    svgEl("circle", { cx: 6, cy: 6, r: 3, fill: "var(--naut-orange)", opacity: 0.78 }, svg, doc);
-  } else if (kind === "frag") {
-    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-faint)", "stroke-dasharray": "1.5 1.8" }, svg, doc);
-  } else if (kind === "inferred") {
-    svgEl("line", { x1: 6, y1: 1, x2: 6, y2: 11, stroke: "var(--naut-text)", "stroke-width": 2, "stroke-dasharray": "1 2", opacity: 0.5 }, svg, doc);
-  } else if (kind === "note") {
-    const txt = svgEl("text", { x: 6, y: 10, "font-size": 10, "text-anchor": "middle", fill: "var(--naut-text-muted)" }, svg, doc);
-    txt.textContent = "✎";
-  } else if (kind === "nudge") {
-    svgEl("path", { d: "M6,9 L3,4 L9,4Z", fill: "var(--naut-text-faint)" }, svg, doc);
-  } else if (kind === "ds") {
-    svgEl("line", { x1: 0, y1: 6, x2: 12, y2: 6, stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
-  } else if (kind === "win") {
-    svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-task)", "fill-opacity": 0.25, stroke: "var(--naut-task)" }, svg, doc);
-  } else if (kind === "main") {
-    svgEl("circle", { cx: 6, cy: 6, r: 4, fill: OVERVIEW_KINDS[0].color }, svg, doc);
-  } else if (kind === "hatch") {
-    svgEl("rect", { x: 1, y: 1, width: 10, height: 10, fill: "none", stroke: "var(--naut-text-faint)", "stroke-dasharray": "2 2" }, svg, doc);
-  } else if (kind === "aiStack") {
-    svgEl("rect", { x: 2, y: 6, width: 8, height: 4, rx: 1, fill: "var(--naut-kw-done)" }, svg, doc);
-    svgEl("rect", { x: 2, y: 2, width: 8, height: 4, rx: 1, fill: "var(--naut-ai)" }, svg, doc);
-  } else if (kind === "focus") {
-    svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-text)", "fill-opacity": 0.08 }, svg, doc);
-    svgEl("line", { x1: 0, y1: 2, x2: 12, y2: 2, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
-    svgEl("line", { x1: 0, y1: 10, x2: 12, y2: 10, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
-  }
-}
 function mountOverviewPanel(container, plugin) {
-  plugin.checkProScope?.("overview");
+  plugin.checkProScope?.(PRO_SCOPES.OVERVIEW);
+  const isStreamAllowed = () => plugin.checkProScope?.(PRO_SCOPES.OVERVIEW_STREAM)?.allowed !== false;
   const doc = container.ownerDocument;
   const ac = new AbortController();
   const { signal } = ac;
@@ -22115,6 +23537,13 @@ function mountOverviewPanel(container, plugin) {
     unit: "day",
     lite: true,
     full: false,
+    streamSkin: "galaxy",
+    streamFacet: "projects",
+    streamFacetTouched: false,
+    streamBaseline: "wiggle",
+    streamSmooth: 5,
+    streamDrift: false,
+    streamSolo: null,
     allFind: false,
     hl: null,
     hlLabel: "",
@@ -22151,6 +23580,7 @@ function mountOverviewPanel(container, plugin) {
   const viewSeg = bar.createSpan({ cls: "naut-ov-seg" });
   const dialTabBtn = viewSeg.createEl("button", { text: t("overview.view_dial"), attr: { type: "button" } });
   const cycTabBtn = viewSeg.createEl("button", { text: t("overview.view_cycle"), attr: { type: "button" } });
+  const streamTabBtn = viewSeg.createEl("button", { text: t("overview.view_stream"), attr: { type: "button" } });
   const cmpTabBtn = viewSeg.createEl("button", { text: t("overview.view_cmp"), attr: { type: "button" } });
   const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
   const rangeSeg = bar.createSpan({ cls: "naut-ov-seg" });
@@ -22211,6 +23641,18 @@ function mountOverviewPanel(container, plugin) {
     renderCycle2d: () => renderCycle(cycSvg, state)
   });
   const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, dial3d, state, plugin, signal });
+  const streamWrap = stage.createDiv({ cls: "naut-ov-stream-wrap" });
+  const streamCtrl = createOverviewStreamController({
+    container: streamWrap,
+    state,
+    plugin,
+    signal,
+    onPickDay: (i) => pickDay(i, true),
+    onToggleFull: () => {
+      state.full = !state.full;
+      renderAll();
+    }
+  });
   const cmpWrap = stage.createDiv({ cls: "naut-ov-cmp-wrap" });
   const bigCount = stage.createDiv({ cls: "naut-ov-bigcount" });
   const caption = stage.createDiv({ cls: "naut-ov-caption" });
@@ -22275,6 +23717,10 @@ function mountOverviewPanel(container, plugin) {
       return;
     }
     subbar.style.display = "";
+    if (state.view === "stream") {
+      streamCtrl.mountSubbar(subbar);
+      return;
+    }
     if (state.view === "dial") {
       dial3d.mountToggle(subbar);
       const unitSeg = subbar.createSpan({ cls: "naut-ov-seg" });
@@ -22350,13 +23796,13 @@ function mountOverviewPanel(container, plugin) {
   const renderFiltersAndLegend = (cyclePeriod) => {
     filtersEl.empty();
     legendEl.empty();
-    if (state.view === "cmp") {
+    if (state.view === "cmp" || state.view === "stream") {
       filtersEl.style.display = "none";
       projBar.style.display = "none";
       legendEl.style.display = "none";
       bigCount.style.display = "none";
       caption.style.display = "";
-      caption.setText(t("overview.caption_cmp"));
+      caption.setText(t(state.view === "stream" ? "overview.caption_stream" : "overview.caption_cmp"));
       return;
     }
     filtersEl.style.display = "";
@@ -22472,6 +23918,7 @@ function mountOverviewPanel(container, plugin) {
     dialPlayback.stop();
     const days = state.model?.days || [];
     if (!days.length) return;
+    if (state.view === "stream" && !isStreamAllowed()) state.view = "dial";
     state.focus = Math.max(0, Math.min(days.length - 1, state.focus));
     state.end = Math.max(0, Math.min(days.length - 1, state.end));
     recomputeAnalytics();
@@ -22480,16 +23927,19 @@ function mountOverviewPanel(container, plugin) {
     liteBtn.setText(state.lite ? t("overview.expand_adv") : t("overview.collapse_adv"));
     dialTabBtn.classList.toggle("is-on", state.view === "dial");
     cycTabBtn.classList.toggle("is-on", state.view === "cyc");
+    streamTabBtn.classList.toggle("is-on", state.view === "stream");
     cmpTabBtn.classList.toggle("is-on", state.view === "cmp");
     const mon = monthOfRange(days, state.end, state.N);
     rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
     mainGrid.classList.toggle("is-full", state.full);
-    dialWrap.style.display = state.view === "cmp" ? "none" : "";
+    dialWrap.style.display = state.view === "cmp" || state.view === "stream" ? "none" : "";
     dialWrap.classList.toggle("is-cyc", state.view === "cyc");
     dialSvg.style.display = state.view === "dial" ? "" : "none";
     cycSvg.style.display = state.view === "cyc" ? "" : "none";
+    streamWrap.style.display = state.view === "stream" ? "" : "none";
     cmpWrap.style.display = state.view === "cmp" ? "" : "none";
-    const rDays = days.slice(Math.max(0, state.end - state.N + 1), state.end + 1);
+    const r0 = Math.max(0, state.end - state.N + 1);
+    const rDays = days.slice(r0, state.end + 1);
     rangeLabel.setText(mon ? t("overview.range_month_tpl", { v0: mon.slice(0, 4), v1: Number(mon.slice(5)), v2: rDays.length }) : t("overview.range_span_tpl", { v0: rDays[0].date, v1: rDays[rDays.length - 1].date, v2: rDays.length }));
     renderStatusState();
     renderHighlightBar();
@@ -22519,9 +23969,15 @@ function mountOverviewPanel(container, plugin) {
     });
     renderSubbar();
     let cyclePeriod = null;
-    if (state.view === "dial" || state.view === "cyc") cyclePeriod = dial3d.render(zoomLab);
-    else {
+    if (state.view === "dial" || state.view === "cyc") {
+      streamCtrl.pause();
+      cyclePeriod = dial3d.render(zoomLab);
+    } else if (state.view === "stream") {
       dial3d.pause();
+      streamCtrl.render(rDays, r0);
+    } else {
+      dial3d.pause();
+      streamCtrl.pause();
       renderCompareView(cmpWrap, state, plugin, {
         onSetCmpMode: (m) => {
           state.cmp = m;
@@ -22681,6 +24137,19 @@ function mountOverviewPanel(container, plugin) {
     state.view = "cyc";
     renderAll();
   };
+  let switchingStream = false;
+  streamTabBtn.onclick = async () => {
+    if (state.view === "stream" || switchingStream) return;
+    switchingStream = true;
+    try {
+      const gate = plugin.requireProFeature ? await plugin.requireProFeature(PRO_SCOPES.OVERVIEW_STREAM, { onChanged: () => renderAll() }) : { allowed: isStreamAllowed() };
+      if (signal.aborted || !gate.allowed) return;
+      state.view = "stream";
+      renderAll();
+    } finally {
+      switchingStream = false;
+    }
+  };
   cmpTabBtn.onclick = () => {
     state.view = "cmp";
     renderAll();
@@ -22704,7 +24173,7 @@ function mountOverviewPanel(container, plugin) {
       const days = state.model?.days || [];
       const idxs = days.filter((d) => d.date.startsWith(ymKey)).map((d) => d.i);
       if (!idxs.length) return;
-      state.view = "dial";
+      if (state.view !== "stream") state.view = "dial";
       state.unit = "day";
       state.N = idxs.length;
       state.end = idxs[idxs.length - 1];
@@ -22715,7 +24184,7 @@ function mountOverviewPanel(container, plugin) {
     onSelectPhase: (phaseKey) => {
       const phase = state.phases.find((p) => p.key === phaseKey);
       if (!phase) return;
-      state.view = "dial";
+      if (state.view !== "stream") state.view = "dial";
       state.end = phase.b;
       state.focus = phase.b;
       state.N = Math.max(1, phase.b - phase.a + 1);
@@ -22833,6 +24302,7 @@ function mountOverviewPanel(container, plugin) {
     destroy() {
       dialPlayback.stop();
       dial3d.destroy();
+      streamCtrl.destroy();
       ac.abort();
       if (resizeTimer) clearHostTimeout(resizeTimer);
       tipEl.remove();
@@ -23631,7 +25101,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     ">   - ……",
     "> - **Pro 专属能力**：",
     ">   - **主螺旋 2.5D 工作量立体视图**（等轴 / 高俯视、360° 旋转、1×–3× 并发负荷高度与平滑出入过渡）",
-    ">   - 7–400 天长程纵览（含 **多日钟盘 2.5D** 与 **周期螺旋 2.5D** 立体浮雕视图）",
+    ">   - 7–400 天长程纵览（含 **多日钟盘 2.5D**、**周期螺旋 2.5D** 与 **流向图 Streamgraph**）",
     ">   - 六维螺旋复盘",
     ">   - 一键 AI 日规划画像",
     ">   - 完整清晰的长期日记复盘",
@@ -23653,13 +25123,19 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "![主螺旋 2.5D 工作量立体视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp)",
     "![长程纵览多日钟盘 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp)",
     "![长程纵览周期螺旋 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp)",
+    "5. **流向图 Streamgraph（投入时间 · Token · 精力演变，默认「星流」/ 可切「壳纹」）**：随着时间发展，直观呈现你在各项目上投入的时间、不同 AI 模型的 Token 消耗、各 AI 助手协作时长，以及主线 / 计划 / 事件 / 游戏 / AI 精力结构的变化与重心迁徙：",
+    "![长程纵览流向图 · AI 项目（星流 Galaxy）](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-projects.webp)",
+    "![长程纵览流向图 · AI 模型（Tokens 演变）](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-models.webp)",
+    "![长程纵览流向图 · AI 助手（协作时长）](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-agents.webp)",
+    "![长程纵览流向图 · 精力结构（人机配比）](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-energy.webp)",
+    "![长程纵览流向图 · 壳纹 Ink 皮肤](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-ink.webp)",
     "",
     "### 👇 1. 最近更新的功能（v2.6.8 – v2.8.x）",
     "",
     "1. **🧭 长程纵览与节律重心偏心圆（v2.8.x 核心升级）**",
     "	- 切换到顶栏 **「长程纵览」** 或运行 **「打开长程历史纵览（多日钟盘 / 周期螺旋）」**，一屏统合近 90–400 天日记、番茄钟、Agent 协作与游戏记录（内置 `overview-cache.json`，90 天秒开、后台分片补齐 400 天）。",
     "	- **节奏重心偏心圆（v2.8.2）**：30 天钟盘中心新增偏心环、集中度牵引指针与 AI 作息叠加环，悬停或点击外圈单日/周环即柔和压暗其余环，联动内圈 48 槽半小时频次花瓣对比。",
-    "	- **四重分析视图**：节律阶段时间线（`上轴：人类记录、下轴：AI 记录`，默认 7 天，支持 `7 / 30 / 60 天` 及自定义天数、点击月份、拖拽选日与阶段重命名）+ 多日钟盘（可拖拉旋转「时段窗」与起止中位曲线）+ 周期螺旋 + 5 种对比视图与 48 槽雷达。",
+    "	- **五重分析视图**：节律阶段时间线（`上轴：人类记录、下轴：AI 记录`，默认 7 天，支持 `7 / 30 / 60 天` 及自定义天数、点击月份、拖拽选日与阶段重命名）+ 多日钟盘（可拖拉旋转「时段窗」与起止中位曲线）+ 周期螺旋 + **流向图**（星流 / 壳纹双皮肤，追踪项目投入时间、模型 Token、AI 助手与精力结构随时间演变）+ 5 种对比视图与 48 槽雷达。",
     "	- **洞察与日记沉淀**：选中日支持 1–5 分自评与批注追加写入当日日记，关键发现、进阶洞见与行动建议持久化保存在 `overview-meta.json`。",
     "2. **📏 六维螺旋复盘：看清时间去哪了、为什么总估不准**",
     "	- **全周期体检**：支持 **日 / 周 / 月** 切换与翻页，一屏看清时间账单、近 8 周预估校准趋势、主线兑现与跨天顺延清单。",
@@ -23833,7 +25309,7 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     ">   - ...",
     "> - **Pro Capabilities**:",
     ">   - **2.5D Main Spiral workload relief view** (Isometric / High-Angle, 360° turntable rotation, 1×–3× concurrency relief, smooth transitions)",
-    ">   - 7–400d Long-Range Overview (with **2.5D Multi-Day Dial & Cycle Spiral** relief views)",
+    ">   - 7–400d Long-Range Overview (with **2.5D Multi-Day Dial & Cycle Spiral** relief views and **Streamgraph**)",
     ">   - 6-dimensional Spiral Review",
     ">   - One-click AI daily planning profile",
     ">   - Clear, complete long-term journal review",
@@ -23855,13 +25331,19 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "![Main Spiral 2.5D Workload Relief View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp)",
     "![Long-Range Overview Concentric Dial 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp)",
     "![Long-Range Overview Cycle Spiral 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp)",
+    "5. **Streamgraph (Time, Tokens & Energy Over Time · Galaxy default / Ink toggle)**: Visualize how your time across projects, AI model token consumption, AI assistant collaboration hours, and overall energy mix evolve and shift over time:",
+    "![Long-Range Overview Streamgraph · AI Projects (Galaxy)](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-projects.webp)",
+    "![Long-Range Overview Streamgraph · AI Models (Tokens)](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-models.webp)",
+    "![Long-Range Overview Streamgraph · AI Agents (Hours)](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-agents.webp)",
+    "![Long-Range Overview Streamgraph · Energy Mix](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-energy.webp)",
+    "![Long-Range Overview Streamgraph · Ink Skin](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-ink.webp)",
     "",
     "### 👇 1. What's New (v2.6.8 – v2.8.x)",
     "",
     "1. **🧭 Long-Range Overview & Rhythm Gravity Ring (v2.8.x Flagship)**",
     "	- Switch to **Overview** in the header or run **Open long-term history overview (dial / cycle spiral)** to unify 90–400 days of daily notes, Pomodoros, AI collaboration, and games in one workspace (backed by incremental `overview-cache.json`—instant 90-day open with background backfill to 400 days).",
     "	- **Center Rhythm Gravity Ring (v2.8.2)**: Added the centered gravity ring (`r=35`) with concentration needle and AI dashed overlay; hovering or clicking any outer day/week ring smoothly dims other rings while highlighting the inner 48-slot half-hour petals.",
-    "	- **Four Analytical Lenses**: Rhythm-Phase Timeline (`Upper axis: Human records · Lower axis: AI records`; default 7d, `7 / 30 / 60 days` or custom days, month jump, drag selection, phase renaming), Multi-Day Concentric Dial (draggable time window + median start/end curves), Cycle Spiral (2 turns = Week/Month/Quarter/Year), and 5-mode Compare View + 48-slot radar.",
+    "	- **Five Analytical Lenses**: Rhythm-Phase Timeline (`Upper axis: Human records · Lower axis: AI records`; default 7d, `7 / 30 / 60 days` or custom days, month jump, drag selection, phase renaming), Multi-Day Concentric Dial (draggable time window + median start/end curves), Cycle Spiral (2 turns = Week/Month/Quarter/Year), **Streamgraph** (Galaxy / Ink skins tracking project time, model tokens, AI assistants, and energy mix over time), and 5-mode Compare View + 48-slot radar.",
     "	- **Actionable Memory**: Rate selected days (1–5), append notes straight to that day's journal, and persist Key Findings, Advanced Insights & Action Suggestions in `overview-meta.json`.",
     "2. **📏 6-Dimensional Spiral Review: See Where Time Goes & Calibrate Estimates**",
     "	- **Full-Period Dashboard**: Switch between **Day / Week / Month** for time bills, an 8-week estimation calibration trend, mainline fulfillment & cross-day rollovers.",
@@ -35917,7 +37399,16 @@ async function saveOverviewCache(plugin, cache, todayStr) {
 function dayInputSnapshot(file, has, cfg, dayKey, aiDay2, gameSegs) {
   const mtime = has ? Number(file?.stat?.mtime) || 0 : 0;
   const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
-  const aiSnap = aiDay2 ? `${aiDay2.sessions || 0}:${(aiDay2.segs || []).length}:${(aiDay2.list || []).length}:${Math.round(aiDay2.wall || aiDay2.min || 0)}` : "";
+  let aiSnap = "";
+  if (aiDay2) {
+    let modelTok = 0;
+    for (const v of Object.values(aiDay2.models || {})) {
+      modelTok += typeof v === "number" ? Number(v) || 0 : Number(v?.out || 0) + Number(v?.fresh || 0);
+    }
+    let agentWall = 0;
+    for (const row of Object.values(aiDay2.by || {})) agentWall += Number(row?.wall) || 0;
+    aiSnap = `${aiDay2.sessions || 0}:${(aiDay2.segs || []).length}:${(aiDay2.list || []).length}:${Math.round(aiDay2.wall || aiDay2.min || 0)}:${Object.keys(aiDay2.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay2.by || {}).length}:${Math.round(agentWall)}`;
+  }
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
   const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";
   return { has, mtime, workSnap, aiSnap, gameSnap };

@@ -55,7 +55,11 @@ function makeFakeDom() {
       width: 640,
       height: 640,
       isConnected: true,
-      style: { display: "", cursor: "" },
+      style: {
+        display: "",
+        cursor: "",
+        setProperty() {},
+      },
       attrs,
       set className(val) {
         classSet.clear();
@@ -91,6 +95,8 @@ function makeFakeDom() {
       setAttribute(k, v) { attrs[k] = String(v); },
       getAttribute(k) { return attrs[k] ?? null; },
       setText(t) { el.textContent = String(t ?? ""); },
+      empty() { el.children = []; },
+      createDiv(opts = {}) { return el.createEl("div", opts); },
       createSpan(opts = {}) {
         const sp = makeEl("span");
         if (opts.cls) sp.className = opts.cls;
@@ -208,6 +214,14 @@ function makeInstrumentedCanvasCtx() {
     set font(v) { font = v; },
     setTransform() {},
     clearRect() {},
+    fillRect() {},
+    drawImage() {},
+    clip() {},
+    rect() {},
+    roundRect() {},
+    createLinearGradient() {
+      return { addColorStop() {} };
+    },
     save() { stateStack.push({ globalAlpha, fillStyle, textAlign, font }); },
     restore() {
       const prev = stateStack.pop();
@@ -261,6 +275,7 @@ function makeInstrumentedCanvasCtx() {
     overview3dMod,
     dial3dMod,
     dial3dRenderMod,
+    streamMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/camera-25d.js")).href),
@@ -270,6 +285,7 @@ function makeInstrumentedCanvasCtx() {
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-3d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d-render.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/stream.js")).href),
   ]);
   setLocale("zh");
 
@@ -702,7 +718,117 @@ function makeInstrumentedCanvasCtx() {
     ac.abort();
   }
 
-  console.log("PASS unit-25d-ui: shared 2.5D camera, DPR observer, help popover & Overview 2.5D UI verified");
+  // 4. Overview Streamgraph UI controller: Galaxy default -> Ink switch -> facet switch -> solo chip -> pause/destroy
+  {
+    const { doc, win, makeEl } = makeFakeDom();
+    const { ctx } = makeInstrumentedCanvasCtx();
+    const origCreate = doc.createElement.bind(doc);
+    doc.createElement = (tag) => {
+      const el = origCreate(tag);
+      if (tag === "canvas") el.getContext = () => ctx;
+      return el;
+    };
+    const ac = new AbortController();
+    const wrap = makeEl("div");
+    wrap.ownerDocument = doc;
+    const subbar = makeEl("div");
+    subbar.ownerDocument = doc;
+    const picked = [];
+    const state = {
+      view: "stream",
+      focus: 0,
+      full: false,
+      streamSkin: "galaxy",
+      streamFacet: "projects",
+      streamFacetTouched: false,
+      streamBaseline: "wiggle",
+      streamSmooth: 5,
+      streamDrift: false,
+      streamSolo: null,
+    };
+    const days = [
+      {
+        i: 0, date: "2026-12-01", wd: 1, has: true, aiMin: 90,
+        segs: [{ a: 540, b: 600, k: "plan" }],
+        aiProj: [{ a: 600, b: 690, p: "agent-deck" }],
+        aiTasks: [],
+        aiModels: { "claude-opus-5-5": 800000 },
+        aiAgents: { claude: 90 },
+      },
+      {
+        i: 1, date: "2026-12-02", wd: 2, has: true, aiMin: 120,
+        segs: [{ a: 540, b: 620, k: "main" }],
+        aiProj: [{ a: 620, b: 740, p: "nautilus-spiral" }],
+        aiTasks: [],
+        aiModels: { antigravity: 900000 },
+        aiAgents: { antigravity: 120 },
+      },
+    ];
+    const streamCtrl = streamMod.createOverviewStreamController({
+      container: wrap,
+      state,
+      plugin: null,
+      signal: ac.signal,
+      onPickDay: (idx) => picked.push(idx),
+      onToggleFull: () => { state.full = !state.full; },
+    });
+    streamCtrl.mountSubbar(subbar);
+    streamCtrl.render(days, 10);
+
+    const box = wrap.children[1];
+    assert.equal(box.classList.contains("is-galaxy"), true, "Stream defaults to Galaxy skin");
+    const skinButtons = subbar.children[0].children;
+    skinButtons[1].onclick(); // switch to Ink
+    assert.equal(state.streamSkin, "ink");
+    assert.equal(box.classList.contains("is-galaxy"), false, "Ink skin removes is-galaxy");
+
+    const facetButtons = subbar.children[1].children;
+    facetButtons[1].onclick(); // switch to Models
+    assert.equal(state.streamFacet, "models");
+    assert.equal(state.streamFacetTouched, true);
+
+    const legendChips = wrap.children[2].children;
+    assert.ok(legendChips.length >= 2, "legend chips rendered for models facet");
+    legendChips[0].onclick();
+    assert.ok(state.streamSolo != null, "clicking legend chip solos a series");
+
+    const canvas = box.children[0];
+    canvas.dispatch("click", { clientX: 600, clientY: 160 });
+    assert.equal(picked[0], 11, "clicking stream canvas maps X back to global day index");
+
+    // Smoothing slider uses oninput property (no signal listener leak)
+    const slider = subbar.children[3].children[1];
+    assert.equal(typeof slider.oninput, "function", "smooth slider binds via oninput");
+    slider.value = "9";
+    slider.oninput();
+    assert.equal(state.streamSmooth, 9);
+
+    // Non-AI fallback auto-switches facet from projects -> energy AND syncs subbar active button
+    state.streamFacetTouched = false;
+    state.streamFacet = "projects";
+    const humanOnlyDays = [{ i: 0, date: "2026-12-03", wd: 3, has: true, aiMin: 0, segs: [{ a: 540, b: 600, k: "main" }], aiProj: [], aiTasks: [], aiModels: {}, aiAgents: {} }];
+    streamCtrl.render(humanOnlyDays, 0);
+    assert.equal(state.streamFacet, "energy");
+    assert.equal(subbar.children[1].children[3].classList.contains("is-on"), true, "auto-facet syncs subbar highlight");
+
+    // Empty-state fallback button updates facet and syncs subbar highlight
+    state.streamFacet = "models";
+    state.streamFacetTouched = true;
+    streamCtrl.render(humanOnlyDays, 0);
+    const emptyEl = box.children[1];
+    assert.equal(emptyEl.classList.contains("is-hidden"), false, "empty state shown for models on non-AI days");
+    const emptySwitchBtn = emptyEl.children[1];
+    emptySwitchBtn.onclick();
+    assert.equal(state.streamFacet, "energy");
+    assert.equal(subbar.children[1].children[3].classList.contains("is-on"), true, "empty-state switch syncs subbar highlight");
+
+    streamCtrl.pause();
+    assert.equal(win.pendingRafCount(), 0);
+    streamCtrl.destroy();
+    ac.abort();
+  }
+
+  console.log("PASS unit-25d-ui: shared 2.5D camera, DPR observer, help popover, Overview 2.5D UI & Streamgraph UI verified");
 })().catch((err) => {
   console.error(err);
   process.exit(1);

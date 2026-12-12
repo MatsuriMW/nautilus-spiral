@@ -6,7 +6,7 @@ import { spiralGeometry } from "./spiral-math.js";
 import { isCountedDoneTask, isScheduledTask } from "./task-semantics.js";
 import { addDaysYmd, cleanLabel, normalize, pad, unionMin, unionSegs, workKey } from "./time.js";
 
-export const OVERVIEW_CACHE_VERSION = 3;
+export const OVERVIEW_CACHE_VERSION = 4;
 export const AI_PROJ_OTHER_KEY = "__other__";
 export const AI_PROJ_MAX_TOP = 6;
 
@@ -168,6 +168,21 @@ export function extractOverviewDay({
   }
   aiProj.sort((x, y) => x.a - y.a || x.b - y.b);
   const aiSessions = Number(aiDay?.sessions) || 0;
+  const aiModels = {};
+  for (const [m, v] of Object.entries(aiDay?.models || {})) {
+    const key = String(m || "").trim();
+    const tok = typeof v === "number" ? v : (Number(v?.out || 0) + Number(v?.fresh || 0));
+    if (key && Number.isFinite(tok) && tok > 0) aiModels[key] = Math.round(tok);
+  }
+  const aiAgents = {};
+  for (const [ag, row] of Object.entries(aiDay?.by || {})) {
+    const key = String(ag || "").trim();
+    const wall = Math.round(Number(row?.wall) || 0);
+    if (key && wall > 0) aiAgents[key] = wall;
+  }
+  if (!Object.keys(aiAgents).length && (Number(aiDay?.wall) || 0) > 0) {
+    aiAgents.claude = Math.round(Number(aiDay.wall));
+  }
 
   const gameIntervals = [];
   for (const g of gameSegs || []) {
@@ -256,6 +271,8 @@ export function extractOverviewDay({
     ai,
     aiProj,
     aiSessions,
+    aiModels,
+    aiAgents,
     mainTotal,
     mainDone,
     main,
@@ -324,6 +341,8 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       pts,
       aiPts,
       aiSessions: src.aiSessions || 0,
+      aiModels: src.aiModels && typeof src.aiModels === "object" ? src.aiModels : {},
+      aiAgents: src.aiAgents && typeof src.aiAgents === "object" ? src.aiAgents : {},
       mainTotal: src.mainTotal || 0,
       mainDone: src.mainDone || 0,
       mainList: src.main || [],

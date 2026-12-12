@@ -17,6 +17,7 @@ registerHooks({
     constants,
     overview,
     overview3d,
+    overviewStream,
     cycle25d,
     overviewAnalysis,
     timelineUi,
@@ -25,6 +26,7 @@ registerHooks({
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-3d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-stream.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-analysis.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline.js")).href),
@@ -786,5 +788,108 @@ registerHooks({
     assert.equal(cycle25d.pickCycleGround(0, 0, weekMesh), null);
   }
 
-  console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, and Phase 2 analytics verified");
+  // 22. Streamgraph cache v4 extraction, model name normalization, 4 facets, 3 baselines, and hit-testing
+  {
+    assert.equal(overview.OVERVIEW_CACHE_VERSION, 4);
+    const r0 = overview.extractOverviewDay({
+      dateStr: "2026-12-01",
+      dayKey: "2026-12-01",
+      has: true,
+      content: "- DONE 09:00-10:00 [#A] 主线开发\n- DONE 10:30-11:30 计划工作 1h\n",
+      cfg,
+      aiDay: {
+        sessions: 2,
+        wall: 120,
+        segs: [[600, 720]],
+        models: { "claude-opus-5-5": 1200000, "gpt-6.2-sol": 45000, "zero-tok": 0 },
+        by: { claude: { wall: 90 }, codex: { wall: 30 }, empty: { wall: 0 } },
+        list: [{ dir: "/tmp/alpha", segs: [[600, 690]] }, { dir: "/tmp/beta", segs: [[690, 720]] }],
+      },
+    });
+    assert.deepEqual(r0.aiModels, { "claude-opus-5-5": 1200000, "gpt-6.2-sol": 45000 });
+    assert.deepEqual(r0.aiAgents, { claude: 90, codex: 30 });
+
+    const r1 = overview.extractOverviewDay({
+      dateStr: "2026-12-02",
+      dayKey: "2026-12-02",
+      has: true,
+      content: "- DONE 13:00-14:00 日常整理 1h\n",
+      cfg,
+      aiDay: {
+        sessions: 1,
+        wall: 80,
+        segs: [[780, 860]],
+        models: { antigravity: 950000, "deepseek-v4-flash": 30000 },
+        by: { antigravity: { wall: 60 }, dsh: { wall: 20 } },
+        list: [{ dir: "/tmp/beta", segs: [[780, 860]] }],
+      },
+    });
+    const m = overview.buildOverviewModel([r0, r1], cfg);
+    assert.equal(overviewStream.chooseDefaultStreamFacet(m.days), "projects");
+    assert.equal(Object.isFrozen(overviewStream.STREAM_SKINS), true);
+    assert.equal(Object.isFrozen(overviewStream.STREAM_FACETS), true);
+    assert.equal(Object.isFrozen(overviewStream.STREAM_BASELINES), true);
+    assert.equal(Object.isFrozen(overviewStream.STREAM_GALAXY_PALETTE), true);
+    assert.equal(overviewStream.normalizeStreamModelName("claude/claude-opus-5-5"), "Opus 5.5");
+    assert.equal(overviewStream.normalizeStreamModelName("gpt-6.2-sol"), "GPT-6.2 Sol");
+    assert.equal(overviewStream.normalizeStreamModelName("gemini-3-flash"), "Gemini 3 Flash");
+    assert.equal(overviewStream.normalizeStreamModelName("deepseek-v4-flash"), "DeepSeek V4");
+    assert.equal(overviewStream.normalizeStreamModelName("deepseek-flash"), "DeepSeek Flash");
+    assert.equal(overviewStream.normalizeStreamModelName("deepseek-r1"), "DeepSeek R1");
+    assert.equal(overviewStream.normalizeStreamModelName("deepseek-reasoner"), "DeepSeek Reasoner");
+    assert.equal(overviewStream.normalizeStreamModelName("antigravity"), "Antigravity");
+
+    for (const facet of overviewStream.STREAM_FACETS) {
+      for (const baseline of overviewStream.STREAM_BASELINES) {
+        const geom = overviewStream.buildStreamGeometry({
+          days: m.days,
+          facet,
+          baseline,
+          smooth: 3,
+          width: 720,
+          height: 340,
+        });
+        assert.ok(geom.layers.length >= 2, `facet=${facet} baseline=${baseline} has layers`);
+        assert.ok(geom.samples >= 96);
+        for (const L of geom.layers) {
+          for (let xi = 0; xi < geom.samples; xi++) {
+            assert.ok(Number.isFinite(L.y0[xi]) && Number.isFinite(L.y1[xi]) && L.y0[xi] >= L.y1[xi] - 1e-6);
+          }
+        }
+        if (baseline === "wiggle") {
+          assert.equal(overviewStream.dayIndexFromStreamX(geom, geom.padL), 0);
+          assert.equal(overviewStream.dayIndexFromStreamX(geom, geom.padL + geom.plotW), 1);
+          const midLayer = geom.layers[0];
+          const midXi = Math.floor(geom.samples / 2);
+          const hitKey = overviewStream.seriesKeyAtStreamPoint(
+            geom,
+            geom.xs[midXi],
+            0.5 * (midLayer.y0[midXi] + midLayer.y1[midXi]),
+          );
+          assert.equal(hitKey, midLayer.key);
+        }
+      }
+    }
+
+    // 0-day, 1-day, and empty-AI fallback edges
+    const emptyGeom = overviewStream.buildStreamGeometry({ days: [], facet: "projects", width: 600, height: 300 });
+    assert.equal(emptyGeom.layers.length, 0);
+    assert.equal(overviewStream.dayIndexFromStreamX(emptyGeom, 100), -1);
+
+    const singleGeom = overviewStream.buildStreamGeometry({ days: [m.days[0]], facet: "models", width: 600, height: 300 });
+    assert.ok(singleGeom.layers.length >= 1 && singleGeom.samples >= 96);
+    assert.equal(overviewStream.dayIndexFromStreamX(singleGeom, 300), 0);
+
+    const noAiRaw = overview.extractOverviewDay({
+      dateStr: "2026-12-03",
+      dayKey: "2026-12-03",
+      has: true,
+      content: "- DONE 09:00-10:00 独立工作\n",
+      cfg,
+    });
+    const noAiModel = overview.buildOverviewModel([noAiRaw], cfg);
+    assert.equal(overviewStream.chooseDefaultStreamFacet(noAiModel.days), "energy");
+  }
+
+  console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, analytics, and streamgraph verified");
 })();
