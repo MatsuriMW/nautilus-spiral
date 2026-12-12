@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
+const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
 
 (async () => {
   const [
@@ -17,6 +17,7 @@ const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
     tokensMod,
     journalMod,
     guideMod,
+    capacityBarMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/host/capabilities.js")).href),
@@ -29,6 +30,7 @@ const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/tokens.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/journal.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/welcome-guide.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/capacity-bar.js")).href),
   ]);
   const { Plugin, core: { HostAdapter } } = loadBuiltBundle(path.join(ROOT_DIR, "main.js"));
 
@@ -715,6 +717,48 @@ const { ROOT_DIR, loadBuiltBundle } = require("./helpers.cjs");
     } finally {
       fs.rmSync(winTmp, { recursive: true, force: true });
     }
+  }
+
+  // 14. Capacity bar excludes continuation orphans from human "by you" recorded time while retaining ordinary orphans
+  {
+    const collectTitles = (node) => [
+      node.attrs?.title || "",
+      ...(node.children || []).flatMap(collectTitles),
+    ].filter(Boolean);
+    const runCap = (orphans) => {
+      const root = makeMockEl("div");
+      capacityBarMod.renderCapacitySection({
+        root,
+        plugin: { mainHistory: () => [], openLine() {} },
+        file: { path: "2026-12-01.md" },
+        date: { format: () => "2026-12-01" },
+        cfg: { ...constantsMod.DEFAULTS, showMain: false, showUnrecorded: true },
+        cap: {
+          taskPct: 20, freePct: 80, overPct: 0, available: 240, totalAvailable: 480,
+          fixed: 0, totalFixed: 0, demand: 60, free: 240, left: 50,
+          tone: "positive", status: { key: "remaining", label: "Spare", value: 240 }, burning: null,
+        },
+        rawGaps: [[480, 660]],
+        items: [],
+        orphans,
+        plan: { queue: [], suspended: [], demand: 0 },
+        effContent: "",
+        M: { blocks: [], tasks: [], done: 0, total: 0 },
+        cal: null,
+        games: [],
+        bounds: { start: 480, end: 1440 },
+        now: 720,
+        dayRel: 0,
+        rv: null,
+      });
+      return collectTitles(root).join("\n");
+    };
+    i18n.setLocale("en");
+    const contOnlyTip = runCap([{ line: 0, label: "AI Cont", segs: [[540, 600]], continuationSid: "sid-1", auto: true }]);
+    assert.ok(contOnlyTip.includes("0m by you"), "continuation orphan is excluded from human 'by you' time");
+    const humanOrphanTip = runCap([{ line: 0, label: "Moved Task", segs: [[540, 600]] }]);
+    assert.ok(humanOrphanTip.includes("1h by you"), "ordinary work-log orphan remains counted in 'by you' time");
+    i18n.setLocale("zh");
   }
 })().catch((err) => {
   console.error(err);

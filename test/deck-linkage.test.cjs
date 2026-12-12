@@ -540,3 +540,80 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
   console.error(err);
   process.exitCode = 1;
 });
+
+{
+  const p = Object.create(Plugin.prototype);
+  const key = '012345abcd', block = 'codex-sample-' + key;
+  const ref = '- 📎 续聊 [[2026-01-01#^' + block + '|Example -> Docs]] · … 11:00–11:10 <!-- ad-cont:' + key + ':abcdef01 -->';
+  const days = {
+    yesterday: { list: [{ sid: 'first', segs: [[600,610]] }] },
+    today: { list: [
+      { sid: 'first', segs: [[500,520],[510,530],[660,670]] },
+      { sid: 'second', segs: [[510,540]] },
+      { sid: 'other', segs: [[0,1440]] },
+    ] },
+  };
+  const state = {
+    first: { blockId: block, crossDayLinked: true },
+    second: { blockId: 'codex-012345abce', crossDayLinked: true },
+  };
+  p.app = { plugins: { plugins: { 'agent-deck': {
+    settings: { autoLogState: { yesterday: state } },
+    spiralUsageSnapshot: () => ({ days }),
+  } } } };
+  p.settings = { ...DEFAULTS, doneTimes: {}, workLog: {} };
+  p.withCalendar = () => [];
+  const snap = p.deckAiStore();
+  const prep = (content, dayKey = 'today', aiDay = snap.days[dayKey]) =>
+    p.prepareSpiralDay({ path: dayKey + '.md' }, null, {
+      content, aiDay, dayKey, mirrorMap: new Map(), realNow: 800, realRel: 0,
+      now: 800, dayRel: 0, bounds: { start: 420, end: 1440 },
+    });
+  const text = ['```',ref,'```',ref,ref,ref.replaceAll(key, '012345abce').replace('sample-', '')].join('\n');
+  for (let i = 0; i < 2; ++i) {
+    const { orphans, plan } = prep(text);
+    assert.equal(orphans.length, 2);
+    assert.equal(orphans[0].line, 3);
+    assert.equal(orphans[0].label, 'Example -> Docs');
+    assert.equal(JSON.stringify(orphans[0].segs), '[[500,530],[660,670]]');
+    assert.equal(plan.queue.length, 0);
+    assert.equal(core.unionMin(orphans.flatMap(o => o.segs)), 50);
+  }
+  assert.equal(prep(text, 'today', null).orphans.length, 0);
+  assert.equal(prep(ref.replace(block, 'other')).orphans.length, 0);
+  const origin = '- DOING 🤖 Example ^' + block + '\n\t- ⏱ 08:00–09:00 · 共 1h · Codex <!-- ad-clock:abcdef01 -->';
+  assert.equal(prep(origin, 'yesterday').items[0].spentToday, 10);
+  assert.equal(prep(origin, 'yesterday', null).items[0].spentToday, 60);
+  assert.equal(prep(origin + '\n' + ref).orphans.length, 0);
+  assert.equal(days.today.deckBlockKeys, undefined);
+
+  // 6-char permanentBlockId, no-alias ref fallback, mismatched short suffix, ReadOnlySnapshotAgentDeckAdapter, and taskStatus
+  const permState = {
+    perm: { blockId: 'abc123', crossDayLinked: true },
+    first: { blockId: block, crossDayLinked: true },
+  };
+  const permDays = {
+    today: { list: [
+      { sid: 'perm', title: 'Perm Session Title', segs: [[700, 720]] },
+      { sid: 'first', title: 'First Session', segs: [[730, 750]] },
+    ] },
+  };
+  const ro = new core.ReadOnlySnapshotAgentDeckAdapter({
+    days: permDays,
+    autoLogState: { yesterday: permState },
+  });
+  const roSnap = ro.getAiUsageSnapshot();
+  assert.equal(roSnap.days.today.deckBlockKeys.perm, 'abc123');
+  assert.equal(permDays.today.deckBlockKeys, undefined);
+
+  const permOrigin = '- DONE 🤖 Perm Task ^abc123\n\t- ⏱ 09:00–10:00 · 共 1h · Codex <!-- ad-clock:11223344 -->';
+  assert.equal(prep(permOrigin, 'today', roSnap.days.today).items[0].spentToday, 20);
+  const noAliasRef = '- 📎 续聊 [[2026-01-01#^abc123]] · 11:40–12:00 <!-- ad-cont:9988776655:abcdef01 -->';
+  const mismatchRef = '- 📎 续聊 [[2026-01-01#^' + block + '|Mismatch]] <!-- ad-cont:wrongkey99:abcdef01 -->';
+  const permPrep = prep([noAliasRef, mismatchRef].join('\n'), 'today', roSnap.days.today);
+  assert.equal(permPrep.orphans.length, 1);
+  assert.equal(permPrep.orphans[0].label, 'Perm Session Title');
+  assert.equal(taskStatus({ continuationSid: 's1' }, 'run'), 'doing');
+  assert.equal(taskStatus({ continuationSid: 's1' }, 'wait'), 'toreview');
+  assert.equal(taskStatus({ continuationSid: 's1' }, null), null);
+}

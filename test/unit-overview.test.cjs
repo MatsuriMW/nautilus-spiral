@@ -788,9 +788,9 @@ registerHooks({
     assert.equal(cycle25d.pickCycleGround(0, 0, weekMesh), null);
   }
 
-  // 22. Streamgraph cache v4 extraction, model name normalization, 4 facets, 3 baselines, and hit-testing
+  // 22. Streamgraph cache v5 extraction, model name normalization, 4 facets, 3 baselines, and hit-testing
   {
-    assert.equal(overview.OVERVIEW_CACHE_VERSION, 4);
+    assert.equal(overview.OVERVIEW_CACHE_VERSION, 5);
     const r0 = overview.extractOverviewDay({
       dateStr: "2026-12-01",
       dayKey: "2026-12-01",
@@ -930,6 +930,30 @@ registerHooks({
       height: 340,
     });
     assert.equal(multiPeakGeom.labels.length, 2, "multi-peak fallback places labels for both bands peaking at center");
+  }
+
+  // 23. Cross-midnight Deck clock projection in extractOverviewDay projects raw segments before replacing DONE task clock
+  {
+    const lateCfg = { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 0 };
+    const blockId = "codex-late-012345abcd";
+    const ovLate = overview.extractOverviewDay({
+      dateStr: "2026-12-04",
+      dayKey: "2026-12-04",
+      has: true,
+      content: `- DONE 🤖 Late session ^${blockId}\n  - ⏱ 01:00–03:00 · 共 2h · Codex <!-- ad-clock:abcdef01 -->\n`,
+      cfg: lateCfg,
+      aiDay: {
+        _fromDeck: true,
+        wall: 15,
+        sessions: 1,
+        segs: [[120, 135]],
+        deckBlockKeys: { "sid-late": blockId },
+        list: [{ sid: "sid-late", agent: "codex", dir: "/tmp/proj", segs: [[120, 135]], out: 1000, fresh: 200 }],
+      },
+    });
+    const aiSeg = ovLate.segs.find((s) => s.k === "ai");
+    assert.deepEqual([aiSeg?.a, aiSeg?.b], [1560, 1575], "unprojected Deck [120,135] projects to [1560,1575] under dayStart=8,dayEnd=32");
+    assert.equal(ovLate.pts[0]?.t, 1575, "DONE point uses projected end minute 1575");
   }
 
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, analytics, and streamgraph verified");

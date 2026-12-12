@@ -1274,6 +1274,7 @@ export const EN_MESSAGES = {
   "spiral.compared_estimated_actual_off_by_tpl": "Compared {v0}: estimated {v1} · actual {v2} · off by {v3}",
   "spiral.completed_pomodoro": "🍅 Completed pomodoro",
   "spiral.completed_today_total_tpl": "{v0} completed today ({v1} total)",
+  "spiral.continuations": "Continued sessions",
   "spiral.controlled_by_parent_tpl": "Controlled by parent \"{v0}\"\n",
   "spiral.controlled_by_tpl": "Controlled by \"{v0}\"",
   "spiral.custom": "Custom",

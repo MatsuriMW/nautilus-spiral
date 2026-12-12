@@ -1274,6 +1274,7 @@ export const ZH_MESSAGES = {
   "spiral.compared_estimated_actual_off_by_tpl": "已对比 {v0} 件：预计 {v1} · 实际 {v2} · 偏差 {v3}",
   "spiral.completed_pomodoro": "🍅 已完成番茄钟",
   "spiral.completed_today_total_tpl": "今天已完成 {v0} 个番茄钟，共 {v1}",
+  "spiral.continuations": "跨天续聊",
   "spiral.controlled_by_parent_tpl": "随母块「{v0}」状态\n",
   "spiral.controlled_by_tpl": "随母块「{v0}」",
   "spiral.custom": "自定义",

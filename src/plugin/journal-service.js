@@ -1,3 +1,4 @@
+import { projectDeckWork } from "../core/deck-work.js";
 import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import {
@@ -49,16 +50,18 @@ export function getParsedSpiralJournal(plugin, path, content, cfg = plugin.setti
 /**
  * Build items, calendar overlays, settled work segments, and scheduled plan for one day.
  */
-export function prepareSpiralDayData(plugin, file, date, { content, mirrorMap, dayKey, realNow, realRel, now, dayRel, bounds, playing = false }) {
+export function prepareSpiralDayData(plugin, file, date, { aiDay = null, content, mirrorMap, dayKey, realNow, realRel, now, dayRel, bounds, playing = false }) {
   const cfg = plugin.settings;
   const parsed = getParsedSpiralJournal(plugin, file.path, content, cfg);
   const items = parsed.items.map((item) => {
     const mirror = mirrorMap.get(item.line);
     return mirror ? { ...item, mirror } : { ...item };
   });
+  const continued = aiDay?._fromDeck ? projectDeckWork(items, splitLines(content), aiDay) : [];
   const cal = plugin.withCalendar(items, date);
   const done = cfg.doneTimes[dayKey] || {};
   const orphans = applyWork(items, cfg, dayKey, realNow, realRel, bounds);
+  orphans.push(...continued);
   settleDoneTasks(items, done, { playing });
   if (playing) {
     for (const o of orphans) o._fullSegs = o.segs.map(([a, b]) => [a, b]);
