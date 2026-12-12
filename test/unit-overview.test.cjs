@@ -831,8 +831,14 @@ registerHooks({
     assert.equal(Object.isFrozen(overviewStream.STREAM_BASELINES), true);
     assert.equal(Object.isFrozen(overviewStream.STREAM_GALAXY_PALETTE), true);
     assert.equal(overviewStream.normalizeStreamModelName("claude/claude-opus-5-5"), "Opus 5.5");
+    assert.equal(overviewStream.normalizeStreamModelName("claude-3-5-sonnet-20241022"), "Sonnet 3.5");
     assert.equal(overviewStream.normalizeStreamModelName("gpt-6.2-sol"), "GPT-6.2 Sol");
+    assert.equal(overviewStream.normalizeStreamModelName("openai/o3-mini"), "o3 Mini");
     assert.equal(overviewStream.normalizeStreamModelName("gemini-3-flash"), "Gemini 3 Flash");
+    assert.equal(overviewStream.normalizeStreamModelName("qwen/qwen3-coder"), "Qwen 3 Coder");
+    assert.equal(overviewStream.normalizeStreamModelName("zhipu/glm-5.3"), "GLM-5.3");
+    assert.equal(overviewStream.normalizeStreamModelName("moonshot/kimi-k3"), "Kimi K3");
+    assert.equal(overviewStream.normalizeStreamModelName("xai/grok-4.7"), "Grok 4.7");
     assert.equal(overviewStream.normalizeStreamModelName("deepseek-v4-flash"), "DeepSeek V4");
     assert.equal(overviewStream.normalizeStreamModelName("deepseek-flash"), "DeepSeek Flash");
     assert.equal(overviewStream.normalizeStreamModelName("deepseek-r1"), "DeepSeek R1");
@@ -889,6 +895,41 @@ registerHooks({
     });
     const noAiModel = overview.buildOverviewModel([noAiRaw], cfg);
     assert.equal(overviewStream.chooseDefaultStreamFacet(noAiModel.days), "energy");
+
+    // aiTasks fallback & zero-value ignore in chooseDefaultStreamFacet
+    assert.equal(overviewStream.chooseDefaultStreamFacet([{
+      aiProj: [],
+      aiTasks: [{ a: 600, b: 660, p: "card-walk" }],
+      aiModels: {},
+      aiAgents: {},
+    }]), "projects");
+    assert.equal(overviewStream.chooseDefaultStreamFacet([{
+      aiProj: [],
+      aiTasks: [],
+      aiModels: { "opus-4": 0 },
+      aiAgents: { claude: 0 },
+    }]), "energy");
+
+    // Multi-peak label placement places labels on both identical-center ribbons using alternate peaks
+    const twoPeakDays = Array.from({ length: 15 }, (_, idx) => ({
+      i: idx,
+      date: `2026-12-${String(idx + 1).padStart(2, "0")}`,
+      wd: (idx + 2) % 7,
+      has: true,
+      aiModels: {
+        "claude-opus-5": idx === 7 ? 1000 : idx === 2 ? 700 : 120,
+        "gemini-3-flash": idx === 7 ? 1000 : idx === 12 ? 700 : 120,
+      },
+    }));
+    const multiPeakGeom = overviewStream.buildStreamGeometry({
+      days: twoPeakDays,
+      facet: "models",
+      baseline: "wiggle",
+      smooth: 2,
+      width: 720,
+      height: 340,
+    });
+    assert.equal(multiPeakGeom.labels.length, 2, "multi-peak fallback places labels for both bands peaking at center");
   }
 
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, analytics, and streamgraph verified");

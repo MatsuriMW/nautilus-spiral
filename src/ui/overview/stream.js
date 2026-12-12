@@ -27,17 +27,24 @@ const FACET_LABEL_KEYS = {
 };
 
 const BASELINE_LABEL_KEYS = {
-  wiggle: "overview.stream_base_wiggle",
-  percent: "overview.stream_base_percent",
-  stacked: "overview.stream_base_stacked",
+  wiggle: ["overview.stream_base_wiggle", "overview.stream_base_wiggle_tip"],
+  percent: ["overview.stream_base_percent", "overview.stream_base_percent_tip"],
+  stacked: ["overview.stream_base_stacked", "overview.stream_base_stacked_tip"],
 };
 
 const SKIN_LABEL_KEYS = {
-  galaxy: "overview.stream_skin_galaxy",
-  ink: "overview.stream_skin_ink",
+  galaxy: ["overview.stream_skin_galaxy", "overview.stream_skin_galaxy_tip"],
+  ink: ["overview.stream_skin_ink", "overview.stream_skin_ink_tip"],
 };
 
 const fmtStreamVal = (val, unit) => (unit === "tok" ? fmtTok(val) : dur(Math.round(val)));
+
+function sameDaySlice(a, b) {
+  if (a === b) return true;
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
 
 /**
  * Controller for the Overview Streamgraph view (`星流 Galaxy` default + `壳纹 Ink` toggle).
@@ -59,19 +66,29 @@ export function createOverviewStreamController({ container, state, plugin, signa
   let curRangeStart = 0;
   let curGeom = null;
   let curPal = null;
+  let palRev = 0;
+  let lastGeomMeta = null;
+  let lastStaticSig = "";
   let hoverIdx = -1;
   let hoverSeriesKey = null;
   let hoverLegendKey = null;
   let rafId = 0;
+  let hoverRafId = 0;
+  let smoothRafId = 0;
+  let pendingPointer = null;
+  let curDriftPhase = 0;
   let resizeTimer = null;
   let themeTimer = null;
   let smoothLabelEl = null;
+  let expBtnEl = null;
   let lastDriftMs = 0;
 
   const isReducedMotion = () => Boolean(win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  const isPageVisible = () => !doc.hidden && boxEl.isConnected !== false && boxEl.clientWidth > 0;
 
   const refreshPalette = () => {
     curPal = readStreamInkPalette(win, boxEl);
+    palRev++;
     return curPal;
   };
 
@@ -81,13 +98,23 @@ export function createOverviewStreamController({ container, state, plugin, signa
     lastDriftMs = 0;
   };
 
+  const cancelPendingRafs = () => {
+    if (hoverRafId && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(hoverRafId);
+    if (smoothRafId && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(smoothRafId);
+    hoverRafId = 0;
+    smoothRafId = 0;
+    pendingPointer = null;
+  };
+
   const focusKey = () => hoverLegendKey || hoverSeriesKey || state.streamSolo || null;
+  const currentDpr = () => Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+  const computeStaticSig = (dpr) => `${state.streamSkin}|${focusKey() || ""}|${dpr}|${palRev}`;
 
   const drawOverlay = () => {
     if (!curGeom || !curPal || !canvas.width || !canvas.height) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+    const dpr = currentDpr();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(offscreen, 0, 0);
@@ -104,10 +131,11 @@ export function createOverviewStreamController({ container, state, plugin, signa
     });
   };
 
-  const paintStatic = (driftPhase = 0) => {
+  const paintStatic = (driftPhase = curDriftPhase) => {
     if (!curGeom) return;
     if (!curPal) refreshPalette();
-    const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+    curDriftPhase = driftPhase;
+    const dpr = currentDpr();
     const pxW = Math.max(1, Math.round(curGeom.W * dpr));
     const pxH = Math.max(1, Math.round(curGeom.H * dpr));
     if (canvas.width !== pxW || canvas.height !== pxH) {
@@ -129,6 +157,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
       focusKey: focusKey(),
       driftPhase,
     });
+    lastStaticSig = computeStaticSig(dpr);
     drawOverlay();
   };
 
@@ -160,9 +189,19 @@ export function createOverviewStreamController({ container, state, plugin, signa
     });
 
     const isGalaxy = state.streamSkin !== "ink";
+    const activeKey = hoverLegendKey || hoverSeriesKey || state.streamSolo || null;
+    const shown = rows.slice(0, 4);
+    if (activeKey && !shown.some((r) => r.key === activeKey)) {
+      const activeRow = rows.find((r) => r.key === activeKey);
+      if (activeRow) {
+        if (shown.length >= 4) shown[3] = activeRow;
+        else shown.push(activeRow);
+      }
+    }
     const itemsWrap = readoutEl.createSpan({ cls: "naut-ov-stream-readout-items" });
-    for (const r of rows.slice(0, 4)) {
-      const item = itemsWrap.createSpan({ cls: "naut-ov-stream-readout-item" });
+    for (const r of shown) {
+      const isHit = activeKey != null && r.key === activeKey;
+      const item = itemsWrap.createSpan({ cls: `naut-ov-stream-readout-item${isHit ? " is-hit" : ""}` });
       const dot = item.createSpan({ cls: "naut-ov-proj-dot" });
       dot.style.setProperty("--naut-proj-chip-col", isGalaxy ? r.galaxyColor : `var(${r.tokenVar}, var(--naut-proj-other))`);
       item.createSpan({ text: `${r.label} ${fmtStreamVal(r.v, curGeom.unit)} (${Math.round((r.v / dayTotal) * 100)}%)` });
@@ -196,14 +235,17 @@ export function createOverviewStreamController({ container, state, plugin, signa
         state.streamSolo = state.streamSolo === s.key ? null : s.key;
         renderLegend();
         paintStatic();
+        renderReadout();
       };
       chip.onpointerenter = () => {
         hoverLegendKey = s.key;
         paintStatic();
+        renderReadout();
       };
       chip.onpointerleave = () => {
         hoverLegendKey = null;
         paintStatic();
+        renderReadout();
       };
     }
   };
@@ -241,6 +283,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
       && state.streamSkin !== "ink"
       && Boolean(state.streamDrift)
       && !isReducedMotion()
+      && isPageVisible()
       && Boolean(curGeom?.layers?.length);
     if (!active) {
       stopDrift();
@@ -248,8 +291,9 @@ export function createOverviewStreamController({ container, state, plugin, signa
     }
     if (rafId || typeof win.requestAnimationFrame !== "function") return;
     const step = (nowMs) => {
-      if (signal?.aborted || state.view !== "stream" || state.streamSkin === "ink" || !state.streamDrift) {
+      if (signal?.aborted || state.view !== "stream" || state.streamSkin === "ink" || !state.streamDrift || !isPageVisible()) {
         rafId = 0;
+        lastDriftMs = 0;
         return;
       }
       if (!lastDriftMs || nowMs - lastDriftMs >= 33) {
@@ -275,18 +319,41 @@ export function createOverviewStreamController({ container, state, plugin, signa
     const H = state.full ? 430 : 340;
     boxEl.style.height = `${H}px`;
     boxEl.classList.toggle("is-galaxy", state.streamSkin !== "ink");
-    refreshPalette();
+    if (!curPal) refreshPalette();
 
     const deckCatalog = plugin?.agentDeck?.()?.agentCatalog?.() || null;
-    curGeom = buildStreamGeometry({
-      days: curDays,
-      facet: state.streamFacet,
-      baseline: state.streamBaseline,
-      smooth: state.streamSmooth,
-      width: W,
-      height: H,
-      catalog: deckCatalog,
-    });
+    const geomUnchanged = Boolean(
+      curGeom
+      && lastGeomMeta
+      && lastGeomMeta.facet === state.streamFacet
+      && lastGeomMeta.baseline === state.streamBaseline
+      && lastGeomMeta.smooth === state.streamSmooth
+      && lastGeomMeta.W === W
+      && lastGeomMeta.H === H
+      && lastGeomMeta.catalog === deckCatalog
+      && sameDaySlice(lastGeomMeta.days, curDays),
+    );
+    if (!geomUnchanged) {
+      curGeom = buildStreamGeometry({
+        days: curDays,
+        facet: state.streamFacet,
+        baseline: state.streamBaseline,
+        smooth: state.streamSmooth,
+        width: W,
+        height: H,
+        catalog: deckCatalog,
+      });
+      lastGeomMeta = {
+        days: curDays,
+        facet: state.streamFacet,
+        baseline: state.streamBaseline,
+        smooth: state.streamSmooth,
+        W,
+        H,
+        catalog: deckCatalog,
+      };
+      lastStaticSig = "";
+    }
 
     if (hoverIdx >= curDays.length) hoverIdx = -1;
     const seriesKeys = new Set(curGeom.series.map((s) => s.key));
@@ -296,20 +363,27 @@ export function createOverviewStreamController({ container, state, plugin, signa
       state.streamSolo = null;
     }
 
+    if (expBtnEl) expBtnEl.disabled = !curGeom.layers.length;
     renderEmptyState();
-    paintStatic();
+    const nextSig = computeStaticSig(currentDpr());
+    if (!geomUnchanged || nextSig !== lastStaticSig) {
+      paintStatic(state.streamDrift ? curDriftPhase : 0);
+      renderLegend();
+    } else {
+      drawOverlay();
+    }
     renderReadout();
-    renderLegend();
     syncDriftLoop();
   };
 
   const mountSubbar = (subbar) => {
     const skinSeg = subbar.createSpan({ cls: "naut-ov-seg" });
     for (const sk of STREAM_SKINS) {
+      const [labelKey, tipKey] = SKIN_LABEL_KEYS[sk];
       const b = skinSeg.createEl("button", {
         cls: state.streamSkin === sk ? "is-on" : "",
-        text: t(SKIN_LABEL_KEYS[sk]),
-        attr: { type: "button" },
+        text: t(labelKey),
+        attr: { type: "button", title: t(tipKey) },
       });
       b.onclick = () => {
         if (state.streamSkin === sk) return;
@@ -338,10 +412,11 @@ export function createOverviewStreamController({ container, state, plugin, signa
 
     const baseSeg = subbar.createSpan({ cls: "naut-ov-seg" });
     for (const bs of STREAM_BASELINES) {
+      const [labelKey, tipKey] = BASELINE_LABEL_KEYS[bs];
       const b = baseSeg.createEl("button", {
         cls: state.streamBaseline === bs ? "is-on" : "",
-        text: t(BASELINE_LABEL_KEYS[bs]),
-        attr: { type: "button" },
+        text: t(labelKey),
+        attr: { type: "button", title: t(tipKey) },
       });
       b.onclick = () => {
         if (state.streamBaseline === bs) return;
@@ -360,30 +435,40 @@ export function createOverviewStreamController({ container, state, plugin, signa
     slider.oninput = () => {
       state.streamSmooth = Number(slider.value) || 5;
       if (smoothLabelEl) smoothLabelEl.setText(`${state.streamSmooth}d`);
-      render(curDays, curRangeStart);
+      if (typeof win.requestAnimationFrame !== "function") {
+        render(curDays, curRangeStart);
+        return;
+      }
+      if (smoothRafId) return;
+      smoothRafId = win.requestAnimationFrame(() => {
+        smoothRafId = 0;
+        if (!signal?.aborted && state.view === "stream") render(curDays, curRangeStart);
+      });
     };
 
     if (state.streamSkin !== "ink") {
       const driftBtn = subbar.createEl("button", {
         cls: `naut-ov-toggle${state.streamDrift ? " is-on" : ""}`,
         text: `${state.streamDrift ? "◉" : "○"} ${t("overview.stream_drift")}`,
-        attr: { type: "button" },
+        attr: { type: "button", title: t("overview.stream_drift_tip") },
       });
       driftBtn.onclick = () => {
         state.streamDrift = !state.streamDrift;
+        if (!state.streamDrift) curDriftPhase = 0;
         mountSubbarOnly();
         syncDriftLoop();
         if (!state.streamDrift) paintStatic(0);
       };
     }
 
-    const expBtn = subbar.createEl("button", {
+    expBtnEl = subbar.createEl("button", {
       cls: "naut-ov-mini-btn",
       text: t("overview.stream_export"),
       attr: { type: "button" },
     });
-    expBtn.onclick = () => {
-      if (!curGeom || !curDays.length) return;
+    expBtnEl.disabled = Boolean(curGeom && !curGeom.layers.length);
+    expBtnEl.onclick = () => {
+      if (!curGeom?.layers?.length || !curDays.length) return;
       const facetTitle = t(FACET_LABEL_KEYS[state.streamFacet]);
       const titleText = t("overview.stream_export_title_tpl", { v0: facetTitle });
       const subText = `${curDays[0].date} — ${curDays[curDays.length - 1].date} (${curDays.length}d)`;
@@ -415,23 +500,48 @@ export function createOverviewStreamController({ container, state, plugin, signa
     mountSubbar(subbarHost);
   };
 
-  canvas.addEventListener("pointermove", (ev) => {
-    if (!curGeom || !curDays.length) return;
+  const toCanvasPoint = (ev) => {
+    if (!curGeom) return null;
     const rect = canvas.getBoundingClientRect();
-    const x = ev.clientX - rect.left;
-    const y = ev.clientY - rect.top;
-    const idx = dayIndexFromStreamX(curGeom, x);
-    const sKey = seriesKeyAtStreamPoint(curGeom, x, y);
+    if (!(rect.width > 0 && rect.height > 0)) return null;
+    return {
+      x: (ev.clientX - rect.left) * (curGeom.W / rect.width),
+      y: (ev.clientY - rect.top) * (curGeom.H / rect.height),
+    };
+  };
+
+  const applyHoverAt = (pt) => {
+    if (!pt || !curGeom || !curDays.length) return;
+    const idx = dayIndexFromStreamX(curGeom, pt.x);
+    const sKey = seriesKeyAtStreamPoint(curGeom, pt.x, pt.y);
     const bandChanged = sKey !== hoverSeriesKey;
     const dayChanged = idx !== hoverIdx;
     hoverIdx = idx;
     hoverSeriesKey = sKey;
     if (bandChanged) paintStatic();
     else if (dayChanged) drawOverlay();
-    if (dayChanged) renderReadout();
+    if (dayChanged || bandChanged) renderReadout();
+  };
+
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!curGeom || !curDays.length) return;
+    pendingPointer = toCanvasPoint(ev);
+    if (!pendingPointer) return;
+    if (typeof win.requestAnimationFrame !== "function") {
+      applyHoverAt(pendingPointer);
+      return;
+    }
+    if (hoverRafId) return;
+    hoverRafId = win.requestAnimationFrame(() => {
+      hoverRafId = 0;
+      const pt = pendingPointer;
+      pendingPointer = null;
+      if (pt && !signal?.aborted && state.view === "stream") applyHoverAt(pt);
+    });
   }, { signal });
 
   canvas.addEventListener("pointerleave", () => {
+    pendingPointer = null;
     const hadHover = hoverIdx !== -1 || hoverSeriesKey !== null;
     hoverIdx = -1;
     hoverSeriesKey = null;
@@ -443,10 +553,29 @@ export function createOverviewStreamController({ container, state, plugin, signa
 
   canvas.addEventListener("click", (ev) => {
     if (!curGeom || !curDays.length) return;
-    const rect = canvas.getBoundingClientRect();
-    const idx = dayIndexFromStreamX(curGeom, ev.clientX - rect.left);
+    const pt = toCanvasPoint(ev);
+    if (!pt) return;
+    const idx = dayIndexFromStreamX(curGeom, pt.x);
     if (idx >= 0 && idx < curDays.length) onPickDay?.(curRangeStart + idx);
   }, { signal });
+
+  canvas.addEventListener("dblclick", (ev) => {
+    if (!curGeom || !curDays.length) return;
+    const pt = toCanvasPoint(ev);
+    if (!pt) return;
+    const sKey = seriesKeyAtStreamPoint(curGeom, pt.x, pt.y);
+    if (!sKey) return;
+    state.streamSolo = state.streamSolo === sKey ? null : sKey;
+    renderLegend();
+    paintStatic();
+    renderReadout();
+  }, { signal });
+
+  if (typeof doc.addEventListener === "function") {
+    doc.addEventListener("visibilitychange", () => {
+      if (!signal?.aborted && state.view === "stream") syncDriftLoop();
+    }, { signal });
+  }
 
   if (typeof win.ResizeObserver === "function") {
     const ro = new win.ResizeObserver(() => {
@@ -466,6 +595,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
     const mo = new win.MutationObserver(() => {
       if (signal?.aborted || state.view !== "stream") return;
       curPal = null;
+      palRev++;
       if (state.streamSkin !== "ink") return;
       if (themeTimer) clearHostTimeout(themeTimer);
       themeTimer = setHostTimeout(() => {
@@ -492,17 +622,21 @@ export function createOverviewStreamController({ container, state, plugin, signa
     render,
     pause() {
       stopDrift();
+      cancelPendingRafs();
       hoverIdx = -1;
       hoverSeriesKey = null;
       hoverLegendKey = null;
     },
     destroy() {
       stopDrift();
+      cancelPendingRafs();
       if (resizeTimer) { clearHostTimeout(resizeTimer); resizeTimer = null; }
       if (themeTimer) { clearHostTimeout(themeTimer); themeTimer = null; }
       subbarHost = null;
       smoothLabelEl = null;
+      expBtnEl = null;
       curGeom = null;
+      lastGeomMeta = null;
       curPal = null;
     },
   };

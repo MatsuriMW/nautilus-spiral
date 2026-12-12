@@ -1,6 +1,12 @@
 import { mixCssColors, parseCssColorToRgb } from "../../core/projection-25d.js";
 import { CANVAS_25D_MAX_DPR, resolveCanvasFontFamily } from "../canvas-25d-primitives.js";
 
+const STAR_LUT = [
+  "rgba(220,232,255,0.12)",
+  "rgba(220,232,255,0.19)",
+  "rgba(220,232,255,0.27)",
+  "rgba(220,232,255,0.35)",
+];
 const SPARK_LUT = [
   "rgba(255,252,244,0.60)",
   "rgba(255,252,244,0.72)",
@@ -15,20 +21,24 @@ function getGalaxyAssets(geom) {
   const { W, H, padB, xs, samples, layers } = geom;
   const bgRand = mulberry32(99173);
   const starYMax = Math.max(20, H - padB);
-  const stars = [];
+  const starBuckets = [[], [], [], []];
   for (let i = 0; i < 150; i++) {
-    stars.push({
-      x: bgRand() * W,
-      y: bgRand() * starYMax,
-      r: 0.4 + bgRand() * 0.95,
-      fill: `rgba(220, 232, 255, ${(0.08 + bgRand() * 0.28).toFixed(2)})`,
-    });
+    const sx = bgRand() * W;
+    const sy = bgRand() * starYMax;
+    const r = 0.4 + bgRand() * 0.95;
+    const alpha = 0.08 + bgRand() * 0.28;
+    const sb = Math.min(3, Math.max(0, Math.floor(((alpha - 0.08) / 0.28) * 4)));
+    starBuckets[sb].push({ x: sx, y: sy, r });
   }
 
   const layerParticles = layers.map((L, li) => {
     const rgb = colorToRgb(L.galaxyColor);
-    const alphaLUT = Array.from({ length: 8 }, (_, k) => rgba(rgb, 0.14 + (k / 7) * 0.58));
-    const pts = [];
+    const fillLUT = [
+      ...Array.from({ length: 8 }, (_, k) => rgba(rgb, 0.14 + (k / 7) * 0.58)),
+      ...SPARK_LUT,
+    ];
+    const tmpBins = Array.from({ length: 12 }, () => []);
+    let kept = 0;
     if (samples > 0) {
       const pRand = mulberry32(7717 + li * 997);
       let areaPx = 0;
@@ -49,13 +59,46 @@ function getGalaxyAssets(geom) {
         const sparkAlphaIdx = Math.min(3, Math.floor(pRand() * 4));
         const span = yBot - yTop;
         if (span < 1.2) continue;
-        pts.push({ u, x, yTop, span, rawV, r, isSpark, sparkAlphaIdx });
+
+        let bin;
+        if (isSpark) {
+          bin = 8 + sparkAlphaIdx;
+        } else {
+          const baseAlpha = (0.16 + 0.52 * (1 - Math.abs((rawV - 0.5) * 0.92) * 1.6)) * Math.min(1, span / 14);
+          if (baseAlpha <= 0.04) continue;
+          bin = Math.min(7, Math.max(0, Math.round(((baseAlpha - 0.14) / 0.58) * 7)));
+        }
+        tmpBins[bin].push(u, x, yTop, span, rawV, r);
+        kept++;
       }
     }
-    return { alphaLUT, pts };
+
+    const uArr = new Float32Array(kept);
+    const xArr = new Float32Array(kept);
+    const yTopArr = new Float32Array(kept);
+    const spanArr = new Float32Array(kept);
+    const rawVArr = new Float32Array(kept);
+    const rArr = new Float32Array(kept);
+    const binOffsets = new Int32Array(13);
+    let cursor = 0;
+    for (let b = 0; b < 12; b++) {
+      binOffsets[b] = cursor;
+      const list = tmpBins[b];
+      for (let k = 0; k < list.length; k += 6) {
+        uArr[cursor] = list[k];
+        xArr[cursor] = list[k + 1];
+        yTopArr[cursor] = list[k + 2];
+        spanArr[cursor] = list[k + 3];
+        rawVArr[cursor] = list[k + 4];
+        rArr[cursor] = list[k + 5];
+        cursor++;
+      }
+    }
+    binOffsets[12] = cursor;
+    return { fillLUT, binOffsets, uArr, xArr, yTopArr, spanArr, rawVArr, rArr };
   });
 
-  cached = { stars, layerParticles };
+  cached = { starBuckets, layerParticles };
   galaxyCache.set(geom, cached);
   return cached;
 }
@@ -144,14 +187,13 @@ export function readStreamInkPalette(win, el) {
 }
 
 function drawDateAxis(ctx, geom, pal, forceDark) {
-  const { days, padL, plotW, H, padB } = geom;
+  const { days, padL, padR, plotW, W, H, padB } = geom;
   const n = days?.length || 0;
   if (!n) return;
 
   ctx.save();
   ctx.font = `11px ${pal.mono}`;
   ctx.textBaseline = "bottom";
-  ctx.textAlign = "center";
 
   const tickColor = forceDark ? "rgba(218, 224, 235, 0.52)" : pal.faint;
   const lineColor = forceDark
@@ -164,9 +206,10 @@ function drawDateAxis(ctx, geom, pal, forceDark) {
     const x = n === 1 ? padL + plotW * 0.5 : padL + (plotW * i) / (n - 1);
     const d = days[i].date || "";
     const isMonthStart = d.endsWith("-01");
+    const isLast = i === n - 1 && n > 1;
     const isSparse = (n <= 40 && i % 5 === 0) || (n > 40 && n <= 120 && (isMonthStart || d.endsWith("-15")));
-    const show = n === 1 || (n > 150 ? isMonthStart : (isMonthStart || isSparse || i === 0 || i === n - 1));
-    if (!show || x - lastX < stepPx) continue;
+    const show = n === 1 || (n > 150 ? isMonthStart : (isMonthStart || isSparse || i === 0 || isLast));
+    if (!show || x - lastX < (isLast ? 42 : stepPx)) continue;
     lastX = x;
 
     ctx.strokeStyle = lineColor;
@@ -176,6 +219,7 @@ function drawDateAxis(ctx, geom, pal, forceDark) {
     ctx.lineTo(x, H - padB + 4);
     ctx.stroke();
 
+    ctx.textAlign = x <= padL + 22 ? "left" : x >= W - padR - 22 ? "right" : "center";
     ctx.fillStyle = tickColor;
     const label = n > 150 ? d.slice(2, 7).replace("-", "/") : d.slice(5);
     ctx.fillText(label, x, H - 6);
@@ -194,7 +238,7 @@ function drawRoundedPill(ctx, x, y, w, h, r) {
 }
 
 function renderInkBuffer(ctx, geom, pal, focusKey) {
-  const { W, H, padT, padB, xs, samples, layers, labels } = geom;
+  const { W, H, padL, padR, padT, padB, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
   drawDateAxis(ctx, geom, pal, pal.isDark);
@@ -250,10 +294,12 @@ function renderInkBuffer(ctx, geom, pal, focusKey) {
     ctx.strokeStyle = rgba(mixRgb(rgb, textRgb, 0.26), 0.72);
     ctx.lineWidth = isHit ? 1.5 : 1.05;
     ctx.beginPath();
-    for (let xi = 0; xi < samples; xi++) (xi === 0 ? ctx.moveTo(xs[xi], L.y1[xi]) : ctx.lineTo(xs[xi], L.y1[xi]));
+    ctx.moveTo(xs[0], L.y1[0]);
+    for (let xi = 1; xi < samples; xi++) ctx.lineTo(xs[xi], L.y1[xi]);
     ctx.stroke();
     ctx.beginPath();
-    for (let xi = 0; xi < samples; xi++) (xi === 0 ? ctx.moveTo(xs[xi], L.y0[xi]) : ctx.lineTo(xs[xi], L.y0[xi]));
+    ctx.moveTo(xs[0], L.y0[0]);
+    for (let xi = 1; xi < samples; xi++) ctx.lineTo(xs[xi], L.y0[xi]);
     ctx.stroke();
     ctx.restore();
   }
@@ -268,29 +314,36 @@ function renderInkBuffer(ctx, geom, pal, focusKey) {
     const col = pal.resolveToken(lb.tokenVar, lb.fallbackColor);
     const w = Math.min(180, ctx.measureText(lb.label).width + 14);
     const h = 18;
+    const lx = Math.max(padL + w / 2 + 2, Math.min(W - padR - w / 2 - 2, lb.x));
     ctx.fillStyle = rgba(bgRgb, 0.88);
     ctx.strokeStyle = rgba(colorToRgb(col), 0.55);
     ctx.lineWidth = 1;
-    drawRoundedPill(ctx, lb.x - w / 2, lb.y - h / 2, w, h, 5);
+    drawRoundedPill(ctx, lx - w / 2, lb.y - h / 2, w, h, 5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = pal.text;
-    ctx.fillText(lb.label, lb.x, lb.y + 0.5, w - 10);
+    ctx.fillText(lb.label, lx, lb.y + 0.5, w - 10);
   }
   ctx.restore();
 }
 
 function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
-  const { W, H, xs, samples, layers, labels } = geom;
+  const { W, H, padL, padR, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.streamSpace;
   ctx.fillRect(0, 0, W, H);
 
   const gAssets = getGalaxyAssets(geom);
   ctx.save();
-  for (const st of gAssets.stars) {
-    ctx.fillStyle = st.fill;
+  for (let sb = 0; sb < 4; sb++) {
+    const stars = gAssets.starBuckets[sb];
+    if (!stars.length) continue;
+    ctx.fillStyle = STAR_LUT[sb];
     ctx.beginPath();
-    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      ctx.moveTo(st.x + st.r, st.y);
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    }
     ctx.fill();
   }
   ctx.restore();
@@ -340,22 +393,20 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
       ctx.stroke();
     }
 
-    const { alphaLUT, pts } = gAssets.layerParticles[li];
+    const { fillLUT, binOffsets, uArr, xArr, yTopArr, spanArr, rawVArr, rArr } = gAssets.layerParticles[li];
     const phaseShift = li * 2.1 + driftPhase * 0.5;
-    for (let pi = 0; pi < pts.length; pi++) {
-      const p = pts[pi];
-      const ridge = 0.5 + 0.14 * Math.sin(p.u * 14 + phaseShift);
-      const v = Math.max(0.03, Math.min(0.97, ridge + (p.rawV - 0.5) * 0.92));
-      const py = p.yTop + p.span * v;
-      if (p.isSpark) {
-        ctx.fillStyle = SPARK_LUT[p.sparkAlphaIdx];
-      } else {
-        const alpha = (0.16 + 0.52 * (1 - Math.abs(v - ridge) * 1.6)) * Math.min(1, p.span / 14);
-        if (alpha <= 0.04) continue;
-        const bin = Math.min(7, Math.max(0, Math.round(((alpha - 0.14) / 0.58) * 7)));
-        ctx.fillStyle = alphaLUT[bin];
+    for (let b = 0; b < 12; b++) {
+      const start = binOffsets[b];
+      const end = binOffsets[b + 1];
+      if (start >= end) continue;
+      ctx.fillStyle = fillLUT[b];
+      for (let pi = start; pi < end; pi++) {
+        const ridge = 0.5 + 0.14 * Math.sin(uArr[pi] * 14 + phaseShift);
+        const v = Math.max(0.03, Math.min(0.97, ridge + (rawVArr[pi] - 0.5) * 0.92));
+        const py = yTopArr[pi] + spanArr[pi] * v;
+        const r = rArr[pi];
+        ctx.fillRect(xArr[pi] - r * 0.5, py - r * 0.5, r, r);
       }
-      ctx.fillRect(p.x - p.r * 0.5, py - p.r * 0.5, p.r, p.r);
     }
 
     ctx.restore();
@@ -366,7 +417,8 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
     ctx.strokeStyle = rgba(rgb, 0.7);
     ctx.lineWidth = isHit ? 1.4 : 0.8;
     ctx.beginPath();
-    for (let xi = 0; xi < samples; xi++) (xi === 0 ? ctx.moveTo(xs[xi], L.y1[xi]) : ctx.lineTo(xs[xi], L.y1[xi]));
+    ctx.moveTo(xs[0], L.y1[0]);
+    for (let xi = 1; xi < samples; xi++) ctx.lineTo(xs[xi], L.y1[xi]);
     ctx.stroke();
     ctx.restore();
   }
@@ -381,14 +433,15 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
     const text = lb.label;
     const w = Math.min(180, ctx.measureText(text).width + 14);
     const h = 18;
+    const lx = Math.max(padL + w / 2 + 2, Math.min(W - padR - w / 2 - 2, lb.x));
     ctx.fillStyle = "rgba(8, 10, 14, 0.78)";
     ctx.strokeStyle = rgba(colorToRgb(lb.galaxyColor), 0.52);
     ctx.lineWidth = 1;
-    drawRoundedPill(ctx, lb.x - w / 2, lb.y - h / 2, w, h, 4);
+    drawRoundedPill(ctx, lx - w / 2, lb.y - h / 2, w, h, 4);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = "rgba(244, 246, 251, 0.96)";
-    ctx.fillText(text, lb.x, lb.y + 0.5, w - 10);
+    ctx.fillText(text, lx, lb.y + 0.5, w - 10);
   }
   ctx.restore();
 }
@@ -462,7 +515,7 @@ export function renderStreamOverlay({ ctx, geom, skin = "galaxy", pal, hoverIdx 
 export function exportStreamPng({ doc, win, offscreen, geomW = 0, skin, pal, titleText, subText, filename }) {
   if (!doc || !offscreen || !offscreen.width || !offscreen.height) return false;
   const dpr = geomW > 0
-    ? Math.max(1, offscreen.width / geomW)
+    ? Math.max(0.5, offscreen.width / geomW)
     : Math.min(CANVAS_25D_MAX_DPR, win?.devicePixelRatio || 1);
   const headH = Math.round(52 * dpr);
   const out = doc.createElement("canvas");

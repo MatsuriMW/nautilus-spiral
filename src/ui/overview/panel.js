@@ -713,6 +713,7 @@ export function mountOverviewPanel(container, plugin) {
     if (!root.isConnected || e.target?.closest?.("input, textarea, select")) return;
     if (e.key === "ArrowLeft") pickDay(state.focus - 1, true);
     else if (e.key === "ArrowRight") pickDay(state.focus + 1, true);
+    else if (state.view === "stream" && e.key === "Escape" && state.streamSolo) { state.streamSolo = null; renderAll(); }
     else if (state.view === "dial" || (state.view === "cyc" && state.dial3d)) {
       if (e.key === "+" || e.key === "=") zoomBy(1.4);
       else if (e.key === "-") zoomBy(1 / 1.4);

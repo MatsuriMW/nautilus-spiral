@@ -52,7 +52,7 @@ const capWord = (w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : "");
 export function normalizeStreamModelName(raw = "") {
   let s = String(raw || "").trim();
   if (!s) return "";
-  s = s.replace(/^(?:claude|anthropic|openai|google|deepseek)\//i, "").trim();
+  s = s.replace(/^(?:claude|anthropic|openai|google|deepseek|xai|moonshot|zhipu|qwen|alibaba|openrouter)\//i, "").trim();
   s = s.replace(/-\d{8}$/, "");
 
   const claudeM = /^claude-([a-z]+)-(\d+)(?:-(\d+))?/i.exec(s);
@@ -60,16 +60,39 @@ export function normalizeStreamModelName(raw = "") {
     const fam = capWord(claudeM[1]);
     return claudeM[3] ? `${fam} ${claudeM[2]}.${claudeM[3]}` : `${fam} ${claudeM[2]}`;
   }
+  const claudeOldM = /^claude-(\d+)(?:[-.](\d+))?-([a-z]+)/i.exec(s);
+  if (claudeOldM) {
+    const fam = capWord(claudeOldM[3]);
+    return claudeOldM[2] ? `${fam} ${claudeOldM[1]}.${claudeOldM[2]}` : `${fam} ${claudeOldM[1]}`;
+  }
 
   const gptM = /^gpt-(\d+(?:\.\d+)?)(?:-([a-z0-9]+))?/i.exec(s);
   if (gptM) {
     return gptM[2] ? `GPT-${gptM[1]} ${capWord(gptM[2])}` : `GPT-${gptM[1]}`;
+  }
+  const oM = /^o(\d+)(?:-([a-z0-9]+))?/i.exec(s);
+  if (oM) {
+    return oM[2] ? `o${oM[1]} ${capWord(oM[2])}` : `o${oM[1]}`;
   }
 
   const gemM = /^gemini-(\d+(?:\.\d+)?)(?:-([a-z0-9]+))?/i.exec(s);
   if (gemM) {
     return gemM[2] ? `Gemini ${gemM[1]} ${capWord(gemM[2])}` : `Gemini ${gemM[1]}`;
   }
+
+  const qwenM = /^qwen[-_ ]?(\d+(?:\.\d+)?)(?:-([a-z0-9]+))?/i.exec(s);
+  if (qwenM) {
+    return qwenM[2] ? `Qwen ${qwenM[1]} ${capWord(qwenM[2])}`.slice(0, 18) : `Qwen ${qwenM[1]}`;
+  }
+
+  const glmM = /^glm[-_ ]?(\d+(?:\.\d+)?)/i.exec(s);
+  if (glmM) return `GLM-${glmM[1]}`;
+
+  const kimiM = /^kimi[-_ ]?(k\d+(?:\.\d+)?)/i.exec(s);
+  if (kimiM) return `Kimi ${kimiM[1].toUpperCase()}`;
+
+  const grokM = /^grok[-_ ]?(\d+(?:\.\d+)?)/i.exec(s);
+  if (grokM) return `Grok ${grokM[1]}`;
 
   if (/^deepseek/i.test(s)) {
     const dsM = /^deepseek[-_ ]?(v\d+(?:\.\d+)?|r\d+|flash|pro|chat|reasoner)/i.exec(s);
@@ -333,12 +356,13 @@ export function extractStreamSeries(days = [], facet = "projects", { topN = AI_P
 export function chooseDefaultStreamFacet(days = []) {
   for (const d of days) {
     if ((d?.aiProj || []).some((s) => normalizeAiProjectName(s.p))) return "projects";
+    if ((d?.aiTasks || []).some((s) => normalizeAiProjectName(s.p ?? extractAiProjectName(s.l)))) return "projects";
   }
   for (const d of days) {
-    if (Object.keys(d?.aiModels || {}).length) return "models";
+    if (Object.values(d?.aiModels || {}).some((v) => Number(v) > 0)) return "models";
   }
   for (const d of days) {
-    if (Object.keys(d?.aiAgents || {}).length) return "agents";
+    if (Object.values(d?.aiAgents || {}).some((v) => Number(v) > 0)) return "agents";
   }
   return "energy";
 }
@@ -434,11 +458,11 @@ export function buildStreamGeometry({
       const tot = totalsAtX[xi];
       if (tot > 1e-9) {
         let num = 0;
+        let accDf = 0;
         for (let j = 0; j < m; j++) {
           const df = vals[j][xi] - vals[j][xi - 1];
-          let inner = 0;
-          for (let k = 0; k < j; k++) inner += vals[k][xi] - vals[k][xi - 1];
-          num += (0.5 * df + inner) * vals[j][xi];
+          num += (0.5 * df + accDf) * vals[j][xi];
+          accDf += df;
         }
         yBase -= num / tot;
       }
@@ -486,43 +510,55 @@ export function buildStreamGeometry({
     }
   }
 
-  // Non-overlapping in-band capsule labels
+  // Non-overlapping in-band capsule labels (prioritize largest bands, multi-peak candidates per band)
   const labels = [];
   const placedBoxes = [];
   const margin = Math.max(8, Math.floor(samples * 0.08));
-  for (let j = 0; j < layers.length; j++) {
-    const L = layers[j];
-    let bestXi = -1;
-    let bestH = 0;
-    for (let xi = margin; xi < samples - margin; xi++) {
-      const h = L.y0[xi] - L.y1[xi];
-      if (h > bestH) {
-        bestH = h;
-        bestXi = xi;
-      }
-    }
-    if (bestXi < 0 || bestH < 18) continue;
-    const cx = xs[bestXi];
-    const cy = 0.5 * (L.y0[bestXi] + L.y1[bestXi]);
+  const spanLen = Math.max(1, samples - 2 * margin);
+  const labelOrder = [...layers].sort((a, b) => b.total - a.total);
+  for (const L of labelOrder) {
     let textW = 0;
     for (let ci = 0; ci < L.label.length; ci++) textW += L.label.charCodeAt(ci) > 127 ? 11.2 : 7.0;
     const approxW = Math.min(180, textW + 16);
-    const box = { x0: cx - approxW / 2, x1: cx + approxW / 2, y0: cy - 10, y1: cy + 10 };
-    const collides = placedBoxes.some(
-      (b) => !(box.x1 < b.x0 - 6 || box.x0 > b.x1 + 6 || box.y1 < b.y0 - 4 || box.y0 > b.y1 + 4),
-    );
-    if (!collides && box.x0 > padL + 4 && box.x1 < W - padR - 4) {
-      placedBoxes.push(box);
-      labels.push({
-        label: L.label,
-        key: L.key,
-        x: cx,
-        y: cy,
-        h: bestH,
-        tokenVar: L.tokenVar,
-        fallbackColor: L.fallbackColor,
-        galaxyColor: L.galaxyColor,
-      });
+
+    const peaks = [];
+    for (let seg = 0; seg < 3; seg++) {
+      const s0 = margin + Math.floor((spanLen * seg) / 3);
+      const s1 = seg === 2 ? samples - margin : margin + Math.floor((spanLen * (seg + 1)) / 3);
+      let bestXi = -1;
+      let bestH = 0;
+      for (let xi = s0; xi < s1; xi++) {
+        const h = L.y0[xi] - L.y1[xi];
+        if (h > bestH) {
+          bestH = h;
+          bestXi = xi;
+        }
+      }
+      if (bestXi >= 0 && bestH >= 18) peaks.push({ xi: bestXi, h: bestH });
+    }
+    peaks.sort((a, b) => b.h - a.h);
+
+    for (const pk of peaks) {
+      const cx = xs[pk.xi];
+      const cy = 0.5 * (L.y0[pk.xi] + L.y1[pk.xi]);
+      const box = { x0: cx - approxW / 2, x1: cx + approxW / 2, y0: cy - 10, y1: cy + 10 };
+      const collides = placedBoxes.some(
+        (b) => !(box.x1 < b.x0 - 6 || box.x0 > b.x1 + 6 || box.y1 < b.y0 - 4 || box.y0 > b.y1 + 4),
+      );
+      if (!collides && box.x0 > padL + 4 && box.x1 < W - padR - 4) {
+        placedBoxes.push(box);
+        labels.push({
+          label: L.label,
+          key: L.key,
+          x: cx,
+          y: cy,
+          h: pk.h,
+          tokenVar: L.tokenVar,
+          fallbackColor: L.fallbackColor,
+          galaxyColor: L.galaxyColor,
+        });
+        break;
+      }
     }
   }
 

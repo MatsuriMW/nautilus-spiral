@@ -718,10 +718,14 @@ function makeInstrumentedCanvasCtx() {
     ac.abort();
   }
 
-  // 4. Overview Streamgraph UI controller: Galaxy default -> Ink switch -> facet switch -> solo chip -> pause/destroy
+  // 4. Overview Streamgraph UI controller: Galaxy default -> Ink switch -> facet switch -> solo/dblclick -> memoization -> pause/destroy
   {
     const { doc, win, makeEl } = makeFakeDom();
+    let fillRectCount = 0;
+    let drawImageCount = 0;
     const { ctx } = makeInstrumentedCanvasCtx();
+    ctx.fillRect = () => { fillRectCount++; };
+    ctx.drawImage = () => { drawImageCount++; };
     const origCreate = doc.createElement.bind(doc);
     doc.createElement = (tag) => {
       const el = origCreate(tag);
@@ -796,12 +800,39 @@ function makeInstrumentedCanvasCtx() {
     canvas.dispatch("click", { clientX: 600, clientY: 160 });
     assert.equal(picked[0], 11, "clicking stream canvas maps X back to global day index");
 
-    // Smoothing slider uses oninput property (no signal listener leak)
+    const readoutEl = wrap.children[0];
+    const expBtn = subbar.children[subbar.children.length - 2];
+    assert.equal(expBtn.disabled, false, "export PNG enabled when data exists");
+
+    // Focus-only render(days, 10) reuses cached geometry & skips static offscreen rebuild
+    state.focus = 10;
+    streamCtrl.render(days, 10);
+    const fillsBeforeFocusOnly = fillRectCount;
+    const drawsBeforeFocusOnly = drawImageCount;
+    state.focus = 11;
+    streamCtrl.render(days, 10);
+    assert.equal(fillRectCount, fillsBeforeFocusOnly, "focus-only re-render skips static offscreen repaint");
+    assert.equal(drawImageCount, drawsBeforeFocusOnly + 1, "focus-only re-render only redraws overlay");
+
+    const readoutItems = readoutEl.children[2]?.children || [];
+    assert.ok(readoutItems.some((it) => it.classList.contains("is-hit")), "readout highlights active soloed item with is-hit");
+
+    // dblclick on canvas toggles solo on the ribbon under cursor
+    const soloBeforeDbl = state.streamSolo;
+    canvas.dispatch("dblclick", { clientX: 320, clientY: 320 });
+    assert.notEqual(state.streamSolo, soloBeforeDbl, "dblclick toggles ribbon solo");
+    if (state.streamSolo != null) {
+      canvas.dispatch("dblclick", { clientX: 320, clientY: 320 });
+      assert.equal(state.streamSolo, null, "second dblclick clears solo");
+    }
+
+    // Smoothing slider uses oninput property (no signal listener leak) and coalesces render via RAF
     const slider = subbar.children[3].children[1];
     assert.equal(typeof slider.oninput, "function", "smooth slider binds via oninput");
     slider.value = "9";
     slider.oninput();
     assert.equal(state.streamSmooth, 9);
+    win.flushRaf();
 
     // Non-AI fallback auto-switches facet from projects -> energy AND syncs subbar active button
     state.streamFacetTouched = false;
@@ -811,16 +842,18 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(state.streamFacet, "energy");
     assert.equal(subbar.children[1].children[3].classList.contains("is-on"), true, "auto-facet syncs subbar highlight");
 
-    // Empty-state fallback button updates facet and syncs subbar highlight
+    // Empty-state disables export PNG & fallback button updates facet and syncs subbar highlight
     state.streamFacet = "models";
     state.streamFacetTouched = true;
     streamCtrl.render(humanOnlyDays, 0);
+    assert.equal(subbar.children[subbar.children.length - 2].disabled, true, "export PNG disabled on empty facet");
     const emptyEl = box.children[1];
     assert.equal(emptyEl.classList.contains("is-hidden"), false, "empty state shown for models on non-AI days");
     const emptySwitchBtn = emptyEl.children[1];
     emptySwitchBtn.onclick();
     assert.equal(state.streamFacet, "energy");
     assert.equal(subbar.children[1].children[3].classList.contains("is-on"), true, "empty-state switch syncs subbar highlight");
+    assert.equal(subbar.children[subbar.children.length - 2].disabled, false, "export PNG re-enabled after switching to non-empty facet");
 
     streamCtrl.pause();
     assert.equal(win.pendingRafCount(), 0);
