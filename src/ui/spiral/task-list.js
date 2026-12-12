@@ -1,12 +1,12 @@
 import { isZh, t } from "../../i18n/index.js";
 import { AI_AGENTS } from "../../core/constants.js";
-import { aiAgentColor, aiAgentName, aiPick, dayAgentKeys, fmtTok } from "../../core/ai-core.js";
+import { aiHoverSession, aiAgentColor, aiAgentName, aiPick, dayAgentKeys, fmtTok } from "../../core/ai-core.js";
 import { canonKw, isCountedDoneTask, isReviewItem } from "../../core/journal.js";
 import { getPinnedTaskKeys, partitionPinnedRows } from "../../core/pinned-tasks.js";
 import { calibratedEstimate } from "../../core/review.js";
 import { dayReview, formatTaskDur, formatTaskTip, isAutoTask, isUntimedDoneTask, resolveDoneTaskActualMinutes } from "../../core/schedule.js";
 import { formatDoneTaskTime, resolveTaskOwner } from "../../core/task-semantics.js";
-import { clockDay, clockRange, dur, signed, workKey } from "../../core/time.js";
+import { clock, unionMin, clockDay, clockRange, dur, signed, workKey } from "../../core/time.js";
 import { appendPriorityBadge } from "../../editor/priority-dom.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
@@ -89,6 +89,10 @@ export function renderTaskSectionsInto({
     else if (r.item.mainA && !r.inMain) labelEl.appendText("🎯 ");
     if (r.item.cal) labelEl.appendText("📅 ");
     labelEl.appendText(r.item.label);
+    if (r.liveProgress) {
+      labelEl.createEl("br");
+      labelEl.createSpan({ cls: "naut-time", text: r.liveProgress, attr: { title: r.liveProgress } });
+    }
     if (r.item.mirror?.path) {
       labelEl.createSpan({
         cls: "naut-mirror-tag",
@@ -294,7 +298,7 @@ export function renderTaskSectionsInto({
     tip: tipOf(tk),
     taskPriority: view._taskPriority,
   }));
-  const orphanRows = orphans.filter((o) => o.segs.length).map((o) => ({
+  const orphanRows = orphans.filter((o) => !o.continuationSid && o.segs.length).map((o) => ({
     item: o,
     cls: "is-done",
     time: clockRange(o.segs[0][0], o.segs.at(-1)[1]),
@@ -357,6 +361,30 @@ export function renderTaskSectionsInto({
     unpinnedOverRows,
   );
   section(t("spiral.parked"), unpinnedParkedRows);
+  const continued = orphans.filter(o => o.continuationSid && o.segs.length);
+  if (continued.length) {
+    const wall = unionMin(continued.flatMap(o => o.segs));
+    const states = {
+      run: t("spiral.running"), wait: t("spiral.waiting_for_reply"),
+      quiet: t("spiral.quiet"), queued: t("spiral.queued"),
+      "needs-approval": t("spiral.needs_approval"), error: t("spiral.error"),
+      limit: t("spiral.limit_reached"),
+    };
+    section(t("spiral.continuations") + " · " + dur(wall), continued.map(o => {
+      const state = !playing && dayRel === 0 ? deckStateOf(o) : null;
+      const meta = state ? plugin.agentDeckBridge?.getSessionMeta?.(o.continuationSid) : null;
+      const info = meta ? aiHoverSession(meta, meta) : null;
+      const round = meta?.turns > 0 ? t("ai.turn_tpl", { v0: meta.turns }) : info?.progress;
+      return {
+        item: o,
+        cls: "is-continuation",
+        time: states[state] || "↪ " + clock(o.segs[0][0]),
+        liveProgress: [round, state === "run" && info?.step].filter(Boolean).join(" · "),
+        dur: dur(unionMin(o.segs)),
+        tip: o.segs.map(([a, b]) => clockRange(a, b)).join(", "),
+      };
+    }));
+  }
   section(t("spiral.worked_on_moved_away"), orphanRows);
   section(t("spiral.done_tpl", { v0: doneTasks.length }), doneRows);
 }

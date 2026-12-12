@@ -1384,6 +1384,7 @@ export const ZH_MESSAGES = {
   "spiral.review_scope_live": "今日",
   "spiral.right_click_to_record_actual": "右键填入实际用时",
   "spiral.rounds_tpl": "{v0} 轮",
+  "spiral.continuations": "跨天续聊",
   "spiral.running": "在跑",
   "spiral.schedulable_time_is_slipping_away": "🔥 可安排的时间正在流逝",
   "spiral.schedulable_time_you_can_still_tpl": "可安排 {v0} / {v1}：从现在到收工还能安排的时间 / 全天扣掉事件以后能安排的时间",

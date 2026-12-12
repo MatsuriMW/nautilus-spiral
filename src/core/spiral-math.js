@@ -593,6 +593,7 @@ export function buildSpiralWorkloadProfile({
     for (const [a, b] of tk.worked || []) addSpan(a, b, 1.0, humanBins);
   }
   for (const o of orphans || []) {
+    if (o.continuationSid) continue; // Already included in the AI activity layer.
     for (const [a, b] of o?.segs || []) addSpan(a, b, 1.0, humanBins);
   }
 

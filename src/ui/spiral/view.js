@@ -305,8 +305,9 @@ export class SpiralView extends OB.ItemView {
     const wideLabels = labelPolicy.show;
     const allow25d = this._is25dEffective(cfg);
     const renderCfg = allow25d === Boolean(cfg.spiralDepth25d) ? cfg : { ...cfg, spiralDepth25d: allow25d };
+    const ai = projectAiDay(aiDayRaw, cfg);
     const computeSig = isPastStatic && effContent != null
-      ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: mirrored?.sig || "" })
+      ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + (ai?.deckBlockKeys ? JSON.stringify([ai.deckBlockKeys, ai.list.filter(x => ai.deckBlockKeys[x.sid]).map(x => [x.sid, x.segs])]) : "") })
       : null;
     const pastRenderKey = isPastStatic && computeSig != null
       ? pastDayRenderSig({
@@ -360,6 +361,7 @@ export class SpiralView extends OB.ItemView {
       ({ items, M, cal, orphans, plan } = cachedDay);
     } else {
       ({ items, M, cal, orphans, plan } = this.plugin.prepareSpiralDay(file, date, {
+        aiDay: ai,
         content: effContent,
         mirrorMap,
         dayKey,
@@ -380,7 +382,6 @@ export class SpiralView extends OB.ItemView {
       }
     }
 
-    const ai = projectAiDay(aiDayRaw, cfg);
     const catalog = aiStore?.agents || this.plugin._deckAgentCatalog || null;
     const agentDeck = this.plugin.agentDeck();
     const journalLines = splitLines(effContent);
@@ -422,6 +423,7 @@ export class SpiralView extends OB.ItemView {
     }
     const deckStateOf = (item) => {
       if (!deck || !item || item.line == null) return null;
+      if (item.continuationSid) return stateOf(item.continuationSid);
       const raw = journalLines[item.line] || "";
       const bm = /\^([a-z0-9-]+)\s*$/i.exec(raw.trimEnd());
       if (bm && deckByBlock.has(bm[1])) return deckByBlock.get(bm[1]);

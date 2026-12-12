@@ -109,8 +109,21 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     const snap = deck.spiralUsageSnapshot(format);
     if (!snap || !snap.days) return null;
     const days = {};
+    const crossDay = new Map();
+    for (const state of Object.values(deck.settings?.autoLogState || {})) {
+      for (const [sid, rec] of Object.entries(state || {})) {
+        if (!rec?.crossDayLinked || rec.skip || rec.gone) continue;
+        const key = /-([a-z0-9]{10})$/.exec(rec.blockId || "")?.[1];
+        if (key) crossDay.set(sid, key);
+      }
+    }
     for (const [k, d] of Object.entries(snap.days)) {
-      if (d) days[k] = { ...d, _fromDeck: true };
+      if (!d) continue;
+      days[k] = { ...d, _fromDeck: true };
+      if (!crossDay.size) continue;
+      for (const { sid } of d.list || []) {
+        if (crossDay.has(sid)) (days[k].deckBlockKeys ??= {})[sid] = crossDay.get(sid);
+      }
     }
     return {
       days,
