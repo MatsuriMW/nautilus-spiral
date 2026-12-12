@@ -38,10 +38,10 @@ The interface switches automatically between English and Chinese based on Obsidi
 
 ## What's New
 
-Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrain + Long-Range Overview Multi-Day Concentric Dial & Cycle Spiral 2.5D), the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
+Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrain + Long-Range Overview Multi-Day Concentric Dial & Cycle Spiral 2.5D), the **Long-Range Overview Streamgraph** (Galaxy & Ink skins tracking how your project time, model tokens, AI assistants, and energy mix evolve over time), the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
 
 - **2.5D Workload Relief Views**: Click the **2.5D** toggle in the Main Spiral header (right-click to switch Isometric / High-Angle camera) or inside **Long-Range Overview** (`Dial` / `Cycle`) to extrude human effort, concurrent AI sessions, Pomodoros, and daily note pulses into an interactive 3D relief with `1×–3×` / daily-total rulers, 360° turntable rotation, zoom/pan, double-click reset, and a `?` reading guide.
-- [**Long-Range Overview (Multi-Day History Review)**](#long-range-overview-multi-day-history--rhythm-insights): Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify up to 400 days of journals across six integrated modules: **Toolbar & Timeline**, **Multi-Day Concentric Dial (2D / 2.5D)**, **Cycle Spiral (Week/Month/Quarter/Year · 2D / 2.5D)**, **Compare View**, **Selected Day & Time-Window Cards**, and **Findings, Insights & Persistence**.
+- [**Long-Range Overview (Multi-Day History Review)**](#long-range-overview-multi-day-history--rhythm-insights): Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify up to 400 days of journals across integrated modules: **Toolbar & Timeline**, **Multi-Day Concentric Dial (2D / 2.5D)**, **Cycle Spiral (Week/Month/Quarter/Year · 2D / 2.5D)**, **Streamgraph (Galaxy / Ink)**, **Compare View**, **Selected Day & Time-Window Cards**, and **Findings, Insights & Persistence**.
 - **Outer spiral callout labels**: Two-line detail cards and compact contour-aligned labels automatically stack along the spiral rim—or drop below the dial for lower-arc blocks—to stay collision-free even on dense multi-agent days.
 - **Hover-linked inspection**: Hovering any task arc or hatched unrecorded gap highlights its leader line and reveals the exact time span, duration, and project summary in the top bar.
 - **Unified sidebar & 6-dimensional review**: Toggle outer labels or switch custom schedule presets from the header toolbar, track combined human + AI collaboration time and tokens, and review estimation accuracy, time bills, 8-week calibration trends, 24-hour rhythms, and multi-day rollovers—or hand the review straight to your primary AI agent.
@@ -121,6 +121,7 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
 - **Toolbar & Timeline**: Opens to the last 7 days by default; switch presets (`7 / 30 / 60` days) or enter a **Custom** day count (`1–400` days), click any month tick to view the whole month, or scrub dates via pointer drag and `←` / `→` keys; the top strip segments rhythm phases automatically (left-click to scope a phase, double-click or right-click to rename), overlays special context bands plus outlier/note/rating/experiment markers, and loads the last 90 days instantly from an incremental cache (`overview-cache.json`) while backfilling up to 400 days in the background.
 - **Multi-Day Concentric Dial (2D / 2.5D Workload Relief)**: Toggle between **1 day** and **1 week** per ring and switch seamlessly between **2D** and **2.5D** (stacking human base effort with concurrent AI elevation, `1×–3×` workload ruler, Isometric/High angle, 360° drag rotation, per-project AI color chips, and a `?` reading popover); zoom and pan with wheel, buttons, `+` / `-` / `0` keys, double-click, or full-width toggle; drag and resize the radial **Time window**, read smoothed start/end median curves, inspect inner 48-bin half-hour frequency petals, filter categories, and overlay calm rhythm goal guides.
 - **Cycle Spiral (2D / 2.5D Daily-Total Relief)**: Wraps **Week / Month / Quarter / Year** into a continuous two-turn spiral matching the daily dial grammar with **2.5D** daily-total height extrusion, scaled total ruler, and `‹` / `›` period stepping—showing full task arcs and completion dots in Week mode, intensity arcs in Month/Quarter/Year modes, and hatched patterns for missing journal days.
+- **Streamgraph View (`Galaxy` default / `Ink` toggle)**: Visualizes **how your time invested per project, token usage per AI model, collaboration hours per AI assistant, and overall energy mix (mainline / planned / unplanned / events / games / AI) evolve over time**; supports Stream (Wiggle), 100% Share, and Stacked baselines, `1d–14d` Gaussian smoothing, click-to-solo legend chips, click-to-inspect day sync, optional particle drift, and PNG export.
 - **Compare View**: Compare **Current vs Previous**, **Weekdays vs Weekends**, **Two Rhythm Phases** (with arbitrary dropdown selectors), **Before vs After Change**, or **Context vs Normal** side by side with two mini concentric dials, a 48-bin polar time-of-day delta chart, and a multi-metric table with signed `Δ` columns.
 - **Selected Day & Time-Window Cards**: Displays the focused day's mini spiral (layered over a subtle recent-typical baseline), itemized timeline list, plan fulfillment & rollover streak, focus fragmentation, 1–5 self-rating, and local review note with one-click jump to journal/line, sidebar spiral sync, or journal append; toggling **Time window** adds a 6-metric card with period-over-period delta arrows.
 - **Findings, Insights & Persistence**: The top **Key Findings** strip surfaces prioritized shifts with inline sparklines and one-click focus, phase comparison, or highlight actions (including **Restore range**); **Show advanced** reveals **Habit Correlations**, **Rhythm Experiments**, **Special Contexts**, and **Rhythm Goals**, while **Action Suggestions** can select peak windows on the dial, apply updated mainline nudges directly, log an experiment, or append markdown summaries to today's review. All annotations and goals persist in `overview-meta.json` inside the plugin folder.
@@ -158,6 +159,38 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
   </tr>
 </table>
 
+<p align="center">
+  <img src="./assets/overview-stream-projects.png" width="840" alt="Long-Range Overview Streamgraph (Galaxy skin · AI projects) showing 30-day shifts in time invested per project" />
+</p>
+<p align="center"><b>Streamgraph · AI Projects (Galaxy default skin)</b> — track how your time spent on each project rises, shifts, and migrates over time (hover for daily breakdown · click chip to solo · click ribbon to inspect day).</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./assets/overview-stream-models.png" width="420" alt="Streamgraph Models view (Galaxy skin) showing AI model token consumption evolving over 60 days" />
+      <br />
+      <sub><b>Streamgraph · AI Models (Tokens)</b> — watch token volume shift across models over time</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./assets/overview-stream-agents.png" width="420" alt="Streamgraph Agents view (Galaxy skin) showing collaboration hours across AI assistants over time" />
+      <br />
+      <sub><b>Streamgraph · AI Agents (Hours)</b> — track handoffs and active share across AI assistants</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./assets/overview-stream-energy.png" width="420" alt="Streamgraph Energy view (Galaxy skin) showing mainline, planned, unplanned, events, games, and AI collaboration mix over time" />
+      <br />
+      <sub><b>Streamgraph · Energy Mix</b> — long-term balance of mainline, planned, events, games &amp; AI</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./assets/overview-stream-ink.png" width="420" alt="Streamgraph Ink skin (AI projects) showing low-saturation paper-ink ribbons and Nautilus shell growth lines" />
+      <br />
+      <sub><b>Streamgraph · Ink Skin</b> — switch anytime to low-saturation paper ink with Nautilus shell striations</sub>
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## Nautilus Spiral Pro
@@ -172,7 +205,7 @@ Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics and 
   - ...
 - **Pro Capabilities**:
   - **2.5D Main Spiral workload relief** (Isometric/High-Angle, 360° turntable, `1×–3×` concurrency height, smooth morph)
-  - **7–400d Long-Range Overview** (including **2.5D Multi-Day Dial & Cycle Spiral relief views**)
+  - **7–400d Long-Range Overview** (including **2.5D Multi-Day Dial & Cycle Spiral relief views**, plus **Streamgraph** with **Galaxy / Ink** skins tracking project time, model tokens, AI assistants, and energy mix over time)
   - 6-dimensional Spiral Review (Day / Week / Month)
   - One-click AI daily planning profile
   - Clear, complete long-term journal review
