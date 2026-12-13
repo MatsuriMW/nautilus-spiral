@@ -616,4 +616,136 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
   assert.equal(taskStatus({ continuationSid: 's1' }, 'run'), 'doing');
   assert.equal(taskStatus({ continuationSid: 's1' }, 'wait'), 'toreview');
   assert.equal(taskStatus({ continuationSid: 's1' }, null), null);
+
+  // attachCrossDayBlockKeys: crossDayLinked=false multi-day fallback, crossDayLinked=true priority, single-day dup exclusion, skip/gone filtering
+  const fbState = {
+    '2026_12_01': {
+      multiNoFlag: { blockId: 'early-blk', crossDayLinked: false },
+      singleDup: { blockId: 'single-dup-blk', crossDayLinked: false },
+      ignoredSkip: { blockId: 'skip-blk', crossDayLinked: true, skip: true },
+      ignoredGone: { blockId: 'gone-blk', crossDayLinked: true, gone: true },
+      preferFlagged: { blockId: 'late-wrong-blk', crossDayLinked: false },
+    },
+    '2026_12_02': {
+      multiNoFlag: { blockId: 'later-blk', crossDayLinked: false },
+      preferFlagged: { blockId: 'true-origin-blk', crossDayLinked: true },
+    },
+  };
+  const fbDays = {
+    '2026_12_01': { list: [
+      { sid: 'multiNoFlag', segs: [[600, 620]] },
+      { sid: 'singleDup', segs: [[630, 640]] },
+      { sid: 'singleDup', segs: [[650, 660]] },
+      { sid: 'ignoredSkip', segs: [[670, 680]] },
+      { sid: 'ignoredGone', segs: [[690, 700]] },
+      { sid: 'preferFlagged', segs: [[710, 720]] },
+    ] },
+    '2026_12_02': { list: [
+      { sid: 'multiNoFlag', segs: [[700, 715]] },
+      { sid: 'preferFlagged', segs: [[730, 745]] },
+    ] },
+  };
+  for (const snapObj of [
+    new core.ReadOnlySnapshotAgentDeckAdapter({ days: fbDays, autoLogState: fbState }).getAiUsageSnapshot(),
+    (() => {
+      const px = Object.create(Plugin.prototype);
+      px.app = { plugins: { plugins: { 'agent-deck': { settings: { autoLogState: fbState }, spiralUsageSnapshot: () => ({ days: fbDays }) } } } };
+      px.settings = { ...DEFAULTS };
+      return px.deckAiStore();
+    })(),
+  ]) {
+    assert.equal(snapObj.days['2026_12_01'].deckBlockKeys.multiNoFlag, 'early-blk', 'crossDayLinked=false >=2 distinct days resolves earliest blockId');
+    assert.equal(snapObj.days['2026_12_02'].deckBlockKeys.multiNoFlag, 'early-blk');
+    assert.equal(snapObj.days['2026_12_01'].deckBlockKeys.preferFlagged, 'true-origin-blk', 'crossDayLinked=true beats earlier/other unflagged blockId');
+    assert.equal(snapObj.days['2026_12_01'].deckBlockKeys.singleDup, undefined, 'duplicate rows on a single day do not trigger cross-day fallback');
+    assert.equal(snapObj.days['2026_12_01'].deckBlockKeys.ignoredSkip, undefined);
+    assert.equal(snapObj.days['2026_12_01'].deckBlockKeys.ignoredGone, undefined);
+  }
+  assert.equal(fbDays['2026_12_01'].deckBlockKeys, undefined, 'caller days remain unmutated');
+
+  // projectDeckWork edge cases: trailing ^block-id, CRLF, manually converted task lines, sid collision, manual human clock preservation, bad segs filtering, ~~~ fence
+  const trailingKey = '1fiadz53kc';
+  const trailingBlock = 'codex-' + trailingKey;
+  const crlfDoc = [
+    '~~~',
+    '- 📎 续聊 [[2026-12-05#^' + trailingBlock + '|In Fence]] <!-- ad-cont:' + trailingKey + ':ac54a37d -->',
+    '~~~',
+    '- PAUSED 15:35-17:35 📎 续聊 [[2026-12-05#^' + trailingBlock + '|Manual Paused]] <!-- ad-cont:' + trailingKey + ':ac54a37d --> ^agy-manual',
+    '- DONE 18:41-21:12 📎 续聊 [[2026-12-05#^' + trailingBlock + '|Manual Done]] <!-- ad-cont:' + trailingKey + ':ac54a37d -->',
+    '- 📎 续聊 [[2026-12-05#^' + trailingBlock + '|Trailing BlockId]] · 00:00–00:59 <!-- ad-cont:' + trailingKey + ':ac54a37d --> ^agy-1x69rm7j47',
+    '- 📎 续聊 [[2026-12-05#^coll-blk|Collided]] <!-- ad-cont:coll123456:ac54a37d -->',
+    '- DONE 🤖 Manual Kept ^man-blk',
+    '\t- ⏱ 08:00–09:00 · 共 1h',
+    '\t- ⏱ 09:00–09:15 · 共 15m · Codex <!-- ad-clock:deadbeef -->',
+  ].join('\r\n');
+  const edgeAiDay = {
+    _fromDeck: true,
+    deckBlockKeys: {
+      trailSid: trailingBlock,
+      collA: 'coll-blk',
+      collB: 'coll-blk',
+      manSid: 'man-blk',
+    },
+    list: [
+      { sid: 'trailSid', segs: [[500, 500], [520, 510], [NaN, 530], [540, 565]], title: 'Trailing' },
+      { sid: 'collA', segs: [[600, 610]], title: 'Coll A' },
+      { sid: 'collB', segs: [[620, 630]], title: 'Coll B' },
+      { sid: 'manSid', segs: [[580, 590]], title: 'Manual' },
+    ],
+  };
+  const edgeRes = prep(crlfDoc, '2026_12_06', edgeAiDay);
+  assert.equal(edgeRes.orphans.length, 1, 'trailing ^block-id matches; ~~~ fence, manual PAUSED/DONE, and sid collisions excluded');
+  assert.equal(edgeRes.orphans[0].label, 'Trailing BlockId');
+  assert.equal(JSON.stringify(edgeRes.orphans[0].segs), '[[540,565]]', 'zero-length, inverted, and NaN segs filtered out');
+  const manualOrigin = edgeRes.items.find((it) => it.label === '🤖 Manual Kept');
+  assert.equal(manualOrigin.clock.total, 75, 'origin task with human manual ⏱ clock is preserved instead of overwritten');
+
+  // resolveTaskAgentSessions handles continuation orphan items cleanly
+  const contResolved = core.resolveTaskAgentSessions({
+    item: { line: 5, label: 'Trailing BlockId', segs: [[540, 565]], continuationSid: 'trailSid', auto: true },
+    aiList: [{ sid: 'trailSid', agent: 'codex', out: 5000, turns: 11, segs: [[540, 565]] }],
+    sessionMeta: (sid) => (sid === 'trailSid' ? { sid: 'trailSid', agent: 'codex', title: 'Live Title', state: 'wait' } : null),
+  });
+  assert.equal(contResolved.length, 1);
+  assert.equal(contResolved[0].sid, 'trailSid');
+  assert.equal(contResolved[0].state, 'wait');
+  assert.equal(contResolved[0].out, 5000);
+
+  // evaluateDay() (evaluateJournalDay) passes midnight-wrapped deckAiStore slice automatically
+  (async () => {
+    const pEval = Object.create(Plugin.prototype);
+    const midnightBlock = 'codex-2adta0g02m';
+    pEval.settings = { ...DEFAULTS, dayCutoff: 0, dayStart: 8, dayEnd: 32, folder: '日记', format: 'YYYY-MM-DD', doneTimes: {}, workLog: {} };
+    pEval.withCalendar = () => [];
+    pEval.readEffectiveJournal = async () => ({
+      raw: '- 📎 续聊 [[2026-12-12#^' + midnightBlock + '|评估 Gemini]] · 03:19–03:55 <!-- ad-cont:2adta0g02m:e264fb04 -->',
+      content: '- 📎 续聊 [[2026-12-12#^' + midnightBlock + '|评估 Gemini]] · 03:19–03:55 <!-- ad-cont:2adta0g02m:e264fb04 -->',
+      mirrorMap: new Map(),
+    });
+    pEval.prepareSpiralDay = Plugin.prototype.prepareSpiralDay;
+    pEval.app = {
+      plugins: {
+        plugins: {
+          'agent-deck': {
+            settings: { autoLogState: { '2026_12_12': { 'sid-mid': { blockId: midnightBlock, crossDayLinked: true } } } },
+            spiralUsageSnapshot: () => ({
+              days: { '2026-12-13': { list: [{ sid: 'sid-mid', segs: [[199, 235]], out: 1200 }] } },
+            }),
+          },
+        },
+      },
+    };
+    const ev = await pEval.evaluateDay({
+      file: { path: '日记/2026-12-13.md', basename: '2026-12-13', extension: 'md' },
+      date: { format: () => '2026-12-13' },
+      live: false,
+      now: 1700,
+    });
+    assert.equal(ev.orphans.length, 1, 'evaluateDay automatically includes continuation orphans from deckAiStore');
+    assert.equal(ev.orphans[0].continuationSid, 'sid-mid');
+    assert.equal(JSON.stringify(ev.orphans[0].segs), '[[1639,1675]]', 'midnight segs wrapped into 08:00–32:00 day window');
+  })().catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  });
 }

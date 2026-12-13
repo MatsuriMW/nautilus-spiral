@@ -1,5 +1,6 @@
 import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
+import { projectAiDay } from "../core/ai-core.js";
 import { VIEW_TYPE } from "../core/constants.js";
 import { pastDayComputeSig } from "../core/cache-sig.js";
 import { buildSpiralScene } from "../core/spiral-scene.js";
@@ -236,13 +237,18 @@ export function registerSpiralEmbedsPlugin(plugin) {
         const pomoSig = dayRel === 0 && cfg.pomodoro?.active?.dayKey === dayKey
           ? [cfg.pomodoro.active.id, cfg.pomodoro.active.start]
           : null;
+        const aiDayRaw = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
+        const aiDay = aiDayRaw?._fromDeck ? projectAiDay(aiDayRaw, cfg) : null;
+        const deckSig = aiDay?.deckBlockKeys
+          ? JSON.stringify([aiDay.deckBlockKeys, (aiDay.list || []).filter((x) => aiDay.deckBlockKeys[x.sid]).map((x) => [x.sid, x.segs])])
+          : "";
         const key = JSON.stringify([
-          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig }),
+          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig + deckSig }),
           dayRel, dayRel === 0 ? now : null, cfg.parallelDoing, cfg.splitTasks !== false, cfg.minChunk, !!cfg.topLevelBudgetOnly, effectiveHideDone, cfg.showUnrecorded !== false, pomoSig,
         ]);
         if (key === this.key) return;
         const bounds = resolveDayBounds(cfg, dayKey).bounds;
-        const data = plugin.prepareSpiralDay(file, date, { content, mirrorMap, dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
+        const data = plugin.prepareSpiralDay(file, date, { aiDay, content, mirrorMap, dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
         drawEmbeddedSpiral(this.containerEl, plugin, file, date, data, {
           now,
           dayRel,

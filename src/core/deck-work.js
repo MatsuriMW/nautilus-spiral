@@ -55,7 +55,7 @@ export function projectDeckWork(items, lines, day) {
       continue;
     }
     if (!raw.includes("ad-cont:")) continue;
-    const hit = /^\s*(?:[-*+]|\d+[.)])\s+📎.*?\[\[([^|\]]+#\^([\w-]+))(?:\|([^\]]+))?\]\].*?<!--\s*ad-cont:([A-Za-z0-9_-]+):[a-f0-9]+\s*-->\s*$/u.exec(raw);
+    const hit = /^\s*(?:[-*+]|\d+[.)])\s+📎.*?\[\[([^|\]]+#\^([\w-]+))(?:\|([^\]]+))?\]\].*?<!--\s*ad-cont:([A-Za-z0-9_-]+):[a-f0-9]+\s*-->(?:\s+\^[\w-]+)?\s*$/u.exec(raw);
     if (!hit) continue;
     const [, target, blockId, alias, adKey] = hit;
     const entry = sessions.get(blockId);

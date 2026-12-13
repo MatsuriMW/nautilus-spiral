@@ -122,7 +122,7 @@ export function renderTaskSectionsInto({
     row.createSpan({ cls: "naut-dur", text: r.dur, attr: r.tip ? { title: r.tip } : {} });
     const pStep = Number(plugin.settings.progressStep) || 25;
     row.onclick = (e) => handleItemActivateClick(e, { item: r.item, view, plugin, file, dayKey, autoKeys, pStep, playing });
-    if (!playing && r.item?.kind === "task") {
+    if (!playing && (r.item?.kind === "task" || r.item?.continuationSid)) {
       const taskSessions = view.resolveTaskSessions?.(r.item, { file, dayKey }) || [];
       if (taskSessions.length) {
         row.ondblclick = (e) => {

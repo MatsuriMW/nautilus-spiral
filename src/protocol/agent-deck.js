@@ -49,11 +49,34 @@ import { cleanLabel, fmtDate, workKey } from "../core/time.js";
 
 function attachCrossDayBlockKeys(days, autoLogState) {
   const crossDay = new Map();
-  for (const state of Object.values(autoLogState || {})) {
+  const fallbackBlocks = new Map();
+  for (const [, state] of Object.entries(autoLogState || {}).sort(([a], [b]) => a.localeCompare(b))) {
     for (const [sid, rec] of Object.entries(state || {})) {
-      if (!rec?.crossDayLinked || rec.skip || rec.gone) continue;
+      if (!rec || rec.skip || rec.gone) continue;
       const blockId = String(rec.blockId || "").trim();
-      if (blockId) crossDay.set(sid, blockId);
+      if (!blockId) continue;
+      if (rec.crossDayLinked) {
+        if (!crossDay.has(sid)) crossDay.set(sid, blockId);
+      } else if (!fallbackBlocks.has(sid)) {
+        fallbackBlocks.set(sid, blockId);
+      }
+    }
+  }
+  if (fallbackBlocks.size) {
+    const dayCounts = new Map();
+    for (const d of Object.values(days || {})) {
+      if (!d?.list?.length) continue;
+      const seenDay = new Set();
+      for (const { sid } of d.list) {
+        if (!sid || !fallbackBlocks.has(sid) || seenDay.has(sid)) continue;
+        seenDay.add(sid);
+        dayCounts.set(sid, (dayCounts.get(sid) || 0) + 1);
+      }
+    }
+    for (const [sid, blockId] of fallbackBlocks.entries()) {
+      if (!crossDay.has(sid) && (dayCounts.get(sid) || 0) >= 2) {
+        crossDay.set(sid, blockId);
+      }
     }
   }
   if (!crossDay.size) return;

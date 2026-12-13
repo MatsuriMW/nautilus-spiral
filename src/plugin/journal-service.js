@@ -1,6 +1,7 @@
 import { projectDeckWork } from "../core/deck-work.js";
 import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
+import { projectAiDay } from "../core/ai-core.js";
 import {
   SPIRAL_DEFAULT_JOURNAL_POLICY,
   isSameJournalPolicy,
@@ -91,6 +92,7 @@ export async function evaluateJournalDay(plugin, {
   includeCapacity = true,
   now = null,
   dayRel = 0,
+  aiDay = undefined,
 } = {}) {
   const cfg = plugin.settings;
   const targetDate = date || plugin.today();
@@ -139,7 +141,13 @@ export async function evaluateJournalDay(plugin, {
       : await plugin.app.vault.read(targetFile);
     content = raw;
   }
-  const dayOpts = { content, mirrorMap, dayKey, realNow: nowMin, realRel: dayRel, now: nowMin, dayRel, bounds, playing: false };
+  const resolvedAiDay = aiDay !== undefined
+    ? aiDay
+    : (() => {
+      const rawAi = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
+      return rawAi?._fromDeck ? projectAiDay(rawAi, cfg) : null;
+    })();
+  const dayOpts = { aiDay: resolvedAiDay, content, mirrorMap, dayKey, realNow: nowMin, realRel: dayRel, now: nowMin, dayRel, bounds, playing: false };
   const prep = typeof plugin.prepareSpiralDay === "function"
     ? plugin.prepareSpiralDay(targetFile, targetDate, dayOpts)
     : prepareSpiralDayData(plugin, targetFile, targetDate, dayOpts);

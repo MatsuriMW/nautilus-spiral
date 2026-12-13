@@ -18,6 +18,7 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
     journalMod,
     guideMod,
     capacityBarMod,
+    scheduleMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/host/capabilities.js")).href),
@@ -31,6 +32,7 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/journal.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/welcome-guide.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/capacity-bar.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/schedule.js")).href),
   ]);
   const { Plugin, core: { HostAdapter } } = loadBuiltBundle(path.join(ROOT_DIR, "main.js"));
 
@@ -759,6 +761,18 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
     const humanOrphanTip = runCap([{ line: 0, label: "Moved Task", segs: [[540, 600]] }]);
     assert.ok(humanOrphanTip.includes("1h by you"), "ordinary work-log orphan remains counted in 'by you' time");
     i18n.setLocale("zh");
+  }
+
+  // 15. Playback clipping & past-day live-state isolation on continuation orphans
+  {
+    const viewSource = fs.readFileSync(path.join(ROOT_DIR, "src/ui/spiral/view.js"), "utf8");
+    const contOrphan = { line: 0, label: "AI Cont", segs: [[500, 560], [600, 640]], continuationSid: "sid-live", auto: true };
+    const orphans = [contOrphan];
+    for (const o of orphans) o._fullSegs = o.segs.map(([a, b]) => [a, b]);
+    scheduleMod.clipWorkedToMinute([], orphans, 530);
+    assert.deepEqual(contOrphan.segs, [[500, 530]], "playback clips continuation orphan segments to simNow");
+    assert.deepEqual(contOrphan._fullSegs, [[500, 560], [600, 640]], "playback preserves full segments for scrub");
+    assert.ok(viewSource.includes("if (item.continuationSid) return !playing && dayRel === 0 ? stateOf(item.continuationSid) : null;"), "deckStateOf blocks live status leak on past days and playback");
   }
 })().catch((err) => {
   console.error(err);

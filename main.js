@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.11.1 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.11.2 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -8290,11 +8290,34 @@ function isValidDiscordWebhook(url) {
 // src/protocol/agent-deck.js
 function attachCrossDayBlockKeys(days, autoLogState) {
   const crossDay = /* @__PURE__ */ new Map();
-  for (const state of Object.values(autoLogState || {})) {
+  const fallbackBlocks = /* @__PURE__ */ new Map();
+  for (const [, state] of Object.entries(autoLogState || {}).sort(([a], [b]) => a.localeCompare(b))) {
     for (const [sid, rec] of Object.entries(state || {})) {
-      if (!rec?.crossDayLinked || rec.skip || rec.gone) continue;
+      if (!rec || rec.skip || rec.gone) continue;
       const blockId = String(rec.blockId || "").trim();
-      if (blockId) crossDay.set(sid, blockId);
+      if (!blockId) continue;
+      if (rec.crossDayLinked) {
+        if (!crossDay.has(sid)) crossDay.set(sid, blockId);
+      } else if (!fallbackBlocks.has(sid)) {
+        fallbackBlocks.set(sid, blockId);
+      }
+    }
+  }
+  if (fallbackBlocks.size) {
+    const dayCounts = /* @__PURE__ */ new Map();
+    for (const d of Object.values(days || {})) {
+      if (!d?.list?.length) continue;
+      const seenDay = /* @__PURE__ */ new Set();
+      for (const { sid } of d.list) {
+        if (!sid || !fallbackBlocks.has(sid) || seenDay.has(sid)) continue;
+        seenDay.add(sid);
+        dayCounts.set(sid, (dayCounts.get(sid) || 0) + 1);
+      }
+    }
+    for (const [sid, blockId] of fallbackBlocks.entries()) {
+      if (!crossDay.has(sid) && (dayCounts.get(sid) || 0) >= 2) {
+        crossDay.set(sid, blockId);
+      }
     }
   }
   if (!crossDay.size) return;
@@ -8813,7 +8836,7 @@ function resolveTaskAgentSessions({
   fallbackSessions = null,
   isAuto = false
 } = {}) {
-  if (!item || item.kind !== "task") return [];
+  if (!item || item.kind !== "task" && !item.continuationSid) return [];
   const aiBySid = /* @__PURE__ */ new Map();
   for (const entry of aiList || []) {
     if (entry?.sid && !aiBySid.has(entry.sid)) aiBySid.set(entry.sid, entry);
@@ -8843,6 +8866,10 @@ function resolveTaskAgentSessions({
     };
     bySid.set(sid, merged);
   };
+  if (item.continuationSid) {
+    add({ sid: item.continuationSid });
+    return [...bySid.values()];
+  }
   for (const s of deckSessions || []) add(s);
   if (linkInfo?.sid) add(linkInfo);
   if (deckBindings && typeof deckBindings[Symbol.iterator] === "function") {
@@ -12879,8 +12906,11 @@ function registerSpiralEmbedsPlugin(plugin) {
         const cal = plugin.calendarFor(date);
         const effectiveHideDone = this.hideDone ?? cfg.hideDoneOnSpiral;
         const pomoSig = dayRel === 0 && cfg.pomodoro?.active?.dayKey === dayKey ? [cfg.pomodoro.active.id, cfg.pomodoro.active.start] : null;
+        const aiDayRaw = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
+        const aiDay2 = aiDayRaw?._fromDeck ? projectAiDay(aiDayRaw, cfg) : null;
+        const deckSig = aiDay2?.deckBlockKeys ? JSON.stringify([aiDay2.deckBlockKeys, (aiDay2.list || []).filter((x) => aiDay2.deckBlockKeys[x.sid]).map((x) => [x.sid, x.segs])]) : "";
         const key = JSON.stringify([
-          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig }),
+          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig + deckSig }),
           dayRel,
           dayRel === 0 ? now : null,
           cfg.parallelDoing,
@@ -12893,7 +12923,7 @@ function registerSpiralEmbedsPlugin(plugin) {
         ]);
         if (key === this.key) return;
         const bounds = resolveDayBounds(cfg, dayKey).bounds;
-        const data = plugin.prepareSpiralDay(file, date, { content, mirrorMap, dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
+        const data = plugin.prepareSpiralDay(file, date, { aiDay: aiDay2, content, mirrorMap, dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
         drawEmbeddedSpiral(this.containerEl, plugin, file, date, data, {
           now,
           dayRel,
@@ -14080,7 +14110,7 @@ function projectDeckWork(items, lines, day) {
       continue;
     }
     if (!raw.includes("ad-cont:")) continue;
-    const hit = /^\s*(?:[-*+]|\d+[.)])\s+📎.*?\[\[([^|\]]+#\^([\w-]+))(?:\|([^\]]+))?\]\].*?<!--\s*ad-cont:([A-Za-z0-9_-]+):[a-f0-9]+\s*-->\s*$/u.exec(raw);
+    const hit = /^\s*(?:[-*+]|\d+[.)])\s+📎.*?\[\[([^|\]]+#\^([\w-]+))(?:\|([^\]]+))?\]\].*?<!--\s*ad-cont:([A-Za-z0-9_-]+):[a-f0-9]+\s*-->(?:\s+\^[\w-]+)?\s*$/u.exec(raw);
     if (!hit) continue;
     const [, target, blockId, alias, adKey] = hit;
     const entry = sessions.get(blockId);
@@ -25434,7 +25464,9 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "![主螺旋 2.5D 工作量立体视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp)",
     "![长程纵览多日钟盘 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp)",
     "![长程纵览周期螺旋 2.5D 视图](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp)",
-    "5. **流向图 Streamgraph（投入时间 · Token · 精力演变，默认「星流」/ 可切「壳纹」）**：随着时间发展，直观呈现你在各项目上投入的时间、不同 AI 模型的 Token 消耗、各 AI 助手协作时长，以及主线 / 计划 / 事件 / 游戏 / AI 精力结构的变化与重心迁徙：",
+    "5. **流向图入口在哪**：先打开「螺旋复盘」（点左侧螺旋顶栏右上角统计图标，或命令面板运行 `打开长程历史纵览`），切到顶栏 **「长程纵览」** 标签页，再点击工具栏中的 **`流向图`** 按钮即可进入：",
+    "![流向图入口：在「螺旋复盘 → 长程纵览」顶部工具栏点击「流向图」](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-entry.webp)",
+    "6. **流向图 Streamgraph（投入时间 · Token · 精力演变，默认「星流」/ 可切「壳纹」）**：随着时间发展，直观呈现你在各项目上投入的时间、不同 AI 模型的 Token 消耗、各 AI 助手协作时长，以及主线 / 计划 / 事件 / 游戏 / AI 精力结构的变化与重心迁徙：",
     "![长程纵览流向图 · AI 项目（星流 Galaxy）](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-projects.webp)",
     "![长程纵览流向图 · AI 模型（Tokens 演变）](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-models.webp)",
     "![长程纵览流向图 · AI 助手（协作时长）](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-agents.webp)",
@@ -25642,7 +25674,9 @@ function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE_FLOOR 
     "![Main Spiral 2.5D Workload Relief View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp)",
     "![Long-Range Overview Concentric Dial 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp)",
     "![Long-Range Overview Cycle Spiral 2.5D View](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp)",
-    "5. **Streamgraph (Time, Tokens & Energy Over Time · Galaxy default / Ink toggle)**: Visualize how your time across projects, AI model token consumption, AI assistant collaboration hours, and overall energy mix evolve and shift over time:",
+    "5. **Where to open Streamgraph**: Open **Spiral Review** (click the top-right bar-chart icon in the Spiral sidebar, or run `Open long-term history overview`), switch to the **Overview** tab in the header, then click **`Stream`** in the Overview toolbar:",
+    "![Streamgraph entry: open Spiral Review → Overview tab and click Stream in the toolbar](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-entry.webp)",
+    "6. **Streamgraph (Time, Tokens & Energy Over Time · Galaxy default / Ink toggle)**: Visualize how your time across projects, AI model token consumption, AI assistant collaboration hours, and overall energy mix evolve and shift over time:",
     "![Long-Range Overview Streamgraph · AI Projects (Galaxy)](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-projects.webp)",
     "![Long-Range Overview Streamgraph · AI Models (Tokens)](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-models.webp)",
     "![Long-Range Overview Streamgraph · AI Agents (Hours)](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-agents.webp)",
@@ -33412,7 +33446,7 @@ function renderTaskSectionsInto({
     row.createSpan({ cls: "naut-dur", text: r.dur, attr: r.tip ? { title: r.tip } : {} });
     const pStep = Number(plugin.settings.progressStep) || 25;
     row.onclick = (e) => handleItemActivateClick(e, { item: r.item, view, plugin, file, dayKey, autoKeys, pStep, playing });
-    if (!playing && r.item?.kind === "task") {
+    if (!playing && (r.item?.kind === "task" || r.item?.continuationSid)) {
       const taskSessions = view.resolveTaskSessions?.(r.item, { file, dayKey }) || [];
       if (taskSessions.length) {
         row.ondblclick = (e) => {
@@ -34213,7 +34247,7 @@ var SpiralView = class extends OB32.ItemView {
     }
     const deckStateOf = (item) => {
       if (!deck || !item || item.line == null) return null;
-      if (item.continuationSid) return stateOf(item.continuationSid);
+      if (item.continuationSid) return !playing && dayRel === 0 ? stateOf(item.continuationSid) : null;
       const raw = journalLines[item.line] || "";
       const bm = /\^([a-z0-9-]+)\s*$/i.exec(raw.trimEnd());
       if (bm && deckByBlock.has(bm[1])) return deckByBlock.get(bm[1]);
@@ -34463,7 +34497,7 @@ var SpiralView = class extends OB32.ItemView {
     return renderReviewSection({ list, view: this, plugin: this.plugin });
   }
   resolveTaskSessions(item, override = {}) {
-    if (!item || item.kind !== "task") return [];
+    if (!item || item.kind !== "task" && !item.continuationSid) return [];
     const ctx = { ...this._sessionCtx || {}, ...override };
     const lines = ctx.journalLines || null;
     const linkInfo = lines && item.line != null ? linkUnder(lines, item.line) : null;
@@ -34532,7 +34566,8 @@ async function evaluateJournalDay(plugin, {
   includeMirrors = true,
   includeCapacity = true,
   now = null,
-  dayRel = 0
+  dayRel = 0,
+  aiDay: aiDay2 = void 0
 } = {}) {
   const cfg = plugin.settings;
   const targetDate = date || plugin.today();
@@ -34573,7 +34608,11 @@ async function evaluateJournalDay(plugin, {
     raw = live ? typeof plugin.readLiveContent === "function" ? await plugin.readLiveContent(targetFile) : await readLiveJournalContent(plugin, targetFile) : await plugin.app.vault.read(targetFile);
     content = raw;
   }
-  const dayOpts = { content, mirrorMap, dayKey, realNow: nowMin, realRel: dayRel, now: nowMin, dayRel, bounds, playing: false };
+  const resolvedAiDay = aiDay2 !== void 0 ? aiDay2 : (() => {
+    const rawAi = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
+    return rawAi?._fromDeck ? projectAiDay(rawAi, cfg) : null;
+  })();
+  const dayOpts = { aiDay: resolvedAiDay, content, mirrorMap, dayKey, realNow: nowMin, realRel: dayRel, now: nowMin, dayRel, bounds, playing: false };
   const prep = typeof plugin.prepareSpiralDay === "function" ? plugin.prepareSpiralDay(targetFile, targetDate, dayOpts) : prepareSpiralDayData(plugin, targetFile, targetDate, dayOpts);
   const C = includeCapacity ? capacity(prep.items, prep.plan, cfg, nowMin, dayRel, bounds) : null;
   return { file: targetFile, date: targetDate, dayKey, now: nowMin, bounds, S, E, raw, content, mirrorMap, ...prep, C };

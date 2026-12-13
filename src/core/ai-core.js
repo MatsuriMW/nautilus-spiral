@@ -258,7 +258,7 @@ export function resolveTaskAgentSessions({
   fallbackSessions = null,
   isAuto = false,
 } = {}) {
-  if (!item || item.kind !== "task") return [];
+  if (!item || (item.kind !== "task" && !item.continuationSid)) return [];
   const aiBySid = new Map();
   for (const entry of aiList || []) {
     if (entry?.sid && !aiBySid.has(entry.sid)) aiBySid.set(entry.sid, entry);
@@ -288,6 +288,11 @@ export function resolveTaskAgentSessions({
     };
     bySid.set(sid, merged);
   };
+
+  if (item.continuationSid) {
+    add({ sid: item.continuationSid });
+    return [...bySid.values()];
+  }
 
   for (const s of deckSessions || []) add(s);
   if (linkInfo?.sid) add(linkInfo);

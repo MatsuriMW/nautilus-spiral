@@ -423,7 +423,7 @@ export class SpiralView extends OB.ItemView {
     }
     const deckStateOf = (item) => {
       if (!deck || !item || item.line == null) return null;
-      if (item.continuationSid) return stateOf(item.continuationSid);
+      if (item.continuationSid) return !playing && dayRel === 0 ? stateOf(item.continuationSid) : null;
       const raw = journalLines[item.line] || "";
       const bm = /\^([a-z0-9-]+)\s*$/i.exec(raw.trimEnd());
       if (bm && deckByBlock.has(bm[1])) return deckByBlock.get(bm[1]);
@@ -648,7 +648,7 @@ export class SpiralView extends OB.ItemView {
   renderReview(list) { return renderReviewSection({ list, view: this, plugin: this.plugin }); }
 
   resolveTaskSessions(item, override = {}) {
-    if (!item || item.kind !== "task") return [];
+    if (!item || (item.kind !== "task" && !item.continuationSid)) return [];
     const ctx = { ...(this._sessionCtx || {}), ...override };
     const lines = ctx.journalLines || null;
     const linkInfo = lines && item.line != null ? linkUnder(lines, item.line) : null;
