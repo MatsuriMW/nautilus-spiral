@@ -24,6 +24,18 @@ Turn today's daily note into a spiral timeline: fixed events stay pinned to thei
 
 The interface switches automatically between English and Chinese based on Obsidian's language setting.
 
+<p align="center">
+  <img src="./assets/overview-stream-showcase-1.png" width="840" alt="Long-Range Overview Streamgraph (Galaxy skin): AI Projects time investment (left) and AI Models token consumption (right) over time" />
+</p>
+<p align="center">
+  <img src="./assets/overview-stream-showcase-2.png" width="840" alt="Long-Range Overview Streamgraph (Galaxy skin): AI Agents collaboration hours (left) and Energy Mix breakdown (right) over time" />
+</p>
+<p align="center"><sub><b>Long-Range Overview · Streamgraph (Galaxy skin)</b> — Track how your AI projects, model tokens, AI assistants, and energy mix rise, shift, and migrate over time (also switchable to low-saturation Ink skin).</sub></p>
+
+Interactive Streamgraph demo — hover single-line daily readouts, focus ribbons, and switch across Projects, Models & Energy (24s, silent):
+
+https://github.com/user-attachments/assets/1c323258-badd-45c2-83dc-0858cc415ec2
+
 ## Contents
 
 - [What's New](#whats-new)
@@ -121,7 +133,7 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
 - **Toolbar & Timeline**: Opens to the last 7 days by default; switch presets (`7 / 30 / 60` days) or enter a **Custom** day count (`1–400` days), click any month tick to view the whole month, or scrub dates via pointer drag and `←` / `→` keys; the top strip segments rhythm phases automatically (left-click to scope a phase, double-click or right-click to rename), overlays special context bands plus outlier/note/rating/experiment markers, and loads the last 90 days instantly from an incremental cache (`overview-cache.json`) while backfilling up to 400 days in the background.
 - **Multi-Day Concentric Dial (2D / 2.5D Workload Relief)**: Toggle between **1 day** and **1 week** per ring and switch seamlessly between **2D** and **2.5D** (stacking human base effort with concurrent AI elevation, `1×–3×` workload ruler, Isometric/High angle, 360° drag rotation, per-project AI color chips, and a `?` reading popover); zoom and pan with wheel, buttons, `+` / `-` / `0` keys, double-click, or full-width toggle; drag and resize the radial **Time window**, read smoothed start/end median curves, inspect inner 48-bin half-hour frequency petals, filter categories, and overlay calm rhythm goal guides.
 - **Cycle Spiral (2D / 2.5D Daily-Total Relief)**: Wraps **Week / Month / Quarter / Year** into a continuous two-turn spiral matching the daily dial grammar with **2.5D** daily-total height extrusion, scaled total ruler, and `‹` / `›` period stepping—showing full task arcs and completion dots in Week mode, intensity arcs in Month/Quarter/Year modes, and hatched patterns for missing journal days.
-- **Streamgraph View (`Galaxy` default / `Ink` toggle)**: Visualizes **how your time invested per project, token usage per AI model, collaboration hours per AI assistant, and overall energy mix (mainline / planned / unplanned / events / games / AI) evolve over time**; supports Stream (Wiggle), 100% Share, and Stacked baselines, `1d–14d` Gaussian smoothing, click-to-solo legend chips, click-to-inspect day sync, optional particle drift, and PNG export.
+- **Streamgraph View (`Galaxy` default / `Ink` toggle)**: Visualizes **how your time invested per project, token usage per AI model, collaboration hours per AI assistant, and overall energy mix (mainline / planned / unplanned / events / games / AI) evolve over time**; supports Stream (Wiggle), 100% Share, and Stacked baselines, `1d–14d` Gaussian smoothing, single-line daily readout bar, double-clicking a ribbon or clicking a legend chip to solo, click-to-inspect day sync, full-width expand (`⤢`), optional particle drift, and PNG export.
 - **Compare View**: Compare **Current vs Previous**, **Weekdays vs Weekends**, **Two Rhythm Phases** (with arbitrary dropdown selectors), **Before vs After Change**, or **Context vs Normal** side by side with two mini concentric dials, a 48-bin polar time-of-day delta chart, and a multi-metric table with signed `Δ` columns.
 - **Selected Day & Time-Window Cards**: Displays the focused day's mini spiral (layered over a subtle recent-typical baseline), itemized timeline list, plan fulfillment & rollover streak, focus fragmentation, 1–5 self-rating, and local review note with one-click jump to journal/line, sidebar spiral sync, or journal append; toggling **Time window** adds a 6-metric card with period-over-period delta arrows.
 - **Findings, Insights & Persistence**: The top **Key Findings** strip surfaces prioritized shifts with inline sparklines and one-click focus, phase comparison, or highlight actions (including **Restore range**); **Show advanced** reveals **Habit Correlations**, **Rhythm Experiments**, **Special Contexts**, and **Rhythm Goals**, while **Action Suggestions** can select peak windows on the dial, apply updated mainline nudges directly, log an experiment, or append markdown summaries to today's review. All annotations and goals persist in `overview-meta.json` inside the plugin folder.
@@ -162,7 +174,7 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
 <p align="center">
   <img src="./assets/overview-stream-projects.png" width="840" alt="Long-Range Overview Streamgraph (Galaxy skin · AI projects) showing 30-day shifts in time invested per project" />
 </p>
-<p align="center"><b>Streamgraph · AI Projects (Galaxy default skin)</b> — track how your time spent on each project rises, shifts, and migrates over time (hover for daily breakdown · click chip to solo · click ribbon to inspect day).</p>
+<p align="center"><b>Streamgraph · AI Projects (Galaxy default skin)</b> — track how your time spent on each project rises, shifts, and migrates over time (hover single-line daily readout · double-click ribbon or click chip to solo · click canvas to inspect day · <code>⤢</code> full width).</p>
 
 <table>
   <tr>
@@ -259,6 +271,7 @@ On its own, Nautilus Spiral is a focused personal planner and Pomodoro tool. Pai
 - **Automatic AI session logging**: Agent Deck writes sessions from Claude Code, Codex, WorkBuddy, DeepSeek Harness, and Antigravity into your daily note, keeping status, rounds, summaries, and completion up to date.
 - **Inner-ring visualization**: Nautilus Spiral draws each agent's active spans on color-coded inner rings and summarizes collaboration time and token usage under the capacity bar.
 - **Live status sync**: Spiral blocks and "Up next" rows reflect each agent's live state (running, to review, needs approval, queued, hit limit, errored), and clicking a task's AI badge opens the linked session details.
+- **Cross-day continuation tracking**: Continued Agent Deck sessions (`📎` / `ad-cont:`) appear in a dedicated **Continued sessions** group as today's worked intervals with live round and activity status—without rescheduling them as open human to-dos or counting them toward human capacity—while normalizing cross-day clocks cleanly across Overview and Review.
 - **Shared day cutoff**: Both plugins share the same day boundary so late-night sessions stay grouped under the right day.
 
 ---
