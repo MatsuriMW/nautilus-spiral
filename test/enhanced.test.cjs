@@ -1489,6 +1489,59 @@ const { DEFAULTS } = C;
         assert.equal(p.settings.spiralDepth25d, false);
         assert.equal(openedModals.length, modalCountBeforeOff);
         assert.equal(touchCount, touchCountBeforeOff);
+
+        // 6h. Focus View (1h Focus Now + single-task focus) Pro gate
+        p._proState = { ...p._proState, grant: null };
+        p.settings.spiralFocusNow = true;
+        await view.render({ force: true });
+        assert.equal(findByCls(root, 'naut-focus-svg').length, 0, 'expired trial falls back to normal spiral even if spiralFocusNow=true');
+        const focusBtnLocked = findByCls(root, 'naut-head-btn').find((b) => String(b.attrs?.['aria-label'] || '').includes('聚焦到此时此刻') || String(b.attrs?.['aria-label'] || '').includes('Focus on right now'));
+        assert.equal(focusBtnLocked?.attrs?.['aria-pressed'], 'false', 'header focus button reflects effective off state when locked');
+
+        p.settings.spiralFocusNow = false;
+        notices.length = 0;
+        openedModals.length = 0;
+        const touchBeforeFocusLock = touchCount;
+        const focusNowGate = await view.toggleFocusNow();
+        assert.equal(focusNowGate, null);
+        assert.equal(p.settings.spiralFocusNow, false);
+        assert.equal(touchCount, touchBeforeFocusLock + 1);
+        assert.deepEqual(notices, ['pro.focus_view_locked_notice']);
+        assert.equal(openedModals.length, 1);
+        assert.equal(openedModals[0].scope, 'focus-view');
+
+        const focusTargetTask = { kind: 'task', state: 'open', label: '今日推进', line: 0, dur: 60, remaining: 60 };
+        const focusItemGate = await view.focusOnItem(focusTargetTask);
+        assert.equal(focusItemGate, null);
+        assert.equal(view._focusTaskTarget, null);
+        assert.deepEqual(notices, ['pro.focus_view_locked_notice', 'pro.focus_view_locked_notice']);
+        assert.equal(openedModals.length, 2);
+        assert.equal(openedModals[1].scope, 'focus-view');
+
+        // Activating license unlocks Focus Now and task focus cleanly
+        p._proState = { ...p._proState, grant: { status: 'active', valid: true, updatesUntil: '2099-12-31' } };
+        await view.toggleFocusNow();
+        drain();
+        assert.equal(p.settings.spiralFocusNow, true);
+        assert.equal(findByCls(root, 'naut-focus-svg').length, 1, 'licensed user enables Focus Now view');
+
+        const touchWhileInFocus = touchCount;
+        await view.focusOnItem(focusTargetTask);
+        drain();
+        assert.ok(view._focusTaskTarget, 'licensed user focuses single task');
+        assert.equal(findByCls(root, 'naut-focus-svg').length, 1, 'single-task focus renders focus SVG');
+        assert.equal(touchCount, touchWhileInFocus, 'switching to task focus inside Focus View does not burn extra trial touch');
+
+        // Exiting focus stays synchronous and never calls touchProTrialStart or openProModal
+        const modalsBeforeFocusOff = openedModals.length;
+        const touchBeforeFocusOff = touchCount;
+        view.exitFocus();
+        drain();
+        await Promise.resolve();
+        assert.equal(p.settings.spiralFocusNow, false);
+        assert.equal(view._focusTaskTarget, null);
+        assert.equal(openedModals.length, modalsBeforeFocusOff);
+        assert.equal(touchCount, touchBeforeFocusOff);
       }
     }
   }

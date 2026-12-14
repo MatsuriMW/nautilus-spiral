@@ -129,7 +129,7 @@ export async function exportSpiralViewImage({ view, plugin, mode = "copy", redac
     const safeDay = dayKey.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
     const dateLabel = date.format(t("spiral.ddd_mmm_d"));
     const customNames = splitList(cfg.exportRedactNames);
-    const showPro = isProExportActive(plugin, { forcePro: Boolean(svg.classList?.contains?.("is-25d")) });
+    const showPro = isProExportActive(plugin, { forcePro: Boolean(svg.classList?.contains?.("is-25d") || svg.classList?.contains?.("naut-focus-svg")) });
     const res = await renderLiveSpiralPng({
       svg,
       root,

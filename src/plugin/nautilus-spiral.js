@@ -372,12 +372,9 @@ export default class NautilusSpiral extends OB.Plugin {
     this._proInit = proInit;
     proInit.then(async (state) => {
       if (this._unloaded) return;
-      if (this.settings?.spiralDepth25d && this.checkProScope(PRO_SCOPES.SPIRAL_25D)?.mode !== "licensed") {
-        await refreshOnlineLicense(this, { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
-      }
-      if (!this._unloaded && (state?.grant?.status === "active" || this.settings?.spiralDepth25d)) {
-        this.refreshReviewViews();
-      }
+      const proSpiral = Boolean(this.settings?.spiralDepth25d || this.settings?.spiralFocusNow);
+      if (proSpiral && this.checkProScope(PRO_SCOPES.SPIRAL_25D)?.mode !== "licensed") await refreshOnlineLicense(this, { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
+      if (!this._unloaded && (state?.grant?.status === "active" || proSpiral)) this.refreshReviewViews();
     }).catch((e) => {
       console.error("[nautilus-spiral] pro post-init refresh failed", e);
     });
@@ -386,8 +383,9 @@ export default class NautilusSpiral extends OB.Plugin {
       this._onlineProTimer = setHostTimeout(async () => {
         try {
           const hasReviewLeaf = Boolean(this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE)?.length);
-          const hasActive25d = Boolean(this.settings?.spiralDepth25d && this.views().length > 0);
-          if (!this._unloaded && this._onlinePro && (hasReviewLeaf || hasActive25d)) {
+          const openViews = this.views();
+          const hasActiveProSpiral = Boolean(openViews.length && (this.settings?.spiralDepth25d || this.settings?.spiralFocusNow || openViews.some((v) => v?._focusTaskTarget)));
+          if (!this._unloaded && this._onlinePro && (hasReviewLeaf || hasActiveProSpiral)) {
             const previous = this._onlinePro;
             const current = await refreshOnlineLicense(this, { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS - 30_000 });
             if (
@@ -568,7 +566,7 @@ export default class NautilusSpiral extends OB.Plugin {
       { id: "ai-plan-tomorrow", name: t("plugin.copy_ai_plan_tomorrow"), run: () => this.copyAiPlanPrompt({ offset: 1 }) },
       { id: "ai-plan-skill", name: t("plugin.copy_ai_planner_skill"), run: () => this.copyAiPlannerSkill() },
       { id: "open", name: t("plugin.open_nautilus_spiral"), run: () => this.activate() },
-      { id: "toggle-focus-now", name: t("plugin.toggle_focus_now"), run: async () => { await this.activate(false); this.views()[0]?.toggleFocusNow?.(); } },
+      { id: "toggle-focus-now", name: t("plugin.toggle_focus_now"), run: async () => { await this.activate(false); await this.views()[0]?.toggleFocusNow?.(); } },
       { id: "open-guide", name: t("plugin.open_nautilus_spiral_guide_example"), run: () => this.openWelcomeGuide() },
       ...(!hostManagesPluginUpdates(this.app) ? [
         { id: "check-update", name: t("plugin.check_for_updates"), run: () => this.checkForUpdates({ manual: true }) },

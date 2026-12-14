@@ -7,7 +7,9 @@ import {
   shouldPromptUpdate,
 } from "../core/update-check.js";
 import {
+  LEGACY_WELCOME_GUIDE_IMAGE_BASE,
   WELCOME_GUIDE_FLOOR,
+  WELCOME_GUIDE_IMAGE_BASE,
   WELCOME_GUIDE_PATH,
   buildWelcomeGuideMarkdown,
   shouldAutoOpenWelcomeGuide,
@@ -104,11 +106,15 @@ export async function openWelcomeGuideNote(plugin, { refresh = false } = {}) {
     let file = plugin.app.vault.getAbstractFileByPath(targetPath);
     if (!isVaultFile(file)) {
       file = await plugin.app.vault.create(targetPath, content);
-    } else if ((refresh || prevVersion !== currentVersion) && typeof plugin.app.vault.read === "function" && typeof plugin.app.vault.modify === "function") {
+    } else if (typeof plugin.app.vault.read === "function" && typeof plugin.app.vault.modify === "function") {
       const existing = await plugin.app.vault.read(file).catch(() => "");
       const fm = /^\s*---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(existing);
       if (fm && /^nautilus-spiral-guide\s*:/m.test(fm[1])) {
-        await plugin.app.vault.modify(file, content);
+        if (refresh || prevVersion !== currentVersion) {
+          await plugin.app.vault.modify(file, content);
+        } else if (existing.includes(LEGACY_WELCOME_GUIDE_IMAGE_BASE)) {
+          await plugin.app.vault.modify(file, existing.replaceAll(LEGACY_WELCOME_GUIDE_IMAGE_BASE, WELCOME_GUIDE_IMAGE_BASE));
+        }
       }
     }
 

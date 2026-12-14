@@ -223,7 +223,7 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
 
 ## Nautilus Spiral Pro
 
-Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics and 2.5D workload relief views belong to **Nautilus Spiral Pro** (includes a **14-day full free trial** starting on your 2nd open of Review or Main Spiral 2.5D).
+Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics, Focus View, and 2.5D workload relief views belong to **Nautilus Spiral Pro** (includes a **14-day full free trial** starting on your 2nd open of Review, Focus View, or Main Spiral 2.5D).
 
 - **Free Forever**:
   - Daily 2D spiral scheduling
@@ -232,6 +232,7 @@ Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics and 
   - Read-only calendar sync & sidebar **Day review**
   - ...
 - **Pro Capabilities**:
+  - **Focus View (1h Focus Now · Single-Task Focus)**
   - **2.5D Main Spiral workload relief** (Isometric/High-Angle, 360° turntable, `1×–3×` concurrency height, smooth morph)
   - **7–400d Long-Range Overview** (including **2.5D Multi-Day Dial & Cycle Spiral relief views**, plus **Streamgraph** with **Galaxy / Ink** skins tracking project time, model tokens, AI assistants, and energy mix over time)
   - 6-dimensional Spiral Review (Day / Week / Month)
@@ -239,7 +240,7 @@ Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics and 
   - Clear, complete long-term journal review
   - Insights into daily rhythm & peak energy windows
   - ...
-- **One-Time Purchase (6 Months Free Updates)**: Early-bird **$9** one-time perpetual purchase (no subscription; includes **6 months of free version updates**, owned versions remain usable forever; 14-day free trial starting on your 2nd open of Review or 2.5D Spiral, supporting both offline Keys and online two-device activation—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**.
+- **One-Time Purchase (6 Months Free Updates)**: Early-bird **$9** one-time perpetual purchase (no subscription; includes **6 months of free version updates**, owned versions remain usable forever; 14-day free trial starting on your 2nd open of Review, Focus View, or 2.5D Spiral, supporting both offline Keys and online two-device activation—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**.
 - **We value paid users' feedback**: Share ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
 
 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**

@@ -17,6 +17,7 @@ export const PRO_SCOPES = Object.freeze({
   OVERVIEW_STREAM: "overview-stream",
   AI_PLANNER: "ai-planner",
   SPIRAL_25D: "spiral-25d",
+  FOCUS_VIEW: "focus-view",
 });
 
 export const PRO_FEATURE_REGISTRY = Object.freeze({
@@ -50,10 +51,16 @@ export const PRO_FEATURE_REGISTRY = Object.freeze({
     lockedNoticeKey: "pro.overview_stream_locked_notice",
     expiredNoticeKey: "pro.overview_stream_expired_notice",
   }),
+  [PRO_SCOPES.FOCUS_VIEW]: Object.freeze({
+    scope: PRO_SCOPES.FOCUS_VIEW,
+    trialEligible: true,
+    lockedNoticeKey: "pro.focus_view_locked_notice",
+    expiredNoticeKey: "pro.focus_view_expired_notice",
+  }),
 });
 
 /**
- * Look up declarative Pro scope metadata (`review` | `overview` | `overview-stream` | `ai-planner` | `spiral-25d`).
+ * Look up declarative Pro scope metadata (`review` | `overview` | `overview-stream` | `ai-planner` | `spiral-25d` | `focus-view`).
  * @param {string} [scope]
  */
 export function getProFeatureSpec(scope = PRO_SCOPES.REVIEW) {

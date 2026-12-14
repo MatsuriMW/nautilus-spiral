@@ -183,22 +183,36 @@ export class SpiralView extends OB.ItemView {
     this._lastRenderKey = null;
   }
 
-  _is25dEffective(cfg = this.plugin.settings) {
-    return Boolean(cfg?.spiralDepth25d) && (this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false);
+  _is25dEffective(cfg = this.plugin.settings) { return Boolean(cfg?.spiralDepth25d) && (this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false); }
+  _isFocusAllowed() { return this.plugin.checkProScope?.(PRO_SCOPES.FOCUS_VIEW)?.allowed !== false; }
+  isItemFocused(item, dayKey = this.date().format(this.plugin.settings.format)) { return this._isFocusAllowed() && isSameFocusTarget(this._focusTaskTarget, item, dayKey); }
+
+  _withProGate(lockKey, scope, onAllowed, opts = {}) {
+    if (this[lockKey]) return null;
+    this[lockKey] = true;
+    return (async () => {
+      try {
+        const gate = this.plugin.requireProFeature
+          ? await this.plugin.requireProFeature(scope, { onChanged: () => this.render({ force: true }), ...opts })
+          : { allowed: this.plugin.checkProScope?.(scope)?.allowed !== false };
+        return gate.allowed ? await onAllowed() : null;
+      } finally { this[lockKey] = false; }
+    })();
   }
 
-  isItemFocused(item, dayKey = this.date().format(this.plugin.settings.format)) {
-    return isSameFocusTarget(this._focusTaskTarget, item, dayKey);
-  }
-
-  exitFocus() {
+  _commitFocus({ focusNow, target } = {}) {
     const cfg = this.plugin.settings;
-    queueFocusMorphTransition(this, "exit", this._lastFocusModel);
-    this._focusTaskTarget = null;
-    cfg.spiralFocusNow = false;
+    if (target !== undefined) this._focusTaskTarget = target;
+    if (focusNow !== undefined) cfg.spiralFocusNow = focusNow;
+    if (target || focusNow) cfg.spiralCollapsed = false;
     this._focusShowRest = false;
     this.plugin.saveSoon();
     return this.render({ force: true });
+  }
+
+  exitFocus() {
+    queueFocusMorphTransition(this, "exit", this._lastFocusModel);
+    return this._commitFocus({ focusNow: false, target: null });
   }
 
   focusOnItem(item, dayKey = this.date().format(this.plugin.settings.format)) {
@@ -206,59 +220,39 @@ export class SpiralView extends OB.ItemView {
     const target = makeFocusTarget(item, dayKey);
     if (!target) return null;
     const cfg = this.plugin.settings;
-    if (!cfg.spiralFocusNow && !this._focusTaskTarget) queueFocusMorphTransition(this, "enter");
-    else this._pendingFocusMorph = null;
-    this._focusTaskTarget = target;
-    cfg.spiralCollapsed = false;
-    this._focusShowRest = false;
-    this.plugin.saveSoon();
-    return this.render({ force: true });
+    const alreadyInFocus = this._isFocusAllowed() && (Boolean(cfg.spiralFocusNow) || Boolean(this._focusTaskTarget));
+    return this._withProGate("_togglingFocus", PRO_SCOPES.FOCUS_VIEW, () => {
+      if (!alreadyInFocus) queueFocusMorphTransition(this, "enter");
+      else this._pendingFocusMorph = null;
+      return this._commitFocus({ target });
+    }, { touchTrial: !alreadyInFocus });
   }
 
   toggleFocusNow() {
-    if (this._focusTaskTarget) return this.exitFocus();
+    if (this._isFocusAllowed() && this._focusTaskTarget) return this.exitFocus();
     const cfg = this.plugin.settings;
-    if (this.offset !== 0) {
-      this._pendingFocusMorph = null;
-      this.offset = 0;
-      cfg.spiralFocusNow = true;
-      cfg.spiralCollapsed = false;
-      this._focusShowRest = false;
-      this.plugin.saveSoon();
-      return this.render({ force: true });
+    if (this.offset === 0 && cfg.spiralFocusNow && this._isFocusAllowed()) {
+      queueFocusMorphTransition(this, "exit", this._lastFocusModel);
+      return this._commitFocus({ focusNow: false });
     }
-    const next = !cfg.spiralFocusNow;
-    queueFocusMorphTransition(this, next ? "enter" : "exit", next ? null : this._lastFocusModel);
-    cfg.spiralFocusNow = next;
-    if (next) cfg.spiralCollapsed = false;
-    this._focusShowRest = false;
-    this.plugin.saveSoon();
-    return this.render({ force: true });
+    return this._withProGate("_togglingFocus", PRO_SCOPES.FOCUS_VIEW, () => {
+      if (this.offset !== 0) { this._pendingFocusMorph = null; this.offset = 0; }
+      else queueFocusMorphTransition(this, "enter", null);
+      return this._commitFocus({ focusNow: true, target: null });
+    });
   }
 
   toggleDepth25d() {
     const cfg = this.plugin.settings;
     if (!this._is25dEffective(cfg)) {
-      if (this._toggling25d) return null;
-      this._toggling25d = true;
-      return (async () => {
-        try {
-          const gate = this.plugin.requireProFeature
-            ? await this.plugin.requireProFeature(PRO_SCOPES.SPIRAL_25D, {
-              onChanged: () => this.render({ force: true }),
-            })
-            : { allowed: this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false };
-          if (!gate.allowed) return null;
-          this._exiting25d = false;
-          this._spiral25dCam = null;
-          cfg.spiralDepth25d = true;
-          this._pending25dEnter = true;
-          this.plugin.saveSoon();
-          return await this.render({ force: true });
-        } finally {
-          this._toggling25d = false;
-        }
-      })();
+      return this._withProGate("_toggling25d", PRO_SCOPES.SPIRAL_25D, () => {
+        this._exiting25d = false;
+        this._spiral25dCam = null;
+        cfg.spiralDepth25d = true;
+        this._pending25dEnter = true;
+        this.plugin.saveSoon();
+        return this.render({ force: true });
+      });
     }
     if (this._exiting25d) return;
     const finishExit = () => {
@@ -366,7 +360,11 @@ export class SpiralView extends OB.ItemView {
     const labelPolicy = resolveSpiralLabelPolicy(cfg.showSpiralLabels, containerW, { dayRel: realRel, debug: this.plugin.debugSpiralLabels });
     const wideLabels = labelPolicy.show;
     const allow25d = this._is25dEffective(cfg);
-    const renderCfg = allow25d === Boolean(cfg.spiralDepth25d) ? cfg : { ...cfg, spiralDepth25d: allow25d };
+    const allowFocus = this._isFocusAllowed();
+    const effectiveFocusNow = allowFocus && Boolean(cfg.spiralFocusNow);
+    const renderCfg = (allow25d === Boolean(cfg.spiralDepth25d) && effectiveFocusNow === Boolean(cfg.spiralFocusNow))
+      ? cfg
+      : { ...cfg, spiralDepth25d: allow25d, spiralFocusNow: effectiveFocusNow };
     const ai = projectAiDay(aiDayRaw, cfg);
     const nowM = OB.moment();
     const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
@@ -375,7 +373,7 @@ export class SpiralView extends OB.ItemView {
     const computeSig = effContent != null
       ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + (ai?.deckBlockKeys ? JSON.stringify([ai.deckBlockKeys, (ai.list || []).filter((x) => ai.deckBlockKeys[x.sid]).map((x) => [x.sid, x.segs])]) : "") })
       : null;
-    const hasTaskTarget = Boolean(this._focusTaskTarget && (!this._focusTaskTarget.dayKey || this._focusTaskTarget.dayKey === dayKey) && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
+    const hasTaskTarget = Boolean(allowFocus && this._focusTaskTarget && (!this._focusTaskTarget.dayKey || this._focusTaskTarget.dayKey === dayKey) && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
     const pinnedKeys = getPinnedTaskKeys(cfg.pinnedTasks, dayKey);
     const pastRenderKey = isPastStatic && computeSig != null && !hasTaskTarget
       ? pastDayRenderSig({
@@ -384,7 +382,7 @@ export class SpiralView extends OB.ItemView {
         labelWidthBucket: wideLabels ? Math.round(containerW / 24) : 0, pinnedKeys,
       })
       : null;
-    const focusNowCfgActive = Boolean(cfg.spiralFocusNow) && realRel === 0 && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral;
+    const focusNowCfgActive = effectiveFocusNow && realRel === 0 && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral;
     const widthBucket = (wideLabels || hasTaskTarget || focusNowCfgActive) ? Math.round(containerW / 24) : 0;
     const pomoSig = realRel === 0 ? [
       cfg.pomodoro?.preset || "", cfg.pomodoro?.customMinutes || 0, (cfg.pomodoroHistory?.[dayKey] || []).length,
@@ -434,7 +432,7 @@ export class SpiralView extends OB.ItemView {
     };
     root.removeClass("naut-has-hot");
 
-    const focusNowActive = hasTaskTarget || (Boolean(cfg.spiralFocusNow) && realRel === 0 && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
+    const focusNowActive = hasTaskTarget || focusNowCfgActive;
     const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d, focusNowActive });
     if (hdr.missingFile) return;
 
@@ -527,7 +525,7 @@ export class SpiralView extends OB.ItemView {
 
     const focusItem = hasTaskTarget ? matchFocusTargetItem(this._focusTaskTarget, items) : null;
     if (hasTaskTarget && !focusItem) this._focusTaskTarget = null;
-    const effectiveFocusActive = Boolean(focusItem) || (Boolean(cfg.spiralFocusNow) && realRel === 0 && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
+    const effectiveFocusActive = Boolean(focusItem) || focusNowCfgActive;
 
     const capSlot = effectiveFocusActive ? null : root.createDiv();
     const pomoSlot = realRel === 0 && (cfg.showPomodoro !== false || Boolean(cfg.pomodoro?.active)) ? root.createDiv() : null;

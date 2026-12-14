@@ -184,7 +184,7 @@ export async function clearProLicense(plugin) {
 }
 
 /**
- * Evaluate access for a specific Pro scope (`review` | `overview` | `overview-stream` | `ai-planner` | `spiral-25d`).
+ * Evaluate access for a specific Pro scope (`review` | `overview` | `overview-stream` | `ai-planner` | `spiral-25d` | `focus-view`).
  */
 export function checkProScope(plugin, scope = PRO_SCOPES.REVIEW) {
   const st = plugin?._proState;

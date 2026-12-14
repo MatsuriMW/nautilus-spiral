@@ -1,4 +1,6 @@
 export const FOCUS_ZH = {
+  "pro.focus_view_locked_notice": "Pro 14 天试用已结束，请先激活 License Key 以继续使用聚焦视图（此刻 1h · 单任务聚焦）。",
+  "pro.focus_view_expired_notice": "当前 License Key 的更新期已结束，请激活新 Key 或使用更新期内的版本继续使用聚焦视图（此刻 1h · 单任务聚焦）。",
   "plugin.toggle_focus_now": "切换聚焦此时此刻视图",
   "spiral.focus_now_on": "退出聚焦此刻（返回全天螺旋）",
   "spiral.focus_now_off": "聚焦到此时此刻（最近 1 小时水平卷轴）",
@@ -29,6 +31,8 @@ export const FOCUS_ZH = {
 };
 
 export const FOCUS_EN = {
+  "pro.focus_view_locked_notice": "Pro 14-day trial ended — activate a License Key to continue using Focus View (1h Focus Now & single-task focus).",
+  "pro.focus_view_expired_notice": "Your License Key update window has ended. Activate a new key or use an earlier release within your window for Focus View (1h Focus Now & single-task focus).",
   "plugin.toggle_focus_now": "Toggle Focus Now view",
   "spiral.focus_now_on": "Exit Focus Now (return to full-day spiral)",
   "spiral.focus_now_off": "Focus on right now (1-hour horizontal scroll)",

@@ -172,6 +172,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('Pro（买断制 · 含半年免费更新') && md.includes('One-Time Purchase · 6 Months Free Updates'), `${label}: highlights one-time purchase with 6 months free updates right after Pro`);
     assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#pro') && md.includes('想体验或支持 Nautilus Spiral Pro') && md.includes('Want to Try or Support Nautilus Spiral Pro'), `${label}: includes explicit Pro purchase callout link`);
     assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#community'), `${label}: includes user group link`);
+    assert.ok(md.includes('**聚焦视图图览（此刻 1h · 单任务聚焦）**') && md.includes('**Focus View (1h Focus Now · Single-Task Focus)**'), `${label}: lists Focus View under Pro capabilities`);
     assert.ok(md.includes('**我们重视付费用户的意见**') && md.includes("**we value paid users' feedback**"), `${label}: emphasizes paid users' feedback in Pro benefits`);
     assert.ok(md.includes('¥48（国内）/$9（国外）') && md.includes('$9'), `${label}: includes clean pricing copy`);
     assert.ok(!md.startsWith('# '), `${label}: omits redundant H1 heading below frontmatter`);
@@ -180,21 +181,21 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.indexOf('推出 Nautilus Spiral Pro') < md.indexOf('最近更新的功能'), `${label}: places ZH Pro spotlight before What's New`);
     assert.ok(md.indexOf('Introducing Nautilus Spiral Pro') < md.indexOf("What's New"), `${label}: places EN Pro spotlight before What's New`);
     for (const imgUrl of [
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-entry.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-period.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-review-overview.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-spiral-25d.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-dial-25d.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-cycle-25d.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-entry.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-projects.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-models.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-agents.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-energy.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-ink.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-focus-now-25d.webp',
-      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-focus-task-25d.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-hero-showcase.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-entry.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-period.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-review-overview.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-spiral-25d.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-dial-25d.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-cycle-25d.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-entry.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-projects.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-models.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-agents.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-energy.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-ink.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-focus-now-25d.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-focus-task-25d.webp',
     ]) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
@@ -211,9 +212,9 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       `${label}: places EN Streamgraph entry item directly before Streamgraph showcase`,
     );
     for (const u of extImgUrls) {
-      assert.ok(u.startsWith('https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/') && u.endsWith('.webp'), `${label}: image uses jsDelivr WebP CDN (${u})`);
+      assert.ok(u.startsWith('https://matsuri.site/images/nautilus-spiral-guide/') && u.endsWith('.webp'), `${label}: image uses domestic-accessible matsuri.site WebP host (${u})`);
     }
-    const heroIdx = md.indexOf('https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp');
+    const heroIdx = md.indexOf('https://matsuri.site/images/nautilus-spiral-guide/guide-hero-showcase.webp');
     assert.ok(heroIdx > 0 && heroIdx < md.indexOf('## 中文指南') && heroIdx < md.indexOf('## English Guide'), `${label}: places hero showcase image at the opening before both language sections`);
     assert.equal(md.includes('Pro · 14-day trial') || md.includes('Pro · 14 天试用'), false, `${label}: omits Pro trial label from At a glance caption`);
     assert.ok(
@@ -329,7 +330,21 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.equal(app._files.get(C.WELCOME_GUIDE_PATH).content, bodyTrap, 'ownership check only inspects opening frontmatter block');
     plugin.settings.welcomeGuideVersion = '2.8.3';
 
-    // Personal note without guide frontmatter must survive both first open AND subsequent version upgrades
+    // Same-version manual reopen migrates legacy jsDelivr URLs to matsuri.site while preserving user edits
+    app._files.get(C.WELCOME_GUIDE_PATH).content = '---\nnautilus-spiral-guide: "2.8.3"\n---\nUSER NOTE\n![demo](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp)\n';
+    plugin.settings.welcomeGuideVersion = '2.8.3';
+    await cmd.callback();
+    assert.equal(
+      app._files.get(C.WELCOME_GUIDE_PATH).content,
+      '---\nnautilus-spiral-guide: "2.8.3"\n---\nUSER NOTE\n![demo](https://matsuri.site/images/nautilus-spiral-guide/guide-hero-showcase.webp)\n',
+      'same-version reopen migrates legacy jsDelivr URLs while preserving user edits',
+    );
+
+    // Personal note without guide frontmatter must survive both first open AND subsequent version upgrades (even if it mentions legacy CDN URLs)
+    const personalWithLegacy = '# Personal Note\nDo not touch\n![ref](https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-hero-showcase.webp)';
+    app._files.get(C.WELCOME_GUIDE_PATH).content = personalWithLegacy;
+    await cmd.callback();
+    assert.equal(app._files.get(C.WELCOME_GUIDE_PATH).content, personalWithLegacy, 'same-version reopen leaves personal note with legacy URL untouched');
     app._files.get(C.WELCOME_GUIDE_PATH).content = '# Personal Note\nDo not touch';
     plugin.settings.welcomeGuideVersion = '2.8.2';
     await cmd.callback();
