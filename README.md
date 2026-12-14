@@ -50,8 +50,9 @@ https://github.com/user-attachments/assets/1c323258-badd-45c2-83dc-0858cc415ec2
 
 ## What's New
 
-Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrain + Long-Range Overview Multi-Day Concentric Dial & Cycle Spiral 2.5D), the **Long-Range Overview Streamgraph** (Galaxy & Ink skins tracking how your project time, model tokens, AI assistants, and energy mix evolve over time), the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
+Recent updates introduce the **Focus view** (1-hour Focus Now / single-task focus, with a 2.5D unfold), **2.5D Workload Relief Views** (Main Spiral 2.5D terrain + Long-Range Overview Multi-Day Concentric Dial & Cycle Spiral 2.5D), the **Long-Range Overview Streamgraph** (Galaxy & Ink skins tracking how your project time, model tokens, AI assistants, and energy mix evolve over time), the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **6-tab settings panel** (with an estimate-first lightweight preset and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
 
+- **Focus view (1h Focus Now · single-task focus)**: Click the crosshair icon in the Main Spiral header (or run **Toggle Focus Now view**) to unroll the spiral into a horizontal timeline from 15 minutes before now to 45 minutes after, with a one-line headline telling you what's running and how long until the next item. Right-click any task or event arc / outer label and pick **◎ Focus this task** to zoom the timeline to that item's full span, split into worked / planned sessions alongside linked AI sessions and overlapping items. With 2.5D on, entering and leaving focus plays a 3D unfold from spiral to timeline; the focus view can also be copied or exported as PNG.
 - **2.5D Workload Relief Views**: Click the **2.5D** toggle in the Main Spiral header (right-click to switch Isometric / High-Angle camera) or inside **Long-Range Overview** (`Dial` / `Cycle`) to extrude human effort, concurrent AI sessions, Pomodoros, and daily note pulses into an interactive 3D relief with `1×–3×` / daily-total rulers, 360° turntable rotation, zoom/pan, double-click reset, and a `?` reading guide.
 - [**Long-Range Overview (Multi-Day History Review)**](#long-range-overview-multi-day-history--rhythm-insights): Switch to **Overview** in the Spiral Review header or run **Open long-term history overview (dial / cycle spiral)** to unify up to 400 days of journals across integrated modules: **Toolbar & Timeline**, **Multi-Day Concentric Dial (2D / 2.5D)**, **Cycle Spiral (Week/Month/Quarter/Year · 2D / 2.5D)**, **Streamgraph (Galaxy / Ink)**, **Compare View**, **Selected Day & Time-Window Cards**, and **Findings, Insights & Persistence**.
 - **Outer spiral callout labels**: Two-line detail cards and compact contour-aligned labels automatically stack along the spiral rim—or drop below the dial for lower-arc blocks—to stay collision-free even on dense multi-agent days.
@@ -94,6 +95,21 @@ Recent updates introduce **2.5D Workload Relief Views** (Main Spiral 2.5D terrai
   <img src="./assets/spiral-25d.png" width="420" alt="Main Spiral 2.5D workload relief view showing isometric/high-angle camera, 1×–3× intensity ruler, and extruded human + AI concurrency blocks" />
 </p>
 <p align="center"><b>Main Spiral 2.5D Workload Relief</b> — extrudes concurrent human + AI workload and Pomodoros into an interactive turntable relief with isometric/high-angle toggle, 360° rotation, zoom/pan, and a <code>?</code> reading guide.</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./assets/focus-now-25d.png" width="420" alt="Focus Now 1h in 2.5D: the spiral unrolled into a horizontal timeline from 15 minutes before now to 45 minutes after, with a headline and task cards for the window" />
+      <br />
+      <sub><b>Focus Now (1h)</b> — just the hour in front of you: what's running and how long until the next item</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./assets/focus-task-25d.png" width="420" alt="Single-task focus in 2.5D: timeline zoomed to the task's full span with worked and planned sessions and a linked AI session card" />
+      <br />
+      <sub><b>Single-task focus</b> — right-click ◎ Focus this task to see one item's sessions, actual time, and linked AI sessions</sub>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
   <img src="./assets/whats-new-review-dashboard.png" width="840" alt="6-dimensional Spiral Review dashboard with Day/Week/Month switcher, estimation accuracy, mainline fulfillment, human-AI parallel leverage, time bill breakdown, 8-week trend, 24-hour rhythm heatmap, and rollover list" />
