@@ -115,6 +115,7 @@ const jsOptions = isCoreTarget
       legalComments: "inline",
       sourcemap: false,
       plugins: [{ name: "bundle-plugin-styles", setup: bundlePluginStyles }],
+      loader: { ".png": "dataurl" },
       external: [
         "obsidian",
         "electron",

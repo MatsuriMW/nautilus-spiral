@@ -1116,6 +1116,7 @@ function walkJsFiles(dir) {
     assert.equal("reviewCustomReasons" in dbg.config, false);
     assert.equal("reviewAiPrompt" in dbg.config, false);
     assert.equal(updateCheck.GITHUB_WIKI_URL, "https://github.com/MatsuriMW/nautilus-spiral/wiki");
+    assert.equal(updateCheck.VISION_URL, "https://matsuri.site/portfolio/journal-workflow/#vision");
   }
 
   // Agent Deck cross-day continuation reference line (<!-- ad-cont:... -->) must never be parsed as a fixed event

@@ -592,6 +592,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
         value: '',
         createEl(t, o = {}) {
           const c = makeEl(t, o.cls || '');
+          if (el.ownerDocument) c.ownerDocument = el.ownerDocument;
           if (o.text != null) c.textContent = o.text;
           if (o.attr) Object.assign(c.attrs, o.attr);
           el.children.push(c);
@@ -692,26 +693,61 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       openWelcomeGuide: async () => null,
     });
     const aboutRoot = makeEl('div');
+    aboutRoot.ownerDocument = { createElementNS: (_ns, t) => makeEl(t) };
     aboutTab.renderAbout(aboutRoot);
     const aboutStack = aboutRoot.children[0];
     assert.ok(aboutStack.children[0].children.some((c) => c.children?.some((n) => n.textContent === '版本与支持')), 'Version & support is the first card in About');
     assert.ok(aboutStack.children[1].children.some((c) => c.textContent === 'Nautilus Spiral'), 'Nautilus Spiral intro is the second card in About');
-    const aboutBtnNodes = [];
-    const walkBtns = (node) => {
-      if (node.tagName === 'BUTTON') aboutBtnNodes.push(node);
-      for (const ch of node.children || []) walkBtns(ch);
+    const findNodes = (node, pred, out = []) => {
+      if (pred(node)) out.push(node);
+      for (const ch of node.children || []) findNodes(ch, pred, out);
+      return out;
     };
-    walkBtns(aboutRoot);
+    const aboutBtnNodes = findNodes(aboutRoot, (n) => n.tagName === 'BUTTON');
     const aboutButtons = aboutBtnNodes.map((b) => b.textContent);
     assert.ok(aboutButtons.includes('检查更新'));
     assert.ok(aboutButtons.includes('学习手册（Wiki）'));
     assert.ok(aboutButtons.includes('打开 GitHub 仓库'));
     assert.ok(aboutButtons.includes('反馈 Issue'));
     assert.ok(aboutButtons.includes('查看 Roadmap'));
+    assert.ok(aboutButtons.includes('我们的愿景'));
     assert.ok(aboutButtons.includes('复制调试信息'));
     assert.ok(aboutButtons.includes('去更新'));
     aboutBtnNodes.find((b) => b.textContent === '学习手册（Wiki）').onclick();
-    assert.deepEqual(aboutOpenedUrls, ['https://github.com/MatsuriMW/nautilus-spiral/wiki']);
+    aboutBtnNodes.find((b) => b.textContent === '我们的愿景').onclick();
+    assert.deepEqual(aboutOpenedUrls, [
+      'https://github.com/MatsuriMW/nautilus-spiral/wiki',
+      'https://matsuri.site/portfolio/journal-workflow/#vision',
+    ]);
+
+    const introCard = aboutStack.children[1];
+    assert.ok(findNodes(introCard, (n) => n.textContent === '开发者：马自立').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.textContent === '用户群：').length === 1);
+
+    const expectedSocialUrls = [
+      ['data-social', 'douyin', 'https://v.douyin.com/jZEnPKH5etA/'],
+      ['data-social', 'xiaohongshu', 'https://www.xiaohongshu.com/user/profile/622da76b00000000100083ac'],
+      ['data-community', 'douyin', 'https://v.douyin.com/group/730667959339'],
+      ['data-community', 'xiaohongshu', 'https://matsuri.site/portfolio/journal-workflow/#community'],
+      ['data-community', 'discord', 'https://discord.gg/hVPpAnChv7'],
+    ];
+    for (const [attrName, kind, expectedUrl] of expectedSocialUrls) {
+      const btn = findNodes(introCard, (n) => n.tagName === 'BUTTON' && n.attrs?.[attrName] === kind)[0];
+      assert.ok(btn, `missing ${attrName}=${kind} button`);
+      assert.ok(btn.children.some((c) => c.tagName === 'SVG'), `${attrName}=${kind} button renders svg icon`);
+      aboutOpenedUrls.length = 0;
+      btn.onclick();
+      assert.deepEqual(aboutOpenedUrls, [expectedUrl]);
+    }
+
+    const qrWrap = findNodes(introCard, (n) => n.hasClass?.('naut-about-qr-wrap'))[0];
+    assert.ok(qrWrap, 'Xiaohongshu community button is wrapped in .naut-about-qr-wrap');
+    const qrPop = findNodes(qrWrap, (n) => n.hasClass?.('naut-about-qr-pop'))[0];
+    assert.ok(qrPop, 'QR popover exists inside .naut-about-qr-wrap');
+    const qrImg = findNodes(qrPop, (n) => n.tagName === 'IMG')[0];
+    assert.ok(qrImg?.attrs?.src?.startsWith('data:image/png;base64,'), 'QR img embeds PNG data URL');
+    assert.equal(qrImg?.attrs?.alt, '小红书用户群二维码');
+    assert.ok(findNodes(qrPop, (n) => n.textContent === '扫码加入小红书群').length === 1);
     const tocMock = makeEl('nav');
     aboutTab.containerEl = makeEl('div');
     aboutTab.containerEl.scrollTop = 0;

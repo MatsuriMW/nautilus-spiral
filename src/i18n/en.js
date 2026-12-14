@@ -1,4 +1,5 @@
 // Auto-extracted structured English locale messages (kept in strict parity with zh.js)
+import { ABOUT_EN } from "./about.js";
 import { FOCUS_EN } from "./focus.js";
 import { REVIEW_DECK_EN } from "./review-deck.js";
 
@@ -1061,10 +1062,6 @@ export const EN_MESSAGES = {
   "settings.a_permanent_item_at_the": "A permanent item at the bottom right: while you're working it shows how long the most recently started task has run; otherwise today's capacity. Click to open Nautilus Spiral, ⌥-click to go to that line in the note, ⇧-click to open today's note in a split",
   "settings.a_system_sound_name_pop": "A system sound name (Pop, Glass, Ping, Tink, Submarine…) or the path to a sound file; empty = silent",
   "settings.a_very_soft_synthesized_sound": "A very soft synthesized sound for start, done, stop, and the start and end of playback. Silent when Obsidian isn't in front; the reminder sound is set separately under Calendars & reminders",
-  "settings.about": "About",
-  "settings.about_pro_preview": "Pro: daily logging & scheduling stay free forever. 14-day full free trial starts on your 2nd Review open; $9 early-bird one-time perpetual purchase (6 months of free updates; owned versions work forever).",
-  "settings.about_support_desc": "Start with the Learning handbook (Wiki); report bugs on GitHub Issues, or suggest and vote on upcoming features on the Roadmap.",
-  "settings.about_tagline": "See your day as a spiral: fixed events stay pinned while to-dos flow from now into free gaps, with Pomodoro, AI collaboration, and period reviews.",
   "settings.active_data_source_agent_deck": "Active data source: Agent Deck",
   "settings.add_item_placeholder": "Type and press Enter or comma…",
   "settings.add_marker_placeholder": "Add marker, Enter or comma…",
@@ -1591,6 +1588,7 @@ export const EN_MESSAGES = {
   "spiral.won_t_fit": "Won't fit",
   "spiral.won_t_fit_summary_tpl": "Won't fit · {v0} · {v1}",
   "spiral.worked_on_moved_away": "Worked on · moved away",
+  ...ABOUT_EN,
   ...FOCUS_EN,
   ...REVIEW_DECK_EN,
 };

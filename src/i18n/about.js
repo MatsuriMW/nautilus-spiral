@@ -1,0 +1,33 @@
+export const ABOUT_ZH = {
+  "settings.about": "关于",
+  "settings.about_pro_preview": "Pro 权益：日常记录与排程永久免费；第 2 次打开复盘面板起享 14 天全功能免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用（含半年免费更新，到期后已购版本永久可用）。",
+  "settings.about_support_desc": "先看学习手册（Wiki）系统上手；欢迎在 GitHub Issues 反馈 bug，或在 Roadmap 提交建议并为你期待的方向投票。",
+  "settings.about_tagline": "把今天画成一条螺旋：固定事件钉在时刻上，待办从现在起填入空档，串联番茄钟、AI 协作与周期复盘。",
+  "settings.our_vision": "我们的愿景",
+  "settings.about_developer": "开发者：马自立",
+  "settings.about_social_douyin": "抖音",
+  "settings.about_social_xhs": "小红书",
+  "settings.about_community": "用户群：",
+  "settings.about_group_douyin": "抖音用户群",
+  "settings.about_group_xhs": "小红书用户群（悬停扫码，点击查看最新口令）",
+  "settings.about_group_xhs_qr_alt": "小红书用户群二维码",
+  "settings.about_group_xhs_qr_cap": "扫码加入小红书群",
+  "settings.about_group_discord": "Discord 用户群",
+};
+
+export const ABOUT_EN = {
+  "settings.about": "About",
+  "settings.about_pro_preview": "Pro: daily logging & scheduling stay free forever. 14-day full free trial starts on your 2nd Review open; $9 early-bird one-time perpetual purchase (6 months of free updates; owned versions work forever).",
+  "settings.about_support_desc": "Start with the Learning handbook (Wiki); report bugs on GitHub Issues, or suggest and vote on upcoming features on the Roadmap.",
+  "settings.about_tagline": "See your day as a spiral: fixed events stay pinned while to-dos flow from now into free gaps, with Pomodoro, AI collaboration, and period reviews.",
+  "settings.our_vision": "Our Vision",
+  "settings.about_developer": "Developer: Matsuri",
+  "settings.about_social_douyin": "Douyin",
+  "settings.about_social_xhs": "Xiaohongshu",
+  "settings.about_community": "Community:",
+  "settings.about_group_douyin": "Douyin User Group",
+  "settings.about_group_xhs": "Xiaohongshu User Group (hover for QR code, click for latest invite code)",
+  "settings.about_group_xhs_qr_alt": "Xiaohongshu User Group QR Code",
+  "settings.about_group_xhs_qr_cap": "Scan to join Xiaohongshu group",
+  "settings.about_group_discord": "Discord Community",
+};

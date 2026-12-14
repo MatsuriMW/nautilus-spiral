@@ -46,11 +46,38 @@ import {
   buildPeriodReview as rawBuildPeriodReview,
   formatReviewAiPrompt as rawFormatReviewAiPrompt,
   formatReviewMarkdown as rawFormatReviewMarkdown,
+  reducePeriodReviewFacts as rawReducePeriodReviewFacts,
 } from "./core/review.js";
 import {
   formatAiPlanningPrompt as rawFormatAiPlanningPrompt,
   summarizePlanningHistory as rawSummarizePlanningHistory,
 } from "./core/ai-planner.js";
+import {
+  buildFocusNowModel as rawBuildFocusNowModel,
+  canFocusItem as rawCanFocusItem,
+  makeFocusTarget as rawMakeFocusTarget,
+  matchFocusTargetItem as rawMatchFocusTargetItem,
+} from "./core/focus-now.js";
+import {
+  buildStreamGeometry as rawBuildStreamGeometry,
+  chooseDefaultStreamFacet as rawChooseDefaultStreamFacet,
+  resolveEffectiveStreamSmooth as rawResolveEffectiveStreamSmooth,
+} from "./core/overview-stream.js";
+import { extractReviewDayFact as rawExtractReviewDayFact } from "./core/review-day-fact.js";
+import {
+  assessOverviewDefaultView as rawAssessOverviewDefaultView,
+  assessReviewMaturity as rawAssessReviewMaturity,
+} from "./core/review-maturity.js";
+import {
+  findPersonNameSpans as rawFindPersonNameSpans,
+  redactPersonNames as rawRedactPersonNames,
+} from "./core/name-redact.js";
+import { projectDeckWork as rawProjectDeckWork } from "./core/deck-work.js";
+import {
+  extractDeckProjectRegistry as rawExtractDeckProjectRegistry,
+  normalizeProjectSnapshot as rawNormalizeProjectSnapshot,
+} from "./core/deck-projects.js";
+import { parseIcal as rawParseIcal } from "./core/ical.js";
 
 function toPureJson(value, seen = new WeakSet()) {
   if (value === null || value === undefined) return null;
@@ -126,6 +153,8 @@ function stripSpiralScene(raw, now) {
     "computeNowHand",
     "describeMoment",
     "fmtCenterCap",
+    "workload25d",
+    "rawGaps",
   ]));
 
   if (Array.isArray(scene.ticks)) {
@@ -264,7 +293,7 @@ export const kwLine = wrapPure(rawKwLine);
 export const upsertAutoClockLine = wrapPure(rawUpsertAutoClockLine);
 export const upsertManualActualTimeLine = wrapPure(rawUpsertManualActualTimeLine);
 
-export function buildSpiralScene(opts = {}) {
+function withBridgeStateAccessors(opts = {}) {
   const safeOpts = opts && typeof opts === "object" ? { ...opts } : {};
   if (typeof safeOpts.sessionStateOf !== "function" && safeOpts.sessionStates && typeof safeOpts.sessionStates === "object") {
     const map = safeOpts.sessionStates;
@@ -277,8 +306,191 @@ export function buildSpiralScene(opts = {}) {
       return sid ? (map[sid] ?? null) : null;
     };
   }
+  return safeOpts;
+}
+
+export function buildSpiralScene(opts = {}) {
+  const safeOpts = withBridgeStateAccessors(opts);
   const raw = rawBuildSpiralScene(safeOpts);
   return stripSpiralScene(raw, safeOpts.now);
+}
+
+export function buildFocusView(opts = {}) {
+  const safeOpts = withBridgeStateAccessors(opts);
+  const items = Array.isArray(safeOpts.items) ? safeOpts.items : [];
+  const rawScene = rawBuildSpiralScene(safeOpts);
+  const focusItem = safeOpts.focusTarget ? rawMatchFocusTargetItem(safeOpts.focusTarget, items) : null;
+  const deckStateOf = typeof safeOpts.deckStateOf === "function" ? safeOpts.deckStateOf : (() => null);
+  const aiSessions = Array.isArray(safeOpts.aiSessions)
+    ? safeOpts.aiSessions
+    : (Array.isArray(safeOpts.aiDay?.list) ? safeOpts.aiDay.list : []);
+  const model = rawBuildFocusNowModel({
+    scene: rawScene,
+    items,
+    plan: safeOpts.plan || null,
+    now: Number.isFinite(safeOpts.now) ? safeOpts.now : 0,
+    dayRel: Number.isFinite(safeOpts.dayRel) ? safeOpts.dayRel : 0,
+    depth25d: Boolean(safeOpts.depth25d),
+    deckStateOf,
+    focusItem,
+    aiSessions,
+    containerW: Number.isFinite(safeOpts.containerW) ? safeOpts.containerW : 360,
+    focusGoal: String(safeOpts.focusGoal || focusItem?.goal || ""),
+    autoKeys: safeOpts.autoKeys || null,
+  });
+
+  const stripBox = (strip) => ({
+    start: strip.start ?? null,
+    end: strip.end ?? null,
+    ca: strip.ca ?? null,
+    cb: strip.cb ?? null,
+    isNow: Boolean(strip.isNow),
+    x: strip.x,
+    y: strip.y,
+    w: strip.w,
+    h: strip.h,
+    hoverTime: strip.hoverTime || "",
+    hoverText: strip.hoverText || "",
+  });
+
+  const out = {
+    mode: model.mode,
+    now: model.now,
+    winStart: model.winStart,
+    winEnd: model.winEnd,
+    winSpan: model.winSpan,
+    windowLabel: model.windowLabel || "",
+    depth25d: Boolean(model.depth25d),
+    restCount: model.restCount || 0,
+    viewW: model.viewW,
+    leftX: model.leftX,
+    rightX: model.rightX,
+    trackTopY: model.trackTopY,
+    trackBotY: model.trackBotY,
+    axisY: model.axisY,
+    focusTarget: focusItem ? rawMakeFocusTarget(focusItem, safeOpts.dayKey || "") : null,
+    spotlight: model.spotlight ? {
+      x0: model.spotlight.x0,
+      x1: model.spotlight.x1,
+      toneCls: model.spotlight.toneCls || "is-task",
+      color: model.spotlight.color || "",
+    } : null,
+    headline: model.headline ? {
+      kind: model.headline.kind || "clear",
+      toneCls: model.headline.toneCls || "is-task",
+      color: model.headline.color || "",
+      text: model.headline.text || "",
+      badge: model.headline.badge || "",
+      itemLine: model.headline.item?.line ?? null,
+      itemKind: model.headline.item?.kind ?? null,
+    } : null,
+    nowMarker: model.nowMarker ? {
+      x: model.nowMarker.x,
+      clockText: model.nowMarker.clockText || "",
+      zNow: model.nowMarker.zNow || 0,
+    } : null,
+    majorTicks: (model.majorTicks || []).map((tk) => ({
+      minute: tk.minute,
+      x: tk.x,
+      label: tk.label || "",
+      isHour: Boolean(tk.isHour),
+    })),
+    minorTicks: (model.minorTicks || []).map((tk) => ({
+      minute: tk.minute,
+      x: tk.x,
+    })),
+    offStrips: (model.offStrips || []).map(stripBox),
+    gaps: (model.gaps || []).map(stripBox),
+    slots: (model.slots || []).map(stripBox),
+    pomoHistory: (model.pomoHistory || []).map((ph) => ({
+      start: ph.start,
+      end: ph.end,
+      x0: ph.x0,
+      x1: ph.x1,
+      hoverTime: ph.hoverTime || "",
+      hoverText: ph.hoverText || "",
+    })),
+    pomoActive: model.pomoActive ? {
+      elapsed: model.pomoActive.elapsed ? { x0: model.pomoActive.elapsed.x0, x1: model.pomoActive.elapsed.x1 } : null,
+      reserved: model.pomoActive.reserved ? { x0: model.pomoActive.reserved.x0, x1: model.pomoActive.reserved.x1 } : null,
+      nowX: model.pomoActive.nowX ?? null,
+      endX: model.pomoActive.endX ?? null,
+      hoverTime: model.pomoActive.hoverTime || "",
+      title: model.pomoActive.title || "",
+      sub: model.pomoActive.sub || "",
+    } : null,
+    agentRails: (model.agentRails || []).map((ar) => ({
+      agentKey: ar.agentKey || ar.agent || "ai",
+      agentName: ar.agentName || ar.agentKey || "AI",
+      lane: ar.lane || 0,
+      ca: ar.ca,
+      cb: ar.cb,
+      x0: ar.x0,
+      x1: ar.x1,
+      headX: ar.headX ?? null,
+      isLive: Boolean(ar.isLive),
+      isPrimary: Boolean(ar.isPrimary),
+      isDim: Boolean(ar.isDim),
+    })),
+    segments: (model.segments || []).map((seg) => ({
+      idx: seg.idx,
+      ca: seg.ca,
+      cb: seg.cb,
+      origStart: seg.origStart,
+      origEnd: seg.origEnd,
+      actEnd: seg.actEnd,
+      extruded: Boolean(seg.extruded),
+      isPrimary: Boolean(seg.isPrimary),
+      isDim: Boolean(seg.isDim),
+      worked: Boolean(seg.worked),
+      done: Boolean(seg.done),
+      toneCls: seg.toneCls || "is-task",
+      calColor: seg.calColor || "",
+      itemLine: seg.item?.line ?? null,
+      itemKind: seg.item?.kind ?? null,
+      itemLabel: seg.item?.label || "",
+      hoverTime: seg.hoverTime || "",
+      hoverText: seg.hoverText || "",
+      hoverSub: seg.hoverSub || "",
+      laneY: seg.y ?? 0,
+      laneH: seg.h ?? 20,
+      maxZ: seg.maxZ ?? 0,
+      sampleRuns: (seg.sampleRuns || []).map((sr) => ({
+        ts: sr.ts,
+        zBot: sr.zBot,
+        zTop: sr.zTop,
+      })),
+    })),
+    cards: (model.cards || []).map((c) => ({
+      title: c.title || "",
+      timeText: c.timeText || "",
+      goalText: c.goalText || "",
+      badgeText: c.badgeText || "",
+      toneCls: c.toneCls || "is-task",
+      color: c.color || "",
+      progress: c.progress || 0,
+      isHero: Boolean(c.isHero),
+      isSubstep: Boolean(c.isSubstep),
+      isSessionCard: Boolean(c.isSessionCard),
+      isAiCard: Boolean(c.isAiCard),
+      isContext: Boolean(c.isContext),
+      isCurrent: Boolean(c.isCurrent),
+      isPast: Boolean(c.isPast),
+      done: Boolean(c.done),
+      clippedTopText: c.clippedTopText || "",
+      clippedBotText: c.clippedBotText || "",
+      itemLine: c.item?.line ?? null,
+      itemKind: c.item?.kind ?? null,
+      ca: c.ca ?? null,
+      cb: c.cb ?? null,
+      origStart: c.origStart ?? null,
+      origEnd: c.origEnd ?? null,
+      hoverTime: c.hoverTime || "",
+      hoverText: c.hoverText || "",
+      hoverSub: c.hoverSub || "",
+    })),
+  };
+  return toPureJson(out);
 }
 
 export const describePlaybackMoment = wrapPure(rawDescribePlaybackMoment);
@@ -312,3 +524,51 @@ export const buildCompareSets = (days, dayIdxMap, phases, meta, opts) =>
 export const buildFindings = (rangeDays, allDays, phases, anomalies, correlations, meta, cfg) =>
   toPureJson(rawBuildFindings(rangeDays, allDays, phases, toAnomalyMap(anomalies), correlations, meta, cfg));
 export const buildSuggestions = wrapPure(rawBuildSuggestions);
+
+export const makeFocusTarget = wrapPure(rawMakeFocusTarget);
+export const canFocusItem = (item) => Boolean(rawCanFocusItem(item));
+export const buildStreamGeometry = (opts = {}) => {
+  const res = rawBuildStreamGeometry(opts);
+  return toPureJson({
+    facet: res.facet,
+    unit: res.unit,
+    baseline: res.baseline,
+    totalSum: res.totalSum,
+    activeDays: res.activeDays,
+    dayDates: (res.days || []).map((d) => d.date || ""),
+    W: res.W,
+    H: res.H,
+    padL: res.padL,
+    padR: res.padR,
+    padT: res.padT,
+    padB: res.padB,
+    plotW: res.plotW,
+    plotH: res.plotH,
+    samples: res.samples,
+    xs: res.xs,
+    layers: (res.layers || []).map((layer) => ({
+      key: layer.key,
+      label: layer.label,
+      tokenVar: layer.tokenVar,
+      fallbackColor: layer.fallbackColor || null,
+      galaxyColor: layer.galaxyColor,
+      total: layer.total,
+      raw: layer.raw,
+      y0: layer.y0,
+      y1: layer.y1,
+    })),
+    labels: res.labels || [],
+  });
+};
+export const chooseDefaultStreamFacet = wrapPure(rawChooseDefaultStreamFacet);
+export const resolveEffectiveStreamSmooth = wrapPure(rawResolveEffectiveStreamSmooth);
+export const extractReviewDayFact = wrapPure(rawExtractReviewDayFact);
+export const reducePeriodReviewFacts = wrapPure(rawReducePeriodReviewFacts);
+export const assessReviewMaturity = wrapPure(rawAssessReviewMaturity);
+export const assessOverviewDefaultView = wrapPure(rawAssessOverviewDefaultView);
+export const findPersonNameSpans = wrapPure(rawFindPersonNameSpans);
+export const redactPersonNames = wrapPure(rawRedactPersonNames);
+export const projectDeckWork = (items, lines, day) => toPureJson(rawProjectDeckWork(items, lines, day));
+export const extractDeckProjectRegistry = wrapPure(rawExtractDeckProjectRegistry);
+export const normalizeProjectSnapshot = wrapPure(rawNormalizeProjectSnapshot);
+export const parseIcal = wrapPure(rawParseIcal);

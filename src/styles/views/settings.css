@@ -182,7 +182,8 @@
 }
 .naut-about-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .naut-about-card-title { font-size: 16px; font-weight: 650; line-height: 1.45; color: var(--naut-text); }
-.naut-about-intro .naut-about-card-title { font-size: 20px; letter-spacing: -0.02em; }
+.naut-about-intro { overflow: visible; }
+.naut-about-intro .naut-about-card-title { font-size: 22px; letter-spacing: -0.04em; }
 .naut-about-version-pill {
   padding: 2px 8px;
   border-radius: 999px;
@@ -193,6 +194,109 @@
   color: var(--naut-text-muted);
 }
 .naut-about-sub { margin-top: 6px; font-size: var(--naut-font-sm); line-height: 1.6; color: var(--naut-text-muted); }
+.naut-about-intro .naut-about-sub { font-size: var(--naut-font-xs); line-height: 1.7; }
+.naut-about-author {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  margin-bottom: 6px;
+  font-size: var(--naut-font-xs);
+  color: var(--naut-text-muted);
+}
+.naut-about-author.naut-about-community {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+.naut-about-author-label {
+  color: var(--naut-text-muted);
+  font-weight: 500;
+}
+.naut-about-author-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.naut-settings .naut-about-intro button.naut-about-social-btn,
+.naut-about-intro button.naut-about-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--naut-border);
+  border-radius: 7px;
+  background: var(--naut-bg-2);
+  color: var(--naut-text-muted);
+  box-shadow: none;
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.naut-settings .naut-about-intro button.naut-about-social-btn:hover,
+.naut-about-intro button.naut-about-social-btn:hover {
+  color: var(--naut-accent);
+  border-color: color-mix(in srgb, var(--naut-interactive) 48%, var(--naut-border));
+  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2));
+}
+.naut-settings .naut-about-intro button.naut-about-social-btn:focus-visible,
+.naut-about-intro button.naut-about-social-btn:focus-visible {
+  outline: 2px solid var(--naut-interactive);
+  outline-offset: 2px;
+}
+.naut-about-intro button.naut-about-social-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.naut-about-qr-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.naut-about-qr-pop {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--naut-border);
+  border-radius: 10px;
+  background: var(--naut-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
+}
+.naut-about-qr-wrap:hover .naut-about-qr-pop,
+.naut-about-qr-wrap:focus-within .naut-about-qr-pop {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+.naut-about-qr-pop-img {
+  display: block;
+  width: 148px;
+  height: 148px;
+  padding: 4px;
+  border-radius: 6px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+.naut-about-qr-pop-cap {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--naut-text-muted);
+  white-space: nowrap;
+}
 .naut-about-intro .naut-about-actions { margin-top: 12px; }
 .naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }
 .naut-about-pro-note { color: var(--naut-text-muted); }

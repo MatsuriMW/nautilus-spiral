@@ -5,6 +5,7 @@ export const GITHUB_REPO_URL = "https://github.com/MatsuriMW/nautilus-spiral";
 export const GITHUB_WIKI_URL = "https://github.com/MatsuriMW/nautilus-spiral/wiki";
 export const GITHUB_ISSUES_URL = "https://github.com/MatsuriMW/nautilus-spiral/issues";
 export const ROADMAP_URL = "https://matsuri.site/portfolio/journal-workflow/#wishlist";
+export const VISION_URL = "https://matsuri.site/portfolio/journal-workflow/#vision";
 export const RELEASES_API_URL = "https://api.github.com/repos/MatsuriMW/nautilus-spiral/releases/latest";
 export const RELEASES_PAGE_URL = "https://github.com/MatsuriMW/nautilus-spiral/releases/latest";
 export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;

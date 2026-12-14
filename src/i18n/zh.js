@@ -1,4 +1,5 @@
 // Auto-extracted structured Chinese locale messages (kept in strict parity with en.js)
+import { ABOUT_ZH } from "./about.js";
 import { FOCUS_ZH } from "./focus.js";
 import { REVIEW_DECK_ZH } from "./review-deck.js";
 
@@ -1061,10 +1062,6 @@ export const ZH_MESSAGES = {
   "settings.a_permanent_item_at_the": "右下角常驻一格：在做事时显示最近开始的那件做了多久，没在做时显示今天的容量。单击打开螺旋日程，⌥ 单击到日记里那一行，⇧ 单击在旁边分栏打开今天的日记",
   "settings.a_system_sound_name_pop": "系统声音的名字（Pop、Glass、Ping、Tink、Submarine…）或者一个声音文件的路径；空着不响",
   "settings.a_very_soft_synthesized_sound": "开始做、做完、停下、回放起止各一声很轻的合成音。Obsidian 不在最前面时不响；提醒用的提示音在「日历与提醒」页单独设",
-  "settings.about": "关于",
-  "settings.about_pro_preview": "Pro 权益：日常记录与排程永久免费；第 2 次打开复盘面板起享 14 天全功能免费试用，早鸟 ¥48（国内）/$9（国外）一次买断永久可用（含半年免费更新，到期后已购版本永久可用）。",
-  "settings.about_support_desc": "先看学习手册（Wiki）系统上手；欢迎在 GitHub Issues 反馈 bug，或在 Roadmap 提交建议并为你期待的方向投票。",
-  "settings.about_tagline": "把今天画成一条螺旋：固定事件钉在时刻上，待办从现在起填入空档，串联番茄钟、AI 协作与周期复盘。",
   "settings.active_data_source_agent_deck": "当前数据源：Agent Deck",
   "settings.add_item_placeholder": "输入后按回车或逗号添加…",
   "settings.add_marker_placeholder": "添加标记，回车或逗号确认…",
@@ -1591,6 +1588,7 @@ export const ZH_MESSAGES = {
   "spiral.won_t_fit": "排不下",
   "spiral.won_t_fit_summary_tpl": "排不下 · {v0} · {v1} 项",
   "spiral.worked_on_moved_away": "做过 · 已挪走",
+  ...ABOUT_ZH,
   ...FOCUS_ZH,
   ...REVIEW_DECK_ZH,
 };
