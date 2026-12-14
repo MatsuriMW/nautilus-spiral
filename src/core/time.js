@@ -177,6 +177,12 @@ export function scheduleConflictHint(cfg) {
   if (!Number.isFinite(ds) || !Number.isFinite(de) || de <= ds) {
     return t("config.day_end_must_be_later");
   }
+  if (cut > ds + 1e-6) {
+    return t("config.day_start_before_cutoff_tpl", {
+      v0: fmtHourClock(ds),
+      v1: fmtHourClock(cut),
+    });
+  }
   if (cut > 0 && de < 24 + cut) {
     const endClk = clock(de * 60), cutClk = fmtHourClock(cut);
     return t("config.cutoff_is_after_midnight_times_tpl", {
@@ -185,6 +191,14 @@ export function scheduleConflictHint(cfg) {
       v2: endClk,
       v3: cutClk,
       v4: Math.ceil(24 + cut),
+    });
+  }
+  if (de > 24 && cut + 1e-6 < de - 24) {
+    const endClk = clock(de * 60), cutClk = fmtHourClock(cut), suggestCut = fmtHourClock(de - 24);
+    return t("config.day_end_past_midnight_cutoff_tpl", {
+      v0: endClk,
+      v1: cutClk,
+      v2: suggestCut,
     });
   }
   return "";
@@ -265,13 +279,55 @@ export function parseRangeMatch(m) {
   return { start, end, explicitNext };
 }
 
-export const journalDayCutoff = (cfg) => cfg.dayCutoff ?? Math.max(0, cfg.dayEnd - 24);
+export const journalDayCutoff = (cfg) => {
+  if (!cfg) return 0;
+  const raw = cfg.dayCutoff ?? Math.max(0, (Number(cfg.dayEnd) || 24) - 24);
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.min(24, n) : 0;
+};
+
+export const dayCutoffMinutes = (cfg) => Math.round(journalDayCutoff(cfg) * 60);
 
 export function normalize(tMin, cfg) {
-  const cutoff = Math.min(journalDayCutoff(cfg), cfg.dayStart) * 60;
-  if (tMin < cutoff) return tMin + 1440;
-  if (tMin < cfg.dayStart * 60 && tMin + 1440 <= cfg.dayEnd * 60) return tMin + 1440;
-  return tMin;
+  const cutoff = dayCutoffMinutes(cfg);
+  return tMin < cutoff ? tMin + 1440 : tMin;
+}
+
+export function projectDaySegs(segs, cfg) {
+  const cutoff = dayCutoffMinutes(cfg);
+  return (segs || []).flatMap((seg) => {
+    if (!Array.isArray(seg) || seg.length < 2) return [];
+    const a = Number(seg[0]), b = Number(seg[1]);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return [];
+    const shifted = normalize(a, cfg);
+    if (shifted === a) return [[a, b]];
+    const split = Math.min(b, cutoff);
+    return [...(split < b ? [[split, b]] : []), [shifted, split + shifted - a]];
+  });
+}
+
+const hasScheduleCutoff = (cfg) => Boolean(
+  cfg && ((cfg.dayCutoff != null && Number.isFinite(Number(cfg.dayCutoff)))
+    || (cfg.dayEnd != null && Number.isFinite(Number(cfg.dayEnd)))),
+);
+
+export function normalizePersistedMinute(tMin, cfg) {
+  if (!Number.isFinite(tMin) || !hasScheduleCutoff(cfg)) return tMin;
+  const cutoff = dayCutoffMinutes(cfg);
+  return tMin >= cutoff + 1440 ? tMin - 1440 : tMin;
+}
+
+export function normalizePersistedSeg(seg, cfg) {
+  if (!Array.isArray(seg) || seg.length < 2) return seg;
+  const [rawA, rawB] = seg;
+  if (!Number.isFinite(rawA) || !hasScheduleCutoff(cfg)) return [rawA, rawB];
+  const cutoff = dayCutoffMinutes(cfg);
+  if (rawA >= cutoff + 1440) {
+    const a = rawA - 1440;
+    const b = rawB == null ? null : (Number.isFinite(rawB) ? Math.max(a, rawB - 1440) : rawB);
+    return [a, b];
+  }
+  return [rawA, rawB];
 }
 
 export function parseDuration(text) {
@@ -493,7 +549,7 @@ export function parseActualTimeInput(rawValue, cfg = {}) {
     if (rm) {
       start = normalize(rm.start, cfg);
       end = normalize(rm.end, cfg);
-      if (end <= start) end += 1440;
+      if (end <= start || (rm.explicitNext && end < 1440)) end += 1440;
     } else {
       const br = /^(\d{1,2})\s*(?:-|–|—|~|～|到|至)\s*(\d{1,2})$/.exec(trimmed);
       if (br && +br[1] <= 24 && +br[2] <= 24 && +br[1] !== +br[2]) {

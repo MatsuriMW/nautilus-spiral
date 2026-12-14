@@ -3,13 +3,14 @@ import { PRO_SCOPES } from "../../core/license.js";
 import { t } from "../../i18n/index.js";
 import { OVERVIEW_KINDS, computeCyclePeriod, computeWindowStats } from "../../core/overview.js";
 import { anomaliesOf, computeCorrelations, computePhases, normalizeOverviewMeta } from "../../core/overview-analysis.js";
+import { assessOverviewDefaultView } from "../../core/review-maturity.js";
 import { addDaysYmd } from "../../core/time.js";
-import { clearHostTimeout, setHostTimeout } from "../../host/capabilities.js";
+import { mountOverviewDialExport } from "../chart-export.js";
 import { svgEl } from "../dom-helpers.js";
 import { renderCompareView } from "./compare.js";
 import { bindCycleInteractions, renderCycle } from "./cycle.js";
 import { applyDialZoom, bindDialInteractions, renderDial } from "./dial.js";
-import { appendLegendGlyph, drawLegendIcon, renderAiProjectBar } from "./ai-projects.js";
+import { appendLegendGlyph, renderAiProjectBar, renderOverviewLegendPopover } from "./ai-projects.js";
 import { createDial3dController } from "./dial-3d.js";
 import { createDialPlayback } from "./playback.js";
 import { createOverviewStreamController } from "./stream.js";
@@ -23,7 +24,7 @@ import {
   renderSuggestionsCard,
 } from "./insights.js";
 import { renderFocusedDay, renderWindowCard } from "./inspector.js";
-import { bindTimelineInteractions, monthOfRange, mountRangeSelector, renderTimeline } from "./timeline.js";
+import { bindTimelineInteractions, monthOfRange, mountRangeSelector, mountTimelineBox, renderTimeline } from "./timeline.js";
 
 const CYCLE_MODES = [
   { id: "week", labelKey: "overview.cycle_week" },
@@ -41,12 +42,15 @@ const RANGE_OPTIONS = [
 /**
  * Mount the Multi-Day Overview workspace inside `container`.
  */
-export function mountOverviewPanel(container, plugin) {
+export function mountOverviewPanel(container, plugin, opts = {}) {
   plugin.checkProScope?.(PRO_SCOPES.OVERVIEW);
   const isStreamAllowed = () => plugin.checkProScope?.(PRO_SCOPES.OVERVIEW_STREAM)?.allowed !== false;
   const doc = container.ownerDocument;
   const ac = new AbortController();
   const { signal } = ac;
+
+  const initN = Number(opts.initialN) >= 1 ? Math.max(1, Math.min(400, Math.round(Number(opts.initialN)))) : 30;
+  let initialSyncDate = opts.initialEndDate || null;
 
   const state = {
     model: null,
@@ -55,7 +59,8 @@ export function mountOverviewPanel(container, plugin) {
     phases: [],
     anomalies: new Map(),
     correlations: [],
-    view: "dial",
+    view: opts.initialView === "stream" && !isStreamAllowed() ? "dial" : (opts.initialView || "dial"),
+    viewTouched: Boolean(opts.initialView),
     dial3d: false,
     cycle: "quarter",
     cmp: "prev",
@@ -63,7 +68,7 @@ export function mountOverviewPanel(container, plugin) {
     cmpPhaseA: null,
     cmpPhaseB: null,
     cmpCtx: 0,
-    N: 30,
+    N: initN,
     end: 0,
     focus: 0,
     filter: "all",
@@ -71,17 +76,21 @@ export function mountOverviewPanel(container, plugin) {
     lastWin: [14 * 60, 17 * 60],
     aiLine: true,
     aiProjFilter: null,
-    unit: "day",
+    unit: initN >= 90 ? "week" : "day",
     lite: true,
     full: false,
     streamSkin: "galaxy",
-    streamFacet: "projects",
-    streamFacetTouched: false,
+    streamFacet: opts.initialFacet || "projects",
+    streamFacetTouched: Boolean(opts.initialFacet),
     streamBaseline: "wiggle",
     streamSmooth: 5,
     streamDrift: false,
-    streamSolo: null,
+    streamSolo: opts.initialSolo || null,
     allFind: false,
+    findingsOpen: false,
+    macroAsideOpen: false,
+    legendOpen: false,
+    dayExtraOpen: false,
     hl: null,
     hlLabel: "",
     hlRestore: null,
@@ -125,6 +134,7 @@ export function mountOverviewPanel(container, plugin) {
   const cmpTabBtn = viewSeg.createEl("button", { text: t("overview.view_cmp"), attr: { type: "button" } });
 
   const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
+  const asideToggleBtn = bar.createEl("button", { cls: "naut-ov-toggle is-hidden", text: t("overview.day_aside_toggle"), attr: { type: "button" } });
 
   const rangeSeg = bar.createSpan({ cls: "naut-ov-seg" });
   const rangeCtrl = mountRangeSelector(rangeSeg, {
@@ -143,20 +153,11 @@ export function mountOverviewPanel(container, plugin) {
   planBtn.onclick = (ev) => { plugin.openAiPlanMenu?.(ev); };
 
   // Timeline
-  const tlWrap = root.createDiv({ cls: "naut-ov-tl-wrap" });
-  const tlGhost = tlWrap.createDiv({ cls: "naut-ov-tl-ghost" });
-  const tlSvg = svgEl("svg", { class: "naut-ov-tl-svg" }, tlWrap, doc);
-  const tlFoot = root.createDiv({ cls: "naut-ov-tl-foot" });
-  const tlStart = tlFoot.createSpan();
-  tlFoot.createSpan({ cls: "naut-ov-tl-hint", text: t("overview.tl_hint_short") });
-  const tlHelp = tlFoot.createSpan({
-    cls: "naut-ov-tl-help hit",
-    text: "?",
-    attr: { "data-tip": t("overview.tl_hint_full") },
+  const tl = mountTimelineBox(root, {
+    doc, compact: false, hintText: t("overview.tl_hint_short"), helpTip: t("overview.tl_hint_full"),
+    showTip, hideTip, signal, onResize: () => { if (state.model) renderTimeline(tl.svg, state, tl); },
   });
-  tlHelp.addEventListener("pointermove", (e) => showTip(e, tlHelp.dataset.tip), { signal });
-  tlHelp.addEventListener("pointerleave", hideTip, { signal });
-  const tlEnd = tlFoot.createSpan();
+  const tlSvg = tl.svg;
 
   // Findings strip
   const findingsSec = root.createDiv({ cls: "naut-ov-card naut-ov-findings" });
@@ -183,13 +184,14 @@ export function mountOverviewPanel(container, plugin) {
     onModeChange: () => renderAll(), render2d: () => renderDial(dialSvg, state, zoomLab), renderCycle2d: () => renderCycle(cycSvg, state),
   });
   const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, dial3d, state, plugin, signal });
+  mountOverviewDialExport({ zoomBar, dialWrap, dialSvg, cycSvg, dial3d, state, plugin, signal });
   const streamWrap = stage.createDiv({ cls: "naut-ov-stream-wrap" });
   const streamCtrl = createOverviewStreamController({
     container: streamWrap,
     state,
     plugin,
     signal,
-    onPickDay: (i) => pickDay(i, true),
+    onPickDay: (i) => { state.macroAsideOpen = true; pickDay(i, true); },
     onToggleFull: () => { state.full = !state.full; renderAll(); },
   });
   const cmpWrap = stage.createDiv({ cls: "naut-ov-cmp-wrap" });
@@ -335,88 +337,71 @@ export function mountOverviewPanel(container, plugin) {
       caption.setText(t(state.view === "stream" ? "overview.caption_stream" : "overview.caption_cmp"));
       return;
     }
-    filtersEl.style.display = "";
+    const showFilters = state.view === "dial" || (state.view === "cyc" && state.cycle === "week");
+    filtersEl.style.display = showFilters ? "" : "none";
     legendEl.style.display = "";
     bigCount.style.display = "";
     caption.style.display = state.dial3d ? "none" : "";
 
     const days = (state.model?.days || []).slice(Math.max(0, state.end - state.N + 1), state.end + 1);
-    const cnt = {};
-    for (const k of OVERVIEW_KINDS) cnt[k.id] = 0;
-    for (const d of days) {
-      for (const s of d.segs) cnt[s.k] = (cnt[s.k] || 0) + 1;
-      cnt.ai += d.ai.length + d.aiTasks.length + d.aiPts.length;
-      cnt.done += d.pts.length;
-      cnt.main += d.pts.filter((p) => p.k === "mainDone").length;
-    }
-    const humanTotal = days.reduce((n, d) => n + d.segs.length + d.pts.length, 0);
+    if (showFilters) {
+      const cnt = {};
+      for (const k of OVERVIEW_KINDS) cnt[k.id] = 0;
+      for (const d of days) {
+        for (const s of d.segs) cnt[s.k] = (cnt[s.k] || 0) + 1;
+        cnt.ai += d.ai.length + d.aiTasks.length + d.aiPts.length;
+        cnt.done += d.pts.length;
+        cnt.main += d.pts.filter((p) => p.k === "mainDone").length;
+      }
+      const humanTotal = days.reduce((n, d) => n + d.segs.length + d.pts.length, 0);
 
-    const allBtn = filtersEl.createEl("button", {
-      cls: state.filter === "all" ? "is-on" : "",
-      attr: { type: "button" },
-    });
-    allBtn.appendText(t("overview.filter_all"));
-    allBtn.createEl("sup", { text: String(humanTotal + cnt.ai) });
-    allBtn.onclick = () => { state.filter = "all"; state.aiLine = true; renderAll(); };
-
-    for (const k of OVERVIEW_KINDS) {
-      const b = filtersEl.createEl("button", {
-        cls: state.filter === k.id ? "is-on" : "",
+      const allBtn = filtersEl.createEl("button", {
+        cls: state.filter === "all" ? "is-on" : "",
         attr: { type: "button" },
       });
-      appendLegendGlyph(b, doc, k.glyph === "line" ? k : k.glyph);
-      b.appendText(` ${t(k.labelKey)}`);
-      b.createEl("sup", { text: String(cnt[k.id] || 0) });
-      b.onclick = () => { state.filter = k.id; renderAll(); };
+      allBtn.appendText(t("overview.filter_all"));
+      allBtn.createEl("sup", { text: String(humanTotal + cnt.ai) });
+      allBtn.onclick = () => { state.filter = "all"; state.aiLine = true; renderAll(); };
+
+      for (const k of OVERVIEW_KINDS) {
+        const b = filtersEl.createEl("button", {
+          cls: state.filter === k.id ? "is-on" : "",
+          attr: { type: "button" },
+        });
+        appendLegendGlyph(b, doc, k.glyph === "line" ? k : k.glyph);
+        b.appendText(` ${t(k.labelKey)}`);
+        b.createEl("sup", { text: String(cnt[k.id] || 0) });
+        b.onclick = () => { state.filter = k.id; renderAll(); };
+      }
     }
     renderAiProjectBar(projBar, days, state, renderAll);
 
     const recCount = days.filter((d) => d.humanMin || d.doneN).length;
+    let legendKeys;
     if (state.view === "dial") {
-      if (state.dial3d) caption.setText("");
-      else caption.setText(t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
+      caption.setText(state.dial3d ? "" : t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
       if (state.win) {
         const w = computeWindowStats(state.win, days);
         bigCount.setText(t("overview.bigcount_win_tpl", { v0: w.act, v1: w.days }));
       } else {
         bigCount.setText(t("overview.bigcount_rec_tpl", { v0: recCount, v1: days.length }));
       }
-      const itemKeys = state.dial3d
-        ? [
-          ["overview.legend_start_3d", "start"], ["overview.legend_ai_stack", "aiStack"],
-          ["overview.legend_petal", "petal"], ["overview.legend_anom", "anom"],
-          ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_3d" : "overview.legend_win_off", "win"],
-        ]
-        : [
-          ["overview.legend_start", "start"], ["overview.legend_end", "end"], ["overview.legend_petal", "petal"],
-          ["overview.legend_gravity", "gravity"], ["overview.legend_anom", "anom"], ["overview.legend_frag", "frag"],
-          ["overview.legend_inferred", "inferred"], ["overview.legend_note", "note"], ["overview.legend_nudge", "nudge"],
-          ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_drag" : "overview.legend_win_off", "win"],
-        ];
-      for (const [key, kind] of itemKeys) {
-        const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
-        const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
-        drawLegendIcon(g, doc, kind);
-        sp.appendText(t(key));
-      }
+      legendKeys = state.dial3d
+        ? [["overview.legend_start_3d", "start"], ["overview.legend_ai_stack", "aiStack"], ["overview.legend_petal", "petal"], ["overview.legend_anom", "anom"], ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_3d" : "overview.legend_win_off", "win"]]
+        : [["overview.legend_start", "start"], ["overview.legend_end", "end"], ["overview.legend_petal", "petal"], ["overview.legend_gravity", "gravity"], ["overview.legend_anom", "anom"], ["overview.legend_frag", "frag"], ["overview.legend_inferred", "inferred"], ["overview.legend_note", "note"], ["overview.legend_nudge", "nudge"], ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_drag" : "overview.legend_win_off", "win"]];
     } else {
       const slots = cyclePeriod?.slots || [];
       const cycRec = slots.filter((x) => x.d && (x.d.humanMin || x.d.doneN)).length;
       bigCount.setText(t("overview.bigcount_rec_tpl", { v0: cycRec, v1: slots.length }));
       const cycName = t(CYCLE_MODES.find((c) => c.id === state.cycle)?.labelKey || "overview.cycle_week");
-      if (state.dial3d) caption.setText("");
-      else caption.setText(t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
-      for (const [label, kind] of [
-        [t("overview.kind_main"), "main"],
-        [t("overview.legend_missing"), "hatch"],
-        [t("overview.selected_day"), "focus"],
-      ]) {
-        const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
-        const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
-        drawLegendIcon(g, doc, kind);
-        sp.appendText(label);
-      }
+      caption.setText(state.dial3d ? "" : t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
+      legendKeys = [["overview.kind_main", "main"], ["overview.legend_missing", "hatch"], ["overview.selected_day", "focus"]];
     }
+    renderOverviewLegendPopover(legendEl, doc, {
+      items: legendKeys.map(([key, kind]) => [t(key), kind]),
+      open: state.legendOpen,
+      onToggle: () => { state.legendOpen = !state.legendOpen; renderAll(); },
+    });
   };
 
   const applyHighlight = (dayIndices, label) => {
@@ -456,7 +441,11 @@ export function mountOverviewPanel(container, plugin) {
     const mon = monthOfRange(days, state.end, state.N);
     rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
 
+    const isMacro = state.view === "stream" || state.view === "cmp";
+    asideToggleBtn.classList.toggle("is-hidden", !isMacro);
+    asideToggleBtn.classList.toggle("is-on", state.macroAsideOpen);
     mainGrid.classList.toggle("is-full", state.full);
+    mainGrid.classList.toggle("is-macro-wide", isMacro && !state.macroAsideOpen && !state.full);
     dialWrap.style.display = (state.view === "cmp" || state.view === "stream") ? "none" : "";
     dialWrap.classList.toggle("is-cyc", state.view === "cyc");
     dialSvg.style.display = state.view === "dial" ? "" : "none";
@@ -472,9 +461,10 @@ export function mountOverviewPanel(container, plugin) {
 
     renderStatusState();
     renderHighlightBar();
-    renderTimeline(tlSvg, state, { ghost: tlGhost, start: tlStart, end: tlEnd });
+    renderTimeline(tlSvg, state, tl);
     renderFindingsSection(findingsSec, state, plugin, {
       onToggleAllFind: () => { state.allFind = !state.allFind; renderAll(); },
+      onToggleFindingsOpen: () => { state.findingsOpen = !state.findingsOpen; renderAll(); },
       onFindingAction: (action) => {
         if (action.kind === "focus") { pickDay(action.idx, true); state.view = "dial"; renderAll(); }
         else if (action.kind === "comparePhase") {
@@ -516,6 +506,7 @@ export function mountOverviewPanel(container, plugin) {
     renderFocusedDay(dayCard, state, plugin, {
       onStepDay: (delta) => pickDay(state.focus + delta, true),
       onToggleDayCollapse: () => { state.dayCollapsed = !state.dayCollapsed; renderAll(); },
+      onToggleDayExtra: (open) => { state.dayExtraOpen = Boolean(open); },
       onSetRating: (dateStr, n) => {
         if (n) state.meta.ratings[dateStr] = n;
         else delete state.meta.ratings[dateStr];
@@ -617,10 +608,11 @@ export function mountOverviewPanel(container, plugin) {
     applyDialZoom(dialSvg, state, zoomLab);
   };
 
-  dialTabBtn.onclick = () => { state.view = "dial"; renderAll(); };
-  cycTabBtn.onclick = () => { state.view = "cyc"; renderAll(); };
+  dialTabBtn.onclick = () => { state.viewTouched = true; state.view = "dial"; renderAll(); };
+  cycTabBtn.onclick = () => { state.viewTouched = true; state.view = "cyc"; renderAll(); };
   let switchingStream = false;
   streamTabBtn.onclick = async () => {
+    state.viewTouched = true;
     if (state.view === "stream" || switchingStream) return;
     switchingStream = true;
     try {
@@ -634,8 +626,9 @@ export function mountOverviewPanel(container, plugin) {
       switchingStream = false;
     }
   };
-  cmpTabBtn.onclick = () => { state.view = "cmp"; renderAll(); };
+  cmpTabBtn.onclick = () => { state.viewTouched = true; state.view = "cmp"; renderAll(); };
   liteBtn.onclick = () => { state.lite = !state.lite; renderAll(); };
+  asideToggleBtn.onclick = () => { state.macroAsideOpen = !state.macroAsideOpen; renderAll(); };
   zInBtn.onclick = () => zoomBy(1.4);
   zOutBtn.onclick = () => zoomBy(1 / 1.4);
   zResetBtn.onclick = () => (state.dial3d ? dial3d.resetCamera(zoomLab) : zoomBy(1 / state.zoom.k));
@@ -643,6 +636,13 @@ export function mountOverviewPanel(container, plugin) {
 
   bindTimelineInteractions(tlSvg, state, {
     onPickDay: (i) => { if (i !== state.focus || i !== state.end) pickDay(i, false); },
+    onResizeRange: (a, b) => {
+      state.end = b;
+      state.focus = b;
+      state.N = Math.max(1, b - a + 1);
+      state.unit = state.N >= 90 ? "week" : "day";
+      renderAll();
+    },
     onSelectMonth: (ymKey) => {
       const days = state.model?.days || [];
       const idxs = days.filter((d) => d.date.startsWith(ymKey)).map((d) => d.i);
@@ -721,19 +721,27 @@ export function mountOverviewPanel(container, plugin) {
     }
   }, { signal });
 
-  let resizeTimer = null;
-  if (typeof ResizeObserver === "function") {
-    const ro = new ResizeObserver(() => {
-      if (signal.aborted || !state.model) return;
-      if (resizeTimer) clearHostTimeout(resizeTimer);
-      resizeTimer = setHostTimeout(() => {
-        if (!signal.aborted && state.model) renderTimeline(tlSvg, state, { ghost: tlGhost, start: tlStart, end: tlEnd });
-      }, 60);
-    });
-    ro.observe(tlWrap);
-    signal.addEventListener("abort", () => ro.disconnect(), { once: true });
+  const applyDefaultView = (m) => {
+    if (!state.viewTouched && assessOverviewDefaultView(m?.days || [], { streamAllowed: isStreamAllowed() }).defaultView === "stream") state.view = "stream";
+  };
+  const applyLoadedModel = (res, prevFocusDate, prevEndDate) => {
+    state.model = res.model;
+    state.loadedDays = res.loadedDays;
+    state.totalDays = res.totalDays;
+    state.loadingMore = res.done === undefined ? res.loadingMore : !res.done;
+    const last = Math.max(0, res.model.days.length - 1);
+    const seedDate = prevEndDate || initialSyncDate;
+    const seedFocus = prevFocusDate || initialSyncDate;
+    initialSyncDate = null;
+    state.focus = seedFocus && res.model.dayIdxMap.has(seedFocus) ? res.model.dayIdxMap.get(seedFocus) : last;
+    state.end = seedDate && res.model.dayIdxMap.has(seedDate) ? res.model.dayIdxMap.get(seedDate) : last;
+    applyDefaultView(res.model);
+    renderAll();
+  };
+  if (opts.initialModelRes?.model) {
+    if (opts.initialModelRes.meta) state.meta = opts.initialModelRes.meta;
+    applyLoadedModel(opts.initialModelRes, opts.initialEndDate || null, opts.initialEndDate || null);
   }
-
   const startLoad = async (forceRefresh = false) => {
     const prevFocusDate = state.model?.days?.[state.focus]?.date || null;
     const prevEndDate = state.model?.days?.[state.end]?.date || null;
@@ -746,45 +754,29 @@ export function mountOverviewPanel(container, plugin) {
         signal,
         onUpdate: (upd) => {
           if (signal.aborted) return;
-          const curFocusDate = state.model?.days?.[state.focus]?.date || null;
-          const curEndDate = state.model?.days?.[state.end]?.date || null;
-          state.model = upd.model;
-          state.loadedDays = upd.loadedDays;
-          state.totalDays = upd.totalDays;
-          state.loadingMore = !upd.done;
-          const last = Math.max(0, upd.model.days.length - 1);
-          state.focus = curFocusDate && upd.model.dayIdxMap.has(curFocusDate) ? upd.model.dayIdxMap.get(curFocusDate) : last;
-          state.end = curEndDate && upd.model.dayIdxMap.has(curEndDate) ? upd.model.dayIdxMap.get(curEndDate) : last;
-          renderAll();
+          applyLoadedModel(upd, state.model?.days?.[state.focus]?.date || null, state.model?.days?.[state.end]?.date || null);
         },
       }),
     ]);
     if (signal.aborted) return;
     state.meta = meta;
-    state.model = res.model;
-    state.loadedDays = res.loadedDays;
-    state.totalDays = res.totalDays;
-    state.loadingMore = res.loadingMore;
-    const last = Math.max(0, res.model.days.length - 1);
-    state.focus = prevFocusDate && res.model.dayIdxMap.has(prevFocusDate) ? res.model.dayIdxMap.get(prevFocusDate) : last;
-    state.end = prevEndDate && res.model.dayIdxMap.has(prevEndDate) ? res.model.dayIdxMap.get(prevEndDate) : last;
-    renderAll();
+    applyLoadedModel(res, prevFocusDate, prevEndDate);
   };
 
   refreshBtn.onclick = () => { startLoad(true).catch(() => {}); };
   startLoad(false).catch((e) => console.error("[nautilus-spiral] overview load failed", e));
 
   return {
-    destroy() {
-      dialPlayback.stop();
-      dial3d.destroy();
-      streamCtrl.destroy();
-      ac.abort();
-      if (resizeTimer) clearHostTimeout(resizeTimer);
-      tipEl.remove();
+    destroy() { dialPlayback.stop(); dial3d.destroy(); streamCtrl.destroy(); ac.abort(); tipEl.remove(); },
+    refresh() { return startLoad(false); },
+    getSelection() {
+      const days = state.model?.days || [];
+      return { endDate: days[state.end]?.date || null, N: state.N, monthKey: monthOfRange(days, state.end, state.N) };
     },
-    refresh() {
-      return startLoad(false);
+    getHistory() {
+      return state.model
+        ? { model: state.model, meta: state.meta, loadedDays: state.loadedDays, totalDays: state.totalDays, loadingMore: state.loadingMore }
+        : null;
     },
   };
 }

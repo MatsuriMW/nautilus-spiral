@@ -54,7 +54,10 @@ const { DEFAULTS, parseJournal, mainOf, markMain, applyWork, dayReview, schedule
   assert.equal(p.journalKey({path:'日记/2026/11/20.md'}), '2026/11/20');
   const row = { segs:[[120,135]], wall:15, out:20 };
   const day = { ...row, by:{codex:row}, list:[row] };
-  const projected = projectAiDay(day, {...p.settings, dayCutoff:0});
+  const unshifted = projectAiDay(day, {...p.settings, dayCutoff:0});
+  assert.equal(JSON.stringify(unshifted.by.codex.segs), JSON.stringify([[120,135]]), 'dayCutoff=0 keeps 02:00-02:15 in morning');
+  assert.equal(JSON.stringify(unshifted.list[0].segs), JSON.stringify([[120,135]]));
+  const projected = projectAiDay(day, {...p.settings, dayCutoff:4.5});
   assert.equal(JSON.stringify(projected.by.codex.segs), JSON.stringify([[1560,1575]]));
   assert.equal(JSON.stringify(projected.list[0].segs), JSON.stringify([[1560,1575]]));
   assert.equal(JSON.stringify(day.segs), JSON.stringify([[120,135]]), 'visual wrapping leaves measured data intact');
@@ -715,7 +718,7 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
   (async () => {
     const pEval = Object.create(Plugin.prototype);
     const midnightBlock = 'codex-2adta0g02m';
-    pEval.settings = { ...DEFAULTS, dayCutoff: 0, dayStart: 8, dayEnd: 32, folder: '日记', format: 'YYYY-MM-DD', doneTimes: {}, workLog: {} };
+    pEval.settings = { ...DEFAULTS, dayCutoff: 4, dayStart: 8, dayEnd: 32, folder: '日记', format: 'YYYY-MM-DD', doneTimes: {}, workLog: {} };
     pEval.withCalendar = () => [];
     pEval.readEffectiveJournal = async () => ({
       raw: '- 📎 续聊 [[2026-12-12#^' + midnightBlock + '|评估 Gemini]] · 03:19–03:55 <!-- ad-cont:2adta0g02m:e264fb04 -->',
@@ -744,6 +747,18 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
     assert.equal(ev.orphans.length, 1, 'evaluateDay automatically includes continuation orphans from deckAiStore');
     assert.equal(ev.orphans[0].continuationSid, 'sid-mid');
     assert.equal(JSON.stringify(ev.orphans[0].segs), '[[1639,1675]]', 'midnight segs wrapped into 08:00–32:00 day window');
+
+    pEval.settings = { ...DEFAULTS, dayCutoff: 0, dayStart: 9, dayEnd: 26, folder: '日记', format: 'YYYY-MM-DD', doneTimes: {}, workLog: {} };
+    pEval.app.plugins.plugins['agent-deck'].spiralUsageSnapshot = () => ({
+      days: { '2026-12-13': { list: [{ sid: 'sid-mid', segs: [[5, 85]], out: 1200 }] } },
+    });
+    const evNoCut = await pEval.evaluateDay({
+      file: { path: '日记/2026-12-13.md', basename: '2026-12-13', extension: 'md' },
+      date: { format: () => '2026-12-13' },
+      live: false,
+      now: 950,
+    });
+    assert.equal(JSON.stringify(evNoCut.orphans[0].segs), '[[5,85]]', 'dayCutoff=0 keeps 00:05-01:25 in morning');
   })().catch((err) => {
     console.error(err);
     process.exitCode = 1;

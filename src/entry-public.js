@@ -24,6 +24,11 @@ import {
 } from "./core/constants.js";
 import { getHooks } from "./core/hooks.js";
 import {
+  extractDeckProjectRegistry,
+  findPriorityInvestmentMismatch,
+  resolveDeckProject,
+} from "./core/deck-projects.js";
+import {
   aiAgentColor,
   aiAgentName,
   aiHoverSession,
@@ -182,6 +187,10 @@ import {
   formatAiPlanningPrompt,
   summarizePlanningHistory,
 } from "./core/ai-planner.js";
+import {
+  assessOverviewDefaultView,
+  assessReviewMaturity,
+} from "./core/review-maturity.js";
 import {
   buildPeriodReview,
   calibratedEstimate,
@@ -615,6 +624,8 @@ export const core = {
   calibratedEstimate,
   correlateDayAgentSessions,
   computeHourlyConcurrency,
+  assessOverviewDefaultView,
+  assessReviewMaturity,
   buildPeriodReview,
   formatReviewMarkdown,
   formatReviewAiPrompt,
@@ -753,6 +764,9 @@ export const core = {
   QuickPanel,
   SpiralJournalSetupModal,
   VaultTemplatePickerModal,
+  extractDeckProjectRegistry,
+  resolveDeckProject,
+  findPriorityInvestmentMismatch,
 };
 
 NautilusSpiral.core = core;

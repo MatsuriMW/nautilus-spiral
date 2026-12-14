@@ -4,7 +4,7 @@ import { goalUnder, insertGoalLine, mainNext, mainOf, mainPips, parseJournal, to
 import { capSummary } from "../core/schedule.js";
 import { isOwnDoingTask } from "../core/task-semantics.js";
 import { truncText } from "../core/spiral-math.js";
-import { elapsedText, normalize, parseHourClock, workKey } from "../core/time.js";
+import { elapsedText, normalize, normalizePersistedMinute, parseHourClock, workKey } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
 import { setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
@@ -50,6 +50,7 @@ export function tickStatusBar(plugin) {
   const open = Object.entries((cfg.workLog || {})[dayKey] || {})
     .map(([k, segs]) => [k, (segs.find((s) => s[1] == null) || [])[0]])
     .filter(([, a]) => a != null)
+    .map(([k, a]) => [k, normalizePersistedMinute(a, cfg)])
     .sort((x, y) => y[1] - x[1]);
   let text, overdue = false, forgotten = false, warning = false;
   plugin._statusKey = open.length ? open[0][0] : null;

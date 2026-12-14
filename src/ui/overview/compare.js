@@ -3,6 +3,7 @@ import { angle24, polarPoint } from "../../core/overview.js";
 import { buildCompareSets, computeCompareSummary } from "../../core/overview-analysis.js";
 import { pad } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
+import { createChartExportButton, exportCompareChart, openChartExportMenu } from "../chart-export.js";
 import { renderDial } from "./dial.js";
 
 const CMP_MODES = [
@@ -172,6 +173,43 @@ export function renderCompareView(wrapEl, state, plugin, callbacks) {
     tr.createEl("td", { text: r.b });
     tr.createEl("td", { cls: "naut-ov-cmp-delta", text: r.delta });
   }
+
+  const focusDate = days[state.focus]?.date || state.todayStr || "today";
+  const cmpTitle = CMP_MODES.find((m) => m.id === state.cmp)?.labelKey;
+  createChartExportButton(modesBar, {
+    doc,
+    title: t("chart.export_tip"),
+    onClick: (ev, btn) => openChartExportMenu({
+      event: ev,
+      targetEl: btn,
+      onCopy: () => exportCompareChart({
+        svgA,
+        svgB,
+        svgD,
+        labelA: `${sets.an} (${sets.A.length}${t("overview.days_suffix")})`,
+        labelB: `${sets.bn} (${sets.B.length}${t("overview.days_suffix")})`,
+        hostEl: wrapEl,
+        plugin,
+        title: `${t("overview.view_cmp")} · ${cmpTitle ? t(cmpTitle) : state.cmp}`,
+        subtitle: `${sets.an} vs ${sets.bn}`,
+        filename: `nautilus-compare-${state.cmp}-${focusDate}.png`,
+        mode: "copy",
+      }),
+      onSave: () => exportCompareChart({
+        svgA,
+        svgB,
+        svgD,
+        labelA: `${sets.an} (${sets.A.length}${t("overview.days_suffix")})`,
+        labelB: `${sets.bn} (${sets.B.length}${t("overview.days_suffix")})`,
+        hostEl: wrapEl,
+        plugin,
+        title: `${t("overview.view_cmp")} · ${cmpTitle ? t(cmpTitle) : state.cmp}`,
+        subtitle: `${sets.an} vs ${sets.bn}`,
+        filename: `nautilus-compare-${state.cmp}-${focusDate}.png`,
+        mode: "save",
+      }),
+    }),
+  });
 
   for (const svg of [svgA, svgB, svgD]) {
     svg.addEventListener("pointermove", (e) => {

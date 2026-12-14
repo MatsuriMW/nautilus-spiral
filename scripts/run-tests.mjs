@@ -22,6 +22,10 @@ const unitTests = [
   "calendar-ical.test.cjs",
   "unit-secret-store.test.cjs",
   "unit-submenu-aim.test.cjs",
+  "unit-export.test.cjs",
+  "unit-review-maturity.test.cjs",
+  "unit-chart-export.test.cjs",
+  "unit-deck-projects.test.cjs",
 ];
 
 const bundleSuites = [

@@ -10,12 +10,14 @@ const { ROOT_DIR } = require("./helpers.cjs");
     journal,
     timing,
     schedule,
+    time,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/journal.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/timing-rules.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/schedule.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/time.js")).href),
   ]);
 
   setLocale("zh-CN");
@@ -299,7 +301,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
   // 9. Regression (11/22): headline 🤖 outer envelope + precise child ⏱ slices must render/total ⏱ slices
   {
     const { applyWork } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/schedule.js")).href);
-    const lateCfg = { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 0, workLog: {} };
+    const lateCfg = { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 8, workLog: {} };
     const md = [
       "- DONE 🤖 18:53-05:28 **配置带中文AI优先级的每日邮件摘要自动化**",
       "\t- ⏱ 04:42–04:43、05:29–05:30 · 共 2m · 798k tok · Antigravity",
@@ -649,6 +651,87 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(items[4].doneAt, 21 * 60 + 10, "duration-only ⏱ keeps doneTimes fallback");
     assert.deepEqual(items[4].segments, []);
     assert.equal(items[5].doneAt, 9 * 60 + 45, "workLog workedEnd overrides doneTimes when no ⏱");
+  }
+
+  // 13. Unwrap stale persisted workLog & doneTimes (>= cutoff + 1440) after dayCutoff=0 fix
+  {
+    const cut0Cfg = {
+      ...cfg,
+      dayStart: 8,
+      dayEnd: 32,
+      dayCutoff: 0,
+      workLog: {
+        "2026-12-14": {
+          "已暂停晨间任务": [[1618, 1798]],
+          "进行中晨间任务": [[1618, null]],
+          "跨午夜任务": [[1380, 1500]],
+        },
+      },
+    };
+    const items0 = journal.parseJournal([
+      "- PAUSED 已暂停晨间任务",
+      "- DOING 进行中晨间任务",
+      "- DONE 跨午夜任务",
+      "- DONE 清晨完成",
+    ].join("\n"), cut0Cfg);
+    schedule.applyWork(items0, cut0Cfg, "2026-12-14", 1136, 0, {});
+    timing.settleDoneTasks(items0, { "清晨完成": 1618 }, { cfg: cut0Cfg });
+    assert.deepEqual(items0[0].worked, [[178, 358]], "stale workLog [1618,1798] unwraps to [178,358]");
+    assert.deepEqual(items0[1].worked, [[178, 1136]], "stale open workLog [1618,null] unwraps to [178,1136]");
+    assert.deepEqual(items0[2].worked, [[1380, 1500]], "explicit cross-midnight [1380,1500] stays untouched");
+    assert.equal(items0[3].doneAt, 178, "stale doneTimes 1618 unwraps to 178 under dayCutoff=0");
+
+    const healWork = {
+      "2026-12-14": {
+        "已暂停晨间任务": [[1618, 1798]],
+        "跨午夜任务": [[1380, 1500]],
+      },
+    };
+    const healDone = { "2026-12-14": { "清晨完成": 1618 } };
+    const healRes = timing.reconcileObservedTiming({
+      content: "- PAUSED 已暂停晨间任务\n- DONE 跨午夜任务\n- DONE 清晨完成",
+      cfg: cut0Cfg,
+      prev: null,
+      workLog: healWork,
+      doneTimes: healDone,
+      dayKey: "2026-12-14",
+      isToday: true,
+      record: true,
+      now: 1136,
+    });
+    assert.equal(healRes.changed, true);
+    assert.deepEqual(healWork["2026-12-14"]["已暂停晨间任务"], [[178, 358]]);
+    assert.deepEqual(healWork["2026-12-14"]["跨午夜任务"], [[1380, 1500]]);
+    assert.equal(healDone["2026-12-14"]["清晨完成"], 178);
+
+    const cut4Cfg = {
+      ...cfg,
+      dayStart: 8,
+      dayEnd: 28,
+      dayCutoff: 4,
+      workLog: {
+        "2026-12-14": {
+          "合法熬夜": [[1500, 1560]],
+          "分界误折": [[1680, 1710]],
+        },
+      },
+    };
+    const items4 = journal.parseJournal([
+      "- PAUSED 合法熬夜",
+      "- PAUSED 分界误折",
+      "- DONE 熬夜完成",
+    ].join("\n"), cut4Cfg);
+    schedule.applyWork(items4, cut4Cfg, "2026-12-14", 1560, 0, {});
+    timing.settleDoneTasks(items4, { "熬夜完成": 1506 }, { cfg: cut4Cfg });
+    assert.deepEqual(items4[0].worked, [[1500, 1560]], "legitimate [1500,1560] < 1680 stays wrapped under dayCutoff=4");
+    assert.deepEqual(items4[1].worked, [[240, 270]], "mis-wrapped boundary [1680,1710] unwraps to [240,270]");
+    assert.equal(items4[2].doneAt, 1506, "legitimate doneTimes 1506 stays wrapped under dayCutoff=4");
+
+    const invCfg = { ...cfg, dayStart: 2, dayEnd: 28, dayCutoff: 4 };
+    assert.deepEqual(time.normalizePersistedSeg([1590, 1620], invCfg), [1590, 1620]);
+    assert.deepEqual(time.normalizePersistedSeg([1740, 1800], invCfg), [300, 360]);
+    assert.equal(time.normalizePersistedMinute(1590, invCfg), 1590);
+    assert.equal(time.normalizePersistedMinute(1740, invCfg), 300);
   }
 
   console.log("PASS timing-rules: status triggers, dropped-task clock writeback, redundancy guard & done settlement verified");

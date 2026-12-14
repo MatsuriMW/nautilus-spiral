@@ -1,19 +1,20 @@
 import { t } from "../../i18n/index.js";
 import { fmtTok } from "../../core/ai-core.js";
+import { AI_PROJ_OTHER_KEY } from "../../core/overview.js";
 import {
-  STREAM_BASELINES,
   STREAM_FACETS,
-  STREAM_SKINS,
   buildStreamGeometry,
   chooseDefaultStreamFacet,
   dayIndexFromStreamX,
+  resolveEffectiveStreamSmooth,
   seriesKeyAtStreamPoint,
 } from "../../core/overview-stream.js";
 import { dur } from "../../core/time.js";
 import { clearHostTimeout, setHostTimeout } from "../../host/capabilities.js";
 import { CANVAS_25D_MAX_DPR, observeDprChange } from "../canvas-25d-primitives.js";
+import { createChartExportButton, exportCanvasChart, openChartExportMenu } from "../chart-export.js";
+import { mountStreamSettingsPopover } from "./stream-popover.js";
 import {
-  exportStreamPng,
   readStreamInkPalette,
   renderStreamOverlay,
   renderStreamStaticBuffer,
@@ -26,18 +27,10 @@ const FACET_LABEL_KEYS = {
   energy: "overview.stream_facet_energy",
 };
 
-const BASELINE_LABEL_KEYS = {
-  wiggle: ["overview.stream_base_wiggle", "overview.stream_base_wiggle_tip"],
-  percent: ["overview.stream_base_percent", "overview.stream_base_percent_tip"],
-  stacked: ["overview.stream_base_stacked", "overview.stream_base_stacked_tip"],
-};
-
-const SKIN_LABEL_KEYS = {
-  galaxy: ["overview.stream_skin_galaxy", "overview.stream_skin_galaxy_tip"],
-  ink: ["overview.stream_skin_ink", "overview.stream_skin_ink_tip"],
-};
-
 const fmtStreamVal = (val, unit) => (unit === "tok" ? fmtTok(val) : dur(Math.round(val)));
+const sortSeriesForLegend = (list) => [...list].sort(
+  (a, b) => Number(a.key === AI_PROJ_OTHER_KEY) - Number(b.key === AI_PROJ_OTHER_KEY) || b.total - a.total,
+);
 
 function sameDaySlice(a, b) {
   if (a === b) return true;
@@ -79,8 +72,8 @@ export function createOverviewStreamController({ container, state, plugin, signa
   let curDriftPhase = 0;
   let resizeTimer = null;
   let themeTimer = null;
-  let smoothLabelEl = null;
   let expBtnEl = null;
+  let popoverCtrl = null;
   let lastDriftMs = 0;
 
   const isReducedMotion = () => Boolean(win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
@@ -219,7 +212,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
     const grand = curGeom.totalSum || 1;
     const isGalaxy = state.streamSkin !== "ink";
 
-    for (const s of [...series].sort((a, b) => b.total - a.total)) {
+    for (const s of sortSeriesForLegend(series)) {
       const pct = Math.round((s.total / grand) * 100);
       const isSolo = state.streamSolo === s.key;
       const isDim = state.streamSolo != null && !isSolo;
@@ -316,18 +309,19 @@ export function createOverviewStreamController({ container, state, plugin, signa
 
     const rectW = boxEl.clientWidth || container.clientWidth || 720;
     const W = Math.max(280, Math.round(rectW));
-    const H = state.full ? 430 : 340;
+    const H = state.full ? 430 : 370;
     boxEl.style.height = `${H}px`;
     boxEl.classList.toggle("is-galaxy", state.streamSkin !== "ink");
     if (!curPal) refreshPalette();
 
     const deckCatalog = plugin?.agentDeck?.()?.agentCatalog?.() || null;
+    const effSmooth = resolveEffectiveStreamSmooth(curDays.length, state.streamSmooth);
     const geomUnchanged = Boolean(
       curGeom
       && lastGeomMeta
       && lastGeomMeta.facet === state.streamFacet
       && lastGeomMeta.baseline === state.streamBaseline
-      && lastGeomMeta.smooth === state.streamSmooth
+      && lastGeomMeta.smooth === effSmooth
       && lastGeomMeta.W === W
       && lastGeomMeta.H === H
       && lastGeomMeta.catalog === deckCatalog
@@ -338,7 +332,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
         days: curDays,
         facet: state.streamFacet,
         baseline: state.streamBaseline,
-        smooth: state.streamSmooth,
+        smooth: effSmooth,
         width: W,
         height: H,
         catalog: deckCatalog,
@@ -347,7 +341,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
         days: curDays,
         facet: state.streamFacet,
         baseline: state.streamBaseline,
-        smooth: state.streamSmooth,
+        smooth: effSmooth,
         W,
         H,
         catalog: deckCatalog,
@@ -373,26 +367,64 @@ export function createOverviewStreamController({ container, state, plugin, signa
       drawOverlay();
     }
     renderReadout();
+    popoverCtrl?.sync?.();
     syncDriftLoop();
   };
 
-  const mountSubbar = (subbar) => {
-    const skinSeg = subbar.createSpan({ cls: "naut-ov-seg" });
-    for (const sk of STREAM_SKINS) {
-      const [labelKey, tipKey] = SKIN_LABEL_KEYS[sk];
-      const b = skinSeg.createEl("button", {
-        cls: state.streamSkin === sk ? "is-on" : "",
-        text: t(labelKey),
-        attr: { type: "button", title: t(tipKey) },
-      });
-      b.onclick = () => {
-        if (state.streamSkin === sk) return;
-        state.streamSkin = sk;
-        mountSubbarOnly();
-        render(curDays, curRangeStart);
-      };
-    }
+  const runStreamExport = (mode) => {
+    if (!curGeom?.layers?.length || !curDays.length) return false;
+    const pal = curPal || refreshPalette();
+    const isGalaxy = state.streamSkin !== "ink";
+    const dark = isGalaxy || pal.isDark;
+    const grand = curGeom.totalSum || 1;
+    const legendItems = sortSeriesForLegend(curGeom.series || [])
+      .slice(0, 7)
+      .map((s) => ({
+        label: `${s.label} ${Math.round((s.total / grand) * 100)}%`,
+        color: isGalaxy ? s.galaxyColor : pal.resolveToken(s.tokenVar, s.fallbackColor),
+      }));
+    const facetTitle = t(FACET_LABEL_KEYS[state.streamFacet]);
+    const w = curGeom.W;
+    const h = curGeom.H;
+    const fk = focusKey();
+    return exportCanvasChart({
+      hostEl: boxEl,
+      doc,
+      win,
+      plugin,
+      title: facetTitle,
+      subtitle: `${curDays[0].date} — ${curDays[curDays.length - 1].date} (${curDays.length}d)`,
+      legendItems,
+      bgColor: isGalaxy ? pal.streamSpace : pal.bg,
+      textColor: dark ? "#f1f5f9" : pal.text,
+      mutedColor: dark ? "#cbd5e1" : pal.muted,
+      faintColor: dark ? "#94a3b8" : pal.faint,
+      isDark: dark,
+      filename: `nautilus-stream-${state.streamSkin}-${state.streamFacet}-${curDays.length}d.png`,
+      logicalWidth: w,
+      logicalHeight: h,
+      mode,
+      drawFn: (exCtx, { shouldRedact, customNames }) => {
+        exCtx.save();
+        exCtx.scale(2, 2);
+        exCtx.beginPath();
+        exCtx.rect(0, 0, w, h);
+        exCtx.clip();
+        renderStreamStaticBuffer({
+          ctx: exCtx,
+          geom: curGeom,
+          skin: state.streamSkin,
+          pal,
+          focusKey: fk,
+          driftPhase: 0,
+          redact: shouldRedact ? { customNames } : null,
+        });
+        exCtx.restore();
+      },
+    });
+  };
 
+  const mountSubbar = (subbar) => {
     const facetSeg = subbar.createSpan({ cls: "naut-ov-seg" });
     for (const fc of STREAM_FACETS) {
       const b = facetSeg.createEl("button", {
@@ -410,82 +442,59 @@ export function createOverviewStreamController({ container, state, plugin, signa
       };
     }
 
-    const baseSeg = subbar.createSpan({ cls: "naut-ov-seg" });
-    for (const bs of STREAM_BASELINES) {
-      const [labelKey, tipKey] = BASELINE_LABEL_KEYS[bs];
-      const b = baseSeg.createEl("button", {
-        cls: state.streamBaseline === bs ? "is-on" : "",
-        text: t(labelKey),
-        attr: { type: "button", title: t(tipKey) },
-      });
-      b.onclick = () => {
-        if (state.streamBaseline === bs) return;
+    popoverCtrl = mountStreamSettingsPopover({
+      parent: subbar,
+      doc,
+      win,
+      state,
+      signal,
+      getDaysLength: () => curDays.length,
+      onSkinChange: (sk) => {
+        state.streamSkin = sk;
+        render(curDays, curRangeStart);
+      },
+      onBaselineChange: (bs) => {
         state.streamBaseline = bs;
-        mountSubbarOnly();
         render(curDays, curRangeStart);
-      };
-    }
-
-    const smoothWrap = subbar.createSpan({ cls: "naut-ov-stream-smooth" });
-    smoothWrap.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.stream_smooth") });
-    const slider = smoothWrap.createEl("input", {
-      attr: { type: "range", min: "1", max: "14", value: String(state.streamSmooth) },
-    });
-    smoothLabelEl = smoothWrap.createSpan({ cls: "naut-ov-stream-smooth-val", text: `${state.streamSmooth}d` });
-    slider.oninput = () => {
-      state.streamSmooth = Number(slider.value) || 5;
-      if (smoothLabelEl) smoothLabelEl.setText(`${state.streamSmooth}d`);
-      if (typeof win.requestAnimationFrame !== "function") {
-        render(curDays, curRangeStart);
-        return;
-      }
-      if (smoothRafId) return;
-      smoothRafId = win.requestAnimationFrame(() => {
-        smoothRafId = 0;
-        if (!signal?.aborted && state.view === "stream") render(curDays, curRangeStart);
-      });
-    };
-
-    if (state.streamSkin !== "ink") {
-      const driftBtn = subbar.createEl("button", {
-        cls: `naut-ov-toggle${state.streamDrift ? " is-on" : ""}`,
-        text: `${state.streamDrift ? "◉" : "○"} ${t("overview.stream_drift")}`,
-        attr: { type: "button", title: t("overview.stream_drift_tip") },
-      });
-      driftBtn.onclick = () => {
+      },
+      onSmoothInput: (val) => {
+        state.streamSmooth = val;
+        if (typeof win.requestAnimationFrame !== "function") {
+          render(curDays, curRangeStart);
+          return;
+        }
+        if (smoothRafId) return;
+        smoothRafId = win.requestAnimationFrame(() => {
+          smoothRafId = 0;
+          if (!signal?.aborted && state.view === "stream") render(curDays, curRangeStart);
+        });
+      },
+      onDriftToggle: () => {
         state.streamDrift = !state.streamDrift;
         if (!state.streamDrift) curDriftPhase = 0;
-        mountSubbarOnly();
         syncDriftLoop();
         if (!state.streamDrift) paintStatic(0);
-      };
-    }
+      },
+    });
 
-    expBtnEl = subbar.createEl("button", {
-      cls: "naut-ov-mini-btn",
-      text: t("overview.stream_export"),
-      attr: { type: "button" },
+    const actGroup = subbar.createSpan({ cls: "naut-ov-stream-actions" });
+    expBtnEl = createChartExportButton(actGroup, {
+      doc,
+      cls: "naut-ov-mini-btn naut-ov-export-btn",
+      title: t("chart.export_tip"),
+      onClick: (ev, btn) => {
+        if (!curGeom?.layers?.length || !curDays.length) return;
+        openChartExportMenu({
+          event: ev,
+          targetEl: btn,
+          onCopy: () => runStreamExport("copy"),
+          onSave: () => runStreamExport("save"),
+        });
+      },
     });
     expBtnEl.disabled = Boolean(curGeom && !curGeom.layers.length);
-    expBtnEl.onclick = () => {
-      if (!curGeom?.layers?.length || !curDays.length) return;
-      const facetTitle = t(FACET_LABEL_KEYS[state.streamFacet]);
-      const titleText = t("overview.stream_export_title_tpl", { v0: facetTitle });
-      const subText = `${curDays[0].date} — ${curDays[curDays.length - 1].date} (${curDays.length}d)`;
-      exportStreamPng({
-        doc,
-        win,
-        offscreen,
-        geomW: curGeom.W,
-        skin: state.streamSkin,
-        pal: curPal || refreshPalette(),
-        titleText,
-        subText,
-        filename: `nautilus-stream-${state.streamSkin}-${state.streamFacet}-${curDays.length}d.png`,
-      });
-    };
 
-    const fullBtn = subbar.createEl("button", {
+    const fullBtn = actGroup.createEl("button", {
       cls: `naut-ov-mini-btn${state.full ? " is-on" : ""}`,
       text: "⤢",
       attr: { type: "button", title: t("overview.stream_expand_tip") },
@@ -621,6 +630,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
     },
     render,
     pause() {
+      popoverCtrl?.close?.();
       stopDrift();
       cancelPendingRafs();
       hoverIdx = -1;
@@ -628,12 +638,13 @@ export function createOverviewStreamController({ container, state, plugin, signa
       hoverLegendKey = null;
     },
     destroy() {
+      popoverCtrl?.close?.();
+      popoverCtrl = null;
       stopDrift();
       cancelPendingRafs();
       if (resizeTimer) { clearHostTimeout(resizeTimer); resizeTimer = null; }
       if (themeTimer) { clearHostTimeout(themeTimer); themeTimer = null; }
       subbarHost = null;
-      smoothLabelEl = null;
       expBtnEl = null;
       curGeom = null;
       lastGeomMeta = null;

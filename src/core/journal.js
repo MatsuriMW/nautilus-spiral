@@ -573,7 +573,7 @@ export function parseJournal(content, cfg) {
         else {
           start = normalize(range.start, cfg);
           end = normalize(range.end, cfg);
-          if (end <= start) end += 1440;
+          if (end <= start || (range.explicitNext && end < 1440)) end += 1440;
         }
         const est = (game || auto) ? null : parseDuration(ts.slice((ler?.raw ?? lrRaw[0]).length));
         items.push({ ...base, kind: "task", dur: end - start, explicitDur: true, doneAt: end, actual: [start, end], est });
@@ -623,7 +623,7 @@ export function parseJournal(content, cfg) {
           && !rm?.explicitNext && SLEEP_EVENT_LABEL.test(label);
         const start = morningSleep ? eventRange.start : normalize(eventRange.start, cfg);
         let end = morningSleep ? eventRange.end : normalize(eventRange.end, cfg);
-        if (end <= start) end += 1440;
+        if (end <= start || (rm?.explicitNext && end < 1440)) end += 1440;
         items.push({ ...base, kind: "event", start, end, ...(morningSleep ? { morningSleep: true } : {}) });
         nodeAnc.push({ indent, kind: "event" });
         return;

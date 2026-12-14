@@ -137,6 +137,22 @@ export class SpiralSettings extends OB.PluginSettingTab {
     }
     this.toggleSetting(containerEl, t("settings.show_pomodoro_bar"), t("settings.show_pomodoro_bar_desc"), "showPomodoro", { defaultOn: true, after: syncExpBtns });
     this.toggleSetting(containerEl, t("settings.show_unrecorded_time"), t("settings.past_time_with_no_event"), "showUnrecorded", { defaultOn: true, after: syncExpBtns });
+    this.toggleSetting(
+      containerEl,
+      t("settings.export_redact_person_names"),
+      t("settings.export_redact_person_names_desc"),
+      "exportRedactPersonNames",
+      { defaultOn: true, after: () => this.display() },
+    );
+    if (s.exportRedactPersonNames !== false) {
+      this.chipListSetting(
+        containerEl,
+        t("settings.export_redact_names"),
+        t("settings.export_redact_names_desc"),
+        "exportRedactNames",
+        { placeholder: t("settings.export_redact_names_placeholder") },
+      );
+    }
     {
       const options = this.advancedSettings(containerEl, t("settings.progress_shortcuts"));
       new OB.Setting(options)

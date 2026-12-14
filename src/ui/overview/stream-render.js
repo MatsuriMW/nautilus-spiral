@@ -1,5 +1,7 @@
+import { findPersonNameSpans } from "../../core/name-redact.js";
 import { mixCssColors, parseCssColorToRgb } from "../../core/projection-25d.js";
-import { CANVAS_25D_MAX_DPR, resolveCanvasFontFamily } from "../canvas-25d-primitives.js";
+import { resolveCanvasFontFamily } from "../canvas-25d-primitives.js";
+import { drawCanvasMosaicPill } from "../spiral/export-image.js";
 
 const STAR_LUT = [
   "rgba(220,232,255,0.12)",
@@ -237,7 +239,45 @@ function drawRoundedPill(ctx, x, y, w, h, r) {
   ctx.rect(x, y, w, h);
 }
 
-function renderInkBuffer(ctx, geom, pal, focusKey) {
+function drawCapsuleText(ctx, text, lx, ly, maxW, textColor, pillBg, inkColor, redact) {
+  const raw = String(text || "");
+  if (!redact) {
+    ctx.fillStyle = textColor;
+    ctx.fillText(raw, lx, ly, maxW);
+    return;
+  }
+  const spans = findPersonNameSpans(raw, { customNames: redact.customNames });
+  if (!spans.length) {
+    ctx.fillStyle = textColor;
+    ctx.fillText(raw, lx, ly, maxW);
+    return;
+  }
+  const totalW = Math.min(maxW, ctx.measureText(raw).width);
+  let curX = lx - totalW / 2;
+  let pos = 0;
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = "left";
+  for (const sp of spans) {
+    if (sp.start > pos) {
+      const chunk = raw.slice(pos, sp.start);
+      ctx.fillStyle = textColor;
+      ctx.fillText(chunk, curX, ly);
+      curX += ctx.measureText(chunk).width;
+    }
+    const seg = raw.slice(sp.start, sp.end);
+    const sw = Math.max(5, ctx.measureText(seg).width);
+    drawCanvasMosaicPill(ctx, { x: curX - 0.5, y: ly - 6, w: sw + 1, h: 12, bg: pillBg, ink: inkColor, radius: 2 });
+    curX += sw;
+    pos = sp.end;
+  }
+  if (pos < raw.length) {
+    ctx.fillStyle = textColor;
+    ctx.fillText(raw.slice(pos), curX, ly);
+  }
+  ctx.textAlign = prevAlign;
+}
+
+function renderInkBuffer(ctx, geom, pal, focusKey, redact = null) {
   const { W, H, padL, padR, padT, padB, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
@@ -321,13 +361,12 @@ function renderInkBuffer(ctx, geom, pal, focusKey) {
     drawRoundedPill(ctx, lx - w / 2, lb.y - h / 2, w, h, 5);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = pal.text;
-    ctx.fillText(lb.label, lx, lb.y + 0.5, w - 10);
+    drawCapsuleText(ctx, lb.label, lx, lb.y + 0.5, w - 10, pal.text, pal.bg, pal.muted, redact);
   }
   ctx.restore();
 }
 
-function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
+function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact = null) {
   const { W, H, padL, padR, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.streamSpace;
   ctx.fillRect(0, 0, W, H);
@@ -440,8 +479,7 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
     drawRoundedPill(ctx, lx - w / 2, lb.y - h / 2, w, h, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "rgba(244, 246, 251, 0.96)";
-    ctx.fillText(text, lx, lb.y + 0.5, w - 10);
+    drawCapsuleText(ctx, text, lx, lb.y + 0.5, w - 10, "rgba(244, 246, 251, 0.96)", "#0d1017", "#cbd5e1", redact);
   }
   ctx.restore();
 }
@@ -449,10 +487,10 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
 /**
  * Render static offscreen Streamgraph buffer in either `"galaxy"` or `"ink"` skin.
  */
-export function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, driftPhase = 0 }) {
+export function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, driftPhase = 0, redact = null }) {
   if (!ctx || !geom) return;
-  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey);
-  else renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase);
+  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey, redact);
+  else renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact);
 }
 
 /**
@@ -507,41 +545,4 @@ export function renderStreamOverlay({ ctx, geom, skin = "galaxy", pal, hoverIdx 
     }
     ctx.restore();
   }
-}
-
-/**
- * Compose a titled PNG from the offscreen Streamgraph buffer and trigger a download.
- */
-export function exportStreamPng({ doc, win, offscreen, geomW = 0, skin, pal, titleText, subText, filename }) {
-  if (!doc || !offscreen || !offscreen.width || !offscreen.height) return false;
-  const dpr = geomW > 0
-    ? Math.max(0.5, offscreen.width / geomW)
-    : Math.min(CANVAS_25D_MAX_DPR, win?.devicePixelRatio || 1);
-  const headH = Math.round(52 * dpr);
-  const out = doc.createElement("canvas");
-  out.width = offscreen.width;
-  out.height = offscreen.height + headH;
-  const ctx = out.getContext("2d");
-  if (!ctx) return false;
-
-  const dark = skin !== "ink" || pal.isDark;
-  ctx.fillStyle = skin !== "ink" ? pal.streamSpace : pal.bg;
-  ctx.fillRect(0, 0, out.width, out.height);
-  ctx.drawImage(offscreen, 0, headH);
-
-  ctx.scale(dpr, dpr);
-  ctx.fillStyle = dark ? "rgba(241, 245, 249, 0.96)" : pal.text;
-  ctx.font = `600 14px ${pal.font}`;
-  ctx.fillText(titleText, 16, 24);
-  ctx.fillStyle = dark ? "rgba(226, 232, 240, 0.62)" : pal.muted;
-  ctx.font = `11px ${pal.mono}`;
-  ctx.fillText(subText, 16, 41);
-
-  const a = doc.createElement("a");
-  a.download = filename || "nautilus-stream.png";
-  a.href = out.toDataURL("image/png");
-  doc.body?.appendChild?.(a);
-  a.click();
-  a.remove?.();
-  return true;
 }

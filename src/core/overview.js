@@ -1,15 +1,16 @@
 import { projectAiDay } from "./ai-core.js";
 import { projectDeckWork } from "./deck-work.js";
 import { splitLines } from "./tokens.js";
+import { resolveDeckProject } from "./deck-projects.js";
 import { t } from "../i18n/index.js";
 import { DEFAULTS } from "./constants.js";
 import { mainOf, markMain, parseJournal } from "./journal.js";
 import { applyWork, isAutoTask, resolveTaskActualMinutes, resolveTaskWorkSegments } from "./schedule.js";
 import { spiralGeometry } from "./spiral-math.js";
 import { isCountedDoneTask, isScheduledTask } from "./task-semantics.js";
-import { addDaysYmd, cleanLabel, normalize, pad, unionMin, unionSegs, workKey } from "./time.js";
+import { addDaysYmd, cleanLabel, pad, projectDaySegs, unionMin, unionSegs, workKey } from "./time.js";
 
-export const OVERVIEW_CACHE_VERSION = 5;
+export const OVERVIEW_CACHE_VERSION = 7;
 export const AI_PROJ_OTHER_KEY = "__other__";
 export const AI_PROJ_MAX_TOP = 6;
 
@@ -130,6 +131,7 @@ export function extractOverviewDay({
   aiDay = null,
   gameSegs = [],
   autoKeys = null,
+  projectRegistry = null,
 } = {}) {
   const segs = [];
   const pts = [];
@@ -140,23 +142,20 @@ export function extractOverviewDay({
   let mainTotal = 0;
   let mainDone = 0;
 
-  for (const [ra, rb] of aiDay?.segs || []) {
-    if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
-    const a = normalize(ra, cfg);
-    const b = a + Math.min(1440, rb - ra);
-    if (b > a) ai.push([Math.round(a), Math.round(b)]);
+  for (const [a, b] of projectDaySegs(aiDay?.segs, cfg)) {
+    const end = Math.min(b, a + 1440);
+    if (end > a) ai.push([Math.round(a), Math.round(end)]);
   }
   const byProjMap = new Map();
   for (const item of aiDay?.list || []) {
-    const p = normalizeAiProjectName(item?.dir || item?.proj || item?.project);
-    for (const seg of item?.segs || []) {
-      const ra = Number(seg?.[0]), rb = Number(seg?.[1]);
-      if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
-      const a = normalize(ra, cfg);
-      const b = a + Math.min(1440, rb - ra);
-      if (b > a) {
+    const res = resolveDeckProject(projectRegistry, { cwd: item?.cwd, dir: item?.dir, proj: item?.proj, project: item?.project, sid: item?.sid });
+    if (res.hidden) continue;
+    const p = res.name || normalizeAiProjectName(item?.dir || item?.proj || item?.project);
+    for (const [a, b] of projectDaySegs(item?.segs, cfg)) {
+      const end = Math.min(b, a + 1440);
+      if (end > a) {
         if (!byProjMap.has(p)) byProjMap.set(p, []);
-        byProjMap.get(p).push([Math.round(a), Math.round(b)]);
+        byProjMap.get(p).push([Math.round(a), Math.round(end)]);
       }
     }
   }
@@ -342,6 +341,7 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       aiTasks,
       ai,
       aiProj,
+      aiProjCount: new Set(aiProj.map((s) => s.p).filter(Boolean)).size,
       pts,
       aiPts,
       aiSessions: src.aiSessions || 0,

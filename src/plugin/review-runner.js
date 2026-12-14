@@ -4,10 +4,12 @@ import { aiFor, aiPick, projectAiDay } from "../core/ai-core.js";
 import { buildAiPlannerSkillMarkdown, formatAiPlanningPrompt, summarizePlanningHistory } from "../core/ai-planner.js";
 import { PRO_SCOPES } from "../core/license.js";
 import { parseJournal } from "../core/journal.js";
+import { looseProjKey, resolveDeckProject } from "../core/deck-projects.js";
+import { normalizeAiProjectName } from "../core/overview.js";
 import { buildPeriodReview, extractEstimateRows, summarizeEstimateRows } from "../core/review.js";
-import { applyWork, capacity, dayReview, isAutoTask, schedule } from "../core/schedule.js";
+import { applyWork, capacity, dayReview, hasRecordedTaskWork, isAutoTask, schedule } from "../core/schedule.js";
 import { isActiveDoingTask, isCountedDoneTask, isScheduledTask } from "../core/task-semantics.js";
-import { dur, normalize, pad, resolveDayBounds, unionMin, workKey } from "../core/time.js";
+import { dur, journalDayCutoff, normalize, normalizePersistedMinute, pad, resolveDayBounds, unionMin, workKey } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { AiSessionsModal } from "../ui/modals/ai-sessions-modal.js";
@@ -56,7 +58,7 @@ export async function buildDayReviewStatusData(plugin) {
   const open = items.filter((tk) => isScheduledTask(tk) && tk.state === "open");
   d.doing = open.filter((tk) => tk.doing).map((tk) => {
     const seg = (work[workKey(tk.label)] || []).find((s) => s[1] == null);
-    return { item: tk, auto: isAutoTask(tk, auto), since: seg ? base + seg[0] * 60e3 : null, spent: tk.spentToday };
+    return { item: tk, auto: isAutoTask(tk, auto), since: seg ? base + normalizePersistedMinute(seg[0], cfg) * 60e3 : null, spent: tk.spentToday };
   });
   d.suspended = plan.suspended;
   d.next = plan.queue
@@ -110,7 +112,7 @@ export async function showDoingAiModal(plugin) {
 function getReviewFileCache(plugin) {
   const cfg = plugin.settings;
   const maxCache = (plugin._revFileCache ||= new Map());
-  const cacheSig = `${cfg.format}|${cfg.dayStart}|${cfg.dayEnd}|${cfg.defaultDur}`;
+  const cacheSig = `${cfg.format}|${cfg.dayStart}|${cfg.dayEnd}|${journalDayCutoff(cfg)}|${cfg.defaultDur}`;
   if (plugin._revFileSig !== cacheSig) {
     maxCache.clear();
     plugin._revFileSig = cacheSig;
@@ -118,21 +120,30 @@ function getReviewFileCache(plugin) {
   return maxCache;
 }
 
-async function loadCachedDayEstimateRows(plugin, file, dayKey, auto) {
+async function loadCachedDayActivity(plugin, file, dayKey, auto) {
   const cfg = plugin.settings;
   const maxCache = getReviewFileCache(plugin);
   const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
   const prev = maxCache.get(file.path);
-  if (prev && prev.mtime === file.stat.mtime && prev.workSnap === workSnap) {
-    return prev.rows;
+  if (prev && prev.mtime === file.stat.mtime && prev.workSnap === workSnap && prev.hasHumanActivity != null) {
+    return prev;
   }
   const text = await plugin.app.vault.cachedRead(file);
   const lines = splitLines(text);
   const items = parseJournal(text, cfg);
   applyWork(items, cfg, dayKey, 0, -1, {});
   const fileRows = extractEstimateRows(items, lines, { dayKey, path: file.path, auto });
-  maxCache.set(file.path, { mtime: file.stat.mtime, workSnap, rows: fileRows });
-  return fileRows;
+  const hasHumanActivity = items.some((tk) => (
+    !isAutoTask(tk, auto)
+    && (tk.kind === "event" || tk.state === "done" || tk.doing || hasRecordedTaskWork(tk))
+  ));
+  const entry = { mtime: file.stat.mtime, workSnap, rows: fileRows, hasHumanActivity };
+  maxCache.set(file.path, entry);
+  return entry;
+}
+
+async function loadCachedDayEstimateRows(plugin, file, dayKey, auto) {
+  return (await loadCachedDayActivity(plugin, file, dayKey, auto)).rows;
 }
 
 /**
@@ -155,9 +166,9 @@ export async function computeEstimatedVsActualReview(plugin, days) {
 }
 
 /**
- * Build day/week/month multi-dimensional review payload for `SpiralReviewView`.
+ * Build day/week/month/custom-window multi-dimensional review payload for `SpiralReviewView`.
  */
-export async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
+export async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0, rangeOpts = null) {
   const cfg = plugin.settings;
   const today = plugin.today();
   let start, end, label;
@@ -170,15 +181,35 @@ export async function computePeriodReviewDashboard(plugin, mode = "week", offset
     start = m.clone().startOf("month");
     end = m.clone().endOf("month");
     label = m.format(t("plugin.mmmm_yyyy"));
+  } else if (mode === "custom") {
+    end = rangeOpts?.endDate ? OB.moment(rangeOpts.endDate, "YYYY-MM-DD").startOf("day") : today.clone().startOf("day");
+    if (!end.isValid?.() || end.isAfter(today, "day")) end = today.clone().startOf("day");
+    if (rangeOpts?.startDate) {
+      start = OB.moment(rangeOpts.startDate, "YYYY-MM-DD").startOf("day");
+      if (!start.isValid?.()) start = end.clone();
+    } else {
+      const nDays = Math.max(1, Math.min(400, Math.floor(Number(rangeOpts?.days) || 7)));
+      start = end.clone().subtract(nDays - 1, "days");
+    }
+    if (start.isAfter(end, "day")) start = end.clone();
+    if (end.diff(start, "days") + 1 > 400) start = end.clone().subtract(399, "days");
+    const spanDays = end.diff(start, "days") + 1;
+    label = spanDays === 1
+      ? start.format(t("plugin.ddd_mmm_d_yyyy"))
+      : t("overview.range_span_tpl", { v0: start.format("YYYY-MM-DD"), v1: end.format("YYYY-MM-DD"), v2: spanDays });
   } else {
     const w = today.clone().add(offset, "weeks");
     start = w.clone().startOf("isoWeek");
     end = w.clone().endOf("isoWeek");
     label = `${start.format("M/D")}–${end.format("M/D")} (${w.isoWeekYear()}-W${pad(w.isoWeek())})`;
   }
+  const fullEnd = end.clone();
   if (end.isAfter(today, "day")) end = today.clone();
+  const isPartialPeriod = mode !== "day" && mode !== "custom" && fullEnd.isAfter(today, "day");
+  const elapsedDays = Math.max(1, end.diff(start, "days") + 1);
 
   const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
+  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.() || null;
   const gLog = cfg.trackGames ? await plugin.gameLog() : null;
   const nowM = OB.moment();
   const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
@@ -218,27 +249,95 @@ export async function computePeriodReviewDashboard(plugin, mode = "week", offset
       pomoInterrupted: (cfg.pomodoroInterrupted || {})[dayKey] || [],
       calItems: calSnap?.items || [],
     });
+    if (snapshots.length % 20 === 0) await new Promise((r) => setTimeout(r, 0));
   }
 
   const weeklyRows = [];
+  let histActiveDays = 0;
+  let histAiActiveDays = 0;
+  let histHumanActiveDays = 0;
   for (let i = 0; i < 56; i++) {
     const d = today.clone().subtract(i, "days");
-    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
-    if (!isVaultFile(f)) continue;
     const key = d.format(cfg.format);
-    const wkLabel = `${d.isoWeekYear()}-W${pad(d.isoWeek())}`;
-    const auto = autoKeysByDay[key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : new Set());
-    for (const r of await loadCachedDayEstimateRows(plugin, f, key, auto)) {
-      weeklyRows.push({ ...r, weekLabel: wkLabel });
+    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
+    const aiPicked = aiPick(aiStore?.days?.[key], cfg);
+    const hasAi = Boolean((aiPicked?.wall || 0) > 0 || (aiPicked?.list?.length || 0) > 0 || (aiPicked?.segs?.length || 0) > 0);
+    let hasHuman = Object.keys((cfg.workLog || {})[key] || {}).length > 0
+      || ((cfg.pomodoroHistory || {})[key] || []).length > 0
+      || ((gLog?.days?.[key] || []).length > 0);
+    if (isVaultFile(f)) {
+      const wkLabel = `${d.isoWeekYear()}-W${pad(d.isoWeek())}`;
+      const auto = autoKeysByDay[key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : new Set());
+      const act = await loadCachedDayActivity(plugin, f, key, auto);
+      if (act.hasHumanActivity) hasHuman = true;
+      for (const r of act.rows) {
+        weeklyRows.push({ ...r, weekLabel: wkLabel });
+      }
+    }
+    if (hasAi) histAiActiveDays++;
+    if (hasHuman) histHumanActiveDays++;
+    if (hasAi || hasHuman) histActiveDays++;
+  }
+  const prevProjectMins = {};
+  if (aiStore?.days) {
+    let pStart, pEnd, pFullEnd;
+    if (mode === "day") {
+      pStart = start.clone().subtract(1, "days");
+      pEnd = pStart.clone();
+    } else if (mode === "month") {
+      const pm = start.clone().subtract(1, "months");
+      pStart = pm.clone().startOf("month");
+      pFullEnd = pm.clone().endOf("month");
+      pEnd = isPartialPeriod ? pStart.clone().add(elapsedDays - 1, "days") : pFullEnd;
+      if (pEnd.isAfter(pFullEnd, "day")) pEnd = pFullEnd;
+    } else if (mode === "custom") {
+      pEnd = start.clone().subtract(1, "days");
+      pStart = pEnd.clone().subtract(elapsedDays - 1, "days");
+    } else {
+      pStart = start.clone().subtract(7, "days");
+      pFullEnd = pStart.clone().add(6, "days");
+      pEnd = isPartialPeriod ? pStart.clone().add(elapsedDays - 1, "days") : pFullEnd;
+      if (pEnd.isAfter(pFullEnd, "day")) pEnd = pFullEnd;
+    }
+    for (let pd = pStart.clone(); !pd.isAfter(pEnd, "day"); pd.add(1, "days")) {
+      const pk = pd.format(cfg.format);
+      const pAi = aiPick(aiStore.days[pk], cfg);
+      for (const s of pAi?.list || []) {
+        if (!s) continue;
+        const pDir = s.dir || (s.cwd ? s.cwd.replace(/\\/g, "/").split("/").filter(Boolean).pop() : "") || "";
+        const res = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir: pDir, proj: s.proj, project: s.project, sid: s.sid });
+        if (res.hidden) continue;
+        const pName = res.name || normalizeAiProjectName(s.proj || s.project || pDir);
+        const lk = looseProjKey(pName);
+        if (!lk) continue;
+        const mins = Number(s.min) > 0 ? Number(s.min) : Math.round(unionMin(s.segs || []));
+        if (!(mins > 0)) continue;
+        const prev = prevProjectMins[lk] || { name: pName, agentMin: 0, sessions: 0 };
+        prev.agentMin += mins;
+        prev.sessions += 1;
+        prevProjectMins[lk] = prev;
+      }
     }
   }
   return buildPeriodReview(snapshots, cfg, {
     mode,
     label,
+    startDate: start.format("YYYY-MM-DD"),
+    endDate: end.format("YYYY-MM-DD"),
     reasons: cfg.reviewReasons || {},
     autoKeysByDay,
     fullWorkLog: cfg.workLog || {},
     weeklyRows,
+    historyStats: {
+      activeDays: histActiveDays,
+      aiActiveDays: histAiActiveDays,
+      humanActiveDays: histHumanActiveDays,
+      spanDays: 56,
+    },
+    projectRegistry,
+    prevProjectMins,
+    isPartialPeriod,
+    periodElapsedDays: elapsedDays,
     hasDeck: Boolean(plugin.agentDeck()),
   });
 }
@@ -296,6 +395,7 @@ export async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) 
     history = null;
   }
 
+  const deckProjects = (plugin.agentDeckBridge?.getProjectRegistry?.()?.projects || []).filter((p) => !p.hidden);
   const targetLabel = day.date.format(t("plugin.ddd_mmm_d_yyyy"));
   const prompt = formatAiPlanningPrompt({
     targetDateStr: dateStr,
@@ -310,6 +410,7 @@ export async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) 
     autoKeys: typeof plugin.autoKeys === "function" ? plugin.autoKeys(day.dayKey) : null,
     history,
     reviewSummary,
+    deckProjects,
   });
 
   let timezone = "";

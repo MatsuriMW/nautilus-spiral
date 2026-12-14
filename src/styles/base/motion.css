@@ -1,0 +1,149 @@
+/* ---------------- 动效、后台降耗、截图静止与无障碍减弱动态 ---------------- */
+
+/* 一直在动的只有三处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸；容量条上正在流逝的那一笔前面的小火苗 */
+@keyframes naut-pulse { from { transform: scale(1); opacity: 0.32; } to { transform: scale(3.4); opacity: 0; } }
+@keyframes naut-breathe { 50% { opacity: 0.5; } }
+@keyframes naut-pomo-breathe { 50% { opacity: 0.72; } }
+@keyframes naut-dash-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -15; } }
+@keyframes naut-ai-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes naut-flicker { 30% { transform: scale(1.1, 1.16) rotate(-3deg); } 60% { transform: scale(.96, 1.04) rotate(3deg); opacity: .82; } }
+@keyframes naut-prog-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes naut-st-grow { from { transform: scaleX(0); } }
+@keyframes naut-st-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+
+.naut-seg.naut-live { animation: naut-breathe 2.8s ease-in-out infinite; }
+.naut-seg.naut-live:hover, .naut-seg.naut-live.is-hot { animation: none; opacity: 1; }
+
+/* 入场（.naut-enter）：只在打开视图、换一天时放一次，每分钟的刷新不放。
+   轨道从早上往夜里画出来，各段按自己的开始时间（--naut-d）跟着长出来，指针转到现在，列表一行行浮上来 */
+@keyframes naut-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes naut-draw-soft { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 18% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes naut-fade { from { opacity: 0; } }
+@keyframes naut-rise { from { opacity: 0; transform: translateY(6px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes naut-sweep { from { opacity: 0; transform: rotate(-38deg); } to { opacity: 1; transform: rotate(0deg); } }
+@keyframes naut-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes naut-grow { from { transform: scaleY(0); } }
+
+.naut-enter .naut-track { animation: naut-draw .48s var(--naut-ease) backwards; }
+.naut-enter .naut-off { animation: naut-fade .28s ease-out .18s backwards; }
+.naut-enter .naut-gap { animation: naut-fade .32s ease-out .2s backwards; }
+.naut-enter .naut-seg { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards; }
+.naut-enter .naut-seg.naut-live { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }
+.naut-enter .naut-ai, .naut-enter .naut-game, .naut-enter .naut-rev { animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards; }
+.naut-enter .naut-hour, .naut-enter .naut-hour-tick, .naut-enter .naut-log { animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards; }
+.naut-enter .naut-now-g { transform-origin: 160px 160px; animation: naut-sweep .45s var(--naut-ease) .08s backwards; }
+.naut-enter .naut-handle, .naut-enter .naut-center, .naut-enter .naut-center-rev { animation: naut-fade .25s ease-out .2s backwards; }
+.naut-enter .naut-bar { transform-origin: left center; animation: naut-wipe .36s var(--naut-ease) backwards; }
+.naut-enter .naut-cap > :not(.naut-bar) { animation: naut-fade .24s ease-out .06s backwards; }
+.naut-enter .naut-list > * { animation: naut-rise .24s var(--naut-ease) backwards; animation-delay: calc(80ms + var(--naut-i, 0) * 12ms); }
+.naut-enter .naut-ai-bar { animation: naut-grow .32s var(--naut-ease) backwards; }
+.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar { animation-delay: 22ms; }
+.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar { animation-delay: 44ms; }
+.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar { animation-delay: 66ms; }
+.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar { animation-delay: 88ms; }
+.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar { animation-delay: 110ms; }
+.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar { animation-delay: 132ms; }
+
+/* 回放：指针、彗星拖尾和中间的时刻跟着连续模拟时间滑行，中间的字与指针换成强调色；呼吸先停，免得和扫过去的动作打架 */
+.naut-play-trail { fill: none; stroke: var(--naut-task); stroke-width: 15; stroke-linecap: round; opacity: 0.16; pointer-events: none; }
+.naut-playing .naut-bar > div { transition: none; }
+.naut-playing .naut-center { fill: var(--naut-task); font-weight: 700; }
+.naut-playing .naut-hover-time { color: var(--naut-task); }
+.naut-playing .naut-now { stroke: var(--naut-task); stroke-width: 1.45; opacity: 0.72; }
+.naut-playing .naut-now-dot { fill: var(--naut-task); }
+.naut-playing .naut-now-halo { fill: var(--naut-task); animation-duration: 1.05s; }
+.naut-playing .naut-seg.naut-live,
+.naut-playing .naut-ai.is-live,
+.naut-playing .naut-ai-flow,
+.naut-playing .naut-ai-live-halo,
+.naut-playing .naut-pomo-elapsed,
+.naut-playing .naut-pomo-plan,
+.naut-playing .naut-pomo-now-halo { animation: none; }
+
+/* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播（入场动画不停） */
+body:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),
+body:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before { animation-play-state: paused; }
+body:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }
+
+/* 截成 PNG 发 Telegram 的那份离屏副本：不动。系统设了「减弱动态效果」的也不动 */
+.naut-snap *,
+.naut-snap *::before,
+.naut-snap .naut-enter .naut-track,
+.naut-snap .naut-enter .naut-off,
+.naut-snap .naut-enter .naut-gap,
+.naut-snap .naut-enter .naut-seg,
+.naut-snap .naut-enter .naut-seg.naut-live,
+.naut-snap .naut-enter .naut-ai,
+.naut-snap .naut-enter .naut-game,
+.naut-snap .naut-enter .naut-rev,
+.naut-snap .naut-enter .naut-hour,
+.naut-snap .naut-enter .naut-hour-tick,
+.naut-snap .naut-enter .naut-log,
+.naut-snap .naut-enter .naut-now-g,
+.naut-snap .naut-enter .naut-handle,
+.naut-snap .naut-enter .naut-center,
+.naut-snap .naut-enter .naut-center-rev,
+.naut-snap .naut-enter .naut-bar,
+.naut-snap .naut-enter .naut-cap > :not(.naut-bar),
+.naut-snap .naut-enter .naut-list > *,
+.naut-snap .naut-enter .naut-ai-bar,
+.naut-snap .naut-seg.naut-live,
+.naut-snap .naut-ai.is-live,
+.naut-snap .naut-ai-flow,
+.naut-snap .naut-ai-live-halo,
+.naut-snap .naut-pomo-elapsed,
+.naut-snap .naut-pomo-plan,
+.naut-snap .naut-pomo-now-halo,
+.naut-snap .naut-now-halo,
+.naut-snap .naut-row.is-doing .naut-time::before,
+.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,
+.naut-snap .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .naut-root *,
+  .naut-root *::before,
+  .naut-enter .naut-track,
+  .naut-enter .naut-off,
+  .naut-enter .naut-gap,
+  .naut-enter .naut-seg,
+  .naut-enter .naut-seg.naut-live,
+  .naut-enter .naut-ai,
+  .naut-enter .naut-game,
+  .naut-enter .naut-rev,
+  .naut-enter .naut-hour,
+  .naut-enter .naut-hour-tick,
+  .naut-enter .naut-log,
+  .naut-enter .naut-now-g,
+  .naut-enter .naut-handle,
+  .naut-enter .naut-center,
+  .naut-enter .naut-center-rev,
+  .naut-enter .naut-bar,
+  .naut-enter .naut-cap > :not(.naut-bar),
+  .naut-enter .naut-list > *,
+  .naut-enter .naut-ai-bar,
+  .naut-seg.naut-live,
+  .naut-ai.is-live,
+  .naut-ai-flow,
+  .naut-ai-live-halo,
+  .naut-pomo-elapsed,
+  .naut-pomo-plan,
+  .naut-pomo-now-halo,
+  .naut-now-halo,
+  .naut-row.is-doing .naut-time::before,
+  .naut-row.is-upnext.is-doing .naut-st-dot,
+  .naut-dayrev.is-live .naut-time::before,
+  .status-bar-item.naut-status.is-forgotten,
+  .status-bar-item.naut-status,
+  .modal.naut-goal-modal *,
+  .modal.naut-goal-modal,
+  .modal.naut-status-modal *,
+  .modal.naut-status-modal *::before,
+  .naut-status-modal .modal-content > *,
+  .naut-status-modal .naut-st-day-fill,
+  .naut-status-modal .naut-st-day-now,
+  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before,
+  .naut-main-slider,
+  .naut-goal-input,
+  .naut-goal-btns { animation: none; transition: none; }
+  .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { transition: none; }
+}

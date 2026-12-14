@@ -70,6 +70,8 @@ import { QuickPanel } from "../ui/modals/quick-panel.js";
 import { StatusModal } from "../ui/modals/status-modal.js";
 import { SpiralReviewView } from "../ui/review/review-view.js";
 import { SpiralSettings } from "../ui/settings/settings-tab.js";
+import { exportActiveSpiralImage } from "../ui/spiral/export-image.js";
+import { exportActiveSpiralPlayback } from "../ui/spiral/export-playback.js";
 import { SpiralView } from "../ui/spiral/view.js";
 import {
   applyDaySchedule,
@@ -578,31 +580,23 @@ export default class NautilusSpiral extends OB.Plugin {
           editor.replaceRange("\n\n```nautilus-spiral\n```\n", { line, ch: editor.getLine(line).length });
         },
       },
-      {
-        id: "debug-spiral-labels",
-        name: t("plugin.toggle_spiral_label_bounds"),
-        hidden: true,
-        run: () => {
-          this.debugSpiralLabels = !this.debugSpiralLabels;
-          this.views().forEach((v) => v.render({ force: true }));
-        },
-      },
+      { id: "debug-spiral-labels", name: t("plugin.toggle_spiral_label_bounds"), hidden: true, run: () => { this.debugSpiralLabels = !this.debugSpiralLabels; this.views().forEach((v) => v.render({ force: true })); } },
+      { id: "export-spiral-copy", name: t("plugin.copy_spiral_image"), run: () => exportActiveSpiralImage(this, { mode: "copy" }) },
+      { id: "export-spiral-png", name: t("plugin.export_spiral_png"), run: () => exportActiveSpiralImage(this, { mode: "save" }) },
+      { id: "export-spiral-video", name: t("plugin.export_spiral_video"), run: () => exportActiveSpiralPlayback(this, { format: "video" }) },
+      { id: "export-spiral-gif", name: t("plugin.export_spiral_gif"), run: () => exportActiveSpiralPlayback(this, { format: "gif" }) },
       { id: "day-bounds", name: t("plugin.set_today_s_start_end"), run: () => new BoundsModal(this.app, this, this.today()).open() },
       { id: "open-today", name: t("plugin.open_today_s_daily_note"), run: () => this.openToday() },
       { id: "pomodoro-start", name: t("plugin.start_pomodoro_reserve_an_upcoming"), when: () => !this.settings.pomodoro?.active, run: () => this.startPomodoro() },
       { id: "pomodoro-stop", name: t("plugin.stop_current_pomodoro"), when: () => !!this.settings.pomodoro?.active, run: () => this.stopPomodoro(false, { ask: true }) },
       { id: "pomodoro-cursor", name: t("plugin.start_pomodoro_on_task_at"), editor: true, run: (editor, view) => this.startPomodoroAtCursor(editor, view) },
-      {
-        id: "calendar-refresh",
-        name: t("plugin.reload_calendars_macos_calendar_google"),
-        run: () => {
-          this.cal?.cache?.clear?.();
-          this.pastDayCache?.clear();
-          if (this.gcal) this.gcal.cals = null;
-          this.views().forEach((v) => v.render({ force: true }));
-          for (const embed of this.spiralEmbeds || []) embed.render();
-        },
-      },
+      { id: "calendar-refresh", name: t("plugin.reload_calendars_macos_calendar_google"), run: () => {
+        this.cal?.cache?.clear?.();
+        this.pastDayCache?.clear();
+        if (this.gcal) this.gcal.cals = null;
+        this.views().forEach((v) => v.render({ force: true }));
+        for (const embed of this.spiralEmbeds || []) embed.render();
+      } },
     ];
     return list;
   }
@@ -648,6 +642,7 @@ export default class NautilusSpiral extends OB.Plugin {
       }
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
+      leaf.view.customRange = null;
       leaf.view.offset = offset;
       await leaf.view.render();
     }
@@ -708,7 +703,7 @@ export default class NautilusSpiral extends OB.Plugin {
   }
 
   async computeReview(days) { return computeEstimatedVsActualReview(this, days); }
-  async computePeriodReview(mode = "week", offset = 0) { return computePeriodReviewDashboard(this, mode, offset); }
+  async computePeriodReview(mode = "week", offset = 0, rangeOpts = null) { return computePeriodReviewDashboard(this, mode, offset, rangeOpts); }
   async getAiPlanningContext(opts = {}) { return buildAiPlanningContextForDay(this, opts); }
   async copyAiPlanPrompt(opts = {}) { return copyAiPlanningPrompt(this, opts); }
   async copyAiPlannerSkill() { return copyAiPlannerSkill(this); }

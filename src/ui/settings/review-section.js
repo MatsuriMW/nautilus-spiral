@@ -48,6 +48,18 @@ export function renderReviewSettings(tab, containerEl) {
         await tab.plugin.saveData(s);
         tab.plugin.refresh();
       }));
+  new OB.Setting(containerEl)
+    .setName(t("settings.review_display_mode"))
+    .setDesc(t("settings.review_display_mode_desc"))
+    .addDropdown((d) => d
+      .addOption("auto", t("settings.review_display_auto"))
+      .addOption("full", t("settings.review_display_full"))
+      .setValue(s.reviewDisplayMode === "full" ? "full" : "auto")
+      .onChange(async (v) => {
+        s.reviewDisplayMode = v === "full" ? "full" : "auto";
+        await tab.plugin.saveData(s);
+        refreshReview();
+      }));
   tab.toggleSetting(containerEl, t("settings.review_show_trend"), t("settings.review_show_trend_desc"), "reviewShowTrend", { defaultOn: true, after: refreshReview });
   tab.toggleSetting(containerEl, t("settings.review_show_rhythm"), t("settings.review_show_rhythm_desc"), "reviewShowRhythm", { defaultOn: true, after: refreshReview });
   tab.toggleSetting(containerEl, t("settings.review_show_ai_synergy"), t("settings.review_show_ai_synergy_desc"), "reviewShowAiSynergy", { defaultOn: true, after: refreshReview });

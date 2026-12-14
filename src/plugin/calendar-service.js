@@ -1,6 +1,7 @@
 import { t } from "../i18n/index.js";
 import { isPastDate } from "../core/cache-sig.js";
 import { splitList } from "../core/path-utils.js";
+import { dayCutoffMinutes, journalDayCutoff } from "../core/time.js";
 
 /**
  * Determine whether macOS EventKit calendar integration is enabled and supported on this host.
@@ -55,10 +56,13 @@ export async function loadCalendarForDate(plugin, date, key) {
   try {
     const cfg = plugin.settings;
     const mid = date.clone().startOf("day").valueOf();
+    const nextMid = date.clone().add(1, "day").startOf("day").valueOf();
+    const cutoff = journalDayCutoff(cfg);
+    const cutoffMin = dayCutoffMinutes(cfg);
     const skip = new Set(splitList(cfg.calendarSkip));
     const items = [], allDay = [], seen = new Set();
-    const from = mid + cfg.dayStart * 60e3 * 60;
-    const to = mid + cfg.dayEnd * 60e3 * 60;
+    const from = mid + cutoff * 3600e3;
+    const to = nextMid + cutoff * 3600e3;
     const raw = [], errors = [];
     const mac = typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin);
     const gcal = typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin);
@@ -80,9 +84,9 @@ export async function loadCalendarForDate(plugin, date, key) {
       const sig = `${e.title}|${e.allDay ? "" : e.start + "-" + e.end}`;
       if (seen.has(sig)) continue;
       seen.add(sig);
-      if (e.allDay) { if (e.start < mid + 864e5 && e.end > mid) allDay.push(e); continue; }
-      const start = Math.round((e.start - mid) / 60e3);
-      const end = Math.round((e.end - mid) / 60e3);
+      if (e.allDay) { if (e.start < nextMid && e.end > mid) allDay.push(e); continue; }
+      const start = Math.max(cutoffMin, Math.round((e.start - mid) / 60e3));
+      const end = Math.min(cutoffMin + 1440, Math.round((e.end - mid) / 60e3));
       if (end <= start) continue;
       items.push({ kind: "event", state: "none", label: e.title || t("plugin.untitled"), start, end, line: -1, indent: 0, prio: false, cal: e });
     }

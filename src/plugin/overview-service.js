@@ -11,7 +11,7 @@ import { isVaultFile } from "../host/obsidian-guards.js";
 const CACHE_RETENTION_DAYS = 450;
 const yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
 
-export function overviewCfgSig(cfg = {}) {
+export function overviewCfgSig(cfg = {}, projectRegistry = null) {
   return [
     OVERVIEW_CACHE_VERSION,
     cfg.format || "YYYY-MM-DD",
@@ -22,6 +22,7 @@ export function overviewCfgSig(cfg = {}) {
     cfg.defaultDur ?? 15,
     cfg.topLevelBudgetOnly ? 1 : 0,
     cfg.priorityMarkers || "",
+    projectRegistry?.sig || "",
   ].join("|");
 }
 
@@ -100,7 +101,8 @@ export async function loadOverviewHistory(plugin, {
   signal = null,
 } = {}) {
   const cfg = plugin.settings;
-  const cfgSig = overviewCfgSig(cfg);
+  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.() || null;
+  const cfgSig = overviewCfgSig(cfg, projectRegistry);
   const cache = await ensureOverviewCache(plugin, cfgSig);
   const today = plugin.today();
   const todayStr = today.format("YYYY-MM-DD");
@@ -158,6 +160,7 @@ export async function loadOverviewHistory(plugin, {
       aiDay,
       gameSegs,
       autoKeys,
+      projectRegistry,
     });
     rawByOffset[offsetBack] = summary;
     if (!isToday) {

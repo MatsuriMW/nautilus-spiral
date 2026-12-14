@@ -2,6 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { clockDay, formatScheduleDesc, matchSchedulePreset, resolveDayBounds } from "../../core/time.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
+import { openSpiralExportMenu } from "./export-playback.js";
 
 /**
  * Render the SpiralView top navigation and action bar.
@@ -151,6 +152,18 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
     plugin.saveSoon();
     view.render({ force: true });
   };
+
+  const exportBtn = head.createEl("button", {
+    cls: "naut-playback naut-head-btn",
+    attr: { "aria-label": t("spiral.export_image_menu") },
+  });
+  if (OB.setIcon) {
+    OB.setIcon(exportBtn, "camera");
+    if (!exportBtn.querySelector("svg")) OB.setIcon(exportBtn, "download");
+  } else {
+    exportBtn.setText("📷");
+  }
+  exportBtn.onclick = (e) => openSpiralExportMenu(view, e, exportBtn);
 
   const rvBtn = head.createEl("button", {
     cls: "naut-playback",

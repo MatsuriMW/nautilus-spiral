@@ -144,6 +144,20 @@ export function gaussianSmooth1d(values, radiusDays = 5) {
 }
 
 /**
+ * Clamp Gaussian smoothing radius on short windows (<= 10 days) so ribbons remain expressive.
+ * @param {number} daysLen
+ * @param {number} [smooth]
+ * @returns {number}
+ */
+export function resolveEffectiveStreamSmooth(daysLen, smooth = 5) {
+  const s = Math.max(1, Math.round(Number(smooth) || 5));
+  if (daysLen > 0 && daysLen <= 10 && s > 3) {
+    return Math.min(s, Math.max(1, Math.floor(daysLen / 3)));
+  }
+  return s;
+}
+
+/**
  * Evaluate non-negative Catmull-Rom spline at normalized position `tNorm` in `[0, 1]`.
  * @param {ArrayLike<number>} vals
  * @param {number} tNorm

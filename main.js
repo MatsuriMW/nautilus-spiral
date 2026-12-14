@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.11.2 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.12.0 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -89,6 +89,10 @@ var ZH_MESSAGES = {
   "ai.waiting_waiting": "WAITING · 等待",
   "ai.writing_tpl": "写 {v0}",
   "ai.you_declined_authorization_in_the": "你在浏览器里拒绝了授权",
+  "chart.export_copied": "已复制图表图片到剪贴板",
+  "chart.export_copied_redacted": "已复制图表图片到剪贴板（已脱敏人名）",
+  "chart.export_failed": "导出图表图片失败",
+  "chart.export_tip": "复制或导出图表 PNG",
   "config.07_00_24_00_00": "07:00–24:00 · 00:00换日",
   "config.08_00_1_04_00": "08:00–次日04:00 · 04:00换日",
   "config.08_00_1_08_00": "08:00–次日08:00 · 08:00换日",
@@ -96,6 +100,8 @@ var ZH_MESSAGES = {
   "config.cutoff_is_after_midnight_times_tpl": "当前日界为 {v0}（凌晨时刻会归到次日 24:00+），但默认结束仅到 {v1}；{v2}–{v3} 的默认排程容量需手动扩写，或把「一天到几点结束」设为 {v4} / 日界改回 00:00（已记录的事项在螺旋上仍会自动扩框显示）。",
   "config.cutoff_tpl": "{v0}换日",
   "config.day_end_must_be_later": "结束时间必须大于开始时间，否则螺旋无法排程。",
+  "config.day_end_past_midnight_cutoff_tpl": "当前默认结束到次日 {v0}，但日记日期分界为 {v1}：{v1}–{v0} 会按当天清晨记录，不会并入前一天夜里；若希望熬夜时段归入前一天日记，请将「日记日期分界」设为 {v2}，否则可把结束改回 24:00。",
+  "config.day_start_before_cutoff_tpl": "当前默认开始时间 {v0} 早于日记日期分界 {v1}：{v0}–{v1} 实际归属前一天夜里，建议把「一天从几点开始」设为 {v1} 或之后，或把日界调早至 {v0}。",
   "config.fixed_events": "固定事件",
   "config.gaming": "游戏时间",
   "config.important_over": "重要 / 超出",
@@ -459,6 +465,11 @@ var ZH_MESSAGES = {
   "overview.stream_drift": "微动",
   "overview.stream_drift_tip": "开启或关闭星流微幅流动动画（遵循系统减少动态设置）",
   "overview.stream_export": "导出 PNG",
+  "overview.stream_baseline_lbl": "基线",
+  "overview.stream_motion_lbl": "星尘",
+  "overview.stream_settings_btn": "显示设置 ▾",
+  "overview.stream_short_smooth_hint": "短周期已自动降低平滑强度，避免走势被抹平",
+  "overview.stream_style_lbl": "风格",
   "overview.stream_expand_tip": "流向图占满宽度",
   "overview.stream_readout_hint": "移动鼠标查看单日构成 · 点击跳转该日详情",
   "overview.stream_readout_empty": "当日该维度无记录",
@@ -467,6 +478,10 @@ var ZH_MESSAGES = {
   "overview.stream_empty_switch_tpl": "切换到「{v0}」",
   "overview.stream_export_title_tpl": "Nautilus Spiral · {v0}",
   "overview.vs_typical_tpl": "和平时（前 {v0} 个有记录的日子）比：{v1}",
+  "overview.legend_btn": "图例",
+  "overview.findings_summary_tpl": "{v0} 项发现",
+  "overview.day_aside_toggle": "日详情",
+  "overview.day_extra_toggle": "专注、自评与备注",
   "overview.week_chars": "一二三四五六日",
   "overview.week_of_tpl": "{v0} 那周（中位）",
   "overview.week_prefix": "周",
@@ -528,6 +543,9 @@ var ZH_MESSAGES = {
   "overview.corr_line_tpl": "{v0}：{v1}（{v2} 天） vs {v3}：{v4} · 差异：{v5}",
   "overview.corr_rate_a": "自评 4–5 分",
   "overview.corr_rate_b": "自评 1–3 分",
+  "overview.corr_multip_focus": "多项目切换 vs 聚焦日专注块",
+  "overview.corr_multip_a": "≥4 个 AI 项目日",
+  "overview.corr_multip_b": "1–2 个 AI 项目聚焦日",
   "overview.corr_rate_start": "自评高低与当日或早起",
   "overview.corr_small_sample": "小样本",
   "overview.corr_title": "生活习惯关联",
@@ -661,6 +679,10 @@ var ZH_MESSAGES = {
   "plugin.copy_ai_plan_today": "复制给 AI 规划今日日程（含时间消费画像）",
   "plugin.copy_ai_plan_tomorrow": "复制给 AI 规划明日日程（含时间消费画像）",
   "plugin.copy_ai_planner_skill": "复制 AI 日程规划 Skill（SKILL.md，供本地 Agent 使用）",
+  "plugin.copy_spiral_image": "复制螺旋图片",
+  "plugin.export_spiral_gif": "导出全天回放 GIF",
+  "plugin.export_spiral_png": "导出螺旋 PNG",
+  "plugin.export_spiral_video": "导出全天回放视频",
   "plugin.could_not_draw_the_spiral": "螺旋图画不出来",
   "plugin.could_not_read_the_daily": "读取日记失败。",
   "plugin.current_line_is_not_an": "当前行不是可计时的手动未完成任务",
@@ -834,9 +856,12 @@ var ZH_MESSAGES = {
   "review.compared": "件已对比",
   "review.concurrency_rhythm": "人机并行与节律",
   "review.concurrent_2": "≥2 路并行",
+  "review.custom_review": "自定义复盘",
   "review.d_tpl": "跨 {v0} 天",
   "review.daily_review": "日复盘",
   "review.deviation_reasons": "偏差原因分布",
+  "review.active_project_goals": "活跃项目目标（Agent Deck）",
+  "review.period_project_outputs": "本周期活跃项目产出与长线",
   "review.done_compared_estimated_actual_off_tpl": "已完成 {v0}/{v1} · 已对比 {v2} 件：预计 {v3} · 实际 {v4} · 偏差 {v5}",
   "review.done_tpl": "已做 {v0}",
   "review.drift_tpl": "（漂移去向：{v0}）",
@@ -937,6 +962,78 @@ var ZH_MESSAGES = {
   "reviewView.copy_ai_plan": "🗓 复制 AI 规划提示词",
   "reviewView.copy_markdown": "📋 复制 Markdown",
   "reviewView.cross_day_rollovers_stalled_tasks": "🔁 跨天顺延与卡壳清单",
+  "reviewView.density_auto": "视图密度：智能精简（推荐）",
+  "reviewView.density_full": "视图密度：完整展示",
+  "reviewView.drawer_manual_estimate": "⏱ 人工计时与预估校准",
+  "reviewView.estimate_partial_hint_tpl": "当前仅 {v0} 项手动计时对比样本，再记几项后即可生成稳定校准。",
+  "reviewView.estimate_summary_tpl": "共 {v0} 项手动对比 · 整体倍率 ×{v1} · 命中 {v2} 项（±20%）· 中位 ×{v3}",
+  "reviewView.explore_in_overview": "流向图 →",
+  "reviewView.export_summary_card": "导出复盘摘要卡 (PNG)",
+  "reviewView.human_budget_title": "⏱ 已记录时间投入构成",
+  "reviewView.kpi_active_days": "活跃记录天数",
+  "reviewView.kpi_active_days_sub_tpl": "本周期已有 {v0} 天记录",
+  "reviewView.kpi_ai_output": "AI 有效产出",
+  "reviewView.kpi_ai_output_sub_tpl": "挂钟 {v0} · {v1} tok",
+  "reviewView.kpi_ai_projects": "AI 活跃项目",
+  "reviewView.kpi_alignment_sub_tpl": "主线 {v0}% · 未入日记 {v1}%",
+  "reviewView.kpi_journal_coverage": "AI 日记归档率",
+  "reviewView.kpi_journal_cov_sub_tpl": "AI 记入 {v0}% · 未入日记 {v1}%",
+  "reviewView.kpi_avg_focus_block": "平均连贯专注",
+  "reviewView.kpi_concurrent_sub_tpl": "≥2 路并发 {v0}",
+  "reviewView.kpi_done_tasks": "已完成事项",
+  "reviewView.kpi_done_val_tpl": "{v0} 项",
+  "reviewView.kpi_fulfillment_sub_tpl": "主线 {v0}/{v1} · 计划内 {v2}/{v3}",
+  "reviewView.kpi_human_ai_leverage": "人机协同倍率",
+  "reviewView.kpi_leverage_sub_tpl": "人工 {v0} · AI 挂钟 {v1}",
+  "reviewView.kpi_peak_concurrency": "峰值并发",
+  "reviewView.kpi_peak_val_tpl": "{v0} 路",
+  "reviewView.kpi_period_days_sub_tpl": "周期跨度 {v0} 天",
+  "reviewView.kpi_plan_alignment": "主线与计划对齐率",
+  "reviewView.kpi_recorded_focus": "已记录专注投入",
+  "reviewView.kpi_recorded_sub_tpl": "主线 {v0} · 事件 {v1}",
+  "reviewView.kpi_sessions_tpl": "{v0} 个会话",
+  "reviewView.manual_ref_badge": "基于手动记录 · 仅供参考",
+  "reviewView.more_actions": "更多复盘操作",
+  "reviewView.outside_plan": "计划外目录投入",
+  "reviewView.project_alignment_title": "🎯 项目投入 vs 主线计划对齐",
+  "reviewView.project_investment_title": "🎯 项目投入占比与归档构成",
+  "reviewView.recent_done_title": "✓ 本期已完成推进",
+  "reviewView.rhythm_svg_title": "🕰 24 小时人机节律脉冲",
+  "reviewView.sig_drift_tpl": "未入日记 {v0}（{v1} 个会话），未归入当期计划",
+  "reviewView.sig_friction_task_tpl": "高拉扯返工：{v0} 轮 · {v1} 个会话 · 实耗 {v2}",
+  "reviewView.sig_jump_journal": "定位日记",
+  "reviewView.sig_jump_session": "打开会话",
+  "reviewView.sig_jump_board": "打开项目看板",
+  "reviewView.open_project_board": "看板",
+  "reviewView.pinned_lbl": "置顶",
+  "reviewView.sig_priority_gap_title_tpl": "高优项目「{v0}」投入偏低",
+  "reviewView.sig_priority_gap_meta_tpl": "{v0} · 本期 {v1}，未分级项目占 {v2}%（{v3}）",
+  "reviewView.sig_jump_stream": "在流向图查看",
+  "reviewView.sig_overrun_tpl": "预估 {v0} → 实耗 {v1}，偏差较大",
+  "reviewView.sig_rollover_tpl": "连续顺延 {v0} 天（最近：{v1}）",
+  "reviewView.proj_delta_new": "新增",
+  "reviewView.sig_cooled_title_tpl": "近期主攻项目「{v0}」本期冷却",
+  "reviewView.sig_cooled_meta_tpl": "上期 {v0} → 本期 {v1}（可确认已完成或已切换重心）",
+  "reviewView.sig_crossday_meta_tpl": "跨 {v0} 天 · {v1} 轮 · {v2} · {v3}",
+  "reviewView.sig_switching_title": "多项目上下文切换偏多",
+  "reviewView.sig_switching_meta_tpl": "日均并行 {v0} 个项目，峰值 {v1} 个（{v2}）",
+  "reviewView.switching_summary_tpl": "日均并行 {v0} 个项目 · Top-2 专注度 {v1}% · 跨项目切换 {v2} 次",
+  "reviewView.switching_block_cmp_tpl": " · 聚焦日(≤2项目)均段 {v0} vs 多线日(≥4) {v1}",
+  "reviewView.crossday_threads_title": "🧵 跨天长线与深水攻坚主题",
+  "reviewView.proj_friction_title": "📊 项目轮次深度与主力 Agent",
+  "reviewView.proj_col_avg_turns": "均轮/峰值",
+  "reviewView.proj_col_agent": "主力 Agent",
+  "reviewView.proj_col_err": "异常/限额",
+  "reviewView.signals_all_clear": "本周期主线聚焦稳定，无明显阻塞或计划漂移。",
+  "reviewView.signals_title": "🧭 最值得关注的行动信号",
+  "reviewView.src_ai": "自动统计",
+  "reviewView.src_hybrid": "人机综合",
+  "reviewView.src_manual": "手动记录",
+  "reviewView.summary_card_sub_tpl": "核心客观指标 ({v0} 项)",
+  "reviewView.unlock_estimate_tpl": "再记 {v0} 项任务实耗解锁「预估校准」",
+  "reviewView.unlock_rhythm_tpl": "再记 {v0} 个活跃时段解锁「24h 节律」",
+  "reviewView.unlock_stream_tpl": "再用 {v0} 天解锁「流向图」",
+  "reviewView.unlock_trend_tpl": "再完成 {v0} 周记录解锁「预估趋势」",
   "reviewView.d_tpl": "{v0}天",
   "reviewView.day": "日",
   "reviewView.done": "✓ 最终完成",
@@ -986,6 +1083,7 @@ var ZH_MESSAGES = {
   "reviewView.this_mo": "本月",
   "reviewView.this_wk": "本周",
   "reviewView.time_budget_breakdown": "⏱ 时间账单分布（小时）",
+  "reviewView.tl_hint_period": "上轴: 人类记录 · 下轴: AI 记录 · 拖动滑窗 / 拖选区边缘改天数 / 点月份看整月",
   "reviewView.timed_avg_tpl": "{v0} 件已计时 · 均耗 {v1}",
   "reviewView.today_s_daily_note_does": "今天的日记还没创建，请先新建后再写入复盘",
   "reviewView.top_5_overestimated": "估长最多的 5 件",
@@ -993,6 +1091,10 @@ var ZH_MESSAGES = {
   "reviewView.week": "周",
   "reviewView.week_trend_tip_tpl": "{v0}: ×{v1} ({v2} 件 · {v3}→{v4})",
   "reviewView.well_calibrated": "保持当前估法",
+  "settings.review_display_auto": "智能精简（按数据密度渐进展开）",
+  "settings.review_display_full": "完整展示（展开所有可用非空模块）",
+  "settings.review_display_mode": "复盘视图密度",
+  "settings.review_display_mode_desc": "智能精简模式会根据当前已积累天数与数据厚度自动展开对应卡片，避免早期出现空图表占位",
   "settings.0_find_the_port_dsh": "0 = 自动从 lsof 找 DSH 正在监听的端口；也可以填固定端口。DSH 里要启用 dsh-token-usage-stats 插件",
   "settings.10_10_steps": "10%（十档）",
   "settings.25_4_steps": "25%（四档）",
@@ -1089,6 +1191,11 @@ var ZH_MESSAGES = {
   "settings.experience_preset_desc": "一键批量切换下方各独立开关；改动任意单项后自动解除匹配",
   "settings.expands_the_left_sidebar_and": "展开左侧栏并切到螺旋日程标签（文件列表等标签仍在，点图标切换）",
   "settings.export_data_for_widgets_external": "导出外部客户端与小组件数据",
+  "settings.export_redact_names": "导出额外脱敏词",
+  "settings.export_redact_names_desc": "导出螺旋图片时自动脱敏常见中英文人名；可补充昵称、代称或客户名（逗号分隔）",
+  "settings.export_redact_names_placeholder": "添加姓名或昵称，如：阿柴, Momo",
+  "settings.export_redact_person_names": "导出图片/视频时脱敏人名",
+  "settings.export_redact_person_names_desc": "默认开启，导出时在原位用柔和马赛克遮罩中英文姓名、称谓与 @提及；如需导出原始未脱敏标签可在此关闭",
   "settings.exports_widgets_json_and_watches": "仅在已安装且实际使用 NautilusWidgets.app 或跨平台配套客户端时才导出 widgets.json、监听 inbox/ 并追踪块定位（写入的 ^nw-* 在编辑器与阅读视图中保持视觉隐藏）",
   "settings.exports_widgets_json_and_watches_1": "仅在检测到跨平台外部配套客户端已启用并活跃读写时导出 widgets.json 并监听 inbox/（写入的 ^nw-* 保持视觉隐藏）",
   "settings.external_client_data_bridge": "🗓 外部客户端数据桥接",
@@ -1360,6 +1467,24 @@ var ZH_MESSAGES = {
   "spiral.event_time_is_slipping_away": "🔥 事件时间正在流逝",
   "spiral.events_event_time_not_yet_tpl": "事件 {v0} / {v1}：还没过去的事件时间 / 全天的事件时间（重叠的只算一次）",
   "spiral.expand_spiral_chart": "展开螺旋图",
+  "spiral.export_copied": "已复制螺旋图片到剪贴板",
+  "spiral.export_copied_redacted": "已复制螺旋图片到剪贴板（已脱敏人名）",
+  "spiral.export_copy_failed": "无法写入图片剪贴板，请改用「保存 PNG」",
+  "spiral.export_copy_image": "复制图片",
+  "spiral.export_expand_first": "请先展开螺旋图再导出",
+  "spiral.export_failed": "导出螺旋图片失败",
+  "spiral.export_gif_encoding": "正在编码 GIF…",
+  "spiral.export_image_menu": "导出或复制螺旋图片",
+  "spiral.export_open_view_first": "请先打开螺旋日程侧栏视图",
+  "spiral.export_playback_busy": "已有回放导出正在进行，请稍候",
+  "spiral.export_playback_gif": "导出全天回放 GIF",
+  "spiral.export_playback_rendering_tpl": "正在录制全天回放（{v0}/{v1}）…",
+  "spiral.export_playback_video": "导出全天回放视频",
+  "spiral.export_save_png": "保存 PNG",
+  "spiral.export_saved_tpl": "已导出图片：{v0}",
+  "spiral.export_stop_playback": "回放中暂不可导出，请先停止回放",
+  "spiral.export_video_finalizing": "正在封装回放视频…",
+  "spiral.export_video_unsupported": "当前环境不支持视频录制，请改用「导出全天回放 GIF」",
   "spiral.extra_block_s_don_t_tpl": "⚠ 多了 {v0} 块，不算主线：{v1}",
   "spiral.extra_tpl": " · 多了 {v0} 块",
   "spiral.failed": "没做成",
@@ -1563,6 +1688,10 @@ var EN_MESSAGES = {
   "ai.waiting_waiting": "WAITING · Waiting",
   "ai.writing_tpl": "Writing {v0}",
   "ai.you_declined_authorization_in_the": "You declined authorization in the browser",
+  "chart.export_copied": "Chart image copied to clipboard",
+  "chart.export_copied_redacted": "Chart image copied to clipboard (person names redacted)",
+  "chart.export_failed": "Failed to export chart image",
+  "chart.export_tip": "Copy or save chart PNG",
   "config.07_00_24_00_00": "07:00–24:00 · 00:00 cutoff",
   "config.08_00_1_04_00": "08:00–+1 04:00 · 04:00 cutoff",
   "config.08_00_1_08_00": "08:00–+1 08:00 · 08:00 cutoff",
@@ -1570,6 +1699,8 @@ var EN_MESSAGES = {
   "config.cutoff_is_after_midnight_times_tpl": 'Cutoff is {v0} (after-midnight times shift to 24:00+), while default day end is {v1}; default capacity excludes {v2}–{v3} unless expanded, so consider setting "Day ends at" to {v4} or cutoff to 00:00 (recorded items still expand the spiral automatically).',
   "config.cutoff_tpl": "{v0} cutoff",
   "config.day_end_must_be_later": "Day end must be later than day start for the spiral to schedule.",
+  "config.day_end_past_midnight_cutoff_tpl": `Default day end reaches +1 {v0}, while the daily note cutoff is {v1}: {v1}–{v0} is recorded in that morning's note rather than the previous night. Set "Daily note cutoff" to {v2} to keep late-night work in the previous day's note, or set day end back to 24:00.`,
+  "config.day_start_before_cutoff_tpl": `Default day start {v0} is earlier than the daily note cutoff {v1}: {v0}–{v1} belongs to the previous night's note. Consider setting "Day starts at" to {v1} or later, or moving the cutoff to {v0}.`,
   "config.fixed_events": "Fixed events",
   "config.gaming": "Gaming",
   "config.important_over": "Important / over",
@@ -1933,6 +2064,11 @@ var EN_MESSAGES = {
   "overview.stream_drift": "Drift",
   "overview.stream_drift_tip": "Toggle subtle Galaxy drift animation (respects reduced motion)",
   "overview.stream_export": "Export PNG",
+  "overview.stream_baseline_lbl": "Baseline",
+  "overview.stream_motion_lbl": "Stardust",
+  "overview.stream_settings_btn": "Display ▾",
+  "overview.stream_short_smooth_hint": "Smoothing auto-reduced for short window to keep daily rhythm visible",
+  "overview.stream_style_lbl": "Style",
   "overview.stream_expand_tip": "Expand stream width",
   "overview.stream_readout_hint": "Hover to inspect a day · Click to jump to day details",
   "overview.stream_readout_empty": "No data for this day",
@@ -1941,6 +2077,10 @@ var EN_MESSAGES = {
   "overview.stream_empty_switch_tpl": 'Switch to "{v0}"',
   "overview.stream_export_title_tpl": "Nautilus Spiral · {v0}",
   "overview.vs_typical_tpl": "vs typical prior {v0} days: {v1}",
+  "overview.legend_btn": "Legend",
+  "overview.findings_summary_tpl": "{v0} findings",
+  "overview.day_aside_toggle": "Day panel",
+  "overview.day_extra_toggle": "Focus, rating & note",
   "overview.week_chars": "MTWTFSS",
   "overview.week_of_tpl": "Week of {v0} (med)",
   "overview.week_prefix": "",
@@ -2002,6 +2142,9 @@ var EN_MESSAGES = {
   "overview.corr_line_tpl": "{v0}: {v1} ({v2}d) vs {v3}: {v4} · Diff: {v5}",
   "overview.corr_rate_a": "Rated 4–5",
   "overview.corr_rate_b": "Rated 1–3",
+  "overview.corr_multip_focus": "Multi-project switching vs focused days",
+  "overview.corr_multip_a": "≥4 AI project days",
+  "overview.corr_multip_b": "1–2 AI project days",
   "overview.corr_rate_start": "Self-Rating vs Day Start",
   "overview.corr_small_sample": "Small sample",
   "overview.corr_title": "Habit Correlations",
@@ -2135,6 +2278,10 @@ var EN_MESSAGES = {
   "plugin.copy_ai_plan_today": "Copy AI daily planning prompt for today (with time profile)",
   "plugin.copy_ai_plan_tomorrow": "Copy AI daily planning prompt for tomorrow (with time profile)",
   "plugin.copy_ai_planner_skill": "Copy AI daily planner Skill (SKILL.md for local agents)",
+  "plugin.copy_spiral_image": "Copy spiral image",
+  "plugin.export_spiral_gif": "Export full-day playback GIF",
+  "plugin.export_spiral_png": "Export spiral PNG",
+  "plugin.export_spiral_video": "Export full-day playback video",
   "plugin.could_not_draw_the_spiral": "Could not draw the spiral",
   "plugin.could_not_read_the_daily": "Could not read the daily note.",
   "plugin.current_line_is_not_an": "Current line is not an open manual task",
@@ -2308,9 +2455,12 @@ var EN_MESSAGES = {
   "review.compared": "compared",
   "review.concurrency_rhythm": "Concurrency & rhythm",
   "review.concurrent_2": "Concurrent ≥2",
+  "review.custom_review": "Custom Review",
   "review.d_tpl": "{v0}d",
   "review.daily_review": "Daily Review",
   "review.deviation_reasons": "Deviation reasons",
+  "review.active_project_goals": "Active Project Goals (Agent Deck)",
+  "review.period_project_outputs": "Period Project Outputs & Deep Threads",
   "review.done_compared_estimated_actual_off_tpl": "Done {v0}/{v1} · compared {v2}: estimated {v3} · actual {v4} · off by {v5}",
   "review.done_tpl": "{v0} done",
   "review.drift_tpl": " (drift: {v0})",
@@ -2411,6 +2561,78 @@ var EN_MESSAGES = {
   "reviewView.copy_ai_plan": "🗓 Copy AI Plan Prompt",
   "reviewView.copy_markdown": "📋 Copy Markdown",
   "reviewView.cross_day_rollovers_stalled_tasks": "🔁 Cross-day rollovers & stalled tasks",
+  "reviewView.density_auto": "Density: Smart compact (Recommended)",
+  "reviewView.density_full": "Density: Full display",
+  "reviewView.drawer_manual_estimate": "⏱ Manual timing & estimate calibration",
+  "reviewView.estimate_partial_hint_tpl": "Only {v0} manual timed sample(s) so far; log a few more to stabilize calibration.",
+  "reviewView.estimate_summary_tpl": "{v0} manual samples · overall ratio ×{v1} · {v2} within ±20% · median ×{v3}",
+  "reviewView.explore_in_overview": "Streamgraph →",
+  "reviewView.export_summary_card": "Export review summary card (PNG)",
+  "reviewView.human_budget_title": "⏱ Recorded time composition",
+  "reviewView.kpi_active_days": "Active days",
+  "reviewView.kpi_active_days_sub_tpl": "{v0} active day(s) in period",
+  "reviewView.kpi_ai_output": "AI output",
+  "reviewView.kpi_ai_output_sub_tpl": "Wall {v0} · {v1} tok",
+  "reviewView.kpi_ai_projects": "Active AI projects",
+  "reviewView.kpi_alignment_sub_tpl": "Mainline {v0}% · Unlinked {v1}%",
+  "reviewView.kpi_journal_coverage": "AI journal coverage",
+  "reviewView.kpi_journal_cov_sub_tpl": "AI-logged {v0}% · Unlinked {v1}%",
+  "reviewView.kpi_avg_focus_block": "Avg focus block",
+  "reviewView.kpi_concurrent_sub_tpl": "≥2 concurrent {v0}",
+  "reviewView.kpi_done_tasks": "Completed tasks",
+  "reviewView.kpi_done_val_tpl": "{v0}",
+  "reviewView.kpi_fulfillment_sub_tpl": "Main {v0}/{v1} · planned {v2}/{v3}",
+  "reviewView.kpi_human_ai_leverage": "Human-AI leverage",
+  "reviewView.kpi_leverage_sub_tpl": "Human {v0} · AI wall {v1}",
+  "reviewView.kpi_peak_concurrency": "Peak concurrency",
+  "reviewView.kpi_peak_val_tpl": "{v0}x",
+  "reviewView.kpi_period_days_sub_tpl": "{v0}d span",
+  "reviewView.kpi_plan_alignment": "Mainline & plan alignment",
+  "reviewView.kpi_recorded_focus": "Recorded focus",
+  "reviewView.kpi_recorded_sub_tpl": "Mainline {v0} · events {v1}",
+  "reviewView.kpi_sessions_tpl": "{v0} sessions",
+  "reviewView.manual_ref_badge": "Based on manual logs · for reference",
+  "reviewView.more_actions": "More review actions",
+  "reviewView.outside_plan": "Outside Today's Plan",
+  "reviewView.project_alignment_title": "🎯 Project investment vs plan alignment",
+  "reviewView.project_investment_title": "🎯 Project investment & journal coverage",
+  "reviewView.recent_done_title": "✓ Completed this period",
+  "reviewView.rhythm_svg_title": "🕰 24h human & AI pulse",
+  "reviewView.sig_drift_tpl": "Unlinked activity {v0} ({v1} sessions), outside journal plan",
+  "reviewView.sig_friction_task_tpl": "High friction: {v0} turns · {v1} sessions · {v2} actual",
+  "reviewView.sig_jump_journal": "Go to note",
+  "reviewView.sig_jump_session": "Open session",
+  "reviewView.sig_jump_board": "Open board",
+  "reviewView.open_project_board": "Board",
+  "reviewView.pinned_lbl": "Pinned",
+  "reviewView.sig_priority_gap_title_tpl": 'Priority project "{v0}" under-invested',
+  "reviewView.sig_priority_gap_meta_tpl": "{v0} · {v1} this period; unprioritized took {v2}% ({v3})",
+  "reviewView.sig_jump_stream": "View in stream",
+  "reviewView.sig_overrun_tpl": "Est. {v0} → actual {v1}",
+  "reviewView.sig_rollover_tpl": "Carried over {v0}d (latest: {v1})",
+  "reviewView.proj_delta_new": "New",
+  "reviewView.sig_cooled_title_tpl": 'Previously active project "{v0}" cooled off',
+  "reviewView.sig_cooled_meta_tpl": "Prev {v0} → now {v1} (verify if done or reprioritized)",
+  "reviewView.sig_crossday_meta_tpl": "{v0}d span · {v1} turns · {v2} · {v3}",
+  "reviewView.sig_switching_title": "Frequent multi-project switching",
+  "reviewView.sig_switching_meta_tpl": "Avg {v0} projects/day, peak {v1} ({v2})",
+  "reviewView.switching_summary_tpl": "Avg {v0} projects/day · Top-2 focus {v1}% · {v2} switches",
+  "reviewView.switching_block_cmp_tpl": " · Focused(≤2) avg block {v0} vs Multi(≥4) {v1}",
+  "reviewView.crossday_threads_title": "🧵 Cross-Day & Deep Threads",
+  "reviewView.proj_friction_title": "📊 Project Turn Depth & Primary Agent",
+  "reviewView.proj_col_avg_turns": "Avg/Peak Turns",
+  "reviewView.proj_col_agent": "Top Agent",
+  "reviewView.proj_col_err": "Err/Limit",
+  "reviewView.signals_all_clear": "Mainline focus looks steady with no major blockers or unplanned drift.",
+  "reviewView.signals_title": "🧭 Top actionable signals",
+  "reviewView.src_ai": "Auto telemetry",
+  "reviewView.src_hybrid": "Combined",
+  "reviewView.src_manual": "Manual logs",
+  "reviewView.summary_card_sub_tpl": "Key objective metrics ({v0})",
+  "reviewView.unlock_estimate_tpl": "Log {v0} more timed tasks to unlock Estimate Calibration",
+  "reviewView.unlock_rhythm_tpl": "Log {v0} more active hours to unlock 24h Rhythm",
+  "reviewView.unlock_stream_tpl": "Log {v0} more days to unlock Streamgraph",
+  "reviewView.unlock_trend_tpl": "Complete {v0} more weeks to unlock Estimate Trend",
   "reviewView.d_tpl": "{v0}d",
   "reviewView.day": "Day",
   "reviewView.done": "✓ Done",
@@ -2460,6 +2682,7 @@ var EN_MESSAGES = {
   "reviewView.this_mo": "This mo",
   "reviewView.this_wk": "This wk",
   "reviewView.time_budget_breakdown": "⏱ Time budget breakdown",
+  "reviewView.tl_hint_period": "Upper: Human · Lower: AI · Drag to slide window · Drag selection edges to resize · Click month for full month",
   "reviewView.timed_avg_tpl": "{v0} timed · avg {v1}",
   "reviewView.today_s_daily_note_does": "Today's daily note does not exist yet; please create it before saving the review",
   "reviewView.top_5_overestimated": "Top 5 overestimated",
@@ -2467,6 +2690,10 @@ var EN_MESSAGES = {
   "reviewView.week": "Week",
   "reviewView.week_trend_tip_tpl": "{v0}: ×{v1} ({v2} tasks · {v3}→{v4})",
   "reviewView.well_calibrated": "Well calibrated",
+  "settings.review_display_auto": "Smart compact (progressive by data density)",
+  "settings.review_display_full": "Full display (show all non-empty modules)",
+  "settings.review_display_mode": "Review view density",
+  "settings.review_display_mode_desc": "Smart compact progressively reveals cards as active days and telemetry accumulate, avoiding empty placeholders early on",
   "settings.0_find_the_port_dsh": "0 = find the port DSH listens on automatically via lsof; or enter a fixed port. The dsh-token-usage-stats plugin must be enabled in DSH",
   "settings.10_10_steps": "10% (10 steps)",
   "settings.25_4_steps": "25% (4 steps)",
@@ -2563,6 +2790,11 @@ var EN_MESSAGES = {
   "settings.experience_preset_desc": "Batch-apply the toggles below; customizing any individual option clears the highlight",
   "settings.expands_the_left_sidebar_and": "Expands the left sidebar and switches to the Nautilus Spiral tab (other tabs like the file list stay; click their icons to switch)",
   "settings.export_data_for_widgets_external": "Export data for widgets & external clients",
+  "settings.export_redact_names": "Extra names to redact on export",
+  "settings.export_redact_names_desc": "Common Chinese & English person names are redacted automatically on image export; add extra nicknames or names here (comma-separated)",
+  "settings.export_redact_names_placeholder": "Add name or nickname, e.g. Momo, Alex",
+  "settings.export_redact_person_names": "Redact person names on export",
+  "settings.export_redact_person_names_desc": "Enabled by default to apply an in-place soft mosaic mask over Chinese/English names, titles, and @mentions on export; turn off here to export unredacted labels",
   "settings.exports_widgets_json_and_watches": "Exports widgets.json, watches inbox/, and tracks line locators only when NautilusWidgets.app or a companion client is installed and actively in use (^nw-* locators stay visually hidden everywhere)",
   "settings.exports_widgets_json_and_watches_1": "Exports widgets.json and watches inbox/ only when a cross-platform companion client is actively in use (^nw-* locators stay visually hidden everywhere)",
   "settings.external_client_data_bridge": "🗓 External client data bridge",
@@ -2834,6 +3066,24 @@ var EN_MESSAGES = {
   "spiral.event_time_is_slipping_away": "🔥 Event time is slipping away",
   "spiral.events_event_time_not_yet_tpl": "Events {v0} / {v1}: event time not yet past / event time for the whole day (overlaps count once)",
   "spiral.expand_spiral_chart": "Expand spiral chart",
+  "spiral.export_copied": "Spiral image copied to clipboard",
+  "spiral.export_copied_redacted": "Spiral image copied to clipboard (names redacted)",
+  "spiral.export_copy_failed": "Could not copy image to clipboard; use Save PNG instead",
+  "spiral.export_copy_image": "Copy image",
+  "spiral.export_expand_first": "Expand the spiral chart first to export",
+  "spiral.export_failed": "Failed to export spiral image",
+  "spiral.export_gif_encoding": "Encoding GIF...",
+  "spiral.export_image_menu": "Export or copy spiral image",
+  "spiral.export_open_view_first": "Open the Nautilus Spiral view first",
+  "spiral.export_playback_busy": "A playback export is already in progress",
+  "spiral.export_playback_gif": "Export full-day playback GIF",
+  "spiral.export_playback_rendering_tpl": "Rendering full-day playback ({v0}/{v1})...",
+  "spiral.export_playback_video": "Export full-day playback video",
+  "spiral.export_save_png": "Save PNG",
+  "spiral.export_saved_tpl": "Exported image: {v0}",
+  "spiral.export_stop_playback": "Stop playback before exporting the spiral image",
+  "spiral.export_video_finalizing": "Finalizing playback video...",
+  "spiral.export_video_unsupported": "Video recording is unavailable here; try exporting as GIF instead",
   "spiral.extra_block_s_don_t_tpl": "⚠ {v0} extra block(s) don't count as mainline: {v1}",
   "spiral.extra_tpl": " · {v0} extra",
   "spiral.failed": "Failed",
@@ -3039,7 +3289,7 @@ function initObsidianLocale(ob = OB) {
 initObsidianLocale(OB);
 
 // src/plugin/nautilus-spiral.js
-var OB45 = __toESM(require("obsidian"), 1);
+var OB48 = __toESM(require("obsidian"), 1);
 
 // src/core/hooks.js
 function createHookRegistry() {
@@ -3222,6 +3472,7 @@ function createDefaults() {
     pinnedTasks: {},
     reviewReasons: {},
     reviewDefaultMode: "week",
+    reviewDisplayMode: "auto",
     reviewShowTrend: true,
     reviewShowRhythm: true,
     reviewShowAiSynergy: true,
@@ -3232,6 +3483,8 @@ function createDefaults() {
     spiralDepth25d: false,
     spiral25dAngle: "iso",
     showSpiralLabels: "auto",
+    exportRedactPersonNames: true,
+    exportRedactNames: "",
     progressStep: 25,
     respectEventOrder: false,
     splitTasks: true,
@@ -3620,6 +3873,12 @@ function scheduleConflictHint(cfg) {
   if (!Number.isFinite(ds) || !Number.isFinite(de) || de <= ds) {
     return t("config.day_end_must_be_later");
   }
+  if (cut > ds + 1e-6) {
+    return t("config.day_start_before_cutoff_tpl", {
+      v0: fmtHourClock(ds),
+      v1: fmtHourClock(cut)
+    });
+  }
   if (cut > 0 && de < 24 + cut) {
     const endClk = clock(de * 60), cutClk = fmtHourClock(cut);
     return t("config.cutoff_is_after_midnight_times_tpl", {
@@ -3628,6 +3887,14 @@ function scheduleConflictHint(cfg) {
       v2: endClk,
       v3: cutClk,
       v4: Math.ceil(24 + cut)
+    });
+  }
+  if (de > 24 && cut + 1e-6 < de - 24) {
+    const endClk = clock(de * 60), cutClk = fmtHourClock(cut), suggestCut = fmtHourClock(de - 24);
+    return t("config.day_end_past_midnight_cutoff_tpl", {
+      v0: endClk,
+      v1: cutClk,
+      v2: suggestCut
     });
   }
   return "";
@@ -3699,12 +3966,48 @@ function parseRangeMatch(m) {
   if (start === end && !explicitNext) return null;
   return { start, end, explicitNext };
 }
-var journalDayCutoff = (cfg) => cfg.dayCutoff ?? Math.max(0, cfg.dayEnd - 24);
+var journalDayCutoff = (cfg) => {
+  if (!cfg) return 0;
+  const raw = cfg.dayCutoff ?? Math.max(0, (Number(cfg.dayEnd) || 24) - 24);
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.min(24, n) : 0;
+};
+var dayCutoffMinutes = (cfg) => Math.round(journalDayCutoff(cfg) * 60);
 function normalize(tMin, cfg) {
-  const cutoff = Math.min(journalDayCutoff(cfg), cfg.dayStart) * 60;
-  if (tMin < cutoff) return tMin + 1440;
-  if (tMin < cfg.dayStart * 60 && tMin + 1440 <= cfg.dayEnd * 60) return tMin + 1440;
-  return tMin;
+  const cutoff = dayCutoffMinutes(cfg);
+  return tMin < cutoff ? tMin + 1440 : tMin;
+}
+function projectDaySegs(segs, cfg) {
+  const cutoff = dayCutoffMinutes(cfg);
+  return (segs || []).flatMap((seg) => {
+    if (!Array.isArray(seg) || seg.length < 2) return [];
+    const a = Number(seg[0]), b = Number(seg[1]);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return [];
+    const shifted = normalize(a, cfg);
+    if (shifted === a) return [[a, b]];
+    const split = Math.min(b, cutoff);
+    return [...split < b ? [[split, b]] : [], [shifted, split + shifted - a]];
+  });
+}
+var hasScheduleCutoff = (cfg) => Boolean(
+  cfg && (cfg.dayCutoff != null && Number.isFinite(Number(cfg.dayCutoff)) || cfg.dayEnd != null && Number.isFinite(Number(cfg.dayEnd)))
+);
+function normalizePersistedMinute(tMin, cfg) {
+  if (!Number.isFinite(tMin) || !hasScheduleCutoff(cfg)) return tMin;
+  const cutoff = dayCutoffMinutes(cfg);
+  return tMin >= cutoff + 1440 ? tMin - 1440 : tMin;
+}
+function normalizePersistedSeg(seg, cfg) {
+  if (!Array.isArray(seg) || seg.length < 2) return seg;
+  const [rawA, rawB] = seg;
+  if (!Number.isFinite(rawA) || !hasScheduleCutoff(cfg)) return [rawA, rawB];
+  const cutoff = dayCutoffMinutes(cfg);
+  if (rawA >= cutoff + 1440) {
+    const a = rawA - 1440;
+    const b = rawB == null ? null : Number.isFinite(rawB) ? Math.max(a, rawB - 1440) : rawB;
+    return [a, b];
+  }
+  return [rawA, rawB];
 }
 function parseDuration(text) {
   let m;
@@ -3881,7 +4184,7 @@ function parseActualTimeInput(rawValue, cfg = {}) {
     if (rm) {
       start = normalize(rm.start, cfg);
       end = normalize(rm.end, cfg);
-      if (end <= start) end += 1440;
+      if (end <= start || rm.explicitNext && end < 1440) end += 1440;
     } else {
       const br = /^(\d{1,2})\s*(?:-|–|—|~|～|到|至)\s*(\d{1,2})$/.exec(trimmed);
       if (br && +br[1] <= 24 && +br[2] <= 24 && +br[1] !== +br[2]) {
@@ -4387,7 +4690,7 @@ function formatGameClock(min, allow24 = false) {
   return clock(m);
 }
 function resolveGameRange({ start, end, explicitNext = false }, cfg) {
-  const dayOffset = start < journalDayCutoff(cfg) * 60 ? 1440 : 0;
+  const dayOffset = start < dayCutoffMinutes(cfg) ? 1440 : 0;
   const overnight = explicitNext || end <= start ? 1440 : 0;
   return [start + dayOffset, end + dayOffset + overnight];
 }
@@ -5596,7 +5899,7 @@ function parseJournal(content, cfg) {
         else {
           start = normalize(range.start, cfg);
           end = normalize(range.end, cfg);
-          if (end <= start) end += 1440;
+          if (end <= start || range.explicitNext && end < 1440) end += 1440;
         }
         const est = game || auto ? null : parseDuration(ts.slice((ler?.raw ?? lrRaw[0]).length));
         items.push({ ...base, kind: "task", dur: end - start, explicitDur: true, doneAt: end, actual: [start, end], est });
@@ -5644,7 +5947,7 @@ function parseJournal(content, cfg) {
         const morningSleep = eventRange.start < sleepCutoff && eventRange.end >= sleepCutoff && eventRange.end < 1440 && !rm?.explicitNext && SLEEP_EVENT_LABEL.test(label);
         const start = morningSleep ? eventRange.start : normalize(eventRange.start, cfg);
         let end = morningSleep ? eventRange.end : normalize(eventRange.end, cfg);
-        if (end <= start) end += 1440;
+        if (end <= start || rm?.explicitNext && end < 1440) end += 1440;
         items.push({ ...base, kind: "event", start, end, ...morningSleep ? { morningSleep: true } : {} });
         nodeAnc.push({ indent, kind: "event" });
         return;
@@ -6034,6 +6337,27 @@ function reconcileObservedTiming({
   };
   if (isToday) {
     const work = workLog[dayKey] || (workLog[dayKey] = {});
+    for (const segs of Object.values(work)) {
+      if (!Array.isArray(segs)) continue;
+      for (let idx = 0; idx < segs.length; idx++) {
+        if (!Array.isArray(segs[idx]) || segs[idx].length < 2) continue;
+        const [na, nb] = normalizePersistedSeg(segs[idx], cfg);
+        if (na !== segs[idx][0] || nb !== segs[idx][1]) {
+          segs[idx] = [na, nb];
+          changed = true;
+        }
+      }
+    }
+    const doneDay = doneTimes?.[dayKey];
+    if (doneDay && typeof doneDay === "object") {
+      for (const [label, at] of Object.entries(doneDay)) {
+        const normAt = normalizePersistedMinute(at, cfg);
+        if (normAt !== at) {
+          doneDay[label] = normAt;
+          changed = true;
+        }
+      }
+    }
     const isAuto = (k, item = null) => item ? isAutoTask({ auto: item.auto, label: k }, auto) : isAutoKey(k, auto);
     const openSeg = (k) => (work[k] || []).find((x) => x[1] == null);
     const hasClockKeys = /* @__PURE__ */ new Set();
@@ -6375,11 +6699,12 @@ function upsertManualActualTimeLine(text, targetLine, parsed, cfg = {}) {
   const lines = splitLines(raw);
   return upsertManualActualTimeLines(lines, targetLine, parsed, cfg) ? lines.join(eol) : raw;
 }
-function settleDoneTasks(items, doneTimesForDay = {}, { playing = false } = {}) {
+function settleDoneTasks(items, doneTimesForDay = {}, { playing = false, cfg = null } = {}) {
   for (const tk of items) {
     if (isCountedDoneTask(tk)) {
       const explicitAt = tk.doneAt;
-      const fallbackAt = tk.stamp ?? doneTimesForDay[tk.label];
+      const recordedDoneAt = doneTimesForDay[tk.label];
+      const fallbackAt = tk.stamp ?? (cfg ? normalizePersistedMinute(recordedDoneAt, cfg) : recordedDoneAt);
       const spent = resolveTaskSpentMinutes(tk);
       if (!tk.explicitDur && !tk.actual && spent >= 1) tk.dur = Math.round(spent);
       const workedEnd = tk.worked.length ? tk.worked.at(-1)[1] : null;
@@ -6461,7 +6786,7 @@ function applyWork(items, cfg, dayKey, now, dayRel, bounds = {}) {
   const today = log[dayKey] || {};
   const E = bounds.end ?? cfg.dayEnd * 60;
   const sum = (segs) => segs.reduce((n, [a, b]) => n + b - a, 0);
-  const close = (segs, est) => segs.map(([a, b]) => [a, b ?? (dayRel === 0 ? now : Math.min(E, a + est))]).filter(([a, b]) => b > a);
+  const close = (segs, est) => segs.map((seg) => normalizePersistedSeg(seg, cfg)).map(([a, b]) => [a, b ?? (dayRel === 0 ? now : Math.min(E, a + est))]).filter(([a, b]) => b > a);
   const seen = /* @__PURE__ */ new Set();
   for (const tk of items) {
     if (tk.kind === "event") {
@@ -8287,6 +8612,585 @@ function isValidDiscordWebhook(url) {
   return DISCORD_WEBHOOK_RE.test(String(url || "").trim());
 }
 
+// src/core/deck-projects.js
+var PRIO_MAP = { A: "A", P0: "A", B: "B", P1: "B", C: "C", P2: "C" };
+var PRIO_RANK = { A: 3, B: 2, C: 1 };
+var TEMP_BASENAME_RE = /^(?:ad-.*-verify-|tmp-|temp-)/i;
+function normProjPath(raw = "") {
+  const s = String(raw || "").trim().replace(/\\/g, "/");
+  if (!s) return "";
+  if (s === "/") return "/";
+  return s.replace(/\/+$/, "");
+}
+function pathCmpKey(raw = "") {
+  let p = normProjPath(raw).toLowerCase();
+  if (p.startsWith("/private/var/")) p = p.slice("/private".length);
+  else if (p.startsWith("/private/tmp/")) p = p.slice("/private".length);
+  else if (p === "/private/tmp" || p === "/private/var") p = p.slice("/private".length);
+  return p;
+}
+function isTempProjectPath(raw = "") {
+  const p = pathCmpKey(raw);
+  if (!p) return false;
+  if (/^\/(?:tmp|var\/folders|var\/tmp)(?:\/|$)/.test(p)) return true;
+  if (/(?:\/appdata\/local\/temp|^[a-z]:\/windows\/temp)(?:\/|$)/i.test(p)) return true;
+  const base = p.includes("/") ? p.split("/").filter(Boolean).pop() || "" : p;
+  return TEMP_BASENAME_RE.test(base);
+}
+function isPathInside(child = "", parent = "") {
+  const ck = pathCmpKey(child);
+  const pk = pathCmpKey(parent);
+  if (!ck || !pk) return false;
+  if (ck === pk) return true;
+  return ck.startsWith(pk === "/" ? "/" : `${pk}/`);
+}
+function looseProjKey(raw = "") {
+  return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/gu, "");
+}
+function normalizeDeckPriority(raw = "") {
+  const k = String(raw || "").trim().toUpperCase();
+  return PRIO_MAP[k] || "";
+}
+function baseNameFromPath(p = "") {
+  const norm = normProjPath(p);
+  if (!norm || norm === "/") return "";
+  const idx = norm.lastIndexOf("/");
+  return idx >= 0 ? norm.slice(idx + 1) : norm;
+}
+function parseDetailKey(key = "") {
+  const k = String(key || "").trim();
+  if (!k) return { cwd: "", name: "" };
+  if (k.startsWith("path:")) return { cwd: normProjPath(k.slice(5)), name: "" };
+  if (k.startsWith("project:")) return { cwd: "", name: k.slice(8).trim() };
+  if (k.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(k);
+      if (Array.isArray(parsed) && parsed.length >= 2) {
+        return { cwd: normProjPath(parsed[1]), name: "" };
+      }
+    } catch {
+    }
+  }
+  return { cwd: "", name: "" };
+}
+function extractDeckProjectRegistry(settings) {
+  if (!settings || typeof settings !== "object") return null;
+  const folderMap = settings.projectFolders && typeof settings.projectFolders === "object" ? settings.projectFolders : {};
+  const sidebar = settings.ui?.sidebarProjects && typeof settings.ui.sidebarProjects === "object" ? settings.ui.sidebarProjects : {};
+  const manualFolders = Array.isArray(sidebar.folders) ? sidebar.folders : [];
+  const details = sidebar.details && typeof sidebar.details === "object" ? sidebar.details : {};
+  if (!Object.keys(folderMap).length && !manualFolders.length && !Object.keys(details).length) {
+    return null;
+  }
+  const byId = /* @__PURE__ */ new Map();
+  const byPath = /* @__PURE__ */ new Map();
+  const byName = /* @__PURE__ */ new Map();
+  const ensureEntry = ({ name = "", cwd = "", key = "", canonicalName = false } = {}) => {
+    const cleanCwd = normProjPath(cwd);
+    const pKey = pathCmpKey(cleanCwd);
+    const inferredName = String(name || "").trim() || baseNameFromPath(cleanCwd);
+    const nKey = looseProjKey(inferredName);
+    let entry = pKey && byPath.get(pKey) || nKey && byName.get(nKey) || null;
+    if (!entry) {
+      const id = key || (pKey ? `path:${pKey}` : `project:${inferredName}`);
+      entry = {
+        id,
+        key: key || id,
+        name: inferredName,
+        cwd: cleanCwd,
+        priority: "",
+        pinned: false,
+        hidden: false,
+        goals: "",
+        nonGoals: "",
+        remark: "",
+        notePath: ""
+      };
+      byId.set(entry.id, entry);
+    } else {
+      if (canonicalName && inferredName) entry.name = inferredName;
+      else if (!entry.name && inferredName) entry.name = inferredName;
+      if (cleanCwd && !entry.cwd) entry.cwd = cleanCwd;
+      if (key && !entry.key) entry.key = key;
+    }
+    if (pKey) byPath.set(pKey, entry);
+    if (entry.name) {
+      const ek = looseProjKey(entry.name);
+      if (ek) byName.set(ek, entry);
+    }
+    return entry;
+  };
+  for (const [rawName, rawDir] of Object.entries(folderMap)) {
+    const name = String(rawName || "").trim();
+    const cwd = normProjPath(rawDir);
+    if (!name || !cwd) continue;
+    ensureEntry({ name, cwd, canonicalName: true });
+  }
+  for (const rawDir of manualFolders) {
+    const cwd = normProjPath(rawDir);
+    if (!cwd) continue;
+    ensureEntry({ cwd });
+  }
+  const hiddenPaths = /* @__PURE__ */ new Set();
+  const rawHiddenKeys = /* @__PURE__ */ new Set();
+  const addHiddenCandidate = (raw) => {
+    const s = String(raw || "").trim();
+    if (!s) return;
+    const k1 = looseProjKey(s);
+    if (k1) rawHiddenKeys.add(k1);
+    const stripped = s.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    const k2 = looseProjKey(stripped);
+    if (k2) rawHiddenKeys.add(k2);
+  };
+  for (const [dKey, detail] of Object.entries(details)) {
+    if (!detail || typeof detail !== "object") continue;
+    const keyMeta = parseDetailKey(dKey);
+    const cwd = normProjPath(detail.folder?.cwd || keyMeta.cwd);
+    const name = String(detail.folder?.name || keyMeta.name || (typeof detail.hidden === "string" ? detail.hidden : "")).trim();
+    const isHidden = Boolean(detail.hidden);
+    if (isHidden) {
+      if (cwd) hiddenPaths.add(cwd);
+      addHiddenCandidate(name);
+      addHiddenCandidate(baseNameFromPath(cwd));
+      if (typeof detail.hidden === "string") addHiddenCandidate(detail.hidden);
+    }
+    const entry = ensureEntry({ name, cwd, key: dKey });
+    entry.key = dKey;
+    const prio = normalizeDeckPriority(detail.priority);
+    if (prio) entry.priority = prio;
+    if (detail.pinned) entry.pinned = true;
+    if (isHidden) entry.hidden = true;
+    if (typeof detail.goals === "string" && detail.goals.trim()) entry.goals = detail.goals.trim();
+    if (typeof detail.nonGoals === "string" && detail.nonGoals.trim()) entry.nonGoals = detail.nonGoals.trim();
+    if (typeof detail.remark === "string" && detail.remark.trim()) entry.remark = detail.remark.trim();
+    if (typeof detail.notePath === "string" && detail.notePath.trim()) entry.notePath = detail.notePath.trim();
+  }
+  const projects = [...byId.values()].filter((p) => p.name);
+  const visibleNameKeys = /* @__PURE__ */ new Set();
+  for (const p of projects) {
+    if (p.hidden) continue;
+    const nk = looseProjKey(p.name);
+    if (nk) visibleNameKeys.add(nk);
+    const bk = looseProjKey(baseNameFromPath(p.cwd));
+    if (bk) visibleNameKeys.add(bk);
+  }
+  const hiddenNames = [...rawHiddenKeys].filter((hk) => !visibleNameKeys.has(hk));
+  const sigParts = projects.map((p) => `${p.name}|${pathCmpKey(p.cwd)}|${p.priority}|${p.pinned ? 1 : 0}|${p.hidden ? 1 : 0}`).sort();
+  return {
+    projects,
+    hiddenPaths: [...hiddenPaths],
+    hiddenNames,
+    sig: sigParts.join(";")
+  };
+}
+function normalizeProjectSnapshot(snap) {
+  if (!snap || typeof snap !== "object") return null;
+  const rawProjects = Array.isArray(snap.projects) ? snap.projects : [];
+  const projects = rawProjects.filter((p) => p && !p.hidden && (p.name || p.cwd)).map((p) => {
+    const cwd = normProjPath(p.cwd || "");
+    const name = String(p.name || "").trim() || baseNameFromPath(cwd);
+    const prio = normalizeDeckPriority(p.priority);
+    return {
+      id: String(p.id || (cwd ? `path:${pathCmpKey(cwd)}` : `project:${name}`)),
+      key: String(p.key || p.id || ""),
+      name,
+      cwd,
+      priority: prio,
+      pinned: Boolean(p.pinned),
+      hidden: false,
+      goals: String(p.goals || "").trim(),
+      nonGoals: String(p.nonGoals || "").trim(),
+      ruleSummary: String(p.ruleSummary || "").trim(),
+      ruleFile: String(p.ruleFile || "").trim(),
+      remark: String(p.remark || "").trim(),
+      notePath: String(p.notePath || "").trim(),
+      hasLiveBlocker: Boolean(p.hasLiveBlocker)
+    };
+  }).filter((p) => p.name);
+  const hiddenPaths = Array.isArray(snap.hiddenPaths) ? snap.hiddenPaths.map(normProjPath).filter(Boolean) : [];
+  const hiddenNames = Array.isArray(snap.hiddenNames) ? snap.hiddenNames.map((n) => looseProjKey(n)).filter(Boolean) : [];
+  const assignedBySid = snap.assignedBySid && typeof snap.assignedBySid === "object" ? snap.assignedBySid : {};
+  const sessionHighlights = snap.sessionHighlights && typeof snap.sessionHighlights === "object" ? snap.sessionHighlights : {};
+  const sig = typeof snap.sig === "string" && snap.sig ? snap.sig : [
+    ...projects.map((p) => `${p.name}|${pathCmpKey(p.cwd)}|${p.priority}|${p.pinned ? 1 : 0}|0`).sort(),
+    `hp:${hiddenPaths.map(pathCmpKey).sort().join(",")}`,
+    `hn:${[...hiddenNames].sort().join(",")}`
+  ].join(";");
+  return { projects, hiddenPaths, hiddenNames, assignedBySid, sessionHighlights, sig };
+}
+function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", project = "", sid = "" } = {}) {
+  const assigned = sid && registry?.assignedBySid?.[sid] ? registry.assignedBySid[sid] : null;
+  const effCwd = normProjPath(assigned?.root || cwd);
+  const rawNames = [assigned?.name, proj, project, dir].map((s) => String(s || "").trim()).filter(Boolean);
+  if (!registry || typeof registry !== "object") {
+    if (effCwd && /\/(?:var\/folders|private\/tmp\/ad-|tmp\/ad-)/i.test(effCwd)) {
+      return { hidden: true, name: "", info: null };
+    }
+    return { hidden: false, name: "", info: null };
+  }
+  const hiddenPaths = registry.hiddenPaths || [];
+  const hiddenNames = new Set(registry.hiddenNames || []);
+  if (effCwd && hiddenPaths.some((hp) => isPathInside(effCwd, hp))) {
+    return { hidden: true, name: "", info: null };
+  }
+  const activeProjects = (registry.projects || []).filter((p) => !p.hidden);
+  if (effCwd) {
+    let best = null;
+    for (const p of activeProjects) {
+      if (p.cwd && isPathInside(effCwd, p.cwd)) {
+        if (!best || p.cwd.length > best.cwd.length) best = p;
+      }
+    }
+    if (best) return { hidden: false, name: best.name, info: best };
+  }
+  for (const rn of rawNames) {
+    const low = rn.toLowerCase();
+    const exact = activeProjects.find((p) => p.name.toLowerCase() === low);
+    if (exact) return { hidden: false, name: exact.name, info: exact };
+    const lk = looseProjKey(rn);
+    if (lk) {
+      const loose = activeProjects.filter((p) => looseProjKey(p.name) === lk);
+      if (loose.length === 1) return { hidden: false, name: loose[0].name, info: loose[0] };
+    }
+  }
+  const fallbackNames = effCwd ? [...rawNames, baseNameFromPath(effCwd)] : rawNames;
+  if (fallbackNames.some((nm) => hiddenNames.has(looseProjKey(nm)))) {
+    return { hidden: true, name: "", info: null };
+  }
+  if (isTempProjectPath(effCwd) || !effCwd && isTempProjectPath(dir)) {
+    return { hidden: true, name: "", info: null };
+  }
+  if (assigned?.name) return { hidden: false, name: assigned.name, info: null };
+  if (assigned?.root) return { hidden: false, name: baseNameFromPath(assigned.root), info: null };
+  return { hidden: false, name: "", info: null };
+}
+function selectPriorityDeckProjects(deckProjects = [], periodProjects = [], limit = 5) {
+  const spentByKey = /* @__PURE__ */ new Map();
+  for (const pp of periodProjects || []) {
+    const lk = looseProjKey(pp?.name || pp?.key);
+    if (lk) spentByKey.set(lk, (spentByKey.get(lk) || 0) + (Number(pp.agentMin) || 0));
+  }
+  const hasExplicitScope = (p) => Number(Boolean(p.pinned || p.priority === "A" || p.priority === "B" || p.goals || p.nonGoals));
+  return (deckProjects || []).filter((p) => {
+    if (!p || p.hidden) return false;
+    if (hasExplicitScope(p)) return true;
+    return Boolean(p.ruleSummary && (spentByKey.get(looseProjKey(p.name)) || 0) > 0);
+  }).sort((a, b) => Number(b.pinned) - Number(a.pinned) || (PRIO_RANK[b.priority] || 0) - (PRIO_RANK[a.priority] || 0) || hasExplicitScope(b) - hasExplicitScope(a) || (spentByKey.get(looseProjKey(b.name)) || 0) - (spentByKey.get(looseProjKey(a.name)) || 0) || a.name.localeCompare(b.name)).slice(0, limit);
+}
+function computeProjectDeltas(currentProjects = [], prevProjectMins = null, deckProjects = [], { suppressCooled = false } = {}) {
+  const prevMap = prevProjectMins && typeof prevProjectMins === "object" ? prevProjectMins : null;
+  const hasPrevData = Boolean(prevMap && Object.keys(prevMap).length > 0);
+  const deckByKey = /* @__PURE__ */ new Map();
+  for (const dp of deckProjects || []) {
+    const lk = looseProjKey(dp?.name);
+    if (lk && !dp.hidden) deckByKey.set(lk, dp);
+  }
+  const curMinByKey = /* @__PURE__ */ new Map();
+  const projects = (currentProjects || []).map((p) => {
+    const lk = looseProjKey(p?.name || p?.key);
+    if (!p || p.key === "__other__" || !lk) return { ...p, prevMin: 0, deltaMin: 0, deltaPct: null, isNew: false };
+    curMinByKey.set(lk, (curMinByKey.get(lk) || 0) + (Number(p.agentMin) || 0));
+    const prevEntry = prevMap?.[lk];
+    const prevMin = Number(typeof prevEntry === "number" ? prevEntry : prevEntry?.agentMin) || 0;
+    const curMin = Number(p.agentMin) || 0;
+    const deltaMin = curMin - prevMin;
+    const deltaPct = prevMin >= 15 ? Math.round(deltaMin / prevMin * 100) : null;
+    const isNew = Boolean(hasPrevData && prevMin === 0 && curMin >= 15);
+    return { ...p, prevMin, deltaMin, deltaPct, isNew };
+  });
+  const cooledProjects = [];
+  if (hasPrevData && !suppressCooled) {
+    for (const [lk, rawPrev] of Object.entries(prevMap)) {
+      if (!lk || lk === "other" || lk === "未归类" || lk === "untagged") continue;
+      const prevMin = Number(typeof rawPrev === "number" ? rawPrev : rawPrev?.agentMin) || 0;
+      const prevName = String((typeof rawPrev === "object" ? rawPrev?.name : "") || lk);
+      if (prevMin < 60 || isTempProjectPath(prevName)) continue;
+      const curMin = curMinByKey.get(lk) || 0;
+      if (curMin > Math.min(10, Math.round(prevMin * 0.1))) continue;
+      const dp = deckByKey.get(lk) || null;
+      cooledProjects.push({
+        key: dp?.name || prevName,
+        name: dp?.name || prevName,
+        prevMin,
+        agentMin: curMin,
+        cwd: dp?.cwd || "",
+        notePath: dp?.notePath || "",
+        hasLiveBlocker: Boolean(dp?.hasLiveBlocker)
+      });
+    }
+    cooledProjects.sort((a, b) => b.prevMin - a.prevMin || a.name.localeCompare(b.name));
+  }
+  return { projects, cooledProjects: cooledProjects.slice(0, 3) };
+}
+function computeProjectSwitchingMetrics(dailyRows = []) {
+  let activeDays = 0;
+  let projSum = 0;
+  let switchCount = 0;
+  let maxProjectsDay = null;
+  let totalProjMin = 0;
+  const periodProjMin = /* @__PURE__ */ new Map();
+  let focusedSegMin = 0, focusedSegs = 0, focusedDays = 0;
+  let multiSegMin = 0, multiSegs = 0, multiDays = 0;
+  for (const row of dailyRows || []) {
+    const projs = Array.isArray(row?.projects) ? row.projects : [];
+    const count = projs.length;
+    if (count > 0) {
+      activeDays += 1;
+      projSum += count;
+      if (!maxProjectsDay || count > maxProjectsDay.count || count === maxProjectsDay.count && String(row.dateStr || "") > String(maxProjectsDay.dateStr || "")) {
+        maxProjectsDay = {
+          dayKey: row.dayKey || "",
+          dateStr: row.dateStr || row.dayKey || "",
+          count,
+          names: projs.map((p) => p.name).filter(Boolean).slice(0, 5)
+        };
+      }
+      const events = [];
+      for (const p of projs) {
+        const min = Number(p.min) || 0;
+        totalProjMin += min;
+        const k = p.key || p.name;
+        if (k) periodProjMin.set(k, (periodProjMin.get(k) || 0) + min);
+        for (const [a, b] of p.segs || []) {
+          if (Number.isFinite(a) && Number.isFinite(b) && b > a) events.push([a, b, k]);
+        }
+      }
+      events.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+      let prevKey = "";
+      for (const ev of events) {
+        if (!ev[2]) continue;
+        if (prevKey && ev[2] !== prevKey) switchCount += 1;
+        prevKey = ev[2];
+      }
+    }
+    const hSegs = Number(row?.humanSegs) || 0;
+    const hMin = Number(row?.humanSegMin) || 0;
+    if (count > 0 && count <= 2 && hSegs > 0) {
+      focusedDays += 1;
+      focusedSegs += hSegs;
+      focusedSegMin += hMin;
+    } else if (count >= 4 && hSegs > 0) {
+      multiDays += 1;
+      multiSegs += hSegs;
+      multiSegMin += hMin;
+    }
+  }
+  const sortedTotals = [...periodProjMin.values()].sort((a, b) => b - a);
+  const top2Min = (sortedTotals[0] || 0) + (sortedTotals[1] || 0);
+  return {
+    activeDays,
+    avgProjectsPerDay: activeDays > 0 ? Math.round(projSum / activeDays * 10) / 10 : 0,
+    maxProjectsDay,
+    top2Share: totalProjMin > 0 ? Math.min(1, top2Min / totalProjMin) : 0,
+    switchCount,
+    focusedDays,
+    multiDays,
+    focusedAvgSegMin: focusedSegs > 0 ? Math.round(focusedSegMin / focusedSegs) : 0,
+    multiAvgSegMin: multiSegs > 0 ? Math.round(multiSegMin / multiSegs) : 0
+  };
+}
+function buildProjectDeepInsights(sessionRecords = [], projectsMap = /* @__PURE__ */ new Map()) {
+  const bySid = /* @__PURE__ */ new Map();
+  const byProj = /* @__PURE__ */ new Map();
+  let totalErrors = 0;
+  let totalLimits = 0;
+  for (const r of sessionRecords || []) {
+    if (!r || r.hidden) continue;
+    const sid = String(r.sid || "");
+    const pKey = r.project || "__other__";
+    const min = Number(r.agentMin) || 0;
+    const turns = Number(r.turns) || 0;
+    const tokens = Number(r.tokens) || 0;
+    const day = String(r.dayKey || "");
+    const agent = String(r.agent || "").trim();
+    const model = String(r.model || "").trim();
+    if (sid) {
+      let th = bySid.get(sid);
+      if (!th) {
+        th = {
+          sid,
+          agent: agent || "claude",
+          project: r.project || "",
+          title: String(r.title || r.dir || sid).trim(),
+          days: /* @__PURE__ */ new Set(),
+          totalMin: 0,
+          totalTurns: 0,
+          totalTokens: 0,
+          excerpt: "",
+          err: false,
+          limit: false,
+          isCrossDay: false,
+          latestDay: day
+        };
+        bySid.set(sid, th);
+      }
+      if (day) th.days.add(day);
+      th.totalMin += min;
+      th.totalTurns += turns;
+      th.totalTokens += tokens;
+      if (r.isCrossDay) th.isCrossDay = true;
+      if (r.err) th.err = true;
+      if (r.limit) th.limit = true;
+      if (r.project && !th.project) th.project = r.project;
+      if (r.title && (!th.title || th.title === sid)) th.title = r.title;
+      if (r.excerpt && day >= th.latestDay) {
+        th.excerpt = r.excerpt;
+        th.latestDay = day;
+      } else if (r.excerpt && !th.excerpt) {
+        th.excerpt = r.excerpt;
+      }
+      if (day >= th.latestDay) th.latestDay = day;
+    }
+    let ps = byProj.get(pKey);
+    if (!ps) {
+      ps = { maxTurns: 0, errSids: /* @__PURE__ */ new Set(), limitSids: /* @__PURE__ */ new Set(), hasLiveBlocker: false, agents: /* @__PURE__ */ new Map(), models: /* @__PURE__ */ new Map(), conclBySid: /* @__PURE__ */ new Map() };
+      byProj.set(pKey, ps);
+    }
+    if (turns > ps.maxTurns) ps.maxTurns = turns;
+    if (r.err && sid) ps.errSids.add(sid);
+    if (r.limit && sid) ps.limitSids.add(sid);
+    if (r.liveBlocker) ps.hasLiveBlocker = true;
+    if (agent) {
+      const am = ps.agents.get(agent) || { id: agent, min: 0, sessions: 0 };
+      am.min += min;
+      am.sessions += 1;
+      ps.agents.set(agent, am);
+    }
+    if (model) {
+      const mm = ps.models.get(model) || { id: model, min: 0, sessions: 0 };
+      mm.min += min;
+      mm.sessions += 1;
+      ps.models.set(model, mm);
+    }
+    if (r.excerpt && sid) {
+      ps.conclBySid.set(sid, { sid, day, title: r.title || "", text: r.excerpt, min });
+    }
+  }
+  for (const [pKey, rec] of projectsMap.entries()) {
+    const ps = byProj.get(pKey);
+    const sessions = Math.max(1, Number(rec.sessions) || 0);
+    rec.avgTurns = Math.round((Number(rec.turns) || 0) / sessions * 10) / 10;
+    rec.maxTurns = ps ? ps.maxTurns : 0;
+    rec.errorCount = ps ? ps.errSids.size : 0;
+    rec.limitCount = ps ? ps.limitSids.size : 0;
+    if (ps?.hasLiveBlocker) rec.hasLiveBlocker = true;
+    totalErrors += rec.errorCount;
+    totalLimits += rec.limitCount;
+    rec.agents = ps ? [...ps.agents.values()].sort((a, b) => b.min - a.min || b.sessions - a.sessions) : [];
+    rec.topAgent = rec.agents[0]?.id || "";
+    rec.models = ps ? [...ps.models.values()].sort((a, b) => b.min - a.min || b.sessions - a.sessions) : [];
+    rec.conclusions = ps ? [...ps.conclBySid.values()].sort((a, b) => b.day.localeCompare(a.day) || b.min - a.min).slice(0, 3) : [];
+  }
+  const crossDayThreads = [...bySid.values()].map((th) => ({
+    sid: th.sid,
+    agent: th.agent,
+    project: th.project,
+    title: th.title,
+    daysCount: Math.max(th.days.size, th.isCrossDay ? 2 : 1),
+    days: [...th.days].sort(),
+    totalMin: Math.round(th.totalMin),
+    totalTurns: th.totalTurns,
+    totalTokens: Math.round(th.totalTokens),
+    excerpt: th.excerpt,
+    err: th.err,
+    limit: th.limit
+  })).filter((th) => th.daysCount >= 2 || th.totalTurns >= 15 && th.totalMin >= 45).sort((a, b) => (b.daysCount >= 2 ? 1 : 0) - (a.daysCount >= 2 ? 1 : 0) || b.daysCount - a.daysCount || b.totalTurns - a.totalTurns || b.totalMin - a.totalMin).slice(0, 6);
+  return { crossDayThreads, totalErrors, totalLimits };
+}
+function formatProjectReviewPromptLines(review, {
+  pinnedLbl = "Pinned",
+  goalsHeading = "Active Project Goals",
+  outputsHeading = "Project Outputs & Deep Threads",
+  crossDayHeading = "Cross-Day & Deep Threads",
+  durFn = (m) => `${Math.round(m)}m`
+} = {}) {
+  const ai = review?.agentInsights || {};
+  const deckProjects = Array.isArray(ai.deckProjects) ? ai.deckProjects : [];
+  const periodProjects = Array.isArray(ai.projects) ? ai.projects : [];
+  const crossDay = Array.isArray(ai.crossDayThreads) ? ai.crossDayThreads : [];
+  const picks = selectPriorityDeckProjects(deckProjects, periodProjects, 5).filter((p) => p.goals || p.nonGoals || p.ruleSummary || p.priority || p.pinned);
+  const periodByKey = /* @__PURE__ */ new Map();
+  for (const pp of periodProjects) {
+    if (!pp || pp.key === "__other__") continue;
+    const lk = looseProjKey(pp.name || pp.key);
+    if (lk) periodByKey.set(lk, pp);
+  }
+  const ordered = [];
+  const seenKey = /* @__PURE__ */ new Set();
+  for (const p of picks) {
+    const lk = looseProjKey(p.name);
+    if (!lk || seenKey.has(lk)) continue;
+    seenKey.add(lk);
+    ordered.push({ deck: p, period: periodByKey.get(lk) || null });
+  }
+  for (const pp of periodProjects) {
+    if (!pp || pp.key === "__other__") continue;
+    const lk = looseProjKey(pp.name || pp.key);
+    if (!lk || seenKey.has(lk)) continue;
+    if (!pp.conclusions?.length) continue;
+    seenKey.add(lk);
+    ordered.push({ deck: null, period: pp });
+  }
+  const hasOutputs = ordered.some(({ period }) => Boolean(period?.conclusions?.length));
+  if (!ordered.length && !crossDay.length) return [];
+  const lines = [`### ${picks.length ? goalsHeading : outputsHeading}`];
+  for (const { deck, period } of ordered.slice(0, 6)) {
+    const name = deck?.name || period?.name || "";
+    const prio = deck?.priority || period?.priority || "";
+    const pinned = Boolean(deck?.pinned || period?.pinned);
+    const tags = [prio ? `[${prio}]` : "", pinned ? pinnedLbl : ""].filter(Boolean).join(" ");
+    const gParts = [];
+    if (period?.agentMin > 0) {
+      const prevTxt = period.prevMin > 0 ? ` (prev ${durFn(period.prevMin)})` : "";
+      const turnsTxt = (period.avgTurns || 0) >= 3 ? `, avg ${period.avgTurns}t` : "";
+      gParts.push(`${durFn(period.agentMin)}${prevTxt}${turnsTxt}`);
+    }
+    const goals = deck?.goals || period?.goals || "";
+    const nonGoals = deck?.nonGoals || period?.nonGoals || "";
+    const ruleSummary = deck?.ruleSummary || period?.ruleSummary || "";
+    if (goals) gParts.push(`Goals: ${goals.slice(0, 120)}`);
+    if (nonGoals) gParts.push(`Non-Goals: ${nonGoals.slice(0, 100)}`);
+    if (!goals && !nonGoals && ruleSummary) gParts.push(`Scope: ${ruleSummary.slice(0, 120)}`);
+    lines.push(`- ${tags ? `${tags} ` : ""}**${name}**${gParts.length ? ` — ${gParts.join(" · ")}` : ""}`);
+    for (const c of (period?.conclusions || []).slice(0, 3)) {
+      const titleBit = c.title ? `${c.title}: ` : "";
+      lines.push(`  - ${titleBit}${c.text}`);
+    }
+  }
+  if (hasOutputs && crossDay.length) {
+    lines.push(`- **${crossDayHeading}**：`);
+    for (const th of crossDay.slice(0, 3)) {
+      const projTxt = th.project ? `[${th.project}] ` : "";
+      lines.push(`  - ${projTxt}${th.title}（${th.daysCount}d · ${th.totalTurns}t · ${durFn(th.totalMin)}）`);
+    }
+  }
+  return lines;
+}
+function findPriorityInvestmentMismatch(periodProjects = [], deckProjects = []) {
+  const list = Array.isArray(periodProjects) ? periodProjects : [];
+  const totalMin = list.reduce((n, p) => n + (Number(p?.agentMin) || 0), 0);
+  if (totalMin < 45) return null;
+  const highPrio = (deckProjects || []).filter((p) => p && !p.hidden && (p.priority === "A" || p.pinned));
+  if (!highPrio.length) return null;
+  const findPeriodMin = (dp) => {
+    const dk = looseProjKey(dp.name);
+    const ck = pathCmpKey(dp.cwd);
+    const hit = list.find((pp) => dk && looseProjKey(pp.name) === dk || ck && pp.cwd && isPathInside(pp.cwd, dp.cwd));
+    return Number(hit?.agentMin) || 0;
+  };
+  const neglectedList = highPrio.map((dp) => ({ ...dp, agentMin: findPeriodMin(dp) })).filter((dp) => dp.agentMin < 15).sort((a, b) => Number(b.pinned) - Number(a.pinned) || (PRIO_RANK[b.priority] || 0) - (PRIO_RANK[a.priority] || 0) || a.agentMin - b.agentMin);
+  if (!neglectedList.length) return null;
+  const unprioritizedMin = list.filter((p) => !p?.priority && !p?.pinned).reduce((n, p) => n + (Number(p?.agentMin) || 0), 0);
+  const unprioritizedShare = unprioritizedMin / totalMin;
+  if (unprioritizedMin < 45 || unprioritizedShare < 0.5) return null;
+  return {
+    neglected: neglectedList[0],
+    unprioritizedMin,
+    unprioritizedShare,
+    totalMin
+  };
+}
+
 // src/protocol/agent-deck.js
 function attachCrossDayBlockKeys(days, autoLogState) {
   const crossDay = /* @__PURE__ */ new Map();
@@ -8378,6 +9282,16 @@ var AgentDeckAdapter = class {
   openSession(_sid, _agent) {
     return false;
   }
+  /** @returns {Record<string, any> | null} */
+  getProjectRegistry() {
+    return null;
+  }
+  canOpenProjectBoard() {
+    return false;
+  }
+  openProjectTaskBoard(_opts) {
+    return false;
+  }
   getOwnJournalPolicy() {
     return null;
   }
@@ -8401,8 +9315,8 @@ var ObsidianAgentDeckBridge = class extends AgentDeckAdapter {
     return this.isAvailable() ? "obsidian-live" : "none";
   }
   getCatalog() {
-    const deck = this.getRawPlugin();
-    return deck?.catalog || deck?.agents || {};
+    const d = this.getRawPlugin();
+    return d?.catalog || d?.agents || {};
   }
   getAiUsageSnapshot(format) {
     const deck = this.getRawPlugin();
@@ -8506,6 +9420,24 @@ var ObsidianAgentDeckBridge = class extends AgentDeckAdapter {
     }
     return false;
   }
+  getProjectRegistry() {
+    const deck = this.getRawPlugin();
+    const snap = typeof deck?.spiralProjectSnapshot === "function" ? deck.spiralProjectSnapshot() : null;
+    return snap ? normalizeProjectSnapshot(snap) : extractDeckProjectRegistry(deck?.settings);
+  }
+  canOpenProjectBoard() {
+    return typeof this.getRawPlugin()?.openProjectTaskBoard === "function";
+  }
+  openProjectTaskBoard(opts = {}) {
+    const deck = this.getRawPlugin();
+    if (!deck || typeof deck.openProjectTaskBoard !== "function") return false;
+    try {
+      deck.openProjectTaskBoard(opts);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   getOwnJournalPolicy() {
     const deck = this.getRawPlugin();
     return typeof deck?.getOwnJournalPolicy === "function" ? deck.getOwnJournalPolicy() : null;
@@ -8582,6 +9514,9 @@ var ReadOnlySnapshotAgentDeckAdapter = class extends AgentDeckAdapter {
   getSessionState(sid) {
     return this.getSessionMeta(sid)?.state || null;
   }
+  getProjectRegistry() {
+    return this._snap.projectRegistry ? normalizeProjectSnapshot(this._snap.projectRegistry) : null;
+  }
   getOwnJournalPolicy() {
     return this._snap.journalPolicy || null;
   }
@@ -8596,7 +9531,7 @@ function extractAutoKeysFromState(dayStateObj = {}) {
   }
   return out;
 }
-function buildAgentDeckReadOnlySnapshot({ usageStore, autoLogState, taskBindings, sessionMeta, journalPolicy, dateNow = /* @__PURE__ */ new Date() } = {}) {
+function buildAgentDeckReadOnlySnapshot({ usageStore, autoLogState, taskBindings, sessionMeta, journalPolicy, projectRegistry, dateNow = /* @__PURE__ */ new Date() } = {}) {
   return {
     schemaVersion: 1,
     generatedAt: dateNow.getTime(),
@@ -8607,7 +9542,8 @@ function buildAgentDeckReadOnlySnapshot({ usageStore, autoLogState, taskBindings
     autoLogState: autoLogState || {},
     taskBindings: taskBindings || {},
     sessionMeta: sessionMeta instanceof Map ? Object.fromEntries(sessionMeta.entries()) : sessionMeta || {},
-    journalPolicy: journalPolicy || null
+    journalPolicy: journalPolicy || null,
+    projectRegistry: projectRegistry || null
   };
 }
 
@@ -8647,7 +9583,7 @@ function aiPick(day, cfg) {
   if (keep.length === Object.keys(by).length) return day;
   if (!keep.length) return null;
   const list = (day.list || []).filter((x) => on.has(aiAgent(x)));
-  const segs = unionSegs(keep.flatMap((k) => by[k].segs.map(([a, b]) => [a, b])));
+  const segs = unionSegs(keep.flatMap((k) => (by[k].segs || []).map(([a, b]) => [a, b])));
   const sum = (f) => keep.every((k) => by[k][f] != null) ? keep.reduce((n, k) => n + by[k][f], 0) : day[f];
   const proj = {};
   for (const [name, p] of Object.entries(day.proj || {})) {
@@ -8677,14 +9613,7 @@ function aiPick(day, cfg) {
 function projectAiDay(raw, cfg) {
   const day = aiPick(raw, cfg);
   if (!day) return null;
-  const start = cfg.dayStart * 60;
-  const project = (segs) => (segs || []).flatMap(([a, b]) => {
-    const shifted = normalize(a, cfg);
-    if (shifted === a) return [[a, b]];
-    const split = Math.min(b, start);
-    return [...split < b ? [[split, b]] : [], [shifted, split + shifted - a]];
-  });
-  const entry = (row) => ({ ...row, segs: project(row.segs) });
+  const entry = (row) => ({ ...row, segs: projectDaySegs(row.segs, cfg) });
   let pulses;
   if (Array.isArray(day.pulses) && day.pulses.length) {
     const pm = /* @__PURE__ */ new Map();
@@ -9962,6 +10891,7 @@ var HOST_ADAPTER_METHODS = Object.freeze([
   "openExternalUrl",
   "openUrlScheme",
   "writeClipboard",
+  "writeClipboardImage",
   "openInMacTerminal",
   "openInTerminal",
   "openAppleCalendarApp",
@@ -10396,6 +11326,7 @@ var SAFE_CONFIG_KEYS = [
   "showReview",
   "showDayReview",
   "reviewDefaultMode",
+  "reviewDisplayMode",
   "reviewShowTrend",
   "reviewShowRhythm",
   "reviewShowAiSynergy",
@@ -11043,6 +11974,30 @@ var HostAdapter = class {
     try {
       if (typeof navigator !== "undefined" && navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(value);
+        return true;
+      }
+    } catch {
+    }
+    return false;
+  }
+  async writeClipboardImage(pngBytes) {
+    const bytes = pngBytes instanceof Uint8Array ? pngBytes : pngBytes instanceof ArrayBuffer ? new Uint8Array(pngBytes) : null;
+    if (!bytes || !bytes.byteLength) return false;
+    try {
+      const el = this.safeNode("electron");
+      if (el?.clipboard?.writeImage && el?.nativeImage?.createFromBuffer && typeof Buffer !== "undefined") {
+        const img = el.nativeImage.createFromBuffer(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+        if (img && !img.isEmpty?.()) {
+          el.clipboard.writeImage(img);
+          return true;
+        }
+      }
+    } catch {
+    }
+    try {
+      const ClipboardItemCtor = typeof window !== "undefined" ? window.ClipboardItem : null;
+      if (typeof navigator !== "undefined" && navigator?.clipboard?.write && ClipboardItemCtor && typeof Blob === "function") {
+        await navigator.clipboard.write([new ClipboardItemCtor({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
         return true;
       }
     } catch {
@@ -11956,8 +12911,8 @@ function isMarkdownView(view) {
   return typeof view.getMode === "function" && view.editor != null && isVaultFile(view.file);
 }
 
-// src/styles.css
-var styles_default = '/* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；\n   内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。\n   Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-3d-shade: #1c212b;\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n    --naut-3d-shade: #07090d;\n  }\n}\n.theme-dark .naut-root, .theme-dark .naut-embed, .theme-dark .naut-rev-root { --naut-3d-shade: #07090d; }\n.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);   /* 主线（[#A]）：柔砖红 */\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad: linear-gradient(90deg, #558ce6 0%, #4bb5a2 54%, #6cc48c 76%, #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-proj-0: #c76f52;\n  --naut-proj-1: #4f8a8b;\n  --naut-proj-2: #7b6ea8;\n  --naut-proj-3: #b88a44;\n  --naut-proj-4: #567ea8;\n  --naut-proj-5: #a8647c;\n  --naut-proj-other: var(--naut-text-faint);\n  --naut-stream-space: #050608;\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-root { padding: 10px 12px 24px; }\n/* macOS 窗口半透明（body.is-translucent）下，侧边栏透明滚动容器在 Chromium/Electron 合成器里滑动会产生严重重影/拖影；补上宿主侧栏底色以消除拖影 */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-root,\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock .naut-rev-root {\n  background-color: var(--naut-bg-2);\n}\n.naut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }\n.naut-head button { padding: 2px 8px; font-size: var(--naut-font-sm); }\n.naut-date { flex: 1; text-align: center; font-weight: 600; }\n/* 回放一整天 & 顶栏轻量操作（平时淡隐、悬停浮现、开启态保持常亮） */\n.naut-head .naut-playback { display: inline-flex; align-items: center; padding: 2px 6px; color: var(--naut-text-muted); opacity: 0.42; transition: opacity .18s ease-out, color .16s ease-out, transform .14s var(--naut-ease); }\n.naut-head:hover .naut-playback, .naut-head .naut-playback:focus-visible { opacity: 0.85; }\n.naut-head .naut-playback:hover:not(:disabled) { opacity: 1; color: var(--naut-task); transform: scale(1.08); }\n.naut-head .naut-playback:active:not(:disabled) { transform: scale(.9); }\n.naut-head .naut-playback:disabled, .naut-head .naut-playback.is-playing, .naut-head .naut-head-btn.is-on { color: var(--naut-task); opacity: 1; }\n.naut-head .naut-playback svg { width: 14px; height: 14px; }\n/* 起床 / 收工弹窗 */\n.naut-bounds-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }\n.naut-bounds-name { width: 5em; }\n.naut-bounds-row input { width: 7em; font-variant-numeric: tabular-nums; }\n.naut-bounds-row input.naut-preset-name-inp { flex: 1; min-width: 10em; font-variant-numeric: normal; }\n.naut-actual-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px 5.5em; }\n.naut-actual-presets button { font-size: var(--naut-font-sm); padding: 2px 10px; }\n.naut-slot-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }\n.naut-slot-pills button { font-size: var(--naut-font-sm); padding: 3px 10px; }\n.naut-slot-pills button.is-active { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: transparent; }\n.naut-slot-prio { margin: 0; }\n.naut-slot-preview { font-family: var(--font-monospace, monospace); opacity: .78; min-height: 1.2em; }\n.naut-bounds-row.is-hidden { display: none; }\n.naut-bounds-err { color: var(--naut-error); font-size: var(--naut-font-sm); min-height: 1.2em; margin: 4px 0; line-height: 1.4; }\n.naut-bounds-err.is-warn { color: var(--naut-orange); }\n.naut-preset-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }\n.naut-preset-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--naut-border); }\n.naut-preset-info { display: flex; flex-direction: column; min-width: 0; }\n.naut-preset-title { font-weight: 600; font-size: var(--naut-font-sm); color: var(--naut-text); }\n.naut-preset-meta { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-preset-actions { display: flex; gap: 6px; flex: none; }\n.naut-empty { color: var(--naut-text-muted); text-align: center; margin-top: 40px; }\n\n/* 容量条 */\n.naut-cap { margin-bottom: 6px; }\n.naut-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }\n.naut-bar > div { border-radius: 1px; transition: width .24s var(--naut-ease); }\n.naut-bar-task { background: var(--naut-task); }\n.naut-bar-free { background: var(--naut-border); }\n.naut-bar-over { background: var(--naut-prio); }\n.naut-over-text { color: var(--naut-prio); font-weight: 600; }\n.naut-left.is-positive { color: var(--naut-green); }\n.naut-left.is-warning { color: var(--naut-prio); font-weight: 600; }\n.naut-burn { display: inline-block; margin-right: 2px; font-size: .9em; transform-origin: 50% 90%; animation: naut-flicker 1.9s ease-in-out infinite; cursor: help; }\n.naut-muted { color: var(--naut-text-faint); }\n\n/* 容量条上的 Agent 色块与按 Agent 上色 */\n.naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }\n.naut-sw + .naut-sw { margin-left: -3px; }\n/* 按 Agent 上色：带 naut-by-xxx 的元素自己和里面用到 --naut-ai 的地方都换成那个 Agent 的颜色 */\n.naut-by-claude { --naut-ai: var(--naut-ai-claude); }\n.naut-by-codex { --naut-ai: var(--naut-ai-codex); }\n.naut-by-workbuddy { --naut-ai: var(--naut-ai-workbuddy); }\n.naut-by-dsh { --naut-ai: var(--naut-ai-dsh); }\n.naut-by-antigravity { --naut-ai: var(--naut-ai-antigravity); }\n.naut-bg-claude { background: var(--naut-ai-claude); }\n.naut-bg-codex { background: var(--naut-ai-codex); }\n.naut-bg-workbuddy { background: var(--naut-ai-workbuddy); }\n.naut-bg-dsh { background: var(--naut-ai-dsh); }\n.naut-bg-antigravity { background: var(--naut-ai-antigravity-grad); }\n\n/* 螺旋上方固定的一行：鼠标划到哪一段，立刻显示那一段的时间和做的事。高度定死，有字没字下面都不跳 */\n.naut-hover { display: flex; justify-content: center; align-items: baseline; gap: 8px; height: 1.6em; line-height: 1.6em; margin: 6px 0 -4px; padding: 0 4px; white-space: nowrap; overflow: hidden; font-size: var(--naut-font-sm); }\n.naut-hover-time { flex: none; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-hover-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--naut-text); }\n.naut-hover-sub { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n\n/* 螺旋 */\n.naut-svg-stage { position: relative; width: 100%; }\n.naut-svg-stage.is-25d { cursor: grab; touch-action: none; }\n.naut-svg-stage.is-25d.is-dragging { cursor: grabbing; }\n.naut-25d-canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; opacity: 0; border-radius: 8px; }\n.naut-svg-stage.is-25d-canvas-active .naut-25d-canvas { opacity: 1; }\n.naut-svg-stage.is-25d-canvas-active .naut-svg { visibility: hidden; }\n.naut-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .05)); }\n.naut-svg.is-25d { filter: none; overflow: hidden; border-radius: 8px; }\n.naut-25d-shadow { fill: none; stroke: var(--naut-border); stroke-width: 20; stroke-linecap: round; opacity: 0.48; pointer-events: none; transform: translateY(6px); filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .09)); }\n.theme-dark .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n.theme-dark .naut-svg.is-25d { filter: none; }\n.theme-dark .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n@media (prefers-color-scheme: dark) {\n  .naut-svg { filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28)); }\n  .naut-svg.is-25d { filter: none; }\n  .naut-25d-shadow { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }\n}\n.naut-snap .naut-svg { filter: none; }\n.naut-snap .naut-25d-shadow { display: none; }\n\n/* 2.5D 工作量等轴立体柱 */\n.naut-seg-3d { --naut-seg-c: var(--naut-task); --naut-seg-face: var(--naut-seg-c); cursor: pointer; }\n.naut-seg-3d.naut-event { --naut-seg-c: var(--naut-event); }\n.naut-seg-3d.naut-task { --naut-seg-c: var(--naut-task); }\n.naut-seg-3d.naut-prio { --naut-seg-c: var(--naut-prio); }\n.naut-seg-3d.naut-main { --naut-seg-c: var(--naut-main); }\n.naut-seg-3d.naut-done { --naut-seg-c: var(--naut-done); }\n.naut-seg-3d.naut-kw-todo { --naut-seg-c: var(--naut-kw-todo); }\n.naut-seg-3d.naut-kw-doing { --naut-seg-c: var(--naut-kw-doing); }\n.naut-seg-3d.naut-kw-done { --naut-seg-c: var(--naut-kw-done); }\n.naut-seg-3d.naut-kw-paused { --naut-seg-c: var(--naut-kw-paused); }\n.naut-seg-3d.naut-kw-waiting { --naut-seg-c: var(--naut-kw-waiting); }\n.naut-seg-3d.naut-kw-suspended { --naut-seg-c: var(--naut-kw-suspended); }\n.naut-seg-3d.naut-kw-toreview { --naut-seg-c: var(--naut-kw-toreview); }\n.naut-seg-3d.naut-kw-needok { --naut-seg-c: var(--naut-kw-needok); }\n.naut-seg-3d.naut-kw-errored { --naut-seg-c: var(--naut-kw-errored); }\n.naut-seg-3d.naut-kw-hitlimit { --naut-seg-c: var(--naut-kw-hitlimit); }\n.naut-seg-3d.naut-kw-queued { --naut-seg-c: var(--naut-kw-queued); }\n.naut-seg-3d.naut-kw-delegated { --naut-seg-c: var(--naut-kw-delegated); }\n.naut-seg-3d.naut-main-done { --naut-seg-c: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg-3d.naut-review { --naut-seg-c: var(--naut-review); }\n.naut-seg-3d.naut-game-seg { --naut-seg-c: var(--naut-game); }\n.naut-seg-3d.naut-worked, .naut-seg-3d.naut-done-event, .naut-seg-3d.naut-expired-event { --naut-seg-face: color-mix(in srgb, var(--naut-seg-c) 52%, var(--naut-bg)); }\n.naut-seg-3d.naut-alt { filter: saturate(0.88) brightness(1.06); }\n.naut-seg-3d.is-flat .naut-3d-flat { fill: var(--naut-seg-face); fill-opacity: 0.24; stroke: var(--naut-seg-c); stroke-width: 0.9; stroke-dasharray: 2.8 2.2; }\n.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat { fill-opacity: 0.34; stroke-dasharray: none; stroke-width: 0.6; }\n.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat, .naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat { fill-opacity: 0.20; opacity: 0.62; }\n.naut-3d-top { --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg)); fill: var(--naut-top-fill); stroke: var(--naut-top-fill); stroke-width: 0.45; }\n.naut-3d-wall-out { --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade)); fill: var(--naut-wout); stroke: var(--naut-wout); stroke-width: 0.35; }\n.naut-3d-wall-in { --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade)); fill: var(--naut-win); stroke: var(--naut-win); stroke-width: 0.35; }\n.naut-3d-wall-cap { fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade)); stroke: none; }\n.naut-3d-ridge-back { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade)); stroke-width: 0.45; stroke-linecap: round; opacity: 0.48; pointer-events: none; }\n.naut-3d-ridge { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg)); stroke-width: 0.72; stroke-linecap: round; opacity: 0.85; pointer-events: none; }\n.naut-seg-3d.is-extruded { transition: opacity .16s ease; }\n.naut-seg-3d.is-occluding { opacity: 0.22; }\n.naut-seg-3d.is-hot .naut-3d-top, .naut-seg-3d.is-hot .naut-3d-flat { filter: brightness(1.09); }\n.naut-seg-3d.is-hot .naut-3d-ridge { stroke: var(--naut-bg); stroke-width: 1.05; opacity: 0.95; }\n.naut-now-stem { stroke: var(--naut-now); stroke-width: 1.3; stroke-linecap: round; opacity: 0.7; pointer-events: none; }\n.naut-25d-ruler { pointer-events: none; opacity: 0.7; }\n.naut-25d-center-g, .naut-svg.is-25d .naut-center, .naut-svg.is-25d .naut-center-sub { pointer-events: none; }\n.naut-25d-ruler-axis, .naut-25d-ruler-tick { stroke: var(--naut-text-faint); stroke-width: 0.85; }\n.naut-25d-ruler-lbl { font-size: 7.5px; fill: var(--naut-text-faint); dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-25d-controls { position: absolute; top: 2px; right: 4px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px; border-radius: 99px; border: 1px solid var(--naut-border); background: var(--naut-bg); opacity: 0.3; transition: opacity .18s ease, border-color .15s ease; }\n.naut-svg-stage:hover .naut-25d-controls, .naut-svg-stage:focus-within .naut-25d-controls { opacity: 0.96; }\n@media (hover: none), (pointer: coarse) { .naut-25d-controls { opacity: 0.9; } }\n.naut-25d-ctrl-btn { padding: 1px 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10px; line-height: 1.45; cursor: pointer; font-variant-numeric: tabular-nums; transition: background-color .14s ease, color .14s ease; }\n.naut-25d-ctrl-btn.is-step { padding: 1px 5px; font-weight: 600; }\n.naut-25d-ctrl-btn.is-zoom-pct { min-width: 34px; text-align: center; }\n.naut-25d-ctrl-btn.is-transformed { color: var(--naut-task); font-weight: 600; }\n.naut-25d-ctrl-btn.is-help { width: 17px; padding: 1px 0; text-align: center; font-weight: 600; }\n.naut-25d-ctrl-btn:hover, .naut-25d-ctrl-btn.is-active { background: var(--naut-hover-bg); color: var(--naut-task); }\n.naut-25d-ctrl-btn:disabled { opacity: 0.32; cursor: default; pointer-events: none; }\n.naut-25d-help-pop { position: absolute; top: 28px; right: 4px; z-index: 4; width: min(296px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 11.5px; line-height: 1.5; text-align: left; }\n.naut-25d-help-title { font-weight: 700; font-size: 12px; color: var(--naut-text); margin-bottom: 6px; }\n.naut-25d-help-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 2px 0; align-items: baseline; }\n.naut-25d-help-k { color: var(--naut-task); font-weight: 600; font-size: 11px; }\n.naut-25d-help-v { color: var(--naut-text-muted); font-size: 11px; }\n.naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: 10.5px; }\n.naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }\n.naut-embed-wrap { position: relative; display: inline-block; width: 100%; max-width: 340px; margin: 0 auto; }\n.naut-embed-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0.22; transition: opacity .2s ease; z-index: 2; }\n.naut-embed-wrap:hover .naut-embed-controls, .naut-embed-wrap:focus-within .naut-embed-controls { opacity: 1; }\n.naut-embed-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .14s var(--naut-ease); }\n.naut-embed-btn:hover { background: var(--naut-hover-bg); color: var(--naut-text); transform: scale(1.08); }\n.naut-embed-btn:active { transform: scale(.92); }\n.naut-embed-btn.is-on { color: var(--naut-task); }\n.naut-embed-btn svg { width: 14px; height: 14px; }\n.naut-embed .naut-hour { pointer-events: none; }\n.naut-embed .naut-seg:not([role="link"]) { cursor: default; }\n.naut-embed [role="link"]:focus-visible { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.14); }\n.naut-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-hour-tick { stroke: var(--naut-bg); stroke-width: 1.1; stroke-linecap: butt; opacity: 0.65; pointer-events: none; }\n/* 没有记录的过去：斜纹（图案在螺旋自己的 <defs> 里，颜色跟着这里的 stripe） */\n.naut-gap { fill: none; stroke-width: 17; stroke-linecap: butt; opacity: .42; transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-gap:hover { opacity: .85; stroke-width: 21; }\n.naut-hatch-stripe { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n/* 还空着的时段：平时看不见，鼠标划过去亮一下；「现在」正落在里面的那一段更亮一点 */\n.naut-slot { fill: none; stroke: var(--naut-task); stroke-opacity: 0; stroke-width: 17; stroke-linecap: butt; pointer-events: stroke; transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease); }\n.naut-slot:hover { stroke-opacity: .14; stroke-width: 21; }\n.naut-slot.is-now:hover { stroke-opacity: .24; }\n.naut-seg { fill: none; stroke-width: var(--naut-seg-w, 17); stroke-linecap: butt; cursor: pointer; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out, filter .16s ease-out; }\n.naut-event { stroke: var(--naut-event); }\n.naut-task { stroke: var(--naut-task); }\n.naut-prio { stroke: var(--naut-prio); }\n.naut-main { stroke: var(--naut-main); }\n.naut-done { stroke: var(--naut-done); }\n/* 螺旋块跟随任务状态色（与 Agent Deck / Logseq Style Tasks keyword.css 一致） */\n.naut-seg.naut-kw-todo { stroke: var(--naut-kw-todo); }\n.naut-seg.naut-kw-doing { stroke: var(--naut-kw-doing); }\n.naut-seg.naut-kw-done { stroke: var(--naut-kw-done); }\n.naut-seg.naut-kw-paused { stroke: var(--naut-kw-paused); }\n.naut-seg.naut-kw-waiting { stroke: var(--naut-kw-waiting); }\n.naut-seg.naut-kw-suspended { stroke: var(--naut-kw-suspended); }\n.naut-seg.naut-kw-toreview { stroke: var(--naut-kw-toreview); }\n.naut-seg.naut-kw-needok { stroke: var(--naut-kw-needok); }\n.naut-seg.naut-kw-errored { stroke: var(--naut-kw-errored); }\n.naut-seg.naut-kw-hitlimit { stroke: var(--naut-kw-hitlimit); }\n.naut-seg.naut-kw-queued { stroke: var(--naut-kw-queued); }\n.naut-seg.naut-kw-delegated { stroke: var(--naut-kw-delegated); }\n.naut-seg.naut-main-done { stroke: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-seg.naut-review { stroke: var(--naut-review); }\n.naut-seg.naut-game-seg { stroke: var(--naut-game); }\n.naut-done-event, .naut-seg.naut-expired-event { opacity: 0.42; }\n.naut-seg.naut-alt { filter: saturate(0.84) brightness(1.12); }\n/* 做到一半：已经做过的几段画淡，后面排的画实 */\n.naut-seg.naut-worked { opacity: 0.45; }\n.naut-hour { font-size: 8px; fill: var(--naut-text-muted); opacity: 0.75; text-anchor: middle; dominant-baseline: middle; }\n.naut-log { fill: var(--naut-text); opacity: 0.7; }\n.naut-center { font-size: 16px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub { font-size: 9.5px; font-weight: 500; fill: var(--naut-text-muted); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }\n.naut-center-sub.is-over { fill: var(--naut-prio); font-weight: 600; }\n/* 中间时间下面的复习张数 */\n.naut-center-rev { font-size: 9.5px; font-weight: 600; fill: var(--naut-review); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; cursor: help; }\n/* 现在：一根中性色的指针（红色留给「重要」），圆点外面一圈底色，压在线段上也看得清 */\n.naut-now { stroke: var(--naut-now); stroke-width: 1.1; stroke-linecap: round; opacity: 0.42; pointer-events: none; }\n.naut-now-dot { fill: var(--naut-now); stroke: var(--naut-bg); stroke-width: 1.75; pointer-events: none; }\n.naut-now-halo { fill: var(--naut-now); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.6s ease-out infinite; }\n\n/* 🤖 人机协作 / 🎮 游戏：内圈细线 */\n.naut-ai, .naut-game, .naut-rev { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.82; transition: stroke-width .16s var(--naut-ease); }\n.naut-ai { stroke: var(--naut-ai); }\n.naut-ai.is-live { opacity: 0.94; animation: naut-pomo-breathe 2.6s ease-in-out infinite; }\n.naut-ai-flow { fill: none; stroke: var(--naut-ai); stroke-width: 4.1; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: 0.42; pointer-events: none; animation: naut-ai-flow 2.8s linear infinite; }\n.naut-ai-live-dot { fill: var(--naut-ai); stroke: var(--naut-bg); stroke-width: 1.3; pointer-events: none; }\n.naut-ai-live-halo { fill: var(--naut-ai); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-ai.is-live.is-hot, .naut-ai.is-live.is-pinned { animation: none; opacity: 1; }\n.naut-ai.is-hot ~ .naut-ai-flow, .naut-ai.is-pinned ~ .naut-ai-flow { animation-play-state: paused; }\n.naut-game { stroke: var(--naut-game); }\n.naut-rev { stroke: var(--naut-review); }\n.naut-ai.is-hot, .naut-ai.is-pinned, .naut-game.is-hot, .naut-rev.is-hot { stroke-width: 5; opacity: 1; }\n/* 细线上面叠的一条看不见的粗线，只管接鼠标 */\n.naut-hit { fill: none; stroke: transparent; stroke-width: 9; stroke-linecap: round; pointer-events: stroke; }\n.naut-hit.is-clickable { cursor: pointer; }\n\n/* 这天实际开始之前 / 结束之后 */\n.naut-off { fill: none; stroke: var(--naut-border); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }\n/* 起止把手 */\n.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }\n.naut-handle:hover { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }\n.naut-handle-label { font-size: 10px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }\n\n/* 鼠标停在螺旋的一段或列表的一行上：仅高亮这一件事本身的线段和列表行，其余背景与色块保持稳定不闪烁 */\n.naut-seg:hover, .naut-seg.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }\n.naut-seg.is-hot { opacity: 1; }\n.naut-row.is-hot { background: var(--naut-hover-bg); }\n\n/* 列表 */\n.naut-list { margin-top: 8px; font-size: var(--naut-font-sm); }\n.naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }\n.naut-row { display: flex; gap: 8px; padding: 3px 6px; border-radius: 0 4px 4px 0; border-left: 3px solid transparent; cursor: pointer; transition: background-color .12s ease-out; }\n.naut-row.is-upnext { cursor: default; }\n.naut-row:hover { background: var(--naut-hover-bg); }\n.naut-st-dot { flex: none; width: 1.1em; text-align: center; font-size: .85em; line-height: 1.4; color: var(--naut-task); opacity: .85; user-select: none; cursor: pointer; transition: transform .12s ease-out, opacity .12s ease-out; }\n.naut-st-dot:hover { opacity: 1; transform: scale(1.18); }\n.naut-dot-tip { position: fixed; z-index: 9999; pointer-events: none; max-width: 240px; padding: 5px 9px; border-radius: 7px; font-size: 12px; line-height: 1.45; color: var(--naut-text); background: var(--naut-bg-2); border: 1px solid var(--naut-border); box-shadow: 0 3px 10px rgba(0, 0, 0, .14); white-space: pre-line; }\n.naut-row.is-main .naut-st-dot { color: var(--naut-main); }\n.naut-row.is-prio .naut-st-dot { color: var(--naut-prio); }\n.naut-row.is-kw-todo .naut-st-dot { color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing .naut-st-dot { color: var(--naut-kw-doing); }\n.naut-row.is-kw-done .naut-st-dot { color: var(--naut-kw-done); }\n.naut-row.is-kw-paused .naut-st-dot { color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting .naut-st-dot { color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended .naut-st-dot { color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview .naut-st-dot { color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok .naut-st-dot { color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored .naut-st-dot { color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit .naut-st-dot { color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued .naut-st-dot { color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated .naut-st-dot { color: var(--naut-kw-delegated); }\n.naut-time { min-width: 3.6em; flex: none; white-space: nowrap; color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-dur { flex: none; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-row.is-event { border-left-color: var(--naut-event); }\n.naut-row.is-task { border-left-color: var(--naut-task); }\n.naut-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-row.is-main { border-left-color: var(--naut-main); }\n.naut-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-row.is-done { border-left-color: var(--naut-done); color: var(--naut-text-muted); }\n.naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }\n.naut-row.is-susp { border-left-color: var(--naut-text-faint); color: var(--naut-text-muted); }\n.naut-row.is-continuation { border-left-color: var(--naut-ai); }\n.naut-cont-progress { color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-row.is-kw-todo { border-left-color: var(--naut-kw-todo); }\n.naut-row.is-kw-doing { border-left-color: var(--naut-kw-doing); }\n.naut-row.is-kw-done { border-left-color: var(--naut-kw-done); }\n.naut-row.is-kw-paused { border-left-color: var(--naut-kw-paused); }\n.naut-row.is-kw-waiting { border-left-color: var(--naut-kw-waiting); }\n.naut-row.is-kw-suspended { border-left-color: var(--naut-kw-suspended); }\n.naut-row.is-kw-toreview { border-left-color: var(--naut-kw-toreview); }\n.naut-row.is-kw-needok { border-left-color: var(--naut-kw-needok); }\n.naut-row.is-kw-errored { border-left-color: var(--naut-kw-errored); }\n.naut-row.is-kw-hitlimit { border-left-color: var(--naut-kw-hitlimit); }\n.naut-row.is-kw-queued { border-left-color: var(--naut-kw-queued); }\n.naut-row.is-kw-delegated { border-left-color: var(--naut-kw-delegated); }\n.naut-row.is-main.is-done { border-left-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-row.is-review { border-left-color: var(--naut-review); }\n.naut-row.is-game { border-left-color: var(--naut-game); }\n.naut-row.is-game .naut-st-dot { color: var(--naut-game); }\n.naut-row.naut-ai-row { border-left-color: var(--naut-ai); cursor: pointer; }\n.naut-row.naut-ai-row .naut-dur { color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text)); font-weight: 600; }\n/* 进行中的那一行：时间前面一个跟着呼吸的小圆点；「接下来」已有左侧状态圆点，不重复画左边条和第二个圆点，直接让状态圆点呼吸 */\n.naut-row.is-doing .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-row.is-doing.is-prio .naut-time::before { background: var(--naut-prio); }\n.naut-row.is-doing.is-main .naut-time::before { background: var(--naut-main); }\n.naut-row.is-doing.is-kw-doing .naut-time::before { background: var(--naut-kw-doing); }\n.naut-row.is-upnext { border-left: 0; border-radius: 4px; padding-left: 4px; }\n.naut-row.is-upnext.is-doing .naut-time::before { display: none; }\n.naut-row.is-upnext.is-doing .naut-st-dot { animation: naut-breathe 2.8s ease-in-out infinite; }\n\n/* 置顶任务区：最上方的轻提示容器 */\n.naut-sec-pinned { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.naut-pin-clear { padding: 0 5px; height: auto; border: 0; border-radius: 4px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); text-transform: none; letter-spacing: normal; color: var(--naut-text-faint); cursor: pointer; opacity: 0.75; transition: opacity .15s ease, color .15s ease, background-color .15s ease; }\n.naut-pin-clear:hover { opacity: 1; color: var(--naut-text); background: var(--naut-hover-bg); }\n.naut-pin-group { margin: 2px 0 8px; padding: 3px 4px; border-radius: 6px; background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent); border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent); }\n\n/* 列表里能折叠的小节标题、小字说明 */\n.naut-proj-head { cursor: pointer; user-select: none; }\n.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }\n\n/* 🤖 人机协作：近 7 天 */\n.naut-ai-week { display: flex; gap: 4px; height: 44px; margin: 6px 4px 2px; }\n.naut-ai-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }\n.naut-ai-bar { display: flex; flex-direction: column-reverse; gap: 1px; overflow: hidden; opacity: 0.45; border-radius: 3px 3px 0 0; transform-origin: bottom; transition: opacity .15s; }\n.naut-ai-part { flex: 1 0 0; min-height: 1px; }\n.naut-ai-col.is-cur .naut-ai-bar, .naut-ai-col:hover .naut-ai-bar { opacity: 1; }\n.naut-ai-day { font-size: 9px; text-align: center; color: var(--naut-text-faint); margin-top: 2px; }\n\n/* 🤖 这件任务期间的 Claude 会话 */\n.naut-ai-badge { flex: none; font-size: .8em; color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text)); margin-left: 4px; cursor: pointer; }\n.naut-ai-badge:hover { text-decoration: underline; }\n.naut-ai-badge.is-weak { opacity: .45; }\n.naut-ai-modal .naut-ai-sess { border-left: 3px solid var(--naut-ai); padding: 6px 10px; margin: 10px 0; }\n.naut-ai-sess.is-weak { opacity: .65; border-left-color: var(--naut-border); }\n.naut-ai-sess-title { font-weight: 600; }\n.naut-ai-sess-text { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin-top: 2px; }\n.naut-ai-sess-meta { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-top: 4px; word-break: break-all; }\n.naut-ai-sess-btns { display: flex; gap: 8px; margin-top: 6px; }\n\n/* 📏 预估 vs 实际 */\n.naut-review-row { border-left-color: var(--naut-text-faint); }\n/* 📋 当日复盘：一件一行，左边的色条是状态。多用了的偏差用橙色提一下，少用的不特别标（省下时间不算功，多花时间也不算过） */\n.naut-dayrev { border-left-color: var(--naut-border); }\n.naut-dayrev .naut-time { min-width: 4.2em; }\n.naut-dayrev.is-compared { border-left-color: var(--naut-task); }\n.naut-dayrev.is-compared .naut-time { color: var(--naut-text); font-weight: 600; }\n.naut-dayrev.is-over-est .naut-time { color: var(--naut-orange); }\n.naut-dayrev.is-live { border-left-color: var(--naut-task); }\n.naut-dayrev.is-live .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-dayrev.is-paused { border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-dayrev.is-no-estimate { border-left-color: var(--naut-ai); }\n.naut-dayrev.is-not-started .naut-label, .naut-dayrev.is-not-tracked .naut-label { color: var(--naut-text-muted); }\n\n/* 快捷操作 */\n.naut-ai-group { font-weight: 600; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--naut-border); }\n.naut-quick-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n.naut-kbd { flex: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ai-more { margin-top: 8px; }\n.naut-ai-more > summary { cursor: pointer; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }\n\n/* ---------------- 动效 ---------------- */\n\n/* 一直在动的只有三处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸；容量条上正在流逝的那一笔前面的小火苗 */\n@keyframes naut-pulse { from { transform: scale(1); opacity: 0.32; } to { transform: scale(3.4); opacity: 0; } }\n@keyframes naut-breathe { 50% { opacity: 0.5; } }\n@keyframes naut-pomo-breathe { 50% { opacity: 0.72; } }\n@keyframes naut-dash-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -15; } }\n@keyframes naut-ai-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }\n@keyframes naut-flicker { 30% { transform: scale(1.1, 1.16) rotate(-3deg); } 60% { transform: scale(.96, 1.04) rotate(3deg); opacity: .82; } }\n.naut-seg.naut-live { animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-seg.naut-live:hover, .naut-seg.naut-live.is-hot { animation: none; opacity: 1; }\n\n/* 入场（.naut-enter）：只在打开视图、换一天时放一次，每分钟的刷新不放。\n   轨道从早上往夜里画出来，各段按自己的开始时间（--naut-d）跟着长出来，指针转到现在，列表一行行浮上来 */\n@keyframes naut-draw { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-draw-soft { from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } 18% { opacity: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }\n@keyframes naut-fade { from { opacity: 0; } }\n@keyframes naut-rise { from { opacity: 0; transform: translateY(6px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }\n@keyframes naut-sweep { from { opacity: 0; transform: rotate(-38deg); } to { opacity: 1; transform: rotate(0deg); } }\n@keyframes naut-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n@keyframes naut-grow { from { transform: scaleY(0); } }\n\n.naut-enter .naut-track { animation: naut-draw .48s var(--naut-ease) backwards; }\n.naut-enter .naut-off { animation: naut-fade .28s ease-out .18s backwards; }\n.naut-enter .naut-gap { animation: naut-fade .32s ease-out .2s backwards; }\n.naut-enter .naut-seg { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-seg.naut-live { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }\n.naut-enter .naut-ai, .naut-enter .naut-game, .naut-enter .naut-rev { animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards; }\n.naut-enter .naut-hour, .naut-enter .naut-hour-tick, .naut-enter .naut-log { animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards; }\n.naut-enter .naut-now-g { transform-origin: 160px 160px; animation: naut-sweep .45s var(--naut-ease) .08s backwards; }\n.naut-enter .naut-handle, .naut-enter .naut-center, .naut-enter .naut-center-rev { animation: naut-fade .25s ease-out .2s backwards; }\n.naut-enter .naut-bar { transform-origin: left center; animation: naut-wipe .36s var(--naut-ease) backwards; }\n.naut-enter .naut-cap > :not(.naut-bar) { animation: naut-fade .24s ease-out .06s backwards; }\n.naut-enter .naut-list > * { animation: naut-rise .24s var(--naut-ease) backwards; animation-delay: calc(80ms + var(--naut-i, 0) * 12ms); }\n.naut-enter .naut-ai-bar { animation: naut-grow .32s var(--naut-ease) backwards; }\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar { animation-delay: 22ms; }\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar { animation-delay: 44ms; }\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar { animation-delay: 66ms; }\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar { animation-delay: 88ms; }\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar { animation-delay: 110ms; }\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar { animation-delay: 132ms; }\n\n/* 回放：指针、彗星拖尾和中间的时刻跟着连续模拟时间滑行，中间的字与指针换成强调色；呼吸先停，免得和扫过去的动作打架 */\n.naut-play-trail { fill: none; stroke: var(--naut-task); stroke-width: 15; stroke-linecap: round; opacity: 0.16; pointer-events: none; }\n.naut-playing .naut-bar > div { transition: none; }\n.naut-playing .naut-center { fill: var(--naut-task); font-weight: 700; }\n.naut-playing .naut-hover-time { color: var(--naut-task); }\n.naut-playing .naut-now { stroke: var(--naut-task); stroke-width: 1.45; opacity: 0.72; }\n.naut-playing .naut-now-dot { fill: var(--naut-task); }\n.naut-playing .naut-now-halo { fill: var(--naut-task); animation-duration: 1.05s; }\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo { animation: none; }\n\n/* 截成 PNG 发 Telegram 的那份离屏副本：不动。系统设了「减弱动态效果」的也不动 */\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before { animation: none; transition: none; }\n}\n\n/* ---------------- 主线目标弹窗 ---------------- */\n.naut-goal-modal { --naut-ease: cubic-bezier(.2, .7, .2, 1); width: min(460px, 92vw); }\n.naut-fm-title { font-size: 1.25em; font-weight: 700; }\n.naut-fm-sub { color: var(--naut-text-muted); font-size: var(--naut-font-sm); margin: 4px 0 14px; line-height: 1.5; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-goal-modal *, .modal.naut-goal-modal { animation: none; transition: none; }\n}\n\n/* ---------------- 状态栏 ---------------- */\n/* 在做事：计时；连着做过了番茄钟阈值变红，开太久像是忘了关就提醒检查。没在做：今天的容量，超载 / 空档不足时变橙 */\n.status-bar-item.naut-status { font-variant-numeric: tabular-nums; transition: color .3s ease; }\n.status-bar-item.naut-status.is-warning { color: var(--naut-orange); }\n.status-bar-item.naut-status.is-overdue { color: var(--naut-error); }\n.status-bar-item.naut-status.is-forgotten { color: var(--naut-error); font-weight: 600; animation: naut-breathe 2.8s ease-in-out infinite; }\n@media (prefers-reduced-motion: reduce) {\n  .status-bar-item.naut-status.is-forgotten, .status-bar-item.naut-status { animation: none; transition: none; }\n}\n\n/* ---------------- ⌃⌥V 现在怎样 ---------------- */\n/* 从上到下：时刻和今天过了多少 → 三块容量数字 → 在做的（计时每秒走）→ 接下来 → 今天的成绩 → 一排按钮。打开时一块一块浮上来 */\n.modal.naut-status-modal { width: min(480px, 92vw); padding: 22px 22px 18px; border-radius: 16px; }\n.naut-status-modal .modal-content > * { animation: naut-rise .34s var(--naut-ease) backwards; animation-delay: calc(var(--naut-i, 0) * 26ms); }\n.naut-st-head { display: flex; align-items: flex-end; gap: 14px; }\n.naut-st-clock { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--naut-text); }\n.naut-st-headright { padding-bottom: 3px; min-width: 0; }\n.naut-st-date { font-weight: 600; }\n.naut-st-sub { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 今天过了多少：一条细轨道，蓝的一段是已经过去的，小圆点是现在 */\n.naut-st-day { position: relative; height: 4px; margin: 14px 0 16px; border-radius: 2px; background: var(--naut-border); }\n.naut-st-day-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--naut-task) 35%, transparent), var(--naut-task)); transform-origin: left; animation: naut-st-grow .7s var(--naut-ease) .12s backwards; }\n.naut-st-day-now { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--naut-bg); border: 2.5px solid var(--naut-task); box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent); animation: naut-st-ping 2.6s ease-out infinite; }\n@keyframes naut-st-grow { from { transform: scaleX(0); } }\n@keyframes naut-st-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }\n/* 三块数字 */\n.naut-st-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }\n.naut-st-tile { padding: 10px 12px 9px; border-radius: 12px; background: var(--naut-bg-2); border: 1px solid var(--naut-border); transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease); }\n.naut-st-tile:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .06); }\n.naut-st-tile-v { font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }\n.naut-st-tile-l { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 1px; }\n.naut-st-tile.is-positive { background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-green) 30%, transparent); }\n.naut-st-tile.is-positive .naut-st-tile-v { color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text)); }\n.naut-st-tile.is-warning { background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent); }\n.naut-st-tile.is-warning .naut-st-tile-v { color: var(--naut-prio); }\n.naut-st-budget { margin-top: 8px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n/* 小节标题：字后面拖一条细线 */\n.naut-st-sec { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); letter-spacing: .04em; }\n.naut-st-sec::after { content: ""; flex: 1; height: 1px; background: var(--naut-border); }\n/* 一行一件事：左边是时刻 / 状态，右边是时长 / 计时；左边的色条和螺旋上同一种颜色 */\n.naut-st-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid var(--naut-border); cursor: default; transition: background-color .12s ease, transform .12s var(--naut-ease); }\n.naut-st-row.is-doing, .naut-st-row.is-task, .naut-st-row.is-prio, .naut-st-row.is-event, .naut-st-row.is-paused, .naut-st-row.is-over { cursor: pointer; }\n.naut-st-row:hover { background: var(--naut-hover-bg); }\n.naut-st-row:active { transform: scale(.985); }\n.naut-st-left { flex: none; min-width: 3.4em; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-st-right { flex: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }\n.naut-st-row.is-doing { border-left-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 6%, transparent); }\n.naut-st-row.is-doing .naut-st-label { font-weight: 600; }\n.naut-st-row.is-doing .naut-st-right { color: var(--naut-task); font-weight: 600; }\n.naut-st-row.is-doing .naut-st-left { min-width: 0; }\n.naut-st-row.is-doing .naut-st-left::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--naut-task); vertical-align: 1px; animation: naut-breathe 2.8s ease-in-out infinite; }\n.naut-st-row.is-doing.is-auto { border-left-color: var(--naut-ai); background: color-mix(in srgb, var(--naut-ai) 7%, transparent); }\n.naut-st-row.is-doing.is-auto .naut-st-left::before { background: var(--naut-ai); }\n.naut-st-row.is-doing.is-auto .naut-st-right { color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text)); }\n.naut-st-row.is-paused .naut-st-left { min-width: 0; }\n.naut-st-row.is-task { border-left-color: var(--naut-task); }\n.naut-st-row.is-prio { border-left-color: var(--naut-prio); }\n.naut-st-row.is-event { border-left-color: var(--naut-event); }\n.naut-st-row.is-paused .naut-st-label { color: var(--naut-text-muted); }\n.naut-st-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }\n.naut-st-empty { padding: 14px 0 4px; text-align: center; color: var(--naut-text-muted); }\n/* 今天的成绩：几个小胶囊 */\n.naut-st-chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-st-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: var(--naut-font-sm); background: var(--naut-bg-2); border: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-st-chip.is-over { color: var(--naut-orange); border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent); }\n.naut-st-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }\n.naut-st-btns button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; cursor: pointer; transition: transform .12s var(--naut-ease), filter .15s; }\n.naut-st-btns button:active { transform: scale(.96); }\n.naut-st-btns button .naut-kbd { opacity: .65; font-size: var(--naut-font-xs); }\n.naut-st-btns button.mod-cta .naut-kbd { color: inherit; }\n@media (prefers-reduced-motion: reduce) {\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before { animation: none; transition: none; }\n}\n\n.naut-sec-ai { display: flex; align-items: center; justify-content: space-between; }\n\n@keyframes naut-prog-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }\n/* 设置里填得不对的输入框（比如日期分界写成了 25:00）：边框换成低饱和的砖红 */\n/* 主线进度条：紧贴在主线块第一行下面，细轨、主线色调淡，不抢正文；悬停或拖动时才清楚一点 */\n.naut-main-slider { display: block; max-width: 240px; margin: 0 0 3px; text-indent: 0; font-size: var(--naut-font-xs); color: var(--naut-text-faint); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint)); --slider-thumb-width: 7px; --slider-thumb-height: 7px; --slider-thumb-radius: 50%; --slider-thumb-y: 1.5px; --slider-track-height: 2px; --slider-thumb-border-width: 1.5px; --slider-thumb-border-color: var(--naut-ms); animation: naut-prog-in .3s ease-out both; }\n.naut-ms-row { display: flex; align-items: center; gap: 6px; line-height: 1.4; transition: color .2s ease; }\n.naut-ms-row + .naut-ms-row { margin-top: 2px; }\n.naut-ms-row:hover, .naut-ms-row:focus-within { color: var(--naut-text-muted); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted)); }\n.naut-ms-name { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-main-slider input.naut-ms-range { flex: 1; min-width: 80px; height: 2px; margin: 0; padding: 4px 0; box-sizing: content-box; border-radius: 1px; -webkit-appearance: none; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--naut-ms) var(--v, 0%), color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box; }\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 7px; margin-top: 1.5px; border-radius: 50%; background: var(--naut-bg); border: 1.5px solid var(--naut-ms); box-shadow: 0 0 0 1.5px var(--naut-bg); transition: transform .15s ease; }\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb { transform: scale(1.25); }\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb { transform: scale(1.45); }\n.naut-ms-val { flex: none; width: 2.6em; text-align: right; font-size: .92em; font-variant-numeric: tabular-nums; }\n.naut-ms-done { color: var(--naut-text-faint); }\n.cm-line > .naut-main-slider + br { display: none; }   /* 行尾是挂件时 CodeMirror 补的 <br> 会多出一行空白 */\n/* 先定目标的弹框：沿用专注弹框的标题和说明，输入框和按钮依次升上来 */\n.naut-goal-input { width: 100%; resize: vertical; min-height: 4.5em; font-size: var(--naut-font-md); line-height: 1.5; animation: naut-rise .32s ease-out .05s backwards; }\n.naut-goal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; animation: naut-rise .32s ease-out .12s backwards; }\n@media (prefers-reduced-motion: reduce) { .naut-main-slider, .naut-goal-input, .naut-goal-btns { animation: none; } .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { transition: none; } }\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input { border-color: #c8635f; box-shadow: 0 0 0 1px rgba(200, 99, 95, .25); }\n.naut-setting-warn { color: var(--naut-orange); margin: -6px 0 12px; font-size: 12px; line-height: 1.5; }\n.vertical-tab-content.naut-settings { padding-block-start: 0; }\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs, .naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover, .naut-settings-toc button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-settings-tabs button[aria-current="page"] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span { color: var(--naut-text-muted); margin-inline-end: 2px; }\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current="location"] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible { outline: 2px solid var(--naut-interactive); outline-offset: -2px; }\n.naut-settings-body { padding-block-start: 12px; }\n.naut-settings-body > p.setting-item-description { margin: 2px 0 10px; }\n.naut-settings-advanced { margin-block: 10px; }\n.naut-settings-advanced summary { color: var(--naut-text-muted); cursor: pointer; padding-block: 4px; }\n\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list { display: contents; }\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset { flex: none; }\n\n/* 进度条下面那几行：左边一格图标、文字从同一条线开始，数字等宽；细账在悬停提示里 */\n.naut-cap-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; margin-top: 3px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; cursor: help; }\n.naut-cap-row.naut-cap-plan { margin-top: 6px; color: var(--naut-text); }\n.naut-cap-row.naut-cap-budget { margin-top: 2px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-cap-row.naut-cap-budget .naut-cap-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; white-space: normal; }\n.naut-cap-budget-events { display: inline-flex; align-items: baseline; gap: 3px; }\n.naut-cap-row.naut-cap-budget .naut-burn { margin-right: 0; font-size: .88em; }\n.naut-cap-ico { justify-self: center; font-size: .95em; line-height: 1; }\n.naut-cap-ico.naut-burn { margin-right: 0; }\n.naut-cap-val { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }\n.naut-cap-val > span { transition: color .3s ease; }\n.naut-cap-val .naut-sw { margin: 0 0 0 6px; }\n.naut-cap-val .naut-sw + .naut-sw { margin-left: 3px; }\n/* 🎯 主线那一行：●◐○ 用主线的绿 */\n.naut-cap-row.naut-cap-main.mod-clickable { color: var(--naut-text); cursor: pointer; }   /* 有主线时才可点；还没定主线的那句照常灰 */\n.naut-main-pips { color: var(--naut-main); letter-spacing: 1px; }\n.naut-cap-row.is-error .naut-cap-val { white-space: normal; color: var(--naut-error); }\n\n/* 界面图标：emoji 显示成 Lucide（main.js「界面图标」一节）。跟字号走，和文字基线对齐 */\n.naut-ico { display: inline-flex; vertical-align: -0.14em; margin: 0 0.12em; color: var(--naut-text-muted); }\n.naut-ico svg { width: 1em; height: 1em; stroke-width: 2; }\n.naut-ico[data-tone="red"] { color: var(--naut-red); }\n.naut-ico[data-tone="green"] { color: var(--naut-green); }\n.naut-ico[data-tone="orange"] { color: var(--naut-orange); }\n.naut-ico[data-tone] svg { fill: currentColor; }\n.naut-ico[data-emoji="🗄"] { color: var(--naut-purple); }\n\n/* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播。只要有一个循环动画在播，整个窗口每一帧都要重新算样式、重画，\n   窗口大的时候很费：实测空闲时渲染进程 CPU 约 50%、GPU 约 11%，停下来以后约 23%、2%。入场动画不停，免得卡在没画出来的第一帧 */\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before { animation-play-state: paused; }\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }   /* 这条同时挂着入场描线和呼吸：只停呼吸 */\n\n/* Agent 内圈详情浮层不撑动螺旋，鼠标可移入卡片点击操作。 */\n.naut-hover.is-agent { position: relative; overflow: visible; z-index: 8; }\n.naut-hover.is-agent.is-pinned { border-radius: 6px; background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent); }\n.naut-hover.is-agent .naut-hover-text { color: var(--naut-hover-agent); flex: none; }\n.naut-ai-hover-card { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: min(420px, 60vh); overflow: auto; padding: 10px 12px; border: 1px solid var(--naut-border); border-top: 2px solid var(--naut-hover-agent); border-radius: 8px; background: var(--naut-bg); box-shadow: var(--naut-shadow-s); text-align: left; white-space: normal; line-height: 1.5; font-size: var(--naut-font-sm); }\n.naut-ai-hover-caption { color: var(--naut-text-faint); font-size: var(--naut-font-xs); }\n.naut-ai-hover-session { padding: 8px 0; }\n.naut-ai-hover-session + .naut-ai-hover-session { border-top: 1px solid var(--naut-border); }\n.naut-ai-hover-title { font-weight: 600; color: var(--naut-text); overflow-wrap: anywhere; }\n.naut-ai-hover-progress { color: var(--naut-hover-agent); }\n.naut-ai-hover-stats, .naut-ai-hover-context, .naut-ai-hover-reply { color: var(--naut-text-muted); overflow-wrap: anywhere; }\n.naut-ai-hover-context { font-size: var(--naut-font-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.naut-ai-hover-reply { margin-top: 4px; }\n.naut-ai-hover-actions { display: flex; gap: 6px; margin-top: 6px; }\n.naut-ai-hover-actions button, button.naut-ai-hover-more { height: 24px; padding: 2px 7px; font-size: var(--naut-font-xs); box-shadow: none; }\n\n.naut-hover button.naut-ai-hover-toggle { flex: none; height: 20px; padding: 0 5px; border: 0; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-hover button.naut-ai-hover-toggle:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n\n/* 🍅 轻量化番茄钟栏与螺旋外沿预订轨 */\n.naut-pomo { margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent); }\n.naut-pomo.is-active { border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-pomo) 7%, transparent); }\n.naut-pomo-row { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); }\n.naut-pomo-ico { flex: none; line-height: 1; }\n.naut-pomo-presets { display: inline-flex; gap: 2px; padding: 1px; border-radius: 6px; background: var(--naut-border); }\n.naut-pomo-presets button.naut-pomo-pill { height: 21px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: pointer; }\n.naut-pomo-presets button.naut-pomo-pill:hover { color: var(--naut-text); }\n.naut-pomo-presets button.naut-pomo-pill.is-on { background: var(--naut-bg); color: var(--naut-pomo); font-weight: 600; }\n.naut-pomo-custom { width: 4.2em; height: 22px; padding: 0 5px; font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; text-align: center; }\n.naut-pomo-row button.naut-pomo-btn { height: 22px; padding: 0 8px; font-size: var(--naut-font-xs); box-shadow: none; cursor: pointer; }\n.naut-pomo-row button.naut-pomo-btn.is-start { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--naut-text); opacity: 0.82; transition: opacity .12s ease-out, transform .12s var(--naut-ease), background-color .12s ease-out; }\n.naut-pomo-row button.naut-pomo-btn.is-start:hover { opacity: 1; background: var(--naut-hover-bg); }\n.naut-pomo-row button.naut-pomo-btn.is-start:active { transform: scale(.9); }\n.naut-pomo-row button.naut-pomo-btn.is-start svg { width: 12px; height: 12px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; }\n.naut-pomo-count { margin-left: auto; font-size: var(--naut-font-xs); color: var(--naut-pomo); font-variant-numeric: tabular-nums; opacity: 0.85; cursor: help; }\n.naut-pomo-cd { font-weight: 700; color: var(--naut-pomo); font-variant-numeric: tabular-nums; }\n.naut-pomo-end { color: var(--naut-text-muted); font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; }\n.naut-pomo-task { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--naut-text); font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-pomo-task:hover { text-decoration: underline; }\n.naut-pomo-task.is-static { cursor: default; }\n.naut-pomo-task.is-static:hover { text-decoration: none; }\n.naut-pomo.is-active .naut-pomo-btn { margin-left: auto; }\n.naut-pomo-prog { height: 3px; margin-top: 5px; border-radius: 2px; background: color-mix(in srgb, var(--naut-pomo) 16%, transparent); overflow: hidden; }\n.naut-pomo-fill { height: 100%; border-radius: 2px; background: var(--naut-pomo); transition: width .4s linear; }\n\n/* 螺旋外沿番茄钟弧段：已完成淡细弧、进行中已兑现实线、未实现预订虚线 + 终点圆点 */\n.naut-pomo-hist { fill: none; stroke: var(--naut-pomo); stroke-width: 2.5; stroke-linecap: round; opacity: 0.42; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; }\n.naut-pomo-hist.is-hot { stroke-width: 4; opacity: 0.92; }\n.naut-pomo-elapsed { fill: none; stroke: var(--naut-pomo); stroke-width: 3.5; stroke-linecap: round; opacity: 0.92; transition: stroke-width .16s var(--naut-ease); animation: naut-pomo-breathe 2.8s ease-in-out infinite; }\n.naut-pomo-elapsed.is-hot { stroke-width: 4.5; animation: none; opacity: 1; }\n.naut-pomo-plan { fill: none; stroke: var(--naut-pomo); stroke-width: 2.8; stroke-dasharray: 4 3.5; stroke-linecap: round; opacity: 0.58; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; animation: naut-dash-flow 2.4s linear infinite; }\n.naut-pomo-plan.is-hot { stroke-width: 4; opacity: 0.9; animation: none; }\n.naut-pomo-now-dot { fill: var(--naut-pomo); stroke: var(--naut-bg); stroke-width: 1.4; pointer-events: none; }\n.naut-pomo-now-halo { fill: var(--naut-pomo); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }\n.naut-pomo-end-dot { fill: var(--naut-bg); stroke: var(--naut-pomo); stroke-width: 1.6; cursor: pointer; }\n.theme-dark .naut-ai.is-live { opacity: 1; }\n.theme-dark .naut-ai-flow { opacity: 0.56; }\n.theme-dark .naut-pomo-plan { opacity: 0.68; }\n@media (prefers-color-scheme: dark) {\n  .naut-ai.is-live { opacity: 1; }\n  .naut-ai-flow { opacity: 0.56; }\n  .naut-pomo-plan { opacity: 0.68; }\n}\n\n/* 优先级小方块（[#A] / [#B] / [#C] 及模糊简写）：同时作用于编辑器、阅读视图与螺旋面板，变量不限于 .naut-root */\n.naut-prio-badge, .naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a { background: var(--naut-prio-a); }\n.naut-prio-badge.is-prio-b { background: var(--naut-prio-b); }\n.naut-prio-badge.is-prio-c { background: var(--naut-prio-c); }\n.cm-line .naut-prio-badge { cursor: pointer; }\n.cm-line .naut-prio-badge.is-attached, .markdown-reading-view .naut-prio-badge.is-attached { margin-left: 0.22em; }\n.naut-prio-raw { font-family: var(--naut-font-mono); font-weight: 600; border-radius: 3px; padding: 0 1px; }\n.naut-prio-raw.is-prio-a { color: var(--naut-prio-a); background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent); }\n.naut-prio-raw.is-prio-b { color: var(--naut-prio-b); background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent); }\n.naut-prio-raw.is-prio-c { color: var(--naut-prio-c); background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent); }\n.naut-row .naut-prio-badge, .naut-st-row .naut-prio-badge { margin-right: 5px; border-radius: 3px; min-width: 1.38em; height: 1.38em; }\n.naut-row.is-done .naut-prio-badge { opacity: 0.65; }\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden { display: none; }\n\n/* 📏 独立螺旋复盘视图（日 / 周 / 月） */\n.naut-rev-linkbtn { margin-top: 6px; padding: 3px 9px; font-size: var(--naut-font-xs); }\n.naut-rev-root { padding: 16px 22px 36px; overflow: auto; max-width: 1120px; margin: 0 auto; }\n.naut-rev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--naut-border); margin-bottom: 16px; }\n.naut-rev-title { font-size: 16px; font-weight: 700; color: var(--naut-text); }\n.naut-rev-seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--naut-border); gap: 2px; }\n.naut-rev-seg button { height: 24px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; box-shadow: none; font-size: var(--naut-font-sm); color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-seg button.is-on { background: var(--naut-bg); color: var(--naut-text); font-weight: 600; }\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition: border-color .15s, color .15s, background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }\n.naut-pro-lock-desc { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; }\n.naut-pro-lock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }\n.naut-pro-modal { width: min(500px, 92vw); }\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status { font-size: var(--naut-font-sm); color: var(--naut-text); line-height: 1.5; }\n.naut-pro-terms { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 6px; line-height: 1.5; }\n.naut-pro-lbl { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin-bottom: 4px; }\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg { min-height: 18px; font-size: var(--naut-font-xs); color: var(--naut-orange); margin-bottom: 6px; }\n.naut-pro-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }\n.naut-pro-spacer { flex: 1; }\n.naut-rev-nav { display: inline-flex; gap: 4px; }\n.naut-rev-nav button, .naut-rev-actions button { height: 26px; padding: 0 9px; font-size: var(--naut-font-xs); cursor: pointer; }\n.naut-rev-range { font-size: var(--naut-font-sm); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-rev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n\n.naut-rev-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }\n.naut-rev-kpi { padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 9px; background: var(--naut-bg-2); }\n.naut-rev-kpi.is-warn { border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border)); }\n.naut-rev-kpi.is-ok { border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border)); }\n.naut-rev-kpi-k { font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-kpi-v { font-size: 20px; font-weight: 700; color: var(--naut-text); font-variant-numeric: tabular-nums; margin: 2px 0; }\n.naut-rev-kpi-s { font-size: var(--naut-font-xs); color: var(--naut-text-faint); line-height: 1.4; }\n\n.naut-rev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }\n.naut-rev-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-rev-card.is-wide { grid-column: 1 / -1; }\n.naut-rev-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; }\n\n.naut-rev-svg-bar { width: 100%; height: 28px; display: block; margin-bottom: 8px; }\n.naut-rev-svg-trend { width: 100%; height: 120px; display: block; }\n.naut-rev-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-rev-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n.naut-rev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }\n\n.naut-rev-daily { display: flex; align-items: flex-end; gap: 4px; height: 64px; margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--naut-border); }\n.naut-rev-dcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }\n.naut-rev-dstack { width: 100%; max-width: 18px; flex: 1; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 3px 3px 0 0; }\n.naut-rev-dseg { width: 100%; }\n.naut-rev-dlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n\n.naut-rev-heat { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; margin-bottom: 8px; }\n.naut-rev-hcell { display: flex; flex-direction: column; align-items: center; gap: 2px; }\n.naut-rev-hwork { width: 100%; height: 18px; border-radius: 3px; background: var(--naut-task); }\n.naut-rev-hai { width: 100%; height: 8px; border-radius: 2px; background: var(--naut-ai-claude); }\n.naut-rev-hai.is-conc { background: var(--naut-main); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent); }\n.naut-rev-hgap { width: 100%; height: 10px; border-radius: 2px; background: var(--naut-text-faint); }\n.naut-rev-hlbl { font-size: 9px; color: var(--naut-text-faint); font-variant-numeric: tabular-nums; }\n.naut-rev-meta-row { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 4px; line-height: 1.5; }\n.naut-rev-ai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }\n.naut-rev-ai-col { min-width: 0; }\n.naut-rev-align-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--naut-border); margin-bottom: 8px; }\n.naut-rev-ai-item { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-ai-item:last-child { border-bottom: 0; }\n.naut-rev-ai-item .naut-rev-dev-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-rev-ai-item .naut-rev-badge { flex-shrink: 0; }\n\n.naut-rev-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-rev-table th, .naut-rev-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }\n.naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-subh { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin: 8px 0 4px; }\n.naut-rev-dev { padding: 6px 0; border-bottom: 1px solid var(--naut-border); }\n.naut-rev-dev:last-child { border-bottom: 0; }\n.naut-rev-dev-top { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); flex-wrap: wrap; }\n.naut-rev-dev-lbl { font-weight: 600; cursor: pointer; color: var(--naut-text); }\n.naut-rev-dev-lbl:hover { text-decoration: underline; }\n.naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; border-radius: 99px; background: var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n.naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }\n\n.naut-rev-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }\n.naut-rev-pill { height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--naut-border); background: transparent; box-shadow: none; font-size: 10px; color: var(--naut-text-muted); cursor: pointer; }\n.naut-rev-pill:hover { border-color: var(--naut-text-muted); color: var(--naut-text); }\n.naut-rev-pill.is-on { background: color-mix(in srgb, var(--naut-main) 16%, transparent); border-color: var(--naut-main); color: var(--naut-main); font-weight: 600; }\n\n.naut-rev-roll { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--naut-border); font-size: var(--naut-font-sm); }\n.naut-rev-roll.is-stalled .naut-rev-badge { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }\n\n/* nautilus-enhanced 灵感 9 项视觉增强 */\n.naut-head .naut-head-btn.is-on { color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, transparent); }\n.naut-head .naut-head-btn[data-mode="active"].is-on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent); }\n.naut-head .naut-head-btn[data-mode="on"].is-on { background: color-mix(in srgb, var(--naut-task) 24%, transparent); font-weight: 600; }\n.naut-svg.has-labels { max-width: 680px; }\n.naut-seg.naut-alt:hover, .naut-seg.naut-alt.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); opacity: 1; }\n.naut-seg-dots { fill: none; stroke-width: var(--naut-seg-dw, 14); stroke-linecap: butt; pointer-events: none; }\n.naut-prog-dot { fill: var(--naut-bg); opacity: 0.72; }\n.naut-label-group { --naut-lbl-c: var(--naut-task); cursor: pointer; }\n.naut-label-group.is-main { --naut-lbl-c: var(--naut-main); }\n.naut-label-group.is-prio { --naut-lbl-c: var(--naut-prio); }\n.naut-label-group.is-event { --naut-lbl-c: var(--naut-event); }\n.naut-label-group.is-review { --naut-lbl-c: var(--naut-review); }\n.naut-label-group.is-game { --naut-lbl-c: var(--naut-game); }\n.naut-label-group.is-kw-todo { --naut-lbl-c: var(--naut-kw-todo); }\n.naut-label-group.is-kw-doing { --naut-lbl-c: var(--naut-kw-doing); }\n.naut-label-group.is-kw-done { --naut-lbl-c: var(--naut-kw-done); }\n.naut-label-group.is-kw-paused { --naut-lbl-c: var(--naut-kw-paused); }\n.naut-label-group.is-kw-waiting { --naut-lbl-c: var(--naut-kw-waiting); }\n.naut-label-group.is-kw-suspended { --naut-lbl-c: var(--naut-kw-suspended); }\n.naut-label-group.is-kw-toreview { --naut-lbl-c: var(--naut-kw-toreview); }\n.naut-label-group.is-kw-needok { --naut-lbl-c: var(--naut-kw-needok); }\n.naut-label-group.is-kw-errored { --naut-lbl-c: var(--naut-kw-errored); }\n.naut-label-group.is-kw-hitlimit { --naut-lbl-c: var(--naut-kw-hitlimit); }\n.naut-label-group.is-kw-queued { --naut-lbl-c: var(--naut-kw-queued); }\n.naut-label-group.is-kw-delegated { --naut-lbl-c: var(--naut-kw-delegated); }\n.naut-link-line { fill: none; stroke: var(--naut-lbl-c); stroke-width: 0.9; stroke-dasharray: 2.5 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.30; transition: opacity .18s, stroke-width .15s, stroke-dasharray .18s; }\n.naut-label-box { fill: none; stroke: var(--naut-interactive); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-link-dot { fill: var(--naut-lbl-c); opacity: 0.48; transition: opacity .18s, transform .18s; }\n.naut-label-body { transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s; }\n.naut-label-bar { fill: var(--naut-lbl-c); opacity: 0.72; transition: opacity .15s; }\n.naut-label-text { font-size: var(--naut-lbl-fs, 10.5px); font-weight: 500; fill: color-mix(in srgb, var(--naut-lbl-c) 40%, var(--naut-text)); transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-dur { font-size: var(--naut-lbl-dur-fs, 9px); font-weight: 400; fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; }\n.naut-label-meta { font-size: var(--naut-lbl-meta-fs, 8.6px); fill: var(--naut-text-muted); font-variant-numeric: tabular-nums; opacity: 0.88; transition: fill .15s, opacity .15s; user-select: none; }\n.naut-label-group.is-done .naut-label-body { opacity: 0.62; }\n.naut-label-group.is-done .naut-label-bar { opacity: 0.45; }\n.naut-label-group.is-done .naut-label-text { text-decoration: line-through; }\n.naut-label-group.is-done .naut-link-line, .naut-label-group.is-done .naut-link-dot { opacity: 0.22; }\n.naut-label-group.is-done:hover .naut-label-text, .naut-label-group.is-done.is-hot .naut-label-text { text-decoration: none; }\n.naut-label-group:hover .naut-link-line, .naut-label-group.is-hot .naut-link-line { stroke-dasharray: none; stroke-width: 1.5; opacity: 0.92; }\n.naut-label-group:hover .naut-link-dot, .naut-label-group.is-hot .naut-link-dot { opacity: 1; }\n.naut-label-group:hover .naut-label-bar, .naut-label-group.is-hot .naut-label-bar { opacity: 1; }\n.naut-label-group:hover .naut-label-body, .naut-label-group.is-hot .naut-label-body { opacity: 1; }\n.naut-label-group:hover .naut-label-text, .naut-label-group.is-hot .naut-label-text { fill: var(--naut-lbl-c); font-weight: 600; opacity: 1; }\n.naut-label-group:hover .naut-label-meta, .naut-label-group.is-hot .naut-label-meta { opacity: 1; }\n.naut-label-group.is-right:hover .naut-label-body, .naut-label-group.is-right.is-hot .naut-label-body { transform: translateX(3px); }\n.naut-label-group.is-left:hover .naut-label-body, .naut-label-group.is-left.is-hot .naut-label-body { transform: translateX(-3px); }\n.naut-svg.is-25d.is-25d-moving .naut-label-text,\n.naut-svg.is-25d.is-25d-moving .naut-label-meta { opacity: 0; pointer-events: none; }\n.naut-collapsed-bar { margin: 6px 0 4px; padding: 6px 10px; border: 1px dashed var(--naut-border); border-radius: 6px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); text-align: center; cursor: pointer; }\n.naut-collapsed-bar:hover { color: var(--naut-text); border-color: var(--naut-text-faint); }\n.naut-mirror-tag { display: inline-block; margin-left: 4px; font-size: 0.8em; color: var(--naut-text-faint); vertical-align: baseline; }\n\n@media (max-width: 780px) {\n  .naut-rev-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n  .naut-rev-grid { grid-template-columns: minmax(0, 1fr); }\n  .naut-rev-ai-grid { grid-template-columns: minmax(0, 1fr); }\n}\n\n.naut-jsetup-why { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; margin: 6px 0 8px; }\n.naut-jsetup-path { display: inline-block; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); }\n.naut-jsetup-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n.naut-jsetup-lbl { font-size: var(--naut-font-sm); font-weight: 600; margin-bottom: 8px; }\n.naut-jsetup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }\n.naut-jsetup-choice { text-align: left; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg-2); cursor: pointer; height: auto; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }\n.naut-jsetup-choice.is-on { border-color: var(--naut-interactive); background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2)); }\n.naut-jsetup-choice-t { font-size: var(--naut-font-sm); font-weight: 600; }\n.naut-jsetup-choice-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.5; }\n.naut-jsetup-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }\n.naut-jsetup-segbtn.is-on { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: var(--naut-interactive); }\n.naut-jsetup-filerow { display: flex; gap: 8px; align-items: center; }\n.naut-jsetup-filerow input { flex: 1; min-width: 0; }\n.naut-jsetup-ta, .naut-jpolicy-ta { width: 100%; min-height: 92px; font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); line-height: 1.5; }\n.naut-jsetup-select, .naut-jsetup-input { width: 100%; margin-top: 4px; }\n.naut-jsetup-hint { margin-top: 6px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.55; }\n.naut-jsetup-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--naut-border); }\n\n.naut-about-stack { display: flex; flex-direction: column; gap: 16px; }\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.naut-about-card-title { font-size: 16px; font-weight: 650; line-height: 1.45; color: var(--naut-text); }\n.naut-about-intro .naut-about-card-title { font-size: 20px; letter-spacing: -0.02em; }\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub { margin-top: 6px; font-size: var(--naut-font-sm); line-height: 1.6; color: var(--naut-text-muted); }\n.naut-about-intro .naut-about-actions { margin-top: 12px; }\n.naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }\n.naut-about-pro-note { color: var(--naut-text-muted); }\n.naut-about-pro-note.is-active { color: var(--naut-green); font-weight: 600; }\n.naut-about-pro-note.is-locked { color: var(--naut-text-muted); font-weight: 500; }\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover { background: transparent; }\n.naut-about-divider { height: 1px; background: var(--naut-border); margin: 4px 0 14px; }\n.naut-about-actions { display: flex; flex-wrap: wrap; gap: 8px; }\n.naut-about-actions button { cursor: pointer; }\n.naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }\n.naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }\n.naut-update-notice-actions button { cursor: pointer; }\n\n/* 长程纵览（多日钟盘 + 周期螺旋 + 日详情检查器） */\n.naut-rev-root.is-overview { max-width: 1320px; }\n.naut-ov-root { font-variant-numeric: tabular-nums; }\n.naut-ov-root svg text { font-variant-numeric: tabular-nums; }\n.naut-ov-root .hit { cursor: pointer; }\n.naut-ov-ring-hit, .naut-ov-cyc-hit { pointer-events: stroke; }\n.naut-ov-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }\n.naut-ov-range-lbl { font-size: var(--naut-font-sm); color: var(--naut-text-muted); }\n.naut-ov-load-badge { font-size: var(--naut-font-xs); color: var(--naut-task); }\n.naut-ov-spacer { flex: 1; }\n.naut-ov-seg { display: inline-flex; gap: 2px; align-items: center; }\n.naut-ov-seg-lab { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-right: 4px; }\n.naut-ov-seg button, .naut-ov-toggle, .naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on, .naut-ov-toggle.is-on, .naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover, .naut-ov-toggle:hover, .naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled { opacity: 0.35; cursor: default; }\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden, .naut-ov-seg button.is-hidden { display: none; }\n.naut-ov-period-lbl { padding: 2px 6px; font-size: var(--naut-font-sm); color: var(--naut-text); }\n\n.naut-ov-tl-wrap { position: relative; height: 160px; user-select: none; margin-top: 4px; }\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 52px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize; }\n.naut-ov-tl-win { fill: var(--naut-task); fill-opacity: 0.08; }\n.naut-ov-tl-base { stroke: var(--naut-border); }\n.naut-ov-tl-bar { fill: var(--naut-task); }\n.naut-ov-tl-bar.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-bar.is-ghost { opacity: 0.3; }\n.naut-ov-tl-ai { fill: var(--naut-ai); opacity: 0.75; }\n.naut-ov-tl-ai.is-focus { fill: var(--naut-text); }\n.naut-ov-tl-maindot { fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-tl-cov.is-seg { fill: var(--naut-text-muted); opacity: 0.75; }\n.naut-ov-tl-cov.is-pt { fill: var(--naut-text-faint); opacity: 0.35; }\n.naut-ov-tl-mon text { font-size: 9px; fill: var(--naut-text-muted); }\n.naut-ov-tl-mon.is-on text { fill: var(--naut-task); font-weight: 700; text-decoration: underline; }\n.naut-ov-tl-tick { stroke: var(--naut-text-faint); }\n.naut-ov-tl-cursor { stroke: var(--naut-text-muted); stroke-width: 0.7; stroke-dasharray: 2 2; pointer-events: none; }\n.naut-ov-tl-foot { display: flex; align-items: center; gap: 8px; justify-content: space-between; color: var(--naut-text-faint); font-size: 11px; margin-bottom: 12px; }\n.naut-ov-tl-hint { text-align: center; }\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n\n.naut-ov-main { display: grid; grid-template-columns: minmax(380px, 1.25fr) minmax(300px, 1fr); gap: 16px; }\n.naut-ov-main.is-full { grid-template-columns: 1fr; }\n.naut-ov-main.is-full .naut-ov-dial-svg,\n.naut-ov-main.is-full .naut-ov-cyc-svg,\n.naut-ov-main.is-full .naut-ov-dial-3d { max-width: 920px; }\n.naut-ov-card { padding: 12px 14px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg); min-width: 0; }\n.naut-ov-card.is-hidden { display: none; }\n.naut-ov-aside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }\n.naut-ov-stage { display: flex; flex-direction: column; align-items: center; }\n.naut-ov-card-h { font-size: var(--naut-font-sm); font-weight: 700; color: var(--naut-text); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }\n.naut-ov-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }\n\n.naut-ov-subbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; min-height: 26px; }\n.naut-ov-dial-wrap { position: relative; width: 100%; display: flex; justify-content: center; }\n.naut-ov-zoombar { position: absolute; top: 0; right: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-zoombar button { font: inherit; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); width: 26px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-zoombar button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-zoombar button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-zoombar span { font-size: 11px; color: var(--naut-text-faint); min-width: 36px; text-align: center; }\n.naut-ov-dial-svg, .naut-ov-cyc-svg, .naut-ov-dial-3d { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }\n.naut-ov-dial-3d { cursor: grab; display: block; }\n.naut-ov-dial-3d.is-dragging { cursor: grabbing; }\n.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,\n.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg { display: none; }\n.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar { display: none; }\n.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn { display: none; }\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop { display: none; }\n.naut-ov-3d-presets { position: absolute; top: 0; left: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }\n.naut-ov-3d-presets button { font: inherit; font-size: 11px; border: 0; box-shadow: none; background: none; color: var(--naut-text-muted); padding: 0 7px; height: 24px; border-radius: 6px; cursor: pointer; }\n.naut-ov-3d-presets button.naut-ov-3d-help-btn { width: 22px; padding: 0; font-weight: 600; }\n.naut-ov-3d-presets button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-3d-presets button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }\n.naut-ov-3d-help-pop { position: absolute; top: 34px; left: 0; z-index: 4; width: min(330px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--naut-border); background: var(--naut-bg); box-shadow: var(--naut-shadow-s); color: var(--naut-text); font-size: 12px; line-height: 1.5; text-align: left; }\n.naut-ov-play-front { fill: none; stroke: var(--naut-task); stroke-width: 1.5; stroke-opacity: 0.42; pointer-events: none; }\n.theme-dark .naut-ov-play-front { stroke-opacity: 0.58; }\n@media (prefers-color-scheme: dark) { .naut-ov-play-front { stroke-opacity: 0.58; } }\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl { transition: none; }\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track { stroke: var(--naut-task); stroke-width: 0.9; opacity: 0.72; }\n\n.naut-ov-bezel-outer { fill: none; stroke: var(--naut-border); stroke-width: 1.4; }\n.naut-ov-bezel-inner { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-bezel-core { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.6; }\n.naut-ov-tick { stroke: var(--naut-text-muted); stroke-width: 0.6; }\n.naut-ov-tick.is-major { stroke-width: 1.2; }\n.naut-ov-grid { stroke: var(--naut-border); stroke-width: 0.4; }\n.naut-ov-grid.is-major { stroke-width: 0.8; }\n.naut-ov-hour-lbl { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-ds-line { stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.7; }\n.naut-ov-nudge-tri { fill: var(--naut-text-faint); }\n.naut-ov-ring-track { fill: none; stroke: var(--naut-border); stroke-width: 0.45; }\n.naut-ov-ring-track.is-empty { stroke: var(--naut-text-faint); stroke-width: 0.5; stroke-dasharray: 1 4; }\n.naut-ov-week-sep { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; }\n.naut-ov-rest-arc { fill: none; stroke: var(--naut-text); stroke-opacity: 0.04; }\n.naut-ov-frag-arc { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.9; stroke-dasharray: 1.5 1.8; }\n.naut-ov-pt { stroke: var(--naut-bg); stroke-width: 0.8; }\n.naut-ov-ring-date { font-size: 7.5px; fill: var(--naut-text-muted); }\n.naut-ov-ring-g { transition: opacity .18s; }\n.naut-ov-ring-g.is-dim { opacity: 0.22; }\n.naut-ov-ring-g.is-focus { opacity: 1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve { opacity: 0.26; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick { opacity: 0.24; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band { stroke-opacity: 0.1; }\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus { stroke-opacity: 0.82; stroke-width: 1.1; }\n.naut-ov-ring-focus-band { fill: none; stroke: var(--naut-text); stroke-opacity: 0.07; pointer-events: none; }\n.naut-ov-ring-focus { fill: none; stroke: var(--naut-text-muted); stroke-width: 0.9; stroke-opacity: 0.6; pointer-events: none; }\n.naut-ov-dial-hov { fill: none; stroke: var(--naut-text); stroke-width: 0.7; }\n.naut-ov-curve { fill: none; stroke: var(--naut-text-muted); stroke-width: 1.2; opacity: 0.75; }\n.naut-ov-curve.is-end { stroke-dasharray: 5 3; }\n.naut-ov-curve-tick { stroke: var(--naut-text); stroke-linecap: round; opacity: 0.8; }\n.naut-ov-curve-tick.is-end { opacity: 0.45; }\n.naut-ov-curve-tick.is-inferred { stroke-dasharray: 1 2; opacity: 0.4; }\n.naut-ov-petal { stroke: var(--naut-task); stroke-width: 3; stroke-linecap: round; opacity: 0.45; transition: opacity .15s, stroke-width .15s, stroke .15s; }\n.naut-ov-petal.is-in-win { stroke: var(--naut-task); opacity: 0.95; }\n.naut-ov-petal:hover { opacity: 1; stroke-width: 4; }\n.naut-ov-petal.is-grav-lit { opacity: 0.96; stroke-width: 3.8; }\n.naut-ov-petal.is-grav-lit.is-grav-ai { stroke: var(--naut-ai); }\n.naut-ov-petal.is-grav-dim { opacity: 0.15; }\n.naut-ov-gravity-ref { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; stroke-opacity: 0.35; pointer-events: none; transition: stroke-opacity .15s; }\n.naut-ov-gravity-ref.is-lit { stroke-opacity: 0.62; }\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition: stroke-width .15s, stroke-opacity .15s, fill-opacity .15s;\n}\n.naut-ov-gravity-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }\n.naut-ov-gravity-needle { stroke: var(--naut-task); stroke-width: 1.3; stroke-linecap: round; opacity: 0.65; transition: stroke-width .15s, opacity .15s; }\n.naut-ov-gravity-dot { fill: var(--naut-task); opacity: 0.78; transition: opacity .15s; }\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring { stroke-dasharray: 4 3; fill-opacity: 0.025; stroke-opacity: 0.34; }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring { fill: var(--naut-ai); stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle { stroke: var(--naut-ai); }\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot { fill: var(--naut-ai); }\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring { stroke-width: 2.2; stroke-opacity: 0.92; fill-opacity: 0.1; stroke-dasharray: none; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle { stroke-width: 2.1; opacity: 1; }\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot { opacity: 1; }\n.naut-ov-gravity-lbl { font-size: 9px; text-anchor: middle; fill: var(--naut-text-muted); opacity: 0.82; transition: opacity .15s, fill .15s; }\n.naut-ov-gravity-lbl.is-ai { fill: var(--naut-ai); }\n.naut-ov-gravity-lbl.is-lit { opacity: 1; fill: var(--naut-task); font-weight: 600; }\n.naut-ov-gravity-lbl.is-lit.is-ai { fill: var(--naut-ai); }\n.naut-ov-dial-center { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-win-sector { fill: var(--naut-task); fill-opacity: 0.08; stroke: var(--naut-task); stroke-width: 0.8; pointer-events: none; }\n.naut-ov-win-center { font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--naut-task); }\n.naut-ov-win-body { fill: var(--naut-task); fill-opacity: 0.22; stroke: var(--naut-task); stroke-width: 0.8; cursor: grab; }\n.naut-ov-win-handle { fill: var(--naut-bg); stroke: var(--naut-task); stroke-width: 1.6; cursor: ew-resize; }\n\n.naut-ov-cyc-track { fill: none; stroke: var(--naut-border); stroke-linecap: round; }\n.naut-ov-cyc-hatch-line { stroke: var(--naut-text-faint); stroke-width: 1.4; }\n.naut-ov-cyc-missing { fill: none; opacity: 0.42; }\n.naut-ov-cyc-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-cyc-tick.is-strong { stroke: var(--naut-text-faint); stroke-width: 1; opacity: 1; }\n.naut-ov-cyc-lbl { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cyc-lbl.is-wkend { fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-sm { font-size: 9px; }\n.naut-ov-cyc-lbl.is-xs { font-size: 8px; fill: var(--naut-text-faint); }\n.naut-ov-cyc-lbl.is-month { font-size: 11px; fill: var(--naut-text); }\n.naut-ov-cyc-focus { fill: none; stroke: var(--naut-text); stroke-width: 1.5; stroke-opacity: 0.7; }\n.naut-ov-cyc-knob { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; }\n.naut-ov-cyc-title { font-size: 30px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cyc-sub { font-size: 12px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-bigcount { font-size: var(--naut-font-md); font-weight: 600; margin-top: 4px; text-align: center; }\n.naut-ov-caption { color: var(--naut-text-muted); margin-top: 2px; text-align: center; font-size: var(--naut-font-xs); }\n.naut-ov-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 10px 0 6px; max-width: 620px; }\n.naut-ov-filters sup { font-size: 10px; margin-left: 2px; color: var(--naut-text-faint); font-weight: 400; }\n.naut-ov-proj-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin: 2px 0 6px; max-width: 620px; }\n.naut-ov-proj-lbl { font-size: 11px; color: var(--naut-text-faint); margin-right: 2px; }\n.naut-ov-proj-chip { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-proj-chip:hover { background: var(--naut-hover-bg); color: var(--naut-text); }\n.naut-ov-proj-chip.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 12%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-proj-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--naut-proj-chip-col, var(--naut-proj-other)); }\n.naut-ov-proj-dur { color: var(--naut-text-faint); font-size: 10px; }\n.naut-ov-glyph { vertical-align: middle; margin-right: 3px; }\n.naut-ov-legend { color: var(--naut-text-muted); font-size: 11px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: 620px; margin-top: 6px; }\n.naut-ov-leg-item { display: inline-flex; align-items: center; gap: 4px; }\n\n.naut-ov-daynav { display: flex; align-items: center; gap: 10px; }\n.naut-ov-navbtn { border: 1px solid var(--naut-border); border-radius: 50%; width: 28px; height: 28px; padding: 0; cursor: pointer; flex: none; }\n.naut-ov-dayinfo { flex: 1; min-width: 0; }\n.naut-ov-dayhead { font-size: var(--naut-font-md); font-weight: 600; }\n.naut-ov-daymeta { color: var(--naut-text-muted); font-size: var(--naut-font-xs); margin-top: 2px; line-height: 1.45; }\n.naut-ov-daymeta.is-faint { color: var(--naut-text-faint); }\n.naut-ov-dayspiral { width: 100%; max-width: 250px; display: block; margin: 8px auto; }\n.naut-ov-dsp-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }\n.naut-ov-dsp-typical { fill: none; stroke: var(--naut-task); stroke-width: 4; }\n.naut-ov-dsp-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }\n.naut-ov-dsp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-dsp-ai { fill: none; stroke: var(--naut-ai); stroke-width: 3; stroke-linecap: round; opacity: 0.82; }\n.naut-ov-dsp-center { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }\n\n.naut-ov-items { max-height: 210px; overflow: auto; border-top: 1px solid var(--naut-border); }\n.naut-ov-item-row { display: grid; grid-template-columns: 92px 14px 1fr; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--naut-border); border-radius: 4px; font-size: var(--naut-font-xs); }\n.naut-ov-item-row:hover { background: var(--naut-hover-bg); }\n.naut-ov-item-row.is-link { cursor: pointer; }\n.naut-ov-item-row.is-ai { color: var(--naut-text-faint); }\n.naut-ov-item-t { color: var(--naut-text-muted); }\n.naut-ov-item-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-item-lbl.is-muted { color: var(--naut-text-faint); }\n.naut-ov-sym.is-main { color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }\n.naut-ov-sym.is-plan, .naut-ov-sym.is-done { color: var(--naut-kw-done); }\n.naut-ov-sym.is-unplan { color: var(--naut-done); }\n.naut-ov-sym.is-event { color: var(--naut-event); }\n.naut-ov-sym.is-game { color: var(--naut-game); }\n.naut-ov-sym.is-ai { color: var(--naut-ai); }\n\n.naut-ov-sub-h { font-size: var(--naut-font-xs); font-weight: 700; color: var(--naut-text); margin: 12px 0 4px; }\n.naut-ov-plan-list { margin-top: 4px; }\n.naut-ov-plan-row { display: grid; grid-template-columns: 74px 1fr; gap: 6px; padding: 2px 0; font-size: var(--naut-font-xs); }\n.naut-ov-plan-row.is-link { cursor: pointer; }\n.naut-ov-plan-row.is-link:hover { background: var(--naut-hover-bg); }\n.naut-ov-age { color: var(--naut-text-faint); font-size: 11px; }\n.naut-ov-age.is-old { color: var(--naut-orange); font-weight: 600; }\n\n.naut-ov-mini-btn { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 6px; padding: 2px 9px; cursor: pointer; }\n.naut-ov-mini-btn:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n.naut-ov-mini-btn:disabled { opacity: 0.45; cursor: default; }\n.naut-ov-collapse-btn { display: none; }\n\n.naut-ov-win-tag { color: var(--naut-task); }\n.naut-ov-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }\n.naut-ov-stat-top b { font-weight: 700; font-size: 16px; }\n.naut-ov-stat-top i { font-style: normal; font-size: 11px; margin-left: 6px; }\n.naut-ov-stat-top i.is-up { color: var(--naut-kw-done); }\n.naut-ov-stat-top i.is-down { color: var(--naut-orange); }\n.naut-ov-stat-top i.is-flat { color: var(--naut-text-faint); }\n.naut-ov-stat-cell span { color: var(--naut-text-muted); font-size: 11px; display: block; }\n.naut-ov-cmpnote { color: var(--naut-text-faint); font-size: 11px; margin-top: 8px; }\n\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  box-shadow: var(--naut-shadow-s);\n  padding: 6px 10px;\n  font-size: var(--naut-font-xs);\n  max-width: 320px;\n  z-index: 99;\n  white-space: pre-line;\n}\n\n.naut-ov-root.is-lite .naut-ov-adv { display: none; }\n.naut-ov-toggle { font: inherit; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); background: var(--naut-bg); color: var(--naut-text-muted); border-radius: 7px; padding: 3px 10px; cursor: pointer; }\n.naut-ov-toggle:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-tl-ctx { fill: var(--naut-task); fill-opacity: 0.10; }\n.naut-ov-tl-ctx-lbl { font-size: 10px; fill: var(--naut-task); }\n.naut-ov-tl-phase { cursor: pointer; }\n.naut-ov-tl-ph-rect { fill: var(--naut-bg-2); stroke: var(--naut-border); stroke-width: 0.8; rx: 2; }\n.naut-ov-tl-ph-rect.is-alt { fill: var(--naut-border); }\n.naut-ov-tl-ph-rect.is-gap { fill: transparent; stroke-dasharray: 2 2; }\n.naut-ov-tl-ph-txt { font-size: 9px; fill: var(--naut-text-muted); pointer-events: none; }\n.naut-ov-tl-hl { fill: var(--naut-orange); fill-opacity: 0.18; pointer-events: none; }\n.naut-ov-tl-anom { fill: var(--naut-orange); stroke: var(--naut-bg); stroke-width: 0.9; }\n.naut-ov-tl-note { fill: var(--naut-purple); }\n.naut-ov-tl-rate { fill: var(--naut-kw-done); }\n.naut-ov-tl-exp-line { stroke: var(--naut-main); stroke-width: 1.2; stroke-dasharray: 3 2; opacity: 0.75; }\n.naut-ov-tl-exp { fill: var(--naut-main); cursor: pointer; }\n\n.naut-ov-hour-lbl.is-mini { font-size: 8px; }\n.naut-ov-dial-center.is-mini { font-size: 9px; }\n.naut-ov-goal-line { stroke: var(--naut-kw-done); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.65; pointer-events: none; }\n.naut-ov-goal-line.is-end { stroke: var(--naut-orange); }\n.naut-ov-goal-lbl { font-size: 9px; fill: var(--naut-kw-done); font-weight: 600; pointer-events: none; }\n.naut-ov-goal-lbl.is-end { fill: var(--naut-orange); }\n.naut-ov-goal-main { fill: none; stroke: var(--naut-main); stroke-width: 3; stroke-linecap: round; opacity: 0.72; }\n.naut-ov-ring-hl { fill: none; stroke: var(--naut-task); opacity: 0.2; pointer-events: none; }\n.naut-ov-ring-anom-dot { fill: var(--naut-orange); opacity: 0.78; cursor: pointer; }\n.naut-ov-ring-note { fill: var(--naut-purple); stroke: var(--naut-bg); stroke-width: 0.7; cursor: pointer; }\n.naut-ov-ring-rate { fill: var(--naut-kw-done); stroke: var(--naut-bg); stroke-width: 0.7; }\n.naut-ov-cyc-anom { fill: none; stroke: var(--naut-orange); stroke-width: 1.1; stroke-dasharray: 2.5 2; opacity: 0.6; pointer-events: none; }\n\n.naut-ov-daymeta.is-warn { color: var(--naut-orange); }\n.naut-ov-rate { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }\n.naut-ov-rate button { height: 24px; min-width: 26px; padding: 0 7px; font-size: var(--naut-font-xs); border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-rate button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-rate button.clear { min-width: auto; color: var(--naut-text-faint); }\n.naut-ov-note-ta { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: var(--naut-font-xs); padding: 6px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); margin-top: 4px; }\n.naut-ov-note-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }\n\n.naut-ov-findings { margin: 10px 0 8px; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 10px; background: var(--naut-bg-2); }\n.naut-ov-find-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--naut-font-sm); }\n.naut-ov-find-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }\n.naut-ov-find { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg); border-left: 2.5px solid var(--naut-task); }\n.naut-ov-find.is-warn { border-left-color: var(--naut-orange); }\n.naut-ov-find.is-ok { border-left-color: var(--naut-kw-done); }\n.naut-ov-find-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-find-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.4; margin-top: 2px; }\n.naut-ov-spark { display: block; margin-top: 5px; width: 100%; max-width: 140px; height: 22px; }\n.naut-ov-spark-line { fill: none; stroke: var(--naut-task); stroke-width: 1.4; }\n.naut-ov-spark-dot { fill: var(--naut-orange); }\n\n.naut-ov-hl-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg)); font-size: var(--naut-font-xs); }\n.naut-ov-hl-bar:not(:empty) { display: flex; }\n\n.naut-ov-cmp-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }\n.naut-ov-cmp-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }\n.naut-ov-cmp-modes button { font: inherit; font-size: var(--naut-font-xs); padding: 3px 10px; border: 1px solid var(--naut-border); border-radius: 99px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-cmp-modes button.is-on { border-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-text); font-weight: 600; }\n.naut-ov-cmp-modes button:disabled { opacity: 0.45; cursor: not-allowed; }\n.naut-ov-cmp-sels { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: var(--naut-font-xs); }\n.naut-ov-select { font: inherit; font-size: var(--naut-font-xs); padding: 3px 8px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg); color: var(--naut-text); max-width: 240px; }\n.naut-ov-cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; width: 100%; align-items: start; }\n.naut-ov-cmp-name { text-align: center; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); margin-bottom: 4px; }\n.naut-ov-cmp-svg { width: 100%; max-width: 290px; display: block; margin: 0 auto; }\n.naut-ov-cmp-ring { fill: none; stroke: var(--naut-border); stroke-width: 1; }\n.naut-ov-cmp-ring.is-dashed { stroke-dasharray: 2 3; stroke: var(--naut-text-faint); }\n.naut-ov-cmp-hour { font-size: 9px; text-anchor: middle; fill: var(--naut-text-faint); }\n.naut-ov-cmp-bar { stroke-width: 3.4; stroke-linecap: round; }\n.naut-ov-cmp-bar.is-more { stroke: var(--naut-kw-done); }\n.naut-ov-cmp-bar.is-less { stroke: var(--naut-orange); }\n.naut-ov-cmp-center-title { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }\n.naut-ov-cmp-center-sub { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }\n.naut-ov-cmp-tbl-wrap { width: 100%; overflow-x: auto; }\n.naut-ov-cmp-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }\n.naut-ov-cmp-table th, .naut-ov-cmp-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }\n.naut-ov-cmp-table th { color: var(--naut-text-muted); font-weight: 600; }\n.naut-ov-cmp-delta { font-weight: 600; color: var(--naut-text); }\n\n.naut-ov-sugg { padding: 8px 10px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg-2); margin-bottom: 8px; }\n.naut-ov-sugg.is-mark { border-left: 3px solid var(--naut-orange); }\n.naut-ov-sugg-t { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text); }\n.naut-ov-sugg-why { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.45; margin-top: 3px; }\n.naut-ov-sugg-warn { font-size: var(--naut-font-xs); color: var(--naut-orange); margin-top: 3px; }\n.naut-ov-sugg-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }\n.naut-ov-sugg-actions button { font: inherit; font-size: 11px; padding: 2px 8px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text-muted); cursor: pointer; }\n.naut-ov-sugg-actions button:hover { border-color: var(--naut-accent); color: var(--naut-accent); }\n\n.naut-ov-corr { padding: 7px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-corr:last-of-type { border-bottom: 0; }\n.naut-ov-corr.is-weak { opacity: 0.72; }\n.naut-ov-tag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--naut-border); color: var(--naut-text-muted); margin-left: 6px; }\n.naut-ov-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-xs); }\n.naut-ov-li .is-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.naut-ov-addrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }\n.naut-ov-addrow input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 7px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); min-width: 0; }\n.naut-ov-addrow input.is-grow { flex: 1 1 120px; }\n.naut-ov-goal-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }\n.naut-ov-goal-form label { display: flex; flex-direction: column; gap: 4px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ov-goal-form input { font: inherit; font-size: var(--naut-font-xs); padding: 4px 6px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); color: var(--naut-text); width: 100%; box-sizing: border-box; }\n.naut-ov-note { font-size: 11px; color: var(--naut-text-faint); margin-top: 8px; line-height: 1.45; grid-column: 1 / -1; }\n.naut-ov-modal-input { width: 100%; box-sizing: border-box; margin: 10px 0 12px; }\n.naut-ov-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }\n\n.naut-ov-stream-wrap { width: 100%; display: flex; flex-direction: column; gap: 8px; min-width: 0; }\n.naut-ov-stream-readout { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 12px; min-height: 24px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); font-variant-numeric: tabular-nums; overflow: hidden; }\n.naut-ov-stream-readout-date { font-weight: 600; color: var(--naut-text); flex-shrink: 0; white-space: nowrap; }\n.naut-ov-stream-readout-total { color: var(--naut-text); font-weight: 600; flex-shrink: 0; white-space: nowrap; }\n.naut-ov-stream-readout-hint { color: var(--naut-text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.naut-ov-stream-readout-items { display: flex; flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; gap: 4px 10px; color: var(--naut-text-muted); overflow: hidden; }\n.naut-ov-stream-readout-item { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap; }\n.naut-ov-stream-readout-item.is-hit { color: var(--naut-text); font-weight: 600; }\n.naut-ov-stream-box { position: relative; width: 100%; border-radius: 10px; border: 1px solid var(--naut-border); overflow: hidden; background: var(--naut-bg); }\n.naut-ov-stream-box.is-galaxy { background: var(--naut-stream-space); }\n.naut-ov-stream-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }\n.naut-ov-stream-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; background: color-mix(in srgb, var(--naut-bg) 82%, transparent); color: var(--naut-text-muted); font-size: var(--naut-font-xs); }\n.naut-ov-stream-box.is-galaxy .naut-ov-stream-empty { background: color-mix(in srgb, var(--naut-stream-space) 82%, transparent); }\n.naut-ov-stream-empty.is-hidden { display: none; }\n.naut-ov-stream-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }\n.naut-ov-stream-legend .naut-ov-proj-chip.is-dim { opacity: 0.36; }\n.naut-ov-stream-smooth { display: inline-flex; align-items: center; gap: 5px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }\n.naut-ov-stream-smooth input { width: 72px; accent-color: var(--naut-interactive); cursor: pointer; }\n.naut-ov-stream-smooth-val { font-family: var(--naut-font-mono); font-variant-numeric: tabular-nums; min-width: 24px; color: var(--naut-text); }\n\n@media (max-width: 900px) {\n  .naut-ov-main { grid-template-columns: 1fr; }\n  .naut-ov-tl-ghost { font-size: 34px; }\n  .naut-ov-tl-hint { display: none; }\n  .naut-ov-collapse-btn { display: inline-flex; }\n  .naut-ov-goal-form { grid-template-columns: 1fr; }\n}\n';
+// naut-css:nautilus-styles.css
+var nautilus_styles_default = '/* Nautilus Spiral 2.12.0 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */\n/* src/styles/base/tokens.css */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-3d-shade: #1c212b;\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n    --naut-3d-shade: #07090d;\n  }\n}\n.theme-dark .naut-root,\n.theme-dark .naut-embed,\n.theme-dark .naut-rev-root {\n  --naut-3d-shade: #07090d;\n}\n.naut-root,\n.naut-embed,\n.naut-rev-root,\n.naut-ai-modal,\n.naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad:\n    linear-gradient(\n      90deg,\n      #558ce6 0%,\n      #4bb5a2 54%,\n      #6cc48c 76%,\n      #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-proj-0: #c76f52;\n  --naut-proj-1: #4f8a8b;\n  --naut-proj-2: #7b6ea8;\n  --naut-proj-3: #b88a44;\n  --naut-proj-4: #567ea8;\n  --naut-proj-5: #a8647c;\n  --naut-proj-other: var(--naut-text-faint);\n  --naut-stream-space: #050608;\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-by-claude {\n  --naut-ai: var(--naut-ai-claude);\n}\n.naut-by-codex {\n  --naut-ai: var(--naut-ai-codex);\n}\n.naut-by-workbuddy {\n  --naut-ai: var(--naut-ai-workbuddy);\n}\n.naut-by-dsh {\n  --naut-ai: var(--naut-ai-dsh);\n}\n.naut-by-antigravity {\n  --naut-ai: var(--naut-ai-antigravity);\n}\n.naut-bg-claude {\n  background: var(--naut-ai-claude);\n}\n.naut-bg-codex {\n  background: var(--naut-ai-codex);\n}\n.naut-bg-workbuddy {\n  background: var(--naut-ai-workbuddy);\n}\n.naut-bg-dsh {\n  background: var(--naut-ai-dsh);\n}\n.naut-bg-antigravity {\n  background: var(--naut-ai-antigravity-grad);\n}\n.naut-prio-badge,\n.naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n\n/* src/styles/base/primitives.css */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-root) {\n  background-color: var(--naut-bg-2);\n}\n.naut-over-text {\n  color: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-muted {\n  color: var(--naut-text-faint);\n}\n.naut-ico {\n  display: inline-flex;\n  vertical-align: -0.14em;\n  margin: 0 0.12em;\n  color: var(--naut-text-muted);\n}\n.naut-ico svg {\n  width: 1em;\n  height: 1em;\n  stroke-width: 2;\n}\n.naut-ico[data-tone=red] {\n  color: var(--naut-red);\n}\n.naut-ico[data-tone=green] {\n  color: var(--naut-green);\n}\n.naut-ico[data-tone=orange] {\n  color: var(--naut-orange);\n}\n.naut-ico[data-tone] svg {\n  fill: currentColor;\n}\n.naut-ico[data-emoji=🗄] {\n  color: var(--naut-purple);\n}\n.naut-dot-tip,\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  box-shadow: var(--naut-shadow-s);\n  white-space: pre-line;\n}\n.naut-dot-tip {\n  z-index: 9999;\n  max-width: 240px;\n  padding: 5px 9px;\n  border-radius: 7px;\n  font-size: 12px;\n  line-height: 1.45;\n  background: var(--naut-bg-2);\n}\n.naut-ov-tip {\n  z-index: 99;\n  max-width: 320px;\n  padding: 6px 10px;\n  border-radius: 8px;\n  font-size: var(--naut-font-xs);\n  background: var(--naut-bg);\n}\n.naut-rev-card,\n.naut-ov-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n  min-width: 0;\n}\n.naut-rev-card-h,\n.naut-ov-card-h {\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n  margin-bottom: 10px;\n}\n.naut-rev-card-h-row,\n.naut-rev-subh-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-rev-subh-row {\n  margin: 8px 0 4px;\n}\n.naut-rev-card-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n.naut-rev-seg {\n  display: inline-flex;\n  padding: 2px;\n  border-radius: 7px;\n  background: var(--naut-border);\n  gap: 2px;\n}\n.naut-rev-seg button {\n  height: 24px;\n  padding: 0 10px;\n  border: 0;\n  border-radius: 5px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-rev-seg button.is-on {\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-weight: 600;\n}\nbutton.naut-ov-mini-btn,\n.naut-rev-root button.naut-ov-mini-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: auto;\n  min-height: 22px;\n  padding: 2px 9px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  line-height: 1.35;\n  white-space: nowrap;\n  cursor: pointer;\n  transition:\n    border-color .15s,\n    color .15s,\n    background-color .15s,\n    opacity .15s;\n}\nbutton.naut-ov-mini-btn:hover,\n.naut-rev-root button.naut-ov-mini-btn:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n  background: var(--naut-hover-bg);\n}\nbutton.naut-ov-mini-btn:disabled,\n.naut-rev-root button.naut-ov-mini-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.naut-chart-exp-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  opacity: 0.48;\n  cursor: pointer;\n  transition:\n    opacity .15s,\n    background-color .15s,\n    color .15s;\n}\n.naut-rev-card:hover .naut-chart-exp-btn,\n.naut-rev-drawer:hover .naut-chart-exp-btn,\n.naut-ov-subbar:hover .naut-chart-exp-btn,\n.naut-chart-exp-btn:focus-visible {\n  opacity: 1;\n}\n.naut-chart-exp-btn:hover {\n  opacity: 1;\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-chart-exp-btn svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-rev-badge,\n.naut-rev-delta,\n.naut-rev-src-tag,\n.naut-rev-manual-badge,\n.naut-ov-tag {\n  display: inline-flex;\n  align-items: center;\n  border-radius: 999px;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n  line-height: 1.35;\n}\n.naut-rev-badge {\n  font-size: var(--naut-font-xs);\n  padding: 1px 6px;\n  background: var(--naut-border);\n}\n.naut-rev-badge.is-over {\n  background: color-mix(in srgb, var(--naut-main) 18%, transparent);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-badge.is-under {\n  background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent);\n  color: var(--naut-kw-done);\n  font-weight: 600;\n}\n.naut-rev-delta {\n  padding: 1px 6px;\n  font-size: 10.5px;\n  font-weight: 600;\n}\n.naut-rev-delta.is-up {\n  background: color-mix(in srgb, var(--naut-kw-done) 14%, transparent);\n  color: var(--naut-kw-done);\n}\n.naut-rev-delta.is-down {\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n}\n.naut-rev-delta.is-new {\n  background: color-mix(in srgb, var(--naut-task) 14%, transparent);\n  color: var(--naut-task);\n}\n.naut-rev-src-tag {\n  font-size: 10px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-faint);\n  background: var(--naut-bg);\n}\n.naut-rev-src-tag.is-ai {\n  color: var(--naut-ai-claude);\n  border-color: color-mix(in srgb, var(--naut-ai-claude) 35%, var(--naut-border));\n}\n.naut-rev-src-tag.is-hybrid {\n  color: var(--naut-task);\n  border-color: color-mix(in srgb, var(--naut-task) 35%, var(--naut-border));\n}\n.naut-rev-manual-badge {\n  margin-left: auto;\n  font-size: 10.5px;\n  font-weight: 500;\n  padding: 1px 7px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n}\n.naut-ov-tag {\n  font-size: 10px;\n  padding: 1px 6px;\n  background: var(--naut-border);\n  color: var(--naut-text-muted);\n  margin-left: 6px;\n}\n.naut-rev-drawer-sum,\n.naut-ov-day-extra-sum {\n  display: flex;\n  align-items: center;\n  cursor: pointer;\n  list-style: none;\n}\n.naut-rev-drawer-sum::-webkit-details-marker,\n.naut-ov-day-extra-sum::-webkit-details-marker {\n  display: none;\n}\n.naut-rev-drawer-sum::before,\n.naut-ov-day-extra-sum::before {\n  content: "▸";\n  color: var(--naut-text-faint);\n  transition: transform .15s;\n}\n.naut-rev-drawer-sum::before {\n  font-size: 11px;\n}\n.naut-ov-day-extra-sum::before {\n  font-size: 10px;\n}\n.naut-rev-drawer[open] > .naut-rev-drawer-sum::before,\n.naut-ov-day-extra[open] > .naut-ov-day-extra-sum::before {\n  transform: rotate(90deg);\n}\n.naut-rev-table-wrap,\n.naut-ov-cmp-tbl-wrap {\n  width: 100%;\n  overflow-x: auto;\n}\n.naut-rev-table,\n.naut-ov-cmp-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: var(--naut-font-xs);\n}\n.naut-rev-table th,\n.naut-rev-table td,\n.naut-ov-cmp-table th,\n.naut-ov-cmp-table td {\n  text-align: left;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--naut-border);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-table th,\n.naut-ov-cmp-table th {\n  color: var(--naut-text-muted);\n  font-weight: 600;\n}\n.naut-rev-table tbody tr:last-child td,\n.naut-ov-cmp-table tbody tr:last-child td {\n  border-bottom: 0;\n}\n.naut-rev-table td.is-over {\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-table td.is-under {\n  color: var(--naut-kw-done);\n  font-weight: 600;\n}\n\n/* src/styles/views/spiral.css */\n.naut-root {\n  padding: 10px 12px 24px;\n}\n.naut-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n.naut-head button {\n  padding: 2px 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-date {\n  flex: 1;\n  text-align: center;\n  font-weight: 600;\n}\n.naut-head .naut-playback {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 6px;\n  color: var(--naut-text-muted);\n  opacity: 0.42;\n  transition:\n    opacity .18s ease-out,\n    color .16s ease-out,\n    transform .14s var(--naut-ease);\n}\n.naut-head:hover .naut-playback,\n.naut-head .naut-playback:focus-visible {\n  opacity: 0.85;\n}\n.naut-head .naut-playback:hover:not(:disabled) {\n  opacity: 1;\n  color: var(--naut-task);\n  transform: scale(1.08);\n}\n.naut-head .naut-playback:active:not(:disabled) {\n  transform: scale(.9);\n}\n.naut-head .naut-playback:disabled,\n.naut-head .naut-playback.is-playing,\n.naut-head .naut-head-btn.is-on {\n  color: var(--naut-task);\n  opacity: 1;\n}\n.naut-head .naut-playback svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-empty {\n  color: var(--naut-text-muted);\n  text-align: center;\n  margin-top: 40px;\n}\n.naut-cap {\n  margin-bottom: 6px;\n}\n.naut-bar {\n  display: flex;\n  gap: 2px;\n  height: 6px;\n  border-radius: 3px;\n  overflow: hidden;\n}\n.naut-bar > div {\n  border-radius: 1px;\n  transition: width .24s var(--naut-ease);\n}\n.naut-bar-task {\n  background: var(--naut-task);\n}\n.naut-bar-free {\n  background: var(--naut-border);\n}\n.naut-bar-over {\n  background: var(--naut-prio);\n}\n.naut-left.is-positive {\n  color: var(--naut-green);\n}\n.naut-left.is-warning {\n  color: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-burn {\n  display: inline-block;\n  margin-right: 2px;\n  font-size: .9em;\n  transform-origin: 50% 90%;\n  animation: naut-flicker 1.9s ease-in-out infinite;\n  cursor: help;\n}\n.naut-sw {\n  content: "";\n  display: inline-block;\n  width: 10px;\n  height: 3px;\n  border-radius: 2px;\n  margin-right: 6px;\n  vertical-align: middle;\n}\n.naut-sw + .naut-sw {\n  margin-left: -3px;\n}\n.naut-cap-row {\n  display: grid;\n  grid-template-columns: 1.6em minmax(0, 1fr);\n  align-items: baseline;\n  margin-top: 3px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n  cursor: help;\n}\n.naut-cap-row.naut-cap-plan {\n  margin-top: 6px;\n  color: var(--naut-text);\n}\n.naut-cap-row.naut-cap-budget {\n  margin-top: 2px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-cap-row.naut-cap-budget .naut-cap-val {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 0 3px;\n  white-space: normal;\n}\n.naut-cap-budget-events {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 3px;\n}\n.naut-cap-row.naut-cap-budget .naut-burn {\n  margin-right: 0;\n  font-size: .88em;\n}\n.naut-cap-ico {\n  justify-self: center;\n  font-size: .95em;\n  line-height: 1;\n}\n.naut-cap-ico.naut-burn {\n  margin-right: 0;\n}\n.naut-cap-val {\n  min-width: 0;\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n.naut-cap-val > span {\n  transition: color .3s ease;\n}\n.naut-cap-val .naut-sw {\n  margin: 0 0 0 6px;\n}\n.naut-cap-val .naut-sw + .naut-sw {\n  margin-left: 3px;\n}\n.naut-cap-row.naut-cap-main.mod-clickable {\n  color: var(--naut-text);\n  cursor: pointer;\n}\n.naut-main-pips {\n  color: var(--naut-main);\n  letter-spacing: 1px;\n}\n.naut-cap-row.is-error .naut-cap-val {\n  white-space: normal;\n  color: var(--naut-error);\n}\n.naut-hover {\n  display: flex;\n  justify-content: center;\n  align-items: baseline;\n  gap: 8px;\n  height: 1.6em;\n  line-height: 1.6em;\n  margin: 6px 0 -4px;\n  padding: 0 4px;\n  white-space: nowrap;\n  overflow: hidden;\n  font-size: var(--naut-font-sm);\n}\n.naut-hover-time {\n  flex: none;\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-hover-text {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-hover-sub {\n  flex: 0 20 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n}\n.naut-hover.is-agent {\n  position: relative;\n  overflow: visible;\n  z-index: 8;\n}\n.naut-hover.is-agent.is-pinned {\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent);\n}\n.naut-hover.is-agent .naut-hover-text {\n  color: var(--naut-hover-agent);\n  flex: none;\n}\n.naut-ai-hover-card {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  max-height: min(420px, 60vh);\n  overflow: auto;\n  padding: 10px 12px;\n  border: 1px solid var(--naut-border);\n  border-top: 2px solid var(--naut-hover-agent);\n  border-radius: 8px;\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n  text-align: left;\n  white-space: normal;\n  line-height: 1.5;\n  font-size: var(--naut-font-sm);\n}\n.naut-ai-hover-caption {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n}\n.naut-ai-hover-session {\n  padding: 8px 0;\n}\n.naut-ai-hover-session + .naut-ai-hover-session {\n  border-top: 1px solid var(--naut-border);\n}\n.naut-ai-hover-title {\n  font-weight: 600;\n  color: var(--naut-text);\n  overflow-wrap: anywhere;\n}\n.naut-ai-hover-progress {\n  color: var(--naut-hover-agent);\n}\n.naut-ai-hover-stats,\n.naut-ai-hover-context,\n.naut-ai-hover-reply {\n  color: var(--naut-text-muted);\n  overflow-wrap: anywhere;\n}\n.naut-ai-hover-context {\n  font-size: var(--naut-font-xs);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.naut-ai-hover-reply {\n  margin-top: 4px;\n}\n.naut-ai-hover-actions {\n  display: flex;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-ai-hover-actions button,\nbutton.naut-ai-hover-more {\n  height: 24px;\n  padding: 2px 7px;\n  font-size: var(--naut-font-xs);\n  box-shadow: none;\n}\n.naut-hover button.naut-ai-hover-toggle {\n  flex: none;\n  height: 20px;\n  padding: 0 5px;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-hover button.naut-ai-hover-toggle:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-svg-stage {\n  position: relative;\n  width: 100%;\n}\n.naut-svg-stage.is-25d {\n  cursor: grab;\n  touch-action: none;\n}\n.naut-svg-stage.is-25d.is-dragging {\n  cursor: grabbing;\n}\n.naut-25d-canvas {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 1;\n  pointer-events: none;\n  opacity: 0;\n  border-radius: 8px;\n}\n.naut-svg-stage.is-25d-canvas-active .naut-25d-canvas {\n  opacity: 1;\n}\n.naut-svg-stage.is-25d-canvas-active .naut-svg {\n  visibility: hidden;\n}\n.naut-svg {\n  width: 100%;\n  max-width: 340px;\n  display: block;\n  margin: 0 auto;\n  overflow: visible;\n  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .05));\n}\n.naut-svg.is-25d {\n  filter: none;\n  overflow: hidden;\n  border-radius: 8px;\n}\n.naut-25d-shadow {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 20;\n  stroke-linecap: round;\n  opacity: 0.48;\n  pointer-events: none;\n  transform: translateY(6px);\n  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, .09));\n}\n.theme-dark .naut-svg {\n  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));\n}\n.theme-dark .naut-svg.is-25d {\n  filter: none;\n}\n.theme-dark .naut-25d-shadow {\n  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));\n}\n@media (prefers-color-scheme: dark) {\n  .naut-svg {\n    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));\n  }\n  .naut-svg.is-25d {\n    filter: none;\n  }\n  .naut-25d-shadow {\n    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));\n  }\n}\n.naut-snap .naut-svg {\n  filter: none;\n}\n.naut-snap .naut-25d-shadow {\n  display: none;\n}\n.naut-seg-3d {\n  --naut-seg-c: var(--naut-task);\n  --naut-seg-face: var(--naut-seg-c);\n  cursor: pointer;\n}\n.naut-seg-3d.naut-event {\n  --naut-seg-c: var(--naut-event);\n}\n.naut-seg-3d.naut-task {\n  --naut-seg-c: var(--naut-task);\n}\n.naut-seg-3d.naut-prio {\n  --naut-seg-c: var(--naut-prio);\n}\n.naut-seg-3d.naut-main {\n  --naut-seg-c: var(--naut-main);\n}\n.naut-seg-3d.naut-done {\n  --naut-seg-c: var(--naut-done);\n}\n.naut-seg-3d.naut-kw-todo {\n  --naut-seg-c: var(--naut-kw-todo);\n}\n.naut-seg-3d.naut-kw-doing {\n  --naut-seg-c: var(--naut-kw-doing);\n}\n.naut-seg-3d.naut-kw-done {\n  --naut-seg-c: var(--naut-kw-done);\n}\n.naut-seg-3d.naut-kw-paused {\n  --naut-seg-c: var(--naut-kw-paused);\n}\n.naut-seg-3d.naut-kw-waiting {\n  --naut-seg-c: var(--naut-kw-waiting);\n}\n.naut-seg-3d.naut-kw-suspended {\n  --naut-seg-c: var(--naut-kw-suspended);\n}\n.naut-seg-3d.naut-kw-toreview {\n  --naut-seg-c: var(--naut-kw-toreview);\n}\n.naut-seg-3d.naut-kw-needok {\n  --naut-seg-c: var(--naut-kw-needok);\n}\n.naut-seg-3d.naut-kw-errored {\n  --naut-seg-c: var(--naut-kw-errored);\n}\n.naut-seg-3d.naut-kw-hitlimit {\n  --naut-seg-c: var(--naut-kw-hitlimit);\n}\n.naut-seg-3d.naut-kw-queued {\n  --naut-seg-c: var(--naut-kw-queued);\n}\n.naut-seg-3d.naut-kw-delegated {\n  --naut-seg-c: var(--naut-kw-delegated);\n}\n.naut-seg-3d.naut-main-done {\n  --naut-seg-c: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-seg-3d.naut-review {\n  --naut-seg-c: var(--naut-review);\n}\n.naut-seg-3d.naut-game-seg {\n  --naut-seg-c: var(--naut-game);\n}\n.naut-seg-3d.naut-worked,\n.naut-seg-3d.naut-done-event,\n.naut-seg-3d.naut-expired-event {\n  --naut-seg-face: color-mix(in srgb, var(--naut-seg-c) 52%, var(--naut-bg));\n}\n.naut-seg-3d.naut-alt {\n  filter: saturate(0.88) brightness(1.06);\n}\n.naut-seg-3d.is-flat .naut-3d-flat {\n  fill: var(--naut-seg-face);\n  fill-opacity: 0.24;\n  stroke: var(--naut-seg-c);\n  stroke-width: 0.9;\n  stroke-dasharray: 2.8 2.2;\n}\n.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat {\n  fill-opacity: 0.34;\n  stroke-dasharray: none;\n  stroke-width: 0.6;\n}\n.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat,\n.naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat {\n  fill-opacity: 0.20;\n  opacity: 0.62;\n}\n.naut-3d-top {\n  --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg));\n  fill: var(--naut-top-fill);\n  stroke: var(--naut-top-fill);\n  stroke-width: 0.45;\n}\n.naut-3d-wall-out {\n  --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade));\n  fill: var(--naut-wout);\n  stroke: var(--naut-wout);\n  stroke-width: 0.35;\n}\n.naut-3d-wall-in {\n  --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade));\n  fill: var(--naut-win);\n  stroke: var(--naut-win);\n  stroke-width: 0.35;\n}\n.naut-3d-wall-cap {\n  fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade));\n  stroke: none;\n}\n.naut-3d-ridge-back {\n  fill: none;\n  stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade));\n  stroke-width: 0.45;\n  stroke-linecap: round;\n  opacity: 0.48;\n  pointer-events: none;\n}\n.naut-3d-ridge {\n  fill: none;\n  stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg));\n  stroke-width: 0.72;\n  stroke-linecap: round;\n  opacity: 0.85;\n  pointer-events: none;\n}\n.naut-seg-3d.is-extruded {\n  transition: opacity .16s ease;\n}\n.naut-seg-3d.is-occluding {\n  opacity: 0.22;\n}\n.naut-seg-3d.is-hot .naut-3d-top,\n.naut-seg-3d.is-hot .naut-3d-flat {\n  filter: brightness(1.09);\n}\n.naut-seg-3d.is-hot .naut-3d-ridge {\n  stroke: var(--naut-bg);\n  stroke-width: 1.05;\n  opacity: 0.95;\n}\n.naut-now-stem {\n  stroke: var(--naut-now);\n  stroke-width: 1.3;\n  stroke-linecap: round;\n  opacity: 0.7;\n  pointer-events: none;\n}\n.naut-25d-ruler {\n  pointer-events: none;\n  opacity: 0.7;\n}\n.naut-25d-center-g,\n.naut-svg.is-25d .naut-center,\n.naut-svg.is-25d .naut-center-sub {\n  pointer-events: none;\n}\n.naut-25d-ruler-axis,\n.naut-25d-ruler-tick {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.85;\n}\n.naut-25d-ruler-lbl {\n  font-size: 7.5px;\n  fill: var(--naut-text-faint);\n  dominant-baseline: central;\n  font-variant-numeric: tabular-nums;\n}\n.naut-25d-controls {\n  position: absolute;\n  top: 2px;\n  right: 4px;\n  z-index: 2;\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  padding: 1px;\n  border-radius: 99px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  opacity: 0.3;\n  transition: opacity .18s ease, border-color .15s ease;\n}\n.naut-svg-stage:hover .naut-25d-controls,\n.naut-svg-stage:focus-within .naut-25d-controls {\n  opacity: 0.96;\n}\n@media (hover: none), (pointer: coarse) {\n  .naut-25d-controls {\n    opacity: 0.9;\n  }\n}\n.naut-25d-ctrl-btn {\n  padding: 1px 6px;\n  border: 0;\n  border-radius: 99px;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 10px;\n  line-height: 1.45;\n  cursor: pointer;\n  font-variant-numeric: tabular-nums;\n  transition: background-color .14s ease, color .14s ease;\n}\n.naut-25d-ctrl-btn.is-step {\n  padding: 1px 5px;\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn.is-zoom-pct {\n  min-width: 34px;\n  text-align: center;\n}\n.naut-25d-ctrl-btn.is-transformed {\n  color: var(--naut-task);\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn.is-help {\n  width: 17px;\n  padding: 1px 0;\n  text-align: center;\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn:hover,\n.naut-25d-ctrl-btn.is-active {\n  background: var(--naut-hover-bg);\n  color: var(--naut-task);\n}\n.naut-25d-ctrl-btn:disabled {\n  opacity: 0.32;\n  cursor: default;\n  pointer-events: none;\n}\n.naut-25d-help-pop {\n  position: absolute;\n  top: 28px;\n  right: 4px;\n  z-index: 4;\n  width: min(296px, calc(100% - 8px));\n  max-height: 260px;\n  overflow-y: auto;\n  padding: 10px 12px;\n  border-radius: 9px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n  color: var(--naut-text);\n  font-size: 11.5px;\n  line-height: 1.5;\n  text-align: left;\n}\n.naut-25d-help-title {\n  font-weight: 700;\n  font-size: 12px;\n  color: var(--naut-text);\n  margin-bottom: 6px;\n}\n.naut-25d-help-row {\n  display: grid;\n  grid-template-columns: 44px 1fr;\n  gap: 6px;\n  padding: 2px 0;\n  align-items: baseline;\n}\n.naut-25d-help-k {\n  color: var(--naut-task);\n  font-weight: 600;\n  font-size: 11px;\n}\n.naut-25d-help-v {\n  color: var(--naut-text-muted);\n  font-size: 11px;\n}\n.naut-25d-help-foot {\n  margin-top: 6px;\n  padding-top: 6px;\n  border-top: 1px solid var(--naut-border);\n  color: var(--naut-text-faint);\n  font-size: 10.5px;\n}\n.naut-embed {\n  margin-block: 12px;\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-embed-wrap {\n  position: relative;\n  display: inline-block;\n  width: 100%;\n  max-width: 340px;\n  margin: 0 auto;\n}\n.naut-embed-controls {\n  position: absolute;\n  top: 4px;\n  right: 4px;\n  display: flex;\n  gap: 4px;\n  opacity: 0.22;\n  transition: opacity .2s ease;\n  z-index: 2;\n}\n.naut-embed-wrap:hover .naut-embed-controls,\n.naut-embed-wrap:focus-within .naut-embed-controls {\n  opacity: 1;\n}\n.naut-embed-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  transition:\n    background-color .15s ease,\n    color .15s ease,\n    transform .14s var(--naut-ease);\n}\n.naut-embed-btn:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n  transform: scale(1.08);\n}\n.naut-embed-btn:active {\n  transform: scale(.92);\n}\n.naut-embed-btn.is-on {\n  color: var(--naut-task);\n}\n.naut-embed-btn svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-embed .naut-hour {\n  pointer-events: none;\n}\n.naut-embed .naut-seg:not([role=link]) {\n  cursor: default;\n}\n.naut-embed [role=link]:focus-visible {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.14);\n}\n.naut-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 17;\n  stroke-linecap: round;\n}\n.naut-hour-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  stroke-linecap: butt;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-gap {\n  fill: none;\n  stroke-width: 17;\n  stroke-linecap: butt;\n  opacity: .42;\n  transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease);\n}\n.naut-gap:hover {\n  opacity: .85;\n  stroke-width: 21;\n}\n.naut-hatch-stripe {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.4;\n}\n.naut-slot {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-opacity: 0;\n  stroke-width: 17;\n  stroke-linecap: butt;\n  pointer-events: stroke;\n  transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease);\n}\n.naut-slot:hover {\n  stroke-opacity: .14;\n  stroke-width: 21;\n}\n.naut-slot.is-now:hover {\n  stroke-opacity: .24;\n}\n.naut-seg {\n  fill: none;\n  stroke-width: var(--naut-seg-w, 17);\n  stroke-linecap: butt;\n  cursor: pointer;\n  transition:\n    stroke-width .16s var(--naut-ease),\n    opacity .16s ease-out,\n    filter .16s ease-out;\n}\n.naut-event {\n  stroke: var(--naut-event);\n}\n.naut-task {\n  stroke: var(--naut-task);\n}\n.naut-prio {\n  stroke: var(--naut-prio);\n}\n.naut-main {\n  stroke: var(--naut-main);\n}\n.naut-done {\n  stroke: var(--naut-done);\n}\n.naut-seg.naut-kw-todo {\n  stroke: var(--naut-kw-todo);\n}\n.naut-seg.naut-kw-doing {\n  stroke: var(--naut-kw-doing);\n}\n.naut-seg.naut-kw-done {\n  stroke: var(--naut-kw-done);\n}\n.naut-seg.naut-kw-paused {\n  stroke: var(--naut-kw-paused);\n}\n.naut-seg.naut-kw-waiting {\n  stroke: var(--naut-kw-waiting);\n}\n.naut-seg.naut-kw-suspended {\n  stroke: var(--naut-kw-suspended);\n}\n.naut-seg.naut-kw-toreview {\n  stroke: var(--naut-kw-toreview);\n}\n.naut-seg.naut-kw-needok {\n  stroke: var(--naut-kw-needok);\n}\n.naut-seg.naut-kw-errored {\n  stroke: var(--naut-kw-errored);\n}\n.naut-seg.naut-kw-hitlimit {\n  stroke: var(--naut-kw-hitlimit);\n}\n.naut-seg.naut-kw-queued {\n  stroke: var(--naut-kw-queued);\n}\n.naut-seg.naut-kw-delegated {\n  stroke: var(--naut-kw-delegated);\n}\n.naut-seg.naut-main-done {\n  stroke: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-seg.naut-review {\n  stroke: var(--naut-review);\n}\n.naut-seg.naut-game-seg {\n  stroke: var(--naut-game);\n}\n.naut-done-event,\n.naut-seg.naut-expired-event {\n  opacity: 0.42;\n}\n.naut-seg.naut-alt {\n  filter: saturate(0.84) brightness(1.12);\n}\n.naut-seg.naut-worked {\n  opacity: 0.45;\n}\n.naut-hour {\n  font-size: 8px;\n  fill: var(--naut-text-muted);\n  opacity: 0.75;\n  text-anchor: middle;\n  dominant-baseline: middle;\n}\n.naut-log {\n  fill: var(--naut-text);\n  opacity: 0.7;\n}\n.naut-center {\n  font-size: 16px;\n  font-weight: 600;\n  fill: var(--naut-text);\n  text-anchor: middle;\n  dominant-baseline: central;\n  font-variant-numeric: tabular-nums;\n}\n.naut-center-sub {\n  font-size: 9.5px;\n  font-weight: 500;\n  fill: var(--naut-text-muted);\n  text-anchor: middle;\n  dominant-baseline: central;\n  font-variant-numeric: tabular-nums;\n}\n.naut-center-sub.is-over {\n  fill: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-center-rev {\n  font-size: 9.5px;\n  font-weight: 600;\n  fill: var(--naut-review);\n  text-anchor: middle;\n  dominant-baseline: central;\n  font-variant-numeric: tabular-nums;\n  cursor: help;\n}\n.naut-now {\n  stroke: var(--naut-now);\n  stroke-width: 1.1;\n  stroke-linecap: round;\n  opacity: 0.42;\n  pointer-events: none;\n}\n.naut-now-dot {\n  fill: var(--naut-now);\n  stroke: var(--naut-bg);\n  stroke-width: 1.75;\n  pointer-events: none;\n}\n.naut-now-halo {\n  fill: var(--naut-now);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.6s ease-out infinite;\n}\n.naut-ai,\n.naut-game,\n.naut-rev {\n  fill: none;\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.82;\n  transition: stroke-width .16s var(--naut-ease);\n}\n.naut-ai {\n  stroke: var(--naut-ai);\n}\n.naut-ai.is-live {\n  opacity: 0.94;\n  animation: naut-pomo-breathe 2.6s ease-in-out infinite;\n}\n.naut-ai-flow {\n  fill: none;\n  stroke: var(--naut-ai);\n  stroke-width: 4.1;\n  stroke-linecap: round;\n  stroke-dasharray: 0.16 0.84;\n  opacity: 0.42;\n  pointer-events: none;\n  animation: naut-ai-flow 2.8s linear infinite;\n}\n.naut-ai-live-dot {\n  fill: var(--naut-ai);\n  stroke: var(--naut-bg);\n  stroke-width: 1.3;\n  pointer-events: none;\n}\n.naut-ai-live-halo {\n  fill: var(--naut-ai);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.4s ease-out infinite;\n}\n.naut-ai.is-live.is-hot,\n.naut-ai.is-live.is-pinned {\n  animation: none;\n  opacity: 1;\n}\n.naut-ai.is-hot ~ .naut-ai-flow,\n.naut-ai.is-pinned ~ .naut-ai-flow {\n  animation-play-state: paused;\n}\n.naut-game {\n  stroke: var(--naut-game);\n}\n.naut-rev {\n  stroke: var(--naut-review);\n}\n.naut-ai.is-hot,\n.naut-ai.is-pinned,\n.naut-game.is-hot,\n.naut-rev.is-hot {\n  stroke-width: 5;\n  opacity: 1;\n}\n.naut-hit {\n  fill: none;\n  stroke: transparent;\n  stroke-width: 9;\n  stroke-linecap: round;\n  pointer-events: stroke;\n}\n.naut-hit.is-clickable {\n  cursor: pointer;\n}\n.naut-off {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 3;\n  stroke-dasharray: 2 5;\n  stroke-linecap: round;\n}\n.naut-handle {\n  fill: var(--naut-bg);\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.6;\n  opacity: 0.85;\n  cursor: grab;\n  touch-action: none;\n  transition:\n    stroke .15s,\n    stroke-width .15s var(--naut-ease),\n    opacity .15s;\n}\n.naut-handle:hover {\n  stroke: var(--naut-accent);\n  stroke-width: 2.5;\n  opacity: 1;\n}\n.naut-handle-label {\n  font-size: 10px;\n  font-weight: 600;\n  fill: var(--naut-text);\n  text-anchor: middle;\n  pointer-events: none;\n  font-variant-numeric: tabular-nums;\n}\n.naut-seg:hover,\n.naut-seg.is-hot {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18));\n}\n.naut-seg.is-hot {\n  opacity: 1;\n}\n.naut-row.is-hot {\n  background: var(--naut-hover-bg);\n}\n.naut-list {\n  margin-top: 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-sec {\n  margin: 10px 0 4px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n}\n.naut-sec-ai {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n}\n.naut-row {\n  display: flex;\n  gap: 8px;\n  padding: 3px 6px;\n  border-radius: 0 4px 4px 0;\n  border-left: 3px solid transparent;\n  cursor: pointer;\n  transition: background-color .12s ease-out;\n}\n.naut-row.is-upnext {\n  cursor: default;\n}\n.naut-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-st-dot {\n  flex: none;\n  width: 1.1em;\n  text-align: center;\n  font-size: .85em;\n  line-height: 1.4;\n  color: var(--naut-task);\n  opacity: .85;\n  user-select: none;\n  cursor: pointer;\n  transition: transform .12s ease-out, opacity .12s ease-out;\n}\n.naut-st-dot:hover {\n  opacity: 1;\n  transform: scale(1.18);\n}\n.naut-row.is-main .naut-st-dot {\n  color: var(--naut-main);\n}\n.naut-row.is-prio .naut-st-dot {\n  color: var(--naut-prio);\n}\n.naut-row.is-kw-todo .naut-st-dot {\n  color: var(--naut-kw-todo);\n}\n.naut-row.is-kw-doing .naut-st-dot {\n  color: var(--naut-kw-doing);\n}\n.naut-row.is-kw-done .naut-st-dot {\n  color: var(--naut-kw-done);\n}\n.naut-row.is-kw-paused .naut-st-dot {\n  color: var(--naut-kw-paused);\n}\n.naut-row.is-kw-waiting .naut-st-dot {\n  color: var(--naut-kw-waiting);\n}\n.naut-row.is-kw-suspended .naut-st-dot {\n  color: var(--naut-kw-suspended);\n}\n.naut-row.is-kw-toreview .naut-st-dot {\n  color: var(--naut-kw-toreview);\n}\n.naut-row.is-kw-needok .naut-st-dot {\n  color: var(--naut-kw-needok);\n}\n.naut-row.is-kw-errored .naut-st-dot {\n  color: var(--naut-kw-errored);\n}\n.naut-row.is-kw-hitlimit .naut-st-dot {\n  color: var(--naut-kw-hitlimit);\n}\n.naut-row.is-kw-queued .naut-st-dot {\n  color: var(--naut-kw-queued);\n}\n.naut-row.is-kw-delegated .naut-st-dot {\n  color: var(--naut-kw-delegated);\n}\n.naut-time {\n  min-width: 3.6em;\n  flex: none;\n  white-space: nowrap;\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-label {\n  flex: 1;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-dur {\n  flex: none;\n  color: var(--naut-text-faint);\n  font-variant-numeric: tabular-nums;\n}\n.naut-row.is-event {\n  border-left-color: var(--naut-event);\n}\n.naut-row.is-task {\n  border-left-color: var(--naut-task);\n}\n.naut-row.is-prio {\n  border-left-color: var(--naut-prio);\n}\n.naut-row.is-main {\n  border-left-color: var(--naut-main);\n}\n.naut-row.is-over {\n  border-left-color: var(--naut-prio);\n  color: var(--naut-prio);\n}\n.naut-row.is-done {\n  border-left-color: var(--naut-done);\n  color: var(--naut-text-muted);\n}\n.naut-row.is-untimed .naut-dur {\n  color: var(--naut-text-faint);\n  font-style: italic;\n}\n.naut-row.is-susp {\n  border-left-color: var(--naut-text-faint);\n  color: var(--naut-text-muted);\n}\n.naut-row.is-continuation {\n  border-left-color: var(--naut-ai);\n}\n.naut-cont-progress {\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-row.is-kw-todo {\n  border-left-color: var(--naut-kw-todo);\n}\n.naut-row.is-kw-doing {\n  border-left-color: var(--naut-kw-doing);\n}\n.naut-row.is-kw-done {\n  border-left-color: var(--naut-kw-done);\n}\n.naut-row.is-kw-paused {\n  border-left-color: var(--naut-kw-paused);\n}\n.naut-row.is-kw-waiting {\n  border-left-color: var(--naut-kw-waiting);\n}\n.naut-row.is-kw-suspended {\n  border-left-color: var(--naut-kw-suspended);\n}\n.naut-row.is-kw-toreview {\n  border-left-color: var(--naut-kw-toreview);\n}\n.naut-row.is-kw-needok {\n  border-left-color: var(--naut-kw-needok);\n}\n.naut-row.is-kw-errored {\n  border-left-color: var(--naut-kw-errored);\n}\n.naut-row.is-kw-hitlimit {\n  border-left-color: var(--naut-kw-hitlimit);\n}\n.naut-row.is-kw-queued {\n  border-left-color: var(--naut-kw-queued);\n}\n.naut-row.is-kw-delegated {\n  border-left-color: var(--naut-kw-delegated);\n}\n.naut-row.is-main.is-done {\n  border-left-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-row.is-review {\n  border-left-color: var(--naut-review);\n}\n.naut-row.is-game {\n  border-left-color: var(--naut-game);\n}\n.naut-row.is-game .naut-st-dot {\n  color: var(--naut-game);\n}\n.naut-row.naut-ai-row {\n  border-left-color: var(--naut-ai);\n  cursor: pointer;\n}\n.naut-row.naut-ai-row .naut-dur {\n  color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text));\n  font-weight: 600;\n}\n.naut-row.is-doing .naut-time::before {\n  content: "";\n  display: inline-block;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  margin-right: 4px;\n  vertical-align: 1px;\n  background: var(--naut-task);\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-row.is-doing.is-prio .naut-time::before {\n  background: var(--naut-prio);\n}\n.naut-row.is-doing.is-main .naut-time::before {\n  background: var(--naut-main);\n}\n.naut-row.is-doing.is-kw-doing .naut-time::before {\n  background: var(--naut-kw-doing);\n}\n.naut-row.is-upnext {\n  border-left: 0;\n  border-radius: 4px;\n  padding-left: 4px;\n}\n.naut-row.is-upnext.is-doing .naut-time::before {\n  display: none;\n}\n.naut-row.is-upnext.is-doing .naut-st-dot {\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-sec-pinned {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-pin-clear {\n  padding: 0 5px;\n  height: auto;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  text-transform: none;\n  letter-spacing: normal;\n  color: var(--naut-text-faint);\n  cursor: pointer;\n  opacity: 0.75;\n  transition:\n    opacity .15s ease,\n    color .15s ease,\n    background-color .15s ease;\n}\n.naut-pin-clear:hover {\n  opacity: 1;\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-pin-group {\n  margin: 2px 0 8px;\n  padding: 3px 4px;\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent);\n  border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent);\n}\n.naut-proj-head {\n  cursor: pointer;\n  user-select: none;\n}\n.naut-proj-note {\n  font-size: .78em;\n  color: var(--naut-text-muted);\n  padding: 2px 4px 4px;\n}\n.naut-ai-week {\n  display: flex;\n  gap: 4px;\n  height: 44px;\n  margin: 6px 4px 2px;\n}\n.naut-ai-col {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  align-items: stretch;\n}\n.naut-ai-bar {\n  display: flex;\n  flex-direction: column-reverse;\n  gap: 1px;\n  overflow: hidden;\n  opacity: 0.45;\n  border-radius: 3px 3px 0 0;\n  transform-origin: bottom;\n  transition: opacity .15s;\n}\n.naut-ai-part {\n  flex: 1 0 0;\n  min-height: 1px;\n}\n.naut-ai-col.is-cur .naut-ai-bar,\n.naut-ai-col:hover .naut-ai-bar {\n  opacity: 1;\n}\n.naut-ai-day {\n  font-size: 9px;\n  text-align: center;\n  color: var(--naut-text-faint);\n  margin-top: 2px;\n}\n.naut-ai-badge {\n  flex: none;\n  font-size: .8em;\n  color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text));\n  margin-left: 4px;\n  cursor: pointer;\n}\n.naut-ai-badge:hover {\n  text-decoration: underline;\n}\n.naut-ai-badge.is-weak {\n  opacity: .45;\n}\n.naut-review-row {\n  border-left-color: var(--naut-text-faint);\n}\n.naut-dayrev {\n  border-left-color: var(--naut-border);\n}\n.naut-dayrev .naut-time {\n  min-width: 4.2em;\n}\n.naut-dayrev.is-compared {\n  border-left-color: var(--naut-task);\n}\n.naut-dayrev.is-compared .naut-time {\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-dayrev.is-over-est .naut-time {\n  color: var(--naut-orange);\n}\n.naut-dayrev.is-live {\n  border-left-color: var(--naut-task);\n}\n.naut-dayrev.is-live .naut-time::before {\n  content: "";\n  display: inline-block;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  margin-right: 4px;\n  vertical-align: 1px;\n  background: var(--naut-task);\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-dayrev.is-paused {\n  border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent);\n}\n.naut-dayrev.is-no-estimate {\n  border-left-color: var(--naut-ai);\n}\n.naut-dayrev.is-not-started .naut-label,\n.naut-dayrev.is-not-tracked .naut-label {\n  color: var(--naut-text-muted);\n}\n.status-bar-item.naut-status {\n  font-variant-numeric: tabular-nums;\n  transition: color .3s ease;\n}\n.status-bar-item.naut-status.is-warning {\n  color: var(--naut-orange);\n}\n.status-bar-item.naut-status.is-overdue {\n  color: var(--naut-error);\n}\n.status-bar-item.naut-status.is-forgotten {\n  color: var(--naut-error);\n  font-weight: 600;\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-pomo {\n  margin: 6px 0 4px;\n  padding: 5px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--naut-border);\n  background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent);\n}\n.naut-pomo.is-active {\n  border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pomo) 7%, transparent);\n}\n.naut-pomo-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--naut-font-sm);\n}\n.naut-pomo-ico {\n  flex: none;\n  line-height: 1;\n}\n.naut-pomo-presets {\n  display: inline-flex;\n  gap: 2px;\n  padding: 1px;\n  border-radius: 6px;\n  background: var(--naut-border);\n}\n.naut-pomo-presets button.naut-pomo-pill {\n  height: 21px;\n  padding: 0 7px;\n  border: 0;\n  border-radius: 5px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-pomo-presets button.naut-pomo-pill:hover {\n  color: var(--naut-text);\n}\n.naut-pomo-presets button.naut-pomo-pill.is-on {\n  background: var(--naut-bg);\n  color: var(--naut-pomo);\n  font-weight: 600;\n}\n.naut-pomo-custom {\n  width: 4.2em;\n  height: 22px;\n  padding: 0 5px;\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  text-align: center;\n}\n.naut-pomo-row button.naut-pomo-btn {\n  height: 22px;\n  padding: 0 8px;\n  font-size: var(--naut-font-xs);\n  box-shadow: none;\n  cursor: pointer;\n}\n.naut-pomo-row button.naut-pomo-btn.is-start {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 22px;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--naut-text);\n  opacity: 0.82;\n  transition:\n    opacity .12s ease-out,\n    transform .12s var(--naut-ease),\n    background-color .12s ease-out;\n}\n.naut-pomo-row button.naut-pomo-btn.is-start:hover {\n  opacity: 1;\n  background: var(--naut-hover-bg);\n}\n.naut-pomo-row button.naut-pomo-btn.is-start:active {\n  transform: scale(.9);\n}\n.naut-pomo-row button.naut-pomo-btn.is-start svg {\n  width: 12px;\n  height: 12px;\n  fill: currentColor;\n  stroke: currentColor;\n  stroke-width: 1.5;\n}\n.naut-pomo-count {\n  margin-left: auto;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-pomo);\n  font-variant-numeric: tabular-nums;\n  opacity: 0.85;\n  cursor: help;\n}\n.naut-pomo-cd {\n  font-weight: 700;\n  color: var(--naut-pomo);\n  font-variant-numeric: tabular-nums;\n}\n.naut-pomo-end {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n}\n.naut-pomo-task {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n}\n.naut-pomo-task:hover {\n  text-decoration: underline;\n}\n.naut-pomo-task.is-static {\n  cursor: default;\n}\n.naut-pomo-task.is-static:hover {\n  text-decoration: none;\n}\n.naut-pomo.is-active .naut-pomo-btn {\n  margin-left: auto;\n}\n.naut-pomo-prog {\n  height: 3px;\n  margin-top: 5px;\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--naut-pomo) 16%, transparent);\n  overflow: hidden;\n}\n.naut-pomo-fill {\n  height: 100%;\n  border-radius: 2px;\n  background: var(--naut-pomo);\n  transition: width .4s linear;\n}\n.naut-pomo-hist {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 2.5;\n  stroke-linecap: round;\n  opacity: 0.42;\n  transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out;\n}\n.naut-pomo-hist.is-hot {\n  stroke-width: 4;\n  opacity: 0.92;\n}\n.naut-pomo-elapsed {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 3.5;\n  stroke-linecap: round;\n  opacity: 0.92;\n  transition: stroke-width .16s var(--naut-ease);\n  animation: naut-pomo-breathe 2.8s ease-in-out infinite;\n}\n.naut-pomo-elapsed.is-hot {\n  stroke-width: 4.5;\n  animation: none;\n  opacity: 1;\n}\n.naut-pomo-plan {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 2.8;\n  stroke-dasharray: 4 3.5;\n  stroke-linecap: round;\n  opacity: 0.58;\n  transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out;\n  animation: naut-dash-flow 2.4s linear infinite;\n}\n.naut-pomo-plan.is-hot {\n  stroke-width: 4;\n  opacity: 0.9;\n  animation: none;\n}\n.naut-pomo-now-dot {\n  fill: var(--naut-pomo);\n  stroke: var(--naut-bg);\n  stroke-width: 1.4;\n  pointer-events: none;\n}\n.naut-pomo-now-halo {\n  fill: var(--naut-pomo);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.4s ease-out infinite;\n}\n.naut-pomo-end-dot {\n  fill: var(--naut-bg);\n  stroke: var(--naut-pomo);\n  stroke-width: 1.6;\n  cursor: pointer;\n}\n.theme-dark .naut-ai.is-live {\n  opacity: 1;\n}\n.theme-dark .naut-ai-flow {\n  opacity: 0.56;\n}\n.theme-dark .naut-pomo-plan {\n  opacity: 0.68;\n}\n@media (prefers-color-scheme: dark) {\n  .naut-ai.is-live {\n    opacity: 1;\n  }\n  .naut-ai-flow {\n    opacity: 0.56;\n  }\n  .naut-pomo-plan {\n    opacity: 0.68;\n  }\n}\n.naut-head .naut-head-btn.is-on {\n  color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 14%, transparent);\n}\n.naut-head .naut-head-btn[data-mode=active].is-on {\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent);\n}\n.naut-head .naut-head-btn[data-mode=on].is-on {\n  background: color-mix(in srgb, var(--naut-task) 24%, transparent);\n  font-weight: 600;\n}\n.naut-svg.has-labels {\n  max-width: 680px;\n}\n.naut-seg.naut-alt:hover,\n.naut-seg.naut-alt.is-hot {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18));\n  opacity: 1;\n}\n.naut-seg-dots {\n  fill: none;\n  stroke-width: var(--naut-seg-dw, 14);\n  stroke-linecap: butt;\n  pointer-events: none;\n}\n.naut-prog-dot {\n  fill: var(--naut-bg);\n  opacity: 0.72;\n}\n.naut-label-group {\n  --naut-lbl-c: var(--naut-task);\n  cursor: pointer;\n}\n.naut-label-group.is-main {\n  --naut-lbl-c: var(--naut-main);\n}\n.naut-label-group.is-prio {\n  --naut-lbl-c: var(--naut-prio);\n}\n.naut-label-group.is-event {\n  --naut-lbl-c: var(--naut-event);\n}\n.naut-label-group.is-review {\n  --naut-lbl-c: var(--naut-review);\n}\n.naut-label-group.is-game {\n  --naut-lbl-c: var(--naut-game);\n}\n.naut-label-group.is-kw-todo {\n  --naut-lbl-c: var(--naut-kw-todo);\n}\n.naut-label-group.is-kw-doing {\n  --naut-lbl-c: var(--naut-kw-doing);\n}\n.naut-label-group.is-kw-done {\n  --naut-lbl-c: var(--naut-kw-done);\n}\n.naut-label-group.is-kw-paused {\n  --naut-lbl-c: var(--naut-kw-paused);\n}\n.naut-label-group.is-kw-waiting {\n  --naut-lbl-c: var(--naut-kw-waiting);\n}\n.naut-label-group.is-kw-suspended {\n  --naut-lbl-c: var(--naut-kw-suspended);\n}\n.naut-label-group.is-kw-toreview {\n  --naut-lbl-c: var(--naut-kw-toreview);\n}\n.naut-label-group.is-kw-needok {\n  --naut-lbl-c: var(--naut-kw-needok);\n}\n.naut-label-group.is-kw-errored {\n  --naut-lbl-c: var(--naut-kw-errored);\n}\n.naut-label-group.is-kw-hitlimit {\n  --naut-lbl-c: var(--naut-kw-hitlimit);\n}\n.naut-label-group.is-kw-queued {\n  --naut-lbl-c: var(--naut-kw-queued);\n}\n.naut-label-group.is-kw-delegated {\n  --naut-lbl-c: var(--naut-kw-delegated);\n}\n.naut-link-line {\n  fill: none;\n  stroke: var(--naut-lbl-c);\n  stroke-width: 0.9;\n  stroke-dasharray: 2.5 2.5;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  opacity: 0.30;\n  transition:\n    opacity .18s,\n    stroke-width .15s,\n    stroke-dasharray .18s;\n}\n.naut-label-box {\n  fill: none;\n  stroke: var(--naut-interactive);\n  stroke-width: 1;\n  stroke-dasharray: 2 2;\n  pointer-events: none;\n}\n.naut-link-dot {\n  fill: var(--naut-lbl-c);\n  opacity: 0.48;\n  transition: opacity .18s, transform .18s;\n}\n.naut-label-body {\n  transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s;\n}\n.naut-label-bar {\n  fill: var(--naut-lbl-c);\n  opacity: 0.72;\n  transition: opacity .15s;\n}\n.naut-label-text {\n  font-size: var(--naut-lbl-fs, 10.5px);\n  font-weight: 500;\n  fill: color-mix(in srgb, var(--naut-lbl-c) 40%, var(--naut-text));\n  transition: fill .15s, opacity .15s;\n  user-select: none;\n}\n.naut-label-dur {\n  font-size: var(--naut-lbl-dur-fs, 9px);\n  font-weight: 400;\n  fill: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-label-meta {\n  font-size: var(--naut-lbl-meta-fs, 8.6px);\n  fill: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n  opacity: 0.88;\n  transition: fill .15s, opacity .15s;\n  user-select: none;\n}\n.naut-label-group.is-done .naut-label-body {\n  opacity: 0.62;\n}\n.naut-label-group.is-done .naut-label-bar {\n  opacity: 0.45;\n}\n.naut-label-group.is-done .naut-label-text {\n  text-decoration: line-through;\n}\n.naut-label-group.is-done .naut-link-line,\n.naut-label-group.is-done .naut-link-dot {\n  opacity: 0.22;\n}\n.naut-label-group.is-done:hover .naut-label-text,\n.naut-label-group.is-done.is-hot .naut-label-text {\n  text-decoration: none;\n}\n.naut-label-group:hover .naut-link-line,\n.naut-label-group.is-hot .naut-link-line {\n  stroke-dasharray: none;\n  stroke-width: 1.5;\n  opacity: 0.92;\n}\n.naut-label-group:hover .naut-link-dot,\n.naut-label-group.is-hot .naut-link-dot {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-bar,\n.naut-label-group.is-hot .naut-label-bar {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-body,\n.naut-label-group.is-hot .naut-label-body {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-text,\n.naut-label-group.is-hot .naut-label-text {\n  fill: var(--naut-lbl-c);\n  font-weight: 600;\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-meta,\n.naut-label-group.is-hot .naut-label-meta {\n  opacity: 1;\n}\n.naut-label-group.is-right:hover .naut-label-body,\n.naut-label-group.is-right.is-hot .naut-label-body {\n  transform: translateX(3px);\n}\n.naut-label-group.is-left:hover .naut-label-body,\n.naut-label-group.is-left.is-hot .naut-label-body {\n  transform: translateX(-3px);\n}\n.naut-svg.is-25d.is-25d-moving .naut-label-text,\n.naut-svg.is-25d.is-25d-moving .naut-label-meta {\n  opacity: 0;\n  pointer-events: none;\n}\n.naut-collapsed-bar {\n  margin: 6px 0 4px;\n  padding: 6px 10px;\n  border: 1px dashed var(--naut-border);\n  border-radius: 6px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  text-align: center;\n  cursor: pointer;\n}\n.naut-collapsed-bar:hover {\n  color: var(--naut-text);\n  border-color: var(--naut-text-faint);\n}\n.naut-mirror-tag {\n  display: inline-block;\n  margin-left: 4px;\n  font-size: 0.8em;\n  color: var(--naut-text-faint);\n  vertical-align: baseline;\n}\n\n/* src/styles/views/editor.css */\n.naut-main-slider {\n  display: block;\n  max-width: 240px;\n  margin: 0 0 3px;\n  text-indent: 0;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint));\n  --slider-thumb-width: 7px;\n  --slider-thumb-height: 7px;\n  --slider-thumb-radius: 50%;\n  --slider-thumb-y: 1.5px;\n  --slider-track-height: 2px;\n  --slider-thumb-border-width: 1.5px;\n  --slider-thumb-border-color: var(--naut-ms);\n  animation: naut-prog-in .3s ease-out both;\n}\n.naut-ms-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  line-height: 1.4;\n  transition: color .2s ease;\n}\n.naut-ms-row + .naut-ms-row {\n  margin-top: 2px;\n}\n.naut-ms-row:hover,\n.naut-ms-row:focus-within {\n  color: var(--naut-text-muted);\n  --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted));\n}\n.naut-ms-name {\n  flex: 0 1 auto;\n  max-width: 40%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-main-slider input.naut-ms-range {\n  flex: 1;\n  min-width: 80px;\n  height: 2px;\n  margin: 0;\n  padding: 4px 0;\n  box-sizing: content-box;\n  border-radius: 1px;\n  -webkit-appearance: none;\n  appearance: none;\n  cursor: pointer;\n  background:\n    linear-gradient(\n      to right,\n      var(--naut-ms) var(--v, 0%),\n      color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box;\n}\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb {\n  -webkit-appearance: none;\n  width: 7px;\n  height: 7px;\n  margin-top: 1.5px;\n  border-radius: 50%;\n  background: var(--naut-bg);\n  border: 1.5px solid var(--naut-ms);\n  box-shadow: 0 0 0 1.5px var(--naut-bg);\n  transition: transform .15s ease;\n}\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb {\n  transform: scale(1.25);\n}\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb {\n  transform: scale(1.45);\n}\n.naut-ms-val {\n  flex: none;\n  width: 2.6em;\n  text-align: right;\n  font-size: .92em;\n  font-variant-numeric: tabular-nums;\n}\n.naut-ms-done {\n  color: var(--naut-text-faint);\n}\n.cm-line > .naut-main-slider + br {\n  display: none;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a {\n  background: var(--naut-prio-a);\n}\n.naut-prio-badge.is-prio-b {\n  background: var(--naut-prio-b);\n}\n.naut-prio-badge.is-prio-c {\n  background: var(--naut-prio-c);\n}\n.cm-line .naut-prio-badge {\n  cursor: pointer;\n}\n.cm-line .naut-prio-badge.is-attached,\n.markdown-reading-view .naut-prio-badge.is-attached {\n  margin-left: 0.22em;\n}\n.naut-prio-raw {\n  font-family: var(--naut-font-mono);\n  font-weight: 600;\n  border-radius: 3px;\n  padding: 0 1px;\n}\n.naut-prio-raw.is-prio-a {\n  color: var(--naut-prio-a);\n  background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent);\n}\n.naut-prio-raw.is-prio-b {\n  color: var(--naut-prio-b);\n  background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent);\n}\n.naut-prio-raw.is-prio-c {\n  color: var(--naut-prio-c);\n  background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent);\n}\n.naut-row .naut-prio-badge,\n.naut-st-row .naut-prio-badge {\n  margin-right: 5px;\n  border-radius: 3px;\n  min-width: 1.38em;\n  height: 1.38em;\n}\n.naut-row.is-done .naut-prio-badge {\n  opacity: 0.65;\n}\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden {\n  display: none;\n}\n\n/* src/styles/views/review.css */\n.naut-rev-linkbtn {\n  margin-top: 6px;\n  padding: 3px 9px;\n  font-size: var(--naut-font-xs);\n}\n.naut-rev-root {\n  width: 100%;\n  box-sizing: border-box;\n  container-type: inline-size;\n  container-name: naut-rev;\n  padding: 14px 20px 32px;\n  overflow: auto;\n  max-width: 1240px;\n  margin: 0 auto;\n}\n.naut-rev-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding-bottom: 12px;\n  border-bottom: 1px solid var(--naut-border);\n  margin-bottom: 16px;\n}\n.naut-rev-title {\n  font-size: 16px;\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition:\n    border-color .15s,\n    color .15s,\n    background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-rev-nav {\n  display: inline-flex;\n  gap: 4px;\n}\n.naut-rev-nav button,\n.naut-rev-actions button {\n  height: 26px;\n  padding: 0 9px;\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n}\n.naut-rev-range {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-left: auto;\n  align-items: center;\n}\n.naut-rev-more-btn {\n  min-width: 28px;\n  font-weight: 700;\n}\n.naut-rev-range-seg {\n  flex-wrap: wrap;\n}\n.naut-rev-tl-card {\n  margin-bottom: 14px;\n  padding: 8px 12px 6px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-rev-tl-card.is-hidden {\n  display: none;\n}\n.naut-rev-tl-card .naut-ov-tl-foot {\n  margin-bottom: 0;\n  margin-top: 2px;\n}\n.naut-rev-kpis {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 10px;\n  margin-bottom: 14px;\n}\n.naut-rev-kpis.is-cols-2 {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.naut-rev-kpis.is-cols-3 {\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n}\n.naut-rev-kpi {\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 9px;\n  background: var(--naut-bg-2);\n}\n.naut-rev-kpi.is-warn {\n  border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border));\n}\n.naut-rev-kpi.is-ok {\n  border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border));\n}\n.naut-rev-kpi-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.naut-rev-kpi-k {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-rev-kpi-v {\n  font-size: 20px;\n  font-weight: 700;\n  color: var(--naut-text);\n  font-variant-numeric: tabular-nums;\n  margin: 2px 0;\n}\n.naut-rev-kpi-s {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  line-height: 1.4;\n}\n.naut-rev-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);\n  gap: 12px;\n  align-items: start;\n}\n.naut-rev-side-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.naut-rev-card.is-wide {\n  grid-column: 1 / -1;\n}\n.naut-rev-subh-row .naut-rev-subh {\n  margin: 0;\n}\n.naut-rev-proj-list {\n  display: grid;\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content;\n  row-gap: 4px;\n  column-gap: 10px;\n  margin-bottom: 10px;\n}\n.naut-rev-proj-list.has-delta,\n.naut-rev-proj-list.has-board {\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content max-content;\n}\n.naut-rev-proj-list.has-delta.has-board {\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content max-content max-content;\n}\n.naut-rev-proj-row {\n  grid-column: 1 / -1;\n  display: grid;\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content;\n  grid-template-columns: subgrid;\n  align-items: center;\n  padding: 5px 8px;\n  margin: 0 -8px;\n  border-radius: 6px;\n  font-size: var(--naut-font-xs);\n  transition: background-color .12s ease;\n}\n.naut-rev-proj-row.is-link {\n  cursor: pointer;\n}\n.naut-rev-proj-row.is-link:hover {\n  background: var(--naut-bg-2);\n}\n.naut-rev-proj-row.is-link:hover .naut-rev-proj-name {\n  color: var(--naut-task);\n}\n.naut-rev-proj-name-wrap {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n.naut-rev-proj-name {\n  font-weight: 600;\n  color: var(--naut-text);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  min-width: 0;\n}\n.naut-rev-proj-prio {\n  flex: none;\n  font-size: 9.5px;\n  font-weight: 700;\n  line-height: 1.3;\n  padding: 0 4px;\n  border-radius: 4px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n}\n.naut-rev-proj-prio.is-a {\n  color: var(--naut-main);\n  border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-main) 10%, var(--naut-bg));\n}\n.naut-rev-proj-prio.is-b {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg));\n}\n.naut-rev-proj-prio.is-c {\n  color: var(--naut-task);\n  border-color: color-mix(in srgb, var(--naut-task) 45%, var(--naut-border));\n}\n.naut-rev-proj-pin {\n  flex: none;\n  font-size: 10px;\n  color: var(--naut-orange);\n}\n.naut-rev-proj-track {\n  min-width: 0;\n  height: 10px;\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  overflow: hidden;\n}\n.naut-rev-proj-fill {\n  height: 100%;\n  display: flex;\n  gap: 1px;\n  border-radius: 999px;\n  overflow: hidden;\n}\n.naut-rev-proj-seg {\n  height: 100%;\n  min-width: 2px;\n}\n.naut-rev-proj-stat {\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n  text-align: right;\n  justify-self: end;\n}\n.naut-rev-proj-delta-cell {\n  display: inline-flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n.naut-rev-root button.naut-rev-proj-board-btn {\n  min-height: 22px;\n  height: 22px;\n  padding: 0 8px;\n  font-size: 11px;\n  opacity: 0.78;\n  justify-self: end;\n}\n.naut-rev-proj-row:hover .naut-rev-proj-board-btn,\n.naut-rev-proj-board-btn:focus-visible {\n  opacity: 1;\n}\n.naut-rev-section {\n  margin-top: 12px;\n  padding-top: 10px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-rev-thread-ex {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  margin-top: 2px;\n}\n.naut-rev-svg-rhythm {\n  width: 100%;\n  max-width: 720px;\n  height: auto;\n  display: block;\n}\n.naut-rev-sig-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 7px 10px;\n  border: 1px solid var(--naut-border);\n  border-left: 3px solid var(--naut-task);\n  border-radius: 7px;\n  background: var(--naut-bg-2);\n}\n.naut-rev-sig-row + .naut-rev-sig-row {\n  margin-top: 6px;\n}\n.naut-rev-sig-row.is-warn {\n  border-left-color: var(--naut-main);\n}\n.naut-rev-sig-main {\n  min-width: 0;\n  flex: 1;\n}\n.naut-rev-sig-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-shrink: 0;\n}\n.naut-rev-sig-t {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-rev-sig-m {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n}\n.naut-rev-sig-calm {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n}\n.naut-rev-drawers {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  margin-top: 12px;\n}\n.naut-rev-drawer {\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-rev-drawer-sum {\n  gap: 8px;\n  padding: 10px 14px;\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-rev-drawer-body {\n  padding: 4px 14px 14px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-rev-partial-note {\n  color: var(--naut-orange);\n}\n.naut-rev-unlock {\n  margin-top: 12px;\n  padding: 8px 12px;\n  border: 1px dashed var(--naut-border);\n  border-radius: 8px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-rev-svg-bar {\n  width: 100%;\n  height: 18px;\n  display: block;\n  margin-bottom: 8px;\n}\n.naut-rev-svg-trend {\n  width: 100%;\n  max-width: 560px;\n  height: auto;\n  display: block;\n}\n.naut-rev-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px 12px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-rev-leg-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n}\n.naut-rev-dot {\n  display: inline-block;\n  width: 8px;\n  height: 8px;\n  border-radius: 2px;\n}\n.naut-rev-daily {\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 64px;\n  margin-top: 10px;\n  padding-top: 6px;\n  border-top: 1px dashed var(--naut-border);\n}\n.naut-rev-dcol {\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  align-items: center;\n  gap: 3px;\n}\n.naut-rev-dstack {\n  width: 100%;\n  max-width: 18px;\n  flex: 1;\n  display: flex;\n  flex-direction: column-reverse;\n  overflow: hidden;\n  border-radius: 3px 3px 0 0;\n}\n.naut-rev-dseg {\n  width: 100%;\n}\n.naut-rev-dlbl {\n  font-size: 9px;\n  color: var(--naut-text-faint);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-heat {\n  display: grid;\n  grid-template-columns: repeat(24, minmax(0, 1fr));\n  gap: 3px;\n  margin-bottom: 8px;\n}\n.naut-rev-hcell {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 2px;\n}\n.naut-rev-hwork {\n  width: 100%;\n  height: 18px;\n  border-radius: 3px;\n  background: var(--naut-task);\n}\n.naut-rev-hai {\n  width: 100%;\n  height: 8px;\n  border-radius: 2px;\n  background: var(--naut-ai-claude);\n}\n.naut-rev-hai.is-conc {\n  background: var(--naut-main);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent);\n}\n.naut-rev-hgap {\n  width: 100%;\n  height: 10px;\n  border-radius: 2px;\n  background: var(--naut-text-faint);\n}\n.naut-rev-hlbl {\n  font-size: 9px;\n  color: var(--naut-text-faint);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-meta-row {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 4px;\n  line-height: 1.5;\n}\n.naut-rev-ai-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 14px;\n}\n.naut-rev-ai-col {\n  min-width: 0;\n}\n.naut-rev-align-bar {\n  display: flex;\n  height: 10px;\n  border-radius: 5px;\n  overflow: hidden;\n  background: var(--naut-border);\n  margin-bottom: 8px;\n}\n.naut-rev-ai-item {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-sm);\n}\n.naut-rev-ai-item.is-multiline {\n  align-items: center;\n  gap: 10px;\n  padding: 6px 0;\n}\n.naut-rev-ai-item:last-child {\n  border-bottom: 0;\n}\n.naut-rev-ai-item .naut-rev-dev-lbl {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-rev-ai-item .naut-rev-sig-main > .naut-rev-dev-lbl {\n  display: block;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-rev-ai-item .naut-rev-badge {\n  flex-shrink: 0;\n}\n.naut-rev-subh {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  margin: 8px 0 4px;\n}\n.naut-rev-dev {\n  padding: 6px 0;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-rev-dev:last-child {\n  border-bottom: 0;\n}\n.naut-rev-dev-top {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--naut-font-sm);\n  flex-wrap: wrap;\n}\n.naut-rev-dev-lbl {\n  font-weight: 600;\n  cursor: pointer;\n  color: var(--naut-text);\n}\n.naut-rev-dev-lbl:hover {\n  text-decoration: underline;\n}\n.naut-rev-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 5px;\n}\n.naut-rev-pill {\n  height: 20px;\n  padding: 0 7px;\n  border-radius: 99px;\n  border: 1px solid var(--naut-border);\n  background: transparent;\n  box-shadow: none;\n  font-size: 10px;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-rev-pill:hover {\n  border-color: var(--naut-text-muted);\n  color: var(--naut-text);\n}\n.naut-rev-pill.is-on {\n  background: color-mix(in srgb, var(--naut-main) 16%, transparent);\n  border-color: var(--naut-main);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-roll {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px solid var(--naut-border);\n  font-size: var(--naut-font-sm);\n}\n.naut-rev-roll.is-stalled .naut-rev-badge {\n  background: color-mix(in srgb, var(--naut-main) 18%, transparent);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n@container naut-rev (max-width: 880px) {\n  .naut-rev-grid,\n  .naut-rev-ai-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n@container naut-rev (max-width: 720px) {\n  .naut-rev-kpis,\n  .naut-rev-kpis.is-cols-3 {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n@container naut-rev (max-width: 560px) {\n  .naut-rev-proj-list {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n  }\n  .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n    gap: 4px 8px;\n  }\n  .naut-rev-proj-list.has-delta .naut-rev-proj-row,\n  .naut-rev-proj-list.has-board .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto auto;\n  }\n  .naut-rev-proj-list.has-delta.has-board .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto auto auto;\n  }\n  .naut-rev-proj-track {\n    grid-column: 1 / -1;\n    grid-row: 2;\n  }\n  .naut-rev-proj-delta-cell:empty {\n    display: none;\n  }\n}\n@container naut-rev (max-width: 420px) {\n  .naut-rev-sig-row {\n    flex-wrap: wrap;\n  }\n}\n\n/* src/styles/views/overview.css */\n.naut-rev-root.is-overview {\n  max-width: 1240px;\n}\n.naut-ov-root {\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-root svg text {\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-root .hit {\n  cursor: pointer;\n}\n.naut-ov-ring-hit,\n.naut-ov-cyc-hit {\n  pointer-events: stroke;\n}\n.naut-ov-bar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 10px;\n}\n.naut-ov-range-lbl {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n}\n.naut-ov-load-badge {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-task);\n}\n.naut-ov-spacer {\n  flex: 1;\n}\n.naut-ov-seg {\n  display: inline-flex;\n  gap: 2px;\n  align-items: center;\n}\n.naut-ov-seg-lab {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n  margin-right: 4px;\n}\n.naut-ov-seg button,\n.naut-ov-toggle,\n.naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on,\n.naut-ov-toggle.is-on,\n.naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover,\n.naut-ov-toggle:hover,\n.naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled {\n  opacity: 0.35;\n  cursor: default;\n}\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden,\n.naut-ov-seg button.is-hidden {\n  display: none;\n}\n.naut-ov-period-lbl {\n  padding: 2px 6px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n}\n.naut-ov-tl-wrap {\n  position: relative;\n  height: 108px;\n  user-select: none;\n  margin-top: 2px;\n}\n.naut-ov-tl-wrap.is-compact {\n  height: 74px;\n  margin-top: 0;\n}\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 38px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  cursor: ew-resize;\n}\n.naut-ov-tl-win {\n  fill: var(--naut-task);\n  fill-opacity: 0.08;\n}\n.naut-ov-tl-base {\n  stroke: var(--naut-border);\n}\n.naut-ov-tl-bar {\n  fill: var(--naut-task);\n}\n.naut-ov-tl-bar.is-focus {\n  fill: var(--naut-text);\n}\n.naut-ov-tl-bar.is-ghost {\n  opacity: 0.3;\n}\n.naut-ov-tl-ai {\n  fill: var(--naut-ai);\n  opacity: 0.75;\n}\n.naut-ov-tl-ai.is-focus {\n  fill: var(--naut-text);\n}\n.naut-ov-tl-maindot {\n  fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-ov-tl-cov.is-seg {\n  fill: var(--naut-text-muted);\n  opacity: 0.75;\n}\n.naut-ov-tl-cov.is-pt {\n  fill: var(--naut-text-faint);\n  opacity: 0.35;\n}\n.naut-ov-tl-mon text {\n  font-size: 9px;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-tl-mon.is-on text {\n  fill: var(--naut-task);\n  font-weight: 700;\n  text-decoration: underline;\n}\n.naut-ov-tl-tick {\n  stroke: var(--naut-text-faint);\n}\n.naut-ov-tl-cursor {\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 2;\n  pointer-events: none;\n}\n.naut-ov-tl-edge {\n  stroke: var(--naut-task);\n  stroke-width: 2;\n  stroke-opacity: 0.42;\n  pointer-events: none;\n  transition: stroke-opacity .12s;\n}\n.naut-ov-tl-edge-hit {\n  fill: transparent;\n  cursor: col-resize;\n}\n.naut-ov-tl-edge-hit:hover + .naut-ov-tl-edge,\n.naut-ov-tl-svg.is-resizing .naut-ov-tl-edge {\n  stroke-opacity: 0.92;\n}\n.naut-ov-tl-foot {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  justify-content: space-between;\n  color: var(--naut-text-faint);\n  font-size: 11px;\n  margin-bottom: 8px;\n}\n.naut-ov-tl-hint {\n  text-align: center;\n}\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n.naut-ov-main {\n  display: grid;\n  grid-template-columns: minmax(420px, 1.35fr) minmax(300px, 1fr);\n  gap: 14px;\n}\n.naut-ov-main.is-full,\n.naut-ov-main.is-macro-wide {\n  grid-template-columns: 1fr;\n}\n.naut-ov-main.is-macro-wide .naut-ov-aside {\n  display: none;\n}\n.naut-ov-main.is-full .naut-ov-dial-svg,\n.naut-ov-main.is-full .naut-ov-cyc-svg,\n.naut-ov-main.is-full .naut-ov-dial-3d {\n  max-width: 920px;\n}\n.naut-ov-card.is-hidden {\n  display: none;\n}\n.naut-ov-aside {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.naut-ov-stage {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n}\n.naut-ov-card-h {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n}\n.naut-ov-card-actions {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.naut-ov-subbar {\n  display: flex;\n  gap: 10px;\n  flex-wrap: wrap;\n  justify-content: center;\n  margin-bottom: 6px;\n  min-height: 26px;\n}\n.naut-ov-dial-wrap {\n  position: relative;\n  width: 100%;\n  display: flex;\n  justify-content: center;\n}\n.naut-ov-zoombar {\n  position: absolute;\n  top: 0;\n  right: 0;\n  display: flex;\n  gap: 2px;\n  align-items: center;\n  background: var(--naut-bg);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  padding: 2px;\n  z-index: 2;\n}\n.naut-ov-zoombar button {\n  font: inherit;\n  border: 0;\n  box-shadow: none;\n  background: none;\n  color: var(--naut-text-muted);\n  width: 26px;\n  height: 24px;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.naut-ov-zoombar button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-zoombar button.is-on {\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-task);\n}\n.naut-ov-zoombar span {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  min-width: 36px;\n  text-align: center;\n}\n.naut-ov-dial-svg,\n.naut-ov-cyc-svg,\n.naut-ov-dial-3d {\n  width: 100%;\n  max-width: 600px;\n  aspect-ratio: 1;\n  touch-action: none;\n  user-select: none;\n}\n.naut-ov-dial-3d {\n  cursor: grab;\n  display: block;\n}\n.naut-ov-dial-3d.is-dragging {\n  cursor: grabbing;\n}\n.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,\n.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg {\n  display: none;\n}\n.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar > :not(.naut-ov-export-btn) {\n  display: none;\n}\n.naut-ov-export-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}\n.naut-ov-export-btn svg {\n  width: 13px;\n  height: 13px;\n}\n.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn {\n  display: none;\n}\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop {\n  display: none;\n}\n.naut-ov-3d-presets {\n  position: absolute;\n  top: 0;\n  left: 0;\n  display: flex;\n  gap: 2px;\n  align-items: center;\n  background: var(--naut-bg);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  padding: 2px;\n  z-index: 2;\n}\n.naut-ov-3d-presets button {\n  font: inherit;\n  font-size: 11px;\n  border: 0;\n  box-shadow: none;\n  background: none;\n  color: var(--naut-text-muted);\n  padding: 0 7px;\n  height: 24px;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.naut-ov-3d-presets button.naut-ov-3d-help-btn {\n  width: 22px;\n  padding: 0;\n  font-weight: 600;\n}\n.naut-ov-3d-presets button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-3d-presets button.is-on {\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-task);\n}\n.naut-ov-3d-help-pop {\n  position: absolute;\n  top: 34px;\n  left: 0;\n  z-index: 4;\n  width: min(330px, calc(100% - 8px));\n  max-height: 260px;\n  overflow-y: auto;\n  padding: 11px 13px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n  color: var(--naut-text);\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: left;\n}\n.naut-ov-play-front {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 1.5;\n  stroke-opacity: 0.42;\n  pointer-events: none;\n}\n.theme-dark .naut-ov-play-front {\n  stroke-opacity: 0.58;\n}\n@media (prefers-color-scheme: dark) {\n  .naut-ov-play-front {\n    stroke-opacity: 0.58;\n  }\n}\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl {\n  transition: none;\n}\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track {\n  stroke: var(--naut-task);\n  stroke-width: 0.9;\n  opacity: 0.72;\n}\n.naut-ov-bezel-outer {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1.4;\n}\n.naut-ov-bezel-inner {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1;\n}\n.naut-ov-bezel-core {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.6;\n}\n.naut-ov-tick {\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.6;\n}\n.naut-ov-tick.is-major {\n  stroke-width: 1.2;\n}\n.naut-ov-grid {\n  stroke: var(--naut-border);\n  stroke-width: 0.4;\n}\n.naut-ov-grid.is-major {\n  stroke-width: 0.8;\n}\n.naut-ov-hour-lbl {\n  font-size: 11px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-ds-line {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 3;\n  opacity: 0.7;\n}\n.naut-ov-nudge-tri {\n  fill: var(--naut-text-faint);\n}\n.naut-ov-ring-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 0.45;\n}\n.naut-ov-ring-track.is-empty {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.5;\n  stroke-dasharray: 1 4;\n}\n.naut-ov-week-sep {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n}\n.naut-ov-rest-arc {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-opacity: 0.04;\n}\n.naut-ov-frag-arc {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.9;\n  stroke-dasharray: 1.5 1.8;\n}\n.naut-ov-pt {\n  stroke: var(--naut-bg);\n  stroke-width: 0.8;\n}\n.naut-ov-ring-date {\n  font-size: 7.5px;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-ring-g {\n  transition: opacity .18s;\n}\n.naut-ov-ring-g.is-dim {\n  opacity: 0.22;\n}\n.naut-ov-ring-g.is-focus {\n  opacity: 1;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve {\n  opacity: 0.26;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick {\n  opacity: 0.24;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band {\n  stroke-opacity: 0.1;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus {\n  stroke-opacity: 0.82;\n  stroke-width: 1.1;\n}\n.naut-ov-ring-focus-band {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-opacity: 0.07;\n  pointer-events: none;\n}\n.naut-ov-ring-focus {\n  fill: none;\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.9;\n  stroke-opacity: 0.6;\n  pointer-events: none;\n}\n.naut-ov-dial-hov {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-width: 0.7;\n}\n.naut-ov-curve {\n  fill: none;\n  stroke: var(--naut-text-muted);\n  stroke-width: 1.2;\n  opacity: 0.75;\n}\n.naut-ov-curve.is-end {\n  stroke-dasharray: 5 3;\n}\n.naut-ov-curve-tick {\n  stroke: var(--naut-text);\n  stroke-linecap: round;\n  opacity: 0.8;\n}\n.naut-ov-curve-tick.is-end {\n  opacity: 0.45;\n}\n.naut-ov-curve-tick.is-inferred {\n  stroke-dasharray: 1 2;\n  opacity: 0.4;\n}\n.naut-ov-petal {\n  stroke: var(--naut-task);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.45;\n  transition:\n    opacity .15s,\n    stroke-width .15s,\n    stroke .15s;\n}\n.naut-ov-petal.is-in-win {\n  stroke: var(--naut-task);\n  opacity: 0.95;\n}\n.naut-ov-petal:hover {\n  opacity: 1;\n  stroke-width: 4;\n}\n.naut-ov-petal.is-grav-lit {\n  opacity: 0.96;\n  stroke-width: 3.8;\n}\n.naut-ov-petal.is-grav-lit.is-grav-ai {\n  stroke: var(--naut-ai);\n}\n.naut-ov-petal.is-grav-dim {\n  opacity: 0.15;\n}\n.naut-ov-gravity-ref {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 3;\n  stroke-opacity: 0.35;\n  pointer-events: none;\n  transition: stroke-opacity .15s;\n}\n.naut-ov-gravity-ref.is-lit {\n  stroke-opacity: 0.62;\n}\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition:\n    stroke-width .15s,\n    stroke-opacity .15s,\n    fill-opacity .15s;\n}\n.naut-ov-gravity-hit {\n  fill: none;\n  stroke: transparent;\n  stroke-width: 10;\n  pointer-events: stroke;\n}\n.naut-ov-gravity-needle {\n  stroke: var(--naut-task);\n  stroke-width: 1.3;\n  stroke-linecap: round;\n  opacity: 0.65;\n  transition: stroke-width .15s, opacity .15s;\n}\n.naut-ov-gravity-dot {\n  fill: var(--naut-task);\n  opacity: 0.78;\n  transition: opacity .15s;\n}\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring {\n  stroke-dasharray: 4 3;\n  fill-opacity: 0.025;\n  stroke-opacity: 0.34;\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring {\n  fill: var(--naut-ai);\n  stroke: var(--naut-ai);\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle {\n  stroke: var(--naut-ai);\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot {\n  fill: var(--naut-ai);\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring {\n  stroke-width: 2.2;\n  stroke-opacity: 0.92;\n  fill-opacity: 0.1;\n  stroke-dasharray: none;\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle {\n  stroke-width: 2.1;\n  opacity: 1;\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot {\n  opacity: 1;\n}\n.naut-ov-gravity-lbl {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n  opacity: 0.82;\n  transition: opacity .15s, fill .15s;\n}\n.naut-ov-gravity-lbl.is-ai {\n  fill: var(--naut-ai);\n}\n.naut-ov-gravity-lbl.is-lit {\n  opacity: 1;\n  fill: var(--naut-task);\n  font-weight: 600;\n}\n.naut-ov-gravity-lbl.is-lit.is-ai {\n  fill: var(--naut-ai);\n}\n.naut-ov-dial-center {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-win-sector {\n  fill: var(--naut-task);\n  fill-opacity: 0.08;\n  stroke: var(--naut-task);\n  stroke-width: 0.8;\n  pointer-events: none;\n}\n.naut-ov-win-center {\n  font-size: 11px;\n  font-weight: 600;\n  text-anchor: middle;\n  fill: var(--naut-task);\n}\n.naut-ov-win-body {\n  fill: var(--naut-task);\n  fill-opacity: 0.22;\n  stroke: var(--naut-task);\n  stroke-width: 0.8;\n  cursor: grab;\n}\n.naut-ov-win-handle {\n  fill: var(--naut-bg);\n  stroke: var(--naut-task);\n  stroke-width: 1.6;\n  cursor: ew-resize;\n}\n.naut-ov-cyc-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-linecap: round;\n}\n.naut-ov-cyc-hatch-line {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.4;\n}\n.naut-ov-cyc-missing {\n  fill: none;\n  opacity: 0.42;\n}\n.naut-ov-cyc-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  opacity: 0.65;\n}\n.naut-ov-cyc-tick.is-strong {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1;\n  opacity: 1;\n}\n.naut-ov-cyc-lbl {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-cyc-lbl.is-wkend {\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cyc-lbl.is-sm {\n  font-size: 9px;\n}\n.naut-ov-cyc-lbl.is-xs {\n  font-size: 8px;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cyc-lbl.is-month {\n  font-size: 11px;\n  fill: var(--naut-text);\n}\n.naut-ov-cyc-focus {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-width: 1.5;\n  stroke-opacity: 0.7;\n}\n.naut-ov-cyc-knob {\n  fill: var(--naut-bg);\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.6;\n  opacity: 0.85;\n}\n.naut-ov-cyc-title {\n  font-size: 30px;\n  font-weight: 700;\n  text-anchor: middle;\n  fill: var(--naut-text);\n}\n.naut-ov-cyc-sub {\n  font-size: 12px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-bigcount {\n  font-size: var(--naut-font-md);\n  font-weight: 600;\n  margin-top: 4px;\n  text-align: center;\n}\n.naut-ov-caption {\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n  text-align: center;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-filters {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 4px;\n  margin: 10px 0 6px;\n  max-width: 620px;\n}\n.naut-ov-filters sup {\n  font-size: 10px;\n  margin-left: 2px;\n  color: var(--naut-text-faint);\n  font-weight: 400;\n}\n.naut-ov-proj-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  margin: 2px 0 6px;\n  max-width: 620px;\n}\n.naut-ov-proj-lbl {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  margin-right: 2px;\n}\n.naut-ov-proj-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font: inherit;\n  font-size: 11px;\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-proj-chip:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-proj-chip.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 12%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-proj-dot {\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--naut-proj-chip-col, var(--naut-proj-other));\n}\n.naut-ov-proj-dur {\n  color: var(--naut-text-faint);\n  font-size: 10px;\n}\n.naut-ov-glyph {\n  vertical-align: middle;\n  margin-right: 3px;\n}\n.naut-ov-legend {\n  position: relative;\n  display: flex;\n  justify-content: center;\n  margin-top: 6px;\n}\n.naut-ov-legend-btn.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  border-color: var(--naut-task);\n}\n.naut-ov-legend-pop {\n  position: absolute;\n  bottom: calc(100% + 6px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 10;\n  width: min(560px, 92vw);\n  padding: 8px 12px;\n  border-radius: 9px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n  color: var(--naut-text-muted);\n  font-size: 11px;\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 6px 12px;\n}\n.naut-ov-leg-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n}\n.naut-ov-daynav {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.naut-ov-navbtn {\n  border: 1px solid var(--naut-border);\n  border-radius: 50%;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  cursor: pointer;\n  flex: none;\n}\n.naut-ov-dayinfo {\n  flex: 1;\n  min-width: 0;\n}\n.naut-ov-dayhead {\n  font-size: var(--naut-font-md);\n  font-weight: 600;\n}\n.naut-ov-daymeta {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n  margin-top: 2px;\n  line-height: 1.45;\n}\n.naut-ov-daymeta.is-faint {\n  color: var(--naut-text-faint);\n}\n.naut-ov-dayspiral {\n  width: 100%;\n  max-width: 204px;\n  display: block;\n  margin: 6px auto;\n}\n.naut-ov-dsp-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 17;\n  stroke-linecap: round;\n}\n.naut-ov-dsp-typical {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 4;\n}\n.naut-ov-dsp-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  opacity: 0.65;\n}\n.naut-ov-dsp-hour {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-dsp-ai {\n  fill: none;\n  stroke: var(--naut-ai);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.82;\n}\n.naut-ov-dsp-center {\n  font-size: 11px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-items {\n  max-height: 175px;\n  overflow: auto;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-ov-item-row {\n  display: grid;\n  grid-template-columns: 92px 14px 1fr;\n  gap: 6px;\n  padding: 4px 2px;\n  border-bottom: 1px solid var(--naut-border);\n  border-radius: 4px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-item-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-ov-item-row.is-link {\n  cursor: pointer;\n}\n.naut-ov-item-row.is-ai {\n  color: var(--naut-text-faint);\n}\n.naut-ov-item-t {\n  color: var(--naut-text-muted);\n}\n.naut-ov-item-lbl {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-ov-item-lbl.is-muted {\n  color: var(--naut-text-faint);\n}\n.naut-ov-sym.is-main {\n  color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-ov-sym.is-plan,\n.naut-ov-sym.is-done {\n  color: var(--naut-kw-done);\n}\n.naut-ov-sym.is-unplan {\n  color: var(--naut-done);\n}\n.naut-ov-sym.is-event {\n  color: var(--naut-event);\n}\n.naut-ov-sym.is-game {\n  color: var(--naut-game);\n}\n.naut-ov-sym.is-ai {\n  color: var(--naut-ai);\n}\n.naut-ov-sub-h {\n  font-size: var(--naut-font-xs);\n  font-weight: 700;\n  color: var(--naut-text);\n  margin: 12px 0 4px;\n}\n.naut-ov-plan-list {\n  margin-top: 4px;\n}\n.naut-ov-plan-row {\n  display: grid;\n  grid-template-columns: 74px 1fr;\n  gap: 6px;\n  padding: 2px 0;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-plan-row.is-link {\n  cursor: pointer;\n}\n.naut-ov-plan-row.is-link:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-ov-age {\n  color: var(--naut-text-faint);\n  font-size: 11px;\n}\n.naut-ov-age.is-old {\n  color: var(--naut-orange);\n  font-weight: 600;\n}\n.naut-ov-collapse-btn {\n  display: none;\n}\n.naut-ov-win-tag {\n  color: var(--naut-task);\n}\n.naut-ov-stats {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 10px 16px;\n}\n.naut-ov-stat-top b {\n  font-weight: 700;\n  font-size: 16px;\n}\n.naut-ov-stat-top i {\n  font-style: normal;\n  font-size: 11px;\n  margin-left: 6px;\n}\n.naut-ov-stat-top i.is-up {\n  color: var(--naut-kw-done);\n}\n.naut-ov-stat-top i.is-down {\n  color: var(--naut-orange);\n}\n.naut-ov-stat-top i.is-flat {\n  color: var(--naut-text-faint);\n}\n.naut-ov-stat-cell span {\n  color: var(--naut-text-muted);\n  font-size: 11px;\n  display: block;\n}\n.naut-ov-cmpnote {\n  color: var(--naut-text-faint);\n  font-size: 11px;\n  margin-top: 8px;\n}\n.naut-ov-root.is-lite .naut-ov-adv {\n  display: none;\n}\n.naut-ov-toggle {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  border-radius: 7px;\n  padding: 3px 10px;\n  cursor: pointer;\n}\n.naut-ov-toggle.is-hidden {\n  display: none;\n}\n.naut-ov-toggle:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n}\n.naut-ov-day-extra {\n  margin-top: 8px;\n  padding-top: 6px;\n  border-top: 1px dashed var(--naut-border);\n}\n.naut-ov-day-extra-sum {\n  gap: 6px;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n}\n.naut-ov-day-extra-tag {\n  margin-left: auto;\n  font-weight: 500;\n  color: var(--naut-task);\n}\n.naut-ov-day-extra-body {\n  padding-top: 4px;\n}\n.naut-ov-tl-ctx {\n  fill: var(--naut-task);\n  fill-opacity: 0.10;\n}\n.naut-ov-tl-ctx-lbl {\n  font-size: 10px;\n  fill: var(--naut-task);\n}\n.naut-ov-tl-phase {\n  cursor: pointer;\n}\n.naut-ov-tl-ph-rect {\n  fill: var(--naut-bg-2);\n  stroke: var(--naut-border);\n  stroke-width: 0.8;\n  rx: 2;\n}\n.naut-ov-tl-ph-rect.is-alt {\n  fill: var(--naut-border);\n}\n.naut-ov-tl-ph-rect.is-gap {\n  fill: transparent;\n  stroke-dasharray: 2 2;\n}\n.naut-ov-tl-ph-txt {\n  font-size: 9px;\n  fill: var(--naut-text-muted);\n  pointer-events: none;\n}\n.naut-ov-tl-hl {\n  fill: var(--naut-orange);\n  fill-opacity: 0.18;\n  pointer-events: none;\n}\n.naut-ov-tl-anom {\n  fill: var(--naut-orange);\n  stroke: var(--naut-bg);\n  stroke-width: 0.9;\n}\n.naut-ov-tl-note {\n  fill: var(--naut-purple);\n}\n.naut-ov-tl-rate {\n  fill: var(--naut-kw-done);\n}\n.naut-ov-tl-exp-line {\n  stroke: var(--naut-main);\n  stroke-width: 1.2;\n  stroke-dasharray: 3 2;\n  opacity: 0.75;\n}\n.naut-ov-tl-exp {\n  fill: var(--naut-main);\n  cursor: pointer;\n}\n.naut-ov-hour-lbl.is-mini {\n  font-size: 8px;\n}\n.naut-ov-dial-center.is-mini {\n  font-size: 9px;\n}\n.naut-ov-goal-line {\n  stroke: var(--naut-kw-done);\n  stroke-width: 1;\n  stroke-dasharray: 3 3;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-ov-goal-line.is-end {\n  stroke: var(--naut-orange);\n}\n.naut-ov-goal-lbl {\n  font-size: 9px;\n  fill: var(--naut-kw-done);\n  font-weight: 600;\n  pointer-events: none;\n}\n.naut-ov-goal-lbl.is-end {\n  fill: var(--naut-orange);\n}\n.naut-ov-goal-main {\n  fill: none;\n  stroke: var(--naut-main);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.72;\n}\n.naut-ov-ring-hl {\n  fill: none;\n  stroke: var(--naut-task);\n  opacity: 0.2;\n  pointer-events: none;\n}\n.naut-ov-ring-anom-dot {\n  fill: var(--naut-orange);\n  opacity: 0.78;\n  cursor: pointer;\n}\n.naut-ov-ring-note {\n  fill: var(--naut-purple);\n  stroke: var(--naut-bg);\n  stroke-width: 0.7;\n  cursor: pointer;\n}\n.naut-ov-ring-rate {\n  fill: var(--naut-kw-done);\n  stroke: var(--naut-bg);\n  stroke-width: 0.7;\n}\n.naut-ov-cyc-anom {\n  fill: none;\n  stroke: var(--naut-orange);\n  stroke-width: 1.1;\n  stroke-dasharray: 2.5 2;\n  opacity: 0.6;\n  pointer-events: none;\n}\n.naut-ov-daymeta.is-warn {\n  color: var(--naut-orange);\n}\n.naut-ov-rate {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 4px;\n}\n.naut-ov-rate button {\n  height: 24px;\n  min-width: 26px;\n  padding: 0 7px;\n  font-size: var(--naut-font-xs);\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-rate button.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-rate button.clear {\n  min-width: auto;\n  color: var(--naut-text-faint);\n}\n.naut-ov-note-ta {\n  width: 100%;\n  box-sizing: border-box;\n  resize: vertical;\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 6px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  margin-top: 4px;\n}\n.naut-ov-note-act {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-ov-findings {\n  margin: 6px 0 8px;\n  padding: 7px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n}\n.naut-ov-find-h {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-ov-find-preview {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-find-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-shrink: 0;\n}\n.naut-ov-find-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));\n  gap: 8px;\n  margin-top: 8px;\n}\n.naut-ov-find {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg);\n  border-left: 2.5px solid var(--naut-task);\n}\n.naut-ov-find.is-warn {\n  border-left-color: var(--naut-orange);\n}\n.naut-ov-find.is-ok {\n  border-left-color: var(--naut-kw-done);\n}\n.naut-ov-find-t {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-find-d {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.4;\n  margin-top: 2px;\n}\n.naut-ov-spark {\n  display: block;\n  margin-top: 5px;\n  width: 100%;\n  max-width: 140px;\n  height: 22px;\n}\n.naut-ov-spark-line {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 1.4;\n}\n.naut-ov-spark-dot {\n  fill: var(--naut-orange);\n}\n.naut-ov-hl-bar {\n  display: none;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding: 6px 10px;\n  margin-bottom: 8px;\n  border-radius: 7px;\n  border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-hl-bar:not(:empty) {\n  display: flex;\n}\n.naut-ov-cmp-wrap {\n  width: 100%;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n}\n.naut-ov-cmp-modes {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 5px;\n}\n.naut-ov-cmp-modes button {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 3px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 99px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-cmp-modes button.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-cmp-modes button:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.naut-ov-cmp-sels {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-select {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  max-width: 240px;\n}\n.naut-ov-cmp-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  width: 100%;\n  align-items: start;\n}\n.naut-ov-cmp-name {\n  text-align: center;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n  margin-bottom: 4px;\n}\n.naut-ov-cmp-svg {\n  width: 100%;\n  max-width: 290px;\n  display: block;\n  margin: 0 auto;\n}\n.naut-ov-cmp-ring {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1;\n}\n.naut-ov-cmp-ring.is-dashed {\n  stroke-dasharray: 2 3;\n  stroke: var(--naut-text-faint);\n}\n.naut-ov-cmp-hour {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cmp-bar {\n  stroke-width: 3.4;\n  stroke-linecap: round;\n}\n.naut-ov-cmp-bar.is-more {\n  stroke: var(--naut-kw-done);\n}\n.naut-ov-cmp-bar.is-less {\n  stroke: var(--naut-orange);\n}\n.naut-ov-cmp-center-title {\n  font-size: 12px;\n  font-weight: 700;\n  text-anchor: middle;\n  fill: var(--naut-text);\n}\n.naut-ov-cmp-center-sub {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-cmp-delta {\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-sugg {\n  padding: 8px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg-2);\n  margin-bottom: 8px;\n}\n.naut-ov-sugg.is-mark {\n  border-left: 3px solid var(--naut-orange);\n}\n.naut-ov-sugg-t {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-sugg-why {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.45;\n  margin-top: 3px;\n}\n.naut-ov-sugg-warn {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-orange);\n  margin-top: 3px;\n}\n.naut-ov-sugg-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n  margin-top: 6px;\n}\n.naut-ov-sugg-actions button {\n  font: inherit;\n  font-size: 11px;\n  padding: 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-sugg-actions button:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n}\n.naut-ov-corr {\n  padding: 7px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-corr:last-of-type {\n  border-bottom: 0;\n}\n.naut-ov-corr.is-weak {\n  opacity: 0.72;\n}\n.naut-ov-li {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-li .is-txt {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-ov-addrow {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 8px;\n  align-items: center;\n}\n.naut-ov-addrow input {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 4px 7px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  min-width: 0;\n}\n.naut-ov-addrow input.is-grow {\n  flex: 1 1 120px;\n}\n.naut-ov-goal-form {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n}\n.naut-ov-goal-form label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-goal-form input {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 4px 6px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  width: 100%;\n  box-sizing: border-box;\n}\n.naut-ov-note {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  margin-top: 8px;\n  line-height: 1.45;\n  grid-column: 1 / -1;\n}\n.naut-ov-modal-input {\n  width: 100%;\n  box-sizing: border-box;\n  margin: 10px 0 12px;\n}\n.naut-ov-modal-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.naut-ov-stream-wrap {\n  width: 100%;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n.naut-ov-stream-readout {\n  display: flex;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 6px 12px;\n  min-height: 24px;\n  padding: 4px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  overflow: hidden;\n}\n.naut-ov-stream-readout-date {\n  font-weight: 600;\n  color: var(--naut-text);\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-total {\n  color: var(--naut-text);\n  font-weight: 600;\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-hint {\n  color: var(--naut-text-faint);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.naut-ov-stream-readout-items {\n  display: flex;\n  flex-wrap: nowrap;\n  flex: 1 1 auto;\n  min-width: 0;\n  gap: 4px 10px;\n  color: var(--naut-text-muted);\n  overflow: hidden;\n}\n.naut-ov-stream-readout-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-item.is-hit {\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-stream-box {\n  position: relative;\n  width: 100%;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  overflow: hidden;\n  background: var(--naut-bg);\n}\n.naut-ov-stream-box.is-galaxy {\n  background: var(--naut-stream-space);\n}\n.naut-ov-stream-canvas {\n  display: block;\n  width: 100%;\n  height: 100%;\n  cursor: crosshair;\n  touch-action: pan-y;\n}\n.naut-ov-stream-empty {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  padding: 16px;\n  text-align: center;\n  background: color-mix(in srgb, var(--naut-bg) 82%, transparent);\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-stream-box.is-galaxy .naut-ov-stream-empty {\n  background: color-mix(in srgb, var(--naut-stream-space) 82%, transparent);\n}\n.naut-ov-stream-empty.is-hidden {\n  display: none;\n}\n.naut-ov-stream-legend {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 5px;\n}\n.naut-ov-stream-legend .naut-ov-proj-chip.is-dim {\n  opacity: 0.36;\n}\n.naut-ov-stream-smooth {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-stream-smooth input {\n  width: 72px;\n  accent-color: var(--naut-interactive);\n  cursor: pointer;\n}\n.naut-ov-stream-smooth-val {\n  font-family: var(--naut-font-mono);\n  font-variant-numeric: tabular-nums;\n  min-width: 24px;\n  color: var(--naut-text);\n}\n.naut-ov-stream-actions {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n}\n.naut-ov-stream-actions .naut-ov-export-btn {\n  width: 26px;\n  height: 24px;\n  padding: 0;\n}\n.naut-ov-stream-pop-wrap {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n}\n.naut-ov-stream-pop {\n  position: absolute;\n  top: calc(100% + 6px);\n  left: 0;\n  z-index: 20;\n  min-width: 256px;\n  padding: 10px 12px;\n  border-radius: 9px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.naut-ov-stream-pop.is-hidden {\n  display: none;\n}\n.naut-ov-stream-pop-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-stream-pop-row.is-hidden {\n  display: none;\n}\n.naut-ov-stream-pop-lbl {\n  color: var(--naut-text-muted);\n  white-space: nowrap;\n}\n.naut-ov-stream-pop-hint {\n  font-size: 11px;\n  color: var(--naut-orange);\n  line-height: 1.4;\n}\n.naut-ov-stream-pop-hint.is-hidden {\n  display: none;\n}\n@container naut-rev (max-width: 880px) {\n  .naut-ov-main {\n    grid-template-columns: 1fr;\n  }\n  .naut-ov-tl-ghost {\n    font-size: 34px;\n  }\n  .naut-ov-tl-hint {\n    display: none;\n  }\n  .naut-ov-collapse-btn {\n    display: inline-flex;\n  }\n  .naut-ov-goal-form {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* src/styles/views/modals.css */\n.naut-bounds-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 8px 0;\n}\n.naut-bounds-name {\n  width: 5em;\n}\n.naut-bounds-row input {\n  width: 7em;\n  font-variant-numeric: tabular-nums;\n}\n.naut-bounds-row input.naut-preset-name-inp {\n  flex: 1;\n  min-width: 10em;\n  font-variant-numeric: normal;\n}\n.naut-actual-presets {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 6px 0 8px 5.5em;\n}\n.naut-actual-presets button {\n  font-size: var(--naut-font-sm);\n  padding: 2px 10px;\n}\n.naut-slot-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 8px 0 10px;\n}\n.naut-slot-pills button {\n  font-size: var(--naut-font-sm);\n  padding: 3px 10px;\n}\n.naut-slot-pills button.is-active {\n  background: var(--naut-interactive);\n  color: var(--naut-on-accent);\n  border-color: transparent;\n}\n.naut-slot-prio {\n  margin: 0;\n}\n.naut-slot-preview {\n  font-family: var(--font-monospace, monospace);\n  opacity: .78;\n  min-height: 1.2em;\n}\n.naut-bounds-row.is-hidden {\n  display: none;\n}\n.naut-bounds-err {\n  color: var(--naut-error);\n  font-size: var(--naut-font-sm);\n  min-height: 1.2em;\n  margin: 4px 0;\n  line-height: 1.4;\n}\n.naut-bounds-err.is-warn {\n  color: var(--naut-orange);\n}\n.naut-preset-list {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-preset-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 6px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n}\n.naut-preset-info {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.naut-preset-title {\n  font-weight: 600;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n}\n.naut-preset-meta {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-preset-actions {\n  display: flex;\n  gap: 6px;\n  flex: none;\n}\n.naut-ai-modal .naut-ai-sess {\n  border-left: 3px solid var(--naut-ai);\n  padding: 6px 10px;\n  margin: 10px 0;\n}\n.naut-ai-sess.is-weak {\n  opacity: .65;\n  border-left-color: var(--naut-border);\n}\n.naut-ai-sess-title {\n  font-weight: 600;\n}\n.naut-ai-sess-text {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  margin-top: 2px;\n}\n.naut-ai-sess-meta {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n  margin-top: 4px;\n  word-break: break-all;\n}\n.naut-ai-sess-btns {\n  display: flex;\n  gap: 8px;\n  margin-top: 6px;\n}\n.naut-ai-group {\n  font-weight: 600;\n  margin-top: 14px;\n  padding-top: 8px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-quick-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.naut-kbd {\n  flex: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ai-more {\n  margin-top: 8px;\n}\n.naut-ai-more > summary {\n  cursor: pointer;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n}\n.naut-goal-modal {\n  --naut-ease: cubic-bezier(.2, .7, .2, 1);\n  width: min(460px, 92vw);\n}\n.naut-fm-title {\n  font-size: 1.25em;\n  font-weight: 700;\n}\n.naut-fm-sub {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  margin: 4px 0 14px;\n  line-height: 1.5;\n}\n.naut-goal-input {\n  width: 100%;\n  resize: vertical;\n  min-height: 4.5em;\n  font-size: var(--naut-font-md);\n  line-height: 1.5;\n  animation: naut-rise .32s ease-out .05s backwards;\n}\n.naut-goal-btns {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 12px;\n  animation: naut-rise .32s ease-out .12s backwards;\n}\n.modal.naut-status-modal {\n  width: min(480px, 92vw);\n  padding: 22px 22px 18px;\n  border-radius: 16px;\n}\n.naut-status-modal .modal-content > * {\n  animation: naut-rise .34s var(--naut-ease) backwards;\n  animation-delay: calc(var(--naut-i, 0) * 26ms);\n}\n.naut-st-head {\n  display: flex;\n  align-items: flex-end;\n  gap: 14px;\n}\n.naut-st-clock {\n  font-size: 44px;\n  line-height: 1;\n  font-weight: 700;\n  letter-spacing: -.02em;\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text);\n}\n.naut-st-headright {\n  padding-bottom: 3px;\n  min-width: 0;\n}\n.naut-st-date {\n  font-weight: 600;\n}\n.naut-st-sub {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-st-day {\n  position: relative;\n  height: 4px;\n  margin: 14px 0 16px;\n  border-radius: 2px;\n  background: var(--naut-border);\n}\n.naut-st-day-fill {\n  height: 100%;\n  border-radius: 2px;\n  background:\n    linear-gradient(\n      90deg,\n      color-mix(in srgb, var(--naut-task) 35%, transparent),\n      var(--naut-task));\n  transform-origin: left;\n  animation: naut-st-grow .7s var(--naut-ease) .12s backwards;\n}\n.naut-st-day-now {\n  position: absolute;\n  top: 50%;\n  width: 10px;\n  height: 10px;\n  margin: -5px 0 0 -5px;\n  border-radius: 50%;\n  background: var(--naut-bg);\n  border: 2.5px solid var(--naut-task);\n  box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent);\n  animation: naut-st-ping 2.6s ease-out infinite;\n}\n.naut-st-tiles {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 8px;\n}\n.naut-st-tile {\n  padding: 10px 12px 9px;\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n  border: 1px solid var(--naut-border);\n  transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease);\n}\n.naut-st-tile:hover {\n  transform: translateY(-1px);\n  box-shadow: 0 4px 12px rgba(0, 0, 0, .06);\n}\n.naut-st-tile-v {\n  font-size: 20px;\n  font-weight: 700;\n  line-height: 1.2;\n  font-variant-numeric: tabular-nums;\n}\n.naut-st-tile-l {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 1px;\n}\n.naut-st-tile.is-positive {\n  background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg));\n  border-color: color-mix(in srgb, var(--naut-green) 30%, transparent);\n}\n.naut-st-tile.is-positive .naut-st-tile-v {\n  color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text));\n}\n.naut-st-tile.is-warning {\n  background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg));\n  border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent);\n}\n.naut-st-tile.is-warning .naut-st-tile-v {\n  color: var(--naut-prio);\n}\n.naut-st-budget {\n  margin-top: 8px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-st-sec {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 16px 0 6px;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  letter-spacing: .04em;\n}\n.naut-st-sec::after {\n  content: "";\n  flex: 1;\n  height: 1px;\n  background: var(--naut-border);\n}\n.naut-st-row {\n  display: flex;\n  align-items: baseline;\n  gap: 10px;\n  padding: 5px 8px 5px 10px;\n  margin: 2px 0;\n  border-radius: 8px;\n  border-left: 3px solid var(--naut-border);\n  cursor: default;\n  transition: background-color .12s ease, transform .12s var(--naut-ease);\n}\n.naut-st-row.is-doing,\n.naut-st-row.is-task,\n.naut-st-row.is-prio,\n.naut-st-row.is-event,\n.naut-st-row.is-paused,\n.naut-st-row.is-over {\n  cursor: pointer;\n}\n.naut-st-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-st-row:active {\n  transform: scale(.985);\n}\n.naut-st-left {\n  flex: none;\n  min-width: 3.4em;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-st-label {\n  flex: 1;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-st-right {\n  flex: none;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-st-row.is-doing {\n  border-left-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 6%, transparent);\n}\n.naut-st-row.is-doing .naut-st-label {\n  font-weight: 600;\n}\n.naut-st-row.is-doing .naut-st-right {\n  color: var(--naut-task);\n  font-weight: 600;\n}\n.naut-st-row.is-doing .naut-st-left {\n  min-width: 0;\n}\n.naut-st-row.is-doing .naut-st-left::before {\n  content: "";\n  display: inline-block;\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  background: var(--naut-task);\n  vertical-align: 1px;\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-st-row.is-doing.is-auto {\n  border-left-color: var(--naut-ai);\n  background: color-mix(in srgb, var(--naut-ai) 7%, transparent);\n}\n.naut-st-row.is-doing.is-auto .naut-st-left::before {\n  background: var(--naut-ai);\n}\n.naut-st-row.is-doing.is-auto .naut-st-right {\n  color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text));\n}\n.naut-st-row.is-paused .naut-st-left {\n  min-width: 0;\n}\n.naut-st-row.is-task {\n  border-left-color: var(--naut-task);\n}\n.naut-st-row.is-prio {\n  border-left-color: var(--naut-prio);\n}\n.naut-st-row.is-event {\n  border-left-color: var(--naut-event);\n}\n.naut-st-row.is-paused .naut-st-label {\n  color: var(--naut-text-muted);\n}\n.naut-st-row.is-over {\n  border-left-color: var(--naut-prio);\n  color: var(--naut-prio);\n}\n.naut-st-empty {\n  padding: 14px 0 4px;\n  text-align: center;\n  color: var(--naut-text-muted);\n}\n.naut-st-chips {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.naut-st-chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 3px 10px;\n  border-radius: 999px;\n  font-size: var(--naut-font-sm);\n  background: var(--naut-bg-2);\n  border: 1px solid var(--naut-border);\n  font-variant-numeric: tabular-nums;\n}\n.naut-st-chip.is-over {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent);\n}\n.naut-st-btns {\n  display: grid;\n  grid-template-columns: repeat(2, 1fr);\n  gap: 8px;\n  margin-top: 18px;\n}\n.naut-st-btns button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: transform .12s var(--naut-ease), filter .15s;\n}\n.naut-st-btns button:active {\n  transform: scale(.96);\n}\n.naut-st-btns button .naut-kbd {\n  opacity: .65;\n  font-size: var(--naut-font-xs);\n}\n.naut-st-btns button.mod-cta .naut-kbd {\n  color: inherit;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title {\n  font-size: var(--naut-font-md);\n  font-weight: 700;\n  color: var(--naut-text-muted);\n  margin: 4px 0 8px;\n}\n.naut-pro-lock-desc {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.6;\n}\n.naut-pro-lock-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin-top: 14px;\n}\n.naut-pro-modal {\n  width: min(500px, 92vw);\n}\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n  line-height: 1.5;\n}\n.naut-pro-terms {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 6px;\n  line-height: 1.5;\n}\n.naut-pro-lbl {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  margin-bottom: 4px;\n}\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg {\n  min-height: 18px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-orange);\n  margin-bottom: 6px;\n}\n.naut-pro-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 10px;\n}\n.naut-pro-spacer {\n  flex: 1;\n}\n.naut-jsetup-why {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.6;\n  margin: 6px 0 8px;\n}\n.naut-jsetup-path {\n  display: inline-block;\n  padding: 3px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n}\n.naut-jsetup-sec {\n  margin-top: 14px;\n  padding-top: 12px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-jsetup-lbl {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  margin-bottom: 8px;\n}\n.naut-jsetup-choices {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n.naut-jsetup-choice {\n  text-align: left;\n  padding: 10px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg-2);\n  cursor: pointer;\n  height: auto;\n  white-space: normal;\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 4px;\n}\n.naut-jsetup-choice.is-on {\n  border-color: var(--naut-interactive);\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2));\n}\n.naut-jsetup-choice-t {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n}\n.naut-jsetup-choice-d {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.5;\n}\n.naut-jsetup-seg {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-bottom: 8px;\n}\n.naut-jsetup-segbtn.is-on {\n  background: var(--naut-interactive);\n  color: var(--naut-on-accent);\n  border-color: var(--naut-interactive);\n}\n.naut-jsetup-filerow {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n}\n.naut-jsetup-filerow input {\n  flex: 1;\n  min-width: 0;\n}\n.naut-jsetup-ta,\n.naut-jpolicy-ta {\n  width: 100%;\n  min-height: 92px;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.5;\n}\n.naut-jsetup-select,\n.naut-jsetup-input {\n  width: 100%;\n  margin-top: 4px;\n}\n.naut-jsetup-hint {\n  margin-top: 6px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.55;\n}\n.naut-jsetup-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 16px;\n  padding-top: 12px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-update-notice {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  color: var(--naut-text);\n}\n.naut-update-notice-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.naut-update-notice-actions button {\n  cursor: pointer;\n}\n\n/* src/styles/views/settings.css */\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input {\n  border-color: #c8635f;\n  box-shadow: 0 0 0 1px rgba(200, 99, 95, .25);\n}\n.naut-setting-warn {\n  color: var(--naut-orange);\n  margin: -6px 0 12px;\n  font-size: 12px;\n  line-height: 1.5;\n}\n.vertical-tab-content.naut-settings {\n  padding-block-start: 0;\n}\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs,\n.naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover,\n.naut-settings-toc button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-settings-tabs button[aria-current=page] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span {\n  color: var(--naut-text-muted);\n  margin-inline-end: 2px;\n}\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current=location] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible {\n  outline: 2px solid var(--naut-interactive);\n  outline-offset: -2px;\n}\n.naut-settings-body {\n  padding-block-start: 12px;\n}\n.naut-settings-body > p.setting-item-description {\n  margin: 2px 0 10px;\n}\n.naut-settings-advanced {\n  margin-block: 10px;\n}\n.naut-settings-advanced summary {\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding-block: 4px;\n}\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list {\n  display: contents;\n}\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset {\n  flex: none;\n}\n.naut-about-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n}\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n}\n.naut-about-card-title {\n  font-size: 16px;\n  font-weight: 650;\n  line-height: 1.45;\n  color: var(--naut-text);\n}\n.naut-about-intro .naut-about-card-title {\n  font-size: 20px;\n  letter-spacing: -0.02em;\n}\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub {\n  margin-top: 6px;\n  font-size: var(--naut-font-sm);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-about-intro .naut-about-actions {\n  margin-top: 12px;\n}\n.naut-about-meta {\n  display: grid;\n  gap: 5px;\n  margin: 10px 0 6px;\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-about-pro-note {\n  color: var(--naut-text-muted);\n}\n.naut-about-pro-note.is-active {\n  color: var(--naut-green);\n  font-weight: 600;\n}\n.naut-about-pro-note.is-locked {\n  color: var(--naut-text-muted);\n  font-weight: 500;\n}\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover {\n  background: transparent;\n}\n.naut-about-divider {\n  height: 1px;\n  background: var(--naut-border);\n  margin: 4px 0 14px;\n}\n.naut-about-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n.naut-about-actions button {\n  cursor: pointer;\n}\n\n/* src/styles/base/motion.css */\n@keyframes naut-pulse {\n  from {\n    transform: scale(1);\n    opacity: 0.32;\n  }\n  to {\n    transform: scale(3.4);\n    opacity: 0;\n  }\n}\n@keyframes naut-breathe {\n  50% {\n    opacity: 0.5;\n  }\n}\n@keyframes naut-pomo-breathe {\n  50% {\n    opacity: 0.72;\n  }\n}\n@keyframes naut-dash-flow {\n  from {\n    stroke-dashoffset: 0;\n  }\n  to {\n    stroke-dashoffset: -15;\n  }\n}\n@keyframes naut-ai-flow {\n  from {\n    stroke-dashoffset: 1;\n  }\n  to {\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-flicker {\n  30% {\n    transform: scale(1.1, 1.16) rotate(-3deg);\n  }\n  60% {\n    transform: scale(.96, 1.04) rotate(3deg);\n    opacity: .82;\n  }\n}\n@keyframes naut-prog-in {\n  from {\n    opacity: 0;\n    transform: translateY(-3px);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes naut-st-grow {\n  from {\n    transform: scaleX(0);\n  }\n}\n@keyframes naut-st-ping {\n  0% {\n    box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent);\n  }\n  70%, 100% {\n    box-shadow: 0 0 0 9px transparent;\n  }\n}\n.naut-seg.naut-live {\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-seg.naut-live:hover,\n.naut-seg.naut-live.is-hot {\n  animation: none;\n  opacity: 1;\n}\n@keyframes naut-draw {\n  from {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 1;\n    opacity: 0;\n  }\n  10% {\n    opacity: 1;\n  }\n  to {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-draw-soft {\n  from {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 1;\n    opacity: 0;\n  }\n  18% {\n    opacity: 1;\n  }\n  to {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-fade {\n  from {\n    opacity: 0;\n  }\n}\n@keyframes naut-rise {\n  from {\n    opacity: 0;\n    transform: translateY(6px) scale(.992);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0) scale(1);\n  }\n}\n@keyframes naut-sweep {\n  from {\n    opacity: 0;\n    transform: rotate(-38deg);\n  }\n  to {\n    opacity: 1;\n    transform: rotate(0deg);\n  }\n}\n@keyframes naut-wipe {\n  from {\n    transform: scaleX(0);\n  }\n  to {\n    transform: scaleX(1);\n  }\n}\n@keyframes naut-grow {\n  from {\n    transform: scaleY(0);\n  }\n}\n.naut-enter .naut-track {\n  animation: naut-draw .48s var(--naut-ease) backwards;\n}\n.naut-enter .naut-off {\n  animation: naut-fade .28s ease-out .18s backwards;\n}\n.naut-enter .naut-gap {\n  animation: naut-fade .32s ease-out .2s backwards;\n}\n.naut-enter .naut-seg {\n  animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards;\n}\n.naut-enter .naut-seg.naut-live {\n  animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite;\n}\n.naut-enter .naut-ai,\n.naut-enter .naut-game,\n.naut-enter .naut-rev {\n  animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards;\n}\n.naut-enter .naut-hour,\n.naut-enter .naut-hour-tick,\n.naut-enter .naut-log {\n  animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards;\n}\n.naut-enter .naut-now-g {\n  transform-origin: 160px 160px;\n  animation: naut-sweep .45s var(--naut-ease) .08s backwards;\n}\n.naut-enter .naut-handle,\n.naut-enter .naut-center,\n.naut-enter .naut-center-rev {\n  animation: naut-fade .25s ease-out .2s backwards;\n}\n.naut-enter .naut-bar {\n  transform-origin: left center;\n  animation: naut-wipe .36s var(--naut-ease) backwards;\n}\n.naut-enter .naut-cap > :not(.naut-bar) {\n  animation: naut-fade .24s ease-out .06s backwards;\n}\n.naut-enter .naut-list > * {\n  animation: naut-rise .24s var(--naut-ease) backwards;\n  animation-delay: calc(80ms + var(--naut-i, 0) * 12ms);\n}\n.naut-enter .naut-ai-bar {\n  animation: naut-grow .32s var(--naut-ease) backwards;\n}\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar {\n  animation-delay: 22ms;\n}\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar {\n  animation-delay: 44ms;\n}\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar {\n  animation-delay: 66ms;\n}\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar {\n  animation-delay: 88ms;\n}\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar {\n  animation-delay: 110ms;\n}\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar {\n  animation-delay: 132ms;\n}\n.naut-play-trail {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 15;\n  stroke-linecap: round;\n  opacity: 0.16;\n  pointer-events: none;\n}\n.naut-playing .naut-bar > div {\n  transition: none;\n}\n.naut-playing .naut-center {\n  fill: var(--naut-task);\n  font-weight: 700;\n}\n.naut-playing .naut-hover-time {\n  color: var(--naut-task);\n}\n.naut-playing .naut-now {\n  stroke: var(--naut-task);\n  stroke-width: 1.45;\n  opacity: 0.72;\n}\n.naut-playing .naut-now-dot {\n  fill: var(--naut-task);\n}\n.naut-playing .naut-now-halo {\n  fill: var(--naut-task);\n  animation-duration: 1.05s;\n}\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo {\n  animation: none;\n}\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before {\n  animation-play-state: paused;\n}\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live {\n  animation-play-state: running, paused;\n}\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before {\n  animation: none;\n  transition: none;\n}\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before,\n  .status-bar-item.naut-status.is-forgotten,\n  .status-bar-item.naut-status,\n  .modal.naut-goal-modal *,\n  .modal.naut-goal-modal,\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before,\n  .naut-main-slider,\n  .naut-goal-input,\n  .naut-goal-btns {\n    animation: none;\n    transition: none;\n  }\n  .naut-main-slider input.naut-ms-range::-webkit-slider-thumb {\n    transition: none;\n  }\n}\n\n/* src/styles/index.css */\n';
 
 // src/host/plugin-styles.js
 var FALLBACK_STYLE_ID = "nautilus-spiral-fallback-styles";
@@ -11966,7 +12921,7 @@ function registerPluginStyles(plugin, mainDocument = globalThis.document) {
   if (!mainDocument?.head) return;
   const { workspace } = plugin.app;
   const documents = /* @__PURE__ */ new Map();
-  const normPluginStyles = normCss(styles_default);
+  const normPluginStyles = normCss(nautilus_styles_default);
   const syncStyles = (doc) => {
     const fallback = doc.getElementById(FALLBACK_STYLE_ID);
     const nativeStyles = Array.from(doc.styleSheets).some((sheet) => sheet.ownerNode !== fallback && !sheet.disabled && normCss(sheet.ownerNode?.textContent) === normPluginStyles);
@@ -11977,7 +12932,7 @@ function registerPluginStyles(plugin, mainDocument = globalThis.document) {
     if (fallback) return;
     const style = doc.createElement("style");
     style.id = FALLBACK_STYLE_ID;
-    style.textContent = styles_default;
+    style.textContent = nautilus_styles_default;
     doc.head.appendChild(style);
   };
   const watchStyles = (doc) => {
@@ -12017,7 +12972,7 @@ var PRO_TRIAL_DAYS = 14;
 var PRO_TRIAL_TRIGGER_OPENS = 2;
 var PRO_ENFORCE_LOCK = true;
 var PRO_GATE_START_DATE = "2026-12-04";
-var PRO_BUILD_DATE = "2026-12-13";
+var PRO_BUILD_DATE = "2026-12-14";
 var PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 var PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
 var ONLINE_PRO_CHECK_INTERVAL_MS = 30 * 6e4;
@@ -12589,6 +13544,10 @@ var LUCIDE = {
   "😴": "bed",
   "📝": "notebook-pen",
   "👍": "thumbs-up",
+  "🔁": "repeat",
+  "🌊": "waves",
+  "📈": "trending-up",
+  "⚡": "zap",
   "🔴": "circle",
   "🟢": "circle",
   "🟠": "circle",
@@ -14052,7 +15011,7 @@ var StatusModal = class extends OB13.Modal {
 };
 
 // src/ui/review/review-view.js
-var OB17 = __toESM(require("obsidian"), 1);
+var OB19 = __toESM(require("obsidian"), 1);
 
 // src/core/deck-work.js
 function projectDeckWork(items, lines, day) {
@@ -14124,934 +15083,8 @@ function projectDeckWork(items, lines, day) {
   return rows;
 }
 
-// src/core/review.js
-function resolveReviewReasons(cfg = DEFAULTS) {
-  const list = getReviewReasons().map((r) => ({ ...r, custom: false }));
-  const seen = /* @__PURE__ */ new Set();
-  for (const r of list) {
-    seen.add(String(r.id).toLowerCase());
-    seen.add(String(r.label).toLowerCase());
-  }
-  for (const raw of splitList(cfg?.reviewCustomReasons)) {
-    const tok = String(raw || "").trim();
-    const low = tok.toLowerCase();
-    if (!tok || seen.has(low)) continue;
-    seen.add(low);
-    list.push({ id: tok, label: tok, custom: true });
-  }
-  return list;
-}
-function resolveReviewReasonLabel(reasonId, cfg = DEFAULTS) {
-  const id = String(reasonId || "").trim();
-  if (!id) return "";
-  if (REVIEW_REASON_MAP[id]) return REVIEW_REASON_MAP[id];
-  const hit = resolveReviewReasons(cfg).find((r) => r.id === id);
-  return hit ? hit.label : id;
-}
-function defaultReviewAiPrompt() {
-  return [
-    t("review.please_review_these_real_time"),
-    t("review.1_identify_which_task_categories"),
-    t("review.2_diagnose_mainline_plan_alignment"),
-    t("review.3_suggest_3_concrete_scheduling")
-  ].join("\n");
-}
-function extractCats(rawLine) {
-  const raw = String(rawLine || "");
-  const tags = [...raw.matchAll(/#([^\s#[\],，。;；:：]+)/gu)].map((m) => "#" + m[1]);
-  const links = [...raw.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim()).filter((x) => !/^\d{4}[-_]\d{2}[-_]\d{2}$/.test(x));
-  return [.../* @__PURE__ */ new Set([...tags, ...links])];
-}
-function calibratedEstimate(rawLine, estMin, catMap) {
-  if (!rawLine || !(estMin > 0) || !catMap) return null;
-  let best = null;
-  for (const cat of extractCats(rawLine)) {
-    const stat = catMap[cat];
-    if (!stat || !(stat.n >= 2) || !(stat.ratio > 0) || Math.abs(stat.ratio - 1) < 0.15) continue;
-    if (!best || stat.n > best.n || stat.n === best.n && Math.abs(Math.log(stat.ratio)) > Math.abs(Math.log(best.ratio))) {
-      best = { cat, ratio: stat.ratio, n: stat.n, calibratedMin: Math.max(1, Math.round(estMin * stat.ratio)) };
-    }
-  }
-  return best;
-}
-function correlateDayAgentSessions(items = [], lines = [], aiDay2 = null, deckBindings = null, autoSet = null, continuations = []) {
-  const bindings = typeof deckBindings?.entries === "function" ? new Map(deckBindings.entries()) : new Map(deckBindings && typeof deckBindings === "object" ? Object.entries(deckBindings) : []);
-  const sessions = Array.isArray(aiDay2?.list) ? aiDay2.list.filter((s) => s && s.sid) : [];
-  const sessBySid = new Map(sessions.map((s) => [s.sid, s]));
-  const bindingsByBlock = /* @__PURE__ */ new Map();
-  const bindingsByKey = /* @__PURE__ */ new Map();
-  const normTaskKey = (v) => workKey(cleanLabel(String(v || "")).replace(/^🤖\s*/, ""));
-  for (const [sid, rec] of bindings) {
-    if (!rec || rec.skip || rec.gone) continue;
-    if (rec.blockId) {
-      let arr = bindingsByBlock.get(rec.blockId);
-      if (!arr) bindingsByBlock.set(rec.blockId, arr = []);
-      arr.push([sid, rec]);
-    }
-    const bk = normTaskKey(rec.key || rec.label);
-    if (bk) {
-      let arr = bindingsByKey.get(bk);
-      if (!arr) bindingsByKey.set(bk, arr = []);
-      arr.push([sid, rec]);
-    }
-  }
-  const resolvePrefix = (pref) => {
-    if (!pref) return [];
-    const out = /* @__PURE__ */ new Set();
-    for (const sid of sessBySid.keys()) if (sid === pref || sid.startsWith(pref)) out.add(sid);
-    for (const sid of bindings.keys()) if (sid === pref || sid.startsWith(pref)) out.add(sid);
-    return [...out];
-  };
-  const targets = items.filter((tk) => isScheduledTask(tk) && !isReviewItem(tk) || tk.kind === "event");
-  const explicitSidsByTask = /* @__PURE__ */ new Map();
-  const continued = new Set(continuations.map((row) => row.continuationSid));
-  const explicitClaimed = new Set(continued);
-  for (const tk of targets) {
-    const sids = /* @__PURE__ */ new Set();
-    const raw = tk.line != null ? lines[tk.line] || "" : "";
-    const bm = /\^([a-z0-9-]+)\s*$/i.exec(raw.trimEnd());
-    if (bm && bindingsByBlock.has(bm[1])) {
-      for (const [sid] of bindingsByBlock.get(bm[1])) sids.add(sid);
-    }
-    const tkKey = normTaskKey(tk.label);
-    if (tkKey && bindingsByKey.has(tkKey)) {
-      for (const [sid] of bindingsByKey.get(tkKey)) sids.add(sid);
-    }
-    if (tk.line != null && tk.line < lines.length) {
-      const sub = subtree(lines, tk.line);
-      for (const subLine of splitLines(sub)) {
-        const lnk = parseLink(subLine);
-        if (lnk?.sid) sids.add(lnk.sid);
-        for (const am of subLine.matchAll(/<!--\s*ad-clock:([a-z0-9-]+)\s*-->/ig)) {
-          for (const sid of resolvePrefix(am[1])) sids.add(sid);
-        }
-      }
-    }
-    for (const sid of sids) explicitClaimed.add(sid);
-    explicitSidsByTask.set(tk, sids);
-  }
-  const taskAiMap = /* @__PURE__ */ new Map();
-  const sessionTasks = /* @__PURE__ */ new Map();
-  for (const tk of targets) {
-    const sids = new Set(explicitSidsByTask.get(tk) || []);
-    const segs = unionSegs([...tk.worked || [], ...tk.state === "done" && tk.actual ? [tk.actual] : []]);
-    if (segs.length && sessions.length) {
-      for (const x of aiFor(segs, sessions, tk.label)) {
-        if (x.related && !explicitClaimed.has(x.sid)) sids.add(x.sid);
-      }
-    }
-    let turns = 0, tokens = 0, fallbackMin = 0;
-    const matchedSegs = [];
-    const agentSet = /* @__PURE__ */ new Set();
-    for (const sid of sids) {
-      const s = sessBySid.get(sid);
-      const rec = bindings.get(sid);
-      const aId = s ? aiAgent(s) : rec?.agent;
-      if (aId) agentSet.add(aId);
-      turns += Number(s?.turns) || Number(rec?.lastRounds) || 0;
-      if (s) tokens += tokUsed(s);
-      if (Array.isArray(s?.segs) && s.segs.length) matchedSegs.push(...s.segs);
-      else fallbackMin += Number(s?.min) || Number(rec?.min) || 0;
-      let list = sessionTasks.get(sid);
-      if (!list) sessionTasks.set(sid, list = []);
-      list.push(tk);
-    }
-    const min = matchedSegs.length ? Math.round(unionMin(matchedSegs)) : Math.round(fallbackMin);
-    const aiAssisted = Boolean((tk._aiMin || 0) > 0 || (tk._aiTok || 0) > 0 || tk._hasChildAiWork || tk.auto || sids.size > 0);
-    taskAiMap.set(tk, { sids, sessions: sids.size, turns, tokens, min, agents: [...agentSet], aiAssisted });
-  }
-  const isPlannedTask = (tk) => {
-    if (!tk || tk.kind !== "task" && tk.kind !== "event") return false;
-    return !isAutoTask(tk, autoSet);
-  };
-  const sessionAlignments = sessions.map((s) => {
-    const linked = sessionTasks.get(s.sid) || [];
-    let bucket = "unlinked";
-    if (linked.some((tk) => tk.main || tk.mainA)) bucket = "mainline";
-    else if (linked.some(isPlannedTask)) bucket = "planned";
-    else if (linked.length || continued.has(s.sid)) bucket = "unplannedTask";
-    return {
-      session: s,
-      bucket,
-      agentMin: Number(s.min) > 0 ? Number(s.min) : Math.round(unionMin(s.segs || [])),
-      tokens: tokUsed(s),
-      turns: Number(s.turns) || 0,
-      dir: s.dir || (s.cwd ? pathBase(s.cwd) : "") || "?"
-    };
-  });
-  return { taskAiMap, sessionAlignments };
-}
-function computeHourlyConcurrency(sessions = [], lo = 0, hi = 1440) {
-  const clipped = [];
-  for (const s of sessions || []) {
-    for (const [ra, rb] of s?.segs || []) {
-      const a = Math.max(lo, ra), b = Math.min(hi, rb);
-      if (b > a) clipped.push([a, b]);
-    }
-  }
-  const byHour = /* @__PURE__ */ new Map();
-  if (!clipped.length) return { concurrentMin: 0, maxConcurrent: 0, byHour };
-  const sweep = (events) => {
-    events.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-    let active = 0, prev = events[0][0], conc = 0, peak = 0;
-    for (const [pos, delta] of events) {
-      if (pos > prev && active >= 2) conc += pos - prev;
-      active += delta;
-      if (active > peak) peak = active;
-      prev = pos;
-    }
-    return { concurrentMin: Math.round(conc), maxConcurrent: peak };
-  };
-  const dayEvents = [];
-  const hourEvents = /* @__PURE__ */ new Map();
-  for (const [a, b] of clipped) {
-    dayEvents.push([a, 1], [b, -1]);
-    let cur = a;
-    while (cur < b) {
-      const hAbs = Math.floor(cur / 60);
-      const nextBound = Math.min(b, (hAbs + 1) * 60);
-      const h = (hAbs % 24 + 24) % 24;
-      let ev = hourEvents.get(h);
-      if (!ev) hourEvents.set(h, ev = []);
-      ev.push([cur, 1], [nextBound, -1]);
-      cur = nextBound;
-    }
-  }
-  const dayRes = sweep(dayEvents);
-  for (const [h, ev] of hourEvents) byHour.set(h, sweep(ev));
-  return { ...dayRes, byHour };
-}
-function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) {
-  const mode = opts.mode || "week";
-  const reasons = opts.reasons || {};
-  const autoKeysByDay = opts.autoKeysByDay || {};
-  const rows = [];
-  const taskWorkRows = [];
-  const dailyBudget = [];
-  const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, workMin: 0, mainMin: 0, aiMin: 0, aiConcurrentMin: 0, maxConcurrent: 0, unrecordedMin: 0 }));
-  const rolloverMap = /* @__PURE__ */ new Map();
-  let plannedTotal = 0, plannedDone = 0, unplannedDone = 0, totalDoneTasks = 0;
-  let mainDays = 0, mainDone = 0, mainTotal = 0;
-  let activeDays = 0;
-  let totalSegs = 0, totalSegMin = 0, taskWithSegCount = 0;
-  let pomoDoneCount = 0, pomoInterruptedCount = 0;
-  let eventCount = 0, freeBlockSum = 0, freeBlockCount = 0;
-  let totalAiTokensFromDays = 0;
-  let totalPrompts = 0, totalCalls = 0, totalCached = 0;
-  let aiSessionsTotal = 0, aiSessMinTotal = 0, aiSessTokTotal = 0, aiSessTurnsTotal = 0;
-  const alignBuckets = {
-    mainline: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
-    planned: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
-    journaledAi: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
-    unlinked: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 }
-  };
-  const journaledAiDirs = /* @__PURE__ */ new Map();
-  const driftDirs = /* @__PURE__ */ new Map();
-  const unlinkedHighTurns = [];
-  let aiConcurrentMin = 0, aiMaxConcurrent = 0, coActiveMin = 0, bgAiMin = 0;
-  const highParStats = { days: 0, segs: 0, segMin: 0, pomoDone: 0, pomoInt: 0 };
-  const lowParStats = { days: 0, segs: 0, segMin: 0, pomoDone: 0, pomoInt: 0 };
-  const clipSegs = (segs, lo, hi) => (segs || []).map(([a, b]) => [Math.max(lo, a), Math.min(hi, b)]).filter(([a, b]) => b > a);
-  const addHourly = (segs, field, lo, hi) => {
-    for (const [ra, rb] of clipSegs(segs, lo, hi)) {
-      let cur = ra;
-      while (cur < rb) {
-        const hIdxAbs = Math.floor(cur / 60);
-        const hEnd = Math.min(rb, (hIdxAbs + 1) * 60);
-        const h = (hIdxAbs % 24 + 24) % 24;
-        hourly[h][field] += hEnd - cur;
-        cur = hEnd;
-      }
-    }
-  };
-  const resolveHumanAiAttribution = (tk, ta, totalMin, preferAiWhenUnassigned = false) => {
-    let hMin = Math.round(tk._humanMin || 0);
-    let aMin = Math.round(tk._aiMin || 0);
-    const aTok = Math.max(tk._aiTok || 0, ta.tokens || 0);
-    if (aMin === 0 && ta.min > 0) aMin = ta.min;
-    if (totalMin > 0 && hMin + aMin === 0) {
-      if (preferAiWhenUnassigned && tk.auto) aMin = totalMin;
-      else hMin = totalMin;
-    }
-    return { hMin, aMin, aTok, aiAssisted: Boolean(ta.aiAssisted || aMin > 0 || aTok > 0) };
-  };
-  const isoWeekOf = (snap) => isoWeekFromDayStr(snap.dateStr || snap.dayKey || "", cfg.format || "YYYY_MM_DD");
-  for (const snap of daySnapshots) {
-    const dayKey = snap.dayKey;
-    const dateStr = snap.dateStr || dayKey;
-    const content = snap.content || "";
-    const bounds = snap.bounds || {};
-    const { start: S1, end: E1 } = resolveDayBounds({
-      dayStart: cfg.dayStart ?? 8,
-      dayEnd: cfg.dayEnd ?? 32,
-      dayBounds: { [dayKey]: bounds }
-    }, dayKey);
-    const upto = snap.isToday && snap.now != null ? Math.min(Math.max(snap.now, S1), E1) : E1;
-    const lines = content ? splitLines(content) : [];
-    const items = content ? parseJournal(content, cfg) : [];
-    const M = mainOf(cfg.showMain !== false ? content : "");
-    markMain(items, M);
-    for (const e of snap.calItems || []) {
-      const dup = items.some((i) => i.kind === "event" && Math.abs(i.start - e.start) <= 5 && (i.label.includes(e.label) || e.label.includes(i.label)));
-      if (!dup) items.push({ ...e });
-    }
-    const projectedAiDay = snap.aiDay?._fromDeck ? projectAiDay(snap.aiDay, cfg) : null;
-    const continuations = projectedAiDay ? projectDeckWork(items, lines, projectedAiDay) : [];
-    const dayCfg = { ...cfg, workLog: opts.fullWorkLog || { [dayKey]: snap.workLog || {} } };
-    applyWork(items, dayCfg, dayKey, snap.isToday && snap.now != null ? snap.now : E1, snap.isToday ? 0 : -1, bounds);
-    const autoSet = new Set(autoKeysByDay[dayKey] || []);
-    const dayAi = snap.aiDay || null;
-    const dayAiTok = dayAi ? tokUsed(dayAi) : 0;
-    totalAiTokensFromDays += dayAiTok;
-    totalPrompts += Number(dayAi?.prompts) || 0;
-    totalCalls += Number(dayAi?.calls) || 0;
-    totalCached += Number(dayAi?.cached) || 0;
-    const { taskAiMap, sessionAlignments } = correlateDayAgentSessions(items, lines, dayAi, snap.deckBindings, autoSet, continuations);
-    for (const sa of sessionAlignments) {
-      aiSessionsTotal++;
-      aiSessMinTotal += sa.agentMin;
-      aiSessTokTotal += sa.tokens;
-      aiSessTurnsTotal += sa.turns;
-      const bKey = sa.bucket === "mainline" ? "mainline" : sa.bucket === "planned" ? "planned" : sa.bucket === "unplannedTask" ? "journaledAi" : "unlinked";
-      const bk = alignBuckets[bKey];
-      bk.sessions++;
-      bk.agentMin += sa.agentMin;
-      bk.tokens += sa.tokens;
-      bk.turns += sa.turns;
-      if (bKey === "journaledAi" || bKey === "unlinked") {
-        const dirMap = bKey === "unlinked" ? driftDirs : journaledAiDirs;
-        const dRec = dirMap.get(sa.dir) || { dir: sa.dir, sessions: 0, agentMin: 0, tokens: 0 };
-        dRec.sessions++;
-        dRec.agentMin += sa.agentMin;
-        dRec.tokens += sa.tokens;
-        dirMap.set(sa.dir, dRec);
-        if (sa.turns >= 10) {
-          unlinkedHighTurns.push({
-            sid: sa.session.sid,
-            agent: sa.session.agent || "claude",
-            title: sa.session.title || (sa.session.text || "").split(" / ")[0] || sa.dir,
-            dir: sa.dir,
-            day: dayKey,
-            turns: sa.turns,
-            agentMin: sa.agentMin,
-            tokens: sa.tokens
-          });
-        }
-      }
-    }
-    const gameSegs = (snap.gameSegs || []).map(([a, b]) => [a, b]).filter(([a, b]) => b > a);
-    const pomoDone = snap.pomoDone || [];
-    const pomoInt = snap.pomoInterrupted || [];
-    pomoDoneCount += pomoDone.length;
-    pomoInterruptedCount += pomoInt.length;
-    const prevTotalSegs = totalSegs, prevTotalSegMin = totalSegMin;
-    const mainSegs = [], taskSegs = [], eventSegs = [], reviewSegs = [];
-    for (const tk of items) {
-      const ta = taskAiMap.get(tk) || { sids: /* @__PURE__ */ new Set(), sessions: 0, turns: 0, tokens: 0, min: 0, agents: [], aiAssisted: false };
-      if (tk.kind === "event") {
-        eventCount++;
-        const eSegs = [[tk.start, tk.end]].filter(([a, b]) => b > a);
-        eventSegs.push(...eSegs);
-        const actual = resolveTaskActualMinutes(tk);
-        if ((tk.clock || tk._hasChildAiWork) && actual >= 1) {
-          const est = Math.max(1, Math.round((tk.end || 0) - (tk.start || 0)));
-          const cats2 = extractCats(lines[tk.line] || "");
-          const { hMin: hMin2, aMin: aMin2, aTok: aTok2, aiAssisted: aiAssisted2 } = resolveHumanAiAttribution(tk, ta, actual, false);
-          const rk2 = `${dayKey}|${tk.label}`;
-          const row = {
-            day: dayKey,
-            dateStr,
-            path: snap.path || "",
-            line: tk.line ?? 0,
-            label: tk.label,
-            key: workKey(tk.label),
-            kind: "event",
-            est,
-            actual,
-            humanMin: hMin2,
-            aiMin: aMin2,
-            aiTok: aTok2,
-            aiAssisted: aiAssisted2,
-            aiSessions: ta.sessions,
-            aiTurns: ta.turns,
-            aiAgents: ta.agents,
-            variance: actual - est,
-            ratio: actual / est,
-            cats: cats2,
-            reasonKey: rk2,
-            reason: reasons[rk2] || "",
-            weekLabel: isoWeekOf(snap)
-          };
-          rows.push(row);
-          taskWorkRows.push(row);
-        }
-        continue;
-      }
-      if (tk.kind !== "task") continue;
-      if (tk.substep) continue;
-      if (isReviewItem(tk) && tk.state === "done") {
-        const rSegs = tk.actual ? [tk.actual] : tk.worked || [];
-        reviewSegs.push(...rSegs);
-        continue;
-      }
-      if (tk.game && tk.state === "done" && !(tk.est > 0)) {
-        const gSegs = tk.actual ? [tk.actual] : tk.worked || [];
-        gameSegs.push(...gSegs);
-        continue;
-      }
-      const isAuto = isAutoTask(tk, autoSet);
-      if (!tk.container && !isReviewItem(tk)) {
-        const isPlanned = !isAuto && (tk.explicitDur || tk.est > 0 || tk.main || tk.mainA || tk.prio);
-        if (tk.state === "done") {
-          totalDoneTasks++;
-          if (isPlanned) {
-            plannedTotal++;
-            plannedDone++;
-          } else unplannedDone++;
-        } else if (isPlanned) {
-          plannedTotal++;
-        }
-        if (!isAuto && tk.label) {
-          const carried = isCarriedOverLabel(tk.label);
-          const baseKey = workKey(cleanLabel(tk.label));
-          if (baseKey) {
-            let entry = rolloverMap.get(baseKey);
-            if (!entry) {
-              entry = { key: baseKey, label: baseKey, days: /* @__PURE__ */ new Set(), explicitCarries: 0, done: false, latestDay: dayKey, latestDateStr: dateStr, path: snap.path || "", line: tk.line ?? 0 };
-              rolloverMap.set(baseKey, entry);
-            }
-            entry.days.add(dayKey);
-            if (carried) entry.explicitCarries++;
-            if (dayKey >= entry.latestDay) {
-              entry.latestDay = dayKey;
-              entry.latestDateStr = dateStr;
-              entry.done = tk.state === "done";
-              entry.path = snap.path || entry.path;
-              entry.line = tk.line ?? entry.line;
-            }
-          }
-        }
-      }
-      const workSegs = unionSegs(resolveTaskWorkSegments(tk));
-      if (workSegs.length) {
-        totalSegs += workSegs.length;
-        totalSegMin += unionMin(workSegs);
-        taskWithSegCount++;
-      }
-      if (!tk.auto && workSegs.length) {
-        if (tk.main || tk.mainA) mainSegs.push(...workSegs);
-        else taskSegs.push(...workSegs);
-      }
-      const spentAny = resolveTaskActualMinutes(tk);
-      const cats = extractCats(lines[tk.line] || "");
-      const { hMin, aMin, aTok, aiAssisted } = resolveHumanAiAttribution(tk, ta, spentAny, true);
-      const rk = `${dayKey}|${tk.label}`;
-      if (!isAuto && isCountedDoneTask(tk) && tk.est > 0 && hasRecordedTaskWork(tk) && spentAny >= 1) {
-        const row = {
-          day: dayKey,
-          dateStr,
-          path: snap.path || "",
-          line: tk.line ?? 0,
-          label: tk.label,
-          key: workKey(tk.label),
-          kind: "task",
-          est: tk.est,
-          actual: spentAny,
-          humanMin: hMin,
-          aiMin: aMin,
-          aiTok: aTok,
-          aiAssisted,
-          aiSessions: ta.sessions,
-          aiTurns: ta.turns,
-          aiAgents: ta.agents,
-          variance: spentAny - tk.est,
-          ratio: spentAny / tk.est,
-          cats,
-          reasonKey: rk,
-          reason: reasons[rk] || "",
-          weekLabel: isoWeekOf(snap)
-        };
-        rows.push(row);
-        taskWorkRows.push(row);
-      } else if (spentAny >= 1 || ta.sessions > 0) {
-        taskWorkRows.push({
-          day: dayKey,
-          dateStr,
-          path: snap.path || "",
-          line: tk.line ?? 0,
-          label: tk.label,
-          key: workKey(tk.label),
-          kind: "task",
-          est: isAuto ? null : tk.est || null,
-          actual: spentAny,
-          humanMin: hMin,
-          aiMin: aMin,
-          aiTok: aTok,
-          aiAssisted,
-          aiSessions: ta.sessions,
-          aiTurns: ta.turns,
-          aiAgents: ta.agents,
-          variance: null,
-          ratio: null,
-          cats,
-          reasonKey: rk,
-          reason: reasons[rk] || "",
-          weekLabel: isoWeekOf(snap)
-        });
-      }
-    }
-    const mLog = snap.mainLog;
-    if (M.total > 0) {
-      mainDays++;
-      mainTotal += M.total;
-      mainDone += M.done;
-    } else if (mLog && mLog.total > 0) {
-      mainDays++;
-      mainTotal += mLog.total;
-      mainDone += mLog.done || 0;
-    }
-    const evFree = E1 > S1 ? subtract([[S1, E1]], unionSegs(eventSegs)) : [];
-    for (const [fa, fb] of evFree) {
-      if (fb - fa >= 5) {
-        freeBlockSum += fb - fa;
-        freeBlockCount++;
-      }
-    }
-    const dayMainSegs = clipSegs(unionSegs(mainSegs), S1, upto);
-    const dayTaskSegs = clipSegs(subtract(unionSegs(taskSegs), dayMainSegs), S1, upto);
-    const dayEventSegs = clipSegs(subtract(unionSegs(eventSegs), unionSegs([...dayMainSegs, ...dayTaskSegs])), S1, upto);
-    const dayRevSegs = clipSegs(unionSegs(reviewSegs), S1, upto);
-    const dayAiSegs = clipSegs(unionSegs(dayAi?.segs || []), S1, upto);
-    const dayGameSegs = clipSegs(unionSegs(gameSegs), S1, upto);
-    const allRecorded = unionSegs([...dayMainSegs, ...dayTaskSegs, ...dayEventSegs, ...dayRevSegs, ...dayAiSegs, ...dayGameSegs]);
-    const gapSegs = upto > S1 ? pastGaps(S1, E1, upto, allRecorded) : [];
-    const humanFocusSegs = unionSegs([...dayMainSegs, ...dayTaskSegs]);
-    const coActiveSegs = subtract(dayAiSegs, subtract(dayAiSegs, humanFocusSegs));
-    coActiveMin += Math.round(unionMin(coActiveSegs));
-    bgAiMin += Math.round(unionMin(subtract(dayAiSegs, humanFocusSegs)));
-    const dayConc = computeHourlyConcurrency(dayAi?.list || [], S1, upto);
-    aiConcurrentMin += dayConc.concurrentMin;
-    if (dayConc.maxConcurrent > aiMaxConcurrent) aiMaxConcurrent = dayConc.maxConcurrent;
-    for (const [h, hc] of dayConc.byHour) {
-      hourly[h].aiConcurrentMin += hc.concurrentMin;
-      if (hc.maxConcurrent > hourly[h].maxConcurrent) hourly[h].maxConcurrent = hc.maxConcurrent;
-    }
-    const daySegsCount = totalSegs - prevTotalSegs;
-    const daySegsMin = totalSegMin - prevTotalSegMin;
-    if (dayConc.concurrentMin >= 15) {
-      highParStats.days++;
-      highParStats.segs += daySegsCount;
-      highParStats.segMin += daySegsMin;
-      highParStats.pomoDone += pomoDone.length;
-      highParStats.pomoInt += pomoInt.length;
-    } else if ((dayAi?.wall || 0) > 0 || daySegsCount > 0) {
-      lowParStats.days++;
-      lowParStats.segs += daySegsCount;
-      lowParStats.segMin += daySegsMin;
-      lowParStats.pomoDone += pomoDone.length;
-      lowParStats.pomoInt += pomoInt.length;
-    }
-    const dMain = Math.round(unionMin(dayMainSegs));
-    const dTasks = Math.round(unionMin(dayTaskSegs));
-    const dEvents = Math.round(unionMin(dayEventSegs));
-    const dAiWall = Math.round(dayAi?.wall ?? unionMin(dayAiSegs));
-    const dAiAgent = Math.round(dayAi?.agent ?? dAiWall);
-    const dRev = Math.round(unionMin(dayRevSegs));
-    const dGames = Math.round(unionMin(dayGameSegs));
-    const dUnrec = Math.round(unionMin(gapSegs));
-    const dRecorded = dMain + dTasks + dEvents + dAiWall + dRev + dGames;
-    if (dRecorded > 0 || items.length > 0) activeDays++;
-    dailyBudget.push({ dayKey, dateStr, mainline: dMain, tasks: dTasks, events: dEvents, aiWall: dAiWall, aiAgent: dAiAgent, reviewCards: dRev, games: dGames, unrecorded: dUnrec });
-    addHourly(dayMainSegs, "mainMin", S1, upto);
-    addHourly(humanFocusSegs, "workMin", S1, upto);
-    addHourly(dayAiSegs, "aiMin", S1, upto);
-    addHourly(gapSegs, "unrecordedMin", S1, upto);
-  }
-  const sumE = rows.reduce((n, r) => n + r.est, 0);
-  const sumA = rows.reduce((n, r) => n + r.actual, 0);
-  const ratios = rows.map((r) => r.ratio).sort((a, b) => a - b);
-  const byCatMap = /* @__PURE__ */ new Map();
-  for (const r of rows) {
-    for (const c of r.cats) {
-      const v = byCatMap.get(c) || { n: 0, e: 0, a: 0, humanMin: 0, aiMin: 0, aiTok: 0 };
-      v.n++;
-      v.e += r.est;
-      v.a += r.actual;
-      byCatMap.set(c, v);
-    }
-  }
-  for (const r of taskWorkRows) {
-    for (const c of r.cats) {
-      const v = byCatMap.get(c);
-      if (!v) continue;
-      v.humanMin += r.humanMin || 0;
-      v.aiMin += r.aiMin || 0;
-      v.aiTok += r.aiTok || 0;
-    }
-  }
-  const catMap = {};
-  const byCat = [...byCatMap].map(([cat, v]) => {
-    const ratio = v.e > 0 ? v.a / v.e : 1;
-    const rec = { cat, n: v.n, e: v.e, a: v.a, ratio, humanMin: v.humanMin, aiMin: v.aiMin, aiTok: v.aiTok };
-    catMap[cat] = rec;
-    return rec;
-  }).sort((x, y) => y.n - x.n || Math.abs(Math.log(y.ratio)) - Math.abs(Math.log(x.ratio)));
-  const overRows = rows.filter((r) => r.actual > r.est * 1.2).sort((x, y) => y.actual - y.est - (x.actual - x.est));
-  const underRows = rows.filter((r) => r.actual < r.est * 0.8).sort((x, y) => x.actual - x.est - (y.actual - y.est));
-  const timeBudget = {
-    mainline: dailyBudget.reduce((n, d) => n + d.mainline, 0),
-    tasks: dailyBudget.reduce((n, d) => n + d.tasks, 0),
-    events: dailyBudget.reduce((n, d) => n + d.events, 0),
-    aiWall: dailyBudget.reduce((n, d) => n + d.aiWall, 0),
-    aiAgent: dailyBudget.reduce((n, d) => n + d.aiAgent, 0),
-    reviewCards: dailyBudget.reduce((n, d) => n + d.reviewCards, 0),
-    games: dailyBudget.reduce((n, d) => n + d.games, 0),
-    unrecorded: dailyBudget.reduce((n, d) => n + d.unrecorded, 0),
-    daily: dailyBudget
-  };
-  timeBudget.recordedTotal = timeBudget.mainline + timeBudget.tasks + timeBudget.events + timeBudget.aiWall + timeBudget.reviewCards + timeBudget.games;
-  timeBudget.spanTotal = timeBudget.recordedTotal + timeBudget.unrecorded;
-  const rollovers = [...rolloverMap.values()].map((x) => ({
-    key: x.key,
-    label: x.label,
-    daysSeen: x.days.size,
-    carryCount: Math.max(x.days.size - 1, x.explicitCarries),
-    done: x.done,
-    latestDay: x.latestDay,
-    latestDateStr: x.latestDateStr,
-    path: x.path,
-    line: x.line
-  })).filter((x) => x.carryCount >= 1).sort((a, b) => Number(a.done) - Number(b.done) || b.carryCount - a.carryCount || b.daysSeen - a.daysSeen);
-  const taskHumanMin = taskWorkRows.reduce((n, r) => n + (r.humanMin || 0), 0);
-  const taskAiMin = taskWorkRows.reduce((n, r) => n + (r.aiMin || 0), 0);
-  const taskAiTok = taskWorkRows.reduce((n, r) => n + (r.aiTok || 0), 0);
-  const reasonCounts = /* @__PURE__ */ new Map();
-  for (const r of rows) {
-    const label = resolveReviewReasonLabel(r.reason, cfg);
-    if (!r.reason || !label) continue;
-    const prev = reasonCounts.get(r.reason) || { id: r.reason, label, count: 0, totalVariance: 0 };
-    prev.count++;
-    prev.totalVariance += r.variance;
-    reasonCounts.set(r.reason, prev);
-  }
-  const weekMap = /* @__PURE__ */ new Map();
-  const trendSource = Array.isArray(opts.weeklyRows) ? opts.weeklyRows : rows;
-  for (const r of trendSource) {
-    const wk = r.weekLabel || "—";
-    const cur = weekMap.get(wk) || { weekLabel: wk, n: 0, sumE: 0, sumA: 0 };
-    cur.n++;
-    cur.sumE += r.est;
-    cur.sumA += r.actual;
-    weekMap.set(wk, cur);
-  }
-  const weeklyTrend = [...weekMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-8).map(([, v]) => ({ ...v, ratio: v.sumE > 0 ? v.sumA / v.sumE : 1 }));
-  const peakHours = [...hourly].filter((h) => h.workMin > 0).sort((a, b) => b.workMin - a.workMin).slice(0, 3);
-  const gapHours = [...hourly].filter((h) => h.unrecordedMin > 0).sort((a, b) => b.unrecordedMin - a.unrecordedMin).slice(0, 3);
-  const pomoTotal = pomoDoneCount + pomoInterruptedCount;
-  const alignedMin = alignBuckets.mainline.agentMin + alignBuckets.planned.agentMin;
-  const journaledMin = alignedMin + alignBuckets.journaledAi.agentMin;
-  const adHocBucket = {
-    sessions: alignBuckets.journaledAi.sessions + alignBuckets.unlinked.sessions,
-    agentMin: alignBuckets.journaledAi.agentMin + alignBuckets.unlinked.agentMin,
-    tokens: alignBuckets.journaledAi.tokens + alignBuckets.unlinked.tokens,
-    turns: alignBuckets.journaledAi.turns + alignBuckets.unlinked.turns
-  };
-  const driftSource = driftDirs.size ? driftDirs : journaledAiDirs;
-  const alignmentDenom = aiSessMinTotal || 1;
-  const summarizeCohort2 = (list) => {
-    const eSum = list.reduce((n, r) => n + r.est, 0);
-    const aSum = list.reduce((n, r) => n + r.actual, 0);
-    const cRatios = list.map((r) => r.ratio).sort((a, b) => a - b);
-    const overC = list.filter((r) => r.actual > r.est * 1.2).length;
-    const underC = list.filter((r) => r.actual < r.est * 0.8).length;
-    return {
-      n: list.length,
-      sumE: eSum,
-      sumA: aSum,
-      ratio: eSum > 0 ? aSum / eSum : 1,
-      median: cRatios.length ? cRatios[Math.floor(cRatios.length / 2)] : 1,
-      over: overC,
-      under: underC,
-      close: list.length - overC - underC,
-      avgActual: list.length ? Math.round(aSum / list.length) : 0,
-      avgTurns: list.length ? list.reduce((n, r) => n + (r.aiTurns || 0), 0) / list.length : 0,
-      totalTokens: list.reduce((n, r) => n + (r.aiTok || 0), 0)
-    };
-  };
-  const rolloverByKey = new Map(rollovers.map((r) => [r.key, r]));
-  const frictionByKey = /* @__PURE__ */ new Map();
-  for (const r of taskWorkRows) {
-    if (!r.aiAssisted) continue;
-    const normK = workKey(cleanLabel(r.label));
-    const ro = rolloverByKey.get(normK);
-    const carryCount = ro ? ro.carryCount : 0;
-    const turns = r.aiTurns || 0;
-    const sessionsN = r.aiSessions || 0;
-    const overEst = Boolean(r.est && r.est > 0 && r.ratio >= 1.5 && turns >= 5);
-    const stalledAi = Boolean(ro && !ro.done && carryCount >= 2 && sessionsN >= 1);
-    if (!(turns >= 8 || sessionsN >= 2 || overEst || stalledAi)) continue;
-    const fk = `${r.day}|${r.label}`;
-    const score = turns + Math.max(0, sessionsN - 1) * 6 + (r.ratio && r.ratio > 1.2 ? Math.round((r.ratio - 1) * 10) : 0) + carryCount * 4;
-    const prev = frictionByKey.get(fk);
-    if (!prev || score > prev.score) {
-      frictionByKey.set(fk, {
-        day: r.day,
-        path: r.path,
-        line: r.line,
-        label: r.label,
-        est: r.est,
-        actual: r.actual,
-        ratio: r.ratio,
-        aiSessions: sessionsN,
-        aiTurns: turns,
-        aiTok: r.aiTok || 0,
-        carryCount,
-        stalled: Boolean(ro && !ro.done),
-        score
-      });
-    }
-  }
-  const parBucket = (b) => {
-    const pt = b.pomoDone + b.pomoInt;
-    return { days: b.days, avgSegMin: b.segs > 0 ? Math.round(b.segMin / b.segs) : 0, pomoDone: b.pomoDone, pomoInterrupted: b.pomoInt, pomoInterruptRate: pt > 0 ? b.pomoInt / pt : 0 };
-  };
-  const trackedAiRows = taskWorkRows.filter((r) => r.aiAssisted && (r.actual || 0) >= 1);
-  const trackedHumRows = taskWorkRows.filter((r) => !r.aiAssisted && (r.actual || 0) >= 1);
-  const agentInsights = {
-    hasData: Boolean(aiSessionsTotal > 0 || timeBudget.aiWall > 0 || taskWorkRows.some((r) => r.aiAssisted)),
-    hasDeck: Boolean(opts.hasDeck),
-    alignment: {
-      totalSessions: aiSessionsTotal,
-      totalAgentMin: aiSessMinTotal,
-      totalTokens: aiSessTokTotal,
-      totalTurns: aiSessTurnsTotal,
-      totalPrompts,
-      totalCalls,
-      totalCached,
-      mainline: alignBuckets.mainline,
-      planned: alignBuckets.planned,
-      journaledAi: alignBuckets.journaledAi,
-      unlinked: alignBuckets.unlinked,
-      adHoc: adHocBucket,
-      alignedMin,
-      journaledMin,
-      alignedRate: aiSessMinTotal > 0 ? alignedMin / alignmentDenom : 0,
-      mainlineRate: aiSessMinTotal > 0 ? alignBuckets.mainline.agentMin / alignmentDenom : 0,
-      journaledRate: aiSessMinTotal > 0 ? journaledMin / alignmentDenom : 0,
-      unlinkedRate: aiSessMinTotal > 0 ? alignBuckets.unlinked.agentMin / alignmentDenom : 0,
-      driftRate: aiSessMinTotal > 0 ? adHocBucket.agentMin / alignmentDenom : 0,
-      topDriftDirs: [...driftSource.values()].sort((a, b) => b.agentMin - a.agentMin || b.tokens - a.tokens).slice(0, 3)
-    },
-    assistCompare: {
-      aiAssisted: summarizeCohort2(rows.filter((r) => r.aiAssisted)),
-      humanOnly: summarizeCohort2(rows.filter((r) => !r.aiAssisted)),
-      aiTrackedCount: trackedAiRows.length,
-      aiTrackedAvgMin: trackedAiRows.length ? Math.round(trackedAiRows.reduce((n, r) => n + r.actual, 0) / trackedAiRows.length) : 0,
-      humanTrackedCount: trackedHumRows.length,
-      humanTrackedAvgMin: trackedHumRows.length ? Math.round(trackedHumRows.reduce((n, r) => n + r.actual, 0) / trackedHumRows.length) : 0
-    },
-    friction: {
-      tasks: [...frictionByKey.values()].sort((a, b) => b.score - a.score || b.aiTurns - a.aiTurns).slice(0, 5),
-      highTurnUnlinked: unlinkedHighTurns.sort((a, b) => b.turns - a.turns || b.agentMin - a.agentMin).slice(0, 3)
-    },
-    concurrency: {
-      concurrentMin: aiConcurrentMin,
-      maxConcurrent: aiMaxConcurrent,
-      concurrentShare: timeBudget.aiWall > 0 ? Math.min(1, aiConcurrentMin / timeBudget.aiWall) : 0,
-      coActiveMin,
-      bgAiMin,
-      highParallelDays: parBucket(highParStats),
-      lowParallelDays: parBucket(lowParStats)
-    }
-  };
-  return {
-    mode,
-    label: opts.label || "",
-    daysCount: daySnapshots.length,
-    activeDays,
-    estimate: {
-      n: rows.length,
-      sumE,
-      sumA,
-      ratio: sumE > 0 ? sumA / sumE : 1,
-      median: ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1,
-      over: overRows.length,
-      under: underRows.length,
-      close: rows.length - overRows.length - underRows.length,
-      rows,
-      byCat,
-      catMap,
-      worstOver: overRows.slice(0, 5),
-      worstUnder: underRows.slice(0, 5)
-    },
-    timeBudget,
-    fulfillment: {
-      plannedTotal,
-      plannedDone,
-      plannedRate: plannedTotal > 0 ? plannedDone / plannedTotal : 0,
-      unplannedDone,
-      unplannedShare: totalDoneTasks > 0 ? unplannedDone / totalDoneTasks : 0,
-      mainDays,
-      mainDone,
-      mainTotal,
-      mainRate: mainTotal > 0 ? mainDone / mainTotal : 0,
-      rollovers,
-      avgRollover: rollovers.length ? rollovers.reduce((n, r) => n + r.carryCount, 0) / rollovers.length : 0,
-      stalledCount: rollovers.filter((r) => !r.done && r.daysSeen >= 3).length
-    },
-    humanAi: {
-      humanMin: taskHumanMin,
-      aiTaskMin: taskAiMin,
-      wallTaskMin: taskWorkRows.reduce((n, r) => n + (r.actual || 0), 0),
-      aiWallTotal: timeBudget.aiWall,
-      aiAgentTotal: timeBudget.aiAgent,
-      leverageRatio: timeBudget.aiWall > 0 ? timeBudget.aiAgent / timeBudget.aiWall : 0,
-      aiTokensTotal: Math.max(totalAiTokensFromDays, taskAiTok),
-      byCat: byCat.filter((c) => c.humanMin > 0 || c.aiMin > 0 || c.aiTok > 0)
-    },
-    agentInsights,
-    rhythm: {
-      hourly,
-      peakHours,
-      gapHours,
-      fragmentation: {
-        totalSegs,
-        avgSegMin: totalSegs > 0 ? Math.round(totalSegMin / totalSegs) : 0,
-        avgSegsPerTask: taskWithSegCount > 0 ? totalSegs / taskWithSegCount : 0,
-        pomoDoneCount,
-        pomoInterruptedCount,
-        pomoInterruptRate: pomoTotal > 0 ? pomoInterruptedCount / pomoTotal : 0,
-        eventCount,
-        avgEventsPerDay: daySnapshots.length > 0 ? eventCount / daySnapshots.length : 0,
-        avgFreeBlockMin: freeBlockCount > 0 ? Math.round(freeBlockSum / freeBlockCount) : 0
-      }
-    },
-    reasons: {
-      totalTagged: [...reasonCounts.values()].reduce((n, x) => n + x.count, 0),
-      items: [...reasonCounts.values()].sort((a, b) => b.count - a.count)
-    },
-    weeklyTrend
-  };
-}
-function formatReviewMarkdown(review, cfg = DEFAULTS) {
-  if (!review) return "";
-  const e = review.estimate || {}, tb = review.timeBudget || {}, f = review.fulfillment || {}, ha = review.humanAi || {}, fr = review.rhythm?.fragmentation || {}, ai = review.agentInsights || {};
-  const modeTitle = review.mode === "day" ? t("review.daily_review") : review.mode === "month" ? t("review.monthly_review") : t("review.weekly_review");
-  const lines = [];
-  lines.push(`## 📏 ${modeTitle} · ${review.label || ""}`.trim());
-  lines.push("");
-  lines.push(`- **${t("review.time_budget")}**：${t("config.mainline")} ${dur(tb.mainline || 0)} · ${t("review.tasks")} ${dur(tb.tasks || 0)} · ${t("review.events")} ${dur(tb.events || 0)} · ${t("review.agents")} ${dur(tb.aiWall || 0)}${tb.reviewCards ? ` · ${t("review.review")} ${dur(tb.reviewCards)}` : ""}${tb.games ? ` · ${t("review.gaming")} ${dur(tb.games)}` : ""} · ${t("review.unrecorded")} ${dur(tb.unrecorded || 0)}`);
-  lines.push(`- **${t("review.estimate_accuracy")}**：${e.n || 0} ${t("review.compared")}（${t("review.est")} ${dur(e.sumE || 0)} → ${t("review.actual")} ${dur(e.sumA || 0)}，×${(e.ratio || 1).toFixed(2)}，±20% ${t("review.within")} ${e.close || 0} ${t("review.msg")}）`);
-  lines.push(`- **${t("review.fulfillment")}**：${t("config.mainline")} ${f.mainDone || 0}/${f.mainTotal || 0}（${Math.round((f.mainRate || 0) * 100)}%） · ${t("review.planned")} ${f.plannedDone || 0}/${f.plannedTotal || 0}（${Math.round((f.plannedRate || 0) * 100)}%） · ${t("review.unplanned_done")} ${f.unplannedDone || 0} · ${t("review.stalled_3d")} ${f.stalledCount || 0} ${t("review.msg")}`);
-  lines.push(`- **${t("review.human_vs_ai")}**：${t("review.human")} ${dur(ha.humanMin || 0)} · ${t("review.task_ai")} ${dur(ha.aiTaskMin || 0)} · ${t("review.global_wall_agent")} ${dur(ha.aiWallTotal || 0)} / ${dur(ha.aiAgentTotal || 0)}（×${(ha.leverageRatio || 0).toFixed(1)} ${t("review.parallel")} · ${fmtTok(ha.aiTokensTotal || 0)} tok）`);
-  lines.push(`- **${t("review.rhythm_fragmentation")}**：${t("review.avg_block")} ${dur(fr.avgSegMin || 0)} · ${t("review.pomodoro_done_int")} ${fr.pomoDoneCount || 0}/${fr.pomoInterruptedCount || 0} · ${t("review.events_day")} ${(fr.avgEventsPerDay || 0).toFixed(1)} · ${t("review.avg_free_block")} ${dur(fr.avgFreeBlockMin || 0)}`);
-  if (ai.hasData) {
-    const al = ai.alignment || {}, ac = ai.assistCompare || {}, fx = ai.friction || {}, conc = ai.concurrency || {};
-    if (al.totalSessions > 0) {
-      const driftStr = al.topDriftDirs?.length ? t("review.drift_tpl", { v0: al.topDriftDirs.map((d) => `${d.dir} ${dur(d.agentMin)}`).join(" / ") }) : "";
-      const jAiPct = Math.round(al.totalAgentMin > 0 ? (al.journaledAi?.agentMin || 0) / al.totalAgentMin * 100 : 0);
-      const uPct = Math.round((al.unlinkedRate ?? al.driftRate ?? 0) * 100);
-      lines.push(`- **${t("review.plan_alignment")}**：${t("review.in_journal")} ${Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100)}%（${t("review.main")} ${Math.round((al.mainlineRate || 0) * 100)}% · ${t("review.planned_1")} ${Math.round(Math.max(0, (al.alignedRate || 0) - (al.mainlineRate || 0)) * 100)}% · ${t("review.ai_logged")} ${jAiPct}%）· ${t("review.unlinked")} ${uPct}%${driftStr}`);
-    }
-    if ((ac.aiAssisted?.n || 0) > 0 || (ac.humanOnly?.n || 0) > 0) {
-      const parts = [];
-      if (ac.aiAssisted?.n) parts.push(t("review.ai_assisted_tpl", { v0: ac.aiAssisted.n, v1: ac.aiAssisted.ratio.toFixed(2) }));
-      if (ac.humanOnly?.n) parts.push(t("review.human_only_tpl", { v0: ac.humanOnly.n, v1: ac.humanOnly.ratio.toFixed(2) }));
-      lines.push(`- **${t("review.ai_vs_human_estimates")}**：${parts.join(" · ")}`);
-    }
-    if (fx.tasks?.length) {
-      lines.push(`- **${t("review.high_friction_rework")}**：` + fx.tasks.slice(0, 3).map((x) => `${x.label}（${[x.aiTurns ? t("review.t_tpl", { v0: x.aiTurns }) : "", x.aiSessions ? t("review.s_tpl", { v0: x.aiSessions }) : "", x.est ? `${dur(x.est)}→${dur(x.actual)}` : dur(x.actual)].filter(Boolean).join(" · ")}）`).join("；"));
-    }
-    if ((conc.concurrentMin || 0) > 0 || (conc.coActiveMin || 0) > 0 || (conc.bgAiMin || 0) > 0) {
-      const parCmp = conc.highParallelDays?.avgSegMin > 0 && conc.lowParallelDays?.avgSegMin > 0 ? t("review.high_parallel_block_vs_low_tpl", { v0: dur(conc.highParallelDays.avgSegMin), v1: dur(conc.lowParallelDays.avgSegMin) }) : "";
-      lines.push(`- **${t("review.concurrency_rhythm")}**：${t("review.co_active")} ${dur(conc.coActiveMin || 0)} · ${t("review.background_ai")} ${dur(conc.bgAiMin || 0)} · ${t("review.concurrent_2")} ${dur(conc.concurrentMin || 0)}（${t("review.peak")} ${conc.maxConcurrent || 0}）${parCmp}`);
-    }
-  }
-  if (e.worstOver?.length) {
-    lines.push(`- **${t("review.most_underestimated")}**：` + e.worstOver.slice(0, 3).map((w) => `${w.label}（${dur(w.est)}→${dur(w.actual)}${w.reason ? ` · ${resolveReviewReasonLabel(w.reason, cfg)}` : ""}）`).join("；"));
-  }
-  if (e.worstUnder?.length) {
-    lines.push(`- **${t("review.most_overestimated")}**：` + e.worstUnder.slice(0, 3).map((w) => `${w.label}（${dur(w.est)}→${dur(w.actual)}）`).join("；"));
-  }
-  if (f.rollovers?.length) {
-    lines.push(`- **${t("review.rollovers")}**：` + f.rollovers.slice(0, 4).map((r) => `${r.label}（${t("review.d_tpl", { v0: r.daysSeen })}${r.done ? " ✓" : ""}）`).join("；"));
-  }
-  if (review.reasons?.items?.length) {
-    lines.push(`- **${t("review.deviation_reasons")}**：` + review.reasons.items.map((it) => `${it.label} ${it.count} ${t("review.x")}`).join(" · "));
-  }
-  lines.push("");
-  lines.push(`### ${t("review.notes_reflection")}`);
-  lines.push(`- ${t("review.what_worked_well")} `);
-  lines.push(`- ${t("review.one_adjustment_for_next_period")} `);
-  return lines.join("\n");
-}
-function extractEstimateRows(items = [], lines = [], { dayKey = "", path = "", auto = null } = {}) {
-  const fileRows = [];
-  for (const tk of items) {
-    if (tk.kind === "event") {
-      if (!tk.clock && !tk._hasChildAiWork) continue;
-      const est = Math.max(1, Math.round((tk.end || 0) - (tk.start || 0)));
-      const actual2 = resolveTaskActualMinutes(tk);
-      if (actual2 < 1) continue;
-      fileRows.push({ day: dayKey, path, line: tk.line, label: tk.label, est, actual: actual2, cats: extractCats(lines[tk.line] || "") });
-      continue;
-    }
-    if (!isCountedDoneTask(tk) || !(tk.est > 0) || isAutoTask(tk, auto)) continue;
-    if (!hasRecordedTaskWork(tk)) continue;
-    const actual = resolveTaskActualMinutes(tk);
-    if (actual < 1) continue;
-    fileRows.push({ day: dayKey, path, line: tk.line, label: tk.label, est: tk.est, actual, cats: extractCats(lines[tk.line] || "") });
-  }
-  return fileRows;
-}
-function summarizeEstimateRows(rows = [], days = 0) {
-  if (!rows.length) return { n: 0, days, catMap: {}, worstUnder: [], worst: [], cats: [] };
-  const sumE = rows.reduce((n, r) => n + r.est, 0);
-  const sumA = rows.reduce((n, r) => n + r.actual, 0);
-  const ratios = rows.map((r) => r.actual / r.est).sort((a, b) => a - b);
-  const byCat = /* @__PURE__ */ new Map();
-  for (const r of rows) {
-    for (const c of r.cats || []) {
-      const v = byCat.get(c) || { n: 0, e: 0, a: 0 };
-      v.n++;
-      v.e += r.est;
-      v.a += r.actual;
-      byCat.set(c, v);
-    }
-  }
-  const catMap = {};
-  for (const [cat, v] of byCat) if (v.e > 0) catMap[cat] = { cat, ...v, ratio: v.a / v.e };
-  const cats = [...byCat].filter(([, v]) => v.n >= 2).map(([cat, v]) => ({ cat, ...v, ratio: v.a / v.e })).sort((x, y) => Math.abs(Math.log(y.ratio)) - Math.abs(Math.log(x.ratio))).slice(0, 5);
-  const worst = rows.filter((r) => r.actual > r.est * 1.2).sort((x, y) => y.actual - y.est - (x.actual - x.est)).slice(0, 3);
-  const worstUnder = rows.filter((r) => r.actual < r.est * 0.8).sort((x, y) => x.actual - x.est - (y.actual - y.est)).slice(0, 3);
-  return {
-    n: rows.length,
-    days,
-    sumE,
-    sumA,
-    ratio: sumA / sumE,
-    median: ratios[Math.floor(ratios.length / 2)],
-    over: rows.filter((r) => r.actual > r.est * 1.2).length,
-    under: rows.filter((r) => r.actual < r.est * 0.8).length,
-    cats,
-    catMap,
-    worst,
-    worstUnder
-  };
-}
-function formatReviewAiPrompt(review, cfg = DEFAULTS) {
-  const md = formatReviewMarkdown(review, cfg);
-  const header = String(cfg?.reviewAiPrompt || "").trim() || defaultReviewAiPrompt();
-  return `${header}
-
-${md}`;
-}
-
-// src/ui/overview/panel.js
-var OB16 = __toESM(require("obsidian"), 1);
-
 // src/core/overview.js
-var OVERVIEW_CACHE_VERSION = 5;
+var OVERVIEW_CACHE_VERSION = 7;
 var AI_PROJ_OTHER_KEY = "__other__";
 var AI_PROJ_MAX_TOP = 6;
 var OVERVIEW_KINDS = [
@@ -15129,7 +15162,8 @@ function extractOverviewDay({
   bounds = null,
   aiDay: aiDay2 = null,
   gameSegs = [],
-  autoKeys = null
+  autoKeys = null,
+  projectRegistry = null
 } = {}) {
   const segs = [];
   const pts = [];
@@ -15139,23 +15173,20 @@ function extractOverviewDay({
   let main = [];
   let mainTotal = 0;
   let mainDone = 0;
-  for (const [ra, rb] of aiDay2?.segs || []) {
-    if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
-    const a = normalize(ra, cfg);
-    const b = a + Math.min(1440, rb - ra);
-    if (b > a) ai.push([Math.round(a), Math.round(b)]);
+  for (const [a, b] of projectDaySegs(aiDay2?.segs, cfg)) {
+    const end = Math.min(b, a + 1440);
+    if (end > a) ai.push([Math.round(a), Math.round(end)]);
   }
   const byProjMap = /* @__PURE__ */ new Map();
   for (const item of aiDay2?.list || []) {
-    const p = normalizeAiProjectName(item?.dir || item?.proj || item?.project);
-    for (const seg of item?.segs || []) {
-      const ra = Number(seg?.[0]), rb = Number(seg?.[1]);
-      if (!Number.isFinite(ra) || !Number.isFinite(rb) || rb <= ra) continue;
-      const a = normalize(ra, cfg);
-      const b = a + Math.min(1440, rb - ra);
-      if (b > a) {
+    const res = resolveDeckProject(projectRegistry, { cwd: item?.cwd, dir: item?.dir, proj: item?.proj, project: item?.project, sid: item?.sid });
+    if (res.hidden) continue;
+    const p = res.name || normalizeAiProjectName(item?.dir || item?.proj || item?.project);
+    for (const [a, b] of projectDaySegs(item?.segs, cfg)) {
+      const end = Math.min(b, a + 1440);
+      if (end > a) {
         if (!byProjMap.has(p)) byProjMap.set(p, []);
-        byProjMap.get(p).push([Math.round(a), Math.round(b)]);
+        byProjMap.get(p).push([Math.round(a), Math.round(end)]);
       }
     }
   }
@@ -15315,6 +15346,7 @@ function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       aiTasks,
       ai,
       aiProj,
+      aiProjCount: new Set(aiProj.map((s) => s.p).filter(Boolean)).size,
       pts,
       aiPts,
       aiSessions: src.aiSessions || 0,
@@ -15723,6 +15755,1628 @@ function buildDialPlaybackFrames(units, { filter = "all", showAi = false } = {})
   return frames;
 }
 
+// src/core/review.js
+function resolveReviewReasons(cfg = DEFAULTS) {
+  const list = getReviewReasons().map((r) => ({ ...r, custom: false }));
+  const seen = /* @__PURE__ */ new Set();
+  for (const r of list) {
+    seen.add(String(r.id).toLowerCase());
+    seen.add(String(r.label).toLowerCase());
+  }
+  for (const raw of splitList(cfg?.reviewCustomReasons)) {
+    const tok = String(raw || "").trim();
+    const low = tok.toLowerCase();
+    if (!tok || seen.has(low)) continue;
+    seen.add(low);
+    list.push({ id: tok, label: tok, custom: true });
+  }
+  return list;
+}
+function resolveReviewReasonLabel(reasonId, cfg = DEFAULTS) {
+  const id = String(reasonId || "").trim();
+  if (!id) return "";
+  if (REVIEW_REASON_MAP[id]) return REVIEW_REASON_MAP[id];
+  const hit = resolveReviewReasons(cfg).find((r) => r.id === id);
+  return hit ? hit.label : id;
+}
+function defaultReviewAiPrompt() {
+  return [
+    t("review.please_review_these_real_time"),
+    t("review.1_identify_which_task_categories"),
+    t("review.2_diagnose_mainline_plan_alignment"),
+    t("review.3_suggest_3_concrete_scheduling")
+  ].join("\n");
+}
+function extractCats(rawLine) {
+  const raw = String(rawLine || "");
+  const tags = [...raw.matchAll(/#([^\s#[\],，。;；:：]+)/gu)].map((m) => "#" + m[1]);
+  const links = [...raw.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim()).filter((x) => !/^\d{4}[-_]\d{2}[-_]\d{2}$/.test(x));
+  return [.../* @__PURE__ */ new Set([...tags, ...links])];
+}
+function calibratedEstimate(rawLine, estMin, catMap) {
+  if (!rawLine || !(estMin > 0) || !catMap) return null;
+  let best = null;
+  for (const cat of extractCats(rawLine)) {
+    const stat = catMap[cat];
+    if (!stat || !(stat.n >= 2) || !(stat.ratio > 0) || Math.abs(stat.ratio - 1) < 0.15) continue;
+    if (!best || stat.n > best.n || stat.n === best.n && Math.abs(Math.log(stat.ratio)) > Math.abs(Math.log(best.ratio))) {
+      best = { cat, ratio: stat.ratio, n: stat.n, calibratedMin: Math.max(1, Math.round(estMin * stat.ratio)) };
+    }
+  }
+  return best;
+}
+function extractJournalExcerpt(lines = [], lineIdx = -1) {
+  if (lineIdx == null || lineIdx < 0 || lineIdx >= lines.length) return "";
+  let found = "";
+  for (const subLine of splitLines(subtree(lines, lineIdx))) {
+    const s = subLine.trim();
+    const m = /^[-*+]\s+(?:💬\s*(?:(?:第\d+轮|Round\s+\d+)[：:]\s*)?|(?:第\d+轮|Round\s+\d+)[：:]\s*)(.+)$/u.exec(s);
+    if (!m) continue;
+    const body = m[1].replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^结论[：:]\s*/u, "").trim();
+    if (body) found = body;
+  }
+  return found.length > 120 ? `${found.slice(0, 119).trimEnd()}…` : found;
+}
+function correlateDayAgentSessions(items = [], lines = [], aiDay2 = null, deckBindings = null, autoSet = null, continuations = [], projectRegistry = null) {
+  const bindings = typeof deckBindings?.entries === "function" ? new Map(deckBindings.entries()) : new Map(deckBindings && typeof deckBindings === "object" ? Object.entries(deckBindings) : []);
+  const sessions = Array.isArray(aiDay2?.list) ? aiDay2.list.filter((s) => s && s.sid) : [];
+  const sessBySid = new Map(sessions.map((s) => [s.sid, s]));
+  const bindingsByBlock = /* @__PURE__ */ new Map();
+  const bindingsByKey = /* @__PURE__ */ new Map();
+  const normTaskKey = (v) => workKey(cleanLabel(String(v || "")).replace(/^🤖\s*/, ""));
+  for (const [sid, rec] of bindings) {
+    if (!rec || rec.skip || rec.gone) continue;
+    if (rec.blockId) {
+      let arr = bindingsByBlock.get(rec.blockId);
+      if (!arr) bindingsByBlock.set(rec.blockId, arr = []);
+      arr.push([sid, rec]);
+    }
+    const bk = normTaskKey(rec.key || rec.label);
+    if (bk) {
+      let arr = bindingsByKey.get(bk);
+      if (!arr) bindingsByKey.set(bk, arr = []);
+      arr.push([sid, rec]);
+    }
+  }
+  const resolvePrefix = (pref) => {
+    if (!pref) return [];
+    const out = /* @__PURE__ */ new Set();
+    for (const sid of sessBySid.keys()) if (sid === pref || sid.startsWith(pref)) out.add(sid);
+    for (const sid of bindings.keys()) if (sid === pref || sid.startsWith(pref)) out.add(sid);
+    return [...out];
+  };
+  const targets = items.filter((tk) => isScheduledTask(tk) && !isReviewItem(tk) || tk.kind === "event");
+  const explicitSidsByTask = /* @__PURE__ */ new Map();
+  const continued = new Set(continuations.map((row) => row.continuationSid));
+  const explicitClaimed = new Set(continued);
+  for (const tk of targets) {
+    const sids = /* @__PURE__ */ new Set();
+    const raw = tk.line != null ? lines[tk.line] || "" : "";
+    const bm = /\^([a-z0-9-]+)\s*$/i.exec(raw.trimEnd());
+    if (bm && bindingsByBlock.has(bm[1])) {
+      for (const [sid] of bindingsByBlock.get(bm[1])) sids.add(sid);
+    }
+    const tkKey = normTaskKey(tk.label);
+    if (tkKey && bindingsByKey.has(tkKey)) {
+      for (const [sid] of bindingsByKey.get(tkKey)) sids.add(sid);
+    }
+    if (tk.line != null && tk.line < lines.length) {
+      const sub = subtree(lines, tk.line);
+      for (const subLine of splitLines(sub)) {
+        const lnk = parseLink(subLine);
+        if (lnk?.sid) sids.add(lnk.sid);
+        for (const am of subLine.matchAll(/<!--\s*ad-clock:([a-z0-9-]+)\s*-->/ig)) {
+          for (const sid of resolvePrefix(am[1])) sids.add(sid);
+        }
+      }
+    }
+    for (const sid of sids) explicitClaimed.add(sid);
+    explicitSidsByTask.set(tk, sids);
+  }
+  const taskAiMap = /* @__PURE__ */ new Map();
+  const sessionTasks = /* @__PURE__ */ new Map();
+  for (const tk of targets) {
+    const sids = new Set(explicitSidsByTask.get(tk) || []);
+    const segs = unionSegs([...tk.worked || [], ...tk.state === "done" && tk.actual ? [tk.actual] : []]);
+    if (segs.length && sessions.length) {
+      for (const x of aiFor(segs, sessions, tk.label)) {
+        if (x.related && !explicitClaimed.has(x.sid)) sids.add(x.sid);
+      }
+    }
+    let turns = 0, tokens = 0, fallbackMin = 0;
+    const matchedSegs = [];
+    const agentSet = /* @__PURE__ */ new Set();
+    for (const sid of sids) {
+      const s = sessBySid.get(sid);
+      const rec = bindings.get(sid);
+      const aId = s ? aiAgent(s) : rec?.agent;
+      if (aId) agentSet.add(aId);
+      turns += Number(s?.turns) || Number(rec?.lastRounds) || 0;
+      if (s) tokens += tokUsed(s);
+      if (Array.isArray(s?.segs) && s.segs.length) matchedSegs.push(...s.segs);
+      else fallbackMin += Number(s?.min) || Number(rec?.min) || 0;
+      let list = sessionTasks.get(sid);
+      if (!list) sessionTasks.set(sid, list = []);
+      list.push(tk);
+    }
+    const min = matchedSegs.length ? Math.round(unionMin(matchedSegs)) : Math.round(fallbackMin);
+    const aiAssisted = Boolean((tk._aiMin || 0) > 0 || (tk._aiTok || 0) > 0 || tk._hasChildAiWork || tk.auto || sids.size > 0);
+    taskAiMap.set(tk, { sids, sessions: sids.size, turns, tokens, min, agents: [...agentSet], aiAssisted });
+  }
+  const isPlannedTask = (tk) => {
+    if (!tk || tk.kind !== "task" && tk.kind !== "event") return false;
+    return !isAutoTask(tk, autoSet);
+  };
+  const sessionAlignments = sessions.map((s) => {
+    const linked = sessionTasks.get(s.sid) || [];
+    let bucket = "unlinked";
+    if (linked.some((tk) => tk.main || tk.mainA)) bucket = "mainline";
+    else if (linked.some(isPlannedTask)) bucket = "planned";
+    else if (linked.length || continued.has(s.sid)) bucket = "unplannedTask";
+    const dir = s.dir || (s.cwd ? pathBase(s.cwd) : "") || "?";
+    const resolved = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir, proj: s.proj, project: s.project, sid: s.sid });
+    const project = resolved.hidden ? "" : resolved.name || normalizeAiProjectName(s.proj || s.project || dir) || extractAiProjectName(linked[0]?.label || "") || extractAiProjectName(s.title || "");
+    const hi = s.sid && projectRegistry?.sessionHighlights?.[s.sid] ? projectRegistry.sessionHighlights[s.sid] : null;
+    const excerpt = hi?.excerpt || (linked[0] ? extractJournalExcerpt(lines, linked[0].line) : "");
+    return {
+      session: s,
+      bucket,
+      agentMin: Number(s.min) > 0 ? Number(s.min) : Math.round(unionMin(s.segs || [])),
+      tokens: tokUsed(s),
+      turns: Number(s.turns) || 0,
+      dir,
+      project,
+      hidden: Boolean(resolved.hidden),
+      projectInfo: resolved.info || null,
+      excerpt,
+      model: s.model || hi?.model || "",
+      err: Boolean(hi?.err),
+      limit: Boolean(hi?.limit),
+      liveBlocker: Boolean(hi?.liveBlocker),
+      isCrossDay: Boolean(aiDay2?.deckBlockKeys?.[s.sid])
+    };
+  });
+  return { taskAiMap, sessionAlignments };
+}
+function computeHourlyConcurrency(sessions = [], lo = 0, hi = 1440) {
+  const clipped = [];
+  for (const s of sessions || []) {
+    for (const [ra, rb] of s?.segs || []) {
+      const a = Math.max(lo, ra), b = Math.min(hi, rb);
+      if (b > a) clipped.push([a, b]);
+    }
+  }
+  const byHour = /* @__PURE__ */ new Map();
+  if (!clipped.length) return { concurrentMin: 0, maxConcurrent: 0, byHour };
+  const sweep = (events) => {
+    events.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    let active = 0, prev = events[0][0], conc = 0, peak = 0;
+    for (const [pos, delta] of events) {
+      if (pos > prev && active >= 2) conc += pos - prev;
+      active += delta;
+      if (active > peak) peak = active;
+      prev = pos;
+    }
+    return { concurrentMin: Math.round(conc), maxConcurrent: peak };
+  };
+  const dayEvents = [];
+  const hourEvents = /* @__PURE__ */ new Map();
+  for (const [a, b] of clipped) {
+    dayEvents.push([a, 1], [b, -1]);
+    let cur = a;
+    while (cur < b) {
+      const hAbs = Math.floor(cur / 60);
+      const nextBound = Math.min(b, (hAbs + 1) * 60);
+      const h = (hAbs % 24 + 24) % 24;
+      let ev = hourEvents.get(h);
+      if (!ev) hourEvents.set(h, ev = []);
+      ev.push([cur, 1], [nextBound, -1]);
+      cur = nextBound;
+    }
+  }
+  const dayRes = sweep(dayEvents);
+  for (const [h, ev] of hourEvents) byHour.set(h, sweep(ev));
+  return { ...dayRes, byHour };
+}
+function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) {
+  const mode = opts.mode || "week";
+  const projectRegistry = opts.projectRegistry || null;
+  const reasons = opts.reasons || {};
+  const autoKeysByDay = opts.autoKeysByDay || {};
+  const rows = [];
+  const taskWorkRows = [];
+  const dailyBudget = [];
+  const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, workMin: 0, mainMin: 0, aiMin: 0, aiConcurrentMin: 0, maxConcurrent: 0, unrecordedMin: 0 }));
+  const rolloverMap = /* @__PURE__ */ new Map();
+  let plannedTotal = 0, plannedDone = 0, unplannedDone = 0, totalDoneTasks = 0;
+  let mainDays = 0, mainDone = 0, mainTotal = 0;
+  let activeDays = 0;
+  let totalSegs = 0, totalSegMin = 0, taskWithSegCount = 0;
+  let pomoDoneCount = 0, pomoInterruptedCount = 0;
+  let eventCount = 0, freeBlockSum = 0, freeBlockCount = 0;
+  let totalAiTokensFromDays = 0;
+  let totalPrompts = 0, totalCalls = 0, totalCached = 0;
+  let aiSessionsTotal = 0, aiSessMinTotal = 0, aiSessTokTotal = 0, aiSessTurnsTotal = 0;
+  const alignBuckets = {
+    mainline: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
+    planned: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
+    journaledAi: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
+    unlinked: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 }
+  };
+  const driftDirs = /* @__PURE__ */ new Map();
+  const projectsMap = /* @__PURE__ */ new Map();
+  const periodSessionRecords = [];
+  const dailyProjectRows = [];
+  const recentDone = [];
+  const unlinkedHighTurns = [];
+  let aiConcurrentMin = 0, aiMaxConcurrent = 0, coActiveMin = 0, bgAiMin = 0;
+  const highParStats = { days: 0, segs: 0, segMin: 0, pomoDone: 0, pomoInt: 0 };
+  const lowParStats = { days: 0, segs: 0, segMin: 0, pomoDone: 0, pomoInt: 0 };
+  const clipSegs = (segs, lo, hi) => (segs || []).map(([a, b]) => [Math.max(lo, a), Math.min(hi, b)]).filter(([a, b]) => b > a);
+  const addHourly = (segs, field, lo, hi) => {
+    for (const [ra, rb] of clipSegs(segs, lo, hi)) {
+      let cur = ra;
+      while (cur < rb) {
+        const hIdxAbs = Math.floor(cur / 60);
+        const hEnd = Math.min(rb, (hIdxAbs + 1) * 60);
+        const h = (hIdxAbs % 24 + 24) % 24;
+        hourly[h][field] += hEnd - cur;
+        cur = hEnd;
+      }
+    }
+  };
+  const resolveHumanAiAttribution = (tk, ta, totalMin, preferAiWhenUnassigned = false) => {
+    let hMin = Math.round(tk._humanMin || 0);
+    let aMin = Math.round(tk._aiMin || 0);
+    const aTok = Math.max(tk._aiTok || 0, ta.tokens || 0);
+    if (aMin === 0 && ta.min > 0) aMin = ta.min;
+    if (totalMin > 0 && hMin + aMin === 0) {
+      if (preferAiWhenUnassigned && tk.auto) aMin = totalMin;
+      else hMin = totalMin;
+    }
+    return { hMin, aMin, aTok, aiAssisted: Boolean(ta.aiAssisted || aMin > 0 || aTok > 0) };
+  };
+  const isoWeekOf = (snap) => isoWeekFromDayStr(snap.dateStr || snap.dayKey || "", cfg.format || "YYYY_MM_DD");
+  for (const snap of daySnapshots) {
+    const dayKey = snap.dayKey;
+    const dateStr = snap.dateStr || dayKey;
+    const content = snap.content || "";
+    const bounds = snap.bounds || {};
+    const { start: S1, end: E1 } = resolveDayBounds({
+      dayStart: cfg.dayStart ?? 8,
+      dayEnd: cfg.dayEnd ?? 32,
+      dayBounds: { [dayKey]: bounds }
+    }, dayKey);
+    const dayLo = Math.min(S1, dayCutoffMinutes(cfg));
+    const recHi = Math.max(E1, dayLo + 1440);
+    const upto = snap.isToday && snap.now != null ? Math.min(Math.max(snap.now, S1), E1) : E1;
+    const recUpto = snap.isToday && snap.now != null ? Math.min(Math.max(snap.now, dayLo), recHi) : recHi;
+    const lines = content ? splitLines(content) : [];
+    const items = content ? parseJournal(content, cfg) : [];
+    const M = mainOf(cfg.showMain !== false ? content : "");
+    markMain(items, M);
+    for (const e of snap.calItems || []) {
+      const dup = items.some((i) => i.kind === "event" && Math.abs(i.start - e.start) <= 5 && (i.label.includes(e.label) || e.label.includes(i.label)));
+      if (!dup) items.push({ ...e });
+    }
+    const dayAi = snap.aiDay ? projectAiDay(snap.aiDay, cfg) : null;
+    const continuations = dayAi?._fromDeck ? projectDeckWork(items, lines, dayAi) : [];
+    const dayCfg = { ...cfg, workLog: opts.fullWorkLog || { [dayKey]: snap.workLog || {} } };
+    applyWork(items, dayCfg, dayKey, snap.isToday && snap.now != null ? snap.now : E1, snap.isToday ? 0 : -1, bounds);
+    const autoSet = new Set(autoKeysByDay[dayKey] || []);
+    const dayAiTok = dayAi ? tokUsed(dayAi) : 0;
+    totalAiTokensFromDays += dayAiTok;
+    totalPrompts += Number(dayAi?.prompts) || 0;
+    totalCalls += Number(dayAi?.calls) || 0;
+    totalCached += Number(dayAi?.cached) || 0;
+    const { taskAiMap, sessionAlignments } = correlateDayAgentSessions(items, lines, dayAi, snap.deckBindings, autoSet, continuations, projectRegistry);
+    const dayProjMap = /* @__PURE__ */ new Map();
+    for (const sa of sessionAlignments) {
+      aiSessionsTotal++;
+      aiSessMinTotal += sa.agentMin;
+      aiSessTokTotal += sa.tokens;
+      aiSessTurnsTotal += sa.turns;
+      const bKey = sa.bucket === "mainline" ? "mainline" : sa.bucket === "planned" ? "planned" : sa.bucket === "unplannedTask" ? "journaledAi" : "unlinked";
+      const bk = alignBuckets[bKey];
+      bk.sessions++;
+      bk.agentMin += sa.agentMin;
+      bk.tokens += sa.tokens;
+      bk.turns += sa.turns;
+      if (sa.hidden) continue;
+      periodSessionRecords.push({
+        dayKey,
+        dateStr,
+        sid: sa.session?.sid || "",
+        agent: sa.session ? aiAgent(sa.session) : "",
+        model: sa.model || "",
+        turns: sa.turns,
+        agentMin: sa.agentMin,
+        tokens: sa.tokens,
+        project: sa.project || "",
+        dir: sa.dir || "",
+        title: sa.session?.title || (sa.session?.text || "").split(" / ")[0] || sa.dir || "",
+        excerpt: sa.excerpt || "",
+        err: Boolean(sa.err),
+        limit: Boolean(sa.limit),
+        liveBlocker: Boolean(sa.liveBlocker),
+        isCrossDay: Boolean(sa.isCrossDay)
+      });
+      if (sa.project) {
+        const dp = dayProjMap.get(sa.project) || { key: sa.project, name: sa.project, min: 0, segs: [] };
+        dp.min += sa.agentMin;
+        if (Array.isArray(sa.session?.segs)) dp.segs.push(...sa.session.segs);
+        dayProjMap.set(sa.project, dp);
+      }
+      const pKey = sa.project || AI_PROJ_OTHER_KEY;
+      const pRec = projectsMap.get(pKey) || {
+        key: pKey,
+        name: sa.project || t("overview.ai_proj_untagged"),
+        agentMin: 0,
+        tokens: 0,
+        sessions: 0,
+        turns: 0,
+        mainlineMin: 0,
+        plannedMin: 0,
+        journaledAiMin: 0,
+        unlinkedMin: 0,
+        priority: sa.projectInfo?.priority || "",
+        pinned: Boolean(sa.projectInfo?.pinned),
+        cwd: sa.projectInfo?.cwd || sa.session?.cwd || "",
+        notePath: sa.projectInfo?.notePath || "",
+        goals: sa.projectInfo?.goals || "",
+        nonGoals: sa.projectInfo?.nonGoals || "",
+        ruleSummary: sa.projectInfo?.ruleSummary || "",
+        ruleFile: sa.projectInfo?.ruleFile || "",
+        hasLiveBlocker: Boolean(sa.projectInfo?.hasLiveBlocker)
+      };
+      if (sa.projectInfo) {
+        if (!pRec.priority && sa.projectInfo.priority) pRec.priority = sa.projectInfo.priority;
+        if (sa.projectInfo.pinned) pRec.pinned = true;
+        if (!pRec.cwd && sa.projectInfo.cwd) pRec.cwd = sa.projectInfo.cwd;
+        if (!pRec.notePath && sa.projectInfo.notePath) pRec.notePath = sa.projectInfo.notePath;
+        if (!pRec.goals && sa.projectInfo.goals) pRec.goals = sa.projectInfo.goals;
+        if (!pRec.nonGoals && sa.projectInfo.nonGoals) pRec.nonGoals = sa.projectInfo.nonGoals;
+        if (!pRec.ruleSummary && sa.projectInfo.ruleSummary) pRec.ruleSummary = sa.projectInfo.ruleSummary;
+        if (!pRec.ruleFile && sa.projectInfo.ruleFile) pRec.ruleFile = sa.projectInfo.ruleFile;
+        if (sa.projectInfo.hasLiveBlocker) pRec.hasLiveBlocker = true;
+      }
+      pRec.sessions++;
+      pRec.agentMin += sa.agentMin;
+      pRec.tokens += sa.tokens;
+      pRec.turns += sa.turns;
+      if (bKey === "mainline") pRec.mainlineMin += sa.agentMin;
+      else if (bKey === "planned") pRec.plannedMin += sa.agentMin;
+      else if (bKey === "journaledAi") pRec.journaledAiMin += sa.agentMin;
+      else pRec.unlinkedMin += sa.agentMin;
+      projectsMap.set(pKey, pRec);
+      if (bKey === "unlinked") {
+        const dirKey = sa.project || sa.dir;
+        const dRec = driftDirs.get(dirKey) || { dir: dirKey, sessions: 0, agentMin: 0, tokens: 0 };
+        dRec.sessions++;
+        dRec.agentMin += sa.agentMin;
+        dRec.tokens += sa.tokens;
+        driftDirs.set(dirKey, dRec);
+      }
+      if ((bKey === "journaledAi" || bKey === "unlinked") && sa.turns >= 10) {
+        unlinkedHighTurns.push({
+          sid: sa.session.sid,
+          agent: sa.session.agent || "claude",
+          title: sa.session.title || (sa.session.text || "").split(" / ")[0] || sa.dir,
+          dir: sa.project || sa.dir,
+          day: dayKey,
+          turns: sa.turns,
+          agentMin: sa.agentMin,
+          tokens: sa.tokens
+        });
+      }
+    }
+    const gameSegs = (snap.gameSegs || []).map(([a, b]) => [a, b]).filter(([a, b]) => b > a);
+    const pomoDone = snap.pomoDone || [];
+    const pomoInt = snap.pomoInterrupted || [];
+    pomoDoneCount += pomoDone.length;
+    pomoInterruptedCount += pomoInt.length;
+    const prevTotalSegs = totalSegs, prevTotalSegMin = totalSegMin;
+    const mainSegs = [], taskSegs = [], eventSegs = [], reviewSegs = [];
+    for (const tk of items) {
+      const ta = taskAiMap.get(tk) || { sids: /* @__PURE__ */ new Set(), sessions: 0, turns: 0, tokens: 0, min: 0, agents: [], aiAssisted: false };
+      if (tk.kind === "event") {
+        eventCount++;
+        const eSegs = [[tk.start, tk.end]].filter(([a, b]) => b > a);
+        eventSegs.push(...eSegs);
+        const actual = resolveTaskActualMinutes(tk);
+        if ((tk.clock || tk._hasChildAiWork) && actual >= 1) {
+          const est = Math.max(1, Math.round((tk.end || 0) - (tk.start || 0)));
+          const cats2 = extractCats(lines[tk.line] || "");
+          const { hMin: hMin2, aMin: aMin2, aTok: aTok2, aiAssisted: aiAssisted2 } = resolveHumanAiAttribution(tk, ta, actual, false);
+          const rk2 = `${dayKey}|${tk.label}`;
+          const row = {
+            day: dayKey,
+            dateStr,
+            path: snap.path || "",
+            line: tk.line ?? 0,
+            label: tk.label,
+            key: workKey(tk.label),
+            kind: "event",
+            est,
+            actual,
+            humanMin: hMin2,
+            aiMin: aMin2,
+            aiTok: aTok2,
+            aiAssisted: aiAssisted2,
+            aiSessions: ta.sessions,
+            aiTurns: ta.turns,
+            aiAgents: ta.agents,
+            variance: actual - est,
+            ratio: actual / est,
+            cats: cats2,
+            reasonKey: rk2,
+            reason: reasons[rk2] || "",
+            weekLabel: isoWeekOf(snap)
+          };
+          rows.push(row);
+          taskWorkRows.push(row);
+        }
+        continue;
+      }
+      if (tk.kind !== "task") continue;
+      if (tk.substep) continue;
+      if (isReviewItem(tk) && tk.state === "done") {
+        const rSegs = tk.actual ? [tk.actual] : tk.worked || [];
+        reviewSegs.push(...rSegs);
+        continue;
+      }
+      if (tk.game && tk.state === "done" && !(tk.est > 0)) {
+        const gSegs = tk.actual ? [tk.actual] : tk.worked || [];
+        gameSegs.push(...gSegs);
+        continue;
+      }
+      const isAuto = isAutoTask(tk, autoSet);
+      if (!tk.container && !isReviewItem(tk)) {
+        const isPlanned = !isAuto && (tk.explicitDur || tk.est > 0 || tk.main || tk.mainA || tk.prio);
+        if (tk.state === "done") {
+          totalDoneTasks++;
+          if (isPlanned) {
+            plannedTotal++;
+            plannedDone++;
+          } else unplannedDone++;
+        } else if (isPlanned) {
+          plannedTotal++;
+        }
+        if (!isAuto && tk.label) {
+          const carried = isCarriedOverLabel(tk.label);
+          const baseKey = workKey(cleanLabel(tk.label));
+          if (baseKey) {
+            let entry = rolloverMap.get(baseKey);
+            if (!entry) {
+              entry = { key: baseKey, label: baseKey, days: /* @__PURE__ */ new Set(), explicitCarries: 0, done: false, isMain: false, latestDay: dayKey, latestDateStr: dateStr, path: snap.path || "", line: tk.line ?? 0 };
+              rolloverMap.set(baseKey, entry);
+            }
+            if (tk.main || tk.mainA) entry.isMain = true;
+            entry.days.add(dayKey);
+            if (carried) entry.explicitCarries++;
+            if (dayKey >= entry.latestDay) {
+              entry.latestDay = dayKey;
+              entry.latestDateStr = dateStr;
+              entry.done = tk.state === "done";
+              entry.path = snap.path || entry.path;
+              entry.line = tk.line ?? entry.line;
+            }
+          }
+        }
+      }
+      const workSegs = unionSegs(resolveTaskWorkSegments(tk));
+      if (workSegs.length) {
+        totalSegs += workSegs.length;
+        totalSegMin += unionMin(workSegs);
+        taskWithSegCount++;
+      }
+      if (!tk.auto && workSegs.length) {
+        if (tk.main || tk.mainA) mainSegs.push(...workSegs);
+        else taskSegs.push(...workSegs);
+      }
+      const spentAny = resolveTaskActualMinutes(tk);
+      if (!isAuto && !tk.container && !isReviewItem(tk) && isCountedDoneTask(tk) && tk.label) {
+        recentDone.push({
+          day: dayKey,
+          dateStr,
+          path: snap.path || "",
+          line: tk.line ?? 0,
+          label: cleanLabel(tk.label) || tk.label,
+          main: Boolean(tk.main || tk.mainA),
+          actual: spentAny
+        });
+      }
+      const cats = extractCats(lines[tk.line] || "");
+      const { hMin, aMin, aTok, aiAssisted } = resolveHumanAiAttribution(tk, ta, spentAny, true);
+      const rk = `${dayKey}|${tk.label}`;
+      if (!isAuto && isCountedDoneTask(tk) && tk.est > 0 && hasRecordedTaskWork(tk) && spentAny >= 1) {
+        const row = {
+          day: dayKey,
+          dateStr,
+          path: snap.path || "",
+          line: tk.line ?? 0,
+          label: tk.label,
+          key: workKey(tk.label),
+          kind: "task",
+          est: tk.est,
+          actual: spentAny,
+          humanMin: hMin,
+          aiMin: aMin,
+          aiTok: aTok,
+          aiAssisted,
+          aiSessions: ta.sessions,
+          aiTurns: ta.turns,
+          aiAgents: ta.agents,
+          variance: spentAny - tk.est,
+          ratio: spentAny / tk.est,
+          cats,
+          reasonKey: rk,
+          reason: reasons[rk] || "",
+          weekLabel: isoWeekOf(snap)
+        };
+        rows.push(row);
+        taskWorkRows.push(row);
+      } else if (spentAny >= 1 || ta.sessions > 0) {
+        taskWorkRows.push({
+          day: dayKey,
+          dateStr,
+          path: snap.path || "",
+          line: tk.line ?? 0,
+          label: tk.label,
+          key: workKey(tk.label),
+          kind: "task",
+          est: isAuto ? null : tk.est || null,
+          actual: spentAny,
+          humanMin: hMin,
+          aiMin: aMin,
+          aiTok: aTok,
+          aiAssisted,
+          aiSessions: ta.sessions,
+          aiTurns: ta.turns,
+          aiAgents: ta.agents,
+          variance: null,
+          ratio: null,
+          cats,
+          reasonKey: rk,
+          reason: reasons[rk] || "",
+          weekLabel: isoWeekOf(snap)
+        });
+      }
+    }
+    const mLog = snap.mainLog;
+    if (M.total > 0) {
+      mainDays++;
+      mainTotal += M.total;
+      mainDone += M.done;
+    } else if (mLog && mLog.total > 0) {
+      mainDays++;
+      mainTotal += mLog.total;
+      mainDone += mLog.done || 0;
+    }
+    const evFree = E1 > S1 ? subtract([[S1, E1]], unionSegs(eventSegs)) : [];
+    for (const [fa, fb] of evFree) {
+      if (fb - fa >= 5) {
+        freeBlockSum += fb - fa;
+        freeBlockCount++;
+      }
+    }
+    const dayMainSegs = clipSegs(unionSegs(mainSegs), dayLo, recUpto);
+    const dayTaskSegs = clipSegs(subtract(unionSegs(taskSegs), dayMainSegs), dayLo, recUpto);
+    const dayEventSegs = clipSegs(subtract(unionSegs(eventSegs), unionSegs([...dayMainSegs, ...dayTaskSegs])), dayLo, recUpto);
+    const dayRevSegs = clipSegs(unionSegs(reviewSegs), dayLo, recUpto);
+    const dayAiSegs = clipSegs(unionSegs(dayAi?.segs || []), dayLo, recUpto);
+    const dayGameSegs = clipSegs(unionSegs(gameSegs), dayLo, recUpto);
+    const allRecorded = unionSegs([...dayMainSegs, ...dayTaskSegs, ...dayEventSegs, ...dayRevSegs, ...dayAiSegs, ...dayGameSegs]);
+    const gapSegs = upto > S1 ? pastGaps(S1, E1, upto, allRecorded) : [];
+    const humanFocusSegs = unionSegs([...dayMainSegs, ...dayTaskSegs]);
+    const coActiveSegs = subtract(dayAiSegs, subtract(dayAiSegs, humanFocusSegs));
+    coActiveMin += Math.round(unionMin(coActiveSegs));
+    bgAiMin += Math.round(unionMin(subtract(dayAiSegs, humanFocusSegs)));
+    const dayConc = computeHourlyConcurrency(dayAi?.list || [], dayLo, recUpto);
+    aiConcurrentMin += dayConc.concurrentMin;
+    if (dayConc.maxConcurrent > aiMaxConcurrent) aiMaxConcurrent = dayConc.maxConcurrent;
+    for (const [h, hc] of dayConc.byHour) {
+      hourly[h].aiConcurrentMin += hc.concurrentMin;
+      if (hc.maxConcurrent > hourly[h].maxConcurrent) hourly[h].maxConcurrent = hc.maxConcurrent;
+    }
+    const daySegsCount = totalSegs - prevTotalSegs;
+    const daySegsMin = totalSegMin - prevTotalSegMin;
+    dailyProjectRows.push({ dayKey, dateStr, projects: [...dayProjMap.values()], humanSegs: daySegsCount, humanSegMin: daySegsMin });
+    if (dayConc.concurrentMin >= 15) {
+      highParStats.days++;
+      highParStats.segs += daySegsCount;
+      highParStats.segMin += daySegsMin;
+      highParStats.pomoDone += pomoDone.length;
+      highParStats.pomoInt += pomoInt.length;
+    } else if ((dayAi?.wall || 0) > 0 || daySegsCount > 0) {
+      lowParStats.days++;
+      lowParStats.segs += daySegsCount;
+      lowParStats.segMin += daySegsMin;
+      lowParStats.pomoDone += pomoDone.length;
+      lowParStats.pomoInt += pomoInt.length;
+    }
+    const dMain = Math.round(unionMin(dayMainSegs));
+    const dTasks = Math.round(unionMin(dayTaskSegs));
+    const dEvents = Math.round(unionMin(dayEventSegs));
+    const dAiWall = Math.round(dayAi?.wall ?? unionMin(dayAiSegs));
+    const dAiAgent = Math.round(dayAi?.agent ?? dAiWall);
+    const dRev = Math.round(unionMin(dayRevSegs));
+    const dGames = Math.round(unionMin(dayGameSegs));
+    const dUnrec = Math.round(unionMin(gapSegs));
+    const dRecorded = dMain + dTasks + dEvents + dAiWall + dRev + dGames;
+    if (dRecorded > 0 || items.length > 0) activeDays++;
+    dailyBudget.push({ dayKey, dateStr, mainline: dMain, tasks: dTasks, events: dEvents, aiWall: dAiWall, aiAgent: dAiAgent, reviewCards: dRev, games: dGames, unrecorded: dUnrec });
+    addHourly(dayMainSegs, "mainMin", dayLo, recUpto);
+    addHourly(humanFocusSegs, "workMin", dayLo, recUpto);
+    addHourly(dayAiSegs, "aiMin", dayLo, recUpto);
+    addHourly(gapSegs, "unrecordedMin", S1, upto);
+  }
+  const sumE = rows.reduce((n, r) => n + r.est, 0);
+  const sumA = rows.reduce((n, r) => n + r.actual, 0);
+  const ratios = rows.map((r) => r.ratio).sort((a, b) => a - b);
+  const byCatMap = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    for (const c of r.cats) {
+      const v = byCatMap.get(c) || { n: 0, e: 0, a: 0, humanMin: 0, aiMin: 0, aiTok: 0 };
+      v.n++;
+      v.e += r.est;
+      v.a += r.actual;
+      byCatMap.set(c, v);
+    }
+  }
+  for (const r of taskWorkRows) {
+    for (const c of r.cats) {
+      const v = byCatMap.get(c);
+      if (!v) continue;
+      v.humanMin += r.humanMin || 0;
+      v.aiMin += r.aiMin || 0;
+      v.aiTok += r.aiTok || 0;
+    }
+  }
+  const catMap = {};
+  const byCat = [...byCatMap].map(([cat, v]) => {
+    const ratio = v.e > 0 ? v.a / v.e : 1;
+    const rec = { cat, n: v.n, e: v.e, a: v.a, ratio, humanMin: v.humanMin, aiMin: v.aiMin, aiTok: v.aiTok };
+    catMap[cat] = rec;
+    return rec;
+  }).sort((x, y) => y.n - x.n || Math.abs(Math.log(y.ratio)) - Math.abs(Math.log(x.ratio)));
+  const overRows = rows.filter((r) => r.actual > r.est * 1.2).sort((x, y) => y.actual - y.est - (x.actual - x.est));
+  const underRows = rows.filter((r) => r.actual < r.est * 0.8).sort((x, y) => x.actual - x.est - (y.actual - y.est));
+  const timeBudget = {
+    mainline: dailyBudget.reduce((n, d) => n + d.mainline, 0),
+    tasks: dailyBudget.reduce((n, d) => n + d.tasks, 0),
+    events: dailyBudget.reduce((n, d) => n + d.events, 0),
+    aiWall: dailyBudget.reduce((n, d) => n + d.aiWall, 0),
+    aiAgent: dailyBudget.reduce((n, d) => n + d.aiAgent, 0),
+    reviewCards: dailyBudget.reduce((n, d) => n + d.reviewCards, 0),
+    games: dailyBudget.reduce((n, d) => n + d.games, 0),
+    unrecorded: dailyBudget.reduce((n, d) => n + d.unrecorded, 0),
+    daily: dailyBudget
+  };
+  timeBudget.recordedTotal = timeBudget.mainline + timeBudget.tasks + timeBudget.events + timeBudget.aiWall + timeBudget.reviewCards + timeBudget.games;
+  timeBudget.spanTotal = timeBudget.recordedTotal + timeBudget.unrecorded;
+  const rollovers = [...rolloverMap.values()].map((x) => ({
+    key: x.key,
+    label: x.label,
+    daysSeen: x.days.size,
+    carryCount: Math.max(x.days.size - 1, x.explicitCarries),
+    done: x.done,
+    isMain: Boolean(x.isMain),
+    latestDay: x.latestDay,
+    latestDateStr: x.latestDateStr,
+    path: x.path,
+    line: x.line
+  })).filter((x) => x.carryCount >= 1).sort((a, b) => Number(a.done) - Number(b.done) || b.carryCount - a.carryCount || b.daysSeen - a.daysSeen);
+  const taskHumanMin = taskWorkRows.reduce((n, r) => n + (r.humanMin || 0), 0);
+  const taskAiMin = taskWorkRows.reduce((n, r) => n + (r.aiMin || 0), 0);
+  const taskAiTok = taskWorkRows.reduce((n, r) => n + (r.aiTok || 0), 0);
+  const reasonCounts = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    const label = resolveReviewReasonLabel(r.reason, cfg);
+    if (!r.reason || !label) continue;
+    const prev = reasonCounts.get(r.reason) || { id: r.reason, label, count: 0, totalVariance: 0 };
+    prev.count++;
+    prev.totalVariance += r.variance;
+    reasonCounts.set(r.reason, prev);
+  }
+  const weekMap = /* @__PURE__ */ new Map();
+  const trendSource = Array.isArray(opts.weeklyRows) ? opts.weeklyRows : rows;
+  for (const r of trendSource) {
+    const wk = r.weekLabel || "—";
+    const cur = weekMap.get(wk) || { weekLabel: wk, n: 0, sumE: 0, sumA: 0 };
+    cur.n++;
+    cur.sumE += r.est;
+    cur.sumA += r.actual;
+    weekMap.set(wk, cur);
+  }
+  const weeklyTrend = [...weekMap.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-8).map(([, v]) => ({ ...v, ratio: v.sumE > 0 ? v.sumA / v.sumE : 1 }));
+  const peakHours = [...hourly].filter((h) => h.workMin > 0).sort((a, b) => b.workMin - a.workMin).slice(0, 3);
+  const gapHours = [...hourly].filter((h) => h.unrecordedMin > 0).sort((a, b) => b.unrecordedMin - a.unrecordedMin).slice(0, 3);
+  const pomoTotal = pomoDoneCount + pomoInterruptedCount;
+  const alignedMin = alignBuckets.mainline.agentMin + alignBuckets.planned.agentMin;
+  const journaledMin = alignedMin + alignBuckets.journaledAi.agentMin;
+  const adHocBucket = {
+    sessions: alignBuckets.journaledAi.sessions + alignBuckets.unlinked.sessions,
+    agentMin: alignBuckets.journaledAi.agentMin + alignBuckets.unlinked.agentMin,
+    tokens: alignBuckets.journaledAi.tokens + alignBuckets.unlinked.tokens,
+    turns: alignBuckets.journaledAi.turns + alignBuckets.unlinked.turns
+  };
+  const alignmentDenom = aiSessMinTotal || 1;
+  const summarizeCohort2 = (list) => {
+    const eSum = list.reduce((n, r) => n + r.est, 0);
+    const aSum = list.reduce((n, r) => n + r.actual, 0);
+    const cRatios = list.map((r) => r.ratio).sort((a, b) => a - b);
+    const overC = list.filter((r) => r.actual > r.est * 1.2).length;
+    const underC = list.filter((r) => r.actual < r.est * 0.8).length;
+    return {
+      n: list.length,
+      sumE: eSum,
+      sumA: aSum,
+      ratio: eSum > 0 ? aSum / eSum : 1,
+      median: cRatios.length ? cRatios[Math.floor(cRatios.length / 2)] : 1,
+      over: overC,
+      under: underC,
+      close: list.length - overC - underC,
+      avgActual: list.length ? Math.round(aSum / list.length) : 0,
+      avgTurns: list.length ? list.reduce((n, r) => n + (r.aiTurns || 0), 0) / list.length : 0,
+      totalTokens: list.reduce((n, r) => n + (r.aiTok || 0), 0)
+    };
+  };
+  const rolloverByKey = new Map(rollovers.map((r) => [r.key, r]));
+  const frictionByKey = /* @__PURE__ */ new Map();
+  for (const r of taskWorkRows) {
+    if (!r.aiAssisted) continue;
+    const normK = workKey(cleanLabel(r.label));
+    const ro = rolloverByKey.get(normK);
+    const carryCount = ro ? ro.carryCount : 0;
+    const turns = r.aiTurns || 0;
+    const sessionsN = r.aiSessions || 0;
+    const overEst = Boolean(r.est && r.est > 0 && r.ratio >= 1.5 && turns >= 5);
+    const stalledAi = Boolean(ro && !ro.done && carryCount >= 2 && sessionsN >= 1);
+    if (!(turns >= 8 || sessionsN >= 2 || overEst || stalledAi)) continue;
+    const fk = `${r.day}|${r.label}`;
+    const score = turns + Math.max(0, sessionsN - 1) * 6 + (r.ratio && r.ratio > 1.2 ? Math.round((r.ratio - 1) * 10) : 0) + carryCount * 4;
+    const prev = frictionByKey.get(fk);
+    if (!prev || score > prev.score) {
+      const actualMin = !r.est ? Math.max(r.actual || 0, r.aiMin || 0) : r.actual || 0;
+      frictionByKey.set(fk, {
+        day: r.day,
+        path: r.path,
+        line: r.line,
+        label: r.label,
+        est: r.est,
+        actual: actualMin,
+        ratio: r.ratio,
+        aiSessions: sessionsN,
+        aiTurns: turns,
+        aiTok: r.aiTok || 0,
+        carryCount,
+        stalled: Boolean(ro && !ro.done),
+        score
+      });
+    }
+  }
+  const parBucket = (b) => {
+    const pt = b.pomoDone + b.pomoInt;
+    return { days: b.days, avgSegMin: b.segs > 0 ? Math.round(b.segMin / b.segs) : 0, pomoDone: b.pomoDone, pomoInterrupted: b.pomoInt, pomoInterruptRate: pt > 0 ? b.pomoInt / pt : 0 };
+  };
+  const trackedAiRows = taskWorkRows.filter((r) => r.aiAssisted && (r.actual || 0) >= 1);
+  const trackedHumRows = taskWorkRows.filter((r) => !r.aiAssisted && (r.actual || 0) >= 1);
+  const deckProjectsList = (projectRegistry?.projects || []).filter((p) => !p.hidden);
+  const { crossDayThreads, totalErrors, totalLimits } = buildProjectDeepInsights(periodSessionRecords, projectsMap);
+  const sortedProjects = [...projectsMap.values()].sort((a, b) => {
+    if (a.key === AI_PROJ_OTHER_KEY) return 1;
+    if (b.key === AI_PROJ_OTHER_KEY) return -1;
+    return b.agentMin - a.agentMin || b.tokens - a.tokens || a.name.localeCompare(b.name);
+  });
+  const periodDays = Number(opts.periodElapsedDays) || daySnapshots.length;
+  const minCooledDays = mode === "month" || mode === "custom" && periodDays >= 14 ? 5 : 3;
+  const suppressCooled = mode === "day" || mode === "custom" && periodDays <= 1 || Boolean(opts.isPartialPeriod && periodDays < minCooledDays);
+  const { projects: projectsWithDeltas, cooledProjects } = computeProjectDeltas(sortedProjects, opts.prevProjectMins || null, deckProjectsList, { suppressCooled });
+  const switching = computeProjectSwitchingMetrics(dailyProjectRows);
+  const agentInsights = {
+    hasData: Boolean(aiSessionsTotal > 0 || timeBudget.aiWall > 0 || taskWorkRows.some((r) => r.aiAssisted)),
+    hasDeck: Boolean(opts.hasDeck),
+    alignment: {
+      totalSessions: aiSessionsTotal,
+      totalAgentMin: aiSessMinTotal,
+      totalTokens: aiSessTokTotal,
+      totalTurns: aiSessTurnsTotal,
+      totalPrompts,
+      totalCalls,
+      totalCached,
+      mainline: alignBuckets.mainline,
+      planned: alignBuckets.planned,
+      journaledAi: alignBuckets.journaledAi,
+      unlinked: alignBuckets.unlinked,
+      adHoc: adHocBucket,
+      alignedMin,
+      journaledMin,
+      alignedRate: aiSessMinTotal > 0 ? alignedMin / alignmentDenom : 0,
+      mainlineRate: aiSessMinTotal > 0 ? alignBuckets.mainline.agentMin / alignmentDenom : 0,
+      journaledRate: aiSessMinTotal > 0 ? journaledMin / alignmentDenom : 0,
+      unlinkedRate: aiSessMinTotal > 0 ? alignBuckets.unlinked.agentMin / alignmentDenom : 0,
+      driftRate: aiSessMinTotal > 0 ? adHocBucket.agentMin / alignmentDenom : 0,
+      topDriftDirs: [...driftDirs.values()].sort((a, b) => b.agentMin - a.agentMin || b.tokens - a.tokens).slice(0, 3)
+    },
+    assistCompare: {
+      aiAssisted: summarizeCohort2(rows.filter((r) => r.aiAssisted)),
+      humanOnly: summarizeCohort2(rows.filter((r) => !r.aiAssisted)),
+      aiTrackedCount: trackedAiRows.length,
+      aiTrackedAvgMin: trackedAiRows.length ? Math.round(trackedAiRows.reduce((n, r) => n + r.actual, 0) / trackedAiRows.length) : 0,
+      humanTrackedCount: trackedHumRows.length,
+      humanTrackedAvgMin: trackedHumRows.length ? Math.round(trackedHumRows.reduce((n, r) => n + r.actual, 0) / trackedHumRows.length) : 0
+    },
+    friction: {
+      tasks: [...frictionByKey.values()].sort((a, b) => b.score - a.score || b.aiTurns - a.aiTurns).slice(0, 5),
+      highTurnUnlinked: unlinkedHighTurns.sort((a, b) => b.turns - a.turns || b.agentMin - a.agentMin).slice(0, 3)
+    },
+    concurrency: {
+      concurrentMin: aiConcurrentMin,
+      maxConcurrent: aiMaxConcurrent,
+      concurrentShare: timeBudget.aiWall > 0 ? Math.min(1, aiConcurrentMin / timeBudget.aiWall) : 0,
+      coActiveMin,
+      bgAiMin,
+      highParallelDays: parBucket(highParStats),
+      lowParallelDays: parBucket(lowParStats)
+    },
+    projects: projectsWithDeltas,
+    cooledProjects,
+    switching,
+    crossDayThreads,
+    totalErrors,
+    totalLimits,
+    deckProjects: deckProjectsList
+  };
+  return {
+    mode,
+    label: opts.label || "",
+    startDate: opts.startDate || daySnapshots[0]?.dateStr || "",
+    endDate: opts.endDate || daySnapshots[daySnapshots.length - 1]?.dateStr || "",
+    daysCount: daySnapshots.length,
+    activeDays,
+    historyStats: opts.historyStats || null,
+    estimate: {
+      n: rows.length,
+      sumE,
+      sumA,
+      ratio: sumE > 0 ? sumA / sumE : 1,
+      median: ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1,
+      over: overRows.length,
+      under: underRows.length,
+      close: rows.length - overRows.length - underRows.length,
+      rows,
+      byCat,
+      catMap,
+      worstOver: overRows.slice(0, 5),
+      worstUnder: underRows.slice(0, 5)
+    },
+    timeBudget,
+    fulfillment: {
+      plannedTotal,
+      plannedDone,
+      plannedRate: plannedTotal > 0 ? plannedDone / plannedTotal : 0,
+      unplannedDone,
+      unplannedShare: totalDoneTasks > 0 ? unplannedDone / totalDoneTasks : 0,
+      mainDays,
+      mainDone,
+      mainTotal,
+      mainRate: mainTotal > 0 ? mainDone / mainTotal : 0,
+      rollovers,
+      avgRollover: rollovers.length ? rollovers.reduce((n, r) => n + r.carryCount, 0) / rollovers.length : 0,
+      stalledCount: rollovers.filter((r) => !r.done && r.daysSeen >= 3).length,
+      recentDone: recentDone.slice(-8).reverse()
+    },
+    humanAi: {
+      humanMin: taskHumanMin,
+      aiTaskMin: taskAiMin,
+      wallTaskMin: taskWorkRows.reduce((n, r) => n + (r.actual || 0), 0),
+      aiWallTotal: timeBudget.aiWall,
+      aiAgentTotal: timeBudget.aiAgent,
+      leverageRatio: timeBudget.aiWall > 0 ? timeBudget.aiAgent / timeBudget.aiWall : 0,
+      aiTokensTotal: Math.max(totalAiTokensFromDays, taskAiTok),
+      byCat: byCat.filter((c) => c.humanMin > 0 || c.aiMin > 0 || c.aiTok > 0)
+    },
+    agentInsights,
+    rhythm: {
+      hourly,
+      peakHours,
+      gapHours,
+      fragmentation: {
+        totalSegs,
+        avgSegMin: totalSegs > 0 ? Math.round(totalSegMin / totalSegs) : 0,
+        avgSegsPerTask: taskWithSegCount > 0 ? totalSegs / taskWithSegCount : 0,
+        pomoDoneCount,
+        pomoInterruptedCount,
+        pomoInterruptRate: pomoTotal > 0 ? pomoInterruptedCount / pomoTotal : 0,
+        eventCount,
+        avgEventsPerDay: daySnapshots.length > 0 ? eventCount / daySnapshots.length : 0,
+        avgFreeBlockMin: freeBlockCount > 0 ? Math.round(freeBlockSum / freeBlockCount) : 0
+      }
+    },
+    reasons: {
+      totalTagged: [...reasonCounts.values()].reduce((n, x) => n + x.count, 0),
+      items: [...reasonCounts.values()].sort((a, b) => b.count - a.count)
+    },
+    weeklyTrend
+  };
+}
+function formatReviewMarkdown(review, cfg = DEFAULTS) {
+  if (!review) return "";
+  const e = review.estimate || {}, tb = review.timeBudget || {}, f = review.fulfillment || {}, ha = review.humanAi || {}, fr = review.rhythm?.fragmentation || {}, ai = review.agentInsights || {};
+  const modeTitle = review.mode === "day" ? t("review.daily_review") : review.mode === "month" ? t("review.monthly_review") : review.mode === "custom" ? t("review.custom_review") : t("review.weekly_review");
+  const lines = [];
+  lines.push(`## 📏 ${modeTitle} · ${review.label || ""}`.trim());
+  lines.push("");
+  lines.push(`- **${t("review.time_budget")}**：${t("config.mainline")} ${dur(tb.mainline || 0)} · ${t("review.tasks")} ${dur(tb.tasks || 0)} · ${t("review.events")} ${dur(tb.events || 0)} · ${t("review.agents")} ${dur(tb.aiWall || 0)}${tb.reviewCards ? ` · ${t("review.review")} ${dur(tb.reviewCards)}` : ""}${tb.games ? ` · ${t("review.gaming")} ${dur(tb.games)}` : ""} · ${t("review.unrecorded")} ${dur(tb.unrecorded || 0)}`);
+  lines.push(`- **${t("review.estimate_accuracy")}**：${e.n || 0} ${t("review.compared")}（${t("review.est")} ${dur(e.sumE || 0)} → ${t("review.actual")} ${dur(e.sumA || 0)}，×${(e.ratio || 1).toFixed(2)}，±20% ${t("review.within")} ${e.close || 0} ${t("review.msg")}）`);
+  lines.push(`- **${t("review.fulfillment")}**：${t("config.mainline")} ${f.mainDone || 0}/${f.mainTotal || 0}（${Math.round((f.mainRate || 0) * 100)}%） · ${t("review.planned")} ${f.plannedDone || 0}/${f.plannedTotal || 0}（${Math.round((f.plannedRate || 0) * 100)}%） · ${t("review.unplanned_done")} ${f.unplannedDone || 0} · ${t("review.stalled_3d")} ${f.stalledCount || 0} ${t("review.msg")}`);
+  lines.push(`- **${t("review.human_vs_ai")}**：${t("review.human")} ${dur(ha.humanMin || 0)} · ${t("review.task_ai")} ${dur(ha.aiTaskMin || 0)} · ${t("review.global_wall_agent")} ${dur(ha.aiWallTotal || 0)} / ${dur(ha.aiAgentTotal || 0)}（×${(ha.leverageRatio || 0).toFixed(1)} ${t("review.parallel")} · ${fmtTok(ha.aiTokensTotal || 0)} tok）`);
+  lines.push(`- **${t("review.rhythm_fragmentation")}**：${t("review.avg_block")} ${dur(fr.avgSegMin || 0)} · ${t("review.pomodoro_done_int")} ${fr.pomoDoneCount || 0}/${fr.pomoInterruptedCount || 0} · ${t("review.events_day")} ${(fr.avgEventsPerDay || 0).toFixed(1)} · ${t("review.avg_free_block")} ${dur(fr.avgFreeBlockMin || 0)}`);
+  if (ai.hasData) {
+    const al = ai.alignment || {}, ac = ai.assistCompare || {}, fx = ai.friction || {}, conc = ai.concurrency || {};
+    if (al.totalSessions > 0) {
+      const driftStr = al.topDriftDirs?.length ? t("review.drift_tpl", { v0: al.topDriftDirs.map((d) => `${d.dir} ${dur(d.agentMin)}`).join(" / ") }) : "";
+      const jAiPct = Math.round(al.totalAgentMin > 0 ? (al.journaledAi?.agentMin || 0) / al.totalAgentMin * 100 : 0);
+      const uPct = Math.round((al.unlinkedRate ?? al.driftRate ?? 0) * 100);
+      lines.push(`- **${t("review.plan_alignment")}**：${t("review.in_journal")} ${Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100)}%（${t("review.main")} ${Math.round((al.mainlineRate || 0) * 100)}% · ${t("review.planned_1")} ${Math.round(Math.max(0, (al.alignedRate || 0) - (al.mainlineRate || 0)) * 100)}% · ${t("review.ai_logged")} ${jAiPct}%）· ${t("review.unlinked")} ${uPct}%${driftStr}`);
+    }
+    if ((ac.aiAssisted?.n || 0) > 0 || (ac.humanOnly?.n || 0) > 0) {
+      const parts = [];
+      if (ac.aiAssisted?.n) parts.push(t("review.ai_assisted_tpl", { v0: ac.aiAssisted.n, v1: ac.aiAssisted.ratio.toFixed(2) }));
+      if (ac.humanOnly?.n) parts.push(t("review.human_only_tpl", { v0: ac.humanOnly.n, v1: ac.humanOnly.ratio.toFixed(2) }));
+      lines.push(`- **${t("review.ai_vs_human_estimates")}**：${parts.join(" · ")}`);
+    }
+    if (fx.tasks?.length) {
+      lines.push(`- **${t("review.high_friction_rework")}**：` + fx.tasks.slice(0, 3).map((x) => `${x.label}（${[x.aiTurns ? t("review.t_tpl", { v0: x.aiTurns }) : "", x.aiSessions ? t("review.s_tpl", { v0: x.aiSessions }) : "", x.est ? `${dur(x.est)}→${dur(x.actual)}` : dur(x.actual)].filter(Boolean).join(" · ")}）`).join("；"));
+    }
+    if ((conc.concurrentMin || 0) > 0 || (conc.coActiveMin || 0) > 0 || (conc.bgAiMin || 0) > 0) {
+      const parCmp = conc.highParallelDays?.avgSegMin > 0 && conc.lowParallelDays?.avgSegMin > 0 ? t("review.high_parallel_block_vs_low_tpl", { v0: dur(conc.highParallelDays.avgSegMin), v1: dur(conc.lowParallelDays.avgSegMin) }) : "";
+      lines.push(`- **${t("review.concurrency_rhythm")}**：${t("review.co_active")} ${dur(conc.coActiveMin || 0)} · ${t("review.background_ai")} ${dur(conc.bgAiMin || 0)} · ${t("review.concurrent_2")} ${dur(conc.concurrentMin || 0)}（${t("review.peak")} ${conc.maxConcurrent || 0}）${parCmp}`);
+    }
+    const sw = ai.switching || {};
+    if ((sw.activeDays || 0) >= 2 && sw.maxProjectsDay) {
+      lines.push(`- **${t("reviewView.switching_summary_tpl", { v0: sw.avgProjectsPerDay, v1: Math.round((sw.top2Share || 0) * 100), v2: sw.switchCount || 0 })}**`);
+    }
+    if (ai.crossDayThreads?.length) {
+      lines.push(`- **${t("reviewView.crossday_threads_title")}**：` + ai.crossDayThreads.slice(0, 3).map((th) => `${th.project ? `[${th.project}] ` : ""}${th.title}（${th.daysCount}d · ${th.totalTurns}t · ${dur(th.totalMin)}）`).join("；"));
+    }
+  }
+  if (e.worstOver?.length) {
+    lines.push(`- **${t("review.most_underestimated")}**：` + e.worstOver.slice(0, 3).map((w) => `${w.label}（${dur(w.est)}→${dur(w.actual)}${w.reason ? ` · ${resolveReviewReasonLabel(w.reason, cfg)}` : ""}）`).join("；"));
+  }
+  if (e.worstUnder?.length) {
+    lines.push(`- **${t("review.most_overestimated")}**：` + e.worstUnder.slice(0, 3).map((w) => `${w.label}（${dur(w.est)}→${dur(w.actual)}）`).join("；"));
+  }
+  if (f.rollovers?.length) {
+    lines.push(`- **${t("review.rollovers")}**：` + f.rollovers.slice(0, 4).map((r) => `${r.label}（${t("review.d_tpl", { v0: r.daysSeen })}${r.done ? " ✓" : ""}）`).join("；"));
+  }
+  if (review.reasons?.items?.length) {
+    lines.push(`- **${t("review.deviation_reasons")}**：` + review.reasons.items.map((it) => `${it.label} ${it.count} ${t("review.x")}`).join(" · "));
+  }
+  lines.push("");
+  lines.push(`### ${t("review.notes_reflection")}`);
+  lines.push(`- ${t("review.what_worked_well")} `);
+  lines.push(`- ${t("review.one_adjustment_for_next_period")} `);
+  return lines.join("\n");
+}
+function extractEstimateRows(items = [], lines = [], { dayKey = "", path = "", auto = null } = {}) {
+  const fileRows = [];
+  for (const tk of items) {
+    if (tk.kind === "event") {
+      if (!tk.clock && !tk._hasChildAiWork) continue;
+      const est = Math.max(1, Math.round((tk.end || 0) - (tk.start || 0)));
+      const actual2 = resolveTaskActualMinutes(tk);
+      if (actual2 < 1) continue;
+      fileRows.push({ day: dayKey, path, line: tk.line, label: tk.label, est, actual: actual2, cats: extractCats(lines[tk.line] || "") });
+      continue;
+    }
+    if (!isCountedDoneTask(tk) || !(tk.est > 0) || isAutoTask(tk, auto)) continue;
+    if (!hasRecordedTaskWork(tk)) continue;
+    const actual = resolveTaskActualMinutes(tk);
+    if (actual < 1) continue;
+    fileRows.push({ day: dayKey, path, line: tk.line, label: tk.label, est: tk.est, actual, cats: extractCats(lines[tk.line] || "") });
+  }
+  return fileRows;
+}
+function summarizeEstimateRows(rows = [], days = 0) {
+  if (!rows.length) return { n: 0, days, catMap: {}, worstUnder: [], worst: [], cats: [] };
+  const sumE = rows.reduce((n, r) => n + r.est, 0);
+  const sumA = rows.reduce((n, r) => n + r.actual, 0);
+  const ratios = rows.map((r) => r.actual / r.est).sort((a, b) => a - b);
+  const byCat = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    for (const c of r.cats || []) {
+      const v = byCat.get(c) || { n: 0, e: 0, a: 0 };
+      v.n++;
+      v.e += r.est;
+      v.a += r.actual;
+      byCat.set(c, v);
+    }
+  }
+  const catMap = {};
+  for (const [cat, v] of byCat) if (v.e > 0) catMap[cat] = { cat, ...v, ratio: v.a / v.e };
+  const cats = [...byCat].filter(([, v]) => v.n >= 2).map(([cat, v]) => ({ cat, ...v, ratio: v.a / v.e })).sort((x, y) => Math.abs(Math.log(y.ratio)) - Math.abs(Math.log(x.ratio))).slice(0, 5);
+  const worst = rows.filter((r) => r.actual > r.est * 1.2).sort((x, y) => y.actual - y.est - (x.actual - x.est)).slice(0, 3);
+  const worstUnder = rows.filter((r) => r.actual < r.est * 0.8).sort((x, y) => x.actual - x.est - (y.actual - y.est)).slice(0, 3);
+  return {
+    n: rows.length,
+    days,
+    sumE,
+    sumA,
+    ratio: sumA / sumE,
+    median: ratios[Math.floor(ratios.length / 2)],
+    over: rows.filter((r) => r.actual > r.est * 1.2).length,
+    under: rows.filter((r) => r.actual < r.est * 0.8).length,
+    cats,
+    catMap,
+    worst,
+    worstUnder
+  };
+}
+function formatReviewAiPrompt(review, cfg = DEFAULTS) {
+  const md = formatReviewMarkdown(review, cfg);
+  const header = String(cfg?.reviewAiPrompt || "").trim() || defaultReviewAiPrompt();
+  const extraLines = formatProjectReviewPromptLines(review, {
+    pinnedLbl: t("reviewView.pinned_lbl"),
+    goalsHeading: t("review.active_project_goals"),
+    outputsHeading: t("review.period_project_outputs"),
+    crossDayHeading: t("reviewView.crossday_threads_title"),
+    durFn: dur
+  });
+  return extraLines.length ? `${header}
+
+${md}
+
+${extraLines.join("\n")}` : `${header}
+
+${md}`;
+}
+
+// src/core/review-maturity.js
+function deriveHistoryStats(periodReview, historyStats) {
+  if (historyStats && Number.isFinite(Number(historyStats.activeDays))) {
+    const activeDays2 = Math.max(0, Number(historyStats.activeDays) || 0);
+    const aiActiveDays2 = Math.max(0, Number(historyStats.aiActiveDays) || 0);
+    const humanActiveDays2 = Math.max(0, Number(historyStats.humanActiveDays) || 0);
+    const spanDays = Math.max(activeDays2, Number(historyStats.spanDays) || 0);
+    return { activeDays: activeDays2, aiActiveDays: aiActiveDays2, humanActiveDays: humanActiveDays2, spanDays };
+  }
+  const daily = periodReview?.timeBudget?.daily || [];
+  let activeDays = 0;
+  let aiActiveDays = 0;
+  let humanActiveDays = 0;
+  for (const d of daily) {
+    const h = (d.mainline || 0) + (d.tasks || 0) + (d.events || 0) + (d.reviewCards || 0) + (d.games || 0);
+    const a = d.aiWall || 0;
+    if (h > 0) humanActiveDays++;
+    if (a > 0) aiActiveDays++;
+    if (h > 0 || a > 0) activeDays++;
+  }
+  if (!activeDays && (periodReview?.activeDays || 0) > 0) {
+    activeDays = periodReview.activeDays;
+  }
+  return { activeDays, aiActiveDays, humanActiveDays, spanDays: daily.length || periodReview?.daysCount || 0 };
+}
+function buildGates(review, hist, opts) {
+  const e = review?.estimate || {};
+  const tb = review?.timeBudget || {};
+  const ha = review?.humanAi || {};
+  const fr = review?.rhythm?.fragmentation || {};
+  const ai = review?.agentInsights || {};
+  const al = ai.alignment || {};
+  const hourly = review?.rhythm?.hourly || [];
+  const weeklyTrend = review?.weeklyTrend || [];
+  const totalSessions = Number(al.totalSessions) || 0;
+  const aiWall = Number(tb.aiWall) || 0;
+  const estN = Number(e.n) || 0;
+  const trendN = weeklyTrend.length;
+  const maxCatN = (e.byCat || []).reduce((mx, c) => Math.max(mx, Number(c.n) || 0), 0);
+  const focusEvents = Math.max(Number(fr.totalSegs) || 0, (Number(fr.pomoDoneCount) || 0) + (Number(fr.pomoInterruptedCount) || 0));
+  const periodActiveDays = Math.max(0, Number(review?.activeDays) || 0);
+  const recordedTotal = Number(tb.recordedTotal) || 0;
+  const recordedPerDay = periodActiveDays > 0 ? recordedTotal / periodActiveDays : 0;
+  const humanMin = Number(ha.humanMin) || 0;
+  const aiWallTotal = Number(ha.aiWallTotal) || 0;
+  const activeHours = hourly.filter((h) => (h.workMin || 0) > 0 || (h.aiMin || 0) > 0).length;
+  const streamAllowed = opts.streamAllowed !== false;
+  const streamReady = streamAllowed && hist.activeDays >= 7 && (hist.aiActiveDays >= 3 || hist.humanActiveDays >= 7);
+  return {
+    ai: {
+      ready: totalSessions >= 2 || aiWall >= 15,
+      reason: totalSessions >= 2 || aiWall >= 15 ? "ok" : "low_ai",
+      current: Math.max(totalSessions, aiWall >= 15 ? 2 : 0),
+      target: 2
+    },
+    estimate: {
+      ready: estN >= 3,
+      partial: estN >= 1 && estN <= 2,
+      reason: estN >= 3 ? "ok" : estN > 0 ? "partial" : "none",
+      current: estN,
+      target: 3
+    },
+    estimateTrend: {
+      ready: trendN >= 2,
+      reason: trendN >= 2 ? "ok" : "few_weeks",
+      current: trendN,
+      target: 2
+    },
+    categoryCal: {
+      ready: maxCatN >= 2,
+      reason: maxCatN >= 2 ? "ok" : "few_cat_samples",
+      current: maxCatN,
+      target: 2
+    },
+    focus: {
+      ready: focusEvents >= 2,
+      reason: focusEvents >= 2 ? "ok" : "few_focus_segs",
+      current: focusEvents,
+      target: 2
+    },
+    unrecordedGap: {
+      ready: periodActiveDays > 0 && recordedPerDay >= 120,
+      reason: periodActiveDays > 0 && recordedPerDay >= 120 ? "ok" : "sparse_daily",
+      current: Math.round(recordedPerDay),
+      target: 120
+    },
+    leverage: {
+      ready: humanMin >= 30 && aiWallTotal >= 15,
+      reason: humanMin >= 30 && aiWallTotal >= 15 ? "ok" : "single_track",
+      current: Math.min(humanMin, aiWallTotal * 2),
+      target: 30
+    },
+    rhythm24h: {
+      ready: activeHours >= 3 && recordedTotal >= 30,
+      reason: activeHours >= 3 && recordedTotal >= 30 ? "ok" : "few_hours",
+      current: activeHours,
+      target: 3
+    },
+    streamHero: {
+      ready: streamReady,
+      reason: !streamAllowed ? "locked" : streamReady ? "ok" : "few_days",
+      current: hist.activeDays,
+      target: 7
+    }
+  };
+}
+function buildHeadlineMetrics(review, hist, gates) {
+  const e = review?.estimate || {};
+  const tb = review?.timeBudget || {};
+  const f = review?.fulfillment || {};
+  const ha = review?.humanAi || {};
+  const fr = review?.rhythm?.fragmentation || {};
+  const ai = review?.agentInsights || {};
+  const al = ai.alignment || {};
+  const totalDone = (f.plannedDone || 0) + (f.unplannedDone || 0);
+  const metrics = [];
+  if (gates.ai.ready) {
+    const namedProjs = (ai.projects || []).filter((p) => p.key !== AI_PROJ_OTHER_KEY);
+    const projCount = namedProjs.length || (ai.projects || []).length;
+    if (projCount > 0) {
+      metrics.push({
+        id: "ai_projects",
+        kind: "ai",
+        labelKey: "reviewView.kpi_ai_projects",
+        valueText: String(projCount),
+        subText: namedProjs[0]?.name || t("reviewView.kpi_sessions_tpl", { v0: al.totalSessions || 0 }),
+        source: "ai"
+      });
+    }
+    const aiOutMin = (ha.aiAgentTotal || 0) > 0 ? ha.aiAgentTotal : ha.aiWallTotal || 0;
+    if (aiOutMin > 0) {
+      metrics.push({
+        id: "ai_output",
+        kind: "ai",
+        labelKey: "reviewView.kpi_ai_output",
+        valueText: dur(aiOutMin),
+        subText: t("reviewView.kpi_ai_output_sub_tpl", {
+          v0: dur(ha.aiWallTotal || 0),
+          v1: fmtTok(ha.aiTokensTotal || 0)
+        }),
+        source: "ai"
+      });
+    }
+    if ((al.totalAgentMin || 0) > 0) {
+      const alignedMin = (al.mainline?.agentMin || 0) + (al.planned?.agentMin || 0);
+      const hasManualPlan = alignedMin > 0 || (al.alignedMin || 0) > 0;
+      const journaledPct = Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100);
+      const unlinkedPct = Math.max(0, 100 - journaledPct);
+      const alignedPct = Math.round((al.alignedRate || 0) * 100);
+      const shownPct = hasManualPlan ? alignedPct : journaledPct;
+      metrics.push({
+        id: "ai_alignment",
+        kind: "alignment",
+        labelKey: hasManualPlan ? "reviewView.kpi_plan_alignment" : "reviewView.kpi_journal_coverage",
+        valueText: `${shownPct}%`,
+        subText: hasManualPlan ? t("reviewView.kpi_alignment_sub_tpl", { v0: Math.round((al.mainlineRate || 0) * 100), v1: unlinkedPct }) : t("reviewView.kpi_journal_cov_sub_tpl", { v0: journaledPct, v1: unlinkedPct }),
+        tone: shownPct < 45 ? "is-warn" : shownPct >= 75 ? "is-ok" : "",
+        source: "hybrid"
+      });
+    }
+    if (gates.leverage.ready) {
+      metrics.push({
+        id: "leverage",
+        kind: "leverage",
+        labelKey: "reviewView.kpi_human_ai_leverage",
+        valueText: `×${(ha.leverageRatio || 0).toFixed(1)}`,
+        subText: t("reviewView.kpi_leverage_sub_tpl", { v0: dur(ha.humanMin || 0), v1: dur(ha.aiWallTotal || 0) }),
+        source: "hybrid"
+      });
+    } else if ((ai.concurrency?.maxConcurrent || 0) >= 2) {
+      metrics.push({
+        id: "peak_concurrency",
+        kind: "concurrency",
+        labelKey: "reviewView.kpi_peak_concurrency",
+        valueText: t("reviewView.kpi_peak_val_tpl", { v0: ai.concurrency.maxConcurrent }),
+        subText: t("reviewView.kpi_concurrent_sub_tpl", { v0: dur(ai.concurrency.concurrentMin || 0) }),
+        source: "ai"
+      });
+    } else if ((f.mainTotal || 0) > 0 || (f.plannedTotal || 0) > 0) {
+      const rate = f.mainTotal ? f.mainRate : f.plannedRate;
+      metrics.push({
+        id: "fulfillment",
+        kind: "fulfillment",
+        labelKey: "reviewView.mainline_fulfillment",
+        valueText: `${Math.round((rate || 0) * 100)}%`,
+        subText: t("reviewView.kpi_fulfillment_sub_tpl", { v0: f.mainDone || 0, v1: f.mainTotal || 0, v2: f.plannedDone || 0, v3: f.plannedTotal || 0 }),
+        tone: (f.stalledCount || 0) > 0 ? "is-warn" : "",
+        source: "human"
+      });
+    }
+  } else {
+    if ((f.mainTotal || 0) > 0 || (f.plannedTotal || 0) > 0) {
+      const rate = f.mainTotal ? f.mainRate : f.plannedRate;
+      metrics.push({
+        id: "fulfillment",
+        kind: "fulfillment",
+        labelKey: "reviewView.mainline_fulfillment",
+        valueText: `${Math.round((rate || 0) * 100)}%`,
+        subText: t("reviewView.kpi_fulfillment_sub_tpl", { v0: f.mainDone || 0, v1: f.mainTotal || 0, v2: f.plannedDone || 0, v3: f.plannedTotal || 0 }),
+        tone: (f.stalledCount || 0) > 0 ? "is-warn" : "",
+        source: "human"
+      });
+    } else if (totalDone > 0) {
+      metrics.push({
+        id: "done_count",
+        kind: "fulfillment",
+        labelKey: "reviewView.kpi_done_tasks",
+        valueText: t("reviewView.kpi_done_val_tpl", { v0: totalDone }),
+        subText: t("reviewView.kpi_active_days_sub_tpl", { v0: Math.max(1, review?.activeDays || hist.activeDays) }),
+        source: "human"
+      });
+    }
+    const investedMin = (ha.humanMin || 0) > 0 ? ha.humanMin : tb.recordedTotal || 0;
+    if (investedMin > 0) {
+      metrics.push({
+        id: "human_invested",
+        kind: "focus",
+        labelKey: "reviewView.kpi_recorded_focus",
+        valueText: dur(investedMin),
+        subText: t("reviewView.kpi_recorded_sub_tpl", { v0: dur(tb.mainline || 0), v1: dur(tb.events || 0) }),
+        source: "human"
+      });
+    }
+    if (gates.focus.ready && (fr.avgSegMin || 0) > 0) {
+      metrics.push({
+        id: "focus_block",
+        kind: "focus",
+        labelKey: "reviewView.kpi_avg_focus_block",
+        valueText: dur(fr.avgSegMin),
+        subText: t("reviewView.avg_block_pomo_events_d_tpl", {
+          v0: fr.pomoDoneCount || 0,
+          v1: fr.pomoInterruptedCount || 0,
+          v2: (fr.avgEventsPerDay || 0).toFixed(1)
+        }),
+        tone: (fr.pomoInterruptRate || 0) > 0.35 ? "is-warn" : "",
+        source: "human"
+      });
+    }
+    if (gates.estimate.ready) {
+      metrics.push({
+        id: "estimate_ratio",
+        kind: "estimate",
+        labelKey: "review.estimate_accuracy",
+        valueText: `×${(e.ratio || 1).toFixed(2)}`,
+        subText: t("reviewView.tasks_close_med_tpl", { v0: e.n || 0, v1: e.close || 0, v2: (e.median || 1).toFixed(1) }),
+        tone: e.ratio > 1.2 ? "is-warn" : e.ratio <= 1.1 ? "is-ok" : "",
+        source: "human"
+      });
+    }
+  }
+  if (metrics.length < 2) {
+    if (!metrics.some((m) => m.id === "done_count") && totalDone > 0) {
+      metrics.push({
+        id: "done_count",
+        kind: "fulfillment",
+        labelKey: "reviewView.kpi_done_tasks",
+        valueText: t("reviewView.kpi_done_val_tpl", { v0: totalDone }),
+        subText: t("reviewView.kpi_active_days_sub_tpl", { v0: Math.max(1, review?.activeDays || hist.activeDays) }),
+        source: "human"
+      });
+    }
+  }
+  if (metrics.length < 2) {
+    metrics.push({
+      id: "active_days",
+      kind: "activity",
+      labelKey: "reviewView.kpi_active_days",
+      valueText: t("reviewView.d_tpl", { v0: Math.max(hist.activeDays, review?.activeDays || 0) }),
+      subText: t("reviewView.kpi_period_days_sub_tpl", { v0: review?.daysCount || 1 }),
+      source: gates.ai.ready ? "hybrid" : "human"
+    });
+  }
+  return metrics.slice(0, 4);
+}
+function buildActionSignals(review, gates) {
+  const f = review?.fulfillment || {};
+  const ai = review?.agentInsights || {};
+  const al = ai.alignment || {};
+  const e = review?.estimate || {};
+  const signals = [];
+  const mainRoll = (f.rollovers || []).find((r) => !r.done && r.isMain) || (f.rollovers || []).find((r) => !r.done && r.daysSeen >= 3);
+  if (mainRoll) {
+    signals.push({
+      id: `rollover:${mainRoll.key}`,
+      kind: "rollover",
+      severity: mainRoll.isMain ? "warn" : "info",
+      title: mainRoll.label,
+      meta: t("reviewView.sig_rollover_tpl", { v0: mainRoll.daysSeen, v1: mainRoll.latestDay || "" }),
+      jump: mainRoll.path ? { type: "file", path: mainRoll.path, line: mainRoll.line ?? 0 } : null
+    });
+  }
+  if (gates.ai.ready) {
+    const mismatch = findPriorityInvestmentMismatch(ai.projects || [], ai.deckProjects || []);
+    if (mismatch) {
+      const ng = mismatch.neglected;
+      signals.push({
+        id: `priority_gap:${ng.name}`,
+        kind: "priority_gap",
+        severity: "warn",
+        title: t("reviewView.sig_priority_gap_title_tpl", { v0: ng.name }),
+        meta: t("reviewView.sig_priority_gap_meta_tpl", {
+          v0: ng.priority || t("reviewView.pinned_lbl"),
+          v1: dur(ng.agentMin),
+          v2: Math.round(mismatch.unprioritizedShare * 100),
+          v3: dur(mismatch.unprioritizedMin)
+        }),
+        jump: {
+          type: "project_board",
+          project: ng.name,
+          cwd: ng.cwd || "",
+          notePath: ng.notePath || "",
+          viewMode: ng.hasLiveBlocker ? "decision" : "board"
+        }
+      });
+    } else if (review?.mode !== "day" && ai.cooledProjects?.length) {
+      const cp = ai.cooledProjects[0];
+      signals.push({
+        id: `cooled:${cp.name}`,
+        kind: "cooled_project",
+        severity: "info",
+        title: t("reviewView.sig_cooled_title_tpl", { v0: cp.name }),
+        meta: t("reviewView.sig_cooled_meta_tpl", { v0: dur(cp.prevMin), v1: dur(cp.agentMin || 0) }),
+        jump: {
+          type: "overview_stream",
+          project: cp.name,
+          cwd: cp.cwd || "",
+          notePath: cp.notePath || "",
+          viewMode: cp.hasLiveBlocker ? "decision" : "board"
+        }
+      });
+    }
+    const crossTh = (ai.crossDayThreads || []).find((th) => th && (th.daysCount >= 2 || th.totalTurns >= 20 && th.totalMin >= 45));
+    if (crossTh) {
+      signals.push({
+        id: `crossday:${crossTh.sid}`,
+        kind: "cross_day_thread",
+        severity: crossTh.err || crossTh.limit ? "warn" : "info",
+        title: crossTh.title || crossTh.project,
+        meta: t("reviewView.sig_crossday_meta_tpl", {
+          v0: crossTh.daysCount,
+          v1: crossTh.totalTurns,
+          v2: dur(crossTh.totalMin),
+          v3: crossTh.project || "—"
+        }),
+        jump: crossTh.sid ? { type: "session", sid: crossTh.sid, agent: crossTh.agent } : null
+      });
+    }
+    const drift = (al.topDriftDirs || []).find((d) => d.dir && d.dir !== "?" && d.dir !== "~" && (d.agentMin || 0) >= 15);
+    if (drift) {
+      const dProj = (ai.deckProjects || []).find((p) => looseProjKey(p.name) === looseProjKey(drift.dir));
+      signals.push({
+        id: `drift:${drift.dir}`,
+        kind: "drift",
+        severity: "warn",
+        title: drift.dir,
+        meta: t("reviewView.sig_drift_tpl", { v0: dur(drift.agentMin), v1: drift.sessions || 1 }),
+        jump: {
+          type: "overview_stream",
+          project: drift.dir,
+          cwd: dProj?.cwd || "",
+          notePath: dProj?.notePath || "",
+          viewMode: dProj?.hasLiveBlocker ? "decision" : "board"
+        }
+      });
+    }
+    const fTask = ai.friction?.tasks?.[0];
+    const fSess = (ai.friction?.highTurnUnlinked || []).find((s) => s && s.sid !== crossTh?.sid) || null;
+    if (fTask) {
+      signals.push({
+        id: `friction:${fTask.day}:${fTask.label}`,
+        kind: "friction",
+        severity: "warn",
+        title: cleanLabel(fTask.label).replace(/^🤖\s*/, "") || fTask.label,
+        meta: t("reviewView.sig_friction_task_tpl", {
+          v0: fTask.aiTurns || 0,
+          v1: fTask.aiSessions || 1,
+          v2: dur(fTask.actual || 0)
+        }),
+        jump: fTask.path ? { type: "file", path: fTask.path, line: fTask.line ?? 0 } : null
+      });
+    } else if (fSess) {
+      signals.push({
+        id: `friction_sess:${fSess.sid}`,
+        kind: "friction",
+        severity: "info",
+        title: fSess.title || fSess.dir,
+        meta: t("reviewView.t_tpl", { v0: fSess.turns || 0, v1: dur(fSess.agentMin || 0) }),
+        jump: fSess.sid ? { type: "session", sid: fSess.sid, agent: fSess.agent } : null
+      });
+    }
+    if (signals.length < 3 && (ai.switching?.maxProjectsDay?.count || 0) >= 4 && (ai.switching?.avgProjectsPerDay || 0) >= 3) {
+      signals.push({
+        id: "switching",
+        kind: "project_switching",
+        severity: "info",
+        title: t("reviewView.sig_switching_title"),
+        meta: t("reviewView.sig_switching_meta_tpl", {
+          v0: ai.switching.avgProjectsPerDay,
+          v1: ai.switching.maxProjectsDay.count,
+          v2: String(ai.switching.maxProjectsDay.dateStr || "").slice(5)
+        }),
+        jump: { type: "overview_stream" }
+      });
+    }
+  }
+  if (signals.length < 2 && gates.estimate.ready && e.worstOver?.length) {
+    const topOver = e.worstOver[0];
+    signals.push({
+      id: `over:${topOver.reasonKey || topOver.label}`,
+      kind: "estimate",
+      severity: "info",
+      title: topOver.label,
+      meta: t("reviewView.sig_overrun_tpl", { v0: dur(topOver.est), v1: dur(topOver.actual) }),
+      jump: topOver.path ? { type: "file", path: topOver.path, line: topOver.line ?? 0 } : null
+    });
+  }
+  return signals.slice(0, 3);
+}
+function buildUnlockHints(gates, stage, hist, opts) {
+  const hints = [];
+  if (!gates.streamHero.ready && opts.streamAllowed !== false) {
+    const remDays = Math.max(0, 7 - hist.activeDays);
+    const remTrack = hist.activeDays >= 7 ? Math.max(1, Math.min(Math.max(0, 3 - hist.aiActiveDays), Math.max(0, 7 - hist.humanActiveDays))) : remDays;
+    const rem = Math.max(1, remTrack);
+    hints.push({
+      id: "streamHero",
+      textKey: "reviewView.unlock_stream_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 7
+    });
+  }
+  if (!gates.estimate.ready) {
+    const rem = Math.max(1, 3 - gates.estimate.current);
+    hints.push({
+      id: "estimate",
+      textKey: "reviewView.unlock_estimate_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 3
+    });
+  } else if (!gates.estimateTrend.ready) {
+    const rem = Math.max(1, 2 - gates.estimateTrend.current);
+    hints.push({
+      id: "estimateTrend",
+      textKey: "reviewView.unlock_trend_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 2
+    });
+  }
+  if (!gates.rhythm24h.ready && stage === "seed") {
+    const rem = Math.max(1, 3 - gates.rhythm24h.current);
+    hints.push({
+      id: "rhythm24h",
+      textKey: "reviewView.unlock_rhythm_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 3
+    });
+  }
+  hints.sort((a, b) => a.remaining / a.target - b.remaining / b.target);
+  return hints.slice(0, 3);
+}
+function assessReviewMaturity(periodReview, historyStats = null, opts = {}) {
+  const hist = deriveHistoryStats(periodReview, historyStats);
+  const isFullOverride = opts.displayMode === "full";
+  const stage = hist.activeDays <= 3 ? "seed" : hist.activeDays <= 13 ? "sprout" : "mature";
+  const gates = buildGates(periodReview, hist, opts);
+  const f = periodReview?.fulfillment || {};
+  const ha = periodReview?.humanAi || {};
+  const tb = periodReview?.timeBudget || {};
+  const ai = periodReview?.agentInsights || {};
+  const e = periodReview?.estimate || {};
+  let profile = "minimal";
+  if (stage === "seed") {
+    if (gates.ai.ready && gates.leverage.ready) profile = "hybrid";
+    else if (gates.ai.ready) profile = "ai";
+    else if (gates.estimate.ready) profile = "human";
+  } else if (gates.ai.ready && (gates.leverage.ready || gates.estimate.ready || (ha.humanMin || 0) >= 30)) {
+    profile = "hybrid";
+  } else if (gates.ai.ready) {
+    profile = "ai";
+  } else if (gates.estimate.ready || gates.focus.ready || (ha.humanMin || 0) >= 30 || (tb.recordedTotal || 0) > 0 || (f.plannedDone || 0) > 0 || (f.unplannedDone || 0) > 0) {
+    profile = "human";
+  }
+  const allowTrend = opts.showTrend !== false;
+  const allowRhythm = opts.showRhythm !== false;
+  const allowAiSynergy = opts.showAiSynergy !== false;
+  const hasAiHeroData = (ai.projects || []).length > 0 || (ai.alignment?.totalAgentMin || 0) > 0;
+  const hasHumanHeroData = (tb.recordedTotal || 0) > 0 || isFullOverride && (tb.spanTotal || 0) > 0;
+  const projectAlignment = gates.ai.ready && hasAiHeroData || !gates.ai.ready && hasHumanHeroData ? "hero" : isFullOverride && ai.hasData ? "hero" : "hidden";
+  const hasEstData = (e.n || 0) > 0 || (e.worstOver || []).length > 0 || (e.worstUnder || []).length > 0 || allowTrend && (periodReview?.weeklyTrend || []).length >= 2 || (e.byCat || []).length > 0;
+  const manualEstimate = gates.estimate.ready || gates.estimate.partial || isFullOverride && hasEstData ? "drawer" : "hidden";
+  const unlockHints = buildUnlockHints(gates, stage, hist, opts);
+  const defaultOverviewView = gates.streamHero.ready && (stage === "mature" || hist.aiActiveDays >= 3) ? "stream" : "dial";
+  return {
+    stage,
+    profile,
+    isFullOverride,
+    gates,
+    modules: {
+      headline: "hero",
+      projectAlignment,
+      actionSignals: "primary",
+      aiSynergy: allowAiSynergy && (gates.ai.ready || isFullOverride && Boolean(ai.hasData)) ? "drawer" : "hidden",
+      rhythm24h: allowRhythm && (gates.rhythm24h.ready || gates.focus.ready || isFullOverride && ((tb.recordedTotal || 0) > 0 || (tb.unrecorded || 0) > 0)) ? "drawer" : "hidden",
+      manualEstimate,
+      rollovers: (f.rollovers || []).length > 0 ? "drawer" : "hidden",
+      unlockStrip: !isFullOverride && unlockHints.length > 0 ? "visible" : "hidden"
+    },
+    headlineMetrics: buildHeadlineMetrics(periodReview, hist, gates),
+    actionSignals: buildActionSignals(periodReview, gates),
+    unlockHints,
+    defaultOverviewView
+  };
+}
+function assessOverviewDefaultView(days = [], { streamAllowed = true } = {}) {
+  let activeDays = 0;
+  let aiActiveDays = 0;
+  let humanActiveDays = 0;
+  let hasStreamData = false;
+  for (const d of days || []) {
+    if (!d) continue;
+    const hasHuman = (d.humanMin || 0) > 0 || (d.doneN || 0) > 0 || (d.segs || []).some((s) => s.k !== "ai");
+    const hasAi = (d.aiMin || 0) > 0 || (d.ai || []).length > 0 || (d.aiProj || []).length > 0 || Object.values(d.aiModels || {}).some((v) => Number(v) > 0) || Object.values(d.aiAgents || {}).some((v) => Number(v) > 0);
+    if (hasHuman) humanActiveDays++;
+    if (hasAi) aiActiveDays++;
+    if (hasHuman || hasAi || d.has) activeDays++;
+    if (hasAi || (d.segs || []).some((s) => s.b > s.a)) hasStreamData = true;
+  }
+  const stage = activeDays <= 3 ? "seed" : activeDays <= 13 ? "sprout" : "mature";
+  const streamReady = streamAllowed !== false && activeDays >= 7 && (aiActiveDays >= 3 || humanActiveDays >= 7) && hasStreamData;
+  const defaultView = streamReady && (stage === "mature" || aiActiveDays >= 3) ? "stream" : "dial";
+  return {
+    stage,
+    defaultView,
+    historyStats: { activeDays, aiActiveDays, humanActiveDays, spanDays: (days || []).length }
+  };
+}
+
+// src/ui/overview/panel.js
+var OB18 = __toESM(require("obsidian"), 1);
+
 // src/core/overview-analysis.js
 var OVERVIEW_META_VERSION = 1;
 var DEFAULT_OVERVIEW_META = {
@@ -15949,6 +17603,18 @@ function computeCorrelations(days = [], ratings = {}) {
     (d) => d.first,
     "time"
   );
+  if (days.some((d) => (d.aiProjCount || 0) >= 1)) {
+    add(
+      "multi-proj-focus",
+      "overview.corr_multip_focus",
+      "overview.corr_multip_a",
+      "overview.corr_multip_b",
+      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 4),
+      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 1 && d.aiProjCount <= 2),
+      (d) => d.avgLen,
+      "dur"
+    );
+  }
   return out;
 }
 function formatCorrValue(v, kind) {
@@ -16321,6 +17987,2431 @@ function formatOverviewSuggestionMarkdown(rangeDays, sugg) {
   - ${sugg.why}`;
 }
 
+// src/ui/chart-export.js
+var OB15 = __toESM(require("obsidian"), 1);
+
+// src/core/name-redact.js
+var COMPOUND_SURNAMES = [
+  "欧阳",
+  "司马",
+  "上官",
+  "诸葛",
+  "夏侯",
+  "东方",
+  "皇甫",
+  "尉迟",
+  "公孙",
+  "慕容",
+  "长孙",
+  "宇文",
+  "司徒",
+  "司空",
+  "端木"
+];
+var SINGLE_SURNAMES = /* @__PURE__ */ new Set([
+  "赵",
+  "钱",
+  "孙",
+  "李",
+  "周",
+  "吴",
+  "郑",
+  "王",
+  "冯",
+  "陈",
+  "褚",
+  "卫",
+  "蒋",
+  "沈",
+  "韩",
+  "杨",
+  "朱",
+  "秦",
+  "尤",
+  "许",
+  "何",
+  "吕",
+  "施",
+  "张",
+  "孔",
+  "曹",
+  "严",
+  "华",
+  "金",
+  "魏",
+  "陶",
+  "姜",
+  "戚",
+  "谢",
+  "邹",
+  "喻",
+  "柏",
+  "水",
+  "窦",
+  "章",
+  "云",
+  "苏",
+  "潘",
+  "葛",
+  "奚",
+  "范",
+  "彭",
+  "郎",
+  "鲁",
+  "韦",
+  "昌",
+  "马",
+  "苗",
+  "凤",
+  "花",
+  "方",
+  "俞",
+  "任",
+  "袁",
+  "柳",
+  "酆",
+  "鲍",
+  "史",
+  "唐",
+  "费",
+  "廉",
+  "岑",
+  "薛",
+  "雷",
+  "贺",
+  "倪",
+  "汤",
+  "滕",
+  "殷",
+  "罗",
+  "毕",
+  "郝",
+  "邬",
+  "安",
+  "常",
+  "乐",
+  "于",
+  "时",
+  "傅",
+  "皮",
+  "卞",
+  "齐",
+  "康",
+  "伍",
+  "余",
+  "元",
+  "卜",
+  "顾",
+  "孟",
+  "平",
+  "黄",
+  "和",
+  "穆",
+  "萧",
+  "尹",
+  "姚",
+  "邵",
+  "湛",
+  "汪",
+  "祁",
+  "毛",
+  "禹",
+  "狄",
+  "米",
+  "贝",
+  "明",
+  "臧",
+  "计",
+  "伏",
+  "成",
+  "戴",
+  "谈",
+  "宋",
+  "茅",
+  "庞",
+  "熊",
+  "纪",
+  "舒",
+  "屈",
+  "项",
+  "祝",
+  "董",
+  "梁",
+  "杜",
+  "阮",
+  "蓝",
+  "闵",
+  "席",
+  "季",
+  "麻",
+  "强",
+  "贾",
+  "路",
+  "娄",
+  "江",
+  "童",
+  "颜",
+  "郭",
+  "梅",
+  "盛",
+  "林",
+  "刁",
+  "钟",
+  "徐",
+  "邱",
+  "骆",
+  "高",
+  "夏",
+  "蔡",
+  "田",
+  "樊",
+  "胡",
+  "凌",
+  "霍",
+  "虞",
+  "万",
+  "支",
+  "柯",
+  "管",
+  "卢",
+  "莫",
+  "房",
+  "裘",
+  "缪",
+  "干",
+  "解",
+  "应",
+  "宗",
+  "丁",
+  "宣",
+  "邓",
+  "郁",
+  "单",
+  "杭",
+  "洪",
+  "包",
+  "诸",
+  "左",
+  "石",
+  "崔",
+  "吉",
+  "龚",
+  "程",
+  "嵇",
+  "邢",
+  "陆",
+  "荣",
+  "翁",
+  "荀",
+  "羊",
+  "惠",
+  "甄",
+  "曲",
+  "家",
+  "封",
+  "芮",
+  "储",
+  "靳",
+  "汲",
+  "邴",
+  "糜",
+  "松",
+  "井",
+  "段",
+  "富",
+  "巫",
+  "乌",
+  "焦",
+  "巴",
+  "弓",
+  "牧",
+  "隗",
+  "山",
+  "谷",
+  "车",
+  "侯",
+  "宓",
+  "蓬",
+  "全",
+  "郗",
+  "班",
+  "仰",
+  "秋",
+  "仲",
+  "伊",
+  "宫",
+  "宁",
+  "仇",
+  "栾",
+  "暴",
+  "甘",
+  "厉",
+  "戎",
+  "祖",
+  "武",
+  "符",
+  "刘",
+  "景",
+  "詹",
+  "束",
+  "龙",
+  "叶",
+  "幸",
+  "司",
+  "韶",
+  "郜",
+  "黎",
+  "蓟",
+  "薄",
+  "印",
+  "宿",
+  "白",
+  "怀",
+  "蒲",
+  "邰",
+  "从",
+  "鄂",
+  "索",
+  "咸",
+  "籍",
+  "赖",
+  "卓",
+  "蔺",
+  "屠",
+  "蒙",
+  "池",
+  "乔",
+  "阴",
+  "胥",
+  "能",
+  "苍",
+  "双",
+  "闻",
+  "莘",
+  "党",
+  "翟",
+  "谭",
+  "贡",
+  "劳",
+  "逄",
+  "姬",
+  "申",
+  "扶",
+  "堵",
+  "冉",
+  "宰",
+  "郦",
+  "雍",
+  "桑",
+  "桂",
+  "濮",
+  "牛",
+  "寿",
+  "通",
+  "边",
+  "扈",
+  "燕",
+  "冀",
+  "浦",
+  "尚",
+  "农",
+  "温",
+  "别",
+  "庄",
+  "晏",
+  "柴",
+  "瞿",
+  "阎",
+  "充",
+  "慕",
+  "连",
+  "茹",
+  "习",
+  "宦",
+  "艾",
+  "鱼",
+  "容",
+  "向",
+  "古",
+  "易",
+  "慎",
+  "戈",
+  "廖",
+  "庾",
+  "终",
+  "暨",
+  "居",
+  "衡",
+  "步",
+  "都",
+  "耿",
+  "满",
+  "弘",
+  "匡",
+  "国",
+  "文",
+  "寇",
+  "广",
+  "禄",
+  "阙",
+  "东",
+  "欧",
+  "利",
+  "师",
+  "巩",
+  "聂",
+  "晁",
+  "勾",
+  "敖",
+  "融",
+  "冷",
+  "訾",
+  "辛",
+  "阚",
+  "那",
+  "简",
+  "饶",
+  "空",
+  "曾",
+  "毋",
+  "沙",
+  "养",
+  "鞠",
+  "须",
+  "丰",
+  "巢",
+  "关",
+  "蒯",
+  "相",
+  "查",
+  "后",
+  "荆",
+  "红",
+  "游",
+  "竺",
+  "权",
+  "逯",
+  "盖",
+  "益",
+  "桓",
+  "公",
+  "魏",
+  "楚",
+  "肖",
+  "涂",
+  "樊"
+]);
+var SINGLE_SURNAME_ALT = [...SINGLE_SURNAMES].join("");
+var COMPOUND_SURNAME_ALT = COMPOUND_SURNAMES.join("|");
+var TITLES_ALT = [
+  "工程师",
+  "老师",
+  "经理",
+  "主任",
+  "院长",
+  "教授",
+  "博士",
+  "医生",
+  "大夫",
+  "律师",
+  "总监",
+  "主管",
+  "厂长",
+  "局长",
+  "科长",
+  "校长",
+  "会长",
+  "部长",
+  "组长",
+  "队长",
+  "班长",
+  "同学",
+  "先生",
+  "女士",
+  "小姐",
+  "师傅",
+  "学长",
+  "学姐",
+  "学弟",
+  "学妹",
+  "师兄",
+  "师姐",
+  "大佬",
+  "太太",
+  "总",
+  "哥",
+  "姐",
+  "叔",
+  "姨",
+  "伯",
+  "嫂"
+].join("|");
+var KINSHIP_TITLES = /* @__PURE__ */ new Set(["哥", "姐", "叔", "姨", "伯", "嫂"]);
+var SURNAME_TITLE_RE = new RegExp(`(${COMPOUND_SURNAME_ALT}|[${SINGLE_SURNAME_ALT}])(${TITLES_ALT})`, "g");
+var NICK_BLACKLIST = /* @__PURE__ */ new Set([
+  "小红书",
+  "小程序",
+  "小组件",
+  "小老板",
+  "小问题",
+  "小故事",
+  "小时",
+  "小说",
+  "小学",
+  "小节",
+  "小组",
+  "小结",
+  "小计",
+  "小心",
+  "小钱",
+  "小金",
+  "小车",
+  "小马",
+  "小牛",
+  "小羊",
+  "小狗",
+  "小猫",
+  "小白",
+  "小黑",
+  "小黄",
+  "小青",
+  "小蓝",
+  "小紫",
+  "小绿",
+  "小方",
+  "小周",
+  "小段",
+  "小唐",
+  "老问题",
+  "老版本",
+  "老朋友",
+  "老同学",
+  "老同事",
+  "老家",
+  "老公",
+  "老婆",
+  "老妈",
+  "老爸",
+  "老师",
+  "老板",
+  "老旧",
+  "老早",
+  "老实",
+  "老是",
+  "老人",
+  "老化",
+  "老友",
+  "老套",
+  "老黄",
+  "老白",
+  "老钱",
+  "阿弥",
+  "阿姨",
+  "阿公",
+  "阿婆",
+  "阿妈",
+  "阿爸"
+]);
+var CN_STOPWORDS = /* @__PURE__ */ new Set([
+  "大家",
+  "团队",
+  "客户",
+  "朋友",
+  "家人",
+  "同事",
+  "同学",
+  "老师",
+  "老板",
+  "领导",
+  "产品",
+  "设计",
+  "开发",
+  "前端",
+  "后端",
+  "测试",
+  "运营",
+  "甲方",
+  "乙方",
+  "对方",
+  "自己",
+  "别人",
+  "他人",
+  "官方",
+  "客服",
+  "物业",
+  "医生",
+  "律师",
+  "买家",
+  "卖家",
+  "用户",
+  "全员",
+  "众人",
+  "群友",
+  "网友",
+  "读者",
+  "粉丝",
+  "方案",
+  "方法",
+  "方向",
+  "方式",
+  "方便",
+  "方面",
+  "文章",
+  "文档",
+  "文案",
+  "文本",
+  "文件",
+  "文字",
+  "文化",
+  "文明",
+  "周报",
+  "周末",
+  "周期",
+  "周会",
+  "周一",
+  "周二",
+  "周三",
+  "周四",
+  "周五",
+  "周六",
+  "周日",
+  "高效",
+  "高频",
+  "高级",
+  "高光",
+  "高亮",
+  "高清",
+  "高考",
+  "高度",
+  "高速",
+  "高手",
+  "高原",
+  "程序",
+  "程度",
+  "流程",
+  "项目",
+  "事项",
+  "选项",
+  "历史",
+  "史料",
+  "时间",
+  "时代",
+  "时刻",
+  "时尚",
+  "范围",
+  "规范",
+  "示范",
+  "管理",
+  "管道",
+  "支持",
+  "支付",
+  "分支",
+  "解决",
+  "解析",
+  "理解",
+  "检查",
+  "排查",
+  "查询",
+  "安排",
+  "安装",
+  "安全",
+  "安静",
+  "对齐",
+  "健康",
+  "容易",
+  "交易",
+  "实施",
+  "应该",
+  "应用",
+  "响应",
+  "宣传",
+  "单独",
+  "单元",
+  "清单",
+  "账单",
+  "包含",
+  "包装",
+  "打包",
+  "左侧",
+  "左右",
+  "颜色",
+  "危险",
+  "路径",
+  "路线",
+  "强调",
+  "增强",
+  "加强",
+  "关于",
+  "对于",
+  "基于",
+  "处于",
+  "属于",
+  "由于",
+  "等于",
+  "允许",
+  "或许",
+  "曾经",
+  "余额",
+  "余量",
+  "其余",
+  "回顾",
+  "照顾",
+  "严格",
+  "严重",
+  "房间",
+  "房子",
+  "经验",
+  "经常",
+  "已经",
+  "干扰",
+  "干活",
+  "任务",
+  "任何",
+  "任意",
+  "常规",
+  "常见",
+  "日常",
+  "万一",
+  "段落",
+  "阶段",
+  "雷区",
+  "白天",
+  "白屏",
+  "空白",
+  "金融",
+  "金句",
+  "金额",
+  "陆续",
+  "登录",
+  "逻辑",
+  "如何",
+  "森林",
+  "马上",
+  "毛病",
+  "钱包",
+  "黄色",
+  "去黄",
+  "叶片",
+  "时钟",
+  "番茄钟",
+  "分钟",
+  "蓝图",
+  "蓝牙",
+  "蓝色",
+  "家庭",
+  "家长",
+  "伙伴",
+  "古德哈特",
+  "古德",
+  "总结",
+  "总计",
+  "总体",
+  "总共",
+  "总量",
+  "总额",
+  "代码",
+  "接口",
+  "需求",
+  "季度",
+  "每日",
+  "每周",
+  "版本",
+  "技术",
+  "市场",
+  "销售",
+  "财务",
+  "法务",
+  "人事",
+  "行政",
+  "本周",
+  "今日",
+  "昨天",
+  "明天",
+  "上午",
+  "下午",
+  "晚上",
+  "周总结",
+  "陈总共",
+  "全部",
+  "完整",
+  "完善",
+  "核对",
+  "改写",
+  "掌握",
+  "评估",
+  "生成",
+  "审查",
+  "定稿",
+  "规划",
+  "汇报",
+  "复盘",
+  "评审",
+  "讨论",
+  "沟通",
+  "对接",
+  "同步",
+  "进度",
+  "结果",
+  "情况",
+  "状态",
+  "安排",
+  "计划",
+  "细节",
+  "内容"
+]);
+var STRUCTURAL_GIVEN_CHARS = /* @__PURE__ */ new Set([..."的了着过在是有不没很太最更也都就还再又被把让往从到为因所但而且或并及这那哪什怎谁"]);
+var CN_CUES = [
+  "发消息给",
+  "打电话给",
+  "回消息给",
+  "回微信给",
+  "介绍给",
+  "推荐给",
+  "同步给",
+  "发给",
+  "转给",
+  "交给",
+  "还给",
+  "借给",
+  "约见",
+  "联系",
+  "对接",
+  "沟通",
+  "回复",
+  "汇报",
+  "拜访",
+  "致电",
+  "私信",
+  "通知",
+  "提醒",
+  "感谢",
+  "采访",
+  "面试",
+  "辅导",
+  "咨询",
+  "委托",
+  "问问",
+  "找找",
+  "和",
+  "跟",
+  "与",
+  "同",
+  "找",
+  "约",
+  "给",
+  "向",
+  "帮",
+  "替",
+  "陪",
+  "带",
+  "接",
+  "送",
+  "见",
+  "请",
+  "问",
+  "催",
+  "等"
+];
+var STRONG_TRUNC_CUES = /* @__PURE__ */ new Set(["见", "找", "约", "给", "陪", "联系", "对接", "致电", "私信", "发给", "转给", "跟", "和"]);
+var CUE_SKIP_NEXT = {
+  同: /* @__PURE__ */ new Set([..."步时样意感行伴胞"]),
+  问: /* @__PURE__ */ new Set([..."题答号诊"]),
+  等: /* @__PURE__ */ new Set([..."待于候级号"]),
+  约: /* @__PURE__ */ new Set([..."定束谈"]),
+  接: /* @__PURE__ */ new Set([..."受收口近入"]),
+  请: /* @__PURE__ */ new Set([..."求假示"]),
+  带: /* @__PURE__ */ new Set([..."来领动宽"]),
+  见: /* @__PURE__ */ new Set([..."面解识效"]),
+  催: /* @__PURE__ */ new Set([..."促化眠"]),
+  帮: /* @__PURE__ */ new Set([..."助忙手"]),
+  替: /* @__PURE__ */ new Set([..."代换补"]),
+  给: /* @__PURE__ */ new Set([..."予力"])
+};
+var CN_BOUNDARY_WORDS = [
+  "1:1",
+  "1on1",
+  "1-on-1",
+  "开会",
+  "吃饭",
+  "午饭",
+  "晚饭",
+  "早饭",
+  "聚餐",
+  "喝茶",
+  "咖啡",
+  "沟通",
+  "对接",
+  "同步",
+  "确认",
+  "汇报",
+  "讨论",
+  "通话",
+  "电话",
+  "视频",
+  "语音",
+  "见面",
+  "约会",
+  "复盘",
+  "评审",
+  "联调",
+  "对焦",
+  "面试",
+  "辅导",
+  "答疑",
+  "交接",
+  "协作",
+  "合作",
+  "协商",
+  "商量",
+  "商议",
+  "请教",
+  "咨询",
+  "拜访",
+  "看病",
+  "复诊",
+  "散步",
+  "逛街",
+  "运动",
+  "打球",
+  "跑步",
+  "健身",
+  "游玩",
+  "旅行",
+  "出差",
+  "签字",
+  "审批",
+  "报销",
+  "请假",
+  "反馈",
+  "建议",
+  "需求",
+  "方案",
+  "消息",
+  "微信",
+  "邮件",
+  "问题",
+  "进度",
+  "文档",
+  "资料",
+  "合同",
+  "报价",
+  "账单",
+  "照片",
+  "礼物",
+  "快递",
+  "录音",
+  "采访",
+  "访谈",
+  "一起",
+  "一块",
+  "的",
+  "了",
+  "在",
+  "去",
+  "来",
+  "说",
+  "聊",
+  "谈",
+  "讲",
+  "问",
+  "回",
+  "复",
+  "看",
+  "吃",
+  "喝",
+  "玩",
+  "买",
+  "做",
+  "写",
+  "改",
+  "发",
+  "转",
+  "交",
+  "签",
+  "过",
+  "碰",
+  "对",
+  "开",
+  "参",
+  "同",
+  "并",
+  "及",
+  "和",
+  "跟",
+  "与",
+  "要"
+];
+var CN_LEADING_SUFFIXES = [
+  "1:1",
+  "1on1",
+  "1-on-1",
+  "同步",
+  "开会",
+  "会议",
+  "沟通",
+  "对接",
+  "讨论",
+  "复盘",
+  "评审",
+  "访谈",
+  "采访",
+  "面试",
+  "通话",
+  "电话",
+  "汇报",
+  "反馈",
+  "约饭",
+  "聚餐",
+  "吃饭",
+  "喝咖啡",
+  "联调",
+  "对焦",
+  "辅导",
+  "答疑",
+  "交接",
+  "签字",
+  "聊"
+];
+var CN_BOUNDARY_RE = new RegExp(
+  `^(?:$|\\s|[、，,;；:：/·|()（）[\\]【】""''!?！？—-]|…|\\.\\.\\.|${CN_BOUNDARY_WORDS.join("|")})`,
+  "i"
+);
+var CN_CHAR_RE = /^[\u4e00-\u9fff]$/;
+var EN_STOPWORDS = /* @__PURE__ */ new Set([
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "sept",
+  "oct",
+  "nov",
+  "dec",
+  "claude",
+  "codex",
+  "antigravity",
+  "deepseek",
+  "workbuddy",
+  "obsidian",
+  "nautilus",
+  "spiral",
+  "agent",
+  "deck",
+  "card",
+  "walk",
+  "team",
+  "product",
+  "design",
+  "review",
+  "api",
+  "pr",
+  "ui",
+  "ux",
+  "qa",
+  "pm",
+  "hr",
+  "it",
+  "ai",
+  "ok",
+  "bug",
+  "fix",
+  "plan",
+  "task",
+  "todo",
+  "doing",
+  "done",
+  "note",
+  "notes",
+  "doc",
+  "docs",
+  "draft",
+  "spec",
+  "test",
+  "tests",
+  "release",
+  "build",
+  "sync",
+  "meeting",
+  "call",
+  "client",
+  "customer",
+  "user",
+  "users",
+  "project",
+  "feature",
+  "update",
+  "report",
+  "morning",
+  "afternoon",
+  "evening",
+  "today",
+  "tomorrow",
+  "yesterday",
+  "week",
+  "month",
+  "google",
+  "apple",
+  "mac",
+  "macos",
+  "windows",
+  "linux",
+  "github",
+  "linear",
+  "slack",
+  "discord",
+  "telegram",
+  "wechat",
+  "zoom",
+  "figma",
+  "notion",
+  "chrome"
+]);
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function isCnChar(ch) {
+  return Boolean(ch) && CN_CHAR_RE.test(ch);
+}
+function isAsciiWord(s) {
+  return /^[A-Za-z0-9_.\s-]+$/.test(s) && /[A-Za-z0-9]/.test(s);
+}
+function isValidCnName(candidate, surnameLen) {
+  if (candidate.includes("某") || CN_STOPWORDS.has(candidate)) return false;
+  const given = candidate.slice(surnameLen);
+  if (!given) return false;
+  for (const ch of given) {
+    if (!isCnChar(ch) || STRUCTURAL_GIVEN_CHARS.has(ch)) return false;
+  }
+  return true;
+}
+function matchCnFullNameAt(str, idx, { allowTruncated = false } = {}) {
+  const rest = str.slice(idx);
+  if (!rest) return null;
+  let surnameLen = 0;
+  for (const cs of COMPOUND_SURNAMES) {
+    if (rest.startsWith(cs)) {
+      surnameLen = cs.length;
+      break;
+    }
+  }
+  if (!surnameLen && SINGLE_SURNAMES.has(rest[0])) {
+    surnameLen = 1;
+  }
+  if (!surnameLen) return null;
+  const shortLen = surnameLen + 1;
+  if (rest.length >= shortLen && isCnChar(rest[shortLen - 1])) {
+    const candShort = rest.slice(0, shortLen);
+    if (isValidCnName(candShort, surnameLen) && CN_BOUNDARY_RE.test(rest.slice(shortLen))) {
+      return { len: shortLen, text: candShort };
+    }
+  }
+  const longLen = surnameLen + 2;
+  if (rest.length >= longLen && isCnChar(rest[shortLen - 1]) && isCnChar(rest[longLen - 1])) {
+    const candLong = rest.slice(0, longLen);
+    if (isValidCnName(candLong, surnameLen) && CN_BOUNDARY_RE.test(rest.slice(longLen))) {
+      return { len: longLen, text: candLong };
+    }
+  }
+  if (allowTruncated && surnameLen === 1) {
+    const afterSurname = rest.slice(1);
+    if (/^(?:…|\.\.\.)\s*$/.test(afterSurname)) {
+      return { len: 1, text: rest[0] };
+    }
+  }
+  return null;
+}
+var SINGLE_CHAR_CUES = new Set(CN_CUES.filter((c) => c.length === 1));
+var TITLE_PREFIX_RE = new RegExp(`^(?:${TITLES_ALT})`);
+function isEnStopPhrase(candidate) {
+  const words = candidate.trim().split(/\s+/).filter(Boolean);
+  return !words.length || words.some((w) => EN_STOPWORDS.has(w.toLowerCase()));
+}
+function isTitleCaseWords(candidate) {
+  const words = candidate.trim().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => /^[A-Z][a-z]{1,15}$/.test(w));
+}
+function collectCustomNameSpans(raw, customNames, addSpan) {
+  const list = Array.isArray(customNames) ? customNames : splitList(customNames);
+  const unique = [...new Set(list.map((s) => String(s || "").trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+  for (const name of unique) {
+    const esc = escapeRegExp(name);
+    const isAscii = isAsciiWord(name);
+    const re = isAscii ? new RegExp(`(?<![A-Za-z0-9_])${esc}(?![A-Za-z0-9_])`, "gi") : new RegExp(esc, "g");
+    const repl = isAscii ? "***" : "某人";
+    for (const m of raw.matchAll(re)) {
+      addSpan(m.index, m.index + m[0].length, repl);
+    }
+  }
+}
+function collectMentionSpans(raw, addSpan) {
+  const re = /(^|[\s([（【,，、;；:：])@([A-Za-z0-9_.-]{2,32}|[\u4e00-\u9fff]{1,6})/g;
+  for (const m of raw.matchAll(re)) {
+    const pfx = m[1];
+    const handle = m[2];
+    if (/\.(?:com|cn|org|net|io|dev|ai|edu|gov|co)$/i.test(handle)) continue;
+    const isCjk = /^[\u4e00-\u9fff]+$/.test(handle);
+    if (isCjk ? CN_STOPWORDS.has(handle) : EN_STOPWORDS.has(handle.toLowerCase())) continue;
+    const start = m.index + pfx.length + 1;
+    addSpan(start, start + handle.length, isCjk ? "某人" : "***");
+  }
+}
+function collectChineseSurnameTitleSpans(raw, addSpan) {
+  const re = new RegExp(SURNAME_TITLE_RE.source, "g");
+  for (const m of raw.matchAll(re)) {
+    const [full, surname, title] = m;
+    const offset = m.index;
+    const prev = offset > 0 ? raw[offset - 1] : "";
+    const next = raw[offset + full.length] || "";
+    if (title === "总") {
+      if (/[汇加统合老大]/.test(prev)) continue;
+      if (/[结共体之是计算部额数管账]/.test(next)) continue;
+    }
+    if (KINSHIP_TITLES.has(title) && /[表堂大老小亲]/.test(prev)) continue;
+    addSpan(offset, offset + surname.length, "某");
+  }
+}
+function collectChineseNicknameSpans(raw, addSpan) {
+  const nickRe = new RegExp(`(小|老|阿)([${SINGLE_SURNAME_ALT}])`, "g");
+  const cuePrefixRe = new RegExp(`(?:^|^[✓↗]\\s+|(?:${CN_CUES.join("|")})\\s*)$`);
+  for (const m of raw.matchAll(nickRe)) {
+    const full = m[0];
+    const offset = m.index;
+    const next = raw[offset + full.length] || "";
+    const afterTwo = raw.slice(offset, offset + 3);
+    if (NICK_BLACKLIST.has(full) || NICK_BLACKLIST.has(afterTwo)) continue;
+    const before = raw.slice(0, offset);
+    if (!cuePrefixRe.test(before)) continue;
+    const rest = raw.slice(offset + full.length);
+    if (!CN_BOUNDARY_RE.test(rest) && !/^[的聊谈看问找叫]/.test(next)) continue;
+    addSpan(offset, offset + full.length, "某人");
+  }
+}
+function collectLeadingChineseNameSpans(raw, addSpan) {
+  const leadRe = new RegExp(
+    `^((?:[✓↗]\\s+)?)([\\u4e00-\\u9fff]{2,4})(\\s*(?:${CN_LEADING_SUFFIXES.join("|")}))`
+  );
+  const m = leadRe.exec(raw);
+  if (!m) return;
+  const [, prefix, cand] = m;
+  if (SINGLE_CHAR_CUES.has(cand[0])) return;
+  const matched = matchCnFullNameAt(cand, 0, { allowTruncated: false });
+  if (!matched || matched.len !== cand.length) return;
+  addSpan(prefix.length, prefix.length + cand.length, "某人");
+}
+function collectCuedChineseNameSpans(raw, addSpan, isCovered) {
+  const cueRe = new RegExp(`(${CN_CUES.join("|")})`, "g");
+  let pos = 0;
+  while (pos < raw.length) {
+    cueRe.lastIndex = pos;
+    const m = cueRe.exec(raw);
+    if (!m) break;
+    const cue = m[1];
+    const cueEnd = m.index + cue.length;
+    if (cue.length === 1 && CUE_SKIP_NEXT[cue]?.has(raw[cueEnd])) {
+      pos = cueEnd;
+      continue;
+    }
+    let cursor = cueEnd;
+    const ws = /^\s*/.exec(raw.slice(cursor));
+    cursor += ws?.[0]?.length || 0;
+    let progressed = false;
+    if (isCovered(cursor, cursor + 1)) {
+      while (cursor < raw.length && isCovered(cursor, cursor + 1)) cursor++;
+      const tm = TITLE_PREFIX_RE.exec(raw.slice(cursor));
+      if (tm) cursor += tm[0].length;
+      progressed = true;
+    } else {
+      const firstMatch = matchCnFullNameAt(raw, cursor, { allowTruncated: STRONG_TRUNC_CUES.has(cue) });
+      if (!firstMatch) {
+        pos = cueEnd;
+        continue;
+      }
+      addSpan(cursor, cursor + firstMatch.len, "某人");
+      cursor += firstMatch.len;
+      progressed = true;
+    }
+    if (progressed) {
+      while (cursor < raw.length) {
+        const sepMatch = /^(\s*[、和与&/]\s*)/.exec(raw.slice(cursor));
+        if (!sepMatch) break;
+        let nextIdx = cursor + sepMatch[1].length;
+        if (isCovered(nextIdx, nextIdx + 1)) {
+          while (nextIdx < raw.length && isCovered(nextIdx, nextIdx + 1)) nextIdx++;
+          const tm = TITLE_PREFIX_RE.exec(raw.slice(nextIdx));
+          if (tm) nextIdx += tm[0].length;
+          cursor = nextIdx;
+          continue;
+        }
+        const nextName = matchCnFullNameAt(raw, nextIdx, { allowTruncated: false });
+        if (!nextName) break;
+        addSpan(nextIdx, nextIdx + nextName.len, "某人");
+        cursor = nextIdx + nextName.len;
+      }
+    }
+    pos = cursor;
+  }
+}
+function collectEnglishNameSpans(raw, addSpan) {
+  const enCueRe = new RegExp(
+    `((?:\\b(?:with|to|from|for|call|calling|email|emailed|dm|ping|meet|meeting|sync|chat|lunch|dinner|coffee|1:1|1-on-1|interview)\\s+(?:with\\s+)?|(?:${CN_CUES.join("|")})\\s*))((?:(?:Mr|Ms|Mrs|Dr|Prof)\\.?\\s+)?)([A-Z][a-z]{1,15}(?:\\s+[A-Z][a-z]{1,15})?)`,
+    "gi"
+  );
+  const chainRe = /^(\s*(?:&|and|,|\/)\s*)((?:(?:Mr|Ms|Mrs|Dr|Prof)\.?\s+)?)([A-Z][a-z]{1,15}(?:\s+[A-Z][a-z]{1,15})?)/;
+  for (const m of raw.matchAll(enCueRe)) {
+    const [, cuePart, honorific, namePart] = m;
+    if (!isTitleCaseWords(namePart) || isEnStopPhrase(namePart)) continue;
+    const nameStart = m.index + cuePart.length + honorific.length;
+    let cursor = nameStart + namePart.length;
+    addSpan(nameStart, cursor, "***");
+    while (cursor < raw.length) {
+      const chM = chainRe.exec(raw.slice(cursor));
+      if (!chM || !isTitleCaseWords(chM[3]) || isEnStopPhrase(chM[3])) break;
+      const chStart = cursor + chM[1].length + chM[2].length;
+      cursor = chStart + chM[3].length;
+      addSpan(chStart, cursor, "***");
+    }
+  }
+  const leadEnRe = /^((?:[✓↗]\s+)?)([A-Z][a-z]{1,15}(?:\s+[A-Z][a-z]{1,15})?)(\s+(?:1:1|1-on-1|sync|call|meeting|chat|interview)\b)/i;
+  const lm = leadEnRe.exec(raw);
+  if (lm && isTitleCaseWords(lm[2]) && !isEnStopPhrase(lm[2])) {
+    addSpan(lm[1].length, lm[1].length + lm[2].length, "***");
+  }
+}
+function findPersonNameSpans(text, { customNames = [] } = {}) {
+  const raw = String(text ?? "");
+  if (!raw.trim()) return [];
+  const covered = new Uint8Array(raw.length);
+  const spans = [];
+  const isCovered = (start, end) => {
+    for (let i = start; i < end; i++) {
+      if (covered[i]) return true;
+    }
+    return false;
+  };
+  const addSpan = (start, end, replacement) => {
+    if (!(start >= 0 && end > start && end <= raw.length) || isCovered(start, end)) return false;
+    for (let i = start; i < end; i++) covered[i] = 1;
+    spans.push({ start, end, replacement });
+    return true;
+  };
+  collectCustomNameSpans(raw, customNames, addSpan);
+  collectMentionSpans(raw, addSpan);
+  collectChineseSurnameTitleSpans(raw, addSpan);
+  collectChineseNicknameSpans(raw, addSpan);
+  collectLeadingChineseNameSpans(raw, addSpan);
+  collectCuedChineseNameSpans(raw, addSpan, isCovered);
+  collectEnglishNameSpans(raw, addSpan);
+  spans.sort((a, b) => a.start - b.start);
+  return spans;
+}
+function redactPersonNames(text, { customNames = [] } = {}) {
+  const raw = String(text ?? "");
+  const spans = findPersonNameSpans(raw, { customNames });
+  if (!spans.length) return raw;
+  let out = "";
+  let pos = 0;
+  for (const sp of spans) {
+    out += raw.slice(pos, sp.start) + sp.replacement;
+    pos = sp.end;
+  }
+  return out + raw.slice(pos);
+}
+
+// src/ui/spiral/export-image.js
+var OB14 = __toESM(require("obsidian"), 1);
+var TRANSIENT_LIVE_CLASSES = ["is-hot", "is-occluding", "is-25d-moving"];
+var SVG_INLINE_PROPS = [
+  "fill",
+  "fill-opacity",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "opacity",
+  "filter",
+  "font-size",
+  "font-weight",
+  "font-family",
+  "font-variant-numeric",
+  "text-anchor",
+  "dominant-baseline",
+  "text-decoration",
+  "visibility",
+  "display"
+];
+var EXPORT_REMOVE_CLASSES = /* @__PURE__ */ new Set([
+  "naut-hit",
+  "naut-label-box",
+  "naut-now-halo",
+  "naut-ai-live-halo",
+  "naut-pomo-now-halo",
+  "naut-ai-flow"
+]);
+function collectElements(rootEl, out = []) {
+  if (!rootEl) return out;
+  out.push(rootEl);
+  for (const child of rootEl.children || []) {
+    collectElements(child, out);
+  }
+  return out;
+}
+function hasAnyClass(el, classSet) {
+  const clsAttr = typeof el?.getAttribute === "function" ? el.getAttribute("class") : "";
+  if (el?.classList && typeof el.classList.contains === "function") {
+    for (const c of classSet) {
+      if (el.classList.contains(c)) return true;
+    }
+  }
+  if (!clsAttr) return false;
+  return String(clsAttr).split(/\s+/).some((c) => classSet.has(c));
+}
+function hasClass(el, cls) {
+  if (el?.classList && typeof el.classList.contains === "function") {
+    if (el.classList.contains(cls)) return true;
+  }
+  const clsAttr = typeof el?.getAttribute === "function" ? el.getAttribute("class") : "";
+  return Boolean(clsAttr) && String(clsAttr).split(/\s+/).includes(cls);
+}
+function parseSvgViewBox(svg) {
+  const raw = typeof svg?.getAttribute === "function" ? svg.getAttribute("viewBox") : "";
+  const parts = String(raw || "").trim().split(/[\s,]+/).map(Number);
+  if (parts.length === 4 && parts.every((n) => Number.isFinite(n)) && parts[2] > 0 && parts[3] > 0) {
+    return { x: parts[0], y: parts[1], w: parts[2], h: parts[3] };
+  }
+  return { x: 0, y: 0, w: 320, h: 320 };
+}
+function normalizeSvgPaintUrl(val) {
+  const s = String(val || "").trim();
+  if (!s) return s;
+  return s.replace(/url\(\s*(['"]?)[^)#]*#([A-Za-z0-9_:-]+)\1\s*\)/g, "url(#$2)");
+}
+function shouldDropCloneNode(el) {
+  const tag = String(el?.tagName || "").toLowerCase();
+  if (tag === "title") return true;
+  if (typeof el?.getAttribute === "function" && el.getAttribute("visibility") === "hidden") return true;
+  return hasAnyClass(el, EXPORT_REMOVE_CLASSES);
+}
+var MOSAIC_ALPHAS = [0.16, 0.3, 0.22, 0.36, 0.19, 0.28];
+var SVG_NS = "http://www.w3.org/2000/svg";
+function createSvgNode(doc, tag, attrs = {}) {
+  const el = typeof doc?.createElementNS === "function" ? doc.createElementNS(SVG_NS, tag) : doc?.createElement?.(tag);
+  if (!el) return null;
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v != null) el.setAttribute?.(k, String(v));
+  }
+  return el;
+}
+function createTextNode(doc, text) {
+  return typeof doc?.createTextNode === "function" ? doc.createTextNode(text) : null;
+}
+function measureSvgSpanBox(liveTextEl, start, end) {
+  if (typeof liveTextEl?.getExtentOfChar !== "function") return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let i = start; i < end; i++) {
+    try {
+      const box = liveTextEl.getExtentOfChar(i);
+      if (!box || !Number.isFinite(box.x) || !Number.isFinite(box.y) || !Number.isFinite(box.width) || !Number.isFinite(box.height)) {
+        return null;
+      }
+      if (box.width <= 0 && box.height <= 0) continue;
+      if (box.x < minX) minX = box.x;
+      if (box.y < minY) minY = box.y;
+      if (box.x + box.width > maxX) maxX = box.x + box.width;
+      if (box.y + box.height > maxY) maxY = box.y + box.height;
+    } catch {
+      return null;
+    }
+  }
+  const w = maxX - minX;
+  const h = maxY - minY;
+  if (!(w > 0 && h > 0)) return null;
+  return { x: minX, y: minY, w, h };
+}
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+function drawCanvasMosaicPill(ctx, { x, y, w, h, bg = "#ffffff", ink = "#5c6370", radius = 3 } = {}) {
+  if (!ctx || !(w > 0) || !(h > 0)) return;
+  ctx.save();
+  drawRoundedRectPath(ctx, x, y, w, h, radius);
+  ctx.fillStyle = bg;
+  ctx.globalAlpha = 0.94;
+  ctx.fill();
+  ctx.save();
+  drawRoundedRectPath(ctx, x, y, w, h, radius);
+  ctx.clip();
+  const inset = Math.max(1, Math.min(2, h * 0.08));
+  const ix = x + inset;
+  const iy = y + inset;
+  const iw = Math.max(2, w - inset * 2);
+  const ih = Math.max(2, h - inset * 2);
+  const rows = 2;
+  const tileH = ih / rows;
+  const cols = Math.max(3, Math.round(iw / Math.max(3, tileH * 1.15)));
+  const tileW = iw / cols;
+  ctx.fillStyle = ink;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      ctx.globalAlpha = MOSAIC_ALPHAS[(r * 3 + c * 5) % MOSAIC_ALPHAS.length];
+      ctx.fillRect(ix + c * tileW, iy + r * tileH, tileW + 0.5, tileH + 0.5);
+    }
+  }
+  ctx.restore();
+  drawRoundedRectPath(ctx, x, y, w, h, radius);
+  ctx.strokeStyle = ink;
+  ctx.globalAlpha = 0.14;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+function applySvgMosaicRedaction({ liveEl, cloneEl, doc, customNames, bgColor, inkColor }) {
+  const textNodes = [...cloneEl.childNodes || []].filter(
+    (node) => node?.nodeType === 3 && typeof node.nodeValue === "string" && node.nodeValue.trim()
+  );
+  if (!textNodes.length) return;
+  const canBuildNodes = Boolean(
+    doc && typeof cloneEl.insertBefore === "function" && (typeof doc.createElementNS === "function" || typeof doc.createElement === "function") && typeof doc.createTextNode === "function"
+  );
+  let charOffset = 0;
+  const mosaicBoxes = [];
+  for (const node of textNodes) {
+    const rawText = node.nodeValue;
+    const spans = findPersonNameSpans(rawText, { customNames });
+    if (!spans.length) {
+      charOffset += rawText.length;
+      continue;
+    }
+    const boxes = canBuildNodes ? spans.map((sp) => measureSvgSpanBox(liveEl, charOffset + sp.start, charOffset + sp.end)) : null;
+    if (canBuildNodes && boxes && boxes.every(Boolean)) {
+      let pos = 0;
+      for (let i = 0; i < spans.length; i++) {
+        const sp = spans[i];
+        const box = boxes[i];
+        if (sp.start > pos) {
+          const tn = createTextNode(doc, rawText.slice(pos, sp.start));
+          if (tn) cloneEl.insertBefore(tn, node);
+        }
+        const spacer = createSvgNode(doc, "tspan", {
+          textLength: box.w.toFixed(1),
+          lengthAdjust: "spacingAndGlyphs",
+          style: "fill:none;stroke:none;opacity:0"
+        });
+        const filler = createTextNode(doc, "··");
+        if (spacer && filler) {
+          spacer.appendChild(filler);
+          cloneEl.insertBefore(spacer, node);
+        }
+        mosaicBoxes.push(box);
+        pos = sp.end;
+      }
+      if (pos < rawText.length) {
+        const tail = createTextNode(doc, rawText.slice(pos));
+        if (tail) cloneEl.insertBefore(tail, node);
+      }
+      if (typeof cloneEl.removeChild === "function") cloneEl.removeChild(node);
+      else node.remove?.();
+    } else {
+      node.nodeValue = redactPersonNames(rawText, { customNames });
+    }
+    charOffset += rawText.length;
+  }
+  if (!mosaicBoxes.length || !cloneEl.parentNode) return;
+  const mosaicG = createSvgNode(doc, "g", { class: "naut-redact-mosaic" });
+  if (!mosaicG) return;
+  for (const box of mosaicBoxes) {
+    const padY = Math.min(1.1, box.h * 0.12);
+    const bx = box.x - 0.6;
+    const by = box.y + padY;
+    const bw = Math.max(4, box.w + 1.2);
+    const bh = Math.max(4, box.h - padY * 2);
+    const bgRect = createSvgNode(doc, "rect", {
+      x: bx.toFixed(1),
+      y: by.toFixed(1),
+      width: bw.toFixed(1),
+      height: bh.toFixed(1),
+      rx: "2.2",
+      style: `fill:${bgColor};fill-opacity:0.94;stroke:none`
+    });
+    if (bgRect) mosaicG.appendChild(bgRect);
+    const ix = bx + 0.6;
+    const iy = by + 0.6;
+    const iw = Math.max(2, bw - 1.2);
+    const ih = Math.max(2, bh - 1.2);
+    const rows = 2;
+    const tileH = ih / rows;
+    const cols = Math.max(3, Math.round(iw / Math.max(2.6, tileH * 1.15)));
+    const tileW = iw / cols;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const alpha = MOSAIC_ALPHAS[(r * 3 + c * 5) % MOSAIC_ALPHAS.length];
+        const tile = createSvgNode(doc, "rect", {
+          x: (ix + c * tileW).toFixed(2),
+          y: (iy + r * tileH).toFixed(2),
+          width: (tileW + 0.08).toFixed(2),
+          height: (tileH + 0.08).toFixed(2),
+          style: `fill:${inkColor};fill-opacity:${alpha};stroke:none`
+        });
+        if (tile) mosaicG.appendChild(tile);
+      }
+    }
+    const borderRect = createSvgNode(doc, "rect", {
+      x: bx.toFixed(1),
+      y: by.toFixed(1),
+      width: bw.toFixed(1),
+      height: bh.toFixed(1),
+      rx: "2.2",
+      style: `fill:none;stroke:${inkColor};stroke-opacity:0.14;stroke-width:0.5`
+    });
+    if (borderRect) mosaicG.appendChild(borderRect);
+  }
+  cloneEl.parentNode.appendChild(mosaicG);
+}
+function prepareExportSvgClone(svg, { win = null, redactNames = true, customNames = [], bgColor = "", redactMatch = null } = {}) {
+  const doc = svg?.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const viewWin = win || doc?.defaultView || (typeof window !== "undefined" ? window : null);
+  const getCS = viewWin?.getComputedStyle || (typeof getComputedStyle === "function" ? getComputedStyle : null);
+  const matchRedact = typeof redactMatch === "function" ? redactMatch : (el) => hasClass(el, "naut-label-text");
+  const liveEls = collectElements(svg);
+  const savedTransient = [];
+  for (const el of liveEls) {
+    if (!el.classList) continue;
+    const hit = TRANSIENT_LIVE_CLASSES.filter((c) => el.classList.contains(c));
+    if (hit.length) {
+      savedTransient.push({ el, hit });
+      for (const c of hit) el.classList.remove(c);
+    }
+  }
+  let clone;
+  try {
+    const rootCs = getCS ? getCS(svg) : null;
+    const resolvedBg = bgColor || rootCs?.getPropertyValue("--naut-bg")?.trim() || rootCs?.getPropertyValue("--background-primary")?.trim() || "#ffffff";
+    const defaultInk = rootCs?.getPropertyValue("--naut-text-muted")?.trim() || rootCs?.getPropertyValue("--text-muted")?.trim() || "#5c6370";
+    clone = svg.cloneNode(true);
+    const cloneEls = collectElements(clone);
+    const count = Math.min(liveEls.length, cloneEls.length);
+    const pendingRedactions = [];
+    for (let i = 0; i < count; i++) {
+      const liveEl = liveEls[i];
+      const cloneEl = cloneEls[i];
+      if (!getCS || !cloneEl || typeof cloneEl.setAttribute !== "function") continue;
+      const cs = getCS(liveEl);
+      if (!cs || typeof cs.getPropertyValue !== "function") continue;
+      const styleParts = [];
+      let labelInk = defaultInk;
+      for (const prop of SVG_INLINE_PROPS) {
+        if (i === 0 && prop === "filter") continue;
+        let val = cs.getPropertyValue(prop);
+        if (!val) continue;
+        if (prop === "filter" && val === "none") continue;
+        if (prop === "fill" || prop === "stroke") val = normalizeSvgPaintUrl(val);
+        else if (prop === "font-family") val = val.replace(/"/g, "'");
+        if (prop === "fill" && val && val !== "none") labelInk = val;
+        styleParts.push(`${prop}:${val}`);
+      }
+      const hasTransformAttr = typeof liveEl.hasAttribute === "function" && liveEl.hasAttribute("transform");
+      if (!hasTransformAttr) {
+        const tf = cs.getPropertyValue("transform");
+        if (tf && tf !== "none") styleParts.push(`transform:${tf}`);
+      }
+      if (styleParts.length) cloneEl.setAttribute("style", styleParts.join(";"));
+      if (redactNames && matchRedact(cloneEl, liveEl)) {
+        pendingRedactions.push({ liveEl, cloneEl, inkColor: labelInk });
+      }
+    }
+    for (const { liveEl, cloneEl, inkColor } of pendingRedactions) {
+      applySvgMosaicRedaction({
+        liveEl,
+        cloneEl,
+        doc,
+        customNames,
+        bgColor: resolvedBg,
+        inkColor
+      });
+    }
+    for (let i = cloneEls.length - 1; i >= 1; i--) {
+      const cloneEl = cloneEls[i];
+      if (shouldDropCloneNode(cloneEl)) {
+        cloneEl.remove?.();
+      }
+    }
+  } finally {
+    for (const { el, hit } of savedTransient) {
+      for (const c of hit) el.classList.add(c);
+    }
+  }
+  clone.setAttribute?.("xmlns", SVG_NS);
+  return clone;
+}
+async function renderLiveSpiralPng({
+  svg,
+  root = null,
+  dateLabel = "",
+  redactNames = true,
+  customNames = [],
+  maxEdge = 1600
+} = {}) {
+  if (!svg) return null;
+  const doc = svg.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+  if (!doc) return null;
+  const getCS = win?.getComputedStyle || (typeof getComputedStyle === "function" ? getComputedStyle : null);
+  const rootCs = getCS ? getCS(root || svg) : null;
+  const bg = rootCs?.getPropertyValue("--naut-bg")?.trim() || rootCs?.getPropertyValue("--background-primary")?.trim() || "#ffffff";
+  const textCol = rootCs?.getPropertyValue("--naut-text")?.trim() || rootCs?.getPropertyValue("--text-normal")?.trim() || "#222222";
+  const faintCol = rootCs?.getPropertyValue("--naut-text-faint")?.trim() || rootCs?.getPropertyValue("--text-faint")?.trim() || "#8b919d";
+  const fontFam = rootCs?.fontFamily || "sans-serif";
+  const vb = parseSvgViewBox(svg);
+  const scale = Math.min(4, Math.max(2.5, maxEdge / Math.max(vb.w, vb.h)));
+  const drawW = Math.round(vb.w * scale);
+  const drawH = Math.round(vb.h * scale);
+  const clone = prepareExportSvgClone(svg, { win, redactNames, customNames, bgColor: bg });
+  clone.setAttribute("width", String(drawW));
+  clone.setAttribute("height", String(drawH));
+  const Serializer = win?.XMLSerializer || XMLSerializer;
+  const ImgCtor = win?.Image || Image;
+  const xml = new Serializer().serializeToString(clone);
+  const img = new ImgCtor();
+  await new Promise((ok, bad) => {
+    img.onload = ok;
+    img.onerror = () => bad(new Error(t("plugin.could_not_draw_the_spiral")));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  });
+  const baseEdge = Math.max(drawW, drawH);
+  const padX = Math.round(baseEdge * 0.055);
+  const headH = Math.round(baseEdge * 0.062);
+  const padBottom = Math.round(baseEdge * 0.045);
+  const canvas = doc.createElement("canvas");
+  canvas.width = drawW + padX * 2;
+  canvas.height = headH + drawH + padBottom;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const headMidY = Math.round(headH * 0.56);
+  const titleSize = Math.max(18, Math.round(headH * 0.34));
+  const brandSize = Math.max(13, Math.round(headH * 0.23));
+  ctx.textBaseline = "middle";
+  if (dateLabel) {
+    ctx.fillStyle = textCol;
+    ctx.font = `600 ${titleSize}px ${fontFam}`;
+    ctx.textAlign = "left";
+    ctx.fillText(dateLabel, padX, headMidY);
+  }
+  ctx.fillStyle = faintCol;
+  ctx.font = `500 ${brandSize}px ${fontFam}`;
+  ctx.textAlign = "right";
+  ctx.fillText("Nautilus Spiral", canvas.width - padX, headMidY);
+  ctx.drawImage(img, padX, headH, drawW, drawH);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw new Error(t("spiral.export_failed"));
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  return {
+    blob,
+    bytes,
+    width: canvas.width,
+    height: canvas.height,
+    dataUrlFallback: () => canvas.toDataURL("image/png")
+  };
+}
+function resolveExportRedactSetting(cfg) {
+  return cfg?.exportRedactPersonNames !== false;
+}
+function triggerBlobDownload({ doc, blob, dataUrlFallback = null, filename }) {
+  const hostDoc = doc || (typeof document !== "undefined" ? document : null);
+  if (!hostDoc) return false;
+  const a = hostDoc.createElement("a");
+  let objUrl = "";
+  if (blob && typeof URL?.createObjectURL === "function") {
+    objUrl = URL.createObjectURL(blob);
+    a.href = objUrl;
+  } else if (typeof dataUrlFallback === "function") {
+    a.href = dataUrlFallback();
+  } else {
+    return false;
+  }
+  a.download = filename;
+  hostDoc.body?.appendChild?.(a);
+  a.click();
+  a.remove?.();
+  if (objUrl && typeof URL?.revokeObjectURL === "function") {
+    setHostTimeout(() => URL.revokeObjectURL(objUrl), 1e4);
+  }
+  return true;
+}
+async function exportSpiralViewImage({ view, plugin, mode = "copy", redactNames } = {}) {
+  const cfg = plugin?.settings || {};
+  const shouldRedact = redactNames !== void 0 ? Boolean(redactNames) : resolveExportRedactSetting(cfg);
+  const root = view?.containerEl?.children?.[1] || view?.containerEl || null;
+  const svg = root?.querySelector?.("svg.naut-svg") || null;
+  if (!view || !svg || cfg.spiralCollapsed) {
+    new OB14.Notice(t("spiral.export_expand_first"));
+    return false;
+  }
+  if (view._play != null) {
+    new OB14.Notice(t("spiral.export_stop_playback"));
+    return false;
+  }
+  try {
+    const date = view.date();
+    const dayKey = date.format(cfg.format);
+    const safeDay = dayKey.replace(/[^A-Za-z0-9_-]+/g, "-");
+    const dateLabel = date.format(t("spiral.ddd_mmm_d"));
+    const customNames = splitList(cfg.exportRedactNames);
+    const res = await renderLiveSpiralPng({
+      svg,
+      root,
+      dateLabel,
+      redactNames: shouldRedact,
+      customNames
+    });
+    if (!res) {
+      new OB14.Notice(t("spiral.export_failed"));
+      return false;
+    }
+    if (mode === "copy") {
+      const ok = await plugin.host?.writeClipboardImage?.(res.bytes);
+      if (ok) {
+        new OB14.Notice(shouldRedact ? t("spiral.export_copied_redacted") : t("spiral.export_copied"));
+        return true;
+      }
+      new OB14.Notice(t("spiral.export_copy_failed"));
+      return false;
+    }
+    const doc = svg.ownerDocument || document;
+    const filename = `nautilus-spiral-${safeDay || "today"}.png`;
+    triggerBlobDownload({ doc, blob: res.blob, dataUrlFallback: res.dataUrlFallback, filename });
+    new OB14.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+    return true;
+  } catch (err) {
+    console.error("[nautilus-spiral] spiral image export failed", err);
+    new OB14.Notice(t("spiral.export_failed"));
+    return false;
+  }
+}
+async function exportActiveSpiralImage(plugin, { mode = "copy", redactNames } = {}) {
+  const view = plugin?.views?.()?.[0];
+  if (!view) {
+    new OB14.Notice(t("spiral.export_open_view_first"));
+    return false;
+  }
+  return exportSpiralViewImage({ view, plugin, mode, redactNames });
+}
+
+// src/ui/chart-export.js
+function fitText(ctx, text, maxWidth) {
+  const s = String(text || "");
+  if (!s || !(maxWidth > 0) || ctx.measureText(s).width <= maxWidth) return s;
+  let lo = 0;
+  let hi = s.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (ctx.measureText(`${s.slice(0, mid)}…`).width <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo > 0 ? `${s.slice(0, lo)}…` : "…";
+}
+function readChartThemePalette(win, hostEl) {
+  const getCS = win?.getComputedStyle || (typeof getComputedStyle === "function" ? getComputedStyle : null);
+  const cs = getCS && hostEl ? getCS(hostEl) : null;
+  const g = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
+  const bg = g("--naut-bg", g("--background-primary", "#ffffff"));
+  const bg2 = g("--naut-bg-2", g("--background-secondary", "#f5f6f8"));
+  const border = g("--naut-border", g("--background-modifier-border", "#e0e2e6"));
+  const text = g("--naut-text", g("--text-normal", "#222222"));
+  const muted = g("--naut-text-muted", g("--text-muted", "#5c6370"));
+  const faint = g("--naut-text-faint", g("--text-faint", "#8b919d"));
+  const main = g("--naut-main", "#cf4d4a");
+  const task = g("--naut-task", "#5c86b4");
+  const done = g("--naut-kw-done", "#629c7f");
+  const orange = g("--naut-orange", "#bf7a45");
+  const ai = g("--naut-ai-claude", "#d97757");
+  const docEl = hostEl?.ownerDocument?.body;
+  const isDark = Boolean(docEl?.classList?.contains?.("theme-dark"));
+  return {
+    bg,
+    bg2,
+    border,
+    text,
+    muted,
+    faint,
+    main,
+    task,
+    done,
+    orange,
+    ai,
+    isDark,
+    fontFam: cs?.fontFamily || "sans-serif"
+  };
+}
+function drawCanvasRedactedText(ctx, text, {
+  x = 0,
+  y = 0,
+  maxWidth = 0,
+  fontSize = 14,
+  color = "#222222",
+  bg = "#ffffff",
+  ink = "#5c6370",
+  redactNames = true,
+  customNames = []
+} = {}) {
+  const raw = String(text || "");
+  if (!raw) return 0;
+  const vis = maxWidth > 0 ? fitText(ctx, raw, maxWidth) : raw;
+  const spans = redactNames ? findPersonNameSpans(vis, { customNames }) : [];
+  if (!spans.length) {
+    ctx.fillStyle = color;
+    ctx.fillText(vis, x, y);
+    return ctx.measureText(vis).width;
+  }
+  const visLimit = vis !== raw && vis.endsWith("…") ? vis.length - 1 : vis.length;
+  let curX = x;
+  let pos = 0;
+  const pillH = Math.max(8, fontSize * 1.15);
+  const radius = Math.max(2, Math.round(fontSize * 0.22));
+  for (const sp of spans) {
+    if (sp.start >= visLimit) continue;
+    const end = Math.min(sp.end, visLimit);
+    if (sp.start > pos) {
+      const chunk = vis.slice(pos, sp.start);
+      ctx.fillStyle = color;
+      ctx.fillText(chunk, curX, y);
+      curX += ctx.measureText(chunk).width;
+    }
+    const seg = vis.slice(sp.start, end);
+    const w = Math.max(6, ctx.measureText(seg).width);
+    drawCanvasMosaicPill(ctx, {
+      x: curX - 1,
+      y: y - pillH / 2,
+      w: w + 2,
+      h: pillH,
+      bg,
+      ink: ink || color,
+      radius
+    });
+    curX += w;
+    pos = end;
+  }
+  if (pos < vis.length) {
+    const tail = vis.slice(pos);
+    ctx.fillStyle = color;
+    ctx.fillText(tail, curX, y);
+    curX += ctx.measureText(tail).width;
+  }
+  return curX - x;
+}
+function resolveRedactionOpts(plugin, redactNames, customNames) {
+  const cfg = plugin?.settings || {};
+  return {
+    shouldRedact: redactNames !== void 0 ? Boolean(redactNames) : resolveExportRedactSetting(cfg),
+    names: customNames !== void 0 ? customNames : splitList(cfg.exportRedactNames)
+  };
+}
+function decodeBase64ToBytes(b64) {
+  if (!b64 || typeof globalThis.atob !== "function") return new Uint8Array(0);
+  const bin = globalThis.atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function canvasToBytes(canvas) {
+  if (typeof canvas?.toBlob === "function") {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (blob) {
+      const bytes2 = new Uint8Array(await blob.arrayBuffer());
+      return { blob, bytes: bytes2, dataUrlFallback: () => canvas.toDataURL("image/png") };
+    }
+  }
+  const dataUrl = typeof canvas?.toDataURL === "function" ? canvas.toDataURL("image/png") : "";
+  const b64 = dataUrl.split(",")[1] || "";
+  const bytes = decodeBase64ToBytes(b64);
+  return { blob: null, bytes, dataUrlFallback: () => dataUrl };
+}
+async function deliverChartExport({ plugin, doc, bytes, blob, dataUrlFallback, filename, mode, shouldRedact }) {
+  if (mode === "copy") {
+    const ok = await plugin?.host?.writeClipboardImage?.(bytes);
+    if (ok) {
+      new OB15.Notice(shouldRedact ? t("chart.export_copied_redacted") : t("chart.export_copied"));
+      return true;
+    }
+    new OB15.Notice(t("spiral.export_copy_failed"));
+    return false;
+  }
+  triggerBlobDownload({ doc, blob, dataUrlFallback, filename });
+  new OB15.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+  return true;
+}
+function drawExportHeader(ctx, {
+  width,
+  padX,
+  headH,
+  title,
+  subtitle,
+  pal,
+  shouldRedact,
+  customNames
+}) {
+  const titleSize = Math.max(18, Math.round(headH * 0.3));
+  const subSize = Math.max(13, Math.round(headH * 0.21));
+  const brandSize = Math.max(13, Math.round(headH * 0.2));
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "right";
+  ctx.fillStyle = pal.faint;
+  ctx.font = `500 ${brandSize}px ${pal.fontFam}`;
+  const brandText = "Nautilus Spiral";
+  const brandW = ctx.measureText(brandText).width;
+  ctx.fillText(brandText, width - padX, Math.round(headH * (subtitle ? 0.36 : 0.52)));
+  const leftAvail = Math.max(120, width - padX * 2 - brandW - 18);
+  ctx.textAlign = "left";
+  if (title) {
+    ctx.font = `600 ${titleSize}px ${pal.fontFam}`;
+    drawCanvasRedactedText(ctx, title, {
+      x: padX,
+      y: Math.round(headH * (subtitle ? 0.34 : 0.52)),
+      maxWidth: leftAvail,
+      fontSize: titleSize,
+      color: pal.text,
+      bg: pal.bg,
+      ink: pal.muted,
+      redactNames: shouldRedact,
+      customNames
+    });
+  }
+  if (subtitle) {
+    ctx.font = `400 ${subSize}px ${pal.fontFam}`;
+    drawCanvasRedactedText(ctx, subtitle, {
+      x: padX,
+      y: Math.round(headH * 0.72),
+      maxWidth: width - padX * 2,
+      fontSize: subSize,
+      color: pal.muted,
+      bg: pal.bg,
+      ink: pal.muted,
+      redactNames: shouldRedact,
+      customNames
+    });
+  }
+}
+function drawExportLegend(ctx, { width, yStart, footH, padX, items, pal, shouldRedact, customNames }) {
+  if (!items?.length) return;
+  const fontSize = Math.max(13, Math.round(footH * 0.28));
+  const dotSize = Math.max(8, Math.round(fontSize * 0.72));
+  ctx.font = `500 ${fontSize}px ${pal.fontFam}`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  let cx = padX;
+  const cy = yStart + Math.round(footH * 0.5);
+  const maxX = width - padX;
+  for (const item of items) {
+    const label = String(item?.label || "");
+    if (!label) continue;
+    const itemW = dotSize + 7 + ctx.measureText(label).width + 18;
+    if (cx > padX && cx + itemW > maxX) break;
+    ctx.fillStyle = item.color || pal.faint;
+    ctx.fillRect(cx, cy - dotSize / 2, dotSize, dotSize);
+    cx += dotSize + 7;
+    drawCanvasRedactedText(ctx, label, {
+      x: cx,
+      y: cy,
+      maxWidth: maxX - cx,
+      fontSize,
+      color: pal.muted,
+      bg: pal.bg,
+      ink: pal.muted,
+      redactNames: shouldRedact,
+      customNames
+    });
+    cx += ctx.measureText(label).width + 18;
+  }
+}
+async function rasterizeSvgElement(svg, { win, pal, shouldRedact, customNames, redactSelector, maxEdge = 1600 }) {
+  const vb = parseSvgViewBox(svg);
+  const scale = Math.min(4, Math.max(2, maxEdge / Math.max(vb.w, vb.h)));
+  const drawW = Math.round(vb.w * scale);
+  const drawH = Math.round(vb.h * scale);
+  const redactMatch = redactSelector ? (el) => typeof el?.matches === "function" && el.matches(redactSelector) : (el) => String(el?.tagName || "").toLowerCase() === "text";
+  const clone = prepareExportSvgClone(svg, {
+    win,
+    redactNames: shouldRedact,
+    customNames,
+    bgColor: pal.bg,
+    redactMatch
+  });
+  clone.setAttribute("width", String(drawW));
+  clone.setAttribute("height", String(drawH));
+  const Serializer = win?.XMLSerializer || XMLSerializer;
+  const ImgCtor = win?.Image || Image;
+  const xml = new Serializer().serializeToString(clone);
+  const img = new ImgCtor();
+  await new Promise((ok, bad) => {
+    img.onload = ok;
+    img.onerror = () => bad(new Error(t("chart.export_failed")));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  });
+  return { img, drawW, drawH, vb, clone, xml };
+}
+async function exportCanvasChart({
+  canvas = null,
+  sourceCanvas = null,
+  drawFn = null,
+  hostEl = null,
+  doc = null,
+  win = null,
+  plugin = null,
+  title = "",
+  subtitle = "",
+  legendItems = null,
+  filename = "nautilus-chart.png",
+  bgColor = "",
+  textColor = "",
+  mutedColor = "",
+  faintColor = "",
+  isDark = false,
+  mode = "copy",
+  redactNames,
+  customNames,
+  logicalWidth = 0,
+  logicalHeight = 0
+} = {}) {
+  const targetCanvas = sourceCanvas || canvas;
+  const hostDoc = doc || targetCanvas?.ownerDocument || hostEl?.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const hostWin = win || hostDoc?.defaultView || (typeof window !== "undefined" ? window : null);
+  if (!hostDoc) return false;
+  if (!targetCanvas && typeof drawFn !== "function") return false;
+  try {
+    const pal = readChartThemePalette(hostWin, hostEl || targetCanvas);
+    if (bgColor) pal.bg = bgColor;
+    if (textColor) pal.text = textColor;
+    if (mutedColor) pal.muted = mutedColor;
+    if (faintColor) pal.faint = faintColor;
+    if (isDark) pal.isDark = true;
+    const { shouldRedact, names } = resolveRedactionOpts(plugin, redactNames, customNames);
+    let drawW = logicalWidth > 0 ? Math.round(logicalWidth * 2) : targetCanvas?.width || 1200;
+    let drawH = logicalHeight > 0 ? Math.round(logicalHeight * 2) : targetCanvas?.height || 680;
+    if (targetCanvas && !(logicalWidth > 0) && targetCanvas.width > 0 && targetCanvas.width < 900) {
+      const k = 2;
+      drawW = Math.round(targetCanvas.width * k);
+      drawH = Math.round(targetCanvas.height * k);
+    }
+    const baseEdge = Math.max(drawW, drawH, 720);
+    const padX = Math.round(baseEdge * 0.036);
+    const headH = Math.round(baseEdge * (subtitle ? 0.088 : 0.064));
+    const footH = legendItems?.length ? Math.round(baseEdge * 0.056) : Math.round(baseEdge * 0.028);
+    const out = hostDoc.createElement("canvas");
+    out.width = drawW + padX * 2;
+    out.height = headH + drawH + footH;
+    const ctx = out.getContext("2d");
+    if (!ctx) return false;
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, out.width, out.height);
+    drawExportHeader(ctx, { width: out.width, padX, headH, title, subtitle, pal, shouldRedact, customNames: names });
+    if (typeof drawFn === "function") {
+      ctx.save();
+      ctx.translate(padX, headH);
+      await drawFn(ctx, { width: drawW, height: drawH, pal, shouldRedact, customNames: names });
+      ctx.restore();
+    } else if (targetCanvas) {
+      ctx.drawImage(targetCanvas, padX, headH, drawW, drawH);
+    }
+    if (legendItems?.length) {
+      drawExportLegend(ctx, { width: out.width, yStart: headH + drawH, footH, padX, items: legendItems, pal, shouldRedact, customNames: names });
+    }
+    const encoded = await canvasToBytes(out);
+    const delivered = await deliverChartExport({
+      plugin,
+      doc: hostDoc,
+      ...encoded,
+      filename,
+      mode,
+      shouldRedact
+    });
+    return delivered ? { ok: true, width: out.width, height: out.height, bytes: encoded.bytes, filename } : false;
+  } catch (err) {
+    console.error("[nautilus-spiral] canvas chart export failed", err);
+    new OB15.Notice(t("chart.export_failed"));
+    return false;
+  }
+}
+async function exportSvgChart({
+  svg,
+  hostEl = null,
+  doc = null,
+  win = null,
+  plugin = null,
+  title = "",
+  subtitle = "",
+  filename = "nautilus-chart.png",
+  mode = "copy",
+  redactNames,
+  customNames,
+  redactSelector = "",
+  maxEdge = 1600
+} = {}) {
+  if (!svg) return false;
+  const hostDoc = doc || svg.ownerDocument || hostEl?.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const hostWin = win || hostDoc?.defaultView || (typeof window !== "undefined" ? window : null);
+  if (!hostDoc) return false;
+  try {
+    const pal = readChartThemePalette(hostWin, hostEl || svg);
+    const { shouldRedact, names } = resolveRedactionOpts(plugin, redactNames, customNames);
+    const { img, drawW, drawH } = await rasterizeSvgElement(svg, {
+      win: hostWin,
+      pal,
+      shouldRedact,
+      customNames: names,
+      redactSelector,
+      maxEdge
+    });
+    const baseEdge = Math.max(drawW, drawH);
+    const padX = Math.round(baseEdge * 0.045);
+    const headH = Math.round(baseEdge * (subtitle ? 0.09 : 0.065));
+    const padBottom = Math.round(baseEdge * 0.036);
+    const out = hostDoc.createElement("canvas");
+    out.width = drawW + padX * 2;
+    out.height = headH + drawH + padBottom;
+    const ctx = out.getContext("2d");
+    if (!ctx) return false;
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, out.width, out.height);
+    drawExportHeader(ctx, { width: out.width, padX, headH, title, subtitle, pal, shouldRedact, customNames: names });
+    ctx.drawImage(img, padX, headH, drawW, drawH);
+    const encoded = await canvasToBytes(out);
+    const delivered = await deliverChartExport({
+      plugin,
+      doc: hostDoc,
+      ...encoded,
+      filename,
+      mode,
+      shouldRedact
+    });
+    return delivered ? { ok: true, width: out.width, height: out.height, bytes: encoded.bytes, filename } : false;
+  } catch (err) {
+    console.error("[nautilus-spiral] svg chart export failed", err);
+    new OB15.Notice(t("chart.export_failed"));
+    return false;
+  }
+}
+async function exportCompareChart({
+  svgA,
+  svgB,
+  svgD,
+  labelA = "",
+  labelB = "",
+  hostEl = null,
+  plugin = null,
+  title = "",
+  subtitle = "",
+  filename = "nautilus-compare.png",
+  mode = "copy"
+} = {}) {
+  if (!svgA || !svgB || !svgD) return false;
+  const hostDoc = svgA.ownerDocument || hostEl?.ownerDocument || document;
+  const hostWin = hostDoc?.defaultView || (typeof window !== "undefined" ? window : null);
+  try {
+    const pal = readChartThemePalette(hostWin, hostEl || svgA);
+    const { shouldRedact, names } = resolveRedactionOpts(plugin);
+    const [rA, rB, rD] = await Promise.all([
+      rasterizeSvgElement(svgA, { win: hostWin, pal, shouldRedact, customNames: names, maxEdge: 640 }),
+      rasterizeSvgElement(svgB, { win: hostWin, pal, shouldRedact, customNames: names, maxEdge: 640 }),
+      rasterizeSvgElement(svgD, { win: hostWin, pal, shouldRedact, customNames: names, maxEdge: 640 })
+    ]);
+    const cellW = 540;
+    const gap = 24;
+    const padX = 40;
+    const headH = 92;
+    const subLblH = 30;
+    const outW = padX * 2 + cellW * 3 + gap * 2;
+    const outH = headH + subLblH + cellW + 32;
+    const out = hostDoc.createElement("canvas");
+    out.width = outW;
+    out.height = outH;
+    const ctx = out.getContext("2d");
+    if (!ctx) return false;
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, outW, outH);
+    drawExportHeader(ctx, { width: outW, padX, headH, title, subtitle, pal, shouldRedact, customNames: names });
+    const panels = [
+      { res: rA, lbl: labelA },
+      { res: rB, lbl: labelB },
+      { res: rD, lbl: t("overview.cmp_polar_title") }
+    ];
+    ctx.font = `600 16px ${pal.fontFam}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    panels.forEach((p, idx) => {
+      const x = padX + idx * (cellW + gap);
+      drawCanvasRedactedText(ctx, p.lbl, {
+        x: x + 8,
+        y: headH + 14,
+        maxWidth: cellW - 16,
+        fontSize: 16,
+        color: pal.text,
+        bg: pal.bg,
+        ink: pal.muted,
+        redactNames: shouldRedact,
+        customNames: names
+      });
+      ctx.drawImage(p.res.img, x, headH + subLblH, cellW, cellW);
+    });
+    const encoded = await canvasToBytes(out);
+    const delivered = await deliverChartExport({ plugin, doc: hostDoc, ...encoded, filename, mode, shouldRedact });
+    return delivered ? { ok: true, width: outW, height: outH, bytes: encoded.bytes, filename } : false;
+  } catch (err) {
+    console.error("[nautilus-spiral] compare export failed", err);
+    new OB15.Notice(t("chart.export_failed"));
+    return false;
+  }
+}
+function openChartExportMenu({ event = null, targetEl = null, onCopy, onSave } = {}) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  const menu = new OB15.Menu();
+  menu.addItem((mi) => {
+    mi.setTitle(t("spiral.export_copy_image"));
+    if (typeof mi.setIcon === "function") mi.setIcon("copy");
+    mi.onClick(() => onCopy?.());
+  });
+  menu.addItem((mi) => {
+    mi.setTitle(t("spiral.export_save_png"));
+    if (typeof mi.setIcon === "function") mi.setIcon("download");
+    mi.onClick(() => onSave?.());
+  });
+  const anchor = targetEl || event?.currentTarget;
+  if (anchor && typeof anchor.getBoundingClientRect === "function" && typeof menu.showAtPosition === "function") {
+    const r = anchor.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+  } else if (event && typeof menu.showAtMouseEvent === "function") {
+    menu.showAtMouseEvent(event);
+  }
+  return menu;
+}
+function createChartExportButton(parent, { doc = null, title = "", onClick, cls = "naut-chart-exp-btn" } = {}) {
+  const hostDoc = doc || parent?.ownerDocument || document;
+  const btn = hostDoc.createElement("button");
+  btn.type = "button";
+  btn.className = cls;
+  const tip = title || t("chart.export_tip");
+  btn.setAttribute("title", tip);
+  btn.setAttribute("aria-label", tip);
+  if (typeof OB15.setIcon === "function") {
+    OB15.setIcon(btn, "camera");
+    if (!btn.querySelector?.("svg")) OB15.setIcon(btn, "download");
+  } else {
+    btn.textContent = "📷";
+  }
+  if (typeof onClick === "function") btn.onclick = (ev) => onClick(ev, btn);
+  parent?.appendChild?.(btn);
+  return btn;
+}
+function mountOverviewDialExport({ zoomBar, dialWrap, dialSvg, cycSvg, dial3d, state, plugin, signal }) {
+  if (!zoomBar) return null;
+  const doc = zoomBar.ownerDocument;
+  const btn = createChartExportButton(zoomBar, {
+    doc,
+    cls: "naut-ov-export-btn",
+    title: t("chart.export_tip")
+  });
+  const handler = (ev) => {
+    const days = state.model?.days || [];
+    const r0 = Math.max(0, state.end - state.N + 1);
+    const rDays = days.slice(r0, state.end + 1);
+    const span = rDays.length ? `${rDays[0].date}_${rDays[rDays.length - 1].date}` : state.todayStr;
+    const focusDate = days[state.focus]?.date || state.todayStr;
+    const runExport = (mode) => {
+      if (state.dial3d) {
+        const c3d = dial3d?.getCanvas?.() || dialWrap?.querySelector?.("canvas.naut-ov-dial-3d");
+        const viewTitle = state.view === "cyc" ? t("overview.view_cycle") : t("overview.view_dial");
+        return exportCanvasChart({
+          sourceCanvas: c3d,
+          hostEl: dialWrap,
+          doc,
+          plugin,
+          title: `${viewTitle} (2.5D)`,
+          subtitle: rDays.length ? `${rDays[0].date} — ${rDays[rDays.length - 1].date}` : focusDate,
+          filename: `nautilus-3d-${state.view}-${span}.png`,
+          mode
+        });
+      }
+      if (state.view === "cyc") {
+        return exportSvgChart({
+          svg: cycSvg,
+          hostEl: dialWrap,
+          doc,
+          plugin,
+          title: t("overview.view_cycle"),
+          subtitle: focusDate,
+          filename: `nautilus-cycle-${state.cycle}-${focusDate}.png`,
+          mode
+        });
+      }
+      return exportSvgChart({
+        svg: dialSvg,
+        hostEl: dialWrap,
+        doc,
+        plugin,
+        title: t("overview.view_dial"),
+        subtitle: rDays.length ? `${rDays[0].date} — ${rDays[rDays.length - 1].date}` : focusDate,
+        filename: `nautilus-dial-${span}.png`,
+        mode
+      });
+    };
+    openChartExportMenu({
+      event: ev,
+      targetEl: btn,
+      onCopy: () => runExport("copy"),
+      onSave: () => runExport("save")
+    });
+  };
+  if (typeof btn.addEventListener === "function") {
+    btn.addEventListener("click", handler, { signal });
+  } else {
+    btn.onclick = handler;
+  }
+  return btn;
+}
+
 // src/ui/overview/ai-projects.js
 var f12 = (n) => n.toFixed(1);
 function renderAiProjectBar(container, days, state, onChange) {
@@ -16558,6 +20649,23 @@ function drawLegendIcon(svg, doc, kind) {
     svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-text)", "fill-opacity": 0.08 }, svg, doc);
     svgEl("line", { x1: 0, y1: 2, x2: 12, y2: 2, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
     svgEl("line", { x1: 0, y1: 10, x2: 12, y2: 10, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
+  }
+}
+function renderOverviewLegendPopover(legendEl, doc, { items = [], open = false, onToggle } = {}) {
+  if (!legendEl || !items.length) return;
+  const btn = legendEl.createEl("button", {
+    cls: `naut-ov-mini-btn naut-ov-legend-btn${open ? " is-on" : ""}`,
+    text: `? ${t("overview.legend_btn")}`,
+    attr: { type: "button", "aria-expanded": open ? "true" : "false" }
+  });
+  btn.onclick = () => onToggle?.();
+  if (!open) return;
+  const pop = legendEl.createDiv({ cls: "naut-ov-legend-pop" });
+  for (const [label, kind] of items) {
+    const sp = pop.createSpan({ cls: "naut-ov-leg-item" });
+    const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
+    drawLegendIcon(g, doc, kind);
+    sp.appendText(label);
   }
 }
 
@@ -17577,6 +21685,42 @@ function renderCompareView(wrapEl, state, plugin, callbacks) {
     tr.createEl("td", { text: r.b });
     tr.createEl("td", { cls: "naut-ov-cmp-delta", text: r.delta });
   }
+  const focusDate = days[state.focus]?.date || state.todayStr || "today";
+  const cmpTitle = CMP_MODES.find((m) => m.id === state.cmp)?.labelKey;
+  createChartExportButton(modesBar, {
+    doc,
+    title: t("chart.export_tip"),
+    onClick: (ev, btn) => openChartExportMenu({
+      event: ev,
+      targetEl: btn,
+      onCopy: () => exportCompareChart({
+        svgA,
+        svgB,
+        svgD,
+        labelA: `${sets.an} (${sets.A.length}${t("overview.days_suffix")})`,
+        labelB: `${sets.bn} (${sets.B.length}${t("overview.days_suffix")})`,
+        hostEl: wrapEl,
+        plugin,
+        title: `${t("overview.view_cmp")} · ${cmpTitle ? t(cmpTitle) : state.cmp}`,
+        subtitle: `${sets.an} vs ${sets.bn}`,
+        filename: `nautilus-compare-${state.cmp}-${focusDate}.png`,
+        mode: "copy"
+      }),
+      onSave: () => exportCompareChart({
+        svgA,
+        svgB,
+        svgD,
+        labelA: `${sets.an} (${sets.A.length}${t("overview.days_suffix")})`,
+        labelB: `${sets.bn} (${sets.B.length}${t("overview.days_suffix")})`,
+        hostEl: wrapEl,
+        plugin,
+        title: `${t("overview.view_cmp")} · ${cmpTitle ? t(cmpTitle) : state.cmp}`,
+        subtitle: `${sets.an} vs ${sets.bn}`,
+        filename: `nautilus-compare-${state.cmp}-${focusDate}.png`,
+        mode: "save"
+      })
+    })
+  });
   for (const svg of [svgA, svgB, svgD]) {
     svg.addEventListener("pointermove", (e) => {
       const tt = e.target?.closest?.("[data-tip]");
@@ -20942,6 +25086,9 @@ ${p.l}`;
     isConnected() {
       return Boolean(state.dial3d && canvas.isConnected);
     },
+    getCanvas() {
+      return canvas;
+    },
     pause() {
       resetCamTransform();
       lastReliefView = null;
@@ -21295,6 +25442,13 @@ function gaussianSmooth1d2(values, radiusDays = 5) {
     out[i] = wSum > 0 ? Math.max(0, sum / wSum) : 0;
   }
   return out;
+}
+function resolveEffectiveStreamSmooth(daysLen, smooth = 5) {
+  const s = Math.max(1, Math.round(Number(smooth) || 5));
+  if (daysLen > 0 && daysLen <= 10 && s > 3) {
+    return Math.min(s, Math.max(1, Math.floor(daysLen / 3)));
+  }
+  return s;
 }
 function sampleStreamSpline(vals, tNorm) {
   const n = vals?.length || 0;
@@ -21698,6 +25852,154 @@ function seriesKeyAtStreamPoint(geom, x, y) {
   return null;
 }
 
+// src/ui/overview/stream-popover.js
+var SKIN_LABEL_KEYS = {
+  galaxy: ["overview.stream_skin_galaxy", "overview.stream_skin_galaxy_tip"],
+  ink: ["overview.stream_skin_ink", "overview.stream_skin_ink_tip"]
+};
+var BASELINE_LABEL_KEYS = {
+  wiggle: ["overview.stream_base_wiggle", "overview.stream_base_wiggle_tip"],
+  percent: ["overview.stream_base_percent", "overview.stream_base_percent_tip"],
+  stacked: ["overview.stream_base_stacked", "overview.stream_base_stacked_tip"]
+};
+function mountStreamSettingsPopover({
+  parent,
+  doc,
+  win,
+  state,
+  signal,
+  getDaysLength,
+  onSkinChange,
+  onBaselineChange,
+  onSmoothInput,
+  onDriftToggle
+}) {
+  const wrap = parent.createDiv({ cls: "naut-ov-stream-pop-wrap" });
+  const triggerBtn = wrap.createEl("button", {
+    cls: "naut-ov-mini-btn naut-ov-stream-set-btn",
+    text: t("overview.stream_settings_btn"),
+    attr: { type: "button", "aria-expanded": "false" }
+  });
+  const pop = wrap.createDiv({ cls: "naut-ov-stream-pop is-hidden" });
+  let isOpen = false;
+  let skinBtns = [];
+  let baseBtns = [];
+  let sliderEl = null;
+  let smoothValEl = null;
+  let smoothHintEl = null;
+  let driftRow = null;
+  let driftBtn = null;
+  const setOpen = (next) => {
+    isOpen = Boolean(next);
+    pop.classList.toggle("is-hidden", !isOpen);
+    triggerBtn.classList.toggle("is-on", isOpen);
+    triggerBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  };
+  const sync = () => {
+    for (const { id, btn } of skinBtns) btn.classList.toggle("is-on", state.streamSkin === id);
+    for (const { id, btn } of baseBtns) btn.classList.toggle("is-on", state.streamBaseline === id);
+    const dLen = Number(getDaysLength?.()) || 0;
+    const eff = resolveEffectiveStreamSmooth(dLen, state.streamSmooth);
+    if (sliderEl) sliderEl.value = String(state.streamSmooth);
+    if (smoothValEl) {
+      smoothValEl.setText(eff < state.streamSmooth ? `${eff}d (${state.streamSmooth}d)` : `${state.streamSmooth}d`);
+    }
+    if (smoothHintEl) {
+      smoothHintEl.classList.toggle("is-hidden", !(eff < state.streamSmooth));
+    }
+    if (driftRow && driftBtn) {
+      driftRow.classList.toggle("is-hidden", state.streamSkin === "ink");
+      driftBtn.classList.toggle("is-on", Boolean(state.streamDrift));
+      driftBtn.setText(`${state.streamDrift ? "◉" : "○"} ${t("overview.stream_drift")}`);
+    }
+  };
+  const skinRow = pop.createDiv({ cls: "naut-ov-stream-pop-row" });
+  skinRow.createSpan({ cls: "naut-ov-stream-pop-lbl", text: t("overview.stream_style_lbl") });
+  const skinSeg = skinRow.createSpan({ cls: "naut-ov-seg" });
+  skinBtns = STREAM_SKINS.map((sk) => {
+    const [labelKey, tipKey] = SKIN_LABEL_KEYS[sk];
+    const btn = skinSeg.createEl("button", {
+      cls: state.streamSkin === sk ? "is-on" : "",
+      text: t(labelKey),
+      attr: { type: "button", title: t(tipKey) }
+    });
+    btn.onclick = () => {
+      if (state.streamSkin === sk) return;
+      onSkinChange?.(sk);
+      sync();
+    };
+    return { id: sk, btn };
+  });
+  const baseRow = pop.createDiv({ cls: "naut-ov-stream-pop-row" });
+  baseRow.createSpan({ cls: "naut-ov-stream-pop-lbl", text: t("overview.stream_baseline_lbl") });
+  const baseSeg = baseRow.createSpan({ cls: "naut-ov-seg" });
+  baseBtns = STREAM_BASELINES.map((bs) => {
+    const [labelKey, tipKey] = BASELINE_LABEL_KEYS[bs];
+    const btn = baseSeg.createEl("button", {
+      cls: state.streamBaseline === bs ? "is-on" : "",
+      text: t(labelKey),
+      attr: { type: "button", title: t(tipKey) }
+    });
+    btn.onclick = () => {
+      if (state.streamBaseline === bs) return;
+      onBaselineChange?.(bs);
+      sync();
+    };
+    return { id: bs, btn };
+  });
+  const smoothRow = pop.createDiv({ cls: "naut-ov-stream-pop-row" });
+  smoothRow.createSpan({ cls: "naut-ov-stream-pop-lbl", text: t("overview.stream_smooth") });
+  const smoothCtrl = smoothRow.createSpan({ cls: "naut-ov-stream-smooth" });
+  sliderEl = smoothCtrl.createEl("input", {
+    attr: { type: "range", min: "1", max: "14", value: String(state.streamSmooth) }
+  });
+  smoothValEl = smoothCtrl.createSpan({ cls: "naut-ov-stream-smooth-val", text: `${state.streamSmooth}d` });
+  sliderEl.oninput = () => {
+    const val = Number(sliderEl.value) || 5;
+    onSmoothInput?.(val);
+    sync();
+  };
+  smoothHintEl = pop.createDiv({
+    cls: "naut-ov-stream-pop-hint is-hidden",
+    text: t("overview.stream_short_smooth_hint")
+  });
+  driftRow = pop.createDiv({ cls: "naut-ov-stream-pop-row" });
+  driftRow.createSpan({ cls: "naut-ov-stream-pop-lbl", text: t("overview.stream_motion_lbl") });
+  driftBtn = driftRow.createEl("button", {
+    cls: `naut-ov-toggle${state.streamDrift ? " is-on" : ""}`,
+    text: `${state.streamDrift ? "◉" : "○"} ${t("overview.stream_drift")}`,
+    attr: { type: "button", title: t("overview.stream_drift_tip") }
+  });
+  driftBtn.onclick = () => {
+    onDriftToggle?.();
+    sync();
+  };
+  triggerBtn.onclick = (ev) => {
+    ev?.stopPropagation?.();
+    sync();
+    setOpen(!isOpen);
+  };
+  if (typeof doc?.addEventListener === "function") {
+    doc.addEventListener("pointerdown", (ev) => {
+      if (isOpen && !wrap.contains?.(ev.target)) setOpen(false);
+    }, { signal });
+    doc.addEventListener("keydown", (ev) => {
+      if (isOpen && ev.key === "Escape") setOpen(false);
+    }, { signal });
+  }
+  void win;
+  sync();
+  return {
+    wrap,
+    triggerBtn,
+    pop,
+    sliderEl,
+    sync,
+    close: () => setOpen(false),
+    isOpen: () => isOpen
+  };
+}
+
 // src/ui/overview/stream-render.js
 var STAR_LUT = [
   "rgba(220,232,255,0.12)",
@@ -21908,7 +26210,44 @@ function drawRoundedPill(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.rect(x, y, w, h);
 }
-function renderInkBuffer(ctx, geom, pal, focusKey) {
+function drawCapsuleText(ctx, text, lx, ly, maxW, textColor, pillBg, inkColor, redact) {
+  const raw = String(text || "");
+  if (!redact) {
+    ctx.fillStyle = textColor;
+    ctx.fillText(raw, lx, ly, maxW);
+    return;
+  }
+  const spans = findPersonNameSpans(raw, { customNames: redact.customNames });
+  if (!spans.length) {
+    ctx.fillStyle = textColor;
+    ctx.fillText(raw, lx, ly, maxW);
+    return;
+  }
+  const totalW = Math.min(maxW, ctx.measureText(raw).width);
+  let curX = lx - totalW / 2;
+  let pos = 0;
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = "left";
+  for (const sp of spans) {
+    if (sp.start > pos) {
+      const chunk = raw.slice(pos, sp.start);
+      ctx.fillStyle = textColor;
+      ctx.fillText(chunk, curX, ly);
+      curX += ctx.measureText(chunk).width;
+    }
+    const seg = raw.slice(sp.start, sp.end);
+    const sw = Math.max(5, ctx.measureText(seg).width);
+    drawCanvasMosaicPill(ctx, { x: curX - 0.5, y: ly - 6, w: sw + 1, h: 12, bg: pillBg, ink: inkColor, radius: 2 });
+    curX += sw;
+    pos = sp.end;
+  }
+  if (pos < raw.length) {
+    ctx.fillStyle = textColor;
+    ctx.fillText(raw.slice(pos), curX, ly);
+  }
+  ctx.textAlign = prevAlign;
+}
+function renderInkBuffer(ctx, geom, pal, focusKey, redact = null) {
   const { W, H, padL, padR, padT, padB, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
@@ -21983,12 +26322,11 @@ function renderInkBuffer(ctx, geom, pal, focusKey) {
     drawRoundedPill(ctx, lx - w / 2, lb.y - h / 2, w, h, 5);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = pal.text;
-    ctx.fillText(lb.label, lx, lb.y + 0.5, w - 10);
+    drawCapsuleText(ctx, lb.label, lx, lb.y + 0.5, w - 10, pal.text, pal.bg, pal.muted, redact);
   }
   ctx.restore();
 }
-function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
+function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact = null) {
   const { W, H, padL, padR, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.streamSpace;
   ctx.fillRect(0, 0, W, H);
@@ -22088,15 +26426,14 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase) {
     drawRoundedPill(ctx, lx - w / 2, lb.y - h / 2, w, h, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "rgba(244, 246, 251, 0.96)";
-    ctx.fillText(text, lx, lb.y + 0.5, w - 10);
+    drawCapsuleText(ctx, text, lx, lb.y + 0.5, w - 10, "rgba(244, 246, 251, 0.96)", "#0d1017", "#cbd5e1", redact);
   }
   ctx.restore();
 }
-function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, driftPhase = 0 }) {
+function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, driftPhase = 0, redact = null }) {
   if (!ctx || !geom) return;
-  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey);
-  else renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase);
+  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey, redact);
+  else renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact);
 }
 function renderStreamOverlay({ ctx, geom, skin = "galaxy", pal, hoverIdx = -1, focusDayIdx = -1, hoverSeriesKey = null }) {
   if (!ctx || !geom || !geom.days?.length) return;
@@ -22145,34 +26482,6 @@ function renderStreamOverlay({ ctx, geom, skin = "galaxy", pal, hoverIdx = -1, f
     ctx.restore();
   }
 }
-function exportStreamPng({ doc, win, offscreen, geomW = 0, skin, pal, titleText, subText, filename }) {
-  if (!doc || !offscreen || !offscreen.width || !offscreen.height) return false;
-  const dpr = geomW > 0 ? Math.max(0.5, offscreen.width / geomW) : Math.min(CANVAS_25D_MAX_DPR, win?.devicePixelRatio || 1);
-  const headH = Math.round(52 * dpr);
-  const out = doc.createElement("canvas");
-  out.width = offscreen.width;
-  out.height = offscreen.height + headH;
-  const ctx = out.getContext("2d");
-  if (!ctx) return false;
-  const dark = skin !== "ink" || pal.isDark;
-  ctx.fillStyle = skin !== "ink" ? pal.streamSpace : pal.bg;
-  ctx.fillRect(0, 0, out.width, out.height);
-  ctx.drawImage(offscreen, 0, headH);
-  ctx.scale(dpr, dpr);
-  ctx.fillStyle = dark ? "rgba(241, 245, 249, 0.96)" : pal.text;
-  ctx.font = `600 14px ${pal.font}`;
-  ctx.fillText(titleText, 16, 24);
-  ctx.fillStyle = dark ? "rgba(226, 232, 240, 0.62)" : pal.muted;
-  ctx.font = `11px ${pal.mono}`;
-  ctx.fillText(subText, 16, 41);
-  const a = doc.createElement("a");
-  a.download = filename || "nautilus-stream.png";
-  a.href = out.toDataURL("image/png");
-  doc.body?.appendChild?.(a);
-  a.click();
-  a.remove?.();
-  return true;
-}
 
 // src/ui/overview/stream.js
 var FACET_LABEL_KEYS = {
@@ -22181,16 +26490,10 @@ var FACET_LABEL_KEYS = {
   agents: "overview.stream_facet_agents",
   energy: "overview.stream_facet_energy"
 };
-var BASELINE_LABEL_KEYS = {
-  wiggle: ["overview.stream_base_wiggle", "overview.stream_base_wiggle_tip"],
-  percent: ["overview.stream_base_percent", "overview.stream_base_percent_tip"],
-  stacked: ["overview.stream_base_stacked", "overview.stream_base_stacked_tip"]
-};
-var SKIN_LABEL_KEYS = {
-  galaxy: ["overview.stream_skin_galaxy", "overview.stream_skin_galaxy_tip"],
-  ink: ["overview.stream_skin_ink", "overview.stream_skin_ink_tip"]
-};
 var fmtStreamVal = (val, unit) => unit === "tok" ? fmtTok(val) : dur(Math.round(val));
+var sortSeriesForLegend = (list) => [...list].sort(
+  (a, b) => Number(a.key === AI_PROJ_OTHER_KEY) - Number(b.key === AI_PROJ_OTHER_KEY) || b.total - a.total
+);
 function sameDaySlice(a, b) {
   if (a === b) return true;
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
@@ -22225,8 +26528,8 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
   let curDriftPhase = 0;
   let resizeTimer = null;
   let themeTimer = null;
-  let smoothLabelEl = null;
   let expBtnEl = null;
+  let popoverCtrl = null;
   let lastDriftMs = 0;
   const isReducedMotion = () => Boolean(win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   const isPageVisible = () => !doc.hidden && boxEl.isConnected !== false && boxEl.clientWidth > 0;
@@ -22349,7 +26652,7 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
     legendEl.style.display = "";
     const grand = curGeom.totalSum || 1;
     const isGalaxy = state.streamSkin !== "ink";
-    for (const s of [...series].sort((a, b) => b.total - a.total)) {
+    for (const s of sortSeriesForLegend(series)) {
       const pct = Math.round(s.total / grand * 100);
       const isSolo = state.streamSolo === s.key;
       const isDim = state.streamSolo != null && !isSolo;
@@ -22436,20 +26739,21 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
     if (state.streamFacet !== prevFacet) mountSubbarOnly();
     const rectW = boxEl.clientWidth || container.clientWidth || 720;
     const W = Math.max(280, Math.round(rectW));
-    const H = state.full ? 430 : 340;
+    const H = state.full ? 430 : 370;
     boxEl.style.height = `${H}px`;
     boxEl.classList.toggle("is-galaxy", state.streamSkin !== "ink");
     if (!curPal) refreshPalette();
     const deckCatalog = plugin?.agentDeck?.()?.agentCatalog?.() || null;
+    const effSmooth = resolveEffectiveStreamSmooth(curDays.length, state.streamSmooth);
     const geomUnchanged = Boolean(
-      curGeom && lastGeomMeta && lastGeomMeta.facet === state.streamFacet && lastGeomMeta.baseline === state.streamBaseline && lastGeomMeta.smooth === state.streamSmooth && lastGeomMeta.W === W && lastGeomMeta.H === H && lastGeomMeta.catalog === deckCatalog && sameDaySlice(lastGeomMeta.days, curDays)
+      curGeom && lastGeomMeta && lastGeomMeta.facet === state.streamFacet && lastGeomMeta.baseline === state.streamBaseline && lastGeomMeta.smooth === effSmooth && lastGeomMeta.W === W && lastGeomMeta.H === H && lastGeomMeta.catalog === deckCatalog && sameDaySlice(lastGeomMeta.days, curDays)
     );
     if (!geomUnchanged) {
       curGeom = buildStreamGeometry({
         days: curDays,
         facet: state.streamFacet,
         baseline: state.streamBaseline,
-        smooth: state.streamSmooth,
+        smooth: effSmooth,
         width: W,
         height: H,
         catalog: deckCatalog
@@ -22458,7 +26762,7 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
         days: curDays,
         facet: state.streamFacet,
         baseline: state.streamBaseline,
-        smooth: state.streamSmooth,
+        smooth: effSmooth,
         W,
         H,
         catalog: deckCatalog
@@ -22482,24 +26786,60 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
       drawOverlay();
     }
     renderReadout();
+    popoverCtrl?.sync?.();
     syncDriftLoop();
   };
+  const runStreamExport = (mode) => {
+    if (!curGeom?.layers?.length || !curDays.length) return false;
+    const pal = curPal || refreshPalette();
+    const isGalaxy = state.streamSkin !== "ink";
+    const dark = isGalaxy || pal.isDark;
+    const grand = curGeom.totalSum || 1;
+    const legendItems = sortSeriesForLegend(curGeom.series || []).slice(0, 7).map((s) => ({
+      label: `${s.label} ${Math.round(s.total / grand * 100)}%`,
+      color: isGalaxy ? s.galaxyColor : pal.resolveToken(s.tokenVar, s.fallbackColor)
+    }));
+    const facetTitle = t(FACET_LABEL_KEYS[state.streamFacet]);
+    const w = curGeom.W;
+    const h = curGeom.H;
+    const fk = focusKey();
+    return exportCanvasChart({
+      hostEl: boxEl,
+      doc,
+      win,
+      plugin,
+      title: facetTitle,
+      subtitle: `${curDays[0].date} — ${curDays[curDays.length - 1].date} (${curDays.length}d)`,
+      legendItems,
+      bgColor: isGalaxy ? pal.streamSpace : pal.bg,
+      textColor: dark ? "#f1f5f9" : pal.text,
+      mutedColor: dark ? "#cbd5e1" : pal.muted,
+      faintColor: dark ? "#94a3b8" : pal.faint,
+      isDark: dark,
+      filename: `nautilus-stream-${state.streamSkin}-${state.streamFacet}-${curDays.length}d.png`,
+      logicalWidth: w,
+      logicalHeight: h,
+      mode,
+      drawFn: (exCtx, { shouldRedact, customNames }) => {
+        exCtx.save();
+        exCtx.scale(2, 2);
+        exCtx.beginPath();
+        exCtx.rect(0, 0, w, h);
+        exCtx.clip();
+        renderStreamStaticBuffer({
+          ctx: exCtx,
+          geom: curGeom,
+          skin: state.streamSkin,
+          pal,
+          focusKey: fk,
+          driftPhase: 0,
+          redact: shouldRedact ? { customNames } : null
+        });
+        exCtx.restore();
+      }
+    });
+  };
   const mountSubbar = (subbar) => {
-    const skinSeg = subbar.createSpan({ cls: "naut-ov-seg" });
-    for (const sk of STREAM_SKINS) {
-      const [labelKey, tipKey] = SKIN_LABEL_KEYS[sk];
-      const b = skinSeg.createEl("button", {
-        cls: state.streamSkin === sk ? "is-on" : "",
-        text: t(labelKey),
-        attr: { type: "button", title: t(tipKey) }
-      });
-      b.onclick = () => {
-        if (state.streamSkin === sk) return;
-        state.streamSkin = sk;
-        mountSubbarOnly();
-        render(curDays, curRangeStart);
-      };
-    }
     const facetSeg = subbar.createSpan({ cls: "naut-ov-seg" });
     for (const fc of STREAM_FACETS) {
       const b = facetSeg.createEl("button", {
@@ -22516,78 +26856,57 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
         render(curDays, curRangeStart);
       };
     }
-    const baseSeg = subbar.createSpan({ cls: "naut-ov-seg" });
-    for (const bs of STREAM_BASELINES) {
-      const [labelKey, tipKey] = BASELINE_LABEL_KEYS[bs];
-      const b = baseSeg.createEl("button", {
-        cls: state.streamBaseline === bs ? "is-on" : "",
-        text: t(labelKey),
-        attr: { type: "button", title: t(tipKey) }
-      });
-      b.onclick = () => {
-        if (state.streamBaseline === bs) return;
+    popoverCtrl = mountStreamSettingsPopover({
+      parent: subbar,
+      doc,
+      win,
+      state,
+      signal,
+      getDaysLength: () => curDays.length,
+      onSkinChange: (sk) => {
+        state.streamSkin = sk;
+        render(curDays, curRangeStart);
+      },
+      onBaselineChange: (bs) => {
         state.streamBaseline = bs;
-        mountSubbarOnly();
         render(curDays, curRangeStart);
-      };
-    }
-    const smoothWrap = subbar.createSpan({ cls: "naut-ov-stream-smooth" });
-    smoothWrap.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.stream_smooth") });
-    const slider = smoothWrap.createEl("input", {
-      attr: { type: "range", min: "1", max: "14", value: String(state.streamSmooth) }
-    });
-    smoothLabelEl = smoothWrap.createSpan({ cls: "naut-ov-stream-smooth-val", text: `${state.streamSmooth}d` });
-    slider.oninput = () => {
-      state.streamSmooth = Number(slider.value) || 5;
-      if (smoothLabelEl) smoothLabelEl.setText(`${state.streamSmooth}d`);
-      if (typeof win.requestAnimationFrame !== "function") {
-        render(curDays, curRangeStart);
-        return;
-      }
-      if (smoothRafId) return;
-      smoothRafId = win.requestAnimationFrame(() => {
-        smoothRafId = 0;
-        if (!signal?.aborted && state.view === "stream") render(curDays, curRangeStart);
-      });
-    };
-    if (state.streamSkin !== "ink") {
-      const driftBtn = subbar.createEl("button", {
-        cls: `naut-ov-toggle${state.streamDrift ? " is-on" : ""}`,
-        text: `${state.streamDrift ? "◉" : "○"} ${t("overview.stream_drift")}`,
-        attr: { type: "button", title: t("overview.stream_drift_tip") }
-      });
-      driftBtn.onclick = () => {
+      },
+      onSmoothInput: (val) => {
+        state.streamSmooth = val;
+        if (typeof win.requestAnimationFrame !== "function") {
+          render(curDays, curRangeStart);
+          return;
+        }
+        if (smoothRafId) return;
+        smoothRafId = win.requestAnimationFrame(() => {
+          smoothRafId = 0;
+          if (!signal?.aborted && state.view === "stream") render(curDays, curRangeStart);
+        });
+      },
+      onDriftToggle: () => {
         state.streamDrift = !state.streamDrift;
         if (!state.streamDrift) curDriftPhase = 0;
-        mountSubbarOnly();
         syncDriftLoop();
         if (!state.streamDrift) paintStatic(0);
-      };
-    }
-    expBtnEl = subbar.createEl("button", {
-      cls: "naut-ov-mini-btn",
-      text: t("overview.stream_export"),
-      attr: { type: "button" }
+      }
+    });
+    const actGroup = subbar.createSpan({ cls: "naut-ov-stream-actions" });
+    expBtnEl = createChartExportButton(actGroup, {
+      doc,
+      cls: "naut-ov-mini-btn naut-ov-export-btn",
+      title: t("chart.export_tip"),
+      onClick: (ev, btn) => {
+        if (!curGeom?.layers?.length || !curDays.length) return;
+        openChartExportMenu({
+          event: ev,
+          targetEl: btn,
+          onCopy: () => runStreamExport("copy"),
+          onSave: () => runStreamExport("save")
+        });
+      }
     });
     expBtnEl.disabled = Boolean(curGeom && !curGeom.layers.length);
-    expBtnEl.onclick = () => {
-      if (!curGeom?.layers?.length || !curDays.length) return;
-      const facetTitle = t(FACET_LABEL_KEYS[state.streamFacet]);
-      const titleText = t("overview.stream_export_title_tpl", { v0: facetTitle });
-      const subText = `${curDays[0].date} — ${curDays[curDays.length - 1].date} (${curDays.length}d)`;
-      exportStreamPng({
-        doc,
-        win,
-        offscreen,
-        geomW: curGeom.W,
-        skin: state.streamSkin,
-        pal: curPal || refreshPalette(),
-        titleText,
-        subText,
-        filename: `nautilus-stream-${state.streamSkin}-${state.streamFacet}-${curDays.length}d.png`
-      });
-    };
-    const fullBtn = subbar.createEl("button", {
+    const fullBtn = actGroup.createEl("button", {
       cls: `naut-ov-mini-btn${state.full ? " is-on" : ""}`,
       text: "⤢",
       attr: { type: "button", title: t("overview.stream_expand_tip") }
@@ -22711,6 +27030,7 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
     },
     render,
     pause() {
+      popoverCtrl?.close?.();
       stopDrift();
       cancelPendingRafs();
       hoverIdx = -1;
@@ -22718,6 +27038,8 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
       hoverLegendKey = null;
     },
     destroy() {
+      popoverCtrl?.close?.();
+      popoverCtrl = null;
       stopDrift();
       cancelPendingRafs();
       if (resizeTimer) {
@@ -22729,7 +27051,6 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
         themeTimer = null;
       }
       subbarHost = null;
-      smoothLabelEl = null;
       expBtnEl = null;
       curGeom = null;
       lastGeomMeta = null;
@@ -22739,11 +27060,11 @@ function createOverviewStreamController({ container, state, plugin, signal, onPi
 }
 
 // src/ui/overview/insights.js
-var OB14 = __toESM(require("obsidian"), 1);
+var OB16 = __toESM(require("obsidian"), 1);
 var f18 = (n) => n.toFixed(1);
 function openPhaseRenameModal(app, phase, days, onSave) {
   if (!app || !phase) return;
-  const modal = new OB14.Modal(app);
+  const modal = new OB16.Modal(app);
   modal.titleEl.setText(t("overview.phase_modal_title"));
   modal.contentEl.createDiv({
     cls: "naut-ov-daymeta",
@@ -22803,7 +27124,11 @@ function renderFindingsSection(sectionEl, state, plugin, callbacks) {
   const doc = sectionEl.ownerDocument;
   sectionEl.empty();
   const days = state.model?.days || [];
-  if (!days.length) return;
+  if (!days.length || assessOverviewDefaultView(days).stage === "seed") {
+    sectionEl.classList?.add?.("is-hidden");
+    return;
+  }
+  sectionEl.classList?.remove?.("is-hidden");
   const r0 = Math.max(0, state.end - state.N + 1);
   const rDays = days.slice(r0, state.end + 1);
   const list = buildFindings(
@@ -22818,15 +27143,33 @@ function renderFindingsSection(sectionEl, state, plugin, callbacks) {
   const visible = state.allFind ? list : list.slice(0, 3);
   const head = sectionEl.createDiv({ cls: "naut-ov-find-h" });
   head.createEl("b", { text: t("overview.findings_title") });
-  head.createSpan({ cls: "naut-ov-daymeta", text: `${rDays[0].date} → ${rDays[rDays.length - 1].date}` });
-  if (list.length > 3) {
-    const moreBtn = head.createEl("button", {
+  if (!state.findingsOpen) {
+    head.createSpan({
+      cls: "naut-ov-find-preview",
+      text: list.length ? list[0].title : t("overview.findings_empty")
+    });
+  } else {
+    head.createSpan({ cls: "naut-ov-daymeta", text: `${rDays[0].date} → ${rDays[rDays.length - 1].date}` });
+  }
+  const headActs = head.createSpan({ cls: "naut-ov-find-acts" });
+  if (list.length) {
+    headActs.createSpan({ cls: "naut-ov-daymeta", text: t("overview.findings_summary_tpl", { v0: list.length }) });
+    if (state.findingsOpen && list.length > 3) {
+      const moreBtn = headActs.createEl("button", {
+        cls: "naut-ov-mini-btn",
+        text: state.allFind ? t("overview.collapse") : t("overview.findings_more_tpl", { v0: list.length - 3 }),
+        attr: { type: "button" }
+      });
+      moreBtn.onclick = () => callbacks.onToggleAllFind?.();
+    }
+    const toggleBtn = headActs.createEl("button", {
       cls: "naut-ov-mini-btn",
-      text: state.allFind ? t("overview.collapse") : t("overview.findings_more_tpl", { v0: list.length - 3 }),
+      text: state.findingsOpen ? t("overview.collapse") : t("overview.expand"),
       attr: { type: "button" }
     });
-    moreBtn.onclick = () => callbacks.onToggleAllFind?.();
+    toggleBtn.onclick = () => callbacks.onToggleFindingsOpen?.();
   }
+  if (!state.findingsOpen) return;
   const grid = sectionEl.createDiv({ cls: "naut-ov-find-grid" });
   if (!visible.length) {
     grid.createDiv({ cls: "naut-ov-daymeta", text: t("overview.findings_empty") });
@@ -22885,8 +27228,13 @@ function renderSuggestionsCard(cardEl, state, plugin, callbacks) {
 }
 function renderCorrCard(cardEl, state, callbacks) {
   cardEl.empty();
-  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.corr_title") });
   const days = state.model?.days || [];
+  if (assessOverviewDefaultView(days).stage === "seed") {
+    cardEl.classList?.add?.("is-hidden");
+    return;
+  }
+  cardEl.classList?.remove?.("is-hidden");
+  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.corr_title") });
   const cs = state.correlations || [];
   for (const c of cs) {
     const row = cardEl.createDiv({ cls: "naut-ov-corr" + (c.enough ? "" : " is-weak") });
@@ -22933,7 +27281,7 @@ function renderExpCard(cardEl, state, callbacks) {
   addBtn.onclick = () => {
     const date = dInp.value, text = tInp.value.trim();
     if (!date || !text) {
-      new OB14.Notice(t("overview.exp_need_input"));
+      new OB16.Notice(t("overview.exp_need_input"));
       return;
     }
     callbacks.onAddExp?.(date, text);
@@ -22967,7 +27315,7 @@ function renderCtxCard(cardEl, state, callbacks) {
     let from = fromInp.value, to = toInp.value;
     const label = lblInp.value.trim();
     if (!from || !to || !label) {
-      new OB14.Notice(t("overview.ctx_need_input"));
+      new OB16.Notice(t("overview.ctx_need_input"));
       return;
     }
     if (to < from) [from, to] = [to, from];
@@ -22996,7 +27344,7 @@ function renderGoalCard(cardEl, state, callbacks) {
 }
 
 // src/ui/overview/inspector.js
-var OB15 = __toESM(require("obsidian"), 1);
+var OB17 = __toESM(require("obsidian"), 1);
 var f19 = (n) => n.toFixed(1);
 var openNoteLine = (plugin, path, line = 0) => {
   const fl = plugin?.app?.vault?.getAbstractFileByPath?.(path);
@@ -23104,9 +27452,26 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
   nextBtn.disabled = state.focus >= days.length - 1;
   nextBtn.onclick = () => callbacks.onStepDay?.(1);
   if (state.dayCollapsed) return;
+  const showAi = state.aiLine || state.filter === "ai";
   const ds = state.model?.dayStartMin ?? 420;
-  const S = Math.min(ds, d.first != null ? Math.floor(d.first / 60) * 60 : ds);
-  const E = Math.max(S + 1440, d.last != null ? Math.ceil(d.last / 60) * 60 : S + 1440);
+  const starts = [];
+  const ends = [];
+  if (d.first != null) starts.push(d.first);
+  if (d.last != null) ends.push(d.last);
+  if (showAi) {
+    for (const [a, b] of d.ai || []) {
+      starts.push(a);
+      ends.push(b);
+    }
+    for (const sg of d.aiTasks || []) {
+      starts.push(sg.a);
+      ends.push(sg.b);
+    }
+  }
+  const minT = starts.length ? Math.min(...starts) : ds;
+  const maxT = ends.length ? Math.max(...ends) : ds + 1440;
+  const S = Math.min(ds, Math.floor(minT / 60) * 60);
+  const E = Math.max(S + 1440, Math.ceil(maxT / 60) * 60);
   const geom = spiralGeometry(S, E);
   const doc = cardEl.ownerDocument;
   const svg = svgEl("svg", { viewBox: "-8 -8 336 336", class: "naut-ov-dayspiral" }, cardEl, doc);
@@ -23146,7 +27511,6 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
     }, svg, doc);
     lbl.textContent = String(h === 0 ? 12 : h);
   }
-  const showAi = state.aiLine || state.filter === "ai";
   if (showAi) {
     for (const [a, b] of d.ai) {
       const ad = geom.arc(a, b, -11.5);
@@ -23273,9 +27637,24 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
       }) : t("overview.no_estimates_this_day")
     });
   }
+  const rt = state.meta?.ratings?.[d.date] || 0;
+  const savedNote = String(state.meta?.notes?.[d.date] || "");
+  const extraDet = cardEl.createEl("details", { cls: "naut-ov-day-extra" });
+  if (state.dayExtraOpen) {
+    extraDet.open = true;
+    extraDet.setAttribute?.("open", "");
+  }
+  extraDet.ontoggle = () => callbacks.onToggleDayExtra?.(extraDet.open);
+  const extraSum = extraDet.createEl("summary", { cls: "naut-ov-day-extra-sum" });
+  extraSum.createSpan({ text: t("overview.day_extra_toggle") });
+  if (rt > 0 || savedNote) {
+    const metaTag = [rt > 0 ? `★${rt}/5` : "", savedNote ? "✎" : ""].filter(Boolean).join(" · ");
+    extraSum.createSpan({ cls: "naut-ov-day-extra-tag", text: metaTag });
+  }
+  const extraBody = extraDet.createDiv({ cls: "naut-ov-day-extra-body" });
   if (d.segN > 0) {
-    cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
-    cardEl.createDiv({
+    extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
+    extraBody.createDiv({
       cls: "naut-ov-daymeta",
       text: t("overview.focus_summary_tpl", {
         v0: d.segN,
@@ -23284,12 +27663,11 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
       }) + (d.fragmented ? t("overview.fragmented_suffix") : "")
     });
   } else if (d.cover === "pt") {
-    cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
-    cardEl.createDiv({ cls: "naut-ov-daymeta is-faint", text: t("overview.point_only_no_focus") });
+    extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
+    extraBody.createDiv({ cls: "naut-ov-daymeta is-faint", text: t("overview.point_only_no_focus") });
   }
-  const rt = state.meta?.ratings?.[d.date] || 0;
-  cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.rate_title") });
-  const rateRow = cardEl.createDiv({ cls: "naut-ov-rate" });
+  extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.rate_title") });
+  const rateRow = extraBody.createDiv({ cls: "naut-ov-rate" });
   const rateTitles = t("overview.rate_titles").split("|");
   for (let n = 1; n <= 5; n++) {
     const rb = rateRow.createEl("button", {
@@ -23307,13 +27685,13 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
     });
     clearBtn.onclick = () => callbacks.onSetRating?.(d.date, 0);
   }
-  cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.note_title") });
-  const ta = cardEl.createEl("textarea", {
+  extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.note_title") });
+  const ta = extraBody.createEl("textarea", {
     cls: "naut-ov-note-ta",
     attr: { rows: "2", placeholder: t("overview.note_ph") }
   });
-  ta.value = state.meta?.notes?.[d.date] || "";
-  const noteAct = cardEl.createDiv({ cls: "naut-ov-note-act" });
+  ta.value = savedNote;
+  const noteAct = extraBody.createDiv({ cls: "naut-ov-note-act" });
   const saveNoteBtn = noteAct.createEl("button", {
     cls: "naut-ov-mini-btn",
     text: t("overview.save"),
@@ -23322,7 +27700,7 @@ function renderFocusedDay(cardEl, state, plugin, callbacks) {
   saveNoteBtn.onclick = () => {
     const val = ta.value.trim();
     callbacks.onSetNote?.(d.date, val);
-    new OB15.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
+    new OB17.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
   };
   const writeNoteBtn = noteAct.createEl("button", {
     cls: "naut-ov-mini-btn",
@@ -23421,8 +27799,10 @@ function renderWindowCard(cardEl, state) {
 }
 
 // src/ui/overview/timeline.js
-var TL_HEIGHT = 176;
-var TL_BASE_Y = 100;
+var TL_HEIGHT = 114;
+var TL_BASE_Y = 66;
+var TL_COMPACT_HEIGHT = 74;
+var TL_COMPACT_BASE_Y = 40;
 function fmtShortDayTip(d) {
   const wdNames = t("overview.weekdays_short").split("|");
   const wd = wdNames[d.wd] || "";
@@ -23508,7 +27888,7 @@ function mountRangeSelector(rangeSeg, { presets, onSelect }) {
     input.focus?.();
     input.select?.();
   };
-  input.addEventListener("keydown", (e) => {
+  input.addEventListener?.("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       closeEdit(true);
@@ -23517,7 +27897,7 @@ function mountRangeSelector(rangeSeg, { presets, onSelect }) {
       closeEdit(false);
     }
   });
-  input.addEventListener("blur", () => closeEdit(true));
+  input.addEventListener?.("blur", () => closeEdit(true));
   return {
     sync({ n, isMonth = false, maxDays = 400 }) {
       curN = n;
@@ -23547,14 +27927,65 @@ function fitPhaseLabel(text, maxPx) {
   }
   return out ? `${out}…` : "";
 }
-function renderTimeline(svg, state, els) {
+function mountTimelineBox(parent, {
+  doc = parent.ownerDocument,
+  compact = false,
+  hintText = t("overview.tl_hint_short"),
+  helpTip = t("overview.tl_hint_full"),
+  showTip = null,
+  hideTip = null,
+  signal = null,
+  onResize = null
+} = {}) {
+  const wrap = parent.createDiv({ cls: compact ? "naut-ov-tl-wrap is-compact" : "naut-ov-tl-wrap" });
+  const ghost = compact ? null : wrap.createDiv({ cls: "naut-ov-tl-ghost" });
+  const svg = svgEl("svg", { class: "naut-ov-tl-svg" }, wrap, doc);
+  const foot = parent.createDiv({ cls: "naut-ov-tl-foot" });
+  const start = foot.createSpan();
+  foot.createSpan({ cls: "naut-ov-tl-hint", text: hintText });
+  if (helpTip && typeof showTip === "function") {
+    const help = foot.createSpan({
+      cls: "naut-ov-tl-help hit",
+      text: "?",
+      attr: { "data-tip": helpTip }
+    });
+    if (typeof help.addEventListener === "function") {
+      help.addEventListener("pointermove", (e) => showTip(e, help.dataset.tip), signal ? { signal } : void 0);
+      help.addEventListener("pointerleave", () => hideTip?.(), signal ? { signal } : void 0);
+    }
+  }
+  const end = foot.createSpan();
+  let resizeTimer = null;
+  if (typeof ResizeObserver === "function" && typeof onResize === "function") {
+    const ro = new ResizeObserver(() => {
+      if (signal?.aborted) return;
+      if (resizeTimer) clearHostTimeout(resizeTimer);
+      resizeTimer = setHostTimeout(() => {
+        if (!signal?.aborted) onResize();
+      }, 60);
+    });
+    ro.observe(wrap);
+    signal?.addEventListener("abort", () => {
+      ro.disconnect();
+      if (resizeTimer) clearHostTimeout(resizeTimer);
+    }, { once: true });
+  }
+  return { wrap, ghost, svg, start, end };
+}
+function renderTimeline(svg, state, els, opts = {}) {
   const days = state.model?.days || [];
   const doc = svg.ownerDocument;
   svg.replaceChildren();
   if (!days.length) return;
+  const compact = Boolean(opts.compact);
   const W = Math.max(320, svg.clientWidth || 960);
-  const H = TL_HEIGHT;
-  const base = TL_BASE_Y;
+  const H = compact ? TL_COMPACT_HEIGHT : TL_HEIGHT;
+  const base = compact ? TL_COMPACT_BASE_Y : TL_BASE_Y;
+  const winTop = compact ? 4 : 13;
+  const winH = compact ? H - 18 : H - 28;
+  const barScale = compact ? 22 : 34;
+  const aiScale = compact ? 11 : 18;
+  const covY = compact ? H - 17 : H - 24;
   const n = days.length;
   const step = W / n;
   const maxH = Math.max(60, ...days.map((d) => d.vol));
@@ -23564,32 +27995,34 @@ function renderTimeline(svg, state, els) {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const meta = state.meta || {};
   const dayIdxMap = state.model?.dayIdxMap;
-  const phases = state.phases || [];
-  const anomalies = state.anomalies || /* @__PURE__ */ new Map();
+  const phases = compact ? [] : state.phases || [];
+  const anomalies = compact ? /* @__PURE__ */ new Map() : state.anomalies || /* @__PURE__ */ new Map();
+  const winX = r0 * step;
+  const winW = Math.max(2, (state.end - r0 + 1) * step);
   svgEl("rect", {
-    x: (r0 * step).toFixed(1),
-    y: 16,
-    width: Math.max(2, (state.end - r0 + 1) * step).toFixed(1),
-    height: H - 32,
+    x: winX.toFixed(1),
+    y: winTop,
+    width: winW.toFixed(1),
+    height: winH,
     rx: 6,
     class: "naut-ov-tl-win"
   }, svg, doc);
-  if (dayIdxMap) {
+  if (!compact && dayIdxMap) {
     for (const c of meta.ctx || []) {
       const a = dayIdxMap.get(c.from);
       const b = dayIdxMap.get(c.to);
       if (a == null || b == null) continue;
       svgEl("rect", {
         x: (a * step).toFixed(1),
-        y: 16,
+        y: winTop,
         width: Math.max(2, (b - a + 1) * step).toFixed(1),
-        height: H - 32,
+        height: winH,
         class: "naut-ov-tl-ctx hit",
         "data-tip": t("overview.tip_ctx_tpl", { v0: c.label, v1: c.from, v2: c.to })
       }, svg, doc);
       const ct = svgEl("text", {
         x: (a * step + 3).toFixed(1),
-        y: H - 22,
+        y: H - 17,
         class: "naut-ov-tl-ctx-lbl"
       }, svg, doc);
       ct.textContent = c.label;
@@ -23610,16 +28043,16 @@ function renderTimeline(svg, state, els) {
     }, svg, doc);
     svgEl("rect", {
       x: (x + 0.5).toFixed(1),
-      y: 2,
+      y: 1,
       width: Math.max(1, w - 1).toFixed(1),
-      height: 11,
+      height: 10,
       rx: 3,
       class: p.type === "gap" ? "naut-ov-tl-ph-rect is-gap" : j % 2 ? "naut-ov-tl-ph-rect is-alt" : "naut-ov-tl-ph-rect"
     }, pg, doc);
     if (w >= 36) {
       const lbl = fitPhaseLabel(p.name, w - 10);
       if (lbl) {
-        const pt = svgEl("text", { x: (x + 5).toFixed(1), y: 10.5, class: "naut-ov-tl-ph-txt" }, pg, doc);
+        const pt = svgEl("text", { x: (x + 5).toFixed(1), y: 8.5, class: "naut-ov-tl-ph-txt" }, pg, doc);
         pt.textContent = lbl;
       }
     }
@@ -23627,18 +28060,18 @@ function renderTimeline(svg, state, els) {
   svgEl("line", { x1: 0, x2: W, y1: base, y2: base, class: "naut-ov-tl-base" }, svg, doc);
   let lastLabelX = -99;
   const barW = Math.max(1, Math.min(4, step * 0.5));
-  const dotR = Math.max(1.5, Math.min(2.5, step * 0.4));
+  const dotR = Math.max(1.4, Math.min(2.2, step * 0.4));
   for (let i = 0; i < n; i++) {
     const d = days[i];
     const x = i * step + step / 2;
     const isFocus = i === state.focus;
-    const h = d.vol ? 6 + Math.sqrt(d.vol / maxH) * 58 : d.has ? 3 : 0;
+    const h = d.vol ? 4 + Math.sqrt(d.vol / maxH) * barScale : d.has ? 2 : 0;
     if (state.hl?.has(i)) {
       svgEl("rect", {
         x: (i * step).toFixed(1),
-        y: 16,
+        y: winTop,
         width: Math.max(step, 1.5).toFixed(1),
-        height: H - 32,
+        height: winH,
         class: "naut-ov-tl-hl"
       }, svg, doc);
     }
@@ -23652,7 +28085,7 @@ function renderTimeline(svg, state, els) {
       }, svg, doc);
     }
     if (d.aiMin > 0) {
-      const ah = 3 + Math.sqrt(d.aiMin / maxA) * 30;
+      const ah = 2 + Math.sqrt(d.aiMin / maxA) * aiScale;
       svgEl("rect", {
         x: (x - barW / 2).toFixed(1),
         y: base + 2,
@@ -23662,34 +28095,36 @@ function renderTimeline(svg, state, els) {
       }, svg, doc);
     }
     for (let k = 0; k < d.mainDone; k++) {
+      const cy = base - h - 3.5 - k * 4;
+      if (compact && cy < 2.5) break;
       svgEl("circle", {
         cx: x.toFixed(1),
-        cy: (base - h - 5 - k * 5).toFixed(1),
+        cy: Math.max(3, cy).toFixed(1),
         r: dotR.toFixed(1),
         class: "naut-ov-tl-maindot"
       }, svg, doc);
     }
     if (anomalies.has(i)) {
-      svgEl("circle", { cx: x.toFixed(1), cy: 22, r: 2.2, class: "naut-ov-tl-anom" }, svg, doc);
+      svgEl("circle", { cx: x.toFixed(1), cy: 17, r: 2, class: "naut-ov-tl-anom" }, svg, doc);
     }
-    if (meta.notes?.[d.date]) {
-      svgEl("rect", { x: (x - 2).toFixed(1), y: 27, width: 4, height: 4, rx: 1, class: "naut-ov-tl-note" }, svg, doc);
+    if (!compact && meta.notes?.[d.date]) {
+      svgEl("rect", { x: (x - 1.8).toFixed(1), y: 21, width: 3.6, height: 3.6, rx: 1, class: "naut-ov-tl-note" }, svg, doc);
     }
     if (d.cover !== "none") {
       svgEl("rect", {
         x: (i * step).toFixed(1),
-        y: H - 30,
+        y: covY,
         width: Math.max(step - 0.3, 0.8).toFixed(1),
-        height: 3,
+        height: 2.5,
         class: "naut-ov-tl-cov" + (d.cover === "seg" ? " is-seg" : " is-pt")
       }, svg, doc);
     }
-    const rt = meta.ratings?.[d.date];
+    const rt = !compact ? meta.ratings?.[d.date] : 0;
     if (rt) {
       svgEl("circle", {
         cx: x.toFixed(1),
-        cy: H - 21,
-        r: 2,
+        cy: H - 18,
+        r: 1.8,
         opacity: (0.2 + 0.16 * rt).toFixed(2),
         class: "naut-ov-tl-rate"
       }, svg, doc);
@@ -23703,19 +28138,19 @@ function renderTimeline(svg, state, els) {
         class: "naut-ov-tl-mon hit" + (isOn ? " is-on" : ""),
         "data-mon": monKey
       }, svg, doc);
-      svgEl("rect", { x: (lx - 4).toFixed(1), y: H - 16, width: 42, height: 16, fill: "transparent" }, g, doc);
-      const txt = svgEl("text", { x: lx.toFixed(1), y: H - 4 }, g, doc);
+      svgEl("rect", { x: (lx - 4).toFixed(1), y: H - 15, width: 42, height: 15, fill: "transparent" }, g, doc);
+      const txt = svgEl("text", { x: lx.toFixed(1), y: H - 3 }, g, doc);
       txt.textContent = d.date.slice(2, 7).replace("-", "/");
       svgEl("line", {
         x1: (x - step / 2).toFixed(1),
         x2: (x - step / 2).toFixed(1),
-        y1: base - 4,
-        y2: base + 4,
+        y1: base - 3,
+        y2: base + 3,
         class: "naut-ov-tl-tick"
       }, svg, doc);
     }
   }
-  if (dayIdxMap) {
+  if (!compact && dayIdxMap) {
     (meta.exps || []).forEach((e, j) => {
       const i = dayIdxMap.get(e.date);
       if (i == null) return;
@@ -23723,24 +28158,45 @@ function renderTimeline(svg, state, els) {
       svgEl("line", {
         x1: x.toFixed(1),
         x2: x.toFixed(1),
-        y1: 16,
-        y2: H - 18,
+        y1: 13,
+        y2: H - 15,
         class: "naut-ov-tl-exp-line"
       }, svg, doc);
       svgEl("path", {
-        d: `M${x.toFixed(1)},24 L${(x - 4.5).toFixed(1)},16 L${(x + 4.5).toFixed(1)},16Z`,
+        d: `M${x.toFixed(1)},20 L${(x - 4).toFixed(1)},13 L${(x + 4).toFixed(1)},13Z`,
         class: "naut-ov-tl-exp hit",
         "data-exp-idx": String(j),
         "data-tip": t("overview.tip_exp_tpl", { v0: e.text, v1: e.date })
       }, svg, doc);
     });
   }
+  const narrowWin = winW < 10;
+  for (const [edge, ex] of [["start", winX], ["end", winX + winW]]) {
+    const hitW = narrowWin ? 6 : 8;
+    const hitX = narrowWin ? edge === "start" ? Math.max(0, ex - hitW) : Math.min(W - hitW, ex) : Math.max(0, Math.min(W - hitW, ex - 4));
+    const lineX = Math.max(1, Math.min(W - 1, ex));
+    svgEl("rect", {
+      x: hitX.toFixed(1),
+      y: winTop,
+      width: hitW,
+      height: winH,
+      class: "naut-ov-tl-edge-hit",
+      "data-resize": edge
+    }, svg, doc);
+    svgEl("line", {
+      x1: lineX.toFixed(1),
+      x2: lineX.toFixed(1),
+      y1: winTop + 3,
+      y2: winTop + winH - 3,
+      class: "naut-ov-tl-edge"
+    }, svg, doc);
+  }
   const fx = state.focus * step + step / 2;
   svgEl("line", {
     x1: fx.toFixed(1),
     x2: fx.toFixed(1),
-    y1: 16,
-    y2: H - 16,
+    y1: winTop,
+    y2: H - 14,
     class: "naut-ov-tl-cursor",
     "data-role": "cursor"
   }, svg, doc);
@@ -23754,7 +28210,8 @@ function renderTimeline(svg, state, els) {
   if (els?.end) els.end.setText(days[days.length - 1].date);
 }
 function bindTimelineInteractions(svg, state, callbacks, signal) {
-  let drag = false;
+  if (typeof svg?.addEventListener !== "function") return;
+  let drag = null;
   const idxFromEvent = (ev) => {
     const days = state.model?.days || [];
     if (!days.length) return 0;
@@ -23778,6 +28235,19 @@ function bindTimelineInteractions(svg, state, callbacks, signal) {
       callbacks.onSelectMonth?.(mon.dataset.mon);
       return;
     }
+    const resizeEdge = e.target?.closest?.("[data-resize]")?.dataset?.resize;
+    if (resizeEdge) {
+      const r0 = Math.max(0, state.end - state.N + 1);
+      drag = {
+        mode: resizeEdge === "start" ? "resize-start" : "resize-end",
+        anchor: resizeEdge === "start" ? state.end : r0,
+        lastA: r0,
+        lastB: state.end
+      };
+      svg.classList?.add?.("is-resizing");
+      svg.setPointerCapture?.(e.pointerId);
+      return;
+    }
     const phaseKey = phaseKeyAt(e);
     if (phaseKey) {
       if (e.button === 0) callbacks.onSelectPhase?.(phaseKey);
@@ -23788,10 +28258,17 @@ function bindTimelineInteractions(svg, state, callbacks, signal) {
       callbacks.onOpenExp?.(Number(ex.dataset.expIdx));
       return;
     }
-    drag = true;
-    svg.setPointerCapture?.(e.pointerId);
     const i = idxFromEvent(e);
-    callbacks.onPickDay?.(i);
+    if (e.shiftKey) {
+      drag = { mode: "brush", anchor: i, lastA: i, lastB: i };
+      svg.classList?.add?.("is-resizing");
+      svg.setPointerCapture?.(e.pointerId);
+      callbacks.onResizeRange?.(i, i, { live: true });
+      return;
+    }
+    drag = { mode: "slide", anchor: i, lastIdx: i };
+    svg.setPointerCapture?.(e.pointerId);
+    callbacks.onPickDay?.(i, { live: true });
   }, { signal });
   svg.addEventListener("dblclick", (e) => {
     const phaseKey = phaseKeyAt(e);
@@ -23806,7 +28283,21 @@ function bindTimelineInteractions(svg, state, callbacks, signal) {
   }, { signal });
   svg.addEventListener("pointermove", (e) => {
     if (drag) {
-      callbacks.onPickDay?.(idxFromEvent(e));
+      const i = idxFromEvent(e);
+      if (drag.mode === "slide") {
+        drag.lastIdx = i;
+        callbacks.onPickDay?.(i, { live: true });
+      } else {
+        const a = Math.min(drag.anchor, i);
+        const b = Math.max(drag.anchor, i);
+        drag.lastA = a;
+        drag.lastB = b;
+        callbacks.onResizeRange?.(a, b, { live: true });
+        const days2 = state.model?.days || [];
+        if (days2[a] && days2[b]) {
+          callbacks.onShowTip?.(e, t("overview.range_span_tpl", { v0: days2[a].date, v1: days2[b].date, v2: b - a + 1 }));
+        }
+      }
       return;
     }
     const mon = e.target?.closest?.("[data-mon]");
@@ -23824,11 +28315,21 @@ function bindTimelineInteractions(svg, state, callbacks, signal) {
     if (d) callbacks.onShowTip?.(e, fmtShortDayTip(d));
   }, { signal });
   const stopDrag = () => {
-    drag = false;
+    if (!drag) return;
+    const cur = drag;
+    drag = null;
+    svg.classList?.remove?.("is-resizing");
+    if (cur.mode === "slide") callbacks.onCommitPick?.(cur.lastIdx);
+    else {
+      callbacks.onCommitRange?.(cur.lastA, cur.lastB);
+      callbacks.onHideTip?.();
+    }
   };
   svg.addEventListener("pointerup", stopDrag, { signal });
   svg.addEventListener("pointercancel", stopDrag, { signal });
-  svg.addEventListener("pointerleave", () => callbacks.onHideTip?.(), { signal });
+  svg.addEventListener("pointerleave", () => {
+    if (!drag) callbacks.onHideTip?.();
+  }, { signal });
 }
 
 // src/ui/overview/panel.js
@@ -23843,12 +28344,14 @@ var RANGE_OPTIONS = [
   { n: 30, labelKey: "overview.range_30" },
   { n: 60, labelKey: "overview.range_60" }
 ];
-function mountOverviewPanel(container, plugin) {
+function mountOverviewPanel(container, plugin, opts = {}) {
   plugin.checkProScope?.(PRO_SCOPES.OVERVIEW);
   const isStreamAllowed = () => plugin.checkProScope?.(PRO_SCOPES.OVERVIEW_STREAM)?.allowed !== false;
   const doc = container.ownerDocument;
   const ac = new AbortController();
   const { signal } = ac;
+  const initN = Number(opts.initialN) >= 1 ? Math.max(1, Math.min(400, Math.round(Number(opts.initialN)))) : 30;
+  let initialSyncDate = opts.initialEndDate || null;
   const state = {
     model: null,
     meta: normalizeOverviewMeta(),
@@ -23856,7 +28359,8 @@ function mountOverviewPanel(container, plugin) {
     phases: [],
     anomalies: /* @__PURE__ */ new Map(),
     correlations: [],
-    view: "dial",
+    view: opts.initialView === "stream" && !isStreamAllowed() ? "dial" : opts.initialView || "dial",
+    viewTouched: Boolean(opts.initialView),
     dial3d: false,
     cycle: "quarter",
     cmp: "prev",
@@ -23864,7 +28368,7 @@ function mountOverviewPanel(container, plugin) {
     cmpPhaseA: null,
     cmpPhaseB: null,
     cmpCtx: 0,
-    N: 30,
+    N: initN,
     end: 0,
     focus: 0,
     filter: "all",
@@ -23872,17 +28376,21 @@ function mountOverviewPanel(container, plugin) {
     lastWin: [14 * 60, 17 * 60],
     aiLine: true,
     aiProjFilter: null,
-    unit: "day",
+    unit: initN >= 90 ? "week" : "day",
     lite: true,
     full: false,
     streamSkin: "galaxy",
-    streamFacet: "projects",
-    streamFacetTouched: false,
+    streamFacet: opts.initialFacet || "projects",
+    streamFacetTouched: Boolean(opts.initialFacet),
     streamBaseline: "wiggle",
     streamSmooth: 5,
     streamDrift: false,
-    streamSolo: null,
+    streamSolo: opts.initialSolo || null,
     allFind: false,
+    findingsOpen: false,
+    macroAsideOpen: false,
+    legendOpen: false,
+    dayExtraOpen: false,
     hl: null,
     hlLabel: "",
     hlRestore: null,
@@ -23921,6 +28429,7 @@ function mountOverviewPanel(container, plugin) {
   const streamTabBtn = viewSeg.createEl("button", { text: t("overview.view_stream"), attr: { type: "button" } });
   const cmpTabBtn = viewSeg.createEl("button", { text: t("overview.view_cmp"), attr: { type: "button" } });
   const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
+  const asideToggleBtn = bar.createEl("button", { cls: "naut-ov-toggle is-hidden", text: t("overview.day_aside_toggle"), attr: { type: "button" } });
   const rangeSeg = bar.createSpan({ cls: "naut-ov-seg" });
   const rangeCtrl = mountRangeSelector(rangeSeg, {
     presets: RANGE_OPTIONS,
@@ -23937,20 +28446,19 @@ function mountOverviewPanel(container, plugin) {
   planBtn.onclick = (ev) => {
     plugin.openAiPlanMenu?.(ev);
   };
-  const tlWrap = root.createDiv({ cls: "naut-ov-tl-wrap" });
-  const tlGhost = tlWrap.createDiv({ cls: "naut-ov-tl-ghost" });
-  const tlSvg = svgEl("svg", { class: "naut-ov-tl-svg" }, tlWrap, doc);
-  const tlFoot = root.createDiv({ cls: "naut-ov-tl-foot" });
-  const tlStart = tlFoot.createSpan();
-  tlFoot.createSpan({ cls: "naut-ov-tl-hint", text: t("overview.tl_hint_short") });
-  const tlHelp = tlFoot.createSpan({
-    cls: "naut-ov-tl-help hit",
-    text: "?",
-    attr: { "data-tip": t("overview.tl_hint_full") }
+  const tl = mountTimelineBox(root, {
+    doc,
+    compact: false,
+    hintText: t("overview.tl_hint_short"),
+    helpTip: t("overview.tl_hint_full"),
+    showTip,
+    hideTip,
+    signal,
+    onResize: () => {
+      if (state.model) renderTimeline(tl.svg, state, tl);
+    }
   });
-  tlHelp.addEventListener("pointermove", (e) => showTip(e, tlHelp.dataset.tip), { signal });
-  tlHelp.addEventListener("pointerleave", hideTip, { signal });
-  const tlEnd = tlFoot.createSpan();
+  const tlSvg = tl.svg;
   const findingsSec = root.createDiv({ cls: "naut-ov-card naut-ov-findings" });
   const mainGrid = root.createDiv({ cls: "naut-ov-main" });
   const stage = mainGrid.createDiv({ cls: "naut-ov-card naut-ov-stage" });
@@ -23979,13 +28487,17 @@ function mountOverviewPanel(container, plugin) {
     renderCycle2d: () => renderCycle(cycSvg, state)
   });
   const dialPlayback = createDialPlayback({ zoomBar, svg: dialSvg, dial3d, state, plugin, signal });
+  mountOverviewDialExport({ zoomBar, dialWrap, dialSvg, cycSvg, dial3d, state, plugin, signal });
   const streamWrap = stage.createDiv({ cls: "naut-ov-stream-wrap" });
   const streamCtrl = createOverviewStreamController({
     container: streamWrap,
     state,
     plugin,
     signal,
-    onPickDay: (i) => pickDay(i, true),
+    onPickDay: (i) => {
+      state.macroAsideOpen = true;
+      pickDay(i, true);
+    },
     onToggleFull: () => {
       state.full = !state.full;
       renderAll();
@@ -24143,99 +28655,75 @@ function mountOverviewPanel(container, plugin) {
       caption.setText(t(state.view === "stream" ? "overview.caption_stream" : "overview.caption_cmp"));
       return;
     }
-    filtersEl.style.display = "";
+    const showFilters = state.view === "dial" || state.view === "cyc" && state.cycle === "week";
+    filtersEl.style.display = showFilters ? "" : "none";
     legendEl.style.display = "";
     bigCount.style.display = "";
     caption.style.display = state.dial3d ? "none" : "";
     const days = (state.model?.days || []).slice(Math.max(0, state.end - state.N + 1), state.end + 1);
-    const cnt = {};
-    for (const k of OVERVIEW_KINDS) cnt[k.id] = 0;
-    for (const d of days) {
-      for (const s of d.segs) cnt[s.k] = (cnt[s.k] || 0) + 1;
-      cnt.ai += d.ai.length + d.aiTasks.length + d.aiPts.length;
-      cnt.done += d.pts.length;
-      cnt.main += d.pts.filter((p) => p.k === "mainDone").length;
-    }
-    const humanTotal = days.reduce((n, d) => n + d.segs.length + d.pts.length, 0);
-    const allBtn = filtersEl.createEl("button", {
-      cls: state.filter === "all" ? "is-on" : "",
-      attr: { type: "button" }
-    });
-    allBtn.appendText(t("overview.filter_all"));
-    allBtn.createEl("sup", { text: String(humanTotal + cnt.ai) });
-    allBtn.onclick = () => {
-      state.filter = "all";
-      state.aiLine = true;
-      renderAll();
-    };
-    for (const k of OVERVIEW_KINDS) {
-      const b = filtersEl.createEl("button", {
-        cls: state.filter === k.id ? "is-on" : "",
+    if (showFilters) {
+      const cnt = {};
+      for (const k of OVERVIEW_KINDS) cnt[k.id] = 0;
+      for (const d of days) {
+        for (const s of d.segs) cnt[s.k] = (cnt[s.k] || 0) + 1;
+        cnt.ai += d.ai.length + d.aiTasks.length + d.aiPts.length;
+        cnt.done += d.pts.length;
+        cnt.main += d.pts.filter((p) => p.k === "mainDone").length;
+      }
+      const humanTotal = days.reduce((n, d) => n + d.segs.length + d.pts.length, 0);
+      const allBtn = filtersEl.createEl("button", {
+        cls: state.filter === "all" ? "is-on" : "",
         attr: { type: "button" }
       });
-      appendLegendGlyph(b, doc, k.glyph === "line" ? k : k.glyph);
-      b.appendText(` ${t(k.labelKey)}`);
-      b.createEl("sup", { text: String(cnt[k.id] || 0) });
-      b.onclick = () => {
-        state.filter = k.id;
+      allBtn.appendText(t("overview.filter_all"));
+      allBtn.createEl("sup", { text: String(humanTotal + cnt.ai) });
+      allBtn.onclick = () => {
+        state.filter = "all";
+        state.aiLine = true;
         renderAll();
       };
+      for (const k of OVERVIEW_KINDS) {
+        const b = filtersEl.createEl("button", {
+          cls: state.filter === k.id ? "is-on" : "",
+          attr: { type: "button" }
+        });
+        appendLegendGlyph(b, doc, k.glyph === "line" ? k : k.glyph);
+        b.appendText(` ${t(k.labelKey)}`);
+        b.createEl("sup", { text: String(cnt[k.id] || 0) });
+        b.onclick = () => {
+          state.filter = k.id;
+          renderAll();
+        };
+      }
     }
     renderAiProjectBar(projBar, days, state, renderAll);
     const recCount = days.filter((d) => d.humanMin || d.doneN).length;
+    let legendKeys;
     if (state.view === "dial") {
-      if (state.dial3d) caption.setText("");
-      else caption.setText(t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
+      caption.setText(state.dial3d ? "" : t(state.unit === "day" ? "overview.caption_dial_day" : "overview.caption_dial_week"));
       if (state.win) {
         const w = computeWindowStats(state.win, days);
         bigCount.setText(t("overview.bigcount_win_tpl", { v0: w.act, v1: w.days }));
       } else {
         bigCount.setText(t("overview.bigcount_rec_tpl", { v0: recCount, v1: days.length }));
       }
-      const itemKeys = state.dial3d ? [
-        ["overview.legend_start_3d", "start"],
-        ["overview.legend_ai_stack", "aiStack"],
-        ["overview.legend_petal", "petal"],
-        ["overview.legend_anom", "anom"],
-        ["overview.legend_ds", "ds"],
-        [state.win ? "overview.legend_win_3d" : "overview.legend_win_off", "win"]
-      ] : [
-        ["overview.legend_start", "start"],
-        ["overview.legend_end", "end"],
-        ["overview.legend_petal", "petal"],
-        ["overview.legend_gravity", "gravity"],
-        ["overview.legend_anom", "anom"],
-        ["overview.legend_frag", "frag"],
-        ["overview.legend_inferred", "inferred"],
-        ["overview.legend_note", "note"],
-        ["overview.legend_nudge", "nudge"],
-        ["overview.legend_ds", "ds"],
-        [state.win ? "overview.legend_win_drag" : "overview.legend_win_off", "win"]
-      ];
-      for (const [key, kind] of itemKeys) {
-        const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
-        const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
-        drawLegendIcon(g, doc, kind);
-        sp.appendText(t(key));
-      }
+      legendKeys = state.dial3d ? [["overview.legend_start_3d", "start"], ["overview.legend_ai_stack", "aiStack"], ["overview.legend_petal", "petal"], ["overview.legend_anom", "anom"], ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_3d" : "overview.legend_win_off", "win"]] : [["overview.legend_start", "start"], ["overview.legend_end", "end"], ["overview.legend_petal", "petal"], ["overview.legend_gravity", "gravity"], ["overview.legend_anom", "anom"], ["overview.legend_frag", "frag"], ["overview.legend_inferred", "inferred"], ["overview.legend_note", "note"], ["overview.legend_nudge", "nudge"], ["overview.legend_ds", "ds"], [state.win ? "overview.legend_win_drag" : "overview.legend_win_off", "win"]];
     } else {
       const slots = cyclePeriod?.slots || [];
       const cycRec = slots.filter((x) => x.d && (x.d.humanMin || x.d.doneN)).length;
       bigCount.setText(t("overview.bigcount_rec_tpl", { v0: cycRec, v1: slots.length }));
       const cycName = t(CYCLE_MODES.find((c) => c.id === state.cycle)?.labelKey || "overview.cycle_week");
-      if (state.dial3d) caption.setText("");
-      else caption.setText(t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
-      for (const [label, kind] of [
-        [t("overview.kind_main"), "main"],
-        [t("overview.legend_missing"), "hatch"],
-        [t("overview.selected_day"), "focus"]
-      ]) {
-        const sp = legendEl.createSpan({ cls: "naut-ov-leg-item" });
-        const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
-        drawLegendIcon(g, doc, kind);
-        sp.appendText(label);
-      }
+      caption.setText(state.dial3d ? "" : t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
+      legendKeys = [["overview.kind_main", "main"], ["overview.legend_missing", "hatch"], ["overview.selected_day", "focus"]];
     }
+    renderOverviewLegendPopover(legendEl, doc, {
+      items: legendKeys.map(([key, kind]) => [t(key), kind]),
+      open: state.legendOpen,
+      onToggle: () => {
+        state.legendOpen = !state.legendOpen;
+        renderAll();
+      }
+    });
   };
   const applyHighlight = (dayIndices, label) => {
     state.hlRestore = { end: state.end, N: state.N, unit: state.unit, view: state.view };
@@ -24269,7 +28757,11 @@ function mountOverviewPanel(container, plugin) {
     cmpTabBtn.classList.toggle("is-on", state.view === "cmp");
     const mon = monthOfRange(days, state.end, state.N);
     rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
+    const isMacro = state.view === "stream" || state.view === "cmp";
+    asideToggleBtn.classList.toggle("is-hidden", !isMacro);
+    asideToggleBtn.classList.toggle("is-on", state.macroAsideOpen);
     mainGrid.classList.toggle("is-full", state.full);
+    mainGrid.classList.toggle("is-macro-wide", isMacro && !state.macroAsideOpen && !state.full);
     dialWrap.style.display = state.view === "cmp" || state.view === "stream" ? "none" : "";
     dialWrap.classList.toggle("is-cyc", state.view === "cyc");
     dialSvg.style.display = state.view === "dial" ? "" : "none";
@@ -24281,10 +28773,14 @@ function mountOverviewPanel(container, plugin) {
     rangeLabel.setText(mon ? t("overview.range_month_tpl", { v0: mon.slice(0, 4), v1: Number(mon.slice(5)), v2: rDays.length }) : t("overview.range_span_tpl", { v0: rDays[0].date, v1: rDays[rDays.length - 1].date, v2: rDays.length }));
     renderStatusState();
     renderHighlightBar();
-    renderTimeline(tlSvg, state, { ghost: tlGhost, start: tlStart, end: tlEnd });
+    renderTimeline(tlSvg, state, tl);
     renderFindingsSection(findingsSec, state, plugin, {
       onToggleAllFind: () => {
         state.allFind = !state.allFind;
+        renderAll();
+      },
+      onToggleFindingsOpen: () => {
+        state.findingsOpen = !state.findingsOpen;
         renderAll();
       },
       onFindingAction: (action) => {
@@ -24344,6 +28840,9 @@ function mountOverviewPanel(container, plugin) {
       onToggleDayCollapse: () => {
         state.dayCollapsed = !state.dayCollapsed;
         renderAll();
+      },
+      onToggleDayExtra: (open) => {
+        state.dayExtraOpen = Boolean(open);
       },
       onSetRating: (dateStr, n) => {
         if (n) state.meta.ratings[dateStr] = n;
@@ -24420,14 +28919,14 @@ function mountOverviewPanel(container, plugin) {
           const [h, m] = s.split(":").map(Number);
           return Number.isFinite(h) ? (h * 60 + (m || 0)) % 1440 : null;
         }).filter((v) => v != null);
-        new OB16.Notice(t("overview.nudge_applied_tpl", { v0: nudgeStr }));
+        new OB18.Notice(t("overview.nudge_applied_tpl", { v0: nudgeStr }));
         renderAll();
       },
       onAddExp: (date, text) => {
         state.meta.exps.push({ date, text });
         state.meta.exps.sort((a, b) => a.date.localeCompare(b.date));
         persistMeta();
-        new OB16.Notice(t("overview.exp_recorded"));
+        new OB18.Notice(t("overview.exp_recorded"));
         renderAll();
       },
       onFilterAi: () => {
@@ -24468,15 +28967,18 @@ function mountOverviewPanel(container, plugin) {
     applyDialZoom(dialSvg, state, zoomLab);
   };
   dialTabBtn.onclick = () => {
+    state.viewTouched = true;
     state.view = "dial";
     renderAll();
   };
   cycTabBtn.onclick = () => {
+    state.viewTouched = true;
     state.view = "cyc";
     renderAll();
   };
   let switchingStream = false;
   streamTabBtn.onclick = async () => {
+    state.viewTouched = true;
     if (state.view === "stream" || switchingStream) return;
     switchingStream = true;
     try {
@@ -24489,11 +28991,16 @@ function mountOverviewPanel(container, plugin) {
     }
   };
   cmpTabBtn.onclick = () => {
+    state.viewTouched = true;
     state.view = "cmp";
     renderAll();
   };
   liteBtn.onclick = () => {
     state.lite = !state.lite;
+    renderAll();
+  };
+  asideToggleBtn.onclick = () => {
+    state.macroAsideOpen = !state.macroAsideOpen;
     renderAll();
   };
   zInBtn.onclick = () => zoomBy(1.4);
@@ -24506,6 +29013,13 @@ function mountOverviewPanel(container, plugin) {
   bindTimelineInteractions(tlSvg, state, {
     onPickDay: (i) => {
       if (i !== state.focus || i !== state.end) pickDay(i, false);
+    },
+    onResizeRange: (a, b) => {
+      state.end = b;
+      state.focus = b;
+      state.N = Math.max(1, b - a + 1);
+      state.unit = state.N >= 90 ? "week" : "day";
+      renderAll();
     },
     onSelectMonth: (ymKey) => {
       const days = state.model?.days || [];
@@ -24586,17 +29100,26 @@ function mountOverviewPanel(container, plugin) {
       }
     }
   }, { signal });
-  let resizeTimer = null;
-  if (typeof ResizeObserver === "function") {
-    const ro = new ResizeObserver(() => {
-      if (signal.aborted || !state.model) return;
-      if (resizeTimer) clearHostTimeout(resizeTimer);
-      resizeTimer = setHostTimeout(() => {
-        if (!signal.aborted && state.model) renderTimeline(tlSvg, state, { ghost: tlGhost, start: tlStart, end: tlEnd });
-      }, 60);
-    });
-    ro.observe(tlWrap);
-    signal.addEventListener("abort", () => ro.disconnect(), { once: true });
+  const applyDefaultView = (m) => {
+    if (!state.viewTouched && assessOverviewDefaultView(m?.days || [], { streamAllowed: isStreamAllowed() }).defaultView === "stream") state.view = "stream";
+  };
+  const applyLoadedModel = (res, prevFocusDate, prevEndDate) => {
+    state.model = res.model;
+    state.loadedDays = res.loadedDays;
+    state.totalDays = res.totalDays;
+    state.loadingMore = res.done === void 0 ? res.loadingMore : !res.done;
+    const last = Math.max(0, res.model.days.length - 1);
+    const seedDate = prevEndDate || initialSyncDate;
+    const seedFocus = prevFocusDate || initialSyncDate;
+    initialSyncDate = null;
+    state.focus = seedFocus && res.model.dayIdxMap.has(seedFocus) ? res.model.dayIdxMap.get(seedFocus) : last;
+    state.end = seedDate && res.model.dayIdxMap.has(seedDate) ? res.model.dayIdxMap.get(seedDate) : last;
+    applyDefaultView(res.model);
+    renderAll();
+  };
+  if (opts.initialModelRes?.model) {
+    if (opts.initialModelRes.meta) state.meta = opts.initialModelRes.meta;
+    applyLoadedModel(opts.initialModelRes, opts.initialEndDate || null, opts.initialEndDate || null);
   }
   const startLoad = async (forceRefresh = false) => {
     const prevFocusDate = state.model?.days?.[state.focus]?.date || null;
@@ -24610,29 +29133,13 @@ function mountOverviewPanel(container, plugin) {
         signal,
         onUpdate: (upd) => {
           if (signal.aborted) return;
-          const curFocusDate = state.model?.days?.[state.focus]?.date || null;
-          const curEndDate = state.model?.days?.[state.end]?.date || null;
-          state.model = upd.model;
-          state.loadedDays = upd.loadedDays;
-          state.totalDays = upd.totalDays;
-          state.loadingMore = !upd.done;
-          const last2 = Math.max(0, upd.model.days.length - 1);
-          state.focus = curFocusDate && upd.model.dayIdxMap.has(curFocusDate) ? upd.model.dayIdxMap.get(curFocusDate) : last2;
-          state.end = curEndDate && upd.model.dayIdxMap.has(curEndDate) ? upd.model.dayIdxMap.get(curEndDate) : last2;
-          renderAll();
+          applyLoadedModel(upd, state.model?.days?.[state.focus]?.date || null, state.model?.days?.[state.end]?.date || null);
         }
       })
     ]);
     if (signal.aborted) return;
     state.meta = meta;
-    state.model = res.model;
-    state.loadedDays = res.loadedDays;
-    state.totalDays = res.totalDays;
-    state.loadingMore = res.loadingMore;
-    const last = Math.max(0, res.model.days.length - 1);
-    state.focus = prevFocusDate && res.model.dayIdxMap.has(prevFocusDate) ? res.model.dayIdxMap.get(prevFocusDate) : last;
-    state.end = prevEndDate && res.model.dayIdxMap.has(prevEndDate) ? res.model.dayIdxMap.get(prevEndDate) : last;
-    renderAll();
+    applyLoadedModel(res, prevFocusDate, prevEndDate);
   };
   refreshBtn.onclick = () => {
     startLoad(true).catch(() => {
@@ -24645,25 +29152,1145 @@ function mountOverviewPanel(container, plugin) {
       dial3d.destroy();
       streamCtrl.destroy();
       ac.abort();
-      if (resizeTimer) clearHostTimeout(resizeTimer);
       tipEl.remove();
     },
     refresh() {
       return startLoad(false);
+    },
+    getSelection() {
+      const days = state.model?.days || [];
+      return { endDate: days[state.end]?.date || null, N: state.N, monthKey: monthOfRange(days, state.end, state.N) };
+    },
+    getHistory() {
+      return state.model ? { model: state.model, meta: state.meta, loadedDays: state.loadedDays, totalDays: state.totalDays, loadingMore: state.loadingMore } : null;
     }
   };
 }
 
+// src/ui/review/review-charts.js
+function slugKey(data) {
+  return String(data?.label || data?.mode || "period").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "period";
+}
+function attachCardHeader(card, title, { doc, onExport, actionBtn } = {}) {
+  const h = card.createDiv({ cls: "naut-rev-card-h naut-rev-card-h-row" });
+  h.createSpan({ cls: "naut-rev-card-title", text: title });
+  if (actionBtn || typeof onExport === "function") {
+    const acts = h.createDiv({ cls: "naut-rev-card-acts" });
+    if (actionBtn) {
+      const btn = acts.createEl("button", {
+        cls: "naut-ov-mini-btn",
+        text: actionBtn.label,
+        attr: { type: "button" }
+      });
+      btn.onclick = actionBtn.onClick;
+    }
+    if (typeof onExport === "function") {
+      createChartExportButton(acts, {
+        doc,
+        title: t("chart.export_tip"),
+        onClick: onExport
+      });
+    }
+  }
+  return h;
+}
+function resolveBudgetParts(cfg, tb, includeUnrecorded) {
+  const extraRowsHook = getHooks().extraReviewBudgetRows;
+  const extraBudget = typeof extraRowsHook === "function" ? extraRowsHook() : [];
+  return [
+    { key: "mainline", label: t("config.mainline"), color: "var(--naut-main)" },
+    { key: "tasks", label: t("review.tasks"), color: "var(--naut-task)" },
+    { key: "events", label: t("review.events"), color: "var(--naut-event)" },
+    { key: "aiWall", label: t("review.agents"), color: "var(--naut-ai-claude)" },
+    ...extraBudget,
+    ...cfg.trackGames || tb.games > 0 ? [{ key: "games", label: t("review.gaming"), color: "var(--naut-game)" }] : [],
+    ...includeUnrecorded ? [{ key: "unrecorded", label: t("review.unrecorded"), color: "var(--background-modifier-border)" }] : []
+  ];
+}
+function collapseProjectsTop6(projects) {
+  const named = (projects || []).filter((p) => p.key !== AI_PROJ_OTHER_KEY);
+  const tailOther = (projects || []).find((p) => p.key === AI_PROJ_OTHER_KEY);
+  if (named.length <= 6 && !tailOther) return named;
+  const top = named.slice(0, 6);
+  const rest = [...named.slice(6), ...tailOther ? [tailOther] : []];
+  if (!rest.length) return top;
+  const agg = {
+    key: AI_PROJ_OTHER_KEY,
+    name: t("overview.ai_proj_other_tpl", { v0: rest.length }),
+    agentMin: 0,
+    tokens: 0,
+    sessions: 0,
+    turns: 0,
+    mainlineMin: 0,
+    plannedMin: 0,
+    journaledAiMin: 0,
+    unlinkedMin: 0
+  };
+  for (const r of rest) {
+    agg.agentMin += r.agentMin || 0;
+    agg.tokens += r.tokens || 0;
+    agg.sessions += r.sessions || 0;
+    agg.turns += r.turns || 0;
+    agg.mainlineMin += r.mainlineMin || 0;
+    agg.plannedMin += r.plannedMin || 0;
+    agg.journaledAiMin += r.journaledAiMin || 0;
+    agg.unlinkedMin += r.unlinkedMin || 0;
+  }
+  return agg.agentMin > 0 || agg.tokens > 0 ? [...top, agg] : top;
+}
+function bindSvgExportButton(headEl, { doc, hostEl, svg, plugin, title, subtitle, filename }) {
+  createChartExportButton(headEl, {
+    doc,
+    title: t("chart.export_tip"),
+    onClick: (ev, btn) => openChartExportMenu({
+      event: ev,
+      targetEl: btn,
+      onCopy: () => exportSvgChart({ svg, hostEl, doc, plugin, title, subtitle, filename, mode: "copy" }),
+      onSave: () => exportSvgChart({ svg, hostEl, doc, plugin, title, subtitle, filename, mode: "save" })
+    })
+  });
+}
+function drawProjectAlignmentCanvas(ctx, { width, height, pal, shouldRedact, customNames, spec }) {
+  const segCols = { mainlineMin: pal.main, plannedMin: pal.task, journaledAiMin: pal.ai, unlinkedMin: pal.faint };
+  if (spec.isAiHero) {
+    const rows = spec.rows || [];
+    const maxMin = Math.max(15, ...rows.map((r) => r.agentMin || 0));
+    const hasManualPlan = spec.hasManualPlan ?? rows.some((r) => (r.mainlineMin || 0) + (r.plannedMin || 0) > 0);
+    const totalProjMin = spec.totalProjMin || rows.reduce((s, r) => s + (r.agentMin || 0), 0) || 1;
+    const rowH = Math.min(34, Math.max(24, (height - 16) / Math.max(1, rows.length)));
+    const labelW = 132, statsW = 148, barW = Math.max(80, width - labelW - statsW - 14);
+    ctx.textBaseline = "middle";
+    rows.forEach((p, idx) => {
+      const y = 6 + idx * rowH;
+      ctx.font = `600 12px ${pal.fontFam}`;
+      ctx.textAlign = "left";
+      drawCanvasRedactedText(ctx, p.name, { x: 2, y: y + 12, maxWidth: labelW - 10, fontSize: 12, color: pal.text, bg: pal.bg, ink: pal.muted, redactNames: shouldRedact, customNames });
+      ctx.fillStyle = pal.bg2;
+      ctx.fillRect(labelW, y + 5, barW, 14);
+      const totalW = Math.max(4, (p.agentMin || 0) / maxMin * barW), denom = p.agentMin || 1;
+      let bx2 = labelW;
+      for (const f of ["mainlineMin", "plannedMin", "journaledAiMin", "unlinkedMin"]) {
+        const val = p[f] || 0;
+        if (val <= 0) continue;
+        const sw = val / denom * totalW;
+        ctx.save();
+        ctx.fillStyle = segCols[f];
+        ctx.globalAlpha = f === "unlinkedMin" ? 0.6 : 0.9;
+        ctx.fillRect(bx2, y + 5, Math.max(2, sw), 14);
+        ctx.restore();
+        bx2 += sw;
+      }
+      const rowPct = hasManualPlan ? Math.round(((p.mainlineMin || 0) + (p.plannedMin || 0)) / denom * 100) : Math.round((p.agentMin || 0) / totalProjMin * 100);
+      ctx.font = `400 11px ${pal.fontFam}`;
+      ctx.textAlign = "right";
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(`${dur(p.agentMin || 0)} · ${p.tokens ? fmtTok(p.tokens) : "0"} · ${rowPct}%`, width - 2, y + 12);
+    });
+    return;
+  }
+  const partCols = { mainline: pal.main, tasks: pal.task, events: pal.orange, aiWall: pal.ai, games: pal.done, unrecorded: pal.border };
+  let bx = 0;
+  for (const bp of spec.parts || []) {
+    const val = spec.tb?.[bp.key] || 0;
+    if (val <= 0) continue;
+    const sw = Math.max(2, val / (spec.sum || 1) * width);
+    ctx.save();
+    ctx.fillStyle = partCols[bp.key] || pal.task;
+    ctx.globalAlpha = bp.key === "unrecorded" ? 0.5 : 0.9;
+    ctx.fillRect(bx, 10, sw, 20);
+    ctx.restore();
+    bx += sw;
+  }
+}
+function renderProjectAlignmentChart(parent, { data, maturity, cfg, plugin, onJumpOverview, wide = false }) {
+  const doc = parent.ownerDocument;
+  const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+  const gates = maturity.gates;
+  const projects = data.agentInsights?.projects || [];
+  const isAiHero = gates.ai.ready && projects.length > 0;
+  const card = parent.createDiv({ cls: `naut-rev-card naut-rev-hero-card${wide ? " is-wide" : ""}` });
+  const aiRows = isAiHero ? collapseProjectsTop6(projects) : [];
+  const hasManualPlan = aiRows.some((r) => (r.mainlineMin || 0) + (r.plannedMin || 0) > 0);
+  const totalProjMin = aiRows.reduce((sum2, r) => sum2 + (r.agentMin || 0), 0) || 1;
+  const title = isAiHero ? hasManualPlan ? t("reviewView.project_alignment_title") : t("reviewView.project_investment_title") : t("reviewView.human_budget_title");
+  let heroSpec = null;
+  let heroSvg = null;
+  const runHeroExport = (mode) => {
+    if (heroSpec) {
+      const logH = isAiHero ? Math.max(110, (heroSpec.rows?.length || 1) * 30 + 36) : 64;
+      const p0 = readChartThemePalette(win, card);
+      const legendItems = isAiHero ? [
+        ...hasManualPlan ? [[p0.main, t("config.mainline")], [p0.task, t("review.planned_1")]] : [],
+        [p0.ai, t("reviewView.ai_logged")],
+        [p0.faint, t("reviewView.outside_plan")]
+      ].map(([color, label]) => ({ label, color })) : null;
+      return exportCanvasChart({
+        hostEl: card,
+        doc,
+        win,
+        plugin,
+        title,
+        subtitle: data.label,
+        legendItems,
+        filename: `nautilus-review-projects-${data.mode}-${slugKey(data)}.png`,
+        logicalWidth: 560,
+        logicalHeight: logH,
+        mode,
+        drawFn: (exCtx, { width, height, pal, shouldRedact, customNames }) => {
+          exCtx.save();
+          exCtx.scale(2, 2);
+          drawProjectAlignmentCanvas(exCtx, { width: width / 2, height: height / 2, pal, shouldRedact, customNames, spec: heroSpec });
+          exCtx.restore();
+        }
+      });
+    }
+    return heroSvg ? exportSvgChart({ svg: heroSvg, hostEl: card, doc, plugin, title, subtitle: data.label, filename: `nautilus-review-projects-${data.mode}-${slugKey(data)}.png`, mode }) : false;
+  };
+  attachCardHeader(card, title, {
+    doc,
+    actionBtn: typeof onJumpOverview === "function" && gates.streamHero?.ready && (data.daysCount || 0) >= 2 ? { label: t("reviewView.explore_in_overview"), onClick: () => onJumpOverview({ view: "stream", facet: isAiHero ? "projects" : "energy" }) } : null,
+    onExport: (ev, btn) => openChartExportMenu({ event: ev, targetEl: btn, onCopy: () => runHeroExport("copy"), onSave: () => runHeroExport("save") })
+  });
+  if (isAiHero) {
+    const rows = aiRows;
+    const maxMin = Math.max(15, ...rows.map((r) => r.agentMin || 0));
+    const allSegDefs = [
+      ["mainlineMin", "var(--naut-main)", t("config.mainline")],
+      ["plannedMin", "var(--naut-task)", t("review.planned_1")],
+      ["journaledAiMin", "var(--naut-ai-claude)", t("reviewView.ai_logged")],
+      ["unlinkedMin", "var(--text-faint)", t("reviewView.outside_plan")]
+    ];
+    const segDefs = hasManualPlan ? allSegDefs : allSegDefs.filter(([f]) => f === "journaledAiMin" || f === "unlinkedMin");
+    const canOpenBoard = Boolean(
+      plugin?.agentDeckBridge?.canOpenProjectBoard?.() || typeof plugin?.agentDeck?.()?.openProjectTaskBoard === "function"
+    );
+    const hasDelta = rows.some((p) => p.key !== AI_PROJ_OTHER_KEY && (p.isNew || p.deltaPct != null && Math.abs(p.deltaPct) >= 15));
+    const listEl = card.createDiv({ cls: `naut-rev-proj-list${hasDelta ? " has-delta" : ""}${canOpenBoard ? " has-board" : ""}` });
+    const openBoard = (opts) => plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts) || plugin?.agentDeck?.()?.openProjectTaskBoard?.(opts);
+    for (const p of rows) {
+      const canJump = p.key !== AI_PROJ_OTHER_KEY && typeof onJumpOverview === "function";
+      const showBoardBtn = canOpenBoard && p.key !== AI_PROJ_OTHER_KEY;
+      const rowHintParts = [p.name];
+      if (p.goals) rowHintParts.push(`Goals: ${p.goals}`);
+      else if (p.ruleSummary) rowHintParts.push(p.ruleSummary);
+      if ((p.avgTurns || 0) > 0) rowHintParts.push(`avg ${p.avgTurns}t`);
+      if ((p.prevMin || 0) > 0) rowHintParts.push(`prev ${dur(p.prevMin)}`);
+      if ((p.errorCount || 0) + (p.limitCount || 0) > 0) rowHintParts.push(`err/limit ${(p.errorCount || 0) + (p.limitCount || 0)}`);
+      const rowHint = rowHintParts.join(" · ");
+      const rowEl = listEl.createDiv({
+        cls: `naut-rev-proj-row${canJump ? " is-link" : ""}${showBoardBtn ? " has-board" : ""}`,
+        attr: { title: rowHint }
+      });
+      if (canJump) rowEl.onclick = () => onJumpOverview({ view: "stream", solo: p.key });
+      const nameWrap = rowEl.createSpan({ cls: "naut-rev-proj-name-wrap" });
+      if (p.priority) {
+        nameWrap.createSpan({ cls: `naut-rev-proj-prio is-${p.priority.toLowerCase()}`, text: p.priority });
+      }
+      if (p.pinned) {
+        nameWrap.createSpan({ cls: "naut-rev-proj-pin", text: "★", attr: { title: t("reviewView.pinned_lbl") } });
+      }
+      nameWrap.createSpan({ cls: "naut-rev-proj-name", text: p.name, attr: { title: rowHint } });
+      const track = rowEl.createDiv({ cls: "naut-rev-proj-track" });
+      const totalPct = Math.max(2, (p.agentMin || 0) / maxMin * 100);
+      const fill2 = track.createDiv({ cls: "naut-rev-proj-fill", attr: { style: `width:${totalPct.toFixed(1)}%` } });
+      const denom = p.agentMin || 1;
+      for (const [field, fillCol, segLabel] of allSegDefs) {
+        const val = p[field] || 0;
+        if (val <= 0) continue;
+        const pct = val / denom * 100;
+        fill2.createDiv({
+          cls: "naut-rev-proj-seg",
+          attr: { style: `width:${pct.toFixed(1)}%;background:${fillCol};opacity:${field === "unlinkedMin" ? "0.6" : "0.9"}`, title: `${p.name} · ${segLabel}: ${dur(val)} (${Math.round(pct)}%)` }
+        });
+      }
+      const rowPct = hasManualPlan ? Math.round(((p.mainlineMin || 0) + (p.plannedMin || 0)) / denom * 100) : Math.round((p.agentMin || 0) / totalProjMin * 100);
+      rowEl.createSpan({ cls: "naut-rev-proj-stat", text: `${dur(p.agentMin || 0)} · ${p.tokens ? fmtTok(p.tokens) : "0"} · ${rowPct}%` });
+      if (hasDelta) {
+        const deltaCell = rowEl.createSpan({ cls: "naut-rev-proj-delta-cell" });
+        if (p.key !== AI_PROJ_OTHER_KEY) {
+          if (p.isNew) deltaCell.createSpan({ cls: "naut-rev-delta is-new", text: t("reviewView.proj_delta_new") });
+          else if (p.deltaPct != null && Math.abs(p.deltaPct) >= 15) {
+            const capped = Math.max(-99, Math.min(999, p.deltaPct));
+            deltaCell.createSpan({ cls: `naut-rev-delta ${capped > 0 ? "is-up" : "is-down"}`, text: `${capped > 0 ? "+" : ""}${capped}%` });
+          }
+        }
+      }
+      if (showBoardBtn) {
+        const bBtn = rowEl.createEl("button", {
+          cls: "naut-ov-mini-btn naut-rev-proj-board-btn",
+          text: t("reviewView.open_project_board"),
+          attr: { type: "button", title: `${p.name} · ${t("reviewView.sig_jump_board")}` }
+        });
+        bBtn.onclick = (ev) => {
+          ev?.stopPropagation?.();
+          openBoard({ project: p.name, cwd: p.cwd || "", notePath: p.notePath || "", viewMode: p.hasLiveBlocker ? "decision" : "board" });
+        };
+      }
+    }
+    const leg2 = card.createDiv({ cls: "naut-rev-legend" });
+    for (const [, col, lbl] of segDefs) {
+      const item = leg2.createSpan({ cls: "naut-rev-leg-item" });
+      item.createSpan({ cls: "naut-rev-dot", attr: { style: `background:${col}` } });
+      item.appendText(lbl);
+    }
+    heroSpec = { isAiHero: true, rows, maxMin, hasManualPlan, totalProjMin };
+    card._heroProjectSpec = heroSpec;
+    return card;
+  }
+  const tb = data.timeBudget || {};
+  const includeUnrec = gates.unrecordedGap.ready;
+  const parts = resolveBudgetParts(cfg, tb, includeUnrec);
+  const sum = includeUnrec ? tb.spanTotal || 1 : tb.recordedTotal || 1;
+  heroSvg = svgEl("svg", { viewBox: "0 0 600 22", preserveAspectRatio: "none", class: "naut-rev-svg-bar" }, card, doc);
+  let bx = 0;
+  for (const bp of parts) {
+    const val = tb[bp.key] || 0;
+    if (val <= 0) continue;
+    const w = Math.max(2, val / sum * 600);
+    const r = svgEl("rect", { x: bx.toFixed(1), y: 2, width: w.toFixed(1), height: 18, rx: 3, fill: bp.color, opacity: bp.key === "unrecorded" ? "0.5" : "0.9" }, heroSvg, doc);
+    svgEl("title", {}, r).textContent = `${bp.label}: ${dur(val)} (${Math.round(val / sum * 100)}%)`;
+    bx += w;
+  }
+  const leg = card.createDiv({ cls: "naut-rev-legend" });
+  for (const bp of parts) {
+    const val = tb[bp.key] || 0;
+    if (val <= 0 && bp.key !== "mainline") continue;
+    const item = leg.createSpan({ cls: "naut-rev-leg-item" });
+    item.createSpan({ cls: "naut-rev-dot", attr: { style: `background:${bp.color}` } });
+    item.appendText(`${bp.label} ${dur(val)}`);
+  }
+  heroSpec = { isAiHero: false, tb, parts, sum };
+  card._heroSvg = heroSvg;
+  card._heroProjectSpec = heroSpec;
+  return card;
+}
+function renderRhythm24hSvg(parent, { data, plugin }) {
+  const doc = parent.ownerDocument;
+  const hourly = data.rhythm?.hourly || [];
+  const maxHuman = Math.max(15, ...hourly.map((h) => h.workMin || 0));
+  const maxAi = Math.max(15, ...hourly.map((h) => h.aiMin || 0));
+  const hasAi = hourly.some((h) => (h.aiMin || 0) > 0);
+  const head = parent.createDiv({ cls: "naut-rev-subh-row" });
+  head.createSpan({ cls: "naut-rev-subh", text: t("reviewView.rhythm_svg_title") });
+  const W = 640;
+  const H = hasAi ? 128 : 88;
+  const axisY = hasAi ? 62 : 66;
+  const topMaxH = 48;
+  const botMaxH = 42;
+  const padX = 16;
+  const colW = (W - padX * 2) / 24;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "naut-rev-svg-rhythm" }, parent, doc);
+  svgEl("line", { x1: padX, y1: axisY, x2: W - padX, y2: axisY, stroke: "var(--naut-border)", "stroke-width": 1 }, svg, doc);
+  for (const h of hourly) {
+    const x = padX + h.hour * colW + 2;
+    const bw = Math.max(6, colW - 4);
+    const workH = h.workMin > 0 ? Math.max(3, h.workMin / maxHuman * topMaxH) : 0;
+    const mainH = h.mainMin > 0 ? Math.min(workH, Math.max(2, h.mainMin / maxHuman * topMaxH)) : 0;
+    if (workH > 0) {
+      const rWork = svgEl("rect", {
+        x: x.toFixed(1),
+        y: (axisY - workH - 2).toFixed(1),
+        width: bw.toFixed(1),
+        height: workH.toFixed(1),
+        rx: 2,
+        fill: "var(--naut-task)",
+        opacity: "0.78"
+      }, svg, doc);
+      svgEl("title", {}, rWork).textContent = `${pad(h.hour)}:00 · ${t("reviewView.focus")} ${dur(h.workMin)} (${t("reviewView.main")} ${dur(h.mainMin)})`;
+    }
+    if (mainH > 0) {
+      svgEl("rect", {
+        x: x.toFixed(1),
+        y: (axisY - mainH - 2).toFixed(1),
+        width: bw.toFixed(1),
+        height: mainH.toFixed(1),
+        rx: 2,
+        fill: "var(--naut-main)",
+        opacity: "0.9"
+      }, svg, doc);
+    }
+    if (hasAi && (h.aiMin || 0) > 0) {
+      const aiH = Math.max(3, h.aiMin / maxAi * botMaxH);
+      const rAi = svgEl("rect", {
+        x: x.toFixed(1),
+        y: (axisY + 2).toFixed(1),
+        width: bw.toFixed(1),
+        height: aiH.toFixed(1),
+        rx: 2,
+        fill: h.aiConcurrentMin > 0 ? "var(--naut-main)" : "var(--naut-ai-claude)",
+        opacity: h.aiConcurrentMin > 0 ? "0.92" : "0.72"
+      }, svg, doc);
+      const concNote = h.aiConcurrentMin > 0 ? t("reviewView.concurrent_peak_tpl", { v0: dur(h.aiConcurrentMin), v1: h.maxConcurrent }) : "";
+      svgEl("title", {}, rAi).textContent = `${pad(h.hour)}:00 · AI ${dur(h.aiMin)}${concNote}`;
+    }
+    if (h.hour % 3 === 0) {
+      const tx = svgEl("text", {
+        x: (x + bw / 2).toFixed(1),
+        y: H - 4,
+        "text-anchor": "middle",
+        fill: "var(--naut-text-faint)",
+        "font-size": 9.5
+      }, svg, doc);
+      tx.textContent = pad(h.hour);
+    }
+  }
+  bindSvgExportButton(head, {
+    doc,
+    hostEl: parent,
+    svg,
+    plugin,
+    title: t("reviewView.24h_rhythm_fragmentation"),
+    subtitle: data.label,
+    filename: `nautilus-review-rhythm-${data.mode}-${slugKey(data)}.png`
+  });
+  return svg;
+}
+function renderBudgetBreakdownSvg(parent, { data, maturity, cfg, plugin }) {
+  const doc = parent.ownerDocument;
+  const tb = data.timeBudget || {};
+  const includeUnrec = maturity.gates.unrecordedGap.ready;
+  const budgetParts = resolveBudgetParts(cfg, tb, includeUnrec);
+  const tbSum = (includeUnrec ? tb.spanTotal : tb.recordedTotal) || 1;
+  const head = parent.createDiv({ cls: "naut-rev-subh-row" });
+  head.createSpan({ cls: "naut-rev-subh", text: t("reviewView.time_budget_breakdown") });
+  const svgBar = svgEl("svg", { viewBox: "0 0 600 22", preserveAspectRatio: "none", class: "naut-rev-svg-bar" }, parent, doc);
+  let bx = 0;
+  for (const bp of budgetParts) {
+    const val = tb[bp.key] || 0;
+    if (val <= 0) continue;
+    const w = Math.max(2, val / tbSum * 600);
+    const r = svgEl("rect", {
+      x: bx.toFixed(1),
+      y: 2,
+      width: w.toFixed(1),
+      height: 18,
+      rx: 3,
+      fill: bp.color,
+      opacity: bp.key === "unrecorded" ? "0.55" : "0.9"
+    }, svgBar, doc);
+    svgEl("title", {}, r).textContent = `${bp.label}: ${dur(val)} (${Math.round(val / tbSum * 100)}%)`;
+    bx += w;
+  }
+  bindSvgExportButton(head, {
+    doc,
+    hostEl: parent,
+    svg: svgBar,
+    plugin,
+    title: t("reviewView.time_budget_breakdown"),
+    subtitle: data.label,
+    filename: `nautilus-review-budget-${slugKey(data)}.png`
+  });
+  const leg = parent.createDiv({ cls: "naut-rev-legend" });
+  for (const bp of budgetParts) {
+    const val = tb[bp.key] || 0;
+    const item = leg.createSpan({ cls: "naut-rev-leg-item" });
+    item.createSpan({ cls: "naut-rev-dot", attr: { style: `background:${bp.color}` } });
+    item.appendText(`${bp.label} ${dur(val)}`);
+  }
+  if (tb.daily?.length > 1) {
+    const maxD = Math.max(
+      60,
+      ...tb.daily.map((d) => d.mainline + d.tasks + d.events + d.aiWall + (d.reviewCards || 0) + d.games + (includeUnrec ? d.unrecorded : 0))
+    );
+    const dCols = parent.createDiv({ cls: "naut-rev-daily" });
+    for (const d of tb.daily) {
+      const col = dCols.createDiv({
+        cls: "naut-rev-dcol",
+        attr: { title: `${d.dateStr}
+${budgetParts.map((bp) => `${bp.label} ${dur(d[bp.key] || 0)}`).join(" · ")}` }
+      });
+      const stack = col.createDiv({ cls: "naut-rev-dstack" });
+      for (const bp of budgetParts) {
+        const val = d[bp.key] || 0;
+        if (val <= 0) continue;
+        stack.createDiv({
+          cls: "naut-rev-dseg",
+          attr: { style: `height:${(val / maxD * 100).toFixed(1)}%;background:${bp.color};opacity:${bp.key === "unrecorded" ? 0.45 : 0.9}` }
+        });
+      }
+      col.createDiv({ cls: "naut-rev-dlbl", text: d.dateStr.slice(-2) });
+    }
+  }
+  return svgBar;
+}
+function renderEstimateTrendSvg(parent, { data, plugin }) {
+  const doc = parent.ownerDocument;
+  const trend = data.weeklyTrend || [];
+  if (trend.length < 2) return null;
+  const head = parent.createDiv({ cls: "naut-rev-subh-row" });
+  head.createSpan({ cls: "naut-rev-subh", text: t("reviewView.8_week_estimate_ratio_trend") });
+  const tw = 420, th = 120, padX = 28, padY = 16;
+  const svgT = svgEl("svg", { viewBox: `0 0 ${tw} ${th}`, class: "naut-rev-svg-trend" }, parent, doc);
+  const yFor = (ratio) => {
+    const clamped = Math.max(0.3, Math.min(2.4, ratio));
+    return padY + (1 - (clamped - 0.3) / (2.4 - 0.3)) * (th - padY * 2 - 14);
+  };
+  const y1 = yFor(1);
+  svgEl("line", { x1: padX, y1, x2: tw - 12, y2: y1, stroke: "var(--text-faint)", "stroke-dasharray": "4 3", "stroke-width": 1 }, svgT, doc);
+  svgEl("text", { x: 4, y: y1 + 3, fill: "var(--text-faint)", "font-size": 9 }, svgT, doc).textContent = "1.0×";
+  const stepX = (tw - padX - 18) / Math.max(1, trend.length - 1);
+  const pts = trend.map((w, idx) => `${(padX + idx * stepX).toFixed(1)},${yFor(w.ratio).toFixed(1)}`).join(" ");
+  svgEl("polyline", { points: pts, fill: "none", stroke: "var(--naut-main)", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svgT, doc);
+  trend.forEach((w, idx) => {
+    const cx = padX + idx * stepX, cy = yFor(w.ratio);
+    const dot = svgEl("circle", {
+      cx,
+      cy,
+      r: 4,
+      fill: "var(--background-primary)",
+      stroke: w.ratio > 1.2 ? "var(--naut-main)" : "var(--naut-task)",
+      "stroke-width": 2
+    }, svgT, doc);
+    svgEl("title", {}, dot).textContent = t("reviewView.week_trend_tip_tpl", {
+      v0: w.weekLabel,
+      v1: w.ratio.toFixed(2),
+      v2: w.n,
+      v3: dur(w.sumE),
+      v4: dur(w.sumA)
+    });
+    svgEl("text", { x: cx, y: th - 2, "text-anchor": "middle", fill: "var(--text-faint)", "font-size": 9 }, svgT, doc).textContent = w.weekLabel.slice(-3);
+  });
+  bindSvgExportButton(head, {
+    doc,
+    hostEl: parent,
+    svg: svgT,
+    plugin,
+    title: t("reviewView.8_week_estimate_ratio_trend"),
+    subtitle: data.label,
+    filename: `nautilus-review-trend-${slugKey(data)}.png`
+  });
+  return svgT;
+}
+async function exportReviewSummaryCard({ data, maturity, heroEl, hostEl, doc, win, plugin, mode = "copy" }) {
+  const pal = readChartThemePalette(win, hostEl);
+  const kpis = maturity?.headlineMetrics || [];
+  const signals = maturity?.actionSignals || [];
+  const shouldRedact = resolveExportRedactSetting(plugin?.settings);
+  const customNames = splitList(plugin?.settings?.exportRedactNames);
+  let heroImg = null;
+  let heroAspect = 0.36;
+  const heroProjectSpec = heroEl?._heroProjectSpec || null;
+  if (heroProjectSpec) {
+    const rowsN = heroProjectSpec.isAiHero ? Math.max(1, heroProjectSpec.rows?.length || 1) : 1;
+    heroAspect = heroProjectSpec.isAiHero ? (rowsN * 30 + 24) / 560 : 48 / 560;
+  } else if (heroEl?._heroSvg) {
+    const vb = parseSvgViewBox(heroEl._heroSvg);
+    heroAspect = vb.h / Math.max(1, vb.w);
+    const clone = prepareExportSvgClone(heroEl._heroSvg, {
+      win,
+      redactNames: shouldRedact,
+      customNames,
+      bgColor: pal.bg,
+      redactMatch: (el) => String(el?.tagName || "").toLowerCase() === "text"
+    });
+    const w = 1120;
+    const h = Math.max(80, Math.round(w * heroAspect));
+    clone.setAttribute("width", String(w));
+    clone.setAttribute("height", String(h));
+    const Serializer = win?.XMLSerializer || XMLSerializer;
+    const ImgCtor = win?.Image || Image;
+    const xml = new Serializer().serializeToString(clone);
+    heroImg = new ImgCtor();
+    await new Promise((ok, bad) => {
+      heroImg.onload = ok;
+      heroImg.onerror = () => bad(new Error(t("chart.export_failed")));
+      heroImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+    });
+  }
+  const cardW = 560;
+  const kpiH = 74;
+  const hasHero = Boolean(heroProjectSpec || heroImg);
+  const heroH = hasHero ? Math.min(260, Math.max(70, Math.round(cardW * heroAspect))) : 0;
+  const sigH = signals.length ? 28 + signals.length * 28 : 0;
+  const logicalH = kpiH + (heroH ? heroH + 16 : 0) + (sigH ? sigH + 16 : 0) + 12;
+  const modeTitle = data.mode === "day" ? t("review.daily_review") : data.mode === "month" ? t("review.monthly_review") : data.mode === "custom" ? t("review.custom_review") : t("review.weekly_review");
+  return exportCanvasChart({
+    hostEl,
+    doc,
+    win,
+    plugin,
+    title: `${modeTitle} · ${data.label || ""}`.trim(),
+    subtitle: t("reviewView.summary_card_sub_tpl", { v0: kpis.length }),
+    filename: `nautilus-review-card-${data.mode}-${slugKey(data)}.png`,
+    logicalWidth: cardW,
+    logicalHeight: logicalH,
+    mode,
+    drawFn: (ctx, { width }) => {
+      ctx.save();
+      ctx.scale(2, 2);
+      const innerW = width / 2;
+      const cols = Math.max(1, kpis.length);
+      const colW = (innerW - (cols - 1) * 10) / cols;
+      kpis.forEach((m, i) => {
+        const kx = i * (colW + 10);
+        ctx.fillStyle = pal.bg2;
+        ctx.strokeStyle = pal.border;
+        ctx.lineWidth = 1;
+        ctx.fillRect(kx, 0, colW, kpiH);
+        ctx.strokeRect(kx, 0, colW, kpiH);
+        ctx.font = `500 11px ${pal.fontFam}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(t(m.labelKey), kx + 10, 16, colW - 20);
+        ctx.font = `700 20px ${pal.fontFam}`;
+        ctx.fillStyle = pal.text;
+        ctx.fillText(m.valueText, kx + 10, 40, colW - 20);
+        ctx.font = `400 10.5px ${pal.fontFam}`;
+        drawCanvasRedactedText(ctx, m.subText || "", {
+          x: kx + 10,
+          y: 60,
+          maxWidth: colW - 20,
+          fontSize: 10.5,
+          color: pal.faint,
+          bg: pal.bg2,
+          ink: pal.muted,
+          redactNames: shouldRedact,
+          customNames
+        });
+      });
+      let curY = kpiH + 16;
+      if (heroProjectSpec && heroH > 0) {
+        ctx.save();
+        ctx.translate(0, curY);
+        drawProjectAlignmentCanvas(ctx, { width: innerW, height: heroH, pal, shouldRedact, customNames, spec: heroProjectSpec });
+        ctx.restore();
+        curY += heroH + 16;
+      } else if (heroImg && heroH > 0) {
+        ctx.drawImage(heroImg, 0, curY, innerW, heroH);
+        curY += heroH + 16;
+      }
+      if (signals.length) {
+        ctx.font = `600 12px ${pal.fontFam}`;
+        ctx.fillStyle = pal.text;
+        ctx.fillText(t("reviewView.signals_title"), 0, curY + 8);
+        curY += 24;
+        for (const sig of signals) {
+          ctx.font = `600 11.5px ${pal.fontFam}`;
+          drawCanvasRedactedText(ctx, `• ${sig.title}  ${sig.meta}`, {
+            x: 4,
+            y: curY + 10,
+            maxWidth: innerW - 8,
+            fontSize: 11.5,
+            color: pal.muted,
+            bg: pal.bg,
+            ink: pal.muted,
+            redactNames: shouldRedact,
+            customNames
+          });
+          curY += 26;
+        }
+      }
+      ctx.restore();
+    }
+  });
+}
+
+// src/ui/review/review-sections.js
+function jumpToJournalLine(app, plugin, path, line) {
+  if (!path) return;
+  const fl = app?.vault?.getAbstractFileByPath?.(path);
+  if (isVaultFile(fl)) plugin?.openLine?.(fl, line ?? 0);
+}
+function renderHeadlineStrip(root, maturity) {
+  const metrics = maturity?.headlineMetrics || [];
+  if (!metrics.length) return null;
+  const kpis = root.createDiv({ cls: `naut-rev-kpis is-cols-${Math.min(4, Math.max(2, metrics.length))}` });
+  for (const m of metrics) {
+    const c = kpis.createDiv({ cls: `naut-rev-kpi${m.tone ? ` ${m.tone}` : ""}` });
+    const top = c.createDiv({ cls: "naut-rev-kpi-top" });
+    top.createDiv({ cls: "naut-rev-kpi-k", text: t(m.labelKey) });
+    const srcKey = m.source === "ai" ? "reviewView.src_ai" : m.source === "hybrid" ? "reviewView.src_hybrid" : "reviewView.src_manual";
+    top.createSpan({ cls: `naut-rev-src-tag is-${m.source || "human"}`, text: t(srcKey) });
+    c.createDiv({ cls: "naut-rev-kpi-v", text: m.valueText });
+    if (m.subText) c.createDiv({ cls: "naut-rev-kpi-s", text: m.subText });
+  }
+  return kpis;
+}
+function renderSeedCompletedList(parent, { data, app, plugin, wide = false }) {
+  const doneList = data.fulfillment?.recentDone || [];
+  if (!doneList.length) return null;
+  const card = parent.createDiv({ cls: `naut-rev-card${wide ? " is-wide" : ""}` });
+  card.createDiv({ cls: "naut-rev-card-h", text: t("reviewView.recent_done_title") });
+  for (const item of doneList.slice(0, 6)) {
+    const row = card.createDiv({ cls: "naut-rev-roll" });
+    if (item.main) row.createSpan({ cls: "naut-rev-badge is-over", text: "[#A]" });
+    const lbl = row.createSpan({ cls: "naut-rev-dev-lbl", text: item.label });
+    lbl.onclick = () => jumpToJournalLine(app, plugin, item.path, item.line);
+    const meta = [item.day, item.actual > 0 ? dur(item.actual) : ""].filter(Boolean).join(" · ");
+    if (meta) row.createSpan({ cls: "naut-muted", text: meta });
+  }
+  return card;
+}
+function renderActionSignals(parent, { maturity, app, plugin, onJumpOverview, wide = false }) {
+  const signals = maturity?.actionSignals || [];
+  const card = parent.createDiv({ cls: `naut-rev-card naut-rev-signals${wide ? " is-wide" : ""}` });
+  card.createDiv({ cls: "naut-rev-card-h", text: t("reviewView.signals_title") });
+  if (!signals.length) {
+    card.createDiv({ cls: "naut-rev-sig-calm", text: t("reviewView.signals_all_clear") });
+    return card;
+  }
+  for (const sig of signals) {
+    const row = card.createDiv({ cls: `naut-rev-sig-row is-${sig.severity || "info"}` });
+    const textWrap = row.createDiv({ cls: "naut-rev-sig-main" });
+    textWrap.createDiv({ cls: "naut-rev-sig-t", text: sig.title });
+    textWrap.createDiv({ cls: "naut-rev-sig-m", text: sig.meta });
+    if (sig.jump) {
+      const canOpenBoard = Boolean(plugin?.agentDeckBridge?.canOpenProjectBoard?.() || typeof plugin?.agentDeck?.()?.openProjectTaskBoard === "function");
+      const openBoard = (opts) => plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts) || plugin?.agentDeck?.()?.openProjectTaskBoard?.(opts);
+      const actionBtns = [];
+      if (sig.jump.type === "file" && sig.jump.path) {
+        actionBtns.push({
+          text: t("reviewView.sig_jump_journal"),
+          onClick: () => jumpToJournalLine(app, plugin, sig.jump.path, sig.jump.line)
+        });
+      } else if (sig.jump.type === "project_board") {
+        if (canOpenBoard) {
+          actionBtns.push({
+            text: t("reviewView.sig_jump_board"),
+            onClick: () => openBoard({
+              project: sig.jump.project || "",
+              cwd: sig.jump.cwd || "",
+              notePath: sig.jump.notePath || "",
+              viewMode: sig.jump.viewMode || "board"
+            })
+          });
+        }
+      } else if (sig.jump.type === "overview_stream") {
+        if (typeof onJumpOverview === "function") {
+          actionBtns.push({
+            text: t("reviewView.sig_jump_stream"),
+            onClick: () => onJumpOverview({ view: "stream", solo: sig.jump.project || null })
+          });
+        }
+        if (canOpenBoard && sig.jump.project) {
+          actionBtns.push({
+            text: t("reviewView.open_project_board"),
+            title: `${sig.jump.project} · ${t("reviewView.sig_jump_board")}`,
+            onClick: () => openBoard({
+              project: sig.jump.project,
+              cwd: sig.jump.cwd || "",
+              notePath: sig.jump.notePath || "",
+              viewMode: sig.jump.viewMode || "board"
+            })
+          });
+        }
+      } else if (sig.jump.type === "session" && sig.jump.sid && typeof plugin?.openAgentSession === "function") {
+        actionBtns.push({
+          text: t("reviewView.sig_jump_session"),
+          onClick: () => plugin.openAgentSession(sig.jump.sid, sig.jump.agent)
+        });
+      }
+      if (actionBtns.length) {
+        const acts = row.createDiv({ cls: "naut-rev-sig-acts" });
+        for (const spec of actionBtns) {
+          const btn = acts.createEl("button", {
+            cls: "naut-ov-mini-btn",
+            text: spec.text,
+            attr: { type: "button", ...spec.title ? { title: spec.title } : {} }
+          });
+          btn.onclick = spec.onClick;
+        }
+      }
+    }
+  }
+  return card;
+}
+function renderAiSynergyBody(body, { data, app, plugin }) {
+  const aiIns = data.agentInsights;
+  const deck = plugin?.agentDeck?.();
+  const aiGrid = body.createDiv({ cls: "naut-rev-ai-grid" });
+  const colAlign = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
+  colAlign.createDiv({ cls: "naut-rev-subh", text: t("reviewView.mainline_plan_alignment") });
+  const al = aiIns.alignment;
+  if (al.totalSessions > 0 && al.totalAgentMin > 0) {
+    const jAiMin = al.journaledAi?.agentMin || 0;
+    const uMin = al.unlinked?.agentMin ?? al.adHoc?.agentMin ?? 0;
+    const barEl = colAlign.createDiv({ cls: "naut-rev-align-bar" });
+    for (const [m, bg, lbl] of [
+      [al.mainline.agentMin, "var(--naut-main)", t("config.mainline")],
+      [al.planned.agentMin, "var(--naut-task)", t("review.planned_1")],
+      [jAiMin, "var(--naut-ai-claude)", t("reviewView.ai_logged")],
+      [uMin, "var(--text-faint)", t("reviewView.outside_plan")]
+    ]) {
+      if (m <= 0) continue;
+      const pct = m / al.totalAgentMin * 100;
+      barEl.createDiv({ attr: { style: `width:${pct.toFixed(1)}%;background:${bg}`, title: `${lbl}: ${dur(m)} (${Math.round(pct)}%)` } });
+    }
+    colAlign.createDiv({
+      cls: "naut-rev-meta-row",
+      text: t("reviewView.journaled_main_manual_ai_log_tpl", {
+        v0: Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100),
+        v1: Math.round((al.mainlineRate || 0) * 100),
+        v2: dur(al.mainline.agentMin),
+        v3: Math.round(Math.max(0, (al.alignedRate || 0) - (al.mainlineRate || 0)) * 100),
+        v4: dur(al.planned.agentMin),
+        v5: Math.round(jAiMin / al.totalAgentMin * 100),
+        v6: dur(jAiMin),
+        v7: Math.round(uMin / al.totalAgentMin * 100),
+        v8: dur(uMin)
+      })
+    });
+    colAlign.createDiv({
+      cls: "naut-rev-meta-row",
+      text: t("reviewView.sessions_turns_prompts_tpl", { v0: al.totalSessions, v1: al.totalTurns, v2: al.totalPrompts })
+    });
+    if (al.topDriftDirs?.length) {
+      colAlign.createDiv({
+        cls: "naut-rev-meta-row",
+        text: t("reviewView.drift_dirs_tpl", { v0: al.topDriftDirs.map((d) => `${d.dir} ${dur(d.agentMin)}`).join(" · ") })
+      });
+    }
+  } else {
+    colAlign.createDiv({ cls: "naut-muted", text: t("reviewView.add_session_logs_or_journal") });
+  }
+  const colEff = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
+  colEff.createDiv({ cls: "naut-rev-subh", text: t("reviewView.ai_assisted_vs_human_only") });
+  const { aiAssisted, humanOnly, aiTrackedCount = 0, aiTrackedAvgMin = 0, humanTrackedCount = 0, humanTrackedAvgMin = 0 } = aiIns.assistCompare;
+  if (aiAssisted.n === 0 && humanOnly.n === 0 && (aiTrackedCount > 0 || humanTrackedCount > 0)) {
+    for (const [label, count, avgMin] of [
+      [t("reviewView.ai_tasks"), aiTrackedCount, aiTrackedAvgMin],
+      [t("reviewView.human_tasks"), humanTrackedCount, humanTrackedAvgMin]
+    ]) {
+      const it = colEff.createDiv({ cls: "naut-rev-ai-item" });
+      it.createSpan({ text: label });
+      it.createSpan({ cls: "naut-muted", text: count ? t("reviewView.timed_avg_tpl", { v0: count, v1: dur(avgMin) }) : t("reviewView.none") });
+    }
+    colEff.createDiv({ cls: "naut-rev-meta-row", text: t("reviewView.add_estimates_e_g_30m") });
+  } else {
+    for (const [label, co] of [[t("reviewView.ai_assisted"), aiAssisted], [t("reviewView.human_only"), humanOnly]]) {
+      const it = colEff.createDiv({ cls: "naut-rev-ai-item" });
+      it.createSpan({ text: label });
+      it.createSpan({
+        cls: co.n && co.ratio > 1.2 ? "naut-over-text" : "naut-muted",
+        text: co.n ? t("reviewView.avg_tpl", { v0: co.n, v1: co.ratio.toFixed(2), v2: dur(co.avgActual) }) : t("reviewView.no_samples")
+      });
+    }
+    if (aiAssisted.n > 0 && humanOnly.n > 0) {
+      const diffNote = aiAssisted.ratio < humanOnly.ratio - 0.1 ? t("reviewView.ai_assisted_tasks_overran_estimates") : aiAssisted.ratio > humanOnly.ratio + 0.1 ? t("reviewView.ai_assisted_tasks_ran_longer") : t("reviewView.both_cohorts_track_estimates_at");
+      colEff.createDiv({ cls: "naut-rev-meta-row", text: diffNote });
+    }
+  }
+  const colFric = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
+  colFric.createDiv({ cls: "naut-rev-subh", text: t("reviewView.high_friction_rework") });
+  const fxTasks = aiIns.friction?.tasks || [];
+  const fxUnlinked = aiIns.friction?.highTurnUnlinked || [];
+  if (fxTasks.length) {
+    for (const tk of fxTasks.slice(0, 4)) {
+      const it = colFric.createDiv({ cls: "naut-rev-ai-item" });
+      const cleanName = cleanLabel(tk.label).replace(/^🤖\s*/, "") || tk.label;
+      const lbl = it.createSpan({ cls: "naut-rev-dev-lbl", text: cleanName, attr: { title: tk.label } });
+      lbl.onclick = () => jumpToJournalLine(app, plugin, tk.path, tk.line);
+      const stats = [
+        tk.aiTurns ? t("review.t_tpl", { v0: tk.aiTurns }) : "",
+        tk.aiSessions ? t("review.s_tpl", { v0: tk.aiSessions }) : "",
+        tk.est ? `${dur(tk.est)}→${dur(tk.actual)}` : dur(tk.actual)
+      ].filter(Boolean).join(" · ");
+      it.createSpan({ cls: "naut-rev-badge is-over", text: stats });
+    }
+  } else if (fxUnlinked.length) {
+    for (const s of fxUnlinked.slice(0, 3)) {
+      const it = colFric.createDiv({ cls: "naut-rev-ai-item" });
+      const lbl = it.createSpan({
+        cls: typeof deck?.openSessionBySid === "function" ? "naut-rev-dev-lbl" : "",
+        text: s.title || s.dir,
+        attr: { title: s.title || s.dir }
+      });
+      if (typeof deck?.openSessionBySid === "function") lbl.onclick = () => plugin.openAgentSession(s.sid, s.agent);
+      it.createSpan({ cls: "naut-rev-badge", text: t("reviewView.t_tpl", { v0: s.turns, v1: dur(s.agentMin) }) });
+    }
+  } else {
+    colFric.createDiv({ cls: "naut-muted", text: t("reviewView.no_high_friction_rework_flagged") });
+  }
+  const sw = aiIns.switching || {};
+  if ((sw.activeDays || 0) >= 2 && sw.maxProjectsDay) {
+    const blkCmp = (sw.focusedDays || 0) >= 2 && (sw.multiDays || 0) >= 2 && sw.focusedAvgSegMin > 0 && sw.multiAvgSegMin > 0 ? t("reviewView.switching_block_cmp_tpl", { v0: dur(sw.focusedAvgSegMin), v1: dur(sw.multiAvgSegMin) }) : "";
+    body.createDiv({
+      cls: "naut-rev-meta-row naut-rev-section",
+      text: t("reviewView.switching_summary_tpl", {
+        v0: sw.avgProjectsPerDay,
+        v1: Math.round((sw.top2Share || 0) * 100),
+        v2: sw.switchCount || 0
+      }) + blkCmp
+    });
+  }
+  const crossList = aiIns.crossDayThreads || [];
+  if (crossList.length) {
+    const cSec = body.createDiv({ cls: "naut-rev-section" });
+    cSec.createDiv({ cls: "naut-rev-subh", text: t("reviewView.crossday_threads_title") });
+    for (const th of crossList.slice(0, 4)) {
+      const row = cSec.createDiv({ cls: "naut-rev-ai-item is-multiline" });
+      const titleWrap = row.createDiv({ cls: "naut-rev-sig-main" });
+      const titleTxt = th.project ? `${th.project} · ${th.title}` : th.title;
+      const lbl = titleWrap.createSpan({
+        cls: typeof plugin?.openAgentSession === "function" && th.sid ? "naut-rev-dev-lbl" : "",
+        text: titleTxt,
+        attr: { title: th.excerpt ? `${titleTxt}
+${th.excerpt}` : titleTxt }
+      });
+      if (typeof plugin?.openAgentSession === "function" && th.sid) {
+        lbl.onclick = () => plugin.openAgentSession(th.sid, th.agent);
+      }
+      if (th.excerpt) titleWrap.createDiv({ cls: "naut-rev-thread-ex", text: th.excerpt });
+      const badgeCls = th.err || th.limit ? "naut-rev-badge is-over" : "naut-rev-badge";
+      row.createSpan({ cls: badgeCls, text: `${th.daysCount}d · ${th.totalTurns}t · ${dur(th.totalMin)}` });
+    }
+  }
+  const namedProjs = (aiIns.projects || []).filter((p) => p && p.key !== "__other__" && p.sessions > 0);
+  if (namedProjs.length && (al.totalSessions || 0) >= 2) {
+    const pSec = body.createDiv({ cls: "naut-rev-section" });
+    pSec.createDiv({ cls: "naut-rev-subh", text: t("reviewView.proj_friction_title") });
+    const hasErrCol = (aiIns.totalErrors || 0) + (aiIns.totalLimits || 0) > 0;
+    const tbl = pSec.createDiv({ cls: "naut-rev-table-wrap" }).createEl("table", { cls: "naut-rev-table" });
+    const thr = tbl.createEl("thead").createEl("tr");
+    const headers = [t("reviewView.category"), t("reviewView.n"), t("reviewView.proj_col_avg_turns"), t("reviewView.proj_col_agent")];
+    if (hasErrCol) headers.push(t("reviewView.proj_col_err"));
+    for (const h of headers) thr.createEl("th", { text: h });
+    const tbody = tbl.createEl("tbody");
+    const cat = plugin?.agentDeck?.()?.agentCatalog?.() || {};
+    for (const p of namedProjs.slice(0, 6)) {
+      const tr = tbody.createEl("tr");
+      tr.createEl("td", { text: p.name });
+      tr.createEl("td", { text: `${p.sessions} (${dur(p.agentMin || 0)})` });
+      tr.createEl("td", {
+        text: `${p.avgTurns || 0} / ${p.maxTurns || 0}`,
+        cls: (p.avgTurns || 0) >= 12 ? "is-over" : ""
+      });
+      tr.createEl("td", { text: cat[p.topAgent]?.short || cat[p.topAgent]?.name || p.topAgent || "—" });
+      if (hasErrCol) {
+        const errs = (p.errorCount || 0) + (p.limitCount || 0);
+        tr.createEl("td", { text: errs > 0 ? String(errs) : "—", cls: errs > 0 ? "is-over" : "naut-muted" });
+      }
+    }
+  }
+}
+function renderManualEstimateBody(body, { data, maturity, cfg, plugin, app, onMutate }) {
+  const e = data.estimate || {};
+  const gates = maturity.gates;
+  if (gates.estimate.partial) {
+    body.createDiv({
+      cls: "naut-rev-meta-row naut-rev-partial-note",
+      text: t("reviewView.estimate_partial_hint_tpl", { v0: e.n })
+    });
+  } else if (gates.estimate.ready) {
+    body.createDiv({
+      cls: "naut-rev-meta-row",
+      text: t("reviewView.estimate_summary_tpl", {
+        v0: e.n,
+        v1: (e.ratio || 1).toFixed(2),
+        v2: e.close || 0,
+        v3: (e.median || 1).toFixed(1)
+      })
+    });
+  }
+  if (cfg.reviewShowTrend !== false && gates.estimateTrend.ready) {
+    renderEstimateTrendSvg(body, { data, plugin });
+  }
+  if ((gates.categoryCal.ready || maturity.isFullOverride) && (e.byCat || []).length) {
+    body.createDiv({ cls: "naut-rev-subh", text: t("reviewView.human_ai_split_category_calibration") });
+    const tbl = body.createEl("table", { cls: "naut-rev-table" });
+    const thr = tbl.createEl("thead").createEl("tr");
+    for (const h of [
+      t("reviewView.category"),
+      t("reviewView.n"),
+      t("reviewView.human"),
+      t("reviewView.ai"),
+      "Token",
+      t("reviewView.ratio"),
+      t("reviewView.calibration")
+    ]) thr.createEl("th", { text: h });
+    const tbody = tbl.createEl("tbody");
+    for (const c of e.byCat.slice(0, 12)) {
+      const tr = tbody.createEl("tr");
+      tr.createEl("td", { text: c.cat });
+      tr.createEl("td", { text: String(c.n) });
+      tr.createEl("td", { text: dur(c.humanMin) });
+      tr.createEl("td", { text: dur(c.aiMin) });
+      tr.createEl("td", { text: c.aiTok ? fmtTok(c.aiTok) : "—" });
+      tr.createEl("td", { text: `×${c.ratio.toFixed(2)}`, cls: c.ratio > 1.2 ? "is-over" : c.ratio < 0.8 ? "is-under" : "" });
+      const calHint = c.n >= 2 && Math.abs(c.ratio - 1) >= 0.15 ? t("reviewView.1h_est_budget_tpl", { v0: dur(60 * c.ratio) }) : t("reviewView.well_calibrated");
+      tr.createEl("td", { text: calHint, cls: "naut-muted" });
+    }
+  }
+  if (e.worstOver?.length || e.worstUnder?.length) {
+    const baseReasons = resolveReviewReasons(cfg);
+    const renderDevList = (title, itemsList) => {
+      if (!itemsList.length) return;
+      body.createDiv({ cls: "naut-rev-subh", text: title });
+      for (const r of itemsList) {
+        const box = body.createDiv({ cls: "naut-rev-dev" });
+        const top = box.createDiv({ cls: "naut-rev-dev-top" });
+        top.createSpan({ cls: `naut-rev-badge ${r.variance > 0 ? "is-over" : "is-under"}`, text: `×${r.ratio.toFixed(1)}` });
+        const linkEl = top.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
+        linkEl.onclick = () => jumpToJournalLine(app, plugin, r.path, r.line);
+        top.createSpan({ cls: "naut-muted", text: `${r.day} · ${dur(r.est)}→${dur(r.actual)} (${signed(r.variance)})` });
+        if (r.aiSessions > 0 || r.aiTurns > 0) {
+          top.createSpan({
+            cls: "naut-rev-badge",
+            text: `🤖 ${[r.aiSessions ? t("review.s_tpl", { v0: r.aiSessions }) : "", r.aiTurns ? t("review.t_tpl", { v0: r.aiTurns }) : ""].filter(Boolean).join(" · ")}`
+          });
+        }
+        const activeId = cfg.reviewReasons?.[r.reasonKey];
+        const rowReasons = activeId && !baseReasons.some((rs) => rs.id === activeId) ? [...baseReasons, { id: activeId, label: resolveReviewReasonLabel(activeId, cfg) }] : baseReasons;
+        const pills = box.createDiv({ cls: "naut-rev-pills" });
+        for (const rs of rowReasons) {
+          const active = activeId === rs.id;
+          const p = pills.createEl("button", { cls: `naut-rev-pill${active ? " is-on" : ""}`, text: rs.label });
+          p.onclick = () => {
+            cfg.reviewReasons || (cfg.reviewReasons = {});
+            if (active) delete cfg.reviewReasons[r.reasonKey];
+            else cfg.reviewReasons[r.reasonKey] = rs.id;
+            plugin.saveSoon?.();
+            plugin._review = null;
+            onMutate?.();
+          };
+        }
+      }
+    };
+    renderDevList(t("reviewView.top_5_underestimated"), e.worstOver || []);
+    renderDevList(t("reviewView.top_5_overestimated"), e.worstUnder || []);
+    if (data.reasons?.items?.length) {
+      body.createDiv({
+        cls: "naut-rev-meta-row",
+        text: t("reviewView.reasons") + data.reasons.items.map((x) => t("reviewView.reason_stat_tpl", {
+          v0: x.label,
+          v1: x.count,
+          v2: signed(x.totalVariance)
+        })).join(" · ")
+      });
+    }
+  }
+}
+function renderReviewDrawers(root, { data, maturity, cfg, plugin, app, openDrawers, touchedDrawers, defaultOpenIds, onMutate }) {
+  const mods = maturity.modules;
+  const gates = maturity.gates;
+  const tb = data.timeBudget || {};
+  const fr = data.rhythm?.fragmentation || {};
+  const f = data.fulfillment || {};
+  const extraRowsHook = getHooks().extraReviewBudgetRows;
+  const extraBudget = typeof extraRowsHook === "function" ? extraRowsHook() : [];
+  const showBudgetDrawer = (tb.recordedTotal > 0 || maturity.isFullOverride && (tb.spanTotal || 0) > 0) && (maturity.isFullOverride || gates.ai.ready || (tb.daily?.length || 0) > 1 || extraBudget.length > 0);
+  const hasAny = mods.aiSynergy === "drawer" || mods.rhythm24h === "drawer" || mods.manualEstimate === "drawer" || showBudgetDrawer || mods.rollovers === "drawer";
+  if (!hasAny) return null;
+  const wrap = root.createDiv({ cls: "naut-rev-drawers" });
+  const createDrawer = (id, title, badgeText = "") => {
+    const det = wrap.createEl("details", { cls: "naut-rev-drawer" });
+    const isOpen = openDrawers?.has?.(id) || !touchedDrawers?.has?.(id) && defaultOpenIds?.has?.(id);
+    let ignoreInitToggle = Boolean(isOpen);
+    if (isOpen) {
+      det.open = true;
+      det.setAttribute?.("open", "");
+    }
+    det.ontoggle = () => {
+      if (ignoreInitToggle && det.open) {
+        ignoreInitToggle = false;
+        return;
+      }
+      ignoreInitToggle = false;
+      touchedDrawers?.add?.(id);
+      if (det.open) openDrawers?.add?.(id);
+      else openDrawers?.delete?.(id);
+    };
+    const sum = det.createEl("summary", { cls: "naut-rev-drawer-sum" });
+    sum.createSpan({ cls: "naut-rev-drawer-title", text: title });
+    if (badgeText) sum.createSpan({ cls: "naut-rev-manual-badge", text: badgeText });
+    return det.createDiv({ cls: "naut-rev-drawer-body" });
+  };
+  if (mods.aiSynergy === "drawer") {
+    const body = createDrawer("aiSynergy", t("reviewView.agent_deck_synergy_alignment_efficiency"));
+    renderAiSynergyBody(body, { data, app, plugin });
+  }
+  if (mods.rhythm24h === "drawer") {
+    const body = createDrawer("rhythm24h", t("reviewView.24h_rhythm_fragmentation"));
+    if (gates.rhythm24h.ready || maturity.isFullOverride) {
+      renderRhythm24hSvg(body, { data, plugin });
+    }
+    if (gates.rhythm24h.ready) {
+      const peakStr = (data.rhythm?.peakHours || []).map((h) => `${pad(h.hour)}:00 (${dur(h.workMin)})`).join(" · ") || "—";
+      const gapStr = gates.unrecordedGap.ready ? (data.rhythm?.gapHours || []).map((h) => `${pad(h.hour)}:00 (${dur(h.unrecordedMin)})`).join(" · ") || "—" : "—";
+      body.createDiv({ cls: "naut-rev-meta-row", text: t("reviewView.peak_hours_unrecorded_peaks_tpl", { v0: peakStr, v1: gapStr }) });
+    }
+    if (gates.focus.ready || maturity.isFullOverride) {
+      body.createDiv({
+        cls: "naut-rev-meta-row",
+        text: t("reviewView.avg_block_segs_task_pomodoro_tpl", {
+          v0: dur(fr.avgSegMin || 0),
+          v1: (fr.avgSegsPerTask || 0).toFixed(1),
+          v2: fr.pomoDoneCount || 0,
+          v3: fr.pomoInterruptedCount || 0,
+          v4: Math.round((fr.pomoInterruptRate || 0) * 100),
+          v5: (fr.avgEventsPerDay || 0).toFixed(1),
+          v6: dur(fr.avgFreeBlockMin || 0)
+        })
+      });
+    }
+    const conc = data.agentInsights?.concurrency;
+    if (conc && ((conc.concurrentMin || 0) > 0 || (conc.coActiveMin || 0) > 0 || (conc.bgAiMin || 0) > 0)) {
+      const parCompare = conc.highParallelDays?.avgSegMin > 0 && conc.lowParallelDays?.avgSegMin > 0 ? t("reviewView.high_parallel_avg_block_vs_tpl", { v0: dur(conc.highParallelDays.avgSegMin), v1: dur(conc.lowParallelDays.avgSegMin) }) : "";
+      body.createDiv({
+        cls: "naut-rev-meta-row",
+        text: t("reviewView.co_active_background_ai_concurrent_tpl", {
+          v0: dur(conc.coActiveMin || 0),
+          v1: dur(conc.bgAiMin || 0),
+          v2: dur(conc.concurrentMin || 0),
+          v3: conc.maxConcurrent || 0,
+          v4: parCompare
+        })
+      });
+    }
+  }
+  if (mods.manualEstimate === "drawer") {
+    const body = createDrawer("manualEstimate", t("reviewView.drawer_manual_estimate"), t("reviewView.manual_ref_badge"));
+    renderManualEstimateBody(body, { data, maturity, cfg, plugin, app, onMutate });
+  }
+  if (showBudgetDrawer) {
+    const body = createDrawer("timeBudget", t("reviewView.time_budget_breakdown"));
+    renderBudgetBreakdownSvg(body, { data, maturity, cfg, plugin });
+  }
+  if (mods.rollovers === "drawer") {
+    const body = createDrawer("rollovers", t("reviewView.cross_day_rollovers_stalled_tasks"));
+    for (const r of (f.rollovers || []).slice(0, 10)) {
+      const row = body.createDiv({ cls: `naut-rev-roll${!r.done && r.daysSeen >= 3 ? " is-stalled" : ""}` });
+      row.createSpan({ cls: "naut-rev-badge", text: t("reviewView.d_tpl", { v0: r.daysSeen }) });
+      const lbl = row.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
+      lbl.onclick = () => jumpToJournalLine(app, plugin, r.path, r.line);
+      row.createSpan({ cls: "naut-muted", text: `${r.done ? t("reviewView.done") : t("reviewView.still_open")} · ${r.latestDay}` });
+    }
+  }
+  return wrap;
+}
+function renderUnlockStrip(root, maturity) {
+  if (maturity?.modules?.unlockStrip !== "visible") return null;
+  const hints = maturity.unlockHints || [];
+  if (!hints.length) return null;
+  const text = hints.map((h) => t(h.textKey, h.params)).join(" · ");
+  return root.createDiv({ cls: "naut-rev-unlock", text });
+}
+
 // src/ui/review/review-view.js
-var SpiralReviewView = class extends OB17.ItemView {
+var RANGE_OPTIONS2 = [
+  { n: 7, labelKey: "overview.range_7" },
+  { n: 30, labelKey: "overview.range_30" },
+  { n: 60, labelKey: "overview.range_60" }
+];
+var SpiralReviewView = class extends OB19.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
     const dm = plugin?.settings?.reviewDefaultMode;
     this.mode = dm === "day" || dm === "week" || dm === "month" ? dm : "week";
     this.offset = 0;
+    this.customRange = null;
     this.tab = "period";
     this._overviewCtrl = null;
+    this._history = null;
+    this._historyPromise = null;
+    this._lastData = null;
+    this._tlAc = null;
+    this._tlTip = null;
+    this._openDrawers = /* @__PURE__ */ new Set();
+    this._touchedDrawers = /* @__PURE__ */ new Set();
+    this._pendingOverviewOpts = null;
   }
   getViewType() {
     return REVIEW_VIEW_TYPE;
@@ -24674,11 +30301,197 @@ var SpiralReviewView = class extends OB17.ItemView {
   getIcon() {
     return "bar-chart-2";
   }
+  _cleanupPeriodTimeline() {
+    if (this._tlAc) {
+      this._tlAc.abort();
+      this._tlAc = null;
+    }
+    if (this._tlTip) {
+      this._tlTip.remove?.();
+      this._tlTip = null;
+    }
+  }
   _cleanupOverview() {
     if (this._overviewCtrl) {
       this._overviewCtrl.destroy();
       this._overviewCtrl = null;
     }
+  }
+  _applyOverviewSelection(sel) {
+    if (!sel?.endDate || !sel?.N) return;
+    const today = this.plugin.today?.()?.startOf?.("day");
+    if (sel.monthKey && today) {
+      const m = OB19.moment(`${sel.monthKey}-01`, "YYYY-MM-DD").startOf("month");
+      if (m.isValid?.()) {
+        this.mode = "month";
+        this.customRange = null;
+        this.offset = Math.min(0, m.diff(today.clone().startOf("month"), "months"));
+        return;
+      }
+    }
+    if (sel.N === 1 && today) {
+      const d = OB19.moment(sel.endDate, "YYYY-MM-DD").startOf("day");
+      if (d.isValid?.()) {
+        this.mode = "day";
+        this.customRange = null;
+        this.offset = Math.min(0, d.diff(today, "days"));
+        return;
+      }
+    }
+    this.mode = "custom";
+    this.customRange = { endDate: sel.endDate, days: sel.N };
+    this.offset = 0;
+  }
+  _currentOverviewSeed(data = null) {
+    const src = data || this._lastData;
+    const endDate = src?.endDate || (this.mode === "custom" ? this.customRange?.endDate : null) || null;
+    const nDays = src?.daysCount || (this.mode === "custom" ? this.customRange?.days : null);
+    return {
+      ...endDate ? { initialEndDate: endDate } : {},
+      ...nDays ? { initialN: nDays } : {},
+      ...this._history?.model ? { initialModelRes: this._history } : {}
+    };
+  }
+  async _ensureSharedHistory({ forceRefresh = false, onReady = null } = {}) {
+    if (typeof this.plugin?.loadOverview !== "function") return null;
+    if (!forceRefresh && this._history?.model) {
+      onReady?.(this._history);
+      if (!this._history.loadingMore) return this._history;
+    }
+    if (!forceRefresh && this._historyPromise) {
+      const res = await this._historyPromise;
+      onReady?.(res);
+      return res;
+    }
+    const run2 = (async () => {
+      try {
+        const [meta, res] = await Promise.all([
+          typeof this.plugin.loadOverviewMeta === "function" ? this.plugin.loadOverviewMeta() : Promise.resolve(null),
+          this.plugin.loadOverview({
+            totalDays: 400,
+            initialDays: 90,
+            forceRefresh,
+            onUpdate: (upd) => {
+              this._history = { ...upd, meta: meta || this._history?.meta || null, loadingMore: upd.done === void 0 ? upd.loadingMore : !upd.done };
+              onReady?.(this._history);
+            }
+          })
+        ]);
+        this._history = { ...res, meta: meta || null, loadingMore: res.done === void 0 ? res.loadingMore : !res.done };
+        onReady?.(this._history);
+        return this._history;
+      } catch (e) {
+        console.error("[nautilus-spiral] shared timeline load failed", e);
+        return null;
+      } finally {
+        this._historyPromise = null;
+      }
+    })();
+    this._historyPromise = run2;
+    return run2;
+  }
+  _mountPeriodTimeline(tlCard, { data, rangeEl, rangeCtrl, hist, cfg }) {
+    const days = hist?.model?.days || [];
+    const activeCount = days.filter((d) => d.has || d.aiMin > 0).length;
+    if (!days.length || activeCount < 2 && cfg?.reviewDisplayMode !== "full") {
+      tlCard.addClass?.("is-hidden");
+      return;
+    }
+    tlCard.removeClass?.("is-hidden");
+    tlCard.empty();
+    this._cleanupPeriodTimeline();
+    const doc = tlCard.ownerDocument || document;
+    const ac = new AbortController();
+    this._tlAc = ac;
+    const tipEl = doc.createElement("div");
+    tipEl.className = "naut-ov-tip";
+    tipEl.style.display = "none";
+    doc.body?.appendChild?.(tipEl);
+    this._tlTip = tipEl;
+    const showTip = (ev, text) => {
+      if (!text) return;
+      tipEl.textContent = text;
+      tipEl.style.display = "block";
+      const winW = doc.defaultView?.innerWidth || 1e3;
+      const x = Math.min((ev.clientX || 0) + 14, Math.max(8, winW - 330));
+      tipEl.style.left = `${x}px`;
+      tipEl.style.top = `${(ev.clientY || 0) + 12}px`;
+    };
+    const hideTip = () => {
+      tipEl.style.display = "none";
+    };
+    const map = hist.model.dayIdxMap;
+    const endIdx = data.endDate && map?.has?.(data.endDate) ? map.get(data.endDate) : days.length - 1;
+    const startIdx = data.startDate && map?.has?.(data.startDate) ? map.get(data.startDate) : Math.max(0, endIdx - Math.max(1, data.daysCount || 7) + 1);
+    const nDays = Math.max(1, endIdx - startIdx + 1);
+    const tlState = { model: hist.model, meta: hist.meta || {}, focus: endIdx, end: endIdx, N: nDays };
+    rangeCtrl?.sync({
+      n: data.daysCount || nDays,
+      isMonth: this.mode !== "custom",
+      maxDays: Math.min(400, days.length)
+    });
+    const tl = mountTimelineBox(tlCard, {
+      doc,
+      compact: true,
+      hintText: t("reviewView.tl_hint_period"),
+      helpTip: null,
+      signal: ac.signal,
+      onResize: () => renderTimeline(tl.svg, tlState, tl, { compact: true })
+    });
+    renderTimeline(tl.svg, tlState, tl, { compact: true });
+    const previewSpan = (a, b) => {
+      const da = days[a]?.date;
+      const db = days[b]?.date;
+      if (!da || !db) return;
+      const span = Math.max(1, b - a + 1);
+      rangeEl?.setText(span === 1 ? da : t("overview.range_span_tpl", { v0: da, v1: db, v2: span }));
+    };
+    const today = this.plugin.today?.()?.startOf?.("day");
+    const commitRange = (a, b) => {
+      const span = Math.max(1, b - a + 1);
+      const endDate = days[b]?.date;
+      if (!endDate) return;
+      if (span === 1 && today) {
+        this.mode = "day";
+        this.customRange = null;
+        this.offset = Math.min(0, OB19.moment(endDate, "YYYY-MM-DD").startOf("day").diff(today, "days"));
+      } else {
+        this.mode = "custom";
+        this.customRange = { endDate, days: span };
+        this.offset = 0;
+      }
+      this.render({ keepScroll: true });
+    };
+    bindTimelineInteractions(tl.svg, tlState, {
+      onPickDay: (idx) => {
+        tlState.focus = idx;
+        tlState.end = idx;
+        renderTimeline(tl.svg, tlState, tl, { compact: true });
+        previewSpan(Math.max(0, tlState.end - tlState.N + 1), tlState.end);
+      },
+      onCommitPick: (idx) => commitRange(Math.max(0, idx - tlState.N + 1), idx),
+      onResizeRange: (a, b) => {
+        tlState.end = b;
+        tlState.focus = b;
+        tlState.N = Math.max(1, b - a + 1);
+        renderTimeline(tl.svg, tlState, tl, { compact: true });
+        previewSpan(a, b);
+        rangeCtrl?.sync({ n: tlState.N, isMonth: false, maxDays: Math.min(400, days.length) });
+      },
+      onCommitRange: (a, b) => commitRange(a, b),
+      onSelectMonth: (ymKey) => {
+        if (!today) return;
+        const m = OB19.moment(`${ymKey}-01`, "YYYY-MM-DD").startOf("month");
+        if (!m.isValid?.()) return;
+        this.mode = "month";
+        this.customRange = null;
+        this.offset = Math.min(0, m.diff(today.clone().startOf("month"), "months"));
+        hideTip();
+        this.render({ keepScroll: true });
+      },
+      onShowTip: showTip,
+      onHideTip: hideTip
+    }, ac.signal);
   }
   async onOpen() {
     await this.plugin.refreshOnlinePro?.();
@@ -24688,6 +30501,7 @@ var SpiralReviewView = class extends OB17.ItemView {
     await this.render();
   }
   async onClose() {
+    this._cleanupPeriodTimeline();
     this._cleanupOverview();
     this.contentEl.empty();
   }
@@ -24713,15 +30527,15 @@ var SpiralReviewView = class extends OB17.ItemView {
       return 1;
     });
     await this.plugin.openLine(file, targetLine);
-    new OB17.Notice(t("reviewView.appended_review_card_to_today"));
+    new OB19.Notice(t("reviewView.appended_review_card_to_today"));
   }
   async _delegateToAgent(data) {
     const promptText = formatReviewAiPrompt(data, this.plugin.settings);
-    const deck = this.plugin.agentDeck();
+    const deck = this.plugin.agentDeck?.();
     if (!deck || typeof deck.delegateDrop !== "function") {
       try {
         if (!await this.plugin.host.writeClipboard(promptText)) throw new Error("clipboard unavailable");
-        new OB17.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
+        new OB19.Notice(t("reviewView.agent_deck_delegation_unavailable_copied"));
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -24749,12 +30563,19 @@ var SpiralReviewView = class extends OB17.ItemView {
     head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
     const topTabs = head.createDiv({ cls: "naut-rev-seg" });
     for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
-      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
+      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey), attr: { type: "button" } });
       b.onclick = () => {
-        if (this.tab !== tbId) {
-          this.tab = tbId;
-          this.render();
+        if (this.tab === tbId) return;
+        if (tbId === "overview") {
+          this._pendingOverviewOpts = { ...this._pendingOverviewOpts || {}, ...this._currentOverviewSeed() };
+        } else {
+          const ovSel = this._overviewCtrl?.getSelection?.();
+          const ovHist = this._overviewCtrl?.getHistory?.();
+          if (ovHist?.model) this._history = ovHist;
+          this._applyOverviewSelection(ovSel);
         }
+        this.tab = tbId;
+        this.render();
       };
     }
     const pillMeta = formatProPillMeta(pro);
@@ -24795,6 +30616,74 @@ var SpiralReviewView = class extends OB17.ItemView {
     });
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
   }
+  _openMoreMenu(ev, anchorBtn, { data, maturity, cfg, heroEl, root }) {
+    const doc = root.ownerDocument;
+    const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+    const deck = this.plugin.agentDeck?.();
+    const menu = new OB19.Menu();
+    menu.addItem((mi) => mi.setTitle(t("reviewView.refresh")).onClick(() => {
+      this._history = null;
+      this.render({ keepScroll: true, forceOnlineCheck: true });
+    }));
+    menu.addItem((mi) => mi.setTitle(t("reviewView.append_to_journal")).onClick(() => this._writeToTodayJournal(data)));
+    menu.addItem((mi) => mi.setTitle(t("reviewView.copy_markdown")).onClick(async () => {
+      try {
+        if (!await this.plugin.host.writeClipboard(formatReviewMarkdown(data, cfg))) throw new Error("clipboard unavailable");
+        new OB19.Notice(t("reviewView.copied_markdown_review"));
+      } catch (e) {
+        console.error("[nautilus-spiral] clipboard copy failed", e);
+      }
+    }));
+    menu.addItem((mi) => {
+      mi.setTitle(t("reviewView.copy_ai_plan"));
+      if (typeof mi.setSubmenu === "function") {
+        const sub = mi.setSubmenu();
+        sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 0 })));
+        sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 1 })));
+        if (typeof deck?.delegateDrop === "function") {
+          sub.addSeparator();
+          sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_delegate")).onClick(() => this.plugin.delegateAiPlanPrompt?.({ offset: 0 })));
+        }
+        sub.addSeparator();
+        sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_skill")).onClick(() => this.plugin.copyAiPlannerSkill?.()));
+      } else {
+        mi.onClick(() => this.plugin.openAiPlanMenu?.(ev));
+      }
+    });
+    if (typeof deck?.activateDashboard === "function" && deck.settings?.experimentalDashboard !== false) {
+      menu.addItem((mi) => mi.setTitle(t("reviewView.agent_deck_dashboard")).onClick(() => deck.activateDashboard()));
+    }
+    menu.addSeparator();
+    menu.addItem((mi) => {
+      mi.setTitle(t("reviewView.export_summary_card"));
+      if (typeof mi.setSubmenu === "function") {
+        const sub = mi.setSubmenu();
+        sub.addItem((si) => si.setTitle(t("spiral.export_copy_image")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "copy" })));
+        sub.addItem((si) => si.setTitle(t("spiral.export_save_png")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "save" })));
+      } else {
+        mi.onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "save" }));
+      }
+    });
+    menu.addSeparator();
+    const curDensity = cfg.reviewDisplayMode === "full" ? "full" : "auto";
+    for (const [val, key] of [["auto", "reviewView.density_auto"], ["full", "reviewView.density_full"]]) {
+      menu.addItem((mi) => {
+        mi.setTitle(t(key));
+        if (curDensity === val && typeof mi.setChecked === "function") mi.setChecked(true);
+        mi.onClick(() => {
+          cfg.reviewDisplayMode = val;
+          this.plugin.saveSoon?.();
+          this.render({ keepScroll: true });
+        });
+      });
+    }
+    if (anchorBtn && typeof anchorBtn.getBoundingClientRect === "function" && typeof menu.showAtPosition === "function") {
+      const r = anchorBtn.getBoundingClientRect();
+      menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+    } else {
+      menu.showAtMouseEvent(ev);
+    }
+  }
   async render({ keepScroll = false, forceOnlineCheck = false } = {}) {
     const seq = this._renderSeq = (this._renderSeq || 0) + 1;
     await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
@@ -24802,6 +30691,10 @@ var SpiralReviewView = class extends OB17.ItemView {
     const root = this.contentEl;
     const prevScroll = keepScroll ? root.scrollTop : 0;
     if (this.tab === "overview") {
+      const prevOvSel = this._overviewCtrl?.getSelection?.();
+      const prevOvHist = this._overviewCtrl?.getHistory?.();
+      if (prevOvHist?.model) this._history = prevOvHist;
+      this._cleanupPeriodTimeline();
       this._cleanupOverview();
       root.empty();
       root.addClass("naut-rev-root");
@@ -24813,11 +30706,19 @@ var SpiralReviewView = class extends OB17.ItemView {
         return;
       }
       const ovHost = root.createDiv({ cls: "naut-ov-host" });
-      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
+      const ovOpts = {
+        ...this._history?.model ? { initialModelRes: this._history } : {},
+        ...prevOvSel?.endDate ? { initialEndDate: prevOvSel.endDate } : {},
+        ...prevOvSel?.N ? { initialN: prevOvSel.N } : {},
+        ...this._pendingOverviewOpts || {}
+      };
+      this._pendingOverviewOpts = null;
+      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin, ovOpts);
       return;
     }
     const proPeriod = this.plugin.checkProScope?.("review");
     if (proPeriod && proPeriod.allowed === false) {
+      this._cleanupPeriodTimeline();
       this._cleanupOverview();
       root.empty();
       root.addClass("naut-rev-root");
@@ -24826,9 +30727,11 @@ var SpiralReviewView = class extends OB17.ItemView {
       this._renderProLockCard(root, proPeriod, "review");
       return;
     }
-    const data = await this.plugin.computePeriodReview(this.mode, this.offset);
+    const data = await this.plugin.computePeriodReview(this.mode, this.offset, this.mode === "custom" ? this.customRange : null);
     if (seq !== this._renderSeq) return;
+    this._lastData = data;
     const cfg = this.plugin.settings;
+    this._cleanupPeriodTimeline();
     this._cleanupOverview();
     root.empty();
     root.addClass("naut-rev-root");
@@ -24836,493 +30739,144 @@ var SpiralReviewView = class extends OB17.ItemView {
     const head = this._renderHeader(root, proPeriod, "review");
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
-      const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });
+      const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name, attr: { type: "button" } });
       b.onclick = () => {
         this.mode = m;
+        this.customRange = null;
         this.offset = 0;
         this.render();
       };
     }
-    const nav = head.createDiv({ cls: "naut-rev-nav" });
-    const prevBtn = nav.createEl("button", { text: "‹" });
-    const curBtn = nav.createEl("button", {
-      text: this.mode === "day" ? t("modals.today") : this.mode === "month" ? t("reviewView.this_mo") : t("reviewView.this_wk")
+    const todayStr = this.plugin.today?.()?.format?.("YYYY-MM-DD") || "";
+    const rangeSeg = head.createSpan({ cls: "naut-ov-seg naut-rev-range-seg" });
+    const rangeCtrl = mountRangeSelector(rangeSeg, {
+      presets: RANGE_OPTIONS2,
+      onSelect: (n) => {
+        this.mode = "custom";
+        this.customRange = { endDate: data?.endDate || todayStr, days: n };
+        this.offset = 0;
+        this.render({ keepScroll: true });
+      }
     });
-    const nextBtn = nav.createEl("button", { text: "›" });
-    curBtn.disabled = this.offset === 0;
-    nextBtn.disabled = this.offset >= 0;
-    prevBtn.onclick = () => {
-      this.offset -= 1;
-      this.render();
-    };
-    curBtn.onclick = () => {
-      this.offset = 0;
-      this.render();
-    };
-    nextBtn.onclick = () => {
-      if (this.offset < 0) {
-        this.offset += 1;
+    rangeCtrl.sync({
+      n: data?.daysCount || this.customRange?.days || 7,
+      isMonth: this.mode !== "custom",
+      maxDays: Math.min(400, this._history?.model?.days?.length || 400)
+    });
+    const nav = head.createDiv({ cls: "naut-rev-nav" });
+    const prevBtn = nav.createEl("button", { text: "‹", attr: { type: "button" } });
+    const curBtn = nav.createEl("button", {
+      text: this.mode === "day" || this.mode === "custom" ? t("modals.today") : this.mode === "month" ? t("reviewView.this_mo") : t("reviewView.this_wk"),
+      attr: { type: "button" }
+    });
+    const nextBtn = nav.createEl("button", { text: "›", attr: { type: "button" } });
+    if (this.mode === "custom") {
+      const curEnd = data?.endDate || this.customRange?.endDate || todayStr;
+      const curDays = data?.daysCount || this.customRange?.days || 7;
+      const atLatest = !curEnd || !todayStr || curEnd >= todayStr;
+      curBtn.disabled = atLatest;
+      nextBtn.disabled = atLatest;
+      prevBtn.onclick = () => {
+        const nextEnd = OB19.moment(curEnd, "YYYY-MM-DD").subtract(curDays, "days").format("YYYY-MM-DD");
+        this.customRange = { endDate: nextEnd, days: curDays };
+        this.render({ keepScroll: true });
+      };
+      curBtn.onclick = () => {
+        this.customRange = { endDate: todayStr, days: curDays };
+        this.render({ keepScroll: true });
+      };
+      nextBtn.onclick = () => {
+        if (atLatest) return;
+        const shifted = OB19.moment(curEnd, "YYYY-MM-DD").add(curDays, "days");
+        const nextEnd = shifted.format("YYYY-MM-DD") > todayStr ? todayStr : shifted.format("YYYY-MM-DD");
+        this.customRange = { endDate: nextEnd, days: curDays };
+        this.render({ keepScroll: true });
+      };
+    } else {
+      curBtn.disabled = this.offset === 0;
+      nextBtn.disabled = this.offset >= 0;
+      prevBtn.onclick = () => {
+        this.offset -= 1;
         this.render();
-      }
-    };
-    head.createDiv({ cls: "naut-rev-range", text: data.label });
+      };
+      curBtn.onclick = () => {
+        this.offset = 0;
+        this.render();
+      };
+      nextBtn.onclick = () => {
+        if (this.offset < 0) {
+          this.offset += 1;
+          this.render();
+        }
+      };
+    }
+    const rangeEl = head.createDiv({ cls: "naut-rev-range", text: data.label });
+    const streamAllowed = this.plugin.checkProScope?.(PRO_SCOPES.OVERVIEW_STREAM)?.allowed !== false;
+    const maturity = assessReviewMaturity(data, data.historyStats, {
+      displayMode: cfg.reviewDisplayMode || "auto",
+      streamAllowed,
+      showTrend: cfg.reviewShowTrend !== false,
+      showRhythm: cfg.reviewShowRhythm !== false,
+      showAiSynergy: cfg.reviewShowAiSynergy !== false
+    });
     const actions = head.createDiv({ cls: "naut-rev-actions" });
-    const deck = this.plugin.agentDeck();
-    const refreshBtn = actions.createEl("button", { text: t("reviewView.refresh") });
-    refreshBtn.onclick = () => this.render({ keepScroll: true, forceOnlineCheck: true });
-    const writeBtn = actions.createEl("button", { text: t("reviewView.append_to_journal") });
-    writeBtn.onclick = () => this._writeToTodayJournal(data);
-    const copyBtn = actions.createEl("button", { text: t("reviewView.copy_markdown") });
-    copyBtn.onclick = async () => {
-      try {
-        if (!await this.plugin.host.writeClipboard(formatReviewMarkdown(data, cfg))) throw new Error("clipboard unavailable");
-        new OB17.Notice(t("reviewView.copied_markdown_review"));
-      } catch (e2) {
-        console.error("[nautilus-spiral] clipboard copy failed", e2);
-      }
-    };
-    const planBtn = actions.createEl("button", { text: t("reviewView.copy_ai_plan") });
-    planBtn.onclick = (ev) => this.plugin.openAiPlanMenu?.(ev);
-    if (typeof deck?.activateDashboard === "function" && deck.settings?.experimentalDashboard !== false) {
-      const deckDashBtn = actions.createEl("button", { text: t("reviewView.agent_deck_dashboard") });
-      deckDashBtn.onclick = () => deck.activateDashboard();
-    }
-    const aiBtn = actions.createEl("button", { cls: "mod-cta", text: t("reviewView.ask_primary_agent_to_review") });
+    const aiBtn = actions.createEl("button", { cls: "mod-cta", text: t("reviewView.ask_primary_agent_to_review"), attr: { type: "button" } });
     aiBtn.onclick = () => this._delegateToAgent(data);
-    const e = data.estimate, tb = data.timeBudget, f = data.fulfillment, ha = data.humanAi, fr = data.rhythm.fragmentation;
-    const kpis = root.createDiv({ cls: "naut-rev-kpis" });
-    const kpiCard = (title, mainVal, subText, tone = "") => {
-      const c = kpis.createDiv({ cls: `naut-rev-kpi ${tone}` });
-      c.createDiv({ cls: "naut-rev-kpi-k", text: title });
-      c.createDiv({ cls: "naut-rev-kpi-v", text: mainVal });
-      c.createDiv({ cls: "naut-rev-kpi-s", text: subText });
+    const moreBtn = actions.createEl("button", {
+      cls: "naut-rev-more-btn",
+      text: "⋯",
+      attr: { type: "button", title: t("reviewView.more_actions"), "aria-label": t("reviewView.more_actions") }
+    });
+    const onJumpOverview = ({ view = "stream", facet = null, solo = null } = {}) => {
+      this.tab = "overview";
+      this._pendingOverviewOpts = {
+        ...this._currentOverviewSeed(data),
+        initialView: view,
+        ...facet ? { initialFacet: facet } : {},
+        ...solo ? { initialSolo: solo } : {}
+      };
+      this.render();
     };
-    kpiCard(
-      t("review.estimate_accuracy"),
-      e.n ? `×${e.ratio.toFixed(2)}` : "—",
-      e.n ? t("reviewView.tasks_close_med_tpl", { v0: e.n, v1: e.close, v2: e.median.toFixed(1) }) : t("reviewView.no_compared_tasks_yet"),
-      e.n && e.ratio > 1.2 ? "is-warn" : e.n && e.ratio <= 1.1 ? "is-ok" : ""
-    );
-    kpiCard(
-      t("reviewView.mainline_fulfillment"),
-      f.mainTotal ? `${Math.round(f.mainRate * 100)}%` : f.plannedTotal ? `${Math.round(f.plannedRate * 100)}%` : "—",
-      t("reviewView.main_planned_stalled_3d_tpl", {
-        v0: f.mainDone,
-        v1: f.mainTotal,
-        v2: f.plannedDone,
-        v3: f.plannedTotal,
-        v4: f.stalledCount
-      }),
-      f.stalledCount > 0 ? "is-warn" : ""
-    );
-    kpiCard(
-      t("reviewView.human_vs_ai_leverage"),
-      ha.aiWallTotal ? `×${ha.leverageRatio.toFixed(1)}` : dur(ha.humanMin),
-      t("reviewView.human_task_ai_agents_tok_tpl", {
-        v0: dur(ha.humanMin),
-        v1: dur(ha.aiTaskMin),
-        v2: dur(ha.aiWallTotal),
-        v3: fmtTok(ha.aiTokensTotal)
-      })
-    );
-    kpiCard(
-      t("reviewView.focus_integrity"),
-      fr.avgSegMin ? dur(fr.avgSegMin) : "—",
-      t("reviewView.avg_block_pomo_events_d_tpl", {
-        v0: fr.pomoDoneCount,
-        v1: fr.pomoInterruptedCount,
-        v2: fr.avgEventsPerDay.toFixed(1)
-      }),
-      fr.pomoInterruptRate > 0.35 ? "is-warn" : ""
-    );
-    const showTrend = cfg.reviewShowTrend !== false;
-    const showRhythm = cfg.reviewShowRhythm !== false;
-    const showAiSynergy = cfg.reviewShowAiSynergy !== false;
+    const tlCard = root.createDiv({ cls: "naut-rev-tl-card is-hidden" });
+    renderHeadlineStrip(root, maturity);
     const grid = root.createDiv({ cls: "naut-rev-grid" });
-    const card = (title, span2 = false) => {
-      const c = grid.createDiv({ cls: "naut-rev-card" + (span2 ? " is-wide" : "") });
-      c.createDiv({ cls: "naut-rev-card-h", text: title });
-      return c;
-    };
-    const extraRowsHook = getHooks().extraReviewBudgetRows;
-    const extraBudget = typeof extraRowsHook === "function" ? extraRowsHook() : [];
-    const budgetParts = [
-      { key: "mainline", label: t("config.mainline"), color: "var(--naut-main)" },
-      { key: "tasks", label: t("review.tasks"), color: "var(--naut-task)" },
-      { key: "events", label: t("review.events"), color: "var(--naut-event)" },
-      { key: "aiWall", label: t("review.agents"), color: "var(--naut-ai-claude)" },
-      ...extraBudget,
-      ...cfg.trackGames || tb.games > 0 ? [{ key: "games", label: t("review.gaming"), color: "var(--naut-game)" }] : [],
-      { key: "unrecorded", label: t("review.unrecorded"), color: "var(--background-modifier-border)" }
-    ];
-    const cBudget = card(t("reviewView.time_budget_breakdown"), !showTrend);
-    const tbSum = tb.spanTotal || 1;
-    const svgBar = svgEl("svg", { viewBox: "0 0 600 28", class: "naut-rev-svg-bar" }, cBudget);
-    let bx = 0;
-    for (const bp of budgetParts) {
-      const val = tb[bp.key] || 0;
-      if (val <= 0) continue;
-      const w = Math.max(2, val / tbSum * 600);
-      const r = svgEl("rect", {
-        x: bx.toFixed(1),
-        y: 2,
-        width: w.toFixed(1),
-        height: 22,
-        rx: 3,
-        fill: bp.color,
-        opacity: bp.key === "unrecorded" ? "0.55" : "0.9"
-      }, svgBar);
-      svgEl("title", {}, r).textContent = `${bp.label}: ${dur(val)} (${Math.round(val / tbSum * 100)}%)`;
-      bx += w;
+    const hasProjHero = maturity.modules.projectAlignment === "hero";
+    const heroEl = hasProjHero ? renderProjectAlignmentChart(grid, { data, maturity, cfg, plugin: this.plugin, onJumpOverview }) : null;
+    const sideParent = hasProjHero ? grid.createDiv({ cls: "naut-rev-side-stack" }) : grid;
+    const wideSide = !hasProjHero;
+    if (maturity.stage === "seed") {
+      renderSeedCompletedList(sideParent, { data, app: this.app, plugin: this.plugin, wide: wideSide });
     }
-    const leg = cBudget.createDiv({ cls: "naut-rev-legend" });
-    for (const bp of budgetParts) {
-      const val = tb[bp.key] || 0;
-      const item = leg.createSpan({ cls: "naut-rev-leg-item" });
-      item.createSpan({ cls: "naut-rev-dot", attr: { style: `background:${bp.color}` } });
-      item.appendText(`${bp.label} ${dur(val)}`);
-    }
-    if (tb.daily.length > 1) {
-      const maxD = Math.max(60, ...tb.daily.map((d) => d.mainline + d.tasks + d.events + d.aiWall + (d.reviewCards || 0) + d.games + d.unrecorded));
-      const dCols = cBudget.createDiv({ cls: "naut-rev-daily" });
-      for (const d of tb.daily) {
-        const col = dCols.createDiv({
-          cls: "naut-rev-dcol",
-          attr: { title: `${d.dateStr}
-` + budgetParts.map((bp) => `${bp.label} ${dur(d[bp.key] || 0)}`).join(" · ") }
-        });
-        const stack = col.createDiv({ cls: "naut-rev-dstack" });
-        for (const bp of budgetParts) {
-          const val = d[bp.key] || 0;
-          if (val <= 0) continue;
-          stack.createDiv({
-            cls: "naut-rev-dseg",
-            attr: { style: `height:${(val / maxD * 100).toFixed(1)}%;background:${bp.color};opacity:${bp.key === "unrecorded" ? 0.45 : 0.9}` }
-          });
-        }
-        col.createDiv({ cls: "naut-rev-dlbl", text: d.dateStr.slice(-2) });
-      }
-    }
-    if (showTrend) {
-      const cTrend = card(t("reviewView.8_week_estimate_ratio_trend"));
-      if (data.weeklyTrend.length < 2) {
-        cTrend.createDiv({ cls: "naut-muted", text: t("reviewView.needs_at_least_2_weeks") });
-      } else {
-        const tw = 420, th = 120, padX = 28, padY = 16;
-        const svgT = svgEl("svg", { viewBox: `0 0 ${tw} ${th}`, class: "naut-rev-svg-trend" }, cTrend);
-        const yFor = (ratio) => {
-          const clamped = Math.max(0.3, Math.min(2.4, ratio));
-          return padY + (1 - (clamped - 0.3) / (2.4 - 0.3)) * (th - padY * 2 - 14);
-        };
-        const y1 = yFor(1);
-        svgEl("line", { x1: padX, y1, x2: tw - 12, y2: y1, stroke: "var(--text-faint)", "stroke-dasharray": "4 3", "stroke-width": 1 }, svgT);
-        svgEl("text", { x: 4, y: y1 + 3, fill: "var(--text-faint)", "font-size": 9 }, svgT).textContent = "1.0×";
-        const stepX = (tw - padX - 18) / Math.max(1, data.weeklyTrend.length - 1);
-        const pts = data.weeklyTrend.map((w, idx) => `${(padX + idx * stepX).toFixed(1)},${yFor(w.ratio).toFixed(1)}`).join(" ");
-        svgEl("polyline", { points: pts, fill: "none", stroke: "var(--naut-main)", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svgT);
-        data.weeklyTrend.forEach((w, idx) => {
-          const cx = padX + idx * stepX, cy = yFor(w.ratio);
-          const dot = svgEl("circle", {
-            cx,
-            cy,
-            r: 4,
-            fill: "var(--background-primary)",
-            stroke: w.ratio > 1.2 ? "var(--naut-main)" : "var(--naut-task)",
-            "stroke-width": 2
-          }, svgT);
-          svgEl("title", {}, dot).textContent = t("reviewView.week_trend_tip_tpl", {
-            v0: w.weekLabel,
-            v1: w.ratio.toFixed(2),
-            v2: w.n,
-            v3: dur(w.sumE),
-            v4: dur(w.sumA)
-          });
-          svgEl("text", { x: cx, y: th - 2, "text-anchor": "middle", fill: "var(--text-faint)", "font-size": 9 }, svgT).textContent = w.weekLabel.slice(-3);
-        });
-      }
-    }
-    if (showRhythm) {
-      const cRhythm = card(t("reviewView.24h_rhythm_fragmentation"), true);
-      const maxWorkH = Math.max(15, ...data.rhythm.hourly.map((h) => h.workMin));
-      const maxAiH = Math.max(15, ...data.rhythm.hourly.map((h) => h.aiMin || 0));
-      const maxGapH = Math.max(15, ...data.rhythm.hourly.map((h) => h.unrecordedMin));
-      const strip = cRhythm.createDiv({ cls: "naut-rev-heat" });
-      for (const h of data.rhythm.hourly) {
-        const concNote = h.aiConcurrentMin > 0 ? t("reviewView.concurrent_peak_tpl", { v0: dur(h.aiConcurrentMin), v1: h.maxConcurrent }) : "";
-        const cell = strip.createDiv({
-          cls: "naut-rev-hcell",
-          attr: {
-            title: `${pad(h.hour)}:00 · ${t("reviewView.focus")} ${dur(h.workMin)}（${t("reviewView.main")} ${dur(h.mainMin)}） · AI ${dur(h.aiMin)}${concNote} · ${t("reviewView.gap")} ${dur(h.unrecordedMin)}`
-          }
-        });
-        const topFill = cell.createDiv({ cls: "naut-rev-hwork" });
-        topFill.style.opacity = h.workMin > 0 ? String((0.18 + 0.82 * (h.workMin / maxWorkH)).toFixed(2)) : "0.04";
-        const aiFill = cell.createDiv({ cls: "naut-rev-hai" + (h.aiConcurrentMin > 0 ? " is-conc" : "") });
-        aiFill.style.opacity = (h.aiMin || 0) > 0 ? String((0.18 + 0.82 * (h.aiMin / maxAiH)).toFixed(2)) : "0.04";
-        const gapFill = cell.createDiv({ cls: "naut-rev-hgap" });
-        gapFill.style.opacity = h.unrecordedMin > 0 ? String((0.16 + 0.7 * (h.unrecordedMin / maxGapH)).toFixed(2)) : "0.04";
-        cell.createDiv({ cls: "naut-rev-hlbl", text: pad(h.hour) });
-      }
-      const peakStr = data.rhythm.peakHours.map((h) => `${pad(h.hour)}:00 (${dur(h.workMin)})`).join(" · ") || "—";
-      const gapStr = data.rhythm.gapHours.map((h) => `${pad(h.hour)}:00 (${dur(h.unrecordedMin)})`).join(" · ") || "—";
-      cRhythm.createDiv({ cls: "naut-rev-meta-row", text: t("reviewView.peak_hours_unrecorded_peaks_tpl", { v0: peakStr, v1: gapStr }) });
-      cRhythm.createDiv({
-        cls: "naut-rev-meta-row",
-        text: t("reviewView.avg_block_segs_task_pomodoro_tpl", {
-          v0: dur(fr.avgSegMin),
-          v1: fr.avgSegsPerTask.toFixed(1),
-          v2: fr.pomoDoneCount,
-          v3: fr.pomoInterruptedCount,
-          v4: Math.round(fr.pomoInterruptRate * 100),
-          v5: fr.avgEventsPerDay.toFixed(1),
-          v6: dur(fr.avgFreeBlockMin)
-        })
-      });
-      const conc = data.agentInsights?.concurrency;
-      if (conc && ((conc.concurrentMin || 0) > 0 || (conc.coActiveMin || 0) > 0 || (conc.bgAiMin || 0) > 0)) {
-        const parCompare = conc.highParallelDays?.avgSegMin > 0 && conc.lowParallelDays?.avgSegMin > 0 ? t("reviewView.high_parallel_avg_block_vs_tpl", {
-          v0: dur(conc.highParallelDays.avgSegMin),
-          v1: dur(conc.lowParallelDays.avgSegMin)
-        }) : "";
-        cRhythm.createDiv({
-          cls: "naut-rev-meta-row",
-          text: t("reviewView.co_active_background_ai_concurrent_tpl", {
-            v0: dur(conc.coActiveMin || 0),
-            v1: dur(conc.bgAiMin || 0),
-            v2: dur(conc.concurrentMin || 0),
-            v3: conc.maxConcurrent || 0,
-            v4: parCompare
-          })
-        });
-      }
-    }
-    const aiIns = data.agentInsights;
-    if (showAiSynergy && aiIns?.hasData) {
-      const cAi = card(t("reviewView.agent_deck_synergy_alignment_efficiency"), true);
-      const aiGrid = cAi.createDiv({ cls: "naut-rev-ai-grid" });
-      const colAlign = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
-      colAlign.createDiv({ cls: "naut-rev-subh", text: t("reviewView.mainline_plan_alignment") });
-      const al = aiIns.alignment;
-      if (al.totalSessions > 0 && al.totalAgentMin > 0) {
-        const jAiMin = al.journaledAi?.agentMin || 0;
-        const uMin = al.unlinked?.agentMin ?? al.adHoc?.agentMin ?? 0;
-        const barEl = colAlign.createDiv({ cls: "naut-rev-align-bar" });
-        const segSpec = [
-          [al.mainline.agentMin, "var(--naut-main)", t("config.mainline")],
-          [al.planned.agentMin, "var(--naut-task)", t("review.planned_1")],
-          [jAiMin, "var(--naut-ai-claude)", t("reviewView.ai_logged")],
-          [uMin, "var(--text-faint)", t("review.unlinked")]
-        ];
-        for (const [m, bg, lbl] of segSpec) {
-          if (m <= 0) continue;
-          const pct = m / al.totalAgentMin * 100;
-          barEl.createDiv({ attr: { style: `width:${pct.toFixed(1)}%;background:${bg}`, title: `${lbl}: ${dur(m)} (${Math.round(pct)}%)` } });
-        }
-        const mPct = Math.round((al.mainlineRate || 0) * 100);
-        const pPct = Math.round(Math.max(0, (al.alignedRate || 0) - (al.mainlineRate || 0)) * 100);
-        const jPct = Math.round(jAiMin / al.totalAgentMin * 100);
-        const uPct = Math.round(uMin / al.totalAgentMin * 100);
-        colAlign.createDiv({
-          cls: "naut-rev-meta-row",
-          text: t("reviewView.journaled_main_manual_ai_log_tpl", {
-            v0: Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100),
-            v1: mPct,
-            v2: dur(al.mainline.agentMin),
-            v3: pPct,
-            v4: dur(al.planned.agentMin),
-            v5: jPct,
-            v6: dur(jAiMin),
-            v7: uPct,
-            v8: dur(uMin)
-          })
-        });
-        colAlign.createDiv({
-          cls: "naut-rev-meta-row",
-          text: t("reviewView.sessions_turns_prompts_tpl", { v0: al.totalSessions, v1: al.totalTurns, v2: al.totalPrompts })
-        });
-        if (al.topDriftDirs?.length) {
-          colAlign.createDiv({
-            cls: "naut-rev-meta-row",
-            text: t("reviewView.drift_dirs_tpl", { v0: al.topDriftDirs.map((d) => `${d.dir} ${dur(d.agentMin)}`).join(" · ") })
-          });
-        }
-      } else {
-        colAlign.createDiv({ cls: "naut-muted", text: t("reviewView.add_session_logs_or_journal") });
-      }
-      const colEff = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
-      colEff.createDiv({ cls: "naut-rev-subh", text: t("reviewView.ai_assisted_vs_human_only") });
-      const { aiAssisted, humanOnly, aiTrackedCount = 0, aiTrackedAvgMin = 0, humanTrackedCount = 0, humanTrackedAvgMin = 0 } = aiIns.assistCompare;
-      if (aiAssisted.n === 0 && humanOnly.n === 0 && (aiTrackedCount > 0 || humanTrackedCount > 0)) {
-        const trkRow = (label, count, avgMin) => {
-          const it = colEff.createDiv({ cls: "naut-rev-ai-item" });
-          it.createSpan({ text: label });
-          it.createSpan({
-            cls: "naut-muted",
-            text: count ? t("reviewView.timed_avg_tpl", { v0: count, v1: dur(avgMin) }) : t("reviewView.none")
-          });
-        };
-        trkRow(t("reviewView.ai_tasks"), aiTrackedCount, aiTrackedAvgMin);
-        trkRow(t("reviewView.human_tasks"), humanTrackedCount, humanTrackedAvgMin);
-        colEff.createDiv({ cls: "naut-rev-meta-row", text: t("reviewView.add_estimates_e_g_30m") });
-      } else {
-        const effRow = (label, co) => {
-          const it = colEff.createDiv({ cls: "naut-rev-ai-item" });
-          it.createSpan({ text: label });
-          it.createSpan({
-            cls: co.n && co.ratio > 1.2 ? "naut-over-text" : "naut-muted",
-            text: co.n ? t("reviewView.avg_tpl", { v0: co.n, v1: co.ratio.toFixed(2), v2: dur(co.avgActual) }) : t("reviewView.no_samples")
-          });
-        };
-        effRow(t("reviewView.ai_assisted"), aiAssisted);
-        effRow(t("reviewView.human_only"), humanOnly);
-        if (aiAssisted.n > 0 && humanOnly.n > 0) {
-          const diffNote = aiAssisted.ratio < humanOnly.ratio - 0.1 ? t("reviewView.ai_assisted_tasks_overran_estimates") : aiAssisted.ratio > humanOnly.ratio + 0.1 ? t("reviewView.ai_assisted_tasks_ran_longer") : t("reviewView.both_cohorts_track_estimates_at");
-          colEff.createDiv({ cls: "naut-rev-meta-row", text: diffNote });
-        }
-      }
-      const colFric = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
-      colFric.createDiv({ cls: "naut-rev-subh", text: t("reviewView.high_friction_rework") });
-      const fxTasks = aiIns.friction?.tasks || [];
-      const fxUnlinked = aiIns.friction?.highTurnUnlinked || [];
-      if (fxTasks.length) {
-        for (const tk of fxTasks.slice(0, 4)) {
-          const it = colFric.createDiv({ cls: "naut-rev-ai-item" });
-          const cleanName = cleanLabel(tk.label).replace(/^🤖\s*/, "") || tk.label;
-          const lbl = it.createSpan({ cls: "naut-rev-dev-lbl", text: cleanName, attr: { title: tk.label } });
-          lbl.onclick = () => {
-            const fl = this.app.vault.getAbstractFileByPath(tk.path);
-            if (isVaultFile(fl)) this.plugin.openLine(fl, tk.line);
-          };
-          const stats = [
-            tk.aiTurns ? t("review.t_tpl", { v0: tk.aiTurns }) : "",
-            tk.aiSessions ? t("review.s_tpl", { v0: tk.aiSessions }) : "",
-            tk.est ? `${dur(tk.est)}→${dur(tk.actual)}` : dur(tk.actual)
-          ].filter(Boolean).join(" · ");
-          it.createSpan({ cls: "naut-rev-badge is-over", text: stats });
-        }
-      } else if (fxUnlinked.length) {
-        for (const s of fxUnlinked.slice(0, 3)) {
-          const it = colFric.createDiv({ cls: "naut-rev-ai-item" });
-          const lbl = it.createSpan({
-            cls: typeof deck?.openSessionBySid === "function" ? "naut-rev-dev-lbl" : "",
-            text: s.title || s.dir,
-            attr: { title: s.title || s.dir }
-          });
-          if (typeof deck?.openSessionBySid === "function") lbl.onclick = () => this.plugin.openAgentSession(s.sid, s.agent);
-          it.createSpan({ cls: "naut-rev-badge", text: t("reviewView.t_tpl", { v0: s.turns, v1: dur(s.agentMin) }) });
-        }
-      } else {
-        colFric.createDiv({ cls: "naut-muted", text: t("reviewView.no_high_friction_rework_flagged") });
-      }
-    }
-    const cCat = card(t("reviewView.human_ai_split_category_calibration"), true);
-    if (!e.byCat.length) {
-      cCat.createDiv({ cls: "naut-muted", text: t("reviewView.add_tags_or_links_to") });
-    } else {
-      const tbl = cCat.createEl("table", { cls: "naut-rev-table" });
-      const thr = tbl.createEl("thead").createEl("tr");
-      for (const h of [
-        t("reviewView.category"),
-        t("reviewView.n"),
-        t("reviewView.human"),
-        t("reviewView.ai"),
-        "Token",
-        t("reviewView.ratio"),
-        t("reviewView.calibration")
-      ]) thr.createEl("th", { text: h });
-      const tbody = tbl.createEl("tbody");
-      for (const c of e.byCat.slice(0, 12)) {
-        const tr = tbody.createEl("tr");
-        tr.createEl("td", { text: c.cat });
-        tr.createEl("td", { text: String(c.n) });
-        tr.createEl("td", { text: dur(c.humanMin) });
-        tr.createEl("td", { text: dur(c.aiMin) });
-        tr.createEl("td", { text: c.aiTok ? fmtTok(c.aiTok) : "—" });
-        tr.createEl("td", { text: `×${c.ratio.toFixed(2)}`, cls: c.ratio > 1.2 ? "is-over" : c.ratio < 0.8 ? "is-under" : "" });
-        const calHint = c.n >= 2 && Math.abs(c.ratio - 1) >= 0.15 ? t("reviewView.1h_est_budget_tpl", { v0: dur(60 * c.ratio) }) : t("reviewView.well_calibrated");
-        tr.createEl("td", { text: calHint, cls: "naut-muted" });
-      }
-    }
-    const baseReasons = resolveReviewReasons(cfg);
-    const cDev = card(t("reviewView.over_under_estimates_reason_tagging"));
-    const renderDevList = (title, itemsList) => {
-      cDev.createDiv({ cls: "naut-rev-subh", text: title });
-      if (!itemsList.length) {
-        cDev.createDiv({ cls: "naut-muted", text: t("reviewView.none_1") });
-        return;
-      }
-      for (const r of itemsList) {
-        const box = cDev.createDiv({ cls: "naut-rev-dev" });
-        const top = box.createDiv({ cls: "naut-rev-dev-top" });
-        top.createSpan({ cls: `naut-rev-badge ${r.variance > 0 ? "is-over" : "is-under"}`, text: `×${r.ratio.toFixed(1)}` });
-        const linkEl = top.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
-        linkEl.onclick = () => {
-          const fl = this.app.vault.getAbstractFileByPath(r.path);
-          if (isVaultFile(fl)) this.plugin.openLine(fl, r.line);
-        };
-        top.createSpan({ cls: "naut-muted", text: `${r.day} · ${dur(r.est)}→${dur(r.actual)} (${signed(r.variance)})` });
-        if (r.aiSessions > 0 || r.aiTurns > 0) {
-          top.createSpan({
-            cls: "naut-rev-badge",
-            text: `🤖 ${[
-              r.aiSessions ? t("review.s_tpl", { v0: r.aiSessions }) : "",
-              r.aiTurns ? t("review.t_tpl", { v0: r.aiTurns }) : ""
-            ].filter(Boolean).join(" · ")}`
-          });
-        }
-        const activeId = cfg.reviewReasons?.[r.reasonKey];
-        const rowReasons = activeId && !baseReasons.some((rs) => rs.id === activeId) ? [...baseReasons, { id: activeId, label: resolveReviewReasonLabel(activeId, cfg) }] : baseReasons;
-        const pills = box.createDiv({ cls: "naut-rev-pills" });
-        for (const rs of rowReasons) {
-          const active = activeId === rs.id;
-          const p = pills.createEl("button", { cls: "naut-rev-pill" + (active ? " is-on" : ""), text: rs.label });
-          p.onclick = () => {
-            cfg.reviewReasons || (cfg.reviewReasons = {});
-            if (active) delete cfg.reviewReasons[r.reasonKey];
-            else cfg.reviewReasons[r.reasonKey] = rs.id;
-            this.plugin.saveSoon();
-            this.plugin._review = null;
-            this.render({ keepScroll: true });
-          };
-        }
-      }
-    };
-    renderDevList(t("reviewView.top_5_underestimated"), e.worstOver);
-    renderDevList(t("reviewView.top_5_overestimated"), e.worstUnder);
-    if (data.reasons.items.length) {
-      cDev.createDiv({
-        cls: "naut-rev-meta-row",
-        text: t("reviewView.reasons") + data.reasons.items.map((x) => t("reviewView.reason_stat_tpl", {
-          v0: x.label,
-          v1: x.count,
-          v2: signed(x.totalVariance)
-        })).join(" · ")
-      });
-    }
-    const cRoll = card(t("reviewView.cross_day_rollovers_stalled_tasks"));
-    if (!f.rollovers.length) {
-      cRoll.createDiv({ cls: "naut-muted", text: t("reviewView.no_recurring_rollover_tasks_found") });
-    } else {
-      for (const r of f.rollovers.slice(0, 10)) {
-        const row = cRoll.createDiv({ cls: "naut-rev-roll" + (!r.done && r.daysSeen >= 3 ? " is-stalled" : "") });
-        row.createSpan({ cls: "naut-rev-badge", text: t("reviewView.d_tpl", { v0: r.daysSeen }) });
-        const lbl = row.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
-        lbl.onclick = () => {
-          const fl = this.app.vault.getAbstractFileByPath(r.path);
-          if (isVaultFile(fl)) this.plugin.openLine(fl, r.line);
-        };
-        row.createSpan({ cls: "naut-muted", text: (r.done ? t("reviewView.done") : t("reviewView.still_open")) + ` · ${r.latestDay}` });
-      }
-    }
+    renderActionSignals(sideParent, { maturity, app: this.app, plugin: this.plugin, onJumpOverview, wide: wideSide });
+    moreBtn.onclick = (ev) => this._openMoreMenu(ev, moreBtn, { data, maturity, cfg, heroEl, root });
+    renderReviewDrawers(root, {
+      data,
+      maturity,
+      cfg,
+      plugin: this.plugin,
+      app: this.app,
+      openDrawers: this._openDrawers,
+      touchedDrawers: this._touchedDrawers,
+      defaultOpenIds: this.mode === "day" ? /* @__PURE__ */ new Set(["rhythm24h"]) : null,
+      onMutate: () => this.render({ keepScroll: true })
+    });
+    renderUnlockStrip(root, maturity);
     if (keepScroll) root.scrollTop = prevScroll;
+    this._ensureSharedHistory({
+      forceRefresh: forceOnlineCheck,
+      onReady: (hist) => {
+        if (seq !== this._renderSeq || this.tab !== "period" || tlCard.isConnected === false) return;
+        this._mountPeriodTimeline(tlCard, { data, rangeEl, rangeCtrl, hist, cfg });
+      }
+    });
   }
 };
 
 // src/ui/settings/settings-tab.js
-var OB25 = __toESM(require("obsidian"), 1);
+var OB27 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/journal-setup-modal.js
-var OB18 = __toESM(require("obsidian"), 1);
+var OB20 = __toESM(require("obsidian"), 1);
 
 // src/core/welcome-guide.js
 var WELCOME_GUIDE_FLOOR = "2.8.3";
@@ -25872,7 +31426,7 @@ function getSharedJournalPromptState(app) {
   const key = app?.vault?.getName?.() || "__default__";
   return store[key] || (store[key] = { modalPromise: null, dismissedDay: "" });
 }
-var VaultTemplatePickerModal = class extends OB18.FuzzySuggestModal {
+var VaultTemplatePickerModal = class extends OB20.FuzzySuggestModal {
   constructor(app, onChoose) {
     super(app);
     this.onChoose = onChoose;
@@ -25889,7 +31443,7 @@ var VaultTemplatePickerModal = class extends OB18.FuzzySuggestModal {
     this.onChoose?.(file);
   }
 };
-var SpiralJournalSetupModal = class extends OB18.Modal {
+var SpiralJournalSetupModal = class extends OB20.Modal {
   constructor(app, plugin, { day = "", targetPath = "", initialPolicy = null, onResolve = null } = {}) {
     super(app);
     this.plugin = plugin;
@@ -26115,7 +31669,7 @@ async function openStandaloneJournalSetupModal(plugin, { day = "", targetPath = 
 }
 
 // src/ui/settings/activity-section.js
-var OB19 = __toESM(require("obsidian"), 1);
+var OB21 = __toESM(require("obsidian"), 1);
 
 // src/host/unzstd.js
 var dshUnzstd = (() => {
@@ -26770,7 +32324,7 @@ function dshApiGet(port, urlPath, timeout = 8e3, host = defaultHost) {
 async function dshApiDay(port, cfg, key, host = defaultHost) {
   const m = /^(\d{4})[_-](\d{2})[_-](\d{2})$/.exec(key);
   if (!m) return null;
-  const cutoff = Number.isFinite(cfg.dayCutoff) ? cfg.dayCutoff : 8;
+  const cutoff = journalDayCutoff(cfg);
   const from = new Date(+m[1], +m[2] - 1, +m[3], Math.floor(cutoff), Math.round(cutoff % 1 * 60)).getTime();
   const to = from + 864e5 - 1;
   const snap = await dshApiGet(port, `/api/token-usage-stats?from=${from}&to=${to}&granularity=hour`, 8e3, host);
@@ -26792,7 +32346,7 @@ async function dshApiDay(port, cfg, key, host = defaultHost) {
   for (const x of snap.models || []) models[x.model] = (models[x.model] || 0) + (x.totals && x.totals.outputTokens || 0);
   const list = (snap.topSessions || []).map((x) => {
     const u = x.totals || {};
-    const at = aiDay(x.lastTime || from, cfg).t;
+    const at = Math.max(cutoff * 60, Math.min(cutoff * 60 + 1439, ((x.lastTime || from) - mid) / 6e4));
     return {
       sid: x.id,
       agent: "dsh",
@@ -27819,7 +33373,7 @@ function renderActivitySettings(tab, containerEl) {
     let targetEl = containerEl;
     if (deckStore) {
       const count = Array.isArray(deckStore.enabledAgents) ? deckStore.enabledAgents.length : 0;
-      const deckRow = new OB19.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
+      const deckRow = new OB21.Setting(containerEl).setName(t("settings.active_data_source_agent_deck")).setDesc(t("settings.automatically_reusing_agent_deck_s_tpl", { v0: count }));
       if (typeof tab.app?.setting?.openTabById === "function") {
         deckRow.addButton((b) => b.setButtonText(t("settings.open_agent_deck_settings")).onClick(() => tab.app.setting.openTabById("agent-deck")));
       }
@@ -27832,7 +33386,7 @@ function renderActivitySettings(tab, containerEl) {
       tab.plugin._aiAt = 0;
       tab.plugin.refresh();
     };
-    new OB19.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
+    new OB21.Setting(targetEl).setName(t("settings.primary_agent")).setDesc(t("settings.the_one_you_mainly_work")).addDropdown((d) => {
       for (const [k, n] of Object.entries(AI_AGENTS)) d.addOption(k, n);
       d.setValue(aiPrimary(s)).onChange(async (v) => {
         s.aiPrimary = v;
@@ -27858,7 +33412,7 @@ function renderActivitySettings(tab, containerEl) {
       const main = k === aiPrimary(s);
       const missingNote = found === false ? t("settings.this_folder_doesn_t_exist") : "";
       const desc = k === "dsh" ? t("settings.port_found_automatically_the_plugin_tpl", { v0: what }) : t("settings.logs_in_tpl", { v0: what, v1: dir, v2: missingNote });
-      new OB19.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
+      new OB21.Setting(targetEl).setName(`${AI_AGENTS[k]}${main ? t("settings.primary_tracked_in_full") : t("settings.today_only")}`).setDesc(desc).addToggle((tgl) => tgl.setValue(aiOn(s).includes(k)).setDisabled(main).onChange(async (v) => {
         s.aiAgents = { ...Object.fromEntries(Object.keys(AI_AGENTS).map((a) => [a, aiOn(s).includes(a)])), [k]: v };
         await tab.plugin.saveData(s);
         reset();
@@ -27867,7 +33421,7 @@ function renderActivitySettings(tab, containerEl) {
     }
     if (aiOn(s).includes("dsh")) {
       const options = tab.advancedSettings(targetEl, t("settings.deepseek_harness_connection"));
-      new OB19.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
+      new OB21.Setting(options).setName(t("settings.deepseek_harness_api_port")).setDesc(t("settings.0_find_the_port_dsh")).addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
         s.dshApiPort = Math.max(0, parseInt(v, 10) || 0);
         await tab.plugin.saveData(s);
         reset();
@@ -27918,7 +33472,7 @@ function renderActivitySettings(tab, containerEl) {
         }
       }
       const options = tab.advancedSettings(containerEl, t("settings.customize_game_detection"));
-      new OB19.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
+      new OB21.Setting(options).setName(t("settings.steam_dir")).setDesc(t("settings.steam_dir_desc")).addText((inp) => {
         inp.setPlaceholder(macOS ? "~/Library/Application Support/Steam" : "C:\\Program Files (x86)\\Steam").setValue(s.steamDir || "").onChange(async (v) => {
           s.steamDir = String(v || "").trim();
           await tab.plugin.saveData(s);
@@ -27934,14 +33488,14 @@ function renderActivitySettings(tab, containerEl) {
 }
 
 // src/ui/settings/calendars-section.js
-var OB20 = __toESM(require("obsidian"), 1);
+var OB22 = __toESM(require("obsidian"), 1);
 function renderCalendarsSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const host = tab.plugin.host || defaultHost;
   const macOS = host.isMacDesktop();
   if (macOS) {
     containerEl.createEl("h3", { text: t("settings.macos_calendar") });
-    new OB20.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
+    new OB22.Setting(containerEl).setName(t("settings.read_macos_calendar")).setDesc(t("settings.place_events_from_the_calendar")).addToggle((tgl) => tgl.setValue(!!s.calendar).onChange(async (v) => {
       s.calendar = v;
       tab.plugin.cal.resetCache();
       await tab.plugin.saveData(s);
@@ -27949,7 +33503,7 @@ function renderCalendarsSettings(tab, containerEl) {
       tab.display();
     }));
     if (s.calendar) {
-      const names = new OB20.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
+      const names = new OB22.Setting(containerEl).setName(t("settings.calendars_on_this_mac")).setDesc(t("settings.click_list_to_see_which"));
       names.addButton((b) => b.setButtonText(t("settings.list")).onClick(async () => {
         try {
           const cals = await tab.plugin.cal.call(["--calendars"]);
@@ -27966,9 +33520,9 @@ function renderCalendarsSettings(tab, containerEl) {
   const secureStore = hasEncryptedSecretStore(tab.plugin.app);
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
   if (!secureStore) {
-    new OB20.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.google_calendar_needs_encrypted_storage")).setDisabled(true);
+    new OB22.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.google_calendar_needs_encrypted_storage")).setDisabled(true);
   } else {
-    new OB20.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
+    new OB22.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
       s.googleCal = v;
       tab.plugin.cal.resetCache();
       await tab.plugin.saveData(s);
@@ -27978,17 +33532,17 @@ function renderCalendarsSettings(tab, containerEl) {
   }
   if (secureStore && s.googleCal) {
     const g = tab.plugin.gcal;
-    new OB20.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
+    new OB22.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
       s.googleClientId = v.trim();
       await tab.plugin.saveData(s);
     }));
-    new OB20.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
+    new OB22.Setting(containerEl).setName(t("settings.client_secret")).setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored")).addText((inp) => {
       inp.inputEl.type = "password";
       inp.setPlaceholder(tab.plugin.secret("google-secret") ? "••••••••" : "GOCSPX-…").onChange((v) => {
         if (v.trim()) tab.plugin.secret("google-secret", v.trim());
       });
     });
-    const conn = new OB20.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
+    const conn = new OB22.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
     if (g.connected()) {
       conn.addButton((b) => b.setButtonText(t("settings.list_calendars")).onClick(async () => {
         try {
@@ -28010,11 +33564,11 @@ function renderCalendarsSettings(tab, containerEl) {
         b.setDisabled(true).setButtonText(t("settings.waiting_for_authorization_in_the"));
         try {
           await g.connect();
-          new OB20.Notice(t("settings.google_calendar_connected"));
+          new OB22.Notice(t("settings.google_calendar_connected"));
           tab.plugin.cal.resetCache();
           tab.plugin.refresh();
         } catch (e) {
-          new OB20.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
+          new OB22.Notice(t("settings.not_connected_1") + String(e.message || e), 8e3);
         }
         tab.display();
       }));
@@ -28022,9 +33576,9 @@ function renderCalendarsSettings(tab, containerEl) {
   }
   containerEl.createEl("h3", { text: t("settings.ical_feeds") });
   if (!secureStore) {
-    new OB20.Setting(containerEl).setName(t("settings.read_ical_feeds")).setDesc(t("settings.ical_needs_encrypted_storage")).setDisabled(true);
+    new OB22.Setting(containerEl).setName(t("settings.read_ical_feeds")).setDesc(t("settings.ical_needs_encrypted_storage")).setDisabled(true);
   } else {
-    new OB20.Setting(containerEl).setName(t("settings.read_ical_feeds")).setDesc(t("settings.read_ical_feeds_desc")).addToggle((tgl) => tgl.setValue(!!s.icalCal).onChange(async (v) => {
+    new OB22.Setting(containerEl).setName(t("settings.read_ical_feeds")).setDesc(t("settings.read_ical_feeds_desc")).addToggle((tgl) => tgl.setValue(!!s.icalCal).onChange(async (v) => {
       s.icalCal = v;
       tab.plugin.cal.resetCache();
       await tab.plugin.saveData(s);
@@ -28053,7 +33607,7 @@ function renderCalendarsSettings(tab, containerEl) {
   const savedWebhook = hasKeychain ? String(tab.plugin.secret("discord-webhook") || "").trim() : "";
   const webhookDesc = (saved) => !hasKeychain ? t("settings.requires_obsidian_1_11_4") : saved ? t("settings.saved_in_system_keychain_not") : t("settings.optional_paste_a_discord_channel");
   let webhookText = null, clearBtn = null;
-  const webhookSetting = new OB20.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
+  const webhookSetting = new OB22.Setting(options).setName(t("settings.discord_webhook_reminders")).setDesc(webhookDesc(Boolean(savedWebhook)));
   const syncWebhookUi = (saved) => {
     webhookSetting.setDesc(webhookDesc(saved));
     webhookText?.setPlaceholder(saved ? "••••••••" : "https://discord.com/api/webhooks/…");
@@ -28083,11 +33637,11 @@ function renderCalendarsSettings(tab, containerEl) {
   }).addButton((b) => {
     b.setButtonText(t("settings.test")).setDisabled(!hasKeychain).onClick(async () => {
       if (!hasKeychain || !isValidDiscordWebhook(tab.plugin.secret("discord-webhook"))) {
-        new OB20.Notice(t("settings.enter_a_valid_discord_webhook"));
+        new OB22.Notice(t("settings.enter_a_valid_discord_webhook"));
         return;
       }
       const ok = await tab.plugin.toDiscord(t("settings.nautilus_spiral_test_reminder_discord"));
-      new OB20.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
+      new OB22.Notice(ok ? t("settings.sent_test_message_to_discord") : t("settings.send_failed_check_your_webhook"));
     });
   }).addButton((b) => {
     clearBtn = b;
@@ -28108,7 +33662,7 @@ function renderIcalFeeds(tab, containerEl) {
   const saved = feedLinesFromSecret(plugin.secret("ical-urls"));
   const skipped = Number(plugin.ical?.unsupported || 0);
   let area = null;
-  const setting = new OB20.Setting(containerEl).setName(t("settings.ical_addresses")).setDesc(saved.length ? t("settings.ical_saved_count", { v0: saved.length }) + (skipped ? t("settings.ical_unsupported", { v0: skipped }) : "") : t("settings.ical_no_addresses"));
+  const setting = new OB22.Setting(containerEl).setName(t("settings.ical_addresses")).setDesc(saved.length ? t("settings.ical_saved_count", { v0: saved.length }) + (skipped ? t("settings.ical_unsupported", { v0: skipped }) : "") : t("settings.ical_no_addresses"));
   setting.addTextArea((ta) => {
     area = ta;
     ta.setPlaceholder(t("settings.ical_paste_placeholder"));
@@ -28124,7 +33678,7 @@ function renderIcalFeeds(tab, containerEl) {
       else if (urls.length < 10 && !urls.includes(url)) urls.push(url);
     }
     if (rejected) {
-      new OB20.Notice(t("settings.ical_invalid"), 6e3);
+      new OB22.Notice(t("settings.ical_invalid"), 6e3);
       return;
     }
     plugin.secret("ical-urls", urls.join("\n"));
@@ -28133,7 +33687,7 @@ function renderIcalFeeds(tab, containerEl) {
     plugin.cal.resetCache();
     await plugin.saveData(plugin.settings);
     plugin.refresh();
-    if (lines.length > 10) new OB20.Notice(t("settings.ical_too_many"), 6e3);
+    if (lines.length > 10) new OB22.Notice(t("settings.ical_too_many"), 6e3);
     tab.display();
   }));
   if (saved.length) {
@@ -28150,7 +33704,7 @@ function renderIcalFeeds(tab, containerEl) {
 }
 
 // src/ui/settings/controls.js
-var OB21 = __toESM(require("obsidian"), 1);
+var OB23 = __toESM(require("obsidian"), 1);
 function renderSettingsToc(containerEl, toc, header, headings, scrollTop) {
   if (!headings.length) {
     toc.style.display = "none";
@@ -28201,14 +33755,14 @@ function createAdvancedSection(containerEl, label) {
 }
 function addTextSetting(plugin, containerEl, name, desc, key) {
   const s = plugin.settings;
-  return new OB21.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  return new OB23.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = v.trim();
     await plugin.saveData(s);
     plugin.refresh();
   }));
 }
 function addValidatedTextSetting(containerEl, { name, desc, placeholder = "", format, parse, onValid }) {
-  return new OB21.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
+  return new OB23.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
     if (placeholder) inp.setPlaceholder(placeholder);
     inp.setValue(format()).onChange(async (v) => {
       const parsed = parse(v);
@@ -28243,7 +33797,7 @@ function addNumberSetting(plugin, containerEl, name, desc, key, min, max, { afte
 }
 function addToggleSetting(tab, containerEl, name, desc, key, { defaultOn = false, redraw = false, after } = {}) {
   const s = tab.plugin.settings;
-  return new OB21.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
+  return new OB23.Setting(containerEl).setName(name).setDesc(desc).addToggle((tgl) => tgl.setValue(defaultOn ? s[key] !== false : !!s[key]).onChange(async (v) => {
     s[key] = v;
     await tab.plugin.saveData(s);
     if (after) await after(v);
@@ -28260,7 +33814,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
   after = null
 } = {}) {
   const s = plugin.settings;
-  const setting = new OB21.Setting(containerEl).setName(name).setDesc(desc);
+  const setting = new OB23.Setting(containerEl).setName(name).setDesc(desc);
   const settingEl = setting.settingEl || setting.el;
   const controlEl = setting.controlEl || settingEl;
   settingEl.addClass?.("naut-setting-chips");
@@ -28278,7 +33832,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
       cls: "naut-chips-reset clickable-icon",
       attr: { type: "button", "aria-label": t("settings.restore_default"), title: t("settings.restore_default") }
     });
-    if (typeof OB21.setIcon === "function") OB21.setIcon(resetBtn, "rotate-ccw");
+    if (typeof OB23.setIcon === "function") OB23.setIcon(resetBtn, "rotate-ccw");
     else resetBtn.textContent = "↺";
   }
   let items = splitList(s[key]);
@@ -28397,7 +33951,7 @@ function addChipListSetting(plugin, containerEl, name, desc, key, {
 }
 
 // src/ui/settings/review-section.js
-var OB22 = __toESM(require("obsidian"), 1);
+var OB24 = __toESM(require("obsidian"), 1);
 function renderReviewSettings(tab, containerEl) {
   const s = tab.plugin.settings;
   const refreshReview = () => {
@@ -28405,7 +33959,7 @@ function renderReviewSettings(tab, containerEl) {
     tab.plugin.refreshReviewViews?.();
   };
   containerEl.createEl("h3", { text: t("settings.review_sidebar_timing") });
-  new OB22.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
+  new OB24.Setting(containerEl).setName(t("settings.review_open_full")).setDesc(t("settings.review_open_full_desc")).addButton((b) => b.setButtonText(t("settings.review_open_full_btn")).setCta().onClick(() => {
     tab.app?.setting?.close?.();
     tab.plugin.openReviewView?.({ offset: 0 });
   }));
@@ -28417,10 +33971,15 @@ function renderReviewSettings(tab, containerEl) {
     tab.numberSetting(options, t("settings.review_the_last_n_days"), t("settings.the_plugin_keeps_its_own"), "reviewDays", 7, 365, { after: refreshReview });
   }
   containerEl.createEl("h3", { text: t("settings.review_full_view") });
-  new OB22.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
+  new OB24.Setting(containerEl).setName(t("settings.review_default_mode")).setDesc(t("settings.review_default_mode_desc")).addDropdown((d) => d.addOption("day", t("settings.review_mode_day")).addOption("week", t("settings.review_mode_week")).addOption("month", t("settings.review_mode_month")).setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week").onChange(async (v) => {
     s.reviewDefaultMode = v;
     await tab.plugin.saveData(s);
     tab.plugin.refresh();
+  }));
+  new OB24.Setting(containerEl).setName(t("settings.review_display_mode")).setDesc(t("settings.review_display_mode_desc")).addDropdown((d) => d.addOption("auto", t("settings.review_display_auto")).addOption("full", t("settings.review_display_full")).setValue(s.reviewDisplayMode === "full" ? "full" : "auto").onChange(async (v) => {
+    s.reviewDisplayMode = v === "full" ? "full" : "auto";
+    await tab.plugin.saveData(s);
+    refreshReview();
   }));
   tab.toggleSetting(containerEl, t("settings.review_show_trend"), t("settings.review_show_trend_desc"), "reviewShowTrend", { defaultOn: true, after: refreshReview });
   tab.toggleSetting(containerEl, t("settings.review_show_rhythm"), t("settings.review_show_rhythm_desc"), "reviewShowRhythm", { defaultOn: true, after: refreshReview });
@@ -28439,7 +33998,7 @@ function renderReviewSettings(tab, containerEl) {
     }
   );
   let promptTa = null;
-  const promptSetting = new OB22.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
+  const promptSetting = new OB24.Setting(containerEl).setName(t("settings.review_ai_prompt")).setDesc(t("settings.review_ai_prompt_desc"));
   promptSetting.addTextArea((ta) => {
     promptTa = ta;
     ta.setPlaceholder(defaultReviewAiPrompt());
@@ -28456,17 +34015,17 @@ function renderReviewSettings(tab, containerEl) {
     promptTa?.setValue("");
     await tab.plugin.saveData(s);
   }));
-  new OB22.Setting(containerEl).setName(t("settings.ai_planner_prompt")).setDesc(t("settings.ai_planner_prompt_desc")).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_today")).onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 }))).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_skill")).onClick(() => tab.plugin.copyAiPlannerSkill?.())).addButton((b) => b.setButtonText(t("settings.ai_planner_open_doc")).onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
+  new OB24.Setting(containerEl).setName(t("settings.ai_planner_prompt")).setDesc(t("settings.ai_planner_prompt_desc")).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_today")).onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 }))).addButton((b) => b.setButtonText(t("settings.ai_planner_copy_skill")).onClick(() => tab.plugin.copyAiPlannerSkill?.())).addButton((b) => b.setButtonText(t("settings.ai_planner_open_doc")).onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
     `${GITHUB_REPO_URL}/blob/main/docs/${isZh() ? "ai-planner-prompt.zh-CN.md" : "ai-planner-prompt.md"}`
   )));
 }
 
 // src/ui/settings/schedule-section.js
-var OB24 = __toESM(require("obsidian"), 1);
+var OB26 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/schedule-preset-modal.js
-var OB23 = __toESM(require("obsidian"), 1);
-var SchedulePresetModal = class extends OB23.Modal {
+var OB25 = __toESM(require("obsidian"), 1);
+var SchedulePresetModal = class extends OB25.Modal {
   constructor(app, plugin, onDone = null) {
     super(app);
     this.plugin = plugin;
@@ -28608,7 +34167,7 @@ function renderScheduleSettings(tab, containerEl) {
     warnEl.setText(msg);
     warnEl.style.display = msg ? "" : "none";
   };
-  const presetRow = new OB24.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
+  const presetRow = new OB26.Setting(containerEl).setName(t("settings.schedule_preset")).setDesc(t("settings.presets_only_set_your_default"));
   const presetBtns = [];
   const syncPresetBtns = () => {
     const cur = matchSchedulePreset(s);
@@ -28661,6 +34220,8 @@ function renderScheduleSettings(tab, containerEl) {
       if (s.dayCutoff === h) return;
       s.dayCutoff = h;
       tab.plugin.pastDayCache?.clear();
+      tab.plugin.cal?.cache?.clear?.();
+      tab.plugin._revFileCache?.clear?.();
       await tab.plugin.saveData(s);
       syncPresetBtns();
       updateWarn();
@@ -28673,7 +34234,7 @@ function renderScheduleSettings(tab, containerEl) {
   containerEl.createEl("h3", { text: t("settings.daily_notes") });
   const det = tab.plugin.journalDetect();
   const auto = s.journalAuto !== false;
-  new OB24.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
+  new OB26.Setting(containerEl).setName(t("settings.find_today_s_daily_note")).setDesc(t("settings.follows_obsidian_s_daily_notes_tpl", {
     v0: det.folder ? det.folder + "/" : t("settings.vault_root"),
     v1: det.format,
     v2: det.from
@@ -28688,7 +34249,7 @@ function renderScheduleSettings(tab, containerEl) {
     tab.plugin.refresh();
     tab.display();
   }));
-  const jt = (name, desc, key, norm = (v) => v.trim()) => new OB24.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
+  const jt = (name, desc, key, norm = (v) => v.trim()) => new OB26.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => inp.setValue(s[key]).onChange(async (v) => {
     s[key] = norm(v);
     s.journalAuto = false;
     await tab.plugin.saveData(s);
@@ -28700,7 +34261,7 @@ function renderScheduleSettings(tab, containerEl) {
   const jp = tab.plugin.getJournalPolicy();
   const hasDeck = !!tab.plugin.agentDeck?.();
   const obsTpl = detectObsidianDailyTemplatePath(tab.app);
-  new OB24.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
+  new OB26.Setting(containerEl).setName(t("settings.daily_note_creation")).setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today")).addDropdown((d) => d.addOption("auto", t("settings.auto_create")).addOption("manual", t("settings.create_manually")).setValue(jp.mode === "manual" ? "manual" : "auto").onChange(async (v) => {
     await tab.plugin.updateJournalPolicy({ mode: v, configured: true });
     tab.display();
   })).addButton((b) => b.setButtonText(t("settings.open_setup_wizard")).onClick(async () => {
@@ -28715,19 +34276,19 @@ function renderScheduleSettings(tab, containerEl) {
     tab.display();
   }));
   if (jp.mode !== "manual") {
-    new OB24.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
+    new OB26.Setting(containerEl).setName(t("settings.daily_note_template")).setDesc(t("settings.template_used_when_auto_creating")).addDropdown((d) => d.addOption("obsidian", obsTpl ? t("settings.follow_obsidian_template_tpl", { v0: obsTpl }) : t("settings.follow_obsidian_template_none")).addOption("file", t("settings.vault_template_file")).addOption("custom", t("settings.custom_template_text")).addOption("none", t("settings.blank_default_frontmatter")).setValue(jp.templateSource || "obsidian").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ templateSource: v, configured: true });
       tab.display();
     }));
     if (jp.templateSource === "file") {
-      new OB24.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
+      new OB26.Setting(containerEl).setName(t("settings.template_file_path")).setDesc(t("settings.choose_a_markdown_file_in")).addText((inp) => inp.setPlaceholder("Templates/Daily.md").setValue(jp.templatePath || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ templatePath: trimSlash(v), configured: true });
       })).addButton((b) => b.setButtonText(t("modals.choose_file")).onClick(() => new VaultTemplatePickerModal(tab.app, async (f) => {
         await tab.plugin.updateJournalPolicy({ templatePath: f.path, configured: true });
         tab.display();
       }).open()));
     } else if (jp.templateSource === "custom") {
-      const taSetting = new OB24.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
+      const taSetting = new OB26.Setting(containerEl).setName(t("settings.template_content")).setDesc(t("settings.enter_template_body_supports_title"));
       taSetting.addTextArea((ta) => {
         ta.setPlaceholder(t("settings.date_date_yyyy_mm_dd"));
         ta.setValue(jp.templateText || "");
@@ -28740,12 +34301,12 @@ function renderScheduleSettings(tab, containerEl) {
     }
   }
   if (hasDeck) {
-    new OB24.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
+    new OB26.Setting(containerEl).setName(t("settings.ai_auto_log_placement")).setDesc(t("settings.where_agent_deck_inserts_its")).addDropdown((d) => d.addOption("bottom", t("settings.bottom_of_note_default")).addOption("top", t("settings.top_of_note_below_frontmatter")).addOption("after-heading", t("settings.under_a_heading")).addOption("placeholder", t("settings.at_template_ai_placeholder")).setValue(jp.aiPlacement || "bottom").onChange(async (v) => {
       await tab.plugin.updateJournalPolicy({ aiPlacement: v, configured: true });
       tab.display();
     }));
     if (jp.aiPlacement === "after-heading") {
-      new OB24.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
+      new OB26.Setting(containerEl).setName(t("settings.target_heading")).setDesc(t("settings.heading_from_your_template_e")).addText((inp) => inp.setPlaceholder(t("settings.ai_log")).setValue(jp.aiAnchorHeading || "").onChange(async (v) => {
         await tab.plugin.updateJournalPolicy({ aiAnchorHeading: v.trim(), configured: true });
       }));
     }
@@ -28780,7 +34341,7 @@ function renderScheduleSettings(tab, containerEl) {
 }
 
 // src/ui/settings/settings-tab.js
-var SpiralSettings = class extends OB25.PluginSettingTab {
+var SpiralSettings = class extends OB27.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -28875,7 +34436,7 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
       for (const { p, btn } of expBtns) cur?.id === p.id ? btn.setCta() : btn.removeCta();
     };
     {
-      const expRow = new OB25.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
+      const expRow = new OB27.Setting(containerEl).setName(t("settings.experience_preset")).setDesc(t("settings.experience_preset_desc"));
       for (const preset of EXPERIENCE_PRESETS) {
         expRow.addButton((b) => {
           b.setButtonText(preset.name).setTooltip(preset.desc);
@@ -28894,9 +34455,25 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
     }
     this.toggleSetting(containerEl, t("settings.show_pomodoro_bar"), t("settings.show_pomodoro_bar_desc"), "showPomodoro", { defaultOn: true, after: syncExpBtns });
     this.toggleSetting(containerEl, t("settings.show_unrecorded_time"), t("settings.past_time_with_no_event"), "showUnrecorded", { defaultOn: true, after: syncExpBtns });
+    this.toggleSetting(
+      containerEl,
+      t("settings.export_redact_person_names"),
+      t("settings.export_redact_person_names_desc"),
+      "exportRedactPersonNames",
+      { defaultOn: true, after: () => this.display() }
+    );
+    if (s.exportRedactPersonNames !== false) {
+      this.chipListSetting(
+        containerEl,
+        t("settings.export_redact_names"),
+        t("settings.export_redact_names_desc"),
+        "exportRedactNames",
+        { placeholder: t("settings.export_redact_names_placeholder") }
+      );
+    }
     {
       const options = this.advancedSettings(containerEl, t("settings.progress_shortcuts"));
-      new OB25.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
+      new OB27.Setting(options).setName(t("settings.progress_quick_step")).setDesc(t("settings.percentage_step_for_shift_click")).addDropdown((d) => d.addOption("25", t("settings.25_4_steps")).addOption("10", t("settings.10_10_steps")).setValue(String(s.progressStep || 25)).onChange(async (v) => {
         s.progressStep = Number(v) || 25;
         await this.plugin.saveData(s);
         this.plugin.refresh();
@@ -28924,7 +34501,7 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
           this.plugin.applyColors(containerEl.ownerDocument);
         }
       };
-      new OB25.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
+      new OB27.Setting(containerEl).setName(name).setDesc(colorDesc[k]).addColorPicker((c) => c.setValue((s.colors || {})[k] || d).onChange(set)).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restore_default")).onClick(async () => {
         await set("");
         this.display();
       }));
@@ -28979,7 +34556,7 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
     this.toggleSetting(containerEl, t("settings.show_nautilus_spiral_in_the"), t("settings.expands_the_left_sidebar_and"), "revealOnStartup", { defaultOn: true });
     if (desktop) {
       containerEl.createEl("h3", { text: macOS ? t("settings.macos_widgets_client_bridge") : t("settings.external_client_data_bridge") });
-      new OB25.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
+      new OB27.Setting(containerEl).setName(t("settings.export_data_for_widgets_external")).setDesc(macOS ? t("settings.exports_widgets_json_and_watches") : t("settings.exports_widgets_json_and_watches_1")).addToggle((tgl) => tgl.setValue(!!s.widgets).onChange(async (v) => {
         s.widgets = v;
         this.plugin._widgetText = "";
         this.plugin._widgetUsageCache = null;
@@ -28991,7 +34568,7 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
         this.display();
       }));
       if (s.widgets) {
-        new OB25.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
+        new OB27.Setting(containerEl).setName(t("settings.plan_note")).setDesc(t("settings.which_note_the_gantt_chart")).addText((inp) => inp.setPlaceholder(t("config.plan_md")).setValue(s.widgetPlan).onChange(async (v) => {
           s.widgetPlan = trimSlash(v);
           await this.plugin.saveData(s);
           this.plugin.refresh();
@@ -29059,7 +34636,7 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
       updBtn.onclick = () => host.openExternalUrl(latestInfo.url);
     }
     if (standaloneUpdates) {
-      new OB25.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
+      new OB27.Setting(support).setName(t("settings.auto_check_updates")).setDesc(t("settings.auto_check_updates_desc")).addToggle((tgl) => tgl.setValue(s.updateCheck !== false).onChange(async (v) => {
         s.updateCheck = v;
         await this.plugin.saveData(s);
       }));
@@ -29100,8 +34677,742 @@ var SpiralSettings = class extends OB25.PluginSettingTab {
   }
 };
 
+// src/ui/spiral/export-playback.js
+var OB28 = __toESM(require("obsidian"), 1);
+
+// src/core/gif-encoder.js
+var GIF_HEADER = [71, 73, 70, 56, 57, 97];
+var NETSCAPE_EXT = [
+  33,
+  255,
+  11,
+  78,
+  69,
+  84,
+  83,
+  67,
+  65,
+  80,
+  69,
+  50,
+  46,
+  48,
+  // NETSCAPE2.0
+  3,
+  1
+];
+function buildPalette(frames, pixelCount) {
+  const hist = new Uint32Array(32768);
+  const sumR = new Float64Array(32768);
+  const sumG = new Float64Array(32768);
+  const sumB = new Float64Array(32768);
+  const totalPixels = frames.length * pixelCount;
+  const stride = Math.max(1, Math.floor(totalPixels / 262144));
+  for (let f = 0; f < frames.length; f++) {
+    const rgba2 = frames[f].rgba;
+    for (let p = f % stride; p < pixelCount; p += stride) {
+      const off = p * 4;
+      const r = rgba2[off];
+      const g = rgba2[off + 1];
+      const b = rgba2[off + 2];
+      const bin = (r & 248) << 7 | (g & 248) << 2 | b >> 3;
+      hist[bin]++;
+      sumR[bin] += r;
+      sumG[bin] += g;
+      sumB[bin] += b;
+    }
+  }
+  const bins = [];
+  for (let bin = 0; bin < 32768; bin++) {
+    const cnt = hist[bin];
+    if (!cnt) continue;
+    bins.push({
+      bin,
+      cnt,
+      r: Math.round(sumR[bin] / cnt),
+      g: Math.round(sumG[bin] / cnt),
+      b: Math.round(sumB[bin] / cnt)
+    });
+  }
+  const palette = new Uint8Array(256 * 3);
+  if (bins.length <= 256) {
+    for (let i = 0; i < bins.length; i++) {
+      palette[i * 3] = bins[i].r;
+      palette[i * 3 + 1] = bins[i].g;
+      palette[i * 3 + 2] = bins[i].b;
+    }
+    return palette;
+  }
+  const makeBox = (items) => {
+    let rMin = 255, rMax = 0, gMin = 255, gMax = 0, bMin = 255, bMax = 0;
+    let weight = 0;
+    for (const it of items) {
+      if (it.r < rMin) rMin = it.r;
+      if (it.r > rMax) rMax = it.r;
+      if (it.g < gMin) gMin = it.g;
+      if (it.g > gMax) gMax = it.g;
+      if (it.b < bMin) bMin = it.b;
+      if (it.b > bMax) bMax = it.b;
+      weight += it.cnt;
+    }
+    const dr = rMax - rMin;
+    const dg = gMax - gMin;
+    const db = bMax - bMin;
+    const axis = dr >= dg && dr >= db ? "r" : dg >= db ? "g" : "b";
+    const span = Math.max(dr, dg, db);
+    return { items, axis, span, score: items.length > 1 ? span * Math.sqrt(weight) : 0 };
+  };
+  const boxes = [makeBox(bins)];
+  while (boxes.length < 256) {
+    let bestIdx = -1;
+    let bestScore = 0;
+    for (let i = 0; i < boxes.length; i++) {
+      if (boxes[i].items.length > 1 && boxes[i].score > bestScore) {
+        bestScore = boxes[i].score;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx === -1) break;
+    const box = boxes.splice(bestIdx, 1)[0];
+    const axis = box.axis;
+    box.items.sort((a, b) => a[axis] - b[axis]);
+    let totalW = 0;
+    for (const it of box.items) totalW += it.cnt;
+    let acc = 0;
+    let split = 1;
+    for (let i = 0; i < box.items.length - 1; i++) {
+      acc += box.items[i].cnt;
+      if (acc >= totalW * 0.5) {
+        split = i + 1;
+        break;
+      }
+    }
+    boxes.push(makeBox(box.items.slice(0, split)), makeBox(box.items.slice(split)));
+  }
+  for (let i = 0; i < boxes.length && i < 256; i++) {
+    let sr = 0, sg = 0, sb = 0, sw = 0;
+    for (const it of boxes[i].items) {
+      sr += it.r * it.cnt;
+      sg += it.g * it.cnt;
+      sb += it.b * it.cnt;
+      sw += it.cnt;
+    }
+    palette[i * 3] = Math.round(sr / sw);
+    palette[i * 3 + 1] = Math.round(sg / sw);
+    palette[i * 3 + 2] = Math.round(sb / sw);
+  }
+  return palette;
+}
+function nearestPaletteIndex(palette, r, g, b) {
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < 256; i++) {
+    const o = i * 3;
+    const dr = r - palette[o];
+    const dg = g - palette[o + 1];
+    const db = b - palette[o + 2];
+    const d = dr * dr + dg * dg + db * db;
+    if (d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+      if (d === 0) break;
+    }
+  }
+  return bestIdx;
+}
+function indexFramePixels(rgba2, pixelCount, palette, lutPlusOne) {
+  const out = new Uint8Array(pixelCount);
+  for (let i = 0; i < pixelCount; i++) {
+    const off = i * 4;
+    const r = rgba2[off];
+    const g = rgba2[off + 1];
+    const b = rgba2[off + 2];
+    const bin = (r & 248) << 7 | (g & 248) << 2 | b >> 3;
+    let idxPlus = lutPlusOne[bin];
+    if (!idxPlus) {
+      idxPlus = nearestPaletteIndex(palette, r, g, b) + 1;
+      lutPlusOne[bin] = idxPlus;
+    }
+    out[i] = idxPlus - 1;
+  }
+  return out;
+}
+function lzwEncode(indices) {
+  const clearCode = 256;
+  const eoiCode = 257;
+  const tableMask = 8191;
+  const keys = new Int32Array(8192);
+  const vals = new Int16Array(8192);
+  keys.fill(-1);
+  const bytes = [];
+  let bitBuf = 0;
+  let bitCnt = 0;
+  const emit = (code, size) => {
+    bitBuf |= code << bitCnt;
+    bitCnt += size;
+    while (bitCnt >= 8) {
+      bytes.push(bitBuf & 255);
+      bitBuf >>>= 8;
+      bitCnt -= 8;
+    }
+  };
+  let codeSize = 9;
+  let nextCode = 258;
+  emit(clearCode, codeSize);
+  let prefix = indices[0];
+  for (let i = 1; i < indices.length; i++) {
+    const suffix = indices[i];
+    const key = prefix << 8 | suffix;
+    let slot = Math.imul(key, 2654435761) >>> 19;
+    let found = false;
+    while (keys[slot] !== -1) {
+      if (keys[slot] === key) {
+        prefix = vals[slot];
+        found = true;
+        break;
+      }
+      slot = slot + 1 & tableMask;
+    }
+    if (found) continue;
+    emit(prefix, codeSize);
+    if (nextCode < 4096) {
+      keys[slot] = key;
+      vals[slot] = nextCode++;
+      if (nextCode === 1 << codeSize && codeSize < 12) codeSize++;
+    } else {
+      emit(clearCode, codeSize);
+      keys.fill(-1);
+      codeSize = 9;
+      nextCode = 258;
+    }
+    prefix = suffix;
+  }
+  emit(prefix, codeSize);
+  emit(eoiCode, codeSize);
+  if (bitCnt > 0) bytes.push(bitBuf & 255);
+  return bytes;
+}
+function pushU16(out, v) {
+  const n = Math.max(0, Math.min(65535, Math.round(Number(v) || 0)));
+  out.push(n & 255, n >> 8 & 255);
+}
+function encodeGif(frames, width, height, { loop = 0 } = {}) {
+  const w = Math.floor(Number(width) || 0);
+  const h = Math.floor(Number(height) || 0);
+  if (!Array.isArray(frames) || !frames.length || w <= 0 || h <= 0) return new Uint8Array(0);
+  const pixelCount = w * h;
+  for (const f of frames) {
+    if (!f?.rgba || f.rgba.length < pixelCount * 4) return new Uint8Array(0);
+  }
+  const palette = buildPalette(frames, pixelCount);
+  const lutPlusOne = new Uint16Array(32768);
+  const chunks = [];
+  const head = [...GIF_HEADER];
+  pushU16(head, w);
+  pushU16(head, h);
+  head.push(247, 0, 0);
+  for (let i = 0; i < palette.length; i++) head.push(palette[i]);
+  if (loop >= 0) {
+    head.push(...NETSCAPE_EXT);
+    pushU16(head, loop);
+    head.push(0);
+  }
+  chunks.push(new Uint8Array(head));
+  for (const frame of frames) {
+    const delayCs = frame.delayCs ?? 6;
+    const indices = indexFramePixels(frame.rgba, pixelCount, palette, lutPlusOne);
+    const lzw = lzwEncode(indices);
+    const fHead = [33, 249, 4, 4];
+    pushU16(fHead, delayCs);
+    fHead.push(0, 0);
+    fHead.push(44, 0, 0, 0, 0);
+    pushU16(fHead, w);
+    pushU16(fHead, h);
+    fHead.push(0, 8);
+    const subBlocks = [];
+    for (let off = 0; off < lzw.length; off += 255) {
+      const end = Math.min(lzw.length, off + 255);
+      subBlocks.push(end - off);
+      for (let k = off; k < end; k++) subBlocks.push(lzw[k]);
+    }
+    subBlocks.push(0);
+    const frameBytes = new Uint8Array(fHead.length + subBlocks.length);
+    frameBytes.set(fHead, 0);
+    frameBytes.set(subBlocks, fHead.length);
+    chunks.push(frameBytes);
+  }
+  chunks.push(new Uint8Array([59]));
+  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+  const result = new Uint8Array(totalLen);
+  let pos = 0;
+  for (const c of chunks) {
+    result.set(c, pos);
+    pos += c.length;
+  }
+  return result;
+}
+
+// src/ui/spiral/export-playback.js
+var VIDEO_MIME_CANDIDATES = [
+  { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+  { mime: "video/mp4;codecs=avc1", ext: "mp4" },
+  { mime: "video/mp4", ext: "mp4" },
+  { mime: "video/webm;codecs=vp9", ext: "webm" },
+  { mime: "video/webm;codecs=vp8", ext: "webm" },
+  { mime: "video/webm", ext: "webm" }
+];
+var playbackExporting = false;
+function pickPlaybackVideoMime(mediaRecorderCtor) {
+  if (!mediaRecorderCtor || typeof mediaRecorderCtor.isTypeSupported !== "function") return null;
+  for (const cand of VIDEO_MIME_CANDIDATES) {
+    try {
+      if (mediaRecorderCtor.isTypeSupported(cand.mime)) return cand;
+    } catch {
+    }
+  }
+  return null;
+}
+function setNoticeText(notice, text) {
+  if (!notice) return;
+  if (typeof notice.setMessage === "function") notice.setMessage(text);
+  else if (notice.noticeEl) notice.noticeEl.textContent = text;
+}
+function yieldTick(ms = 0) {
+  return new Promise((resolve) => setHostTimeout(resolve, ms));
+}
+function fitCanvasText(ctx, text, maxWidth) {
+  const s = String(text || "");
+  if (!s || maxWidth <= 0 || ctx.measureText(s).width <= maxWidth) return s;
+  let lo = 0;
+  let hi = s.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (ctx.measureText(`${s.slice(0, mid)}…`).width <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo > 0 ? `${s.slice(0, lo)}…` : "…";
+}
+function readCardPalette(win, el) {
+  const getCS = win?.getComputedStyle || (typeof getComputedStyle === "function" ? getComputedStyle : null);
+  const cs = getCS ? getCS(el) : null;
+  const getVar = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
+  return {
+    bg: getVar("--naut-bg", getVar("--background-primary", "#ffffff")),
+    text: getVar("--naut-text", getVar("--text-normal", "#222222")),
+    muted: getVar("--naut-text-muted", getVar("--text-muted", "#5c6370")),
+    faint: getVar("--naut-text-faint", getVar("--text-faint", "#8b919d")),
+    border: getVar("--naut-border", getVar("--background-modifier-border", "#e0e2e6")),
+    accent: getVar("--naut-task", getVar("--interactive-accent", "#5c86b4")),
+    fontFam: cs?.fontFamily || "sans-serif"
+  };
+}
+function drawMaskedCaptionText(ctx, text, spans, x, y, maxWidth, capSize, pal) {
+  const visText = fitCanvasText(ctx, text, maxWidth);
+  if (!visText) return;
+  if (!spans?.length) {
+    ctx.fillStyle = pal.text;
+    ctx.fillText(visText, x, y);
+    return;
+  }
+  const visLen = visText !== text && visText.endsWith("…") ? visText.length - 1 : visText.length;
+  const visibleSpans = [];
+  for (const sp of spans) {
+    if (sp.start >= visLen) continue;
+    const end = Math.min(sp.end, visLen);
+    if (end > sp.start) visibleSpans.push({ start: sp.start, end });
+  }
+  let curX = x;
+  let pos = 0;
+  const pillH = capSize * 1.06;
+  const pillRadius = Math.max(2, Math.round(capSize * 0.22));
+  for (const sp of visibleSpans) {
+    if (sp.start > pos) {
+      const chunk = visText.slice(pos, sp.start);
+      ctx.fillStyle = pal.text;
+      ctx.fillText(chunk, curX, y);
+      curX += ctx.measureText(chunk).width;
+    }
+    const maskedChunk = visText.slice(sp.start, sp.end);
+    const spanW = Math.max(4, ctx.measureText(maskedChunk).width);
+    drawCanvasMosaicPill(ctx, {
+      x: curX - 1,
+      y: y - pillH / 2,
+      w: spanW + 2,
+      h: pillH,
+      bg: pal.bg,
+      ink: pal.text,
+      radius: pillRadius
+    });
+    curX += spanW;
+    pos = sp.end;
+  }
+  if (pos < visText.length) {
+    ctx.fillStyle = pal.text;
+    ctx.fillText(visText.slice(pos), curX, y);
+  }
+}
+function composePlaybackCardFrame(ctx, {
+  width,
+  height,
+  padX,
+  headH,
+  footH,
+  drawW,
+  drawH,
+  pal,
+  dateLabel,
+  img,
+  progress,
+  hoverTime,
+  hoverText,
+  hoverSpans = []
+}) {
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, width, height);
+  const headMidY = Math.round(headH * 0.56);
+  const titleSize = Math.max(15, Math.round(headH * 0.34));
+  const brandSize = Math.max(11, Math.round(headH * 0.23));
+  ctx.textBaseline = "middle";
+  if (dateLabel) {
+    ctx.fillStyle = pal.text;
+    ctx.font = `600 ${titleSize}px ${pal.fontFam}`;
+    ctx.textAlign = "left";
+    ctx.fillText(dateLabel, padX, headMidY);
+  }
+  ctx.fillStyle = pal.faint;
+  ctx.font = `500 ${brandSize}px ${pal.fontFam}`;
+  ctx.textAlign = "right";
+  ctx.fillText("Nautilus Spiral", width - padX, headMidY);
+  ctx.drawImage(img, padX, headH, drawW, drawH);
+  const railY = headH + drawH + Math.round(footH * 0.16);
+  const railW = Math.max(20, width - padX * 2);
+  const railH = Math.max(2, Math.round(footH * 0.08));
+  ctx.fillStyle = pal.border;
+  ctx.fillRect(padX, railY, railW, railH);
+  const fillW = Math.max(0, Math.min(1, progress)) * railW;
+  if (fillW > 0) {
+    ctx.fillStyle = pal.accent;
+    ctx.fillRect(padX, railY, fillW, railH);
+  }
+  const capY = railY + railH + Math.round(footH * 0.42);
+  const capSize = Math.max(12, Math.round(footH * 0.32));
+  ctx.font = `500 ${capSize}px ${pal.fontFam}`;
+  ctx.textBaseline = "middle";
+  let leftX = padX;
+  if (hoverTime) {
+    ctx.fillStyle = pal.muted;
+    ctx.textAlign = "left";
+    ctx.fillText(hoverTime, leftX, capY);
+    leftX += ctx.measureText(`${hoverTime}  `).width;
+  }
+  if (hoverText) {
+    ctx.font = `600 ${capSize}px ${pal.fontFam}`;
+    ctx.textAlign = "left";
+    const avail = width - padX - leftX;
+    if (avail > 20) drawMaskedCaptionText(ctx, hoverText, hoverSpans, leftX, capY, avail, capSize, pal);
+  }
+}
+async function capturePlaybackFrames({
+  view,
+  plugin,
+  maxEdge,
+  motionFrames,
+  redactNames,
+  customNames,
+  collectRgba = false,
+  onProgress = null
+}) {
+  const cfg = plugin.settings || {};
+  const liveRoot = view?.containerEl?.children?.[1] || view?.containerEl || null;
+  const doc = liveRoot?.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+  if (!doc || !doc.body) throw new Error("document unavailable");
+  const hostEl = doc.body.createDiv({ cls: "naut-snap" });
+  hostEl.style.position = "fixed";
+  hostEl.style.left = "-10000px";
+  hostEl.style.top = "0";
+  hostEl.style.width = "420px";
+  hostEl.style.pointerEvents = "none";
+  hostEl.createDiv();
+  const offRoot = hostEl.createDiv({ cls: "naut-root" });
+  const date = view.date();
+  const dateLabel = date.format(t("spiral.ddd_mmm_d"));
+  const { start: S, end: E } = resolveDayBounds(cfg, date.format(cfg.format));
+  const offView = Object.create(Object.getPrototypeOf(view));
+  Object.assign(offView, {
+    app: plugin.app,
+    plugin,
+    offset: view.offset,
+    containerEl: hostEl,
+    _spiral25dCam: view._spiral25dCam ? { ...view._spiral25dCam } : null,
+    _play: S
+  });
+  try {
+    await offView.render({ force: true });
+    const offSvg = offRoot.querySelector("svg.naut-svg");
+    if (!offSvg || typeof offView._playStep !== "function") {
+      throw new Error(t("plugin.could_not_draw_the_spiral"));
+    }
+    const vb = parseSvgViewBox(offSvg);
+    const scale = Math.min(3, Math.max(1.5, maxEdge / Math.max(vb.w, vb.h)));
+    const drawW = Math.round(vb.w * scale);
+    const drawH = Math.round(vb.h * scale);
+    const baseEdge = Math.max(drawW, drawH);
+    const padX = Math.round(baseEdge * 0.055);
+    const headH = Math.round(baseEdge * 0.068);
+    const footH = Math.round(baseEdge * 0.078);
+    const width = drawW + padX * 2;
+    const height = headH + drawH + footH;
+    const pal = readCardPalette(win, offRoot);
+    const Serializer = win?.XMLSerializer || XMLSerializer;
+    const ImgCtor = win?.Image || Image;
+    const serializer = new Serializer();
+    let scratchCanvas = null;
+    let scratchCtx = null;
+    if (collectRgba) {
+      scratchCanvas = doc.createElement("canvas");
+      scratchCanvas.width = width;
+      scratchCanvas.height = height;
+      scratchCtx = scratchCanvas.getContext("2d", { willReadFrequently: true });
+      if (!scratchCtx) throw new Error(t("spiral.export_failed"));
+    }
+    const frames = [];
+    const ease = (p) => 0.35 * p + 0.65 * (0.5 - 0.5 * Math.cos(Math.PI * p));
+    for (let i = 0; i < motionFrames; i++) {
+      const p = motionFrames > 1 ? i / (motionFrames - 1) : 1;
+      const simNow = S + ease(p) * (E - S);
+      offView._playStep(simNow);
+      const hoverTime = offRoot.querySelector(".naut-hover-time")?.textContent?.trim() || "";
+      const rawHoverText = offRoot.querySelector(".naut-hover-text")?.textContent?.trim() || "";
+      const hoverSpans = redactNames && rawHoverText ? findPersonNameSpans(rawHoverText, { customNames }) : [];
+      const clone = prepareExportSvgClone(offSvg, { win, redactNames, customNames, bgColor: pal.bg });
+      clone.setAttribute("width", String(drawW));
+      clone.setAttribute("height", String(drawH));
+      const xml = serializer.serializeToString(clone);
+      const img = new ImgCtor();
+      await new Promise((ok, bad) => {
+        img.onload = ok;
+        img.onerror = () => bad(new Error(t("plugin.could_not_draw_the_spiral")));
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+      });
+      const meta = { progress: p, hoverTime, hoverText: rawHoverText, hoverSpans };
+      if (collectRgba) {
+        composePlaybackCardFrame(scratchCtx, {
+          width,
+          height,
+          padX,
+          headH,
+          footH,
+          drawW,
+          drawH,
+          pal,
+          dateLabel,
+          img,
+          ...meta
+        });
+        const imgData = scratchCtx.getImageData(0, 0, width, height);
+        frames.push({
+          rgba: new Uint8Array(imgData.data),
+          delayCs: i === motionFrames - 1 ? 120 : 6
+        });
+      } else {
+        frames.push({ img, ...meta });
+      }
+      if (i % 4 === 3 || i === motionFrames - 1) {
+        onProgress?.(i + 1, motionFrames);
+        await yieldTick(0);
+      }
+    }
+    return {
+      doc,
+      win,
+      width,
+      height,
+      padX,
+      headH,
+      footH,
+      drawW,
+      drawH,
+      pal,
+      dateLabel,
+      frames
+    };
+  } finally {
+    try {
+      await offView.onClose?.();
+    } catch {
+    }
+    hostEl.remove();
+  }
+}
+async function recordVideoFromFrames(captured, mime) {
+  const { doc, win, width, height, padX, headH, footH, drawW, drawH, pal, dateLabel, frames } = captured;
+  const MediaRecorderCtor = win?.MediaRecorder;
+  const canvas = doc.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || typeof canvas.captureStream !== "function" || !MediaRecorderCtor) {
+    throw new Error(t("spiral.export_video_unsupported"));
+  }
+  const fps = 24;
+  const frameMs = Math.round(1e3 / fps);
+  const stream = canvas.captureStream(fps);
+  const chunks = [];
+  const recorder = new MediaRecorderCtor(stream, { mimeType: mime, videoBitsPerSecond: 4e6 });
+  const stopped = new Promise((resolve, reject) => {
+    recorder.ondataavailable = (ev) => {
+      if (ev?.data && ev.data.size > 0) chunks.push(ev.data);
+    };
+    recorder.onerror = (ev) => reject(ev?.error || new Error(t("spiral.export_failed")));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+  });
+  const drawFrame = (f) => {
+    composePlaybackCardFrame(ctx, {
+      width,
+      height,
+      padX,
+      headH,
+      footH,
+      drawW,
+      drawH,
+      pal,
+      dateLabel,
+      img: f.img,
+      progress: f.progress,
+      hoverTime: f.hoverTime,
+      hoverText: f.hoverText,
+      hoverSpans: f.hoverSpans
+    });
+  };
+  try {
+    drawFrame(frames[0]);
+    recorder.start();
+    for (let i = 0; i < frames.length; i++) {
+      drawFrame(frames[i]);
+      await yieldTick(frameMs);
+    }
+    await yieldTick(960);
+    if (recorder.state !== "inactive") recorder.stop();
+    return await stopped;
+  } finally {
+    for (const track of stream.getTracks?.() || []) track.stop?.();
+  }
+}
+async function exportSpiralPlayback({ view, plugin, format = "video", redactNames } = {}) {
+  if (playbackExporting) {
+    new OB28.Notice(t("spiral.export_playback_busy"));
+    return false;
+  }
+  const cfg = plugin?.settings || {};
+  const shouldRedact = redactNames !== void 0 ? Boolean(redactNames) : resolveExportRedactSetting(cfg);
+  const root = view?.containerEl?.children?.[1] || view?.containerEl || null;
+  const svg = root?.querySelector?.("svg.naut-svg") || null;
+  if (!view || !svg || cfg.spiralCollapsed) {
+    new OB28.Notice(t("spiral.export_expand_first"));
+    return false;
+  }
+  if (view._play != null) {
+    new OB28.Notice(t("spiral.export_stop_playback"));
+    return false;
+  }
+  const doc = svg.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+  let pickedVideo = null;
+  if (format === "video") {
+    pickedVideo = pickPlaybackVideoMime(win?.MediaRecorder);
+    if (!pickedVideo || typeof doc?.createElement("canvas")?.captureStream !== "function") {
+      new OB28.Notice(t("spiral.export_video_unsupported"));
+      return false;
+    }
+  }
+  playbackExporting = true;
+  const motionFrames = format === "gif" ? 64 : 96;
+  const notice = new OB28.Notice(t("spiral.export_playback_rendering_tpl", { v0: 0, v1: motionFrames }), 0);
+  try {
+    const date = view.date();
+    const dayKey = date.format(cfg.format);
+    const safeDay = dayKey.replace(/[^A-Za-z0-9_-]+/g, "-") || "today";
+    const customNames = splitList(cfg.exportRedactNames);
+    const captured = await capturePlaybackFrames({
+      view,
+      plugin,
+      maxEdge: format === "gif" ? 640 : 960,
+      motionFrames,
+      redactNames: shouldRedact,
+      customNames,
+      collectRgba: format === "gif",
+      onProgress: (done, total) => setNoticeText(notice, t("spiral.export_playback_rendering_tpl", { v0: done, v1: total }))
+    });
+    if (format === "gif") {
+      setNoticeText(notice, t("spiral.export_gif_encoding"));
+      await yieldTick(16);
+      const gifBytes = encodeGif(captured.frames, captured.width, captured.height, { loop: 0 });
+      const blob2 = new Blob([gifBytes], { type: "image/gif" });
+      const filename2 = `nautilus-spiral-${safeDay}-playback.gif`;
+      triggerBlobDownload({ doc: captured.doc, blob: blob2, filename: filename2 });
+      new OB28.Notice(t("spiral.export_saved_tpl", { v0: filename2 }));
+      return true;
+    }
+    setNoticeText(notice, t("spiral.export_video_finalizing"));
+    const blob = await recordVideoFromFrames(captured, pickedVideo.mime);
+    const filename = `nautilus-spiral-${safeDay}-playback.${pickedVideo.ext}`;
+    triggerBlobDownload({ doc: captured.doc, blob, filename });
+    new OB28.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+    return true;
+  } catch (err) {
+    console.error("[nautilus-spiral] playback export failed", err);
+    new OB28.Notice(t("spiral.export_failed"));
+    return false;
+  } finally {
+    notice?.hide?.();
+    playbackExporting = false;
+  }
+}
+function openSpiralExportMenu(view, e, anchorEl = null) {
+  e?.preventDefault?.();
+  e?.stopPropagation?.();
+  const menu = new OB28.Menu();
+  const plugin = view.plugin;
+  menu.addItem((mi) => {
+    mi.setTitle(t("spiral.export_copy_image"));
+    if (typeof mi.setIcon === "function") mi.setIcon("copy");
+    mi.onClick(() => exportSpiralViewImage({ view, plugin, mode: "copy" }));
+  });
+  menu.addItem((mi) => {
+    mi.setTitle(t("spiral.export_save_png"));
+    if (typeof mi.setIcon === "function") mi.setIcon("download");
+    mi.onClick(() => exportSpiralViewImage({ view, plugin, mode: "save" }));
+  });
+  menu.addSeparator();
+  menu.addItem((mi) => {
+    mi.setTitle(t("spiral.export_playback_video"));
+    if (typeof mi.setIcon === "function") mi.setIcon("film");
+    mi.onClick(() => exportSpiralPlayback({ view, plugin, format: "video" }));
+  });
+  menu.addItem((mi) => {
+    mi.setTitle(t("spiral.export_playback_gif"));
+    if (typeof mi.setIcon === "function") mi.setIcon("play");
+    mi.onClick(() => exportSpiralPlayback({ view, plugin, format: "gif" }));
+  });
+  if (anchorEl && typeof menu.showAtPosition === "function") {
+    const r = anchorEl.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+  } else {
+    menu.showAtMouseEvent(e);
+  }
+}
+async function exportActiveSpiralPlayback(plugin, { format = "video" } = {}) {
+  const view = plugin?.views?.()?.[0];
+  if (!view) {
+    new OB28.Notice(t("spiral.export_open_view_first"));
+    return false;
+  }
+  return exportSpiralPlayback({ view, plugin, format });
+}
+
 // src/ui/spiral/view.js
-var OB32 = __toESM(require("obsidian"), 1);
+var OB35 = __toESM(require("obsidian"), 1);
 
 // src/core/pinned-tasks.js
 function taskPinKey(item) {
@@ -29374,7 +35685,7 @@ function renderCapacitySection({
 }
 
 // src/ui/spiral/header.js
-var OB26 = __toESM(require("obsidian"), 1);
+var OB29 = __toESM(require("obsidian"), 1);
 function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive = !!cfg.spiralDepth25d }) {
   const head = root.createDiv({ cls: "naut-head" });
   const prev = head.createEl("button", { text: "‹" });
@@ -29398,9 +35709,9 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       cls: "naut-playback naut-head-btn naut-schedule-btn" + (set ? " is-on" : ""),
       attr: { "aria-label": schedPrefix + schedSuffix }
     });
-    if (OB26.setIcon) {
-      OB26.setIcon(schedBtn, "sun-moon");
-      if (!schedBtn.querySelector("svg")) OB26.setIcon(schedBtn, "clock");
+    if (OB29.setIcon) {
+      OB29.setIcon(schedBtn, "sun-moon");
+      if (!schedBtn.querySelector("svg")) OB29.setIcon(schedBtn, "clock");
     } else {
       schedBtn.setText("☀");
     }
@@ -29417,7 +35728,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.hideDoneOnSpiral ? t("spiral.show_completed_segments_on_spiral") : t("spiral.hide_completed_segments_on_spiral")
     }
   });
-  if (OB26.setIcon) OB26.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
+  if (OB29.setIcon) OB29.setIcon(hideDoneBtn, cfg.hideDoneOnSpiral ? "eye-off" : "eye");
   else hideDoneBtn.setText(cfg.hideDoneOnSpiral ? "🙈" : "👁");
   hideDoneBtn.onclick = () => {
     cfg.hideDoneOnSpiral = !cfg.hideDoneOnSpiral;
@@ -29442,19 +35753,19 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     on: t("spiral.outer_labels_all_including_done_1"),
     off: t("spiral.outer_labels_off")
   };
-  if (OB26.setIcon) OB26.setIcon(labelBtn, "tag");
+  if (OB29.setIcon) OB29.setIcon(labelBtn, "tag");
   else labelBtn.setText("🏷");
   labelBtn.onclick = () => {
     const nextMode = modeNext[curMode] || "auto";
     cfg.showSpiralLabels = nextMode;
     plugin.saveSoon();
-    new OB26.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
+    new OB29.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
     view.render({ force: true });
   };
   labelBtn.oncontextmenu = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const menu = new OB26.Menu();
+    const menu = new OB29.Menu();
     for (const [id, title] of [
       ["auto", t("spiral.auto_all_on_wide_active")],
       ["active", t("spiral.active_events_only_hide_done")],
@@ -29480,7 +35791,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-pressed": depth25dActive ? "true" : "false"
     }
   });
-  if (OB26.setIcon) OB26.setIcon(depthBtn, "layers");
+  if (OB29.setIcon) OB29.setIcon(depthBtn, "layers");
   else depthBtn.setText("2.5D");
   depthBtn.onclick = () => view.toggleDepth25d();
   depthBtn.oncontextmenu = (e) => {
@@ -29498,18 +35809,29 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": cfg.spiralCollapsed ? t("spiral.expand_spiral_chart") : t("spiral.collapse_spiral_chart_keeps_capacity")
     }
   });
-  if (OB26.setIcon) OB26.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
+  if (OB29.setIcon) OB29.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
   else collapseBtn.setText(cfg.spiralCollapsed ? "▸" : "▾");
   collapseBtn.onclick = () => {
     cfg.spiralCollapsed = !cfg.spiralCollapsed;
     plugin.saveSoon();
     view.render({ force: true });
   };
+  const exportBtn = head.createEl("button", {
+    cls: "naut-playback naut-head-btn",
+    attr: { "aria-label": t("spiral.export_image_menu") }
+  });
+  if (OB29.setIcon) {
+    OB29.setIcon(exportBtn, "camera");
+    if (!exportBtn.querySelector("svg")) OB29.setIcon(exportBtn, "download");
+  } else {
+    exportBtn.setText("📷");
+  }
+  exportBtn.onclick = (e) => openSpiralExportMenu(view, e, exportBtn);
   const rvBtn = head.createEl("button", {
     cls: "naut-playback",
     attr: { "aria-label": t("spiral.open_full_review_day_week") }
   });
-  if (OB26.setIcon) OB26.setIcon(rvBtn, "bar-chart-2");
+  if (OB29.setIcon) OB29.setIcon(rvBtn, "bar-chart-2");
   else rvBtn.setText("📊");
   rvBtn.onclick = () => plugin.openReviewView(view.offset ? { mode: "day", offset: view.offset } : { offset: 0 });
   const pb = head.createEl("button", {
@@ -29518,18 +35840,18 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
       "aria-label": playing ? t("spiral.stop_playback") : t("spiral.play_back_the_whole_day")
     }
   });
-  if (OB26.setIcon) OB26.setIcon(pb, "play");
+  if (OB29.setIcon) OB29.setIcon(pb, "play");
   else pb.setText("⏵");
   pb.onclick = () => view.play();
   return { missingFile: false };
 }
 
 // src/ui/spiral/menus.js
-var OB30 = __toESM(require("obsidian"), 1);
+var OB33 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/actual-time-modal.js
-var OB27 = __toESM(require("obsidian"), 1);
-var ActualTimeModal = class extends OB27.Modal {
+var OB30 = __toESM(require("obsidian"), 1);
+var ActualTimeModal = class extends OB30.Modal {
   constructor(app, plugin, { item, onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -29594,7 +35916,7 @@ var ActualTimeModal = class extends OB27.Modal {
       try {
         await this.onSaved?.(parsed);
         const msg = parsed.kind === "range" ? `⏱ ${clockRange(parsed.start, parsed.end)} · ${dur(parsed.minutes)}` : `⏱ ${dur(parsed.minutes)}`;
-        new OB27.Notice(msg);
+        new OB30.Notice(msg);
         this.close();
       } finally {
         saving = false;
@@ -29621,8 +35943,8 @@ var ActualTimeModal = class extends OB27.Modal {
 };
 
 // src/ui/modals/ai-sessions-modal.js
-var OB28 = __toESM(require("obsidian"), 1);
-var AiSessionsModal = class extends OB28.Modal {
+var OB31 = __toESM(require("obsidian"), 1);
+var AiSessionsModal = class extends OB31.Modal {
   constructor(plugin, title, groups) {
     super(plugin.app);
     this.plugin = plugin;
@@ -29701,7 +36023,7 @@ var AiSessionsModal = class extends OB28.Modal {
     const copyText = async (text) => {
       try {
         if (!await this.plugin.host.writeClipboard(text)) throw new Error("clipboard unavailable");
-        new OB28.Notice(t("modals.copied") + text);
+        new OB31.Notice(t("modals.copied") + text);
       } catch (e) {
         console.error("[nautilus-spiral] clipboard copy failed", e);
       }
@@ -29742,7 +36064,7 @@ var AiSessionsModal = class extends OB28.Modal {
 };
 
 // src/ui/modals/slot-entry-modal.js
-var OB29 = __toESM(require("obsidian"), 1);
+var OB32 = __toESM(require("obsidian"), 1);
 var RANGE_PRESETS = [
   ["15m", 15],
   ["30m", 30],
@@ -29760,7 +36082,7 @@ function formatRangeInput(start, end) {
   const e = Math.round(end);
   return `${clock(s)}-${s < 1440 && e === 1440 ? "24:00" : clock(e)}`;
 }
-var SpiralSlotEntryModal = class extends OB29.Modal {
+var SpiralSlotEntryModal = class extends OB32.Modal {
   constructor(app, plugin, { block, initialMode = "scheduled", onSaved }) {
     super(app);
     this.plugin = plugin;
@@ -29945,7 +36267,7 @@ var SpiralSlotEntryModal = class extends OB29.Modal {
       saving = true;
       try {
         await this.onSaved?.(res.line);
-        new OB29.Notice(res.line);
+        new OB32.Notice(res.line);
         this.close();
       } finally {
         saving = false;
@@ -30345,7 +36667,7 @@ function singleOpenSinceOf(plugin, dayKey, targetKey) {
 function advanceUpNextProgress(view, file, dayKey, item, delta = 25) {
   const targetKey = resolveTaskOwner(item).key;
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
-    const res = stepProgressLine(cur, delta, OB30.moment().format("HH:mm"), {
+    const res = stepProgressLine(cur, delta, OB33.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey)
     });
@@ -30364,7 +36686,7 @@ function createContextMenu(view, e, headerText = "") {
   e?.preventDefault?.();
   e?.stopPropagation?.();
   view._hideDotTip?.();
-  const menu = new OB30.Menu();
+  const menu = new OB33.Menu();
   if (headerText) {
     menu.addItem((mi) => {
       mi.setTitle(headerText);
@@ -30385,7 +36707,7 @@ function cycleUpNext(view, file, dayKey, item, rowIdx = 0) {
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => {
     const rawPrev = hold.get(targetLine);
     const prev = rawPrev && (!rawPrev.lastRaw || rawPrev.lastRaw === cur) ? rawPrev : null;
-    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB30.moment().format("HH:mm"), {
+    const res = cycleUpNextStatus(cur, prev?.origRaw ?? null, OB33.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, key)
     });
@@ -30404,7 +36726,7 @@ function setUpNextKeyword(view, file, dayKey, item, kw) {
   const targetKey = resolveTaskOwner(item).key;
   const isToday = !dayKey || typeof view.plugin?.today !== "function" || dayKey === view.plugin.today().format(view.plugin.settings.format);
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => ({
-    nextRaw: toKeyword(cur, target, OB30.moment().format("HH:mm"), {
+    nextRaw: toKeyword(cur, target, OB33.moment().format("HH:mm"), {
       hasClock: !!hit?.clock,
       since: singleOpenSinceOf(view.plugin, dayKey, targetKey),
       isToday
@@ -30909,7 +37231,7 @@ function openEmptyBlockMenu(view, e, file, dayKey, block) {
 }
 
 // src/ui/spiral/pomo-bar.js
-var OB31 = __toESM(require("obsidian"), 1);
+var OB34 = __toESM(require("obsidian"), 1);
 function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
   const pomo = plugin.ensurePomodoro();
   const hist = cfg.pomodoroHistory && cfg.pomodoroHistory[dayKey] || [];
@@ -30981,7 +37303,7 @@ function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
       "aria-label": t("spiral.start_pomodoro")
     }
   });
-  if (OB31.setIcon) OB31.setIcon(go, "play");
+  if (OB34.setIcon) OB34.setIcon(go, "play");
   else go.setText("▶");
   go.onclick = () => plugin.startPomodoro();
   if (hist.length) {
@@ -32274,19 +38596,19 @@ function mount25dRuler(hudG, rl) {
     if (rg.style) rg.style.opacity = anyVisible ? "" : "0";
   };
 }
-function format25dMomentSub(moment17, baseSub = "") {
-  if (!moment17) return baseSub || "";
+function format25dMomentSub(moment18, baseSub = "") {
+  if (!moment18) return baseSub || "";
   const parts = [];
-  if (moment17.human) parts.push(t("spiral.depth_25d_attr_human"));
-  if (moment17.aiSessions > 0) {
-    const aiTag = t("spiral.depth_25d_attr_ai_tpl", { v0: moment17.aiSessions });
-    parts.push(moment17.aiTok > 0 ? `${aiTag}(${fmtTok(moment17.aiTok)})` : aiTag);
+  if (moment18.human) parts.push(t("spiral.depth_25d_attr_human"));
+  if (moment18.aiSessions > 0) {
+    const aiTag = t("spiral.depth_25d_attr_ai_tpl", { v0: moment18.aiSessions });
+    parts.push(moment18.aiTok > 0 ? `${aiTag}(${fmtTok(moment18.aiTok)})` : aiTag);
   }
-  if (moment17.pomo) parts.push(t("spiral.depth_25d_attr_pomo"));
-  if (moment17.review) parts.push(t("spiral.depth_25d_attr_review"));
-  if (moment17.log) parts.push(t("spiral.depth_25d_attr_log"));
-  if (moment17.notes > 0) parts.push(t("spiral.depth_25d_attr_notes_tpl", { v0: moment17.notes }));
-  const detail = parts.length ? `${clockDay(moment17.minute)} · ${parts.join(" + ")}` : "";
+  if (moment18.pomo) parts.push(t("spiral.depth_25d_attr_pomo"));
+  if (moment18.review) parts.push(t("spiral.depth_25d_attr_review"));
+  if (moment18.log) parts.push(t("spiral.depth_25d_attr_log"));
+  if (moment18.notes > 0) parts.push(t("spiral.depth_25d_attr_notes_tpl", { v0: moment18.notes }));
+  const detail = parts.length ? `${clockDay(moment18.minute)} · ${parts.join(" + ")}` : "";
   if (detail && baseSub) return `${detail} · ${baseSub}`;
   return detail || baseSub || "";
 }
@@ -33917,7 +40239,7 @@ function collectDayNotePulses(app, dayKey, cfg) {
   }
   return out;
 }
-var SpiralView = class extends OB32.ItemView {
+var SpiralView = class extends OB35.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
@@ -34173,7 +40495,7 @@ var SpiralView = class extends OB32.ItemView {
     root.removeClass("naut-has-hot");
     const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d });
     if (hdr.missingFile) return;
-    const nowM = OB32.moment();
+    const nowM = OB35.moment();
     const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
     const now = playing ? this._play : realNow;
     const dayRel = playing ? 0 : realRel;
@@ -34355,8 +40677,8 @@ var SpiralView = class extends OB32.ItemView {
       svgCtl.paintTimed(now);
       svgCtl.paintNow(now);
       if (playing && svgCtl.setHoverStatus) {
-        const moment17 = scene.describeMoment(now, plan);
-        svgCtl.setHoverStatus(moment17?.time || "", moment17?.text || "", moment17?.sub || "");
+        const moment18 = scene.describeMoment(now, plan);
+        svgCtl.setHoverStatus(moment18?.time || "", moment18?.text || "", moment18?.sub || "");
       }
     }
     const list = root.createDiv({ cls: "naut-list" });
@@ -34416,8 +40738,8 @@ var SpiralView = class extends OB32.ItemView {
             svgCtl.centerSubEl.textContent = scene.fmtCenterCap(curC);
           }
           if (svgCtl?.setHoverStatus) {
-            const moment17 = scene.describeMoment(curMin, curPlan);
-            svgCtl.setHoverStatus(moment17?.time || "", moment17?.text || "", moment17?.sub || "");
+            const moment18 = scene.describeMoment(curMin, curPlan);
+            svgCtl.setHoverStatus(moment18?.time || "", moment18?.text || "", moment18?.sub || "");
           }
         }
         if (svgCtl) {
@@ -34520,7 +40842,7 @@ var SpiralView = class extends OB32.ItemView {
 };
 
 // src/plugin/journal-service.js
-var OB33 = __toESM(require("obsidian"), 1);
+var OB36 = __toESM(require("obsidian"), 1);
 function getParsedSpiralJournal(plugin, path, content, cfg = plugin.settings) {
   const cache = plugin.spiralJournalCache || (plugin.spiralJournalCache = /* @__PURE__ */ new Map());
   const sig = JSON.stringify([cfg.dayStart, cfg.dayEnd, cfg.dayCutoff, cfg.defaultDur, cfg.priorityMarkers, cfg.showMain !== false, !!cfg.topLevelBudgetOnly]);
@@ -34547,7 +40869,7 @@ function prepareSpiralDayData(plugin, file, date, { aiDay: aiDay2 = null, conten
   const done = cfg.doneTimes[dayKey] || {};
   const orphans = applyWork(items, cfg, dayKey, realNow, realRel, bounds);
   orphans.push(...continued);
-  settleDoneTasks(items, done, { playing });
+  settleDoneTasks(items, done, { playing, cfg });
   if (playing) {
     for (const o of orphans) o._fullSegs = o.segs.map(([a, b]) => [a, b]);
     clipWorkedToMinute(items, orphans, now);
@@ -34574,7 +40896,7 @@ async function evaluateJournalDay(plugin, {
   const targetFile = file !== void 0 ? file : typeof plugin.todayFile === "function" ? plugin.todayFile() : plugin.app?.vault?.getAbstractFileByPath?.(plugin.journalPath(targetDate));
   const dayKey = isVaultFile(targetFile) ? resolveJournalDayKey(plugin, targetFile) : targetDate.format(cfg.format);
   const nowMin = now != null ? now : (() => {
-    const m = OB33.moment();
+    const m = OB36.moment();
     return normalize(m.hours() * 60 + m.minutes(), cfg);
   })();
   const { bounds, start: S, end: E } = resolveDayBounds(cfg, dayKey);
@@ -34762,11 +41084,15 @@ async function applyDaySchedule(plugin, next, label = "") {
   s.dayEnd = next.dayEnd;
   s.dayCutoff = next.dayCutoff;
   plugin.pastDayCache?.clear();
+  if (cutoffChanged) {
+    plugin.cal?.cache?.clear?.();
+    plugin._revFileCache?.clear?.();
+  }
   await plugin.saveData(s);
   if (cutoffChanged) plugin.app.workspace.trigger("nautilus-spiral:day-cutoff-changed");
   plugin.refresh();
   plugin.refreshCapacity();
-  if (label) new OB33.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
+  if (label) new OB36.Notice(t("plugin.schedule_switched_tpl", { v0: label }));
 }
 function findJournalSourceView(plugin, file) {
   if (!plugin.app?.workspace?.iterateAllLeaves) return null;
@@ -34801,7 +41127,7 @@ async function writeJournalContent(plugin, file, base, next) {
   return plugin.journalQueue.enqueue(file, () => writeJournalUnlocked(plugin, file, base, next), { tag: "write-journal" });
 }
 function getTodayMoment(plugin) {
-  const m = OB33.moment();
+  const m = OB36.moment();
   const cutoff = journalDayCutoff(plugin.settings);
   if (m.hours() * 60 + m.minutes() < cutoff * 60) m.subtract(1, "day");
   return m.startOf("day");
@@ -34961,7 +41287,7 @@ async function ensureOrCreateTodayJournal(plugin, {
     }
     if (!isVaultFile(file)) {
       if (!policy.configured || policy.mode !== "auto") {
-        if (missingNoticeKey) new OB33.Notice(t(missingNoticeKey));
+        if (missingNoticeKey) new OB36.Notice(t(missingNoticeKey));
         return null;
       }
       const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
@@ -35037,10 +41363,13 @@ async function loadCalendarForDate(plugin, date, key) {
   try {
     const cfg = plugin.settings;
     const mid = date.clone().startOf("day").valueOf();
+    const nextMid = date.clone().add(1, "day").startOf("day").valueOf();
+    const cutoff = journalDayCutoff(cfg);
+    const cutoffMin = dayCutoffMinutes(cfg);
     const skip = new Set(splitList(cfg.calendarSkip));
     const items = [], allDay = [], seen = /* @__PURE__ */ new Set();
-    const from = mid + cfg.dayStart * 6e4 * 60;
-    const to = mid + cfg.dayEnd * 6e4 * 60;
+    const from = mid + cutoff * 36e5;
+    const to = nextMid + cutoff * 36e5;
     const raw = [], errors = [];
     const mac = typeof plugin.useMacCal === "function" ? plugin.useMacCal() : useMacCalendar(plugin);
     const gcal = typeof plugin.useGoogleCal === "function" ? plugin.useGoogleCal() : useGoogleCalendar(plugin);
@@ -35071,11 +41400,11 @@ async function loadCalendarForDate(plugin, date, key) {
       if (seen.has(sig2)) continue;
       seen.add(sig2);
       if (e.allDay) {
-        if (e.start < mid + 864e5 && e.end > mid) allDay.push(e);
+        if (e.start < nextMid && e.end > mid) allDay.push(e);
         continue;
       }
-      const start = Math.round((e.start - mid) / 6e4);
-      const end = Math.round((e.end - mid) / 6e4);
+      const start = Math.max(cutoffMin, Math.round((e.start - mid) / 6e4));
+      const end = Math.min(cutoffMin + 1440, Math.round((e.end - mid) / 6e4));
       if (end <= start) continue;
       items.push({ kind: "event", state: "none", label: e.title || t("plugin.untitled"), start, end, line: -1, indent: 0, prio: false, cal: e });
     }
@@ -35102,7 +41431,7 @@ function mergeCalendarItems(plugin, items, date) {
 }
 
 // src/plugin/doing-controller.js
-var OB34 = __toESM(require("obsidian"), 1);
+var OB37 = __toESM(require("obsidian"), 1);
 function touchDoingKey(plugin, key) {
   var _a;
   const all = (_a = plugin.settings).doingTouch || (_a.doingTouch = {});
@@ -35195,7 +41524,7 @@ async function checkStaleDoing(plugin) {
     {
       [t("plugin.still_working_back_to_doing")]: async () => {
         for (const k of keys) plugin.touch(k);
-        const nowStr = OB34.moment().format("HH:mm");
+        const nowStr = OB37.moment().format("HH:mm");
         await plugin.editTasks(file.path, keys, (line) => toDoing(line, nowStr));
       }
     }
@@ -35267,7 +41596,7 @@ async function handleJournalFileChange(plugin, f) {
 function observeJournalTiming(plugin, file, content, record) {
   var _a, _b;
   const prev = plugin.states.get(file.path);
-  const nowM = OB34.moment();
+  const nowM = OB37.moment();
   const now = normalize(nowM.hours() * 60 + nowM.minutes(), plugin.settings);
   const dayKey = resolveJournalDayKey(plugin, file);
   const isToday = dayKey === plugin.today().format(plugin.settings.format);
@@ -35303,11 +41632,11 @@ function observeJournalTiming(plugin, file, content, record) {
 }
 
 // src/plugin/status-main-controller.js
-var OB36 = __toESM(require("obsidian"), 1);
+var OB39 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/goal-modal.js
-var OB35 = __toESM(require("obsidian"), 1);
-var GoalModal = class extends OB35.Modal {
+var OB38 = __toESM(require("obsidian"), 1);
+var GoalModal = class extends OB38.Modal {
   constructor(app, label, done) {
     super(app);
     this.label = label;
@@ -35376,9 +41705,9 @@ function tickStatusBar(plugin) {
   el.toggle(cfg.statusBar !== false);
   if (cfg.statusBar === false) return;
   const dayKey = plugin.today().format(cfg.format);
-  const base = OB36.moment(dayKey, cfg.format).valueOf();
+  const base = OB39.moment(dayKey, cfg.format).valueOf();
   const over = (ms, min) => min > 0 && ms >= min * 6e4;
-  const open = Object.entries((cfg.workLog || {})[dayKey] || {}).map(([k, segs]) => [k, (segs.find((s) => s[1] == null) || [])[0]]).filter(([, a]) => a != null).sort((x, y) => y[1] - x[1]);
+  const open = Object.entries((cfg.workLog || {})[dayKey] || {}).map(([k, segs]) => [k, (segs.find((s) => s[1] == null) || [])[0]]).filter(([, a]) => a != null).map(([k, a]) => [k, normalizePersistedMinute(a, cfg)]).sort((x, y) => y[1] - x[1]);
   let text, overdue = false, forgotten = false, warning = false;
   plugin._statusKey = open.length ? open[0][0] : null;
   if (open.length) {
@@ -35451,7 +41780,7 @@ async function handleStatusBarClick(plugin, ev) {
   if (!ev.altKey && !ev.shiftKey) return plugin.activate();
   const file = plugin.todayFile();
   if (!file) {
-    new OB36.Notice(t("plugin.no_daily_note_for_today"));
+    new OB39.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   let line = 0;
@@ -35519,7 +41848,7 @@ function nudgeMainline(plugin, file, M, key) {
   const cfg = plugin.settings;
   const times = String(cfg.mainNudge || "").split(/[,，、\s]+/).map((x) => parseHourClock(x)).filter((h) => h != null).map((h) => normalize(Math.round(h * 60), cfg));
   if (!times.length) return;
-  const m = OB36.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
+  const m = OB39.moment(), now = normalize(m.hours() * 60 + m.minutes(), cfg);
   const nudged = cfg.mainNudged || (cfg.mainNudged = {});
   for (const k of Object.keys(nudged)) if (k !== key) delete nudged[k];
   const sent = nudged[key] || (nudged[key] = []);
@@ -35559,7 +41888,7 @@ function promptMainlineGoal(plugin, file, label, line = null) {
     try {
       if (!goal) {
         await plugin.editTasks(file.path, [key], toTodo, { filter: (i) => i.doing && i.inheritedFrom == null, hint: line });
-        new OB36.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
+        new OB39.Notice(t("plugin.mainline_task_has_no_goal_tpl", { v0: label.slice(0, 24) }));
         return;
       }
       await plugin.journalQueue.enqueue(file, async () => {
@@ -35871,7 +42200,7 @@ function refreshOnlineLicense(plugin, { nowMs: nowMs2 = Date.now(), maxAgeMs = 0
 }
 
 // src/plugin/lifecycle-tools.js
-var OB37 = __toESM(require("obsidian"), 1);
+var OB40 = __toESM(require("obsidian"), 1);
 var SECRET_KEY_PREFIX = "nautilus-spiral-";
 function accessPluginSecret(plugin, id, value) {
   if (!hasSecretStorage2(plugin.app)) return "";
@@ -35907,7 +42236,7 @@ function applySecretStoragePolicy(plugin) {
   for (const key of enabled) plugin.settings[key] = false;
   try {
     const message = enabled.includes("googleCal") ? "settings.google_calendar_needs_encrypted_storage" : "settings.ical_needs_encrypted_storage";
-    new OB37.Notice(t(message), 1e4);
+    new OB40.Notice(t(message), 1e4);
   } catch {
   }
   return true;
@@ -35977,8 +42306,8 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
   if (plugin._updateCheckPromise) return plugin._updateCheckPromise;
   const run2 = (async () => {
     const fetchJson = async (url) => {
-      if (typeof OB37.requestUrl === "function") {
-        const res2 = await OB37.requestUrl({
+      if (typeof OB40.requestUrl === "function") {
+        const res2 = await OB40.requestUrl({
           url,
           headers: { Accept: "application/vnd.github+json", "User-Agent": "nautilus-spiral" }
         });
@@ -36001,12 +42330,12 @@ async function checkPluginUpdates(plugin, { manual = false } = {}) {
       if (shouldPromptUpdate(info.latestVersion, info.currentVersion, plugin.settings, { manual })) {
         plugin.promptUpdate(info);
       } else if (manual) {
-        new OB37.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
+        new OB40.Notice(t("plugin.already_latest_version_tpl", { v0: info.currentVersion || plugin.manifest?.version || "" }), 4e3);
       }
       return info;
     } catch (e) {
       if (manual && !plugin._unloaded) {
-        new OB37.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
+        new OB40.Notice(t("plugin.update_check_failed_tpl", { v0: String(e?.message || e) }), 6e3);
       }
       return null;
     }
@@ -36059,7 +42388,7 @@ function showUpdatePrompt(plugin, info) {
   });
   wrap.appendChild(bar);
   frag.appendChild(wrap);
-  noticeEl = new OB37.Notice(frag, 2e4);
+  noticeEl = new OB40.Notice(frag, 2e4);
 }
 function buildPluginDebugInfo(plugin) {
   return buildSanitizedDebugInfo({
@@ -36067,7 +42396,7 @@ function buildPluginDebugInfo(plugin) {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     platform: plugin.host.platform(),
     locale: getLocale(),
-    obsidianVersion: OB37.apiVersion || "",
+    obsidianVersion: OB40.apiVersion || "",
     hasAgentDeck: Boolean(plugin.agentDeck?.()),
     capabilities: plugin.host.capabilities,
     config: plugin.store.config,
@@ -36082,7 +42411,7 @@ async function copyPluginDebugInfo(plugin) {
   const info = typeof plugin.getDebugInfo === "function" ? plugin.getDebugInfo() : buildPluginDebugInfo(plugin);
   const text = JSON.stringify(info, null, 2);
   const ok = await plugin.host.writeClipboard(text);
-  new OB37.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
+  new OB40.Notice(t(ok ? "settings.debug_info_copied" : "settings.debug_info_copy_failed"));
   return ok;
 }
 function pruneStoredLogs(plugin) {
@@ -36095,22 +42424,22 @@ function pruneStoredLogs(plugin) {
     [cfg.pinnedTasks || (cfg.pinnedTasks = {}), 45],
     [cfg.mainLog || (cfg.mainLog = {}), 90]
   ]) {
-    const cutoff = OB37.moment().subtract(days, "days");
+    const cutoff = OB40.moment().subtract(days, "days");
     for (const k of Object.keys(store)) {
-      const d = OB37.moment(k, cfg.format, true);
+      const d = OB40.moment(k, cfg.format, true);
       if (!d.isValid() || d.isBefore(cutoff) || !store[k] || !Object.keys(store[k]).length) delete store[k];
     }
   }
-  const reasonCutoff = OB37.moment().subtract(180, "days");
+  const reasonCutoff = OB40.moment().subtract(180, "days");
   for (const rk of Object.keys(cfg.reviewReasons || (cfg.reviewReasons = {}))) {
     const dayPart = rk.split("|")[0] || "";
-    const d = OB37.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
+    const d = OB40.moment(dayPart, [cfg.format, "YYYY-MM-DD", "YYYY_MM_DD"], true);
     if (d.isValid() && d.isBefore(reasonCutoff, "day")) delete cfg.reviewReasons[rk];
   }
 }
 
 // src/plugin/notifier.js
-var OB38 = __toESM(require("obsidian"), 1);
+var OB41 = __toESM(require("obsidian"), 1);
 async function buildCapacityText(plugin) {
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
   if (!day.file || !day.C) return t("modals.no_daily_note_for_today_tpl", { v0: day.dayKey });
@@ -36146,7 +42475,7 @@ async function buildCapacityText(plugin) {
 async function buildTelegramReport(plugin, title = t("ai.nautilus_spiral")) {
   const date = plugin.today();
   const H = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const nowM = OB38.moment();
+  const nowM = OB41.moment();
   const weekdayNames = "日一二三四五六";
   const head = t("plugin.b_b_tpl", {
     v0: H(title),
@@ -36334,7 +42663,7 @@ Content-Type: image/png\r
         body.set(p, o);
         o += p.length;
       }
-      await OB38.requestUrl({
+      await OB41.requestUrl({
         url: api("sendPhoto"),
         method: "POST",
         contentType: `multipart/form-data; boundary=${boundary}`,
@@ -36347,7 +42676,7 @@ Content-Type: image/png\r
     console.error("[nautilus-spiral] 螺旋图发不出去，只发文字", e);
   }
   if (!text) return sentPhoto;
-  await OB38.requestUrl({
+  await OB41.requestUrl({
     url: api("sendMessage"),
     method: "POST",
     contentType: "application/json",
@@ -36362,7 +42691,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   out.push(t("plugin.done_unfinished_tpl", { v0: done, v1: open }));
   let M = precomputedMain;
   if (!M && plugin.settings.showMain !== false) {
-    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB38.moment(dayKey, plugin.settings.format)));
+    const mf = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(OB41.moment(dayKey, plugin.settings.format)));
     if (isVaultFile(mf)) M = mainOf(await plugin.app.vault.cachedRead(mf));
   }
   if (M && M.total) {
@@ -36378,7 +42707,7 @@ async function buildDayTail(plugin, dayKey, items, precomputedMain = null) {
   if (plugin.settings.showDayReview !== false) {
     const isToday = dayKey === plugin.today().format(plugin.settings.format);
     if (items.some((i) => i.kind === "task" && i.worked === void 0)) {
-      const m = OB38.moment();
+      const m = OB41.moment();
       applyWork(items, plugin.settings, dayKey, normalize(m.hours() * 60 + m.minutes(), plugin.settings), isToday ? 0 : -1, resolveDayBounds(plugin.settings, dayKey).bounds);
     }
     const s = dayReview(items, plugin.settings, { live: isToday, auto: plugin.autoKeys(dayKey) }).summary;
@@ -36438,7 +42767,7 @@ async function sendDiscordNotification(plugin, text) {
   const webhook = String(plugin.secret("discord-webhook") || "").trim();
   if (isValidDiscordWebhook(webhook)) {
     try {
-      const r = await OB38.requestUrl({
+      const r = await OB41.requestUrl({
         url: webhook,
         method: "POST",
         contentType: "application/json",
@@ -36524,7 +42853,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     row.style.marginTop = "6px";
     row.style.display = "flex";
     row.style.gap = "6px";
-    const notice = new OB38.Notice(frag, 15e3);
+    const notice = new OB41.Notice(frag, 15e3);
     for (const k of actionKeys) {
       const btn = row.appendChild(document.createElement("button"));
       btn.textContent = k;
@@ -36538,7 +42867,7 @@ function showLocalNotification(plugin, title, body, file, line, actions = {}) {
     }
     return;
   }
-  if (!notified) new OB38.Notice(`${title}
+  if (!notified) new OB41.Notice(`${title}
 ${body}`, 8e3);
 }
 function sayNotification(plugin, title, body, file, line) {
@@ -36549,7 +42878,7 @@ ${body}`).then((sent) => {
 }
 
 // src/plugin/ai-cache.js
-var OB39 = __toESM(require("obsidian"), 1);
+var OB42 = __toESM(require("obsidian"), 1);
 function aiCalendarSig(cfg) {
   return `${journalDayCutoff(cfg)}|${cfg.format}`;
 }
@@ -36596,7 +42925,7 @@ async function loadAiFileCache(plugin, ai) {
   }
 }
 function buildAiCachePayload(ai) {
-  const cut = OB39.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
+  const cut = OB42.moment().subtract(AI_FRESH_DAYS + 7, "days").format("YYYY_MM_DD");
   const files = [];
   for (const [p, fc] of ai.files) {
     const days = [...fc.days].filter(([k]) => k >= cut).map(([k, d]) => [k, { prompts: d.prompts || 0, sess: [...d.sess] }]);
@@ -36658,7 +42987,10 @@ async function getOrScanAiUsage(plugin, { skipScan = false } = {}) {
     plugin._aiStoreVer = (plugin._aiStoreVer || 0) + 1;
   }
   if (skipScan) return plugin.aiStore;
-  const reindex = plugin._ai && aiCalendarSig(plugin._ai.cfg) !== aiCalendarSig(plugin.settings);
+  const sig = aiCalendarSig(plugin.settings);
+  const reindex = Boolean(
+    plugin._ai && aiCalendarSig(plugin._ai.cfg) !== sig || plugin.aiStore.calendar && plugin.aiStore.calendar !== sig
+  );
   if (plugin.host.capabilities.localAiScan && !plugin._aiBusy && (reindex || Date.now() - (plugin._aiAt || 0) > 55e3)) {
     plugin.scanAi();
   }
@@ -36668,13 +43000,17 @@ async function runAiUsageScan(plugin) {
   if (plugin.deckAiStore() || !plugin.host.capabilities.localAiScan) return;
   plugin._aiBusy = true;
   try {
-    if (!plugin._ai || aiCalendarSig(plugin._ai.cfg) !== aiCalendarSig(plugin.settings)) {
+    const sig = aiCalendarSig(plugin.settings);
+    const calChanged = Boolean(
+      plugin.aiStore.calendar && plugin.aiStore.calendar !== sig || plugin._ai && aiCalendarSig(plugin._ai.cfg) !== sig
+    );
+    if (!plugin._ai || aiCalendarSig(plugin._ai.cfg) !== sig) {
       plugin._ai = new AiUsage({ ...plugin.settings }, plugin.host);
     }
     const ai = plugin._ai;
     Object.assign(ai.cfg, plugin.settings);
     await loadAiFileCache(plugin, ai);
-    if (!ai.dshApi.size) {
+    if (!ai.dshApi.size && !calChanged) {
       for (const [k, v] of Object.entries(plugin.aiStore.days || {})) {
         if (!v || !v.by || !v.by.dsh) continue;
         const d = aiPick(v, { aiAgents: { dsh: true }, aiPrimary: "dsh" });
@@ -36684,7 +43020,7 @@ async function runAiUsageScan(plugin) {
         }
       }
     }
-    const upgrade = plugin.aiStore.v !== AI_STORE_V;
+    const upgrade = plugin.aiStore.v !== AI_STORE_V || calChanged;
     const since = plugin.aiStore.backfilled && !upgrade ? Date.now() - (AI_FRESH_DAYS + 2) * 864e5 : 0;
     const scanSince = ai.files.size && plugin.aiStore.backfilled && !upgrade ? ai._lastScan ? Math.max(since, ai._lastScan - 12e4) : Date.now() - 2 * 864e5 : since;
     const scanStarted = Date.now(), prevSig = aiBytesSignature(ai);
@@ -36695,10 +43031,12 @@ async function runAiUsageScan(plugin) {
     if (aiOn(plugin.settings).includes("dsh")) {
       for (const k of await ai.fetchDshApi(ai.dshDays(AI_FRESH_DAYS))) touched.add(k);
     }
+    if (calChanged) plugin.aiStore.days = {};
     const changed = ai.merge(plugin.aiStore, touched, upgrade) || !plugin.aiStore.backfilled || upgrade || plugin._aiDirty;
     plugin._aiDirty = false;
     plugin.aiStore.backfilled = true;
     plugin.aiStore.v = AI_STORE_V;
+    plugin.aiStore.calendar = sig;
     if (changed) {
       plugin._aiStoreVer = (plugin._aiStoreVer || 0) + 1;
       await plugin.host.writeVaultJson(plugin.app?.vault?.adapter, plugin.aiStorePath, plugin.aiStore);
@@ -36952,11 +43290,11 @@ async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs
 }
 
 // src/plugin/pomodoro-controller.js
-var OB41 = __toESM(require("obsidian"), 1);
+var OB44 = __toESM(require("obsidian"), 1);
 
 // src/ui/modals/pomodoro-done-modal.js
-var OB40 = __toESM(require("obsidian"), 1);
-var PomodoroDoneModal = class extends OB40.Modal {
+var OB43 = __toESM(require("obsidian"), 1);
+var PomodoroDoneModal = class extends OB43.Modal {
   constructor(app, plugin, rec, opts = {}) {
     super(app);
     this.plugin = plugin;
@@ -37116,7 +43454,7 @@ async function startPomodoroSession(plugin, minutes = null, taskSpec = null) {
         }
         const cur = lines[ln];
         if (cur == null) return 0;
-        const next = toKeyword(cur, "DOING", OB41.moment().format("HH:mm"));
+        const next = toKeyword(cur, "DOING", OB44.moment().format("HH:mm"));
         if (next === cur) return 0;
         lines[ln] = next;
         nextRaw = next;
@@ -37151,14 +43489,14 @@ async function startPomodoroSessionAtCursor(plugin, editor, view) {
   const file = view?.file;
   const todayPath = plugin.journalPath(plugin.today());
   if (!isVaultFile(file) || file.path !== todayPath) {
-    new OB41.Notice(t("plugin.use_this_on_a_task"));
+    new OB44.Notice(t("plugin.use_this_on_a_task"));
     return null;
   }
   const line = editor.getCursor().line;
   const dayKey = plugin.today().format(plugin.settings.format);
   const item = parseJournal(editor.getValue(), plugin.settings).find((i) => i.kind === "task" && i.line === line);
   if (!item || item.state === "done" || isAutoTask(item, plugin.autoKeys(dayKey))) {
-    new OB41.Notice(t("plugin.current_line_is_not_an"));
+    new OB44.Notice(t("plugin.current_line_is_not_an"));
     return null;
   }
   return startPomodoroSession(plugin, null, { file, dayKey, item });
@@ -37219,7 +43557,7 @@ async function completePomodoroSession(plugin) {
   if (!done) return;
   if (!done.task) plugin._pomoModalTask = null;
   const doneLabel = done.task?.label || done.label || "";
-  new OB41.Notice(
+  new OB44.Notice(
     t("plugin.pomodoro_done_tpl", {
       v0: dur(done.minutes),
       v1: doneLabel ? ` · ${doneLabel}` : ""
@@ -37241,7 +43579,7 @@ async function setPomodoroTaskKeywordState(plugin, taskRef, kw) {
   const n = await plugin.editFile(file, (lines) => {
     const cur = lines[targetLine];
     if (cur == null) return 0;
-    const next = toKeyword(cur, kw, OB41.moment().format("HH:mm"), { hasClock });
+    const next = toKeyword(cur, kw, OB44.moment().format("HH:mm"), { hasClock });
     if (next === cur) return 0;
     lines[targetLine] = next;
     nextRaw = next;
@@ -37266,7 +43604,7 @@ async function openPomodoroTaskLine(plugin, taskRef) {
 }
 
 // src/plugin/review-runner.js
-var OB43 = __toESM(require("obsidian"), 1);
+var OB46 = __toESM(require("obsidian"), 1);
 
 // src/core/ai-planner.js
 var AI_ICON = AUTO_MARK.trim();
@@ -37643,6 +43981,20 @@ function buildRulesLines(zh) {
     "- Energy level / constraints:"
   ];
 }
+function buildDeckProjectLines(deckProjects, zh) {
+  const picks = selectPriorityDeckProjects(deckProjects, [], 5);
+  if (!picks.length) return [];
+  const lines = [zh ? "- **Agent Deck 活跃项目与目标边界**：" : "- **Active Agent Deck Projects & Goals**:"];
+  for (const p of picks) {
+    const tags = [p.priority ? `[${p.priority}]` : "", p.pinned ? zh ? "置顶" : "Pinned" : ""].filter(Boolean).join(" ");
+    const parts = [];
+    if (p.goals) parts.push(`Goals: ${p.goals.slice(0, 120)}`);
+    if (p.nonGoals) parts.push(`Non-Goals: ${p.nonGoals.slice(0, 100)}`);
+    if (!p.goals && !p.nonGoals && p.ruleSummary) parts.push(`Scope: ${p.ruleSummary.slice(0, 120)}`);
+    lines.push(`  - ${tags ? `${tags} ` : ""}**${p.name}**${parts.length ? ` — ${parts.join(" · ")}` : ""}`);
+  }
+  return lines;
+}
 function formatAiPlanningPrompt({
   targetDateStr = "",
   targetLabel = "",
@@ -37656,15 +44008,18 @@ function formatAiPlanningPrompt({
   autoKeys = null,
   history = null,
   reviewSummary = null,
+  deckProjects = [],
   zh = isZh()
 } = {}) {
   const title = zh ? `请作为我的务实日程规划助手，根据下面来自 Obsidian **Nautilus Spiral（螺旋日程）** 的真实时间消费数据，帮我合理安排 **${targetDateStr || "今天"}** 的工作计划：` : `Act as a realistic daily work planner. Using my real time-consumption history from Obsidian **Nautilus Spiral**, help me plan **${targetDateStr || "today"}**:`;
+  const projLines = buildDeckProjectLines(deckProjects, zh);
   return [
     title,
     "",
     ...buildLegendLines(cfg, zh),
     "",
     ...buildHistoryLines(history, reviewSummary, zh),
+    ...projLines.length ? ["", ...projLines] : [],
     "",
     ...buildDaySnapshotLines({ targetDateStr, targetLabel, isToday, nowMin, S, E, dayItems, C, autoKeys, zh }),
     "",
@@ -37699,7 +44054,7 @@ function buildAiPlannerSkillMarkdown() {
     "    - `state.workLog` (`workLog[dayKey][taskKey] = [[startMin, endMin | null], ...]` in **minutes from 00:00**; `null` means an active/unclosed timer—never subtract `null` or assume uninterrupted focus since `startMin`), `state.pinnedTasks`",
     "  - `overview-cache.json` (`v: 3`, caches **past** days only, up to 400 days — **today is never cached**, and entries may lag behind recent note edits; `mtime` is **epoch milliseconds**, and `line` across `segs`/`pts`/`open`/`est` is **0-based**, so add `1` for human line numbers; always check latest date, `has`, and `mtime`):",
     '    - `entries["YYYY-MM-DD"].summary`:',
-    "      - `segs`: `[{ a, b, k, l, line }]` — `a`/`b` are **minutes from 00:00** (`>= 1440` occurs both before `dayCutoff` AND for post-midnight spans inside `dayEnd > 24`, even when `dayCutoff = 0`); `k` in `main | plan | unplan | event | game | ai` (**guard**: older cache rows under `unplan` may still carry `🤖` in `l`—exclude `l` containing `🤖` when summing human focus)",
+    "      - `segs`: `[{ a, b, k, l, line }]` — `a`/`b` are **minutes from 00:00** (`>= 1440` occurs before `dayCutoff` or in explicit cross-midnight ranges such as `22:00-01:30`); `k` in `main | plan | unplan | event | game | ai` (**guard**: older cache rows under `unplan` may still carry `🤖` in `l`—exclude `l` containing `🤖` when summing human focus)",
     "      - `pts`: `[{ t, k, l, line, hasSeg, isAi? }]` — completion timestamps in minutes (`k`: `mainDone | done`)",
     "      - `ai`: `[[a, b]]` — deduplicated AI wall-clock spans (do **not** sum `summary.ai`, `segs[k=ai]`, and inline `- ⏱` spans together); `aiSessions`: raw logged session/segment counter (check for outlier values before interpreting)",
     "      - `mainTotal`, `mainDone`, `main`: mainline items; `open`: unfinished items `{ l, line, p?, est? }`",
@@ -37717,7 +44072,7 @@ function buildAiPlannerSkillMarkdown() {
     "- **Mainline**: `[#A]` (top 1–3 priorities; `[#B]`/`[#C]` are secondary).",
     "- **Actual spans**: `- ⏱ HH:MM–HH:MM · 共 Xm` / `total Xm` indented beneath a task. When paused/interrupted, wall-clock span can exceed active sum (`共 Xm` / `total Xm`)—use active `共 Xm` for effort duration and the interval union of spans for clock coverage, never double-counting; if a human line carries AI token tags or an indented `🤖` child, do not fold `🤖` machine time into human focus minutes.",
     "- **AI parallel items**: lines containing `🤖` are AI-assisted/delegated work; do **not** add human estimates or manual `- ⏱` blocks to pure `🤖` entries.",
-    "- **Day cutoff & overnight**: times earlier than `dayCutoff` or post-midnight spans inside `dayEnd > 24` belong to that journal day (`a >= 1440` in `overview-cache.json`).",
+    "- **Day cutoff & overnight**: times earlier than `dayCutoff` (or explicit cross-midnight ranges ending after 24:00) belong to that journal day (`a >= 1440` or `b > 1440` in `overview-cache.json`).",
     "",
     "## 4. Planning Workflow & Guardrails",
     "1. Try the **Fast Path** (`getAiPlanningContext`) first; fall back to `data.json` + `overview-cache.json` + `overview-meta.json` when offline, always checking cache freshness (`latest date`, `has`, `mtime`) and reading today's (plus missing/stale recent) daily notes directly.",
@@ -37736,10 +44091,10 @@ function buildAiPlannerSkillMarkdown() {
 }
 
 // src/plugin/overview-service.js
-var OB42 = __toESM(require("obsidian"), 1);
+var OB45 = __toESM(require("obsidian"), 1);
 var CACHE_RETENTION_DAYS = 450;
 var yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
-function overviewCfgSig(cfg = {}) {
+function overviewCfgSig(cfg = {}, projectRegistry = null) {
   return [
     OVERVIEW_CACHE_VERSION,
     cfg.format || "YYYY-MM-DD",
@@ -37749,7 +44104,8 @@ function overviewCfgSig(cfg = {}) {
     journalDayCutoff(cfg),
     cfg.defaultDur ?? 15,
     cfg.topLevelBudgetOnly ? 1 : 0,
-    cfg.priorityMarkers || ""
+    cfg.priorityMarkers || "",
+    projectRegistry?.sig || ""
   ].join("|");
 }
 async function ensureOverviewCache(plugin, cfgSig) {
@@ -37812,7 +44168,8 @@ async function loadOverviewHistory(plugin, {
   signal = null
 } = {}) {
   const cfg = plugin.settings;
-  const cfgSig = overviewCfgSig(cfg);
+  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.() || null;
+  const cfgSig = overviewCfgSig(cfg, projectRegistry);
   const cache = await ensureOverviewCache(plugin, cfgSig);
   const today = plugin.today();
   const todayStr = today.format("YYYY-MM-DD");
@@ -37861,7 +44218,8 @@ async function loadOverviewHistory(plugin, {
       bounds,
       aiDay: aiDay2,
       gameSegs,
-      autoKeys
+      autoKeys,
+      projectRegistry
     });
     rawByOffset[offsetBack] = summary;
     if (!isToday) {
@@ -38001,12 +44359,12 @@ async function appendOverviewNoteToJournal(plugin, dateStr, path, noteText) {
       lines.push(line);
       return 1;
     });
-    new OB42.Notice(t("overview.note_written_journal"));
+    new OB45.Notice(t("overview.note_written_journal"));
     await plugin.openLine(file, targetLine);
     return true;
   }
   await plugin.host?.writeClipboard?.(line);
-  new OB42.Notice(t("overview.note_copied_no_journal"));
+  new OB45.Notice(t("overview.note_copied_no_journal"));
   return false;
 }
 async function appendOverviewSuggestionToToday(plugin, markdown) {
@@ -38023,7 +44381,7 @@ async function appendOverviewSuggestionToToday(plugin, markdown) {
     return 1;
   });
   await plugin.openLine(file, targetLine);
-  new OB42.Notice(t("reviewView.appended_review_card_to_today"));
+  new OB45.Notice(t("reviewView.appended_review_card_to_today"));
   return true;
 }
 
@@ -38053,12 +44411,12 @@ async function buildDayReviewStatusData(plugin) {
   };
   if (!d.file) return d;
   const auto = plugin.autoKeys(dayKey);
-  const base = OB43.moment(dayKey, cfg.format).valueOf();
+  const base = OB46.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const open = items.filter((tk) => isScheduledTask(tk) && tk.state === "open");
   d.doing = open.filter((tk) => tk.doing).map((tk) => {
     const seg = (work[workKey(tk.label)] || []).find((s) => s[1] == null);
-    return { item: tk, auto: isAutoTask(tk, auto), since: seg ? base + seg[0] * 6e4 : null, spent: tk.spentToday };
+    return { item: tk, auto: isAutoTask(tk, auto), since: seg ? base + normalizePersistedMinute(seg[0], cfg) * 6e4 : null, spent: tk.spentToday };
   });
   d.suspended = plan.suspended;
   d.next = plan.queue.filter((tk) => !tk.doing && tk.segments.length > tk.workedN).sort((a, b) => a.segments[a.workedN][0] - b.segments[b.workedN][0]).slice(0, 5);
@@ -38076,7 +44434,7 @@ async function showDoingAiModal(plugin) {
   const cfg = plugin.settings;
   const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: false });
   if (!day.file) {
-    new OB43.Notice(t("plugin.no_daily_note_for_today"));
+    new OB46.Notice(t("plugin.no_daily_note_for_today"));
     return;
   }
   if (plugin.host?.capabilities?.desktop && !plugin._aiBusy) await plugin.scanAi();
@@ -38096,7 +44454,7 @@ async function showDoingAiModal(plugin) {
     groups.push({ name: t("plugin.sessions_running_now_that_match"), list: live });
   }
   if (!doing.length && !live.length) {
-    new OB43.Notice(t("plugin.nothing_in_progress_and_no"));
+    new OB46.Notice(t("plugin.nothing_in_progress_and_no"));
     return;
   }
   new AiSessionsModal(plugin, t("plugin.what_you_re_doing_agent"), groups).open();
@@ -38104,28 +44462,33 @@ async function showDoingAiModal(plugin) {
 function getReviewFileCache(plugin) {
   const cfg = plugin.settings;
   const maxCache = plugin._revFileCache || (plugin._revFileCache = /* @__PURE__ */ new Map());
-  const cacheSig = `${cfg.format}|${cfg.dayStart}|${cfg.dayEnd}|${cfg.defaultDur}`;
+  const cacheSig = `${cfg.format}|${cfg.dayStart}|${cfg.dayEnd}|${journalDayCutoff(cfg)}|${cfg.defaultDur}`;
   if (plugin._revFileSig !== cacheSig) {
     maxCache.clear();
     plugin._revFileSig = cacheSig;
   }
   return maxCache;
 }
-async function loadCachedDayEstimateRows(plugin, file, dayKey, auto) {
+async function loadCachedDayActivity(plugin, file, dayKey, auto) {
   const cfg = plugin.settings;
   const maxCache = getReviewFileCache(plugin);
   const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
   const prev = maxCache.get(file.path);
-  if (prev && prev.mtime === file.stat.mtime && prev.workSnap === workSnap) {
-    return prev.rows;
+  if (prev && prev.mtime === file.stat.mtime && prev.workSnap === workSnap && prev.hasHumanActivity != null) {
+    return prev;
   }
   const text = await plugin.app.vault.cachedRead(file);
   const lines = splitLines(text);
   const items = parseJournal(text, cfg);
   applyWork(items, cfg, dayKey, 0, -1, {});
   const fileRows = extractEstimateRows(items, lines, { dayKey, path: file.path, auto });
-  maxCache.set(file.path, { mtime: file.stat.mtime, workSnap, rows: fileRows });
-  return fileRows;
+  const hasHumanActivity = items.some((tk) => !isAutoTask(tk, auto) && (tk.kind === "event" || tk.state === "done" || tk.doing || hasRecordedTaskWork(tk)));
+  const entry = { mtime: file.stat.mtime, workSnap, rows: fileRows, hasHumanActivity };
+  maxCache.set(file.path, entry);
+  return entry;
+}
+async function loadCachedDayEstimateRows(plugin, file, dayKey, auto) {
+  return (await loadCachedDayActivity(plugin, file, dayKey, auto)).rows;
 }
 async function computeEstimatedVsActualReview(plugin, days) {
   const cfg = plugin.settings;
@@ -38142,7 +44505,7 @@ async function computeEstimatedVsActualReview(plugin, days) {
   }
   return summarizeEstimateRows(rows, days);
 }
-async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
+async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0, rangeOpts = null) {
   const cfg = plugin.settings;
   const today = plugin.today();
   let start, end, label;
@@ -38155,16 +44518,34 @@ async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
     start = m.clone().startOf("month");
     end = m.clone().endOf("month");
     label = m.format(t("plugin.mmmm_yyyy"));
+  } else if (mode === "custom") {
+    end = rangeOpts?.endDate ? OB46.moment(rangeOpts.endDate, "YYYY-MM-DD").startOf("day") : today.clone().startOf("day");
+    if (!end.isValid?.() || end.isAfter(today, "day")) end = today.clone().startOf("day");
+    if (rangeOpts?.startDate) {
+      start = OB46.moment(rangeOpts.startDate, "YYYY-MM-DD").startOf("day");
+      if (!start.isValid?.()) start = end.clone();
+    } else {
+      const nDays = Math.max(1, Math.min(400, Math.floor(Number(rangeOpts?.days) || 7)));
+      start = end.clone().subtract(nDays - 1, "days");
+    }
+    if (start.isAfter(end, "day")) start = end.clone();
+    if (end.diff(start, "days") + 1 > 400) start = end.clone().subtract(399, "days");
+    const spanDays = end.diff(start, "days") + 1;
+    label = spanDays === 1 ? start.format(t("plugin.ddd_mmm_d_yyyy")) : t("overview.range_span_tpl", { v0: start.format("YYYY-MM-DD"), v1: end.format("YYYY-MM-DD"), v2: spanDays });
   } else {
     const w = today.clone().add(offset, "weeks");
     start = w.clone().startOf("isoWeek");
     end = w.clone().endOf("isoWeek");
     label = `${start.format("M/D")}–${end.format("M/D")} (${w.isoWeekYear()}-W${pad(w.isoWeek())})`;
   }
+  const fullEnd = end.clone();
   if (end.isAfter(today, "day")) end = today.clone();
+  const isPartialPeriod = mode !== "day" && mode !== "custom" && fullEnd.isAfter(today, "day");
+  const elapsedDays = Math.max(1, end.diff(start, "days") + 1);
   const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
+  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.() || null;
   const gLog = cfg.trackGames ? await plugin.gameLog() : null;
-  const nowM = OB43.moment();
+  const nowM = OB46.moment();
   const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
   const snapshots = [];
   const autoKeysByDay = {};
@@ -38200,26 +44581,92 @@ async function computePeriodReviewDashboard(plugin, mode = "week", offset = 0) {
       pomoInterrupted: (cfg.pomodoroInterrupted || {})[dayKey] || [],
       calItems: calSnap?.items || []
     });
+    if (snapshots.length % 20 === 0) await new Promise((r) => setTimeout(r, 0));
   }
   const weeklyRows = [];
+  let histActiveDays = 0;
+  let histAiActiveDays = 0;
+  let histHumanActiveDays = 0;
   for (let i = 0; i < 56; i++) {
     const d = today.clone().subtract(i, "days");
-    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
-    if (!isVaultFile(f)) continue;
     const key = d.format(cfg.format);
-    const wkLabel = `${d.isoWeekYear()}-W${pad(d.isoWeek())}`;
-    const auto = autoKeysByDay[key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : /* @__PURE__ */ new Set());
-    for (const r of await loadCachedDayEstimateRows(plugin, f, key, auto)) {
-      weeklyRows.push({ ...r, weekLabel: wkLabel });
+    const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
+    const aiPicked = aiPick(aiStore?.days?.[key], cfg);
+    const hasAi = Boolean((aiPicked?.wall || 0) > 0 || (aiPicked?.list?.length || 0) > 0 || (aiPicked?.segs?.length || 0) > 0);
+    let hasHuman = Object.keys((cfg.workLog || {})[key] || {}).length > 0 || ((cfg.pomodoroHistory || {})[key] || []).length > 0 || (gLog?.days?.[key] || []).length > 0;
+    if (isVaultFile(f)) {
+      const wkLabel = `${d.isoWeekYear()}-W${pad(d.isoWeek())}`;
+      const auto = autoKeysByDay[key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : /* @__PURE__ */ new Set());
+      const act = await loadCachedDayActivity(plugin, f, key, auto);
+      if (act.hasHumanActivity) hasHuman = true;
+      for (const r of act.rows) {
+        weeklyRows.push({ ...r, weekLabel: wkLabel });
+      }
+    }
+    if (hasAi) histAiActiveDays++;
+    if (hasHuman) histHumanActiveDays++;
+    if (hasAi || hasHuman) histActiveDays++;
+  }
+  const prevProjectMins = {};
+  if (aiStore?.days) {
+    let pStart, pEnd, pFullEnd;
+    if (mode === "day") {
+      pStart = start.clone().subtract(1, "days");
+      pEnd = pStart.clone();
+    } else if (mode === "month") {
+      const pm = start.clone().subtract(1, "months");
+      pStart = pm.clone().startOf("month");
+      pFullEnd = pm.clone().endOf("month");
+      pEnd = isPartialPeriod ? pStart.clone().add(elapsedDays - 1, "days") : pFullEnd;
+      if (pEnd.isAfter(pFullEnd, "day")) pEnd = pFullEnd;
+    } else if (mode === "custom") {
+      pEnd = start.clone().subtract(1, "days");
+      pStart = pEnd.clone().subtract(elapsedDays - 1, "days");
+    } else {
+      pStart = start.clone().subtract(7, "days");
+      pFullEnd = pStart.clone().add(6, "days");
+      pEnd = isPartialPeriod ? pStart.clone().add(elapsedDays - 1, "days") : pFullEnd;
+      if (pEnd.isAfter(pFullEnd, "day")) pEnd = pFullEnd;
+    }
+    for (let pd = pStart.clone(); !pd.isAfter(pEnd, "day"); pd.add(1, "days")) {
+      const pk = pd.format(cfg.format);
+      const pAi = aiPick(aiStore.days[pk], cfg);
+      for (const s of pAi?.list || []) {
+        if (!s) continue;
+        const pDir = s.dir || (s.cwd ? s.cwd.replace(/\\/g, "/").split("/").filter(Boolean).pop() : "") || "";
+        const res = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir: pDir, proj: s.proj, project: s.project, sid: s.sid });
+        if (res.hidden) continue;
+        const pName = res.name || normalizeAiProjectName(s.proj || s.project || pDir);
+        const lk = looseProjKey(pName);
+        if (!lk) continue;
+        const mins = Number(s.min) > 0 ? Number(s.min) : Math.round(unionMin(s.segs || []));
+        if (!(mins > 0)) continue;
+        const prev = prevProjectMins[lk] || { name: pName, agentMin: 0, sessions: 0 };
+        prev.agentMin += mins;
+        prev.sessions += 1;
+        prevProjectMins[lk] = prev;
+      }
     }
   }
   return buildPeriodReview(snapshots, cfg, {
     mode,
     label,
+    startDate: start.format("YYYY-MM-DD"),
+    endDate: end.format("YYYY-MM-DD"),
     reasons: cfg.reviewReasons || {},
     autoKeysByDay,
     fullWorkLog: cfg.workLog || {},
     weeklyRows,
+    historyStats: {
+      activeDays: histActiveDays,
+      aiActiveDays: histAiActiveDays,
+      humanActiveDays: histHumanActiveDays,
+      spanDays: 56
+    },
+    projectRegistry,
+    prevProjectMins,
+    isPartialPeriod,
+    periodElapsedDays: elapsedDays,
     hasDeck: Boolean(plugin.agentDeck())
   });
 }
@@ -38268,6 +44715,7 @@ async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
   } catch {
     history = null;
   }
+  const deckProjects = (plugin.agentDeckBridge?.getProjectRegistry?.()?.projects || []).filter((p) => !p.hidden);
   const targetLabel = day.date.format(t("plugin.ddd_mmm_d_yyyy"));
   const prompt = formatAiPlanningPrompt({
     targetDateStr: dateStr,
@@ -38281,7 +44729,8 @@ async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
     C,
     autoKeys: typeof plugin.autoKeys === "function" ? plugin.autoKeys(day.dayKey) : null,
     history,
-    reviewSummary
+    reviewSummary,
+    deckProjects
   });
   let timezone = "";
   try {
@@ -38311,7 +44760,7 @@ async function buildAiPlanningContextForDay(plugin, { offset = 0 } = {}) {
 }
 async function enforceAiPlannerProAccess(plugin) {
   const { allowed } = await requireProFeature(plugin, PRO_SCOPES.AI_PLANNER, {
-    notify: (key, ms) => new OB43.Notice(t(key), ms)
+    notify: (key, ms) => new OB46.Notice(t(key), ms)
   });
   return allowed;
 }
@@ -38320,7 +44769,7 @@ async function copyAiPlanningPrompt(plugin, { offset = 0 } = {}) {
   try {
     const { prompt } = await buildAiPlanningContextForDay(plugin, { offset });
     if (!await plugin.host.writeClipboard(prompt)) throw new Error("clipboard unavailable");
-    new OB43.Notice(t(offset === 1 ? "reviewView.copied_ai_plan_tomorrow" : "reviewView.copied_ai_plan_today"), 5e3);
+    new OB46.Notice(t(offset === 1 ? "reviewView.copied_ai_plan_tomorrow" : "reviewView.copied_ai_plan_today"), 5e3);
     return prompt;
   } catch (e) {
     console.error("[nautilus-spiral] copy AI planning prompt failed", e);
@@ -38331,7 +44780,7 @@ async function copyAiPlannerSkill(plugin) {
   try {
     const skill = buildAiPlannerSkillMarkdown();
     if (!await plugin.host.writeClipboard(skill)) throw new Error("clipboard unavailable");
-    new OB43.Notice(t("reviewView.copied_ai_skill"), 4e3);
+    new OB46.Notice(t("reviewView.copied_ai_skill"), 4e3);
     return skill;
   } catch (e) {
     console.error("[nautilus-spiral] copy AI planner skill failed", e);
@@ -38368,7 +44817,7 @@ async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
   return prompt;
 }
 function openAiPlanMenu(plugin, event) {
-  const menu = new OB43.Menu();
+  const menu = new OB46.Menu();
   menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 0 })));
   menu.addItem((mi) => mi.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => copyAiPlanningPrompt(plugin, { offset: 1 })));
   if (typeof plugin.agentDeck?.()?.delegateDrop === "function") {
@@ -38381,7 +44830,7 @@ function openAiPlanMenu(plugin, event) {
 }
 
 // src/plugin/widget-bridge.js
-var OB44 = __toESM(require("obsidian"), 1);
+var OB47 = __toESM(require("obsidian"), 1);
 async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive = false } = {}) {
   const cfg = plugin.settings;
   const vaultName = plugin.app.vault?.getName?.() || "";
@@ -38410,12 +44859,12 @@ async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive
     goal: (goalUnder(lines, tk.line) || {}).text || "",
     link: link(day, "main", tk.label, ids.get(tk.line))
   };
-  const base = OB44.moment(dayKey, cfg.format).valueOf();
+  const base = OB47.moment(dayKey, cfg.format).valueOf();
   const work = (cfg.workLog || {})[dayKey] || {};
   const A = new Set(M ? M.tasks.map((tk) => tk.line) : []);
   const doing = !jf ? null : doingItems.map((i) => {
     const seg = (work[workKey(i.label)] || []).find((x) => x[1] == null);
-    const m = seg ? seg[0] : i.startedAt;
+    const m = seg ? normalizePersistedMinute(seg[0], cfg) : i.startedAt;
     return { label: i.label, main: A.has(i.line), start: m != null ? base + m * 6e4 : null, link: link(day, "doing", i.label, ids.get(i.line)) };
   });
   const todos = (await (plugin.todoScan ? plugin.todoScan() : scanVaultTodos(plugin))).flatMap(([path, v]) => v.tasks.map((tk) => ({ path, ...tk })));
@@ -38742,7 +45191,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
       hit = parsed.find((i) => isOwnDoingTask(i) && workKey(i.label) === targetKey) || parsed.find((i) => i.kind === "task" && i.state === "open" && workKey(i.label) === targetKey);
     }
     if (!hit) return 0;
-    const nowStr = OB44.moment().format("HH:mm");
+    const nowStr = OB47.moment().format("HH:mm");
     const next = cmd.done ? hit.clock ? toKeyword(lines[hit.line], "DONE", nowStr, { hasClock: true }) : markDone(lines[hit.line], nowStr) : markUndone(lines[hit.line]);
     if (next === lines[hit.line]) return 0;
     lines[hit.line] = next;
@@ -38752,7 +45201,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
 }
 
 // src/plugin/nautilus-spiral.js
-var NautilusSpiral = class extends OB45.Plugin {
+var NautilusSpiral = class extends OB48.Plugin {
   get host() {
     if (!this._host) this._host = defaultHost;
     return this._host;
@@ -38774,7 +45223,7 @@ var NautilusSpiral = class extends OB45.Plugin {
       this._agentDeckBridge = new ObsidianAgentDeckBridge(
         () => this.agentDeck(),
         (dayKey, format) => {
-          const d = OB45.moment(dayKey, format || this.settings?.format, true);
+          const d = OB48.moment(dayKey, format || this.settings?.format, true);
           return d.isValid() ? d.format("YYYY_MM_DD") : "";
         }
       );
@@ -38796,7 +45245,7 @@ var NautilusSpiral = class extends OB45.Plugin {
         this.secret("discord-webhook", legacyWebhook);
       } else if (!hasKeychain && isValidDiscordWebhook(legacyWebhook)) {
         try {
-          new OB45.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
+          new OB48.Notice(t("plugin.legacy_discord_webhook_in_data"), 1e4);
         } catch {
         }
       }
@@ -38815,7 +45264,7 @@ var NautilusSpiral = class extends OB45.Plugin {
     this.pastDayCache = /* @__PURE__ */ new Map();
     this.cal = new MacCalendar(this.host);
     const http = async (req) => {
-      const r = await OB45.requestUrl({ ...req, throw: false });
+      const r = await OB48.requestUrl({ ...req, throw: false });
       let json = null, text = "";
       try {
         json = r.json;
@@ -38855,9 +45304,9 @@ var NautilusSpiral = class extends OB45.Plugin {
       applyCommand: (cmd) => this.widgetApply(cmd)
     };
     this.api = createNautilusSpiralApi(this, { schemaVersion: SETTINGS_SCHEMA_VERSION });
-    this.saveSoon = OB45.debounce(() => this.saveData(this.settings), 1e3, true);
+    this.saveSoon = OB48.debounce(() => this.saveData(this.settings), 1e3, true);
     this.journalDetect();
-    this.refresh = OB45.debounce(() => {
+    this.refresh = OB48.debounce(() => {
       if (this.dragging || this._unloaded) return;
       this.views().forEach((v) => v.render());
       for (const embed of this.spiralEmbeds || []) embed.render();
@@ -38952,7 +45401,7 @@ var NautilusSpiral = class extends OB45.Plugin {
     }));
     this.registerEvent(this.app.workspace.on("file-open", (f) => {
       if (!isVaultFile(f) || !inJournalDir(f.path, this.settings.folder, this.settings.format)) return;
-      const d = OB45.moment(this.journalKey(f), this.settings.format, true);
+      const d = OB48.moment(this.journalKey(f), this.settings.format, true);
       if (!d.isValid()) return;
       const offset = d.startOf("day").diff(this.today(), "days");
       for (const v of this.views()) if (v.offset !== offset) v.go(offset);
@@ -39074,38 +45523,33 @@ var NautilusSpiral = class extends OB45.Plugin {
         editor: true,
         run: (editor, view) => {
           if (!this.spiralEmbedDate(view?.file)) {
-            new OB45.Notice(t("plugin.open_a_daily_note_first"));
+            new OB48.Notice(t("plugin.open_a_daily_note_first"));
             return;
           }
           const line = editor.getCursor().line;
           editor.replaceRange("\n\n```nautilus-spiral\n```\n", { line, ch: editor.getLine(line).length });
         }
       },
-      {
-        id: "debug-spiral-labels",
-        name: t("plugin.toggle_spiral_label_bounds"),
-        hidden: true,
-        run: () => {
-          this.debugSpiralLabels = !this.debugSpiralLabels;
-          this.views().forEach((v) => v.render({ force: true }));
-        }
-      },
+      { id: "debug-spiral-labels", name: t("plugin.toggle_spiral_label_bounds"), hidden: true, run: () => {
+        this.debugSpiralLabels = !this.debugSpiralLabels;
+        this.views().forEach((v) => v.render({ force: true }));
+      } },
+      { id: "export-spiral-copy", name: t("plugin.copy_spiral_image"), run: () => exportActiveSpiralImage(this, { mode: "copy" }) },
+      { id: "export-spiral-png", name: t("plugin.export_spiral_png"), run: () => exportActiveSpiralImage(this, { mode: "save" }) },
+      { id: "export-spiral-video", name: t("plugin.export_spiral_video"), run: () => exportActiveSpiralPlayback(this, { format: "video" }) },
+      { id: "export-spiral-gif", name: t("plugin.export_spiral_gif"), run: () => exportActiveSpiralPlayback(this, { format: "gif" }) },
       { id: "day-bounds", name: t("plugin.set_today_s_start_end"), run: () => new BoundsModal(this.app, this, this.today()).open() },
       { id: "open-today", name: t("plugin.open_today_s_daily_note"), run: () => this.openToday() },
       { id: "pomodoro-start", name: t("plugin.start_pomodoro_reserve_an_upcoming"), when: () => !this.settings.pomodoro?.active, run: () => this.startPomodoro() },
       { id: "pomodoro-stop", name: t("plugin.stop_current_pomodoro"), when: () => !!this.settings.pomodoro?.active, run: () => this.stopPomodoro(false, { ask: true }) },
       { id: "pomodoro-cursor", name: t("plugin.start_pomodoro_on_task_at"), editor: true, run: (editor, view) => this.startPomodoroAtCursor(editor, view) },
-      {
-        id: "calendar-refresh",
-        name: t("plugin.reload_calendars_macos_calendar_google"),
-        run: () => {
-          this.cal?.cache?.clear?.();
-          this.pastDayCache?.clear();
-          if (this.gcal) this.gcal.cals = null;
-          this.views().forEach((v) => v.render({ force: true }));
-          for (const embed of this.spiralEmbeds || []) embed.render();
-        }
-      }
+      { id: "calendar-refresh", name: t("plugin.reload_calendars_macos_calendar_google"), run: () => {
+        this.cal?.cache?.clear?.();
+        this.pastDayCache?.clear();
+        if (this.gcal) this.gcal.cals = null;
+        this.views().forEach((v) => v.render({ force: true }));
+        for (const embed of this.spiralEmbeds || []) embed.render();
+      } }
     ];
     return list;
   }
@@ -39147,6 +45591,7 @@ var NautilusSpiral = class extends OB45.Plugin {
       }
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
       leaf.view.mode = resolvedMode;
+      leaf.view.customRange = null;
       leaf.view.offset = offset;
       await leaf.view.render();
     }
@@ -39178,7 +45623,7 @@ var NautilusSpiral = class extends OB45.Plugin {
     return checkProScope(this, scope);
   }
   notifyProNotice(messageKey, ms = 5e3) {
-    new OB45.Notice(t(messageKey), ms);
+    new OB48.Notice(t(messageKey), ms);
   }
   requireProFeature(scope = PRO_SCOPES.REVIEW, opts = {}) {
     return requireProFeature(this, scope, opts);
@@ -39231,8 +45676,8 @@ var NautilusSpiral = class extends OB45.Plugin {
   async computeReview(days) {
     return computeEstimatedVsActualReview(this, days);
   }
-  async computePeriodReview(mode = "week", offset = 0) {
-    return computePeriodReviewDashboard(this, mode, offset);
+  async computePeriodReview(mode = "week", offset = 0, rangeOpts = null) {
+    return computePeriodReviewDashboard(this, mode, offset, rangeOpts);
   }
   async getAiPlanningContext(opts = {}) {
     return buildAiPlanningContextForDay(this, opts);
@@ -39458,7 +45903,7 @@ var NautilusSpiral = class extends OB45.Plugin {
   }
   setupWidgetInbox() {
     if (!this.host.capabilities.widgets) return;
-    this.inboxSoon = OB45.debounce(() => this.widgetInbox(), 250, true);
+    this.inboxSoon = OB48.debounce(() => this.widgetInbox(), 250, true);
     this.ensureWidgetInbox();
     if (!this.settings.widgets) return;
     this.widgetInbox();
@@ -39516,7 +45961,7 @@ var NautilusSpiral = class extends OB45.Plugin {
   }
   spiralEmbedDate(file) {
     if (!isVaultFile(file) || file.extension !== "md" || !inJournalDir(file.path, this.settings.folder, this.settings.format)) return null;
-    const date = OB45.moment(this.journalKey(file), this.settings.format, true);
+    const date = OB48.moment(this.journalKey(file), this.settings.format, true);
     return date.isValid() ? date.startOf("day") : null;
   }
   registerSpiralEmbeds() {
@@ -39689,21 +46134,21 @@ var NautilusSpiral = class extends OB45.Plugin {
     if (agent === "dsh") {
       return this.host.openExternalUrl(
         "dsh://open",
-        (e) => new OB45.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+        (e) => new OB48.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
       );
     }
     if (agent === "codex" && sid) {
       const cmd = buildTerminalResumeCommand("codex", sid, session?.cwd, this.host.platform());
       if (this.host.capabilities?.terminalLaunch) return this.host.openInTerminal(cmd, session?.cwd);
       Promise.resolve(this.host.writeClipboard(cmd)).then((ok) => {
-        if (ok) new OB45.Notice(t("modals.copied") + cmd);
+        if (ok) new OB48.Notice(t("modals.copied") + cmd);
       }).catch(() => {
       });
       return true;
     }
     if (sid) {
       Promise.resolve(this.host.writeClipboard(sid)).then((ok) => {
-        if (ok) new OB45.Notice(t("modals.copied") + sid);
+        if (ok) new OB48.Notice(t("modals.copied") + sid);
       }).catch(() => {
       });
       return true;
@@ -39714,7 +46159,7 @@ var NautilusSpiral = class extends OB45.Plugin {
     if (!sid || !/^[0-9a-f-]{36}$/i.test(sid)) return;
     this.host.openExternalUrl(
       `claude://resume?session=${sid}`,
-      (e) => new OB45.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
+      (e) => new OB48.Notice(t("plugin.can_t_open_the_claude") + (e?.message || e))
     );
   }
   sound(name) {
@@ -40029,6 +46474,8 @@ var core = {
   calibratedEstimate,
   correlateDayAgentSessions,
   computeHourlyConcurrency,
+  assessOverviewDefaultView,
+  assessReviewMaturity,
   buildPeriodReview,
   formatReviewMarkdown,
   formatReviewAiPrompt,
@@ -40166,7 +46613,10 @@ var core = {
   PRO_FEATURE_REGISTRY,
   QuickPanel,
   SpiralJournalSetupModal,
-  VaultTemplatePickerModal
+  VaultTemplatePickerModal,
+  extractDeckProjectRegistry,
+  resolveDeckProject,
+  findPriorityInvestmentMismatch
 };
 NautilusSpiral.core = core;
 var entry_public_default = NautilusSpiral;

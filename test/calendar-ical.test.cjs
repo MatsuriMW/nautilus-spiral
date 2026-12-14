@@ -164,8 +164,38 @@ function event(uid, summary, startIso, endIso, extra = []) {
   finishOld({ status: 200, text: dayFeed });
   await pending;
   assert.ok(updated, "new request was able to load while the old one was busy");
-  assert.equal(racing.cal.cache.get(key), updated, "old response cannot replace the new cache");
+  assert.equal(updated, racing.cal.cache.get(key), "old response cannot replace the new cache");
   assert.deepEqual([...racing.ical.cache.keys()], [healthyUrl], "results from the old URL are not retained");
+
+  // Logical-day calendar window honors dayCutoff (no tomorrow 00:30 leak on dayCutoff=0, captures early/late per cutoff)
+  {
+    const winFeed = feed("日界窗口", [
+      "BEGIN:VEVENT", "UID:w-early", "SUMMARY:清晨日程", "DTSTART:20261210T073000", "DTEND:20261210T083000", "END:VEVENT",
+      "BEGIN:VEVENT", "UID:w-next", "SUMMARY:次日凌晨", "DTSTART:20261211T003000", "DTEND:20261211T013000", "END:VEVENT",
+      "BEGIN:VEVENT", "UID:w-today-am", "SUMMARY:当日凌晨", "DTSTART:20261210T010000", "DTEND:20261210T020000", "END:VEVENT",
+    ]);
+    const pCut0 = pluginFor(new IcalCalendar({ urls: () => [healthyUrl], http: async () => ({ status: 200, text: winFeed }) }));
+    pCut0.settings = { dayStart: 9, dayEnd: 26, dayCutoff: 0, icalCal: true, calendar: false };
+    pCut0.host = { isMacDesktop: () => false };
+    await loadCalendarForDate(pCut0, date, key);
+    const items0 = getCalendarForDate(pCut0, date).items;
+    assert.deepEqual(
+      items0.map((i) => [i.label, i.start, i.end]),
+      [["清晨日程", 450, 510], ["当日凌晨", 60, 120]],
+      "dayCutoff=0 includes early morning events before dayStart and excludes tomorrow 00:30",
+    );
+
+    const pCut4 = pluginFor(new IcalCalendar({ urls: () => [healthyUrl], http: async () => ({ status: 200, text: winFeed }) }));
+    pCut4.settings = { dayStart: 8, dayEnd: 24, dayCutoff: 4, icalCal: true, calendar: false };
+    pCut4.host = { isMacDesktop: () => false };
+    await loadCalendarForDate(pCut4, date, key);
+    const items4 = getCalendarForDate(pCut4, date).items;
+    assert.deepEqual(
+      items4.map((i) => [i.label, i.start, i.end]),
+      [["清晨日程", 450, 510], ["次日凌晨", 1470, 1530]],
+      "dayCutoff=4 includes +1 00:30-01:30 even when dayEnd=24 and excludes today 01:00-02:00",
+    );
+  }
 
   console.log("PASS iCal feed fetch, URL policy, cache, skip filter, error isolation and unsupported aggregation verified");
 })();

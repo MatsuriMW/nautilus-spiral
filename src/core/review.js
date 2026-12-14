@@ -1,11 +1,19 @@
 import { projectDeckWork } from "./deck-work.js";
+import {
+  buildProjectDeepInsights,
+  computeProjectDeltas,
+  computeProjectSwitchingMetrics,
+  formatProjectReviewPromptLines,
+  resolveDeckProject,
+} from "./deck-projects.js";
 import { t } from "../i18n/index.js";
 import { DEFAULTS, REVIEW_REASON_MAP, getReviewReasons } from "./constants.js";
 import { aiAgent, aiFor, fmtTok, projectAiDay, tokUsed } from "./ai-core.js";
 import { isCarriedOverLabel, isCountedDoneTask, isReviewItem, isScheduledTask, mainOf, markMain, parseJournal, parseLink, subtree } from "./journal.js";
+import { AI_PROJ_OTHER_KEY, extractAiProjectName, normalizeAiProjectName } from "./overview.js";
 import { pathBase, splitList } from "./path-utils.js";
 import { applyWork, hasRecordedTaskWork, isAutoTask, pastGaps, resolveTaskActualMinutes, resolveTaskWorkSegments } from "./schedule.js";
-import { resolveDayBounds, cleanLabel, dur, isoWeekFromDayStr, subtract, unionMin, unionSegs, workKey } from "./time.js";
+import { resolveDayBounds, cleanLabel, dayCutoffMinutes, dur, isoWeekFromDayStr, subtract, unionMin, unionSegs, workKey } from "./time.js";
 import { splitLines } from "./tokens.js";
 
 /**
@@ -73,7 +81,20 @@ export function calibratedEstimate(rawLine, estMin, catMap) {
   return best;
 }
 
-export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, deckBindings = null, autoSet = null, continuations = []) {
+function extractJournalExcerpt(lines = [], lineIdx = -1) {
+  if (lineIdx == null || lineIdx < 0 || lineIdx >= lines.length) return "";
+  let found = "";
+  for (const subLine of splitLines(subtree(lines, lineIdx))) {
+    const s = subLine.trim();
+    const m = /^[-*+]\s+(?:💬\s*(?:(?:第\d+轮|Round\s+\d+)[：:]\s*)?|(?:第\d+轮|Round\s+\d+)[：:]\s*)(.+)$/u.exec(s);
+    if (!m) continue;
+    const body = m[1].replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^结论[：:]\s*/u, "").trim();
+    if (body) found = body;
+  }
+  return found.length > 120 ? `${found.slice(0, 119).trimEnd()}…` : found;
+}
+
+export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, deckBindings = null, autoSet = null, continuations = [], projectRegistry = null) {
   const bindings = typeof deckBindings?.entries === "function"
     ? new Map(deckBindings.entries())
     : new Map(deckBindings && typeof deckBindings === "object" ? Object.entries(deckBindings) : []);
@@ -173,13 +194,31 @@ export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, 
     if (linked.some((tk) => tk.main || tk.mainA)) bucket = "mainline";
     else if (linked.some(isPlannedTask)) bucket = "planned";
     else if (linked.length || continued.has(s.sid)) bucket = "unplannedTask";
+    const dir = s.dir || (s.cwd ? pathBase(s.cwd) : "") || "?";
+    const resolved = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir, proj: s.proj, project: s.project, sid: s.sid });
+    const project = resolved.hidden
+      ? ""
+      : (resolved.name || normalizeAiProjectName(s.proj || s.project || dir)
+        || extractAiProjectName(linked[0]?.label || "")
+        || extractAiProjectName(s.title || ""));
+    const hi = s.sid && projectRegistry?.sessionHighlights?.[s.sid] ? projectRegistry.sessionHighlights[s.sid] : null;
+    const excerpt = hi?.excerpt || (linked[0] ? extractJournalExcerpt(lines, linked[0].line) : "");
     return {
       session: s,
       bucket,
       agentMin: Number(s.min) > 0 ? Number(s.min) : Math.round(unionMin(s.segs || [])),
       tokens: tokUsed(s),
       turns: Number(s.turns) || 0,
-      dir: s.dir || (s.cwd ? pathBase(s.cwd) : "") || "?",
+      dir,
+      project,
+      hidden: Boolean(resolved.hidden),
+      projectInfo: resolved.info || null,
+      excerpt,
+      model: s.model || hi?.model || "",
+      err: Boolean(hi?.err),
+      limit: Boolean(hi?.limit),
+      liveBlocker: Boolean(hi?.liveBlocker),
+      isCrossDay: Boolean(aiDay?.deckBlockKeys?.[s.sid]),
     };
   });
   return { taskAiMap, sessionAlignments };
@@ -230,6 +269,7 @@ export function computeHourlyConcurrency(sessions = [], lo = 0, hi = 1440) {
 
 export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) {
   const mode = opts.mode || "week";
+  const projectRegistry = opts.projectRegistry || null;
   const reasons = opts.reasons || {};
   const autoKeysByDay = opts.autoKeysByDay || {};
   const rows = [];
@@ -252,8 +292,11 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     journaledAi: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
     unlinked: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
   };
-  const journaledAiDirs = new Map();
   const driftDirs = new Map();
+  const projectsMap = new Map();
+  const periodSessionRecords = [];
+  const dailyProjectRows = [];
+  const recentDone = [];
   const unlinkedHighTurns = [];
   let aiConcurrentMin = 0, aiMaxConcurrent = 0, coActiveMin = 0, bgAiMin = 0;
   const highParStats = { days: 0, segs: 0, segMin: 0, pomoDone: 0, pomoInt: 0 };
@@ -295,7 +338,10 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       dayEnd: cfg.dayEnd ?? 32,
       dayBounds: { [dayKey]: bounds },
     }, dayKey);
+    const dayLo = Math.min(S1, dayCutoffMinutes(cfg));
+    const recHi = Math.max(E1, dayLo + 1440);
     const upto = snap.isToday && snap.now != null ? Math.min(Math.max(snap.now, S1), E1) : E1;
+    const recUpto = snap.isToday && snap.now != null ? Math.min(Math.max(snap.now, dayLo), recHi) : recHi;
     const lines = content ? splitLines(content) : [];
     const items = content ? parseJournal(content, cfg) : [];
     const M = mainOf(cfg.showMain !== false ? content : "");
@@ -304,19 +350,19 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       const dup = items.some((i) => i.kind === "event" && Math.abs(i.start - e.start) <= 5 && (i.label.includes(e.label) || e.label.includes(i.label)));
       if (!dup) items.push({ ...e });
     }
-    const projectedAiDay = snap.aiDay?._fromDeck ? projectAiDay(snap.aiDay, cfg) : null;
-    const continuations = projectedAiDay ? projectDeckWork(items, lines, projectedAiDay) : [];
+    const dayAi = snap.aiDay ? projectAiDay(snap.aiDay, cfg) : null;
+    const continuations = dayAi?._fromDeck ? projectDeckWork(items, lines, dayAi) : [];
     const dayCfg = { ...cfg, workLog: opts.fullWorkLog || { [dayKey]: snap.workLog || {} } };
     applyWork(items, dayCfg, dayKey, snap.isToday && snap.now != null ? snap.now : E1, snap.isToday ? 0 : -1, bounds);
 
     const autoSet = new Set(autoKeysByDay[dayKey] || []);
-    const dayAi = snap.aiDay || null;
     const dayAiTok = dayAi ? tokUsed(dayAi) : 0;
     totalAiTokensFromDays += dayAiTok;
     totalPrompts += Number(dayAi?.prompts) || 0;
     totalCalls += Number(dayAi?.calls) || 0;
     totalCached += Number(dayAi?.cached) || 0;
-    const { taskAiMap, sessionAlignments } = correlateDayAgentSessions(items, lines, dayAi, snap.deckBindings, autoSet, continuations);
+    const { taskAiMap, sessionAlignments } = correlateDayAgentSessions(items, lines, dayAi, snap.deckBindings, autoSet, continuations, projectRegistry);
+    const dayProjMap = new Map();
     for (const sa of sessionAlignments) {
       aiSessionsTotal++;
       aiSessMinTotal += sa.agentMin;
@@ -325,23 +371,90 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       const bKey = sa.bucket === "mainline" ? "mainline" : sa.bucket === "planned" ? "planned" : sa.bucket === "unplannedTask" ? "journaledAi" : "unlinked";
       const bk = alignBuckets[bKey];
       bk.sessions++; bk.agentMin += sa.agentMin; bk.tokens += sa.tokens; bk.turns += sa.turns;
-      if (bKey === "journaledAi" || bKey === "unlinked") {
-        const dirMap = bKey === "unlinked" ? driftDirs : journaledAiDirs;
-        const dRec = dirMap.get(sa.dir) || { dir: sa.dir, sessions: 0, agentMin: 0, tokens: 0 };
+      if (sa.hidden) continue;
+      periodSessionRecords.push({
+        dayKey,
+        dateStr,
+        sid: sa.session?.sid || "",
+        agent: sa.session ? aiAgent(sa.session) : "",
+        model: sa.model || "",
+        turns: sa.turns,
+        agentMin: sa.agentMin,
+        tokens: sa.tokens,
+        project: sa.project || "",
+        dir: sa.dir || "",
+        title: sa.session?.title || (sa.session?.text || "").split(" / ")[0] || sa.dir || "",
+        excerpt: sa.excerpt || "",
+        err: Boolean(sa.err),
+        limit: Boolean(sa.limit),
+        liveBlocker: Boolean(sa.liveBlocker),
+        isCrossDay: Boolean(sa.isCrossDay),
+      });
+      if (sa.project) {
+        const dp = dayProjMap.get(sa.project) || { key: sa.project, name: sa.project, min: 0, segs: [] };
+        dp.min += sa.agentMin;
+        if (Array.isArray(sa.session?.segs)) dp.segs.push(...sa.session.segs);
+        dayProjMap.set(sa.project, dp);
+      }
+      const pKey = sa.project || AI_PROJ_OTHER_KEY;
+      const pRec = projectsMap.get(pKey) || {
+        key: pKey,
+        name: sa.project || t("overview.ai_proj_untagged"),
+        agentMin: 0,
+        tokens: 0,
+        sessions: 0,
+        turns: 0,
+        mainlineMin: 0,
+        plannedMin: 0,
+        journaledAiMin: 0,
+        unlinkedMin: 0,
+        priority: sa.projectInfo?.priority || "",
+        pinned: Boolean(sa.projectInfo?.pinned),
+        cwd: sa.projectInfo?.cwd || sa.session?.cwd || "",
+        notePath: sa.projectInfo?.notePath || "",
+        goals: sa.projectInfo?.goals || "",
+        nonGoals: sa.projectInfo?.nonGoals || "",
+        ruleSummary: sa.projectInfo?.ruleSummary || "",
+        ruleFile: sa.projectInfo?.ruleFile || "",
+        hasLiveBlocker: Boolean(sa.projectInfo?.hasLiveBlocker),
+      };
+      if (sa.projectInfo) {
+        if (!pRec.priority && sa.projectInfo.priority) pRec.priority = sa.projectInfo.priority;
+        if (sa.projectInfo.pinned) pRec.pinned = true;
+        if (!pRec.cwd && sa.projectInfo.cwd) pRec.cwd = sa.projectInfo.cwd;
+        if (!pRec.notePath && sa.projectInfo.notePath) pRec.notePath = sa.projectInfo.notePath;
+        if (!pRec.goals && sa.projectInfo.goals) pRec.goals = sa.projectInfo.goals;
+        if (!pRec.nonGoals && sa.projectInfo.nonGoals) pRec.nonGoals = sa.projectInfo.nonGoals;
+        if (!pRec.ruleSummary && sa.projectInfo.ruleSummary) pRec.ruleSummary = sa.projectInfo.ruleSummary;
+        if (!pRec.ruleFile && sa.projectInfo.ruleFile) pRec.ruleFile = sa.projectInfo.ruleFile;
+        if (sa.projectInfo.hasLiveBlocker) pRec.hasLiveBlocker = true;
+      }
+      pRec.sessions++;
+      pRec.agentMin += sa.agentMin;
+      pRec.tokens += sa.tokens;
+      pRec.turns += sa.turns;
+      if (bKey === "mainline") pRec.mainlineMin += sa.agentMin;
+      else if (bKey === "planned") pRec.plannedMin += sa.agentMin;
+      else if (bKey === "journaledAi") pRec.journaledAiMin += sa.agentMin;
+      else pRec.unlinkedMin += sa.agentMin;
+      projectsMap.set(pKey, pRec);
+      if (bKey === "unlinked") {
+        const dirKey = sa.project || sa.dir;
+        const dRec = driftDirs.get(dirKey) || { dir: dirKey, sessions: 0, agentMin: 0, tokens: 0 };
         dRec.sessions++; dRec.agentMin += sa.agentMin; dRec.tokens += sa.tokens;
-        dirMap.set(sa.dir, dRec);
-        if (sa.turns >= 10) {
-          unlinkedHighTurns.push({
-            sid: sa.session.sid,
-            agent: sa.session.agent || "claude",
-            title: sa.session.title || (sa.session.text || "").split(" / ")[0] || sa.dir,
-            dir: sa.dir,
-            day: dayKey,
-            turns: sa.turns,
-            agentMin: sa.agentMin,
-            tokens: sa.tokens,
-          });
-        }
+        driftDirs.set(dirKey, dRec);
+      }
+      if ((bKey === "journaledAi" || bKey === "unlinked") && sa.turns >= 10) {
+        unlinkedHighTurns.push({
+          sid: sa.session.sid,
+          agent: sa.session.agent || "claude",
+          title: sa.session.title || (sa.session.text || "").split(" / ")[0] || sa.dir,
+          dir: sa.project || sa.dir,
+          day: dayKey,
+          turns: sa.turns,
+          agentMin: sa.agentMin,
+          tokens: sa.tokens,
+        });
       }
     }
 
@@ -404,9 +517,10 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
           if (baseKey) {
             let entry = rolloverMap.get(baseKey);
             if (!entry) {
-              entry = { key: baseKey, label: baseKey, days: new Set(), explicitCarries: 0, done: false, latestDay: dayKey, latestDateStr: dateStr, path: snap.path || "", line: tk.line ?? 0 };
+              entry = { key: baseKey, label: baseKey, days: new Set(), explicitCarries: 0, done: false, isMain: false, latestDay: dayKey, latestDateStr: dateStr, path: snap.path || "", line: tk.line ?? 0 };
               rolloverMap.set(baseKey, entry);
             }
+            if (tk.main || tk.mainA) entry.isMain = true;
             entry.days.add(dayKey);
             if (carried) entry.explicitCarries++;
             if (dayKey >= entry.latestDay) {
@@ -432,6 +546,17 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       }
 
       const spentAny = resolveTaskActualMinutes(tk);
+      if (!isAuto && !tk.container && !isReviewItem(tk) && isCountedDoneTask(tk) && tk.label) {
+        recentDone.push({
+          day: dayKey,
+          dateStr,
+          path: snap.path || "",
+          line: tk.line ?? 0,
+          label: cleanLabel(tk.label) || tk.label,
+          main: Boolean(tk.main || tk.mainA),
+          actual: spentAny,
+        });
+      }
       const cats = extractCats(lines[tk.line] || "");
       const { hMin, aMin, aTok, aiAssisted } = resolveHumanAiAttribution(tk, ta, spentAny, true);
       const rk = `${dayKey}|${tk.label}`;
@@ -463,12 +588,12 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       if (fb - fa >= 5) { freeBlockSum += fb - fa; freeBlockCount++; }
     }
 
-    const dayMainSegs = clipSegs(unionSegs(mainSegs), S1, upto);
-    const dayTaskSegs = clipSegs(subtract(unionSegs(taskSegs), dayMainSegs), S1, upto);
-    const dayEventSegs = clipSegs(subtract(unionSegs(eventSegs), unionSegs([...dayMainSegs, ...dayTaskSegs])), S1, upto);
-    const dayRevSegs = clipSegs(unionSegs(reviewSegs), S1, upto);
-    const dayAiSegs = clipSegs(unionSegs(dayAi?.segs || []), S1, upto);
-    const dayGameSegs = clipSegs(unionSegs(gameSegs), S1, upto);
+    const dayMainSegs = clipSegs(unionSegs(mainSegs), dayLo, recUpto);
+    const dayTaskSegs = clipSegs(subtract(unionSegs(taskSegs), dayMainSegs), dayLo, recUpto);
+    const dayEventSegs = clipSegs(subtract(unionSegs(eventSegs), unionSegs([...dayMainSegs, ...dayTaskSegs])), dayLo, recUpto);
+    const dayRevSegs = clipSegs(unionSegs(reviewSegs), dayLo, recUpto);
+    const dayAiSegs = clipSegs(unionSegs(dayAi?.segs || []), dayLo, recUpto);
+    const dayGameSegs = clipSegs(unionSegs(gameSegs), dayLo, recUpto);
     const allRecorded = unionSegs([...dayMainSegs, ...dayTaskSegs, ...dayEventSegs, ...dayRevSegs, ...dayAiSegs, ...dayGameSegs]);
     const gapSegs = upto > S1 ? pastGaps(S1, E1, upto, allRecorded) : [];
 
@@ -477,7 +602,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     coActiveMin += Math.round(unionMin(coActiveSegs));
     bgAiMin += Math.round(unionMin(subtract(dayAiSegs, humanFocusSegs)));
 
-    const dayConc = computeHourlyConcurrency(dayAi?.list || [], S1, upto);
+    const dayConc = computeHourlyConcurrency(dayAi?.list || [], dayLo, recUpto);
     aiConcurrentMin += dayConc.concurrentMin;
     if (dayConc.maxConcurrent > aiMaxConcurrent) aiMaxConcurrent = dayConc.maxConcurrent;
     for (const [h, hc] of dayConc.byHour) {
@@ -487,6 +612,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
 
     const daySegsCount = totalSegs - prevTotalSegs;
     const daySegsMin = totalSegMin - prevTotalSegMin;
+    dailyProjectRows.push({ dayKey, dateStr, projects: [...dayProjMap.values()], humanSegs: daySegsCount, humanSegMin: daySegsMin });
     if (dayConc.concurrentMin >= 15) {
       highParStats.days++; highParStats.segs += daySegsCount; highParStats.segMin += daySegsMin;
       highParStats.pomoDone += pomoDone.length; highParStats.pomoInt += pomoInt.length;
@@ -507,9 +633,9 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     if (dRecorded > 0 || items.length > 0) activeDays++;
     dailyBudget.push({ dayKey, dateStr, mainline: dMain, tasks: dTasks, events: dEvents, aiWall: dAiWall, aiAgent: dAiAgent, reviewCards: dRev, games: dGames, unrecorded: dUnrec });
 
-    addHourly(dayMainSegs, "mainMin", S1, upto);
-    addHourly(humanFocusSegs, "workMin", S1, upto);
-    addHourly(dayAiSegs, "aiMin", S1, upto);
+    addHourly(dayMainSegs, "mainMin", dayLo, recUpto);
+    addHourly(humanFocusSegs, "workMin", dayLo, recUpto);
+    addHourly(dayAiSegs, "aiMin", dayLo, recUpto);
     addHourly(gapSegs, "unrecordedMin", S1, upto);
   }
 
@@ -565,6 +691,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       daysSeen: x.days.size,
       carryCount: Math.max(x.days.size - 1, x.explicitCarries),
       done: x.done,
+      isMain: Boolean(x.isMain),
       latestDay: x.latestDay,
       latestDateStr: x.latestDateStr,
       path: x.path,
@@ -612,7 +739,6 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     tokens: alignBuckets.journaledAi.tokens + alignBuckets.unlinked.tokens,
     turns: alignBuckets.journaledAi.turns + alignBuckets.unlinked.turns,
   };
-  const driftSource = driftDirs.size ? driftDirs : journaledAiDirs;
   const alignmentDenom = aiSessMinTotal || 1;
   const summarizeCohort = (list) => {
     const eSum = list.reduce((n, r) => n + r.est, 0);
@@ -650,9 +776,10 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     const score = turns + Math.max(0, sessionsN - 1) * 6 + (r.ratio && r.ratio > 1.2 ? Math.round((r.ratio - 1) * 10) : 0) + carryCount * 4;
     const prev = frictionByKey.get(fk);
     if (!prev || score > prev.score) {
+      const actualMin = !r.est ? Math.max(r.actual || 0, r.aiMin || 0) : (r.actual || 0);
       frictionByKey.set(fk, {
         day: r.day, path: r.path, line: r.line, label: r.label,
-        est: r.est, actual: r.actual, ratio: r.ratio,
+        est: r.est, actual: actualMin, ratio: r.ratio,
         aiSessions: sessionsN, aiTurns: turns, aiTok: r.aiTok || 0,
         carryCount, stalled: Boolean(ro && !ro.done), score,
       });
@@ -664,6 +791,18 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
   };
   const trackedAiRows = taskWorkRows.filter((r) => r.aiAssisted && (r.actual || 0) >= 1);
   const trackedHumRows = taskWorkRows.filter((r) => !r.aiAssisted && (r.actual || 0) >= 1);
+  const deckProjectsList = (projectRegistry?.projects || []).filter((p) => !p.hidden);
+  const { crossDayThreads, totalErrors, totalLimits } = buildProjectDeepInsights(periodSessionRecords, projectsMap);
+  const sortedProjects = [...projectsMap.values()].sort((a, b) => {
+    if (a.key === AI_PROJ_OTHER_KEY) return 1;
+    if (b.key === AI_PROJ_OTHER_KEY) return -1;
+    return (b.agentMin - a.agentMin) || (b.tokens - a.tokens) || a.name.localeCompare(b.name);
+  });
+  const periodDays = Number(opts.periodElapsedDays) || daySnapshots.length;
+  const minCooledDays = (mode === "month" || (mode === "custom" && periodDays >= 14)) ? 5 : 3;
+  const suppressCooled = mode === "day" || (mode === "custom" && periodDays <= 1) || Boolean(opts.isPartialPeriod && periodDays < minCooledDays);
+  const { projects: projectsWithDeltas, cooledProjects } = computeProjectDeltas(sortedProjects, opts.prevProjectMins || null, deckProjectsList, { suppressCooled });
+  const switching = computeProjectSwitchingMetrics(dailyProjectRows);
   const agentInsights = {
     hasData: Boolean(aiSessionsTotal > 0 || timeBudget.aiWall > 0 || taskWorkRows.some((r) => r.aiAssisted)),
     hasDeck: Boolean(opts.hasDeck),
@@ -687,7 +826,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       journaledRate: aiSessMinTotal > 0 ? journaledMin / alignmentDenom : 0,
       unlinkedRate: aiSessMinTotal > 0 ? alignBuckets.unlinked.agentMin / alignmentDenom : 0,
       driftRate: aiSessMinTotal > 0 ? adHocBucket.agentMin / alignmentDenom : 0,
-      topDriftDirs: [...driftSource.values()].sort((a, b) => b.agentMin - a.agentMin || b.tokens - a.tokens).slice(0, 3),
+      topDriftDirs: [...driftDirs.values()].sort((a, b) => b.agentMin - a.agentMin || b.tokens - a.tokens).slice(0, 3),
     },
     assistCompare: {
       aiAssisted: summarizeCohort(rows.filter((r) => r.aiAssisted)),
@@ -710,13 +849,23 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       highParallelDays: parBucket(highParStats),
       lowParallelDays: parBucket(lowParStats),
     },
+    projects: projectsWithDeltas,
+    cooledProjects,
+    switching,
+    crossDayThreads,
+    totalErrors,
+    totalLimits,
+    deckProjects: deckProjectsList,
   };
 
   return {
     mode,
     label: opts.label || "",
+    startDate: opts.startDate || daySnapshots[0]?.dateStr || "",
+    endDate: opts.endDate || daySnapshots[daySnapshots.length - 1]?.dateStr || "",
     daysCount: daySnapshots.length,
     activeDays,
+    historyStats: opts.historyStats || null,
     estimate: {
       n: rows.length,
       sumE,
@@ -746,6 +895,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
       rollovers,
       avgRollover: rollovers.length ? rollovers.reduce((n, r) => n + r.carryCount, 0) / rollovers.length : 0,
       stalledCount: rollovers.filter((r) => !r.done && r.daysSeen >= 3).length,
+      recentDone: recentDone.slice(-8).reverse(),
     },
     humanAi: {
       humanMin: taskHumanMin,
@@ -785,7 +935,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
 export function formatReviewMarkdown(review, cfg = DEFAULTS) {
   if (!review) return "";
   const e = review.estimate || {}, tb = review.timeBudget || {}, f = review.fulfillment || {}, ha = review.humanAi || {}, fr = review.rhythm?.fragmentation || {}, ai = review.agentInsights || {};
-  const modeTitle = review.mode === "day" ? t("review.daily_review") : review.mode === "month" ? t("review.monthly_review") : t("review.weekly_review");
+  const modeTitle = review.mode === "day" ? t("review.daily_review") : review.mode === "month" ? t("review.monthly_review") : review.mode === "custom" ? t("review.custom_review") : t("review.weekly_review");
   const lines = [];
   lines.push(`## 📏 ${modeTitle} · ${review.label || ""}`.trim());
   lines.push("");
@@ -816,6 +966,13 @@ export function formatReviewMarkdown(review, cfg = DEFAULTS) {
         ? t("review.high_parallel_block_vs_low_tpl", { v0: dur(conc.highParallelDays.avgSegMin), v1: dur(conc.lowParallelDays.avgSegMin) })
         : "";
       lines.push(`- **${t("review.concurrency_rhythm")}**：${t("review.co_active")} ${dur(conc.coActiveMin || 0)} · ${t("review.background_ai")} ${dur(conc.bgAiMin || 0)} · ${t("review.concurrent_2")} ${dur(conc.concurrentMin || 0)}（${t("review.peak")} ${conc.maxConcurrent || 0}）${parCmp}`);
+    }
+    const sw = ai.switching || {};
+    if ((sw.activeDays || 0) >= 2 && sw.maxProjectsDay) {
+      lines.push(`- **${t("reviewView.switching_summary_tpl", { v0: sw.avgProjectsPerDay, v1: Math.round((sw.top2Share || 0) * 100), v2: sw.switchCount || 0 })}**`);
+    }
+    if (ai.crossDayThreads?.length) {
+      lines.push(`- **${t("reviewView.crossday_threads_title")}**：` + ai.crossDayThreads.slice(0, 3).map((th) => `${th.project ? `[${th.project}] ` : ""}${th.title}（${th.daysCount}d · ${th.totalTurns}t · ${dur(th.totalMin)}）`).join("；"));
     }
   }
   if (e.worstOver?.length) {
@@ -903,5 +1060,12 @@ export function summarizeEstimateRows(rows = [], days = 0) {
 export function formatReviewAiPrompt(review, cfg = DEFAULTS) {
   const md = formatReviewMarkdown(review, cfg);
   const header = String(cfg?.reviewAiPrompt || "").trim() || defaultReviewAiPrompt();
-  return `${header}\n\n${md}`;
+  const extraLines = formatProjectReviewPromptLines(review, {
+    pinnedLbl: t("reviewView.pinned_lbl"),
+    goalsHeading: t("review.active_project_goals"),
+    outputsHeading: t("review.period_project_outputs"),
+    crossDayHeading: t("reviewView.crossday_threads_title"),
+    durFn: dur,
+  });
+  return extraLines.length ? `${header}\n\n${md}\n\n${extraLines.join("\n")}` : `${header}\n\n${md}`;
 }

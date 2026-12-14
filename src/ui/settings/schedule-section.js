@@ -87,6 +87,8 @@ export function renderScheduleSettings(tab, containerEl) {
       if (s.dayCutoff === h) return;
       s.dayCutoff = h;
       tab.plugin.pastDayCache?.clear();
+      tab.plugin.cal?.cache?.clear?.();
+      tab.plugin._revFileCache?.clear?.();
       await tab.plugin.saveData(s);
       syncPresetBtns();
       updateWarn();

@@ -17,7 +17,7 @@ import {
   resolveTaskWorkSegments,
   useClockTotal,
 } from "./task-semantics.js";
-import { dur, signed, subtract, unionMin, unionSegs, workKey } from "./time.js";
+import { dur, normalizePersistedSeg, signed, subtract, unionMin, unionSegs, workKey } from "./time.js";
 
 export {
   formatDoneTaskTime,
@@ -41,7 +41,10 @@ export function applyWork(items, cfg, dayKey, now, dayRel, bounds = {}) {
   const today = log[dayKey] || {};
   const E = bounds.end ?? cfg.dayEnd * 60;
   const sum = (segs) => segs.reduce((n, [a, b]) => n + b - a, 0);
-  const close = (segs, est) => segs.map(([a, b]) => [a, b ?? (dayRel === 0 ? now : Math.min(E, a + est))]).filter(([a, b]) => b > a);
+  const close = (segs, est) => segs
+    .map((seg) => normalizePersistedSeg(seg, cfg))
+    .map(([a, b]) => [a, b ?? (dayRel === 0 ? now : Math.min(E, a + est))])
+    .filter(([a, b]) => b > a);
   const seen = new Set();
   for (const tk of items) {
     if (tk.kind === "event") {

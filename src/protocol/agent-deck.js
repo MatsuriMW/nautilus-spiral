@@ -1,4 +1,5 @@
 import { cleanLabel, fmtDate, workKey } from "../core/time.js";
+import { extractDeckProjectRegistry, normalizeProjectSnapshot } from "../core/deck-projects.js";
 
 /**
  * @typedef {Object} AgentDeckUsageDay
@@ -45,6 +46,7 @@ import { cleanLabel, fmtDate, workKey } from "../core/time.js";
  * @property {Record<string, AgentDeckTaskBinding>} taskBindings
  * @property {Record<string, Record<string, any>>} sessionMeta
  * @property {Record<string, any> | null} journalPolicy
+ * @property {Record<string, any> | null} [projectRegistry]
  */
 
 function attachCrossDayBlockKeys(days, autoLogState) {
@@ -115,6 +117,10 @@ export class AgentDeckAdapter {
   openConversation(_session) { return false; }
   sessionsAtTask(_filePath, _line, _lines) { return []; }
   openSession(_sid, _agent) { return false; }
+  /** @returns {Record<string, any> | null} */
+  getProjectRegistry() { return null; }
+  canOpenProjectBoard() { return false; }
+  openProjectTaskBoard(_opts) { return false; }
   getOwnJournalPolicy() { return null; }
   async applySharedJournalPolicy(_policy, _meta) { return false; }
 }
@@ -129,22 +135,10 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     this._parseDay = parseFormattedDayFn;
   }
 
-  getRawPlugin() {
-    return this._getPlugin?.() || null;
-  }
-
-  isAvailable() {
-    return Boolean(this.getRawPlugin());
-  }
-
-  getMode() {
-    return this.isAvailable() ? "obsidian-live" : "none";
-  }
-
-  getCatalog() {
-    const deck = this.getRawPlugin();
-    return deck?.catalog || deck?.agents || {};
-  }
+  getRawPlugin() { return this._getPlugin?.() || null; }
+  isAvailable() { return Boolean(this.getRawPlugin()); }
+  getMode() { return this.isAvailable() ? "obsidian-live" : "none"; }
+  getCatalog() { const d = this.getRawPlugin(); return d?.catalog || d?.agents || {}; }
 
   getAiUsageSnapshot(format) {
     const deck = this.getRawPlugin();
@@ -258,6 +252,17 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     return false;
   }
 
+  getProjectRegistry() {
+    const deck = this.getRawPlugin();
+    const snap = typeof deck?.spiralProjectSnapshot === "function" ? deck.spiralProjectSnapshot() : null;
+    return snap ? normalizeProjectSnapshot(snap) : extractDeckProjectRegistry(deck?.settings);
+  }
+  canOpenProjectBoard() { return typeof this.getRawPlugin()?.openProjectTaskBoard === "function"; }
+  openProjectTaskBoard(opts = {}) {
+    const deck = this.getRawPlugin();
+    if (!deck || typeof deck.openProjectTaskBoard !== "function") return false;
+    try { deck.openProjectTaskBoard(opts); return true; } catch { return false; }
+  }
   getOwnJournalPolicy() {
     const deck = this.getRawPlugin();
     return typeof deck?.getOwnJournalPolicy === "function" ? deck.getOwnJournalPolicy() : null;
@@ -351,9 +356,10 @@ export class ReadOnlySnapshotAgentDeckAdapter extends AgentDeckAdapter {
     return this.getSessionMeta(sid)?.state || null;
   }
 
-  getOwnJournalPolicy() {
-    return this._snap.journalPolicy || null;
+  getProjectRegistry() {
+    return this._snap.projectRegistry ? normalizeProjectSnapshot(this._snap.projectRegistry) : null;
   }
+  getOwnJournalPolicy() { return this._snap.journalPolicy || null; }
 }
 
 export function extractAutoKeysFromState(dayStateObj = {}) {
@@ -367,18 +373,8 @@ export function extractAutoKeysFromState(dayStateObj = {}) {
   return out;
 }
 
-/**
- * Build a portable read-only snapshot of Agent Deck usage and journal bindings.
- * @param {Object} [opts]
- * @param {Record<string, any>} [opts.usageStore]
- * @param {Record<string, Record<string, AgentDeckTaskBinding>>} [opts.autoLogState]
- * @param {Record<string, AgentDeckTaskBinding>} [opts.taskBindings]
- * @param {Map<string, Record<string, any>> | Record<string, Record<string, any>>} [opts.sessionMeta]
- * @param {Record<string, any> | null} [opts.journalPolicy]
- * @param {Date} [opts.dateNow]
- * @returns {AgentDeckReadOnlySnapshot}
- */
-export function buildAgentDeckReadOnlySnapshot({ usageStore, autoLogState, taskBindings, sessionMeta, journalPolicy, dateNow = new Date() } = {}) {
+/** @param {Record<string, any>} [opts] @returns {AgentDeckReadOnlySnapshot} */
+export function buildAgentDeckReadOnlySnapshot({ usageStore, autoLogState, taskBindings, sessionMeta, journalPolicy, projectRegistry, dateNow = new Date() } = {}) {
   return {
     schemaVersion: 1,
     generatedAt: dateNow.getTime(),
@@ -390,5 +386,6 @@ export function buildAgentDeckReadOnlySnapshot({ usageStore, autoLogState, taskB
     taskBindings: taskBindings || {},
     sessionMeta: sessionMeta instanceof Map ? Object.fromEntries(sessionMeta.entries()) : (sessionMeta || {}),
     journalPolicy: journalPolicy || null,
+    projectRegistry: projectRegistry || null,
   };
 }

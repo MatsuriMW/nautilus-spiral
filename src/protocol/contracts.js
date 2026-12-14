@@ -73,6 +73,7 @@ export const HOST_ADAPTER_METHODS = Object.freeze([
   "openExternalUrl",
   "openUrlScheme",
   "writeClipboard",
+  "writeClipboardImage",
   "openInMacTerminal",
   "openInTerminal",
   "openAppleCalendarApp",

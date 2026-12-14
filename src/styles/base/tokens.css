@@ -1,0 +1,100 @@
+/* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；
+   内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。
+   Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */
+:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+  --naut-bg: var(--background-primary, #ffffff);
+  --naut-bg-2: var(--background-secondary, #f5f6f8);
+  --naut-border: var(--background-modifier-border, #e0e2e6);
+  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));
+  --naut-text: var(--text-normal, #222222);
+  --naut-text-muted: var(--text-muted, #5c6370);
+  --naut-text-faint: var(--text-faint, #8b919d);
+  --naut-accent: var(--text-accent, #5c86b4);
+  --naut-interactive: var(--interactive-accent, #5c86b4);
+  --naut-on-accent: var(--text-on-accent, #ffffff);
+  --naut-error: var(--text-error, #cf4d4a);
+  --naut-green: var(--color-green, #629c7f);
+  --naut-pro-sage: #60786c;
+  --naut-orange: var(--color-orange, #bf7a45);
+  --naut-red: var(--color-red, #cf4d4a);
+  --naut-purple: var(--color-purple, #8f7fb6);
+  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));
+  --naut-3d-shade: #1c212b;
+  --naut-font-sm: var(--font-ui-small, 13px);
+  --naut-font-xs: var(--font-ui-smaller, 12px);
+  --naut-font-md: var(--font-ui-medium, 15px);
+  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+@media (prefers-color-scheme: dark) {
+  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+    --naut-bg: var(--background-primary, #1e1e1e);
+    --naut-bg-2: var(--background-secondary, #262626);
+    --naut-border: var(--background-modifier-border, #363636);
+    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));
+    --naut-text: var(--text-normal, #dadada);
+    --naut-text-muted: var(--text-muted, #a0a6b0);
+    --naut-text-faint: var(--text-faint, #757b86);
+    --naut-pro-sage: #8da598;
+    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));
+    --naut-3d-shade: #07090d;
+  }
+}
+.theme-dark .naut-root, .theme-dark .naut-embed, .theme-dark .naut-rev-root { --naut-3d-shade: #07090d; }
+.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {
+  --naut-event: var(--naut-c-event, #d9a441);
+  --naut-task: var(--naut-c-task, #5c86b4);
+  --naut-prio: var(--naut-c-prio, #c8635f);
+  --naut-main: var(--naut-c-main, #cf4d4a);   /* 主线（[#A]）：柔砖红 */
+  --naut-review: var(--naut-c-review, #4ca3b3);
+  --naut-ai-claude: #d97757;
+  --naut-ai-codex: #525663;
+  --naut-ai-workbuddy: #17a57f;
+  --naut-ai-dsh: #4d6bfe;
+  --naut-ai-antigravity: #558ce6;
+  --naut-ai-antigravity-grad: linear-gradient(90deg, #558ce6 0%, #4bb5a2 54%, #6cc48c 76%, #e3ba64 100%);
+  --naut-ai: var(--naut-ai-claude);
+  --naut-proj-0: #c76f52;
+  --naut-proj-1: #4f8a8b;
+  --naut-proj-2: #7b6ea8;
+  --naut-proj-3: #b88a44;
+  --naut-proj-4: #567ea8;
+  --naut-proj-5: #a8647c;
+  --naut-proj-other: var(--naut-text-faint);
+  --naut-stream-space: #050608;
+  --naut-game: var(--naut-c-game, #9c6496);
+  --naut-done: #9ed6b4;
+  --naut-kw-todo: var(--naut-task);
+  --naut-kw-doing: #c8635f;
+  --naut-kw-done: #629c7f;
+  --naut-kw-paused: #b39a3e;
+  --naut-kw-waiting: #8f7fb6;
+  --naut-kw-suspended: #a17f66;
+  --naut-kw-toreview: #6fa9b8;
+  --naut-kw-needok: #bf7a45;
+  --naut-kw-errored: #93606b;
+  --naut-kw-hitlimit: #8a5a8c;
+  --naut-kw-queued: #6f86a8;
+  --naut-kw-delegated: #5b9690;
+  --naut-now: #5c6370;
+  --naut-pomo: #d45d4a;
+  --naut-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* 按 Agent 上色：带 naut-by-xxx 的元素自己和里面用到 --naut-ai 的地方都换成那个 Agent 的颜色 */
+.naut-by-claude { --naut-ai: var(--naut-ai-claude); }
+.naut-by-codex { --naut-ai: var(--naut-ai-codex); }
+.naut-by-workbuddy { --naut-ai: var(--naut-ai-workbuddy); }
+.naut-by-dsh { --naut-ai: var(--naut-ai-dsh); }
+.naut-by-antigravity { --naut-ai: var(--naut-ai-antigravity); }
+.naut-bg-claude { background: var(--naut-ai-claude); }
+.naut-bg-codex { background: var(--naut-ai-codex); }
+.naut-bg-workbuddy { background: var(--naut-ai-workbuddy); }
+.naut-bg-dsh { background: var(--naut-ai-dsh); }
+.naut-bg-antigravity { background: var(--naut-ai-antigravity-grad); }
+
+/* 优先级小方块变量：同时作用于编辑器、阅读视图与螺旋面板，不限于 .naut-root */
+.naut-prio-badge, .naut-prio-raw {
+  --naut-prio-a: var(--naut-c-main, #cf4d4a);
+  --naut-prio-b: #cf9430;
+  --naut-prio-c: #5c86b4;
+}

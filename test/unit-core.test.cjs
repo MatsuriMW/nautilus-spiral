@@ -51,6 +51,7 @@ function walkJsFiles(dir) {
     tokens,
     pinnedTasks,
     aiCore,
+    gameCore,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
@@ -73,6 +74,7 @@ function walkJsFiles(dir) {
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/tokens.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/pinned-tasks.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/ai-core.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/game-core.js")).href),
   ]);
 
   setLocale("zh");
@@ -1588,6 +1590,131 @@ function walkJsFiles(dir) {
   // 1. Direct aiProject Windows path case-insensitivity
   assert.equal(aiCore.aiProject("c:\\users\\alice", "C:\\Users\\Alice"), "~");
   assert.equal(aiCore.aiProject("D:\\Work\\App\\", "C:\\Users\\Alice"), "App");
+
+  // 2. Regression: dayEnd > 24 with dayCutoff = 0 must not teleport early-morning activity 24h into the future
+  {
+    const lateNoCutoff = { ...constants.DEFAULTS, dayStart: 9, dayEnd: 26, dayCutoff: 0, spiralDepth25d: true };
+    assert.equal(time.normalize(5, lateNoCutoff), 5);
+    assert.equal(time.normalize(30, lateNoCutoff), 30);
+    assert.equal(time.normalize(85, lateNoCutoff), 85);
+    assert.equal(time.normalize(121, lateNoCutoff), 121);
+
+    const latePreset = { ...constants.DEFAULTS, dayStart: 8, dayEnd: 28, dayCutoff: 4 };
+    assert.equal(time.normalize(239, latePreset), 1679);
+    assert.equal(time.normalize(240, latePreset), 240);
+
+    const owlPreset = { ...constants.DEFAULTS, dayStart: 8, dayEnd: 32, dayCutoff: 8 };
+    assert.equal(time.normalize(479, owlPreset), 1919);
+    assert.equal(time.normalize(480, owlPreset), 480);
+
+    const explicitCrossMidnight = journal.parseJournal("- 23:00-01:30 加班", lateNoCutoff)[0];
+    assert.equal(explicitCrossMidnight.kind, "event");
+    assert.deepEqual([explicitCrossMidnight.start, explicitCrossMidnight.end], [1380, 1530]);
+
+    const hint0 = time.scheduleConflictHint(lateNoCutoff);
+    assert.ok(hint0.includes("02:00") && hint0.includes("00:00"), hint0);
+    assert.equal(time.scheduleConflictHint({ ...lateNoCutoff, dayCutoff: 2 }), "");
+
+    const now1550 = time.normalize(15 * 60 + 50, lateNoCutoff);
+    assert.equal(now1550, 950);
+    const mdMorning = [
+      "- DONE 🤖 深夜会话",
+      "\t- ⏱ 00:05–01:25 · 共 1h20m · 50k tok · Codex",
+      "- DONE 🤖 上午会话",
+      "\t- ⏱ 11:15–11:33 · 共 18m · 14k tok · Codex",
+      "- TODO 审阅推送文案 20m",
+      "- TODO 评测手册 25m",
+    ].join("\n");
+    const dayItems = journal.parseJournal(mdMorning, lateNoCutoff);
+    const aiRaw = {
+      _fromDeck: true,
+      wall: 98,
+      agent: 98,
+      out: 64000,
+      fresh: 0,
+      cached: 0,
+      sessions: 2,
+      segs: [[5, 85], [675, 693]],
+      pulses: [[5, 25000, 5], [30, 12000, 3], [675, 14000, 2]],
+      by: { codex: { wall: 98, agent: 98, out: 64000, segs: [[5, 85], [675, 693]] } },
+      list: [
+        { sid: "s1", agent: "codex", dir: "proj", min: 80, out: 50000, fresh: 0, segs: [[5, 85]] },
+        { sid: "s2", agent: "codex", dir: "proj", min: 18, out: 14000, fresh: 0, segs: [[675, 693]] },
+      ],
+    };
+    const projectedAi = aiCore.projectAiDay(aiRaw, lateNoCutoff);
+    const dayOrphans = schedule.applyWork(dayItems, lateNoCutoff, "2026-12-14", now1550, 0, {});
+    timingRules.settleDoneTasks(dayItems, {});
+    const dayPlan = schedule.schedule(dayItems, lateNoCutoff, now1550, 0, {});
+    const sceneLateNoCut = spiralScene.buildSpiralScene({
+      dayKey: "2026-12-14",
+      items: dayItems,
+      orphans: dayOrphans,
+      plan: dayPlan,
+      cfg: lateNoCutoff,
+      bounds: {},
+      now: now1550,
+      dayRel: 0,
+      aiDay: projectedAi,
+    });
+    assert.deepEqual(
+      [sceneLateNoCut.bounds.S, sceneLateNoCut.bounds.E, sceneLateNoCut.bounds.expanded],
+      [0, 1560, true],
+      "early-morning activity expands S outward to 0 instead of wrapping past 24:00",
+    );
+    assert.equal(sceneLateNoCut.agentTrack.arcs.some((a) => a.start >= 1440), false);
+    assert.equal(sceneLateNoCut.segments.some((s) => s.maxZ25d > 0 && s.start >= 1440), false);
+    const morningArc = sceneLateNoCut.agentTrack.arcs.find((a) => a.start === 5 && a.rawEnd === 85);
+    assert.ok(morningArc, "00:05–01:25 AI arc stays at [5, 85] before now=15:50");
+    const morningDone = sceneLateNoCut.segments.find((s) => s.hoverText === "🤖 深夜会话");
+    assert.ok(morningDone && morningDone.start === 5 && morningDone.end === 85 && morningDone.maxZ25d > 0);
+
+    // Monotonic continuity around 00:30, 01:59 -> 02:01, explicit overnight, and parseActualTimeInput 次日
+    assert.deepEqual(
+      [30, 119, 120, 121].map((m) => time.normalize(m, lateNoCutoff)),
+      [30, 119, 120, 121],
+      "early morning minutes remain strictly monotonic across 02:00",
+    );
+    const spanAcross2am = journal.parseJournal("- DONE 01:50-02:10 清晨任务\n- 23:30-01:30 加班\n- 08:00-次日08:00 值守", lateNoCutoff);
+    assert.deepEqual([...spanAcross2am[0].actual], [110, 130]);
+    assert.deepEqual([spanAcross2am[1].start, spanAcross2am[1].end], [1410, 1530]);
+    assert.deepEqual([spanAcross2am[2].start, spanAcross2am[2].end], [480, 1920]);
+    const actNextDay = time.parseActualTimeInput("08:00-次日08:00", lateNoCutoff);
+    assert.deepEqual([actNextDay.start, actNextDay.end, actNextDay.minutes], [480, 1920, 1440]);
+
+    // Custom aligned schedule (dayStart: 9, dayEnd: 26, dayCutoff: 2)
+    const customAligned = { ...constants.DEFAULTS, dayStart: 9, dayEnd: 26, dayCutoff: 2 };
+    assert.equal(time.normalize(85, customAligned), 1525);
+    assert.equal(time.normalize(120, customAligned), 120);
+    assert.equal(time.scheduleConflictHint(customAligned), "");
+
+    // projectDaySegs splits across dayCutoff = 4 and aligns cross-cutoff tasks
+    assert.deepEqual(time.projectDaySegs([[230, 260]], latePreset), [[240, 260], [1670, 1680]]);
+    const crossCutoffTask = journal.parseJournal("- DONE 03:50-04:10 收尾", latePreset)[0];
+    assert.deepEqual([...crossCutoffTask.actual], [1670, 1690]);
+
+    // Inverted / extreme config (dayCutoff > dayStart): all modules agree on dayCutoffMinutes(cfg)
+    const inverted = { ...constants.DEFAULTS, dayStart: 2, dayEnd: 28, dayCutoff: 4 };
+    const zeroStartInverted = { ...constants.DEFAULTS, dayStart: 0, dayEnd: 28, dayCutoff: 4 };
+    for (const c of [inverted, zeroStartInverted]) {
+      const m0230 = 150;
+      const expected = 1590;
+      assert.equal(time.normalize(m0230, c), expected);
+      assert.deepEqual(time.projectDaySegs([[150, 180]], c), [[1590, 1620]]);
+      const projAi = aiCore.projectAiDay({ _fromDeck: true, segs: [[150, 180]], list: [{ sid: "inv", segs: [[150, 180]] }] }, c);
+      assert.deepEqual(projAi.segs, [[1590, 1620]]);
+      const parsedInv = journal.parseJournal("- DONE 02:30-03:00 深夜修 bug", c)[0];
+      assert.deepEqual([...parsedInv.actual], [1590, 1620]);
+      assert.deepEqual(gameCore.resolveGameRange({ start: 150, end: 180 }, c), [1590, 1620]);
+      const dt0230 = new Date(2026, 11, 14, 2, 30, 0).getTime();
+      const pr = pomodoro.pomoTimeRange({ start: dt0230, end: dt0230 + 25 * 60e3 }, c);
+      assert.deepEqual(pr.map((v) => Math.round(v)), [1590, 1615]);
+      assert.deepEqual(time.normalizePersistedSeg([1590, 1620], c), [1590, 1620]);
+      assert.deepEqual(time.normalizePersistedSeg([1740, 1800], c), [300, 360]);
+    }
+    const invHint = time.scheduleConflictHint(inverted);
+    assert.ok(invHint.includes("02:00") && invHint.includes("04:00"), invHint);
+  }
 
   console.log("PASS unit-core: pure core isolation, buildSpiralScene ViewModel, label policy/scale, pomodoro, journal, CRLF, update-check, chip-list, and review passed");
 })().catch((err) => {

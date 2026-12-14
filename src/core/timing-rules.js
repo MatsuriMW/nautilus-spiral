@@ -14,7 +14,7 @@ import {
   resolveTaskSpentMinutes,
   resolveTaskWorkSegments,
 } from "./task-semantics.js";
-import { cleanLabel, clock, durTag, stripProgress, unionMin, unionSegs, workKey } from "./time.js";
+import { cleanLabel, clock, durTag, normalizePersistedMinute, normalizePersistedSeg, stripProgress, unionMin, unionSegs, workKey } from "./time.js";
 import { BLOCK_ID_RE, LIST_RE, indW, isGoal, isMarkText, isSubMark, splitLines, stripInlineCode } from "./tokens.js";
 
 export { isAutoKey, isAutoTask, resolveTaskActualMinutes, resolveTaskWorkSegments };
@@ -159,6 +159,27 @@ export function reconcileObservedTiming({
 
   if (isToday) {
     const work = (workLog[dayKey] ||= {});
+    for (const segs of Object.values(work)) {
+      if (!Array.isArray(segs)) continue;
+      for (let idx = 0; idx < segs.length; idx++) {
+        if (!Array.isArray(segs[idx]) || segs[idx].length < 2) continue;
+        const [na, nb] = normalizePersistedSeg(segs[idx], cfg);
+        if (na !== segs[idx][0] || nb !== segs[idx][1]) {
+          segs[idx] = [na, nb];
+          changed = true;
+        }
+      }
+    }
+    const doneDay = doneTimes?.[dayKey];
+    if (doneDay && typeof doneDay === "object") {
+      for (const [label, at] of Object.entries(doneDay)) {
+        const normAt = normalizePersistedMinute(at, cfg);
+        if (normAt !== at) {
+          doneDay[label] = normAt;
+          changed = true;
+        }
+      }
+    }
     const isAuto = (k, item = null) => (item ? isAutoTask({ auto: item.auto, label: k }, auto) : isAutoKey(k, auto));
     const openSeg = (k) => (work[k] || []).find((x) => x[1] == null);
     const hasClockKeys = new Set();
@@ -578,11 +599,12 @@ export function upsertManualActualTimeLine(text, targetLine, parsed, cfg = {}) {
 /**
  * Resolve final `dur`, `doneAt`, and `segments` for completed tasks in `prepareSpiralDay()`.
  */
-export function settleDoneTasks(items, doneTimesForDay = {}, { playing = false } = {}) {
+export function settleDoneTasks(items, doneTimesForDay = {}, { playing = false, cfg = null } = {}) {
   for (const tk of items) {
     if (isCountedDoneTask(tk)) {
       const explicitAt = tk.doneAt;
-      const fallbackAt = tk.stamp ?? doneTimesForDay[tk.label];
+      const recordedDoneAt = doneTimesForDay[tk.label];
+      const fallbackAt = tk.stamp ?? (cfg ? normalizePersistedMinute(recordedDoneAt, cfg) : recordedDoneAt);
       const spent = resolveTaskSpentMinutes(tk);
       if (!tk.explicitDur && !tk.actual && spent >= 1) tk.dur = Math.round(spent);
       const workedEnd = tk.worked.length ? tk.worked.at(-1)[1] : null;

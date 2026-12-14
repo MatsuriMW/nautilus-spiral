@@ -8,10 +8,11 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const SUPPRESS_RE = /\/\*\s*design-lint-disable-next-line\s+([a-z0-9-]+)(?:\s+--\s*(.*?))?\s*\*\//gi;
 
 export const NAUTILUS_SPIRAL_DESIGN_CONFIG = {
+  cssDir: "src/styles",
   cssFiles: ["src/styles.css"],
   jsDir: "src",
   ignoreFiles: new Set(),
-  tokenFiles: new Set(["styles.css"]),
+  tokenFiles: new Set(["styles/base/tokens.css", "styles.css"]),
   fontFamilyAllowFiles: new Set(),
   backdropAllowFiles: new Set(),
   gradientTextAllowFiles: new Set(),
@@ -19,13 +20,17 @@ export const NAUTILUS_SPIRAL_DESIGN_CONFIG = {
   importantCaps: {},
   edgeHighlightCaps: {},
   uppercaseCaps: {
+    "styles/views/spiral.css": 1, // .naut-sec
     "styles.css": 1, // .naut-sec
   },
   gradientCaps: {
-    "styles.css": 2, // .naut-st-day-fill + .naut-main-slider track (--naut-ai-antigravity-grad is a token in tokenFiles)
+    "styles/views/modals.css": 1, // .naut-st-day-fill
+    "styles/views/editor.css": 1, // .naut-main-slider track (--naut-ai-antigravity-grad is a token in tokenFiles)
+    "styles.css": 2,
   },
   chromaticColorCaps: {
-    "styles.css": 2, // .naut-bad-input border & focus ring
+    "styles/views/settings.css": 2, // .naut-bad-input border & focus ring
+    "styles.css": 2,
   },
 };
 
@@ -405,6 +410,9 @@ export function checkCssDesignRules(cssFilesByRel, config = NAUTILUS_SPIRAL_DESI
     };
 
     const decls = extractCssDeclarations(source);
+    if (rel === "styles/index.css" && decls.length > 0) {
+      errors.push(`${filePrefix}${rel}:${decls[0].line} [css-entry-imports-only] styles/index.css must only contain @import directives and comments; place rules in base/ or views/ modules.`);
+    }
     for (const { prop, value, line, inPrintMedia, inReducedMotion } of decls) {
       const loc = `${filePrefix}${rel}:${line}`;
 
@@ -676,11 +684,20 @@ export function checkJsInlineDesignSlop(jsFilesByRel, config = NAUTILUS_SPIRAL_D
 
 export function runDesignLint(root = DEFAULT_ROOT, config = NAUTILUS_SPIRAL_DESIGN_CONFIG) {
   const cssFiles = {};
-  for (const relPath of config.cssFiles || []) {
-    const abs = path.join(root, relPath);
-    if (fs.existsSync(abs)) {
-      const key = relPath.startsWith("src/") ? relPath.slice(4) : relPath;
-      cssFiles[key] = fs.readFileSync(abs, "utf8");
+  const cssDirPath = config.cssDir ? path.join(root, config.cssDir) : "";
+  if (cssDirPath && fs.existsSync(cssDirPath)) {
+    const dirFiles = walkFiles(cssDirPath, ".css");
+    const relBase = config.cssDir.startsWith("src/") ? config.cssDir.slice(4) : config.cssDir;
+    for (const [subRel, text] of Object.entries(dirFiles)) {
+      cssFiles[`${relBase}/${subRel}`] = text;
+    }
+  } else {
+    for (const relPath of config.cssFiles || []) {
+      const abs = path.join(root, relPath);
+      if (fs.existsSync(abs)) {
+        const key = relPath.startsWith("src/") ? relPath.slice(4) : relPath;
+        cssFiles[key] = fs.readFileSync(abs, "utf8");
+      }
     }
   }
   const cssErrors = checkCssDesignRules(cssFiles, config, { filePrefix: "src/" });

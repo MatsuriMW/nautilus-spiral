@@ -254,6 +254,16 @@ registerHooks({
     const wkndCorr = corrs.find((c) => c.id === "wknd-start");
     assert.equal(wkndCorr.enough, true);
     assert.ok(overviewAnalysis.formatCorrSummary(wkndCorr).includes("周末"));
+    assert.equal(corrs.some((c) => c.id === "multi-proj-focus"), false, "pure-human history skips AI multi-project correlation");
+
+    const aiDays = days.map((d, idx) => (idx < 6
+      ? { ...d, cover: "seg", segN: 2, avgLen: 25, aiProjCount: 4 }
+      : idx < 12
+        ? { ...d, cover: "seg", segN: 2, avgLen: 55, aiProjCount: 1 }
+        : d));
+    const aiCorrs = overviewAnalysis.computeCorrelations(aiDays, meta.ratings);
+    const mpCorr = aiCorrs.find((c) => c.id === "multi-proj-focus");
+    assert.ok(mpCorr && mpCorr.enough && mpCorr.va === 25 && mpCorr.vb === 55);
 
     // Compare sets & summary work across prev / wk / phase / exp / ctx and produce Delta + 48 bins.
     for (const mode of ["prev", "wk", "phase", "exp", "ctx"]) {
@@ -790,7 +800,7 @@ registerHooks({
 
   // 22. Streamgraph cache v5 extraction, model name normalization, 4 facets, 3 baselines, and hit-testing
   {
-    assert.equal(overview.OVERVIEW_CACHE_VERSION, 5);
+    assert.equal(overview.OVERVIEW_CACHE_VERSION, 7);
     const r0 = overview.extractOverviewDay({
       dateStr: "2026-12-01",
       dayKey: "2026-12-01",
@@ -934,7 +944,7 @@ registerHooks({
 
   // 23. Cross-midnight Deck clock projection in extractOverviewDay projects raw segments before replacing DONE task clock
   {
-    const lateCfg = { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 0 };
+    const lateCfg = { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 8 };
     const blockId = "codex-late-012345abcd";
     const ovLate = overview.extractOverviewDay({
       dateStr: "2026-12-04",
@@ -952,8 +962,113 @@ registerHooks({
       },
     });
     const aiSeg = ovLate.segs.find((s) => s.k === "ai");
-    assert.deepEqual([aiSeg?.a, aiSeg?.b], [1560, 1575], "unprojected Deck [120,135] projects to [1560,1575] under dayStart=8,dayEnd=32");
+    assert.deepEqual([aiSeg?.a, aiSeg?.b], [1560, 1575], "unprojected Deck [120,135] projects to [1560,1575] under dayStart=8,dayEnd=32,dayCutoff=8");
     assert.equal(ovLate.pts[0]?.t, 1575, "DONE point uses projected end minute 1575");
+
+    const ovNoCut = overview.extractOverviewDay({
+      dateStr: "2026-12-14",
+      dayKey: "2026-12-14",
+      has: true,
+      content: `- DONE 🤖 Morning session ^${blockId}\n  - ⏱ 00:05–01:25 · 共 1h20m · Codex <!-- ad-clock:abcdef01 -->\n`,
+      cfg: { ...cfg, dayStart: 9, dayEnd: 26, dayCutoff: 0 },
+      aiDay: {
+        _fromDeck: true,
+        wall: 80,
+        sessions: 1,
+        segs: [[5, 85]],
+        deckBlockKeys: { "sid-late": blockId },
+        list: [{ sid: "sid-late", agent: "codex", dir: "/tmp/proj", segs: [[5, 85]], out: 1000, fresh: 200 }],
+      },
+    });
+    const aiSegNoCut = ovNoCut.segs.find((s) => s.k === "ai");
+    assert.deepEqual([aiSegNoCut?.a, aiSegNoCut?.b], [5, 85], "dayCutoff=0 keeps 00:05-01:25 in morning");
+    assert.equal(ovNoCut.pts[0]?.t, 85, "DONE point stays at morning minute 85");
+
+    const ovSplit = overview.extractOverviewDay({
+      dateStr: "2026-12-05",
+      dayKey: "2026-12-05",
+      has: true,
+      content: "",
+      cfg: { ...cfg, dayStart: 8, dayEnd: 28, dayCutoff: 4 },
+      aiDay: {
+        wall: 30,
+        sessions: 1,
+        segs: [[230, 260]],
+        list: [{ sid: "s-split", dir: "/tmp/proj", segs: [[230, 260]] }],
+      },
+    });
+    assert.deepEqual(ovSplit.ai, [[240, 260], [1670, 1680]], "extractOverviewDay splits AI segment across dayCutoff=4");
+
+    const ovInv = overview.extractOverviewDay({
+      dateStr: "2026-12-06",
+      dayKey: "2026-12-06",
+      has: true,
+      content: "- DONE 02:30-03:00 深夜任务\n",
+      cfg: { ...cfg, dayStart: 2, dayEnd: 28, dayCutoff: 4 },
+      aiDay: {
+        wall: 30,
+        sessions: 1,
+        segs: [[150, 180]],
+        list: [{ sid: "s-inv", dir: "/tmp/proj", segs: [[150, 180]] }],
+      },
+    });
+    assert.deepEqual(ovInv.ai, [[1590, 1620]], "dayCutoff=4 > dayStart=2 still wraps 02:30-03:00 AI to [1590, 1620]");
+    assert.deepEqual([ovInv.segs[0]?.a, ovInv.segs[0]?.b], [1590, 1620]);
+  }
+
+  // 24. Shared timeline supports compact height (68px), full height (114px), and edge resize handles.
+  {
+    const makeSvgDoc = () => {
+      const doc = {
+        createElementNS: (_ns, tag) => {
+          const el = makeMockEl(tag);
+          el.ownerDocument = doc;
+          el.clientWidth = 640;
+          el.replaceChildren = () => { el.children = []; };
+          return el;
+        },
+        createElement: (tag) => {
+          const el = makeMockEl(tag);
+          el.ownerDocument = doc;
+          return el;
+        },
+        createTextNode: (txt) => ({ nodeType: 3, text: String(txt ?? ""), textContent: String(txt ?? "") }),
+      };
+      return doc;
+    };
+    const svgDoc = makeSvgDoc();
+    const host = svgDoc.createElement("div");
+    const boxFull = timelineUi.mountTimelineBox(host, { doc: svgDoc, compact: false });
+    const boxCompact = timelineUi.mountTimelineBox(host, { doc: svgDoc, compact: true });
+    assert.equal(boxFull.wrap.hasClass("is-compact"), false);
+    assert.ok(boxFull.ghost, "full timeline mounts ghost watermark");
+    assert.equal(boxCompact.wrap.hasClass("is-compact"), true);
+    assert.equal(boxCompact.ghost, null, "compact timeline omits ghost watermark");
+
+    const tlDays = Array.from({ length: 14 }, (_, idx) => ({
+      i: idx,
+      date: `2026-12-${String(idx + 1).padStart(2, "0")}`,
+      wd: idx % 7,
+      has: true,
+      vol: 60,
+      aiMin: 30,
+      mainDone: 1,
+      cover: "seg",
+    }));
+    const tlState = {
+      model: { days: tlDays, dayIdxMap: new Map(tlDays.map((d, i) => [d.date, i])) },
+      meta: {},
+      focus: 13,
+      end: 13,
+      N: 7,
+    };
+    timelineUi.renderTimeline(boxFull.svg, tlState, boxFull);
+    assert.equal(boxFull.svg.attrs.viewBox, "0 0 640 114");
+    assert.equal(boxFull.svg.children.filter((c) => c.attrs?.class === "naut-ov-tl-edge-hit").length, 2);
+
+    timelineUi.renderTimeline(boxCompact.svg, tlState, boxCompact, { compact: true });
+    assert.equal(boxCompact.svg.attrs.viewBox, "0 0 640 74");
+    assert.equal(boxCompact.svg.children.filter((c) => c.attrs?.class === "naut-ov-tl-edge-hit").length, 2);
   }
 
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, analytics, and streamgraph verified");

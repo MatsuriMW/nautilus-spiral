@@ -63,7 +63,7 @@ export function prepareSpiralDayData(plugin, file, date, { aiDay = null, content
   const done = cfg.doneTimes[dayKey] || {};
   const orphans = applyWork(items, cfg, dayKey, realNow, realRel, bounds);
   orphans.push(...continued);
-  settleDoneTasks(items, done, { playing });
+  settleDoneTasks(items, done, { playing, cfg });
   if (playing) {
     for (const o of orphans) o._fullSegs = o.segs.map(([a, b]) => [a, b]);
     clipWorkedToMinute(items, orphans, now);
@@ -307,6 +307,10 @@ export async function applyDaySchedule(plugin, next, label = "") {
   s.dayEnd = next.dayEnd;
   s.dayCutoff = next.dayCutoff;
   plugin.pastDayCache?.clear();
+  if (cutoffChanged) {
+    plugin.cal?.cache?.clear?.();
+    plugin._revFileCache?.clear?.();
+  }
   await plugin.saveData(s);
   if (cutoffChanged) plugin.app.workspace.trigger("nautilus-spiral:day-cutoff-changed");
   plugin.refresh();

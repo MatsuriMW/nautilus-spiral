@@ -6,6 +6,7 @@ import {
   formatCorrSummary,
   formatOverviewSuggestionMarkdown,
 } from "../../core/overview-analysis.js";
+import { assessOverviewDefaultView } from "../../core/review-maturity.js";
 import { svgEl } from "../dom-helpers.js";
 
 const f1 = (n) => n.toFixed(1);
@@ -75,7 +76,11 @@ export function renderFindingsSection(sectionEl, state, plugin, callbacks) {
   const doc = sectionEl.ownerDocument;
   sectionEl.empty();
   const days = state.model?.days || [];
-  if (!days.length) return;
+  if (!days.length || assessOverviewDefaultView(days).stage === "seed") {
+    sectionEl.classList?.add?.("is-hidden");
+    return;
+  }
+  sectionEl.classList?.remove?.("is-hidden");
 
   const r0 = Math.max(0, state.end - state.N + 1);
   const rDays = days.slice(r0, state.end + 1);
@@ -92,15 +97,34 @@ export function renderFindingsSection(sectionEl, state, plugin, callbacks) {
 
   const head = sectionEl.createDiv({ cls: "naut-ov-find-h" });
   head.createEl("b", { text: t("overview.findings_title") });
-  head.createSpan({ cls: "naut-ov-daymeta", text: `${rDays[0].date} → ${rDays[rDays.length - 1].date}` });
-  if (list.length > 3) {
-    const moreBtn = head.createEl("button", {
+  if (!state.findingsOpen) {
+    head.createSpan({
+      cls: "naut-ov-find-preview",
+      text: list.length ? list[0].title : t("overview.findings_empty"),
+    });
+  } else {
+    head.createSpan({ cls: "naut-ov-daymeta", text: `${rDays[0].date} → ${rDays[rDays.length - 1].date}` });
+  }
+  const headActs = head.createSpan({ cls: "naut-ov-find-acts" });
+  if (list.length) {
+    headActs.createSpan({ cls: "naut-ov-daymeta", text: t("overview.findings_summary_tpl", { v0: list.length }) });
+    if (state.findingsOpen && list.length > 3) {
+      const moreBtn = headActs.createEl("button", {
+        cls: "naut-ov-mini-btn",
+        text: state.allFind ? t("overview.collapse") : t("overview.findings_more_tpl", { v0: list.length - 3 }),
+        attr: { type: "button" },
+      });
+      moreBtn.onclick = () => callbacks.onToggleAllFind?.();
+    }
+    const toggleBtn = headActs.createEl("button", {
       cls: "naut-ov-mini-btn",
-      text: state.allFind ? t("overview.collapse") : t("overview.findings_more_tpl", { v0: list.length - 3 }),
+      text: state.findingsOpen ? t("overview.collapse") : t("overview.expand"),
       attr: { type: "button" },
     });
-    moreBtn.onclick = () => callbacks.onToggleAllFind?.();
+    toggleBtn.onclick = () => callbacks.onToggleFindingsOpen?.();
   }
+
+  if (!state.findingsOpen) return;
 
   const grid = sectionEl.createDiv({ cls: "naut-ov-find-grid" });
   if (!visible.length) {
@@ -172,8 +196,13 @@ export function renderSuggestionsCard(cardEl, state, plugin, callbacks) {
  */
 export function renderCorrCard(cardEl, state, callbacks) {
   cardEl.empty();
-  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.corr_title") });
   const days = state.model?.days || [];
+  if (assessOverviewDefaultView(days).stage === "seed") {
+    cardEl.classList?.add?.("is-hidden");
+    return;
+  }
+  cardEl.classList?.remove?.("is-hidden");
+  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.corr_title") });
   const cs = state.correlations || [];
 
   for (const c of cs) {

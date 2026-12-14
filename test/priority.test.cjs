@@ -244,9 +244,9 @@ console.log('PASS hasExternalPriorityRender 跨插件礼让验证通过');
   for (const sel of ['.naut-prio-badge', '.is-prio-a', '.is-prio-b', '.is-prio-c', '.naut-prio-raw']) {
     assert.ok(css.includes(sel), `styles.css 缺少 ${sel}`);
   }
-  const idxVars = css.indexOf('.naut-prio-badge, .naut-prio-raw');
-  assert.ok(idxVars >= 0, 'styles.css 应将配色变量定义在 .naut-prio-badge, .naut-prio-raw 上而非局限于 .naut-root');
-  const block = css.slice(idxVars, css.indexOf('}', idxVars));
+  const matchVars = css.match(/\.naut-prio-badge,\s*\.naut-prio-raw\s*\{([^}]*)\}/);
+  assert.ok(matchVars, 'styles.css 应将配色变量定义在 .naut-prio-badge, .naut-prio-raw 上而非局限于 .naut-root');
+  const block = matchVars[1];
   assert.ok(block.includes('--naut-prio-a:') && block.includes('--naut-prio-b:') && block.includes('--naut-prio-c:'));
 }
 console.log('PASS styles.css 优先级小方块样式与全局作用域验证通过');

@@ -36,7 +36,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const outfile = path.join(outDir, isCoreTarget ? "nautilus-core.js" : "main.js");
 const outCss = path.join(outDir, "styles.css");
 const entryPoint = isCoreTarget ? "src/entry-core.js" : (targetArg === "local" ? "src/entry-local.js" : "src/entry-public.js");
-const cssSource = fs.existsSync("src/styles.css") ? "src/styles.css" : "styles.css";
+const cssEntry = fs.existsSync("src/styles/index.css") ? "src/styles/index.css" : (fs.existsSync("src/styles.css") ? "src/styles.css" : "styles.css");
 
 if (targetArg === "local" && !fs.existsSync(entryPoint)) {
   console.error("src/entry-local.js not found (local-only extensions are excluded from public repo)");
@@ -44,6 +44,43 @@ if (targetArg === "local" && !fs.existsSync(entryPoint)) {
 }
 
 const banner = `/* Nautilus Spiral ${manifest.version} (${targetArg}) — built from src/ by \`npm run build\` */`;
+const cssBanner = `/* Nautilus Spiral ${manifest.version} — built from src/styles/ by \`npm run build\` — do not edit styles.css directly. */`;
+
+async function buildCssBundle() {
+  if (path.resolve(cssEntry) === path.resolve(outCss)) {
+    return { cssText: fs.readFileSync(cssEntry, "utf8"), watchFiles: [path.resolve(cssEntry)] };
+  }
+  const built = await esbuild.build({
+    entryPoints: [cssEntry],
+    bundle: true,
+    write: false,
+    metafile: true,
+    charset: "utf8",
+    minify: false,
+    legalComments: "inline",
+    banner: { css: cssBanner },
+    logLevel: "info",
+  });
+  const cssText = built.outputFiles[0].text;
+  const watchFiles = Object.keys(built.metafile?.inputs || {}).map((p) => path.resolve(p));
+  fs.writeFileSync(outCss, cssText, "utf8");
+  return { cssText, watchFiles };
+}
+
+function bundlePluginStyles(build) {
+  build.onResolve({ filter: /^nautilus-styles\.css$/ }, () => ({
+    path: "nautilus-styles.css",
+    namespace: "naut-css",
+  }));
+  build.onLoad({ filter: /.*/, namespace: "naut-css" }, async () => {
+    const { cssText, watchFiles } = await buildCssBundle();
+    return {
+      contents: `export default ${JSON.stringify(cssText)};`,
+      loader: "js",
+      watchFiles,
+    };
+  });
+}
 
 const jsOptions = isCoreTarget
   ? {
@@ -77,8 +114,7 @@ const jsOptions = isCoreTarget
       minify: false,
       legalComments: "inline",
       sourcemap: false,
-      alias: { "nautilus-styles.css": path.resolve(cssSource) },
-      loader: { ".css": "text" },
+      plugins: [{ name: "bundle-plugin-styles", setup: bundlePluginStyles }],
       external: [
         "obsidian",
         "electron",
@@ -109,9 +145,6 @@ const jsOptions = isCoreTarget
 
 function copyArtifacts() {
   if (isCoreTarget) return;
-  if (path.resolve(cssSource) !== path.resolve(outCss)) {
-    fs.copyFileSync(cssSource, outCss);
-  }
   if (syncVault) {
     if (!VAULT_PLUGIN_DIR) {
       console.error("Vault sync target not configured. Set NAUTILUS_VAULT_PLUGIN_DIR or create .local-sync.json.");

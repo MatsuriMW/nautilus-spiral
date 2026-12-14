@@ -575,6 +575,7 @@ export function createDial3dController({
     updatePlayback(ep, stepIdx, frame) { if (!playback) return; playback.ep = ep; playback.stepIdx = stepIdx; playback.frame = frame || null; draw({ buildHits: false }); },
     endPlayback() { if (!playback) return; playback = null; draw({ buildHits: true }); },
     isConnected() { return Boolean(state.dial3d && canvas.isConnected); },
+    getCanvas() { return canvas; },
     pause() { resetCamTransform(); lastReliefView = null; cancelFrame(drawRaf); drawRaf = 0; playback = null; help.close(); onHideTip?.(); },
     destroy() { camCtrl.destroy(); cancelFrame(drawRaf); drawRaf = 0; playback = null; help.close(); hitList = []; silhouetteHull = []; cachedMesh = null; cachedPalette = null; void dialSvg; void cycSvg; },
   };

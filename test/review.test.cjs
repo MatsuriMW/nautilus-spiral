@@ -271,7 +271,7 @@ const { DEFAULTS } = C;
 
   // 5c. 跨夜作息下，Deck 跨天链接会话在 buildPeriodReview 中先经 projectAiDay 归一化，且续聊引用归入 journaledAi
   {
-    const lateCfg = { ...DEFAULTS, format: 'YYYY_MM_DD', dayStart: 8, dayEnd: 32, dayCutoff: 0 };
+    const lateCfg = { ...DEFAULTS, format: 'YYYY_MM_DD', dayStart: 8, dayEnd: 32, dayCutoff: 8 };
     const blk = 'codex-overnight-012345abcd';
     const blkMain = 'codex-mainlate-012345abce';
     const d1Content = [
@@ -319,9 +319,34 @@ const { DEFAULTS } = C;
     });
     assert.equal(revLate.timeBudget.mainline, 15, '跨夜主线子项经 projectAiDay 归一化至 [1560,1575]，上卷后主线工时为 15m');
     assert.equal(revLate.rhythm.hourly[2].mainMin, 15, '归一化后主线工时落在次日 02:00 小时桶');
+    assert.equal(revLate.rhythm.hourly[2].aiMin, 30, '归一化后两天 02:xx 的 AI 工时均落在次日 02:00 小时桶 (15m + 15m)');
+    assert.equal(revLate.agentInsights.concurrency.concurrentMin, 15, '跨夜双会话 02:00–02:15 并发计入 concurrency');
+    assert.equal(revLate.agentInsights.concurrency.coActiveMin, 15, '跨夜人机同屏计入 coActiveMin');
     assert.equal(revLate.humanAi.aiTaskMin, 45, '跨夜主线(上卷15m) + 子项(15m) + 独立项(15m) 应为投影后的 45m，而非原 2h ⏱');
     assert.equal(revLate.agentInsights.alignment.journaledAi.sessions, 3, 'Day 1 两项任务与 Day 2 续聊共 3 个会话均归入 journaledAi 而非 unlinked');
     assert.equal(revLate.agentInsights.alignment.unlinked.sessions, 0);
+
+    // dayCutoff=0 且 dayStart=9, dayEnd=26 时，00:05-01:25 仍计入时间账单/节律/同屏，而未记录空白仅统计 [09:00, now]
+    const cut0Cfg = { ...DEFAULTS, format: 'YYYY_MM_DD', dayStart: 9, dayEnd: 26, dayCutoff: 0 };
+    const revCut0 = C.buildPeriodReview([{
+      dayKey: '2026_12_14', dateStr: '2026-12-14', path: '日记/2026_12_14.md',
+      content: '- DONE 凌晨开发 1h\n  - ⏱ 00:05–01:25 · 共 1h20m',
+      isToday: true, now: 15 * 60 + 50,
+      bounds: {},
+      deckBindings: new Map(),
+      aiDay: {
+        _fromDeck: true, wall: 80, agent: 80, out: 5000, fresh: 1000, cached: 0, prompts: 2, calls: 4,
+        segs: [[5, 85]],
+        list: [{ sid: 's-cut0', agent: 'codex', dir: 'proj', min: 80, out: 5000, fresh: 1000, cached: 0, turns: 2, segs: [[5, 85]] }],
+      },
+      gameSegs: [], pomoDone: [], pomoInterrupted: [],
+    }], cut0Cfg, { mode: 'day', label: '2026-12-14', hasDeck: true });
+    assert.equal(revCut0.timeBudget.tasks, 80, '00:05-01:25 早间工作在 dayStart=9,dayCutoff=0 下正常计入工时');
+    assert.equal(revCut0.rhythm.hourly[0].workMin, 55);
+    assert.equal(revCut0.rhythm.hourly[1].workMin, 25);
+    assert.equal(revCut0.rhythm.hourly[0].aiMin, 55);
+    assert.equal(revCut0.agentInsights.concurrency.coActiveMin, 80);
+    assert.equal(revCut0.timeBudget.unrecorded, 15 * 60 + 50 - 9 * 60, '09:00 前的睡眠不计入未记录空白');
   }
   console.log('PASS 5. Agent Deck 交叉复盘（对齐/漂移、人机效率对比、高拉扯返工、并发节律与跨凌晨）验证通过');
 
@@ -395,11 +420,26 @@ const { DEFAULTS } = C;
         label: '2026-W48',
         reasons: { '2026_11_27|偏慢任务': '外部阻塞' },
       });
-      // Ensure we always have both worstOver and hasData to exercise trend/rhythm/aiSynergy/reason pills
+      const hourlyWithActivity = Array.from({ length: 24 }, (_, hour) => ({
+        hour,
+        workMin: (hour === 9 || hour === 10 || hour === 14) ? 45 : 0,
+        mainMin: hour === 9 ? 40 : 0,
+        aiMin: hour === 10 || hour === 11 ? 30 : 0,
+        unrecordedMin: hour === 15 ? 40 : 0,
+        aiConcurrentMin: 0,
+        maxConcurrent: hour === 10 ? 2 : 0,
+      }));
+      // Ensure we always have gate-passing data + worstOver + hasData to exercise progressive drawers & reason pills
       const viewData = {
         ...sampleReview,
+        activeDays: 10,
         estimate: {
           ...sampleReview.estimate,
+          n: 3,
+          close: 1,
+          ratio: 1.5,
+          median: 1.4,
+          byCat: [{ cat: '#编程', n: 2, e: 60, a: 90, ratio: 1.5, humanMin: 70, aiMin: 20, aiTok: 5000 }],
           worstOver: [{
             day: '2026_11_27', path: '日记/2026_11_27.md', line: 0, label: '偏慢任务',
             est: 30, actual: 90, variance: 60, ratio: 3, aiSessions: 1, aiTurns: 4,
@@ -407,14 +447,42 @@ const { DEFAULTS } = C;
           }],
           worstUnder: [],
         },
+        weeklyTrend: [
+          { weekLabel: '2026-W47', n: 3, sumE: 90, sumA: 105, ratio: 1.17 },
+          { weekLabel: '2026-W48', n: 3, sumE: 90, sumA: 135, ratio: 1.5 },
+        ],
+        timeBudget: {
+          ...sampleReview.timeBudget,
+          mainline: 180,
+          tasks: 120,
+          recordedTotal: 320,
+          spanTotal: 600,
+        },
+        humanAi: {
+          ...sampleReview.humanAi,
+          humanMin: 300,
+          aiWallTotal: 40,
+          aiAgentTotal: 55,
+          aiTokensTotal: 18000,
+          leverageRatio: 1.18,
+        },
+        rhythm: {
+          ...sampleReview.rhythm,
+          hourly: hourlyWithActivity,
+          peakHours: [{ hour: 9, workMin: 45 }, { hour: 10, workMin: 45 }],
+          gapHours: [{ hour: 15, unrecordedMin: 40 }],
+          fragmentation: { ...sampleReview.rhythm.fragmentation, totalSegs: 4, avgSegMin: 35 },
+        },
         agentInsights: {
           hasData: true,
           hasDeck: true,
-          alignment: { totalSessions: 1, totalAgentMin: 20, mainline: { agentMin: 20 }, planned: { agentMin: 0 }, journaledAi: { agentMin: 0 }, unlinked: { agentMin: 0 }, mainlineRate: 1, alignedRate: 1, journaledRate: 1, unlinkedRate: 0, totalTurns: 3, totalPrompts: 1, topDriftDirs: [] },
+          alignment: { totalSessions: 2, totalAgentMin: 55, mainline: { agentMin: 40 }, planned: { agentMin: 15 }, journaledAi: { agentMin: 0 }, unlinked: { agentMin: 0 }, mainlineRate: 40 / 55, alignedRate: 1, journaledRate: 1, unlinkedRate: 0, driftRate: 0, totalTurns: 6, totalPrompts: 2, topDriftDirs: [] },
           assistCompare: { aiAssisted: { n: 0, ratio: 1, avgActual: 0 }, humanOnly: { n: 0, ratio: 1, avgActual: 0 }, aiTrackedCount: 1, aiTrackedAvgMin: 20, humanTrackedCount: 0, humanTrackedAvgMin: 0 },
           friction: { tasks: [], highTurnUnlinked: [] },
-          concurrency: { concurrentMin: 0, coActiveMin: 0, bgAiMin: 0, maxConcurrent: 1 },
+          concurrency: { concurrentMin: 0, coActiveMin: 0, bgAiMin: 0, maxConcurrent: 2 },
+          projects: [{ key: 'demo-proj', name: 'demo-proj', agentMin: 55, tokens: 18000, sessions: 2, turns: 6, mainlineMin: 40, plannedMin: 15, journaledAiMin: 0, unlinkedMin: 0 }],
         },
+        historyStats: { activeDays: 10, aiActiveDays: 4, humanActiveDays: 8, spanDays: 20 },
       };
 
       const renderWithCfg = async (settingsPatch) => {
@@ -428,6 +496,7 @@ const { DEFAULTS } = C;
           },
           agentDeck: () => null,
           computePeriodReview: async () => viewData,
+          checkProScope: () => ({ allowed: true, mode: 'trial' }),
           saveSoon() {},
           openLine() {},
         };
@@ -444,30 +513,95 @@ const { DEFAULTS } = C;
       assert.equal(full.view.mode, 'month', 'SpiralReviewView constructor inherits reviewDefaultMode');
       const fullTitles = [];
       const fullPills = [];
-      let fullBudgetCard = null;
+      const kpiVals = [];
+      let fullDrawers = 0;
+      let heroCard = null;
+      let hasProjRow = false;
       walk(full.root, (n) => {
-        if (n.hasClass?.('naut-rev-card-h')) fullTitles.push(n.text);
-        if (n.hasClass?.('naut-rev-card') && n.children?.[0]?.text?.includes('时间')) fullBudgetCard = n;
+        if (n.hasClass?.('naut-rev-drawer')) fullDrawers++;
+        if (n.hasClass?.('naut-rev-drawer-title') || n.hasClass?.('naut-rev-subh') || n.hasClass?.('naut-rev-card-title')) fullTitles.push(n.text);
+        if (n.hasClass?.('naut-rev-hero-card')) heroCard = n;
+        if (n.hasClass?.('naut-rev-proj-row')) hasProjRow = true;
+        if (n.hasClass?.('naut-rev-kpi-v')) kpiVals.push(n.text);
         if (n.hasClass?.('naut-rev-pill')) fullPills.push(n.text);
       });
-      assert.equal(fullBudgetCard?.hasClass?.('is-wide'), false);
+      assert.ok(heroCard && !heroCard.hasClass?.('is-wide'), 'project investment hero card pairs in 2-col layout beside signals');
+      assert.equal(hasProjRow, true, 'HTML project investment rows render crisply without upscaled SVG');
+      assert.ok(kpiVals.length >= 2 && kpiVals.every((v) => v && v !== '—'), 'adaptive KPI strip has zero "—" placeholders');
+      assert.ok(fullDrawers >= 3, 'progressive drawers mounted for unlocked modules');
       assert.ok(fullTitles.some((x) => x.includes('8 周')));
       assert.ok(fullTitles.some((x) => x.includes('24 小时')));
       assert.ok(fullTitles.some((x) => x.includes('Agent Deck')));
-      assert.ok(fullPills.includes('外部阻塞'), 'custom reason renders as pill');
+      assert.ok(fullPills.includes('外部阻塞'), 'custom reason renders as pill inside manual drawer');
       assert.ok(fullPills.includes('历史原因'), 'removed active custom reason stays clickable on tagged row');
+
+      // Day review opens 24h rhythm drawer automatically when available, without leaking into Week/Month
+      const dayView = await renderWithCfg({ reviewDefaultMode: 'day' });
+      const getDrawerByTitle = (rootEl, needle) => {
+        let found = null;
+        walk(rootEl, (n) => {
+          if (n.hasClass?.('naut-rev-drawer')) {
+            walk(n, (c) => { if (c.hasClass?.('naut-rev-drawer-title') && c.text?.includes(needle)) found = n; });
+          }
+        });
+        return found;
+      };
+      const dayRhythmDet = getDrawerByTitle(dayView.root, '24 小时');
+      assert.equal(Boolean(dayRhythmDet?.open), true, 'Day review auto-expands 24h rhythm drawer on initial render');
+      dayRhythmDet?.ontoggle?.(); // simulate Chromium async initial toggle event when det.open is set programmatically
+      assert.equal(dayView.view._openDrawers.has('rhythm24h'), false, 'initial Day auto-open does not pollute persistent _openDrawers');
+
+      dayView.view.mode = 'week';
+      await dayView.view.render();
+      assert.equal(Boolean(getDrawerByTitle(dayView.root, '24 小时')?.open), false, 'switching Day -> Week keeps 24h rhythm collapsed');
+
+      // Explicit user toggle DOES persist across mode switch
+      const wkRhythmDet = getDrawerByTitle(dayView.root, '24 小时');
+      wkRhythmDet.open = true;
+      wkRhythmDet.ontoggle();
+      dayView.view.mode = 'month';
+      await dayView.view.render();
+      assert.equal(Boolean(getDrawerByTitle(dayView.root, '24 小时')?.open), true, 'explicit user toggle persists to Month');
 
       const hidden = await renderWithCfg({ reviewShowTrend: false, reviewShowRhythm: false, reviewShowAiSynergy: false });
       const hiddenTitles = [];
-      let hiddenBudgetCard = null;
+      let hiddenHasUnlock = false;
       walk(hidden.root, (n) => {
-        if (n.hasClass?.('naut-rev-card-h')) hiddenTitles.push(n.text);
-        if (n.hasClass?.('naut-rev-card') && n.children?.[0]?.text?.includes('时间')) hiddenBudgetCard = n;
+        if (n.hasClass?.('naut-rev-drawer-title') || n.hasClass?.('naut-rev-subh') || n.hasClass?.('naut-rev-card-title')) hiddenTitles.push(n.text);
+        if (n.hasClass?.('naut-rev-unlock')) hiddenHasUnlock = true;
       });
-      assert.equal(hiddenBudgetCard?.hasClass?.('is-wide'), true, 'hiding 8-week trend widens Time budget card');
       assert.equal(hiddenTitles.some((x) => x.includes('8 周')), false);
       assert.equal(hiddenTitles.some((x) => x.includes('24 小时')), false);
       assert.equal(hiddenTitles.some((x) => x.includes('Agent Deck')), false);
+      assert.equal(hiddenHasUnlock, false, 'unlock strip stays hidden when all progressive gates already pass');
+
+      // Seed-stage fixture shows unlock strip in auto mode and hides it in full override
+      const seedData = {
+        ...viewData,
+        estimate: { ...viewData.estimate, n: 1 },
+        weeklyTrend: [],
+        historyStats: { activeDays: 2, aiActiveDays: 1, humanActiveDays: 2, spanDays: 14 },
+      };
+      const seedAutoPlugin = {
+        settings: { ...DEFAULTS, reviewDefaultMode: 'month', reviewDisplayMode: 'auto' },
+        agentDeck: () => null,
+        computePeriodReview: async () => seedData,
+        checkProScope: () => ({ allowed: true, mode: 'trial' }),
+        saveSoon() {},
+        openLine() {},
+      };
+      const seedView = new C.SpiralReviewView({ view: null }, seedAutoPlugin);
+      seedView.app = { vault: { getAbstractFileByPath: () => null } };
+      seedView.contentEl = makeMockEl('div');
+      await seedView.render();
+      let seedHasUnlock = false;
+      walk(seedView.contentEl, (n) => { if (n.hasClass?.('naut-rev-unlock')) seedHasUnlock = true; });
+      assert.equal(seedHasUnlock, true, 'unlock strip shows upcoming unlock hint during seed stage in auto mode');
+
+      const denseFull = await renderWithCfg({ reviewDisplayMode: 'full' });
+      let fullHasUnlock = false;
+      walk(denseFull.root, (n) => { if (n.hasClass?.('naut-rev-unlock')) fullHasUnlock = true; });
+      assert.equal(fullHasUnlock, false, 'reviewDisplayMode="full" hides progressive unlock strip');
 
       // openReviewView uses reviewDefaultMode when mode is omitted, and lets explicit mode win
       const mockView = Object.create(C.SpiralReviewView.prototype);
@@ -662,8 +796,12 @@ const { DEFAULTS } = C;
     try {
       const fakeCtx2d = {
         setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
-        setLineDash() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, arc() {},
+        setLineDash() {}, beginPath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, quadraticCurveTo() {},
+        closePath() {}, arc() {}, rect() {}, roundRect() {}, clip() {},
+        fillRect() {}, drawImage() {},
         fill() {}, stroke() {}, strokeText() {}, fillText() {},
+        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: () => ({ addColorStop() {} }),
         measureText: (s) => ({ width: String(s || '').length * 6.5 }),
       };
       const fakeWin = {
@@ -768,7 +906,14 @@ const { DEFAULTS } = C;
       };
       walkOv(ovView.contentEl);
 
+      assert.equal(buttonsByText.get('流向图')?.hasClass?.('is-on'), true, 'Overview defaults to stream view on 35 active AI days');
       assert.equal(buttonsByText.get('30天')?.hasClass?.('is-on'), true, 'Overview defaults to 30天 range');
+
+      // Switch to 多日钟盘 -> preserves dial defaults (一天 + 2D caption + 2.5D hidden caption)
+      buttonsByText.get('多日钟盘').onclick();
+      buttonsByText.clear();
+      captionEl = null;
+      walkOv(ovView.contentEl);
       assert.equal(buttonsByText.get('一天')?.hasClass?.('is-on'), true, 'Overview multi-day dial defaults to 一环 = 一天');
       assert.ok(captionEl && captionEl.text.length > 0 && captionEl.style.display !== 'none', '2D dial shows caption text');
 
@@ -852,6 +997,275 @@ const { DEFAULTS } = C;
     } finally {
       ctx.window = prevWin10;
       ctx.document = prevDoc10;
+    }
+
+    // 11. Custom sliding window review (computePeriodReviewDashboard + SpiralReviewView shared timeline & range presets)
+    {
+      const makeMutableMoment = (input, _fmt) => {
+        let d;
+        if (input && typeof input.valueOf === 'function') {
+          d = new Date(input.valueOf());
+        } else if (typeof input === 'string') {
+          const m = /^(\d{4})[-_](\d{2})[-_](\d{2})$/.exec(input.trim());
+          d = m ? new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0) : new Date(input);
+        } else {
+          d = input instanceof Date ? new Date(input.getTime()) : new Date(2026, 11, 14, 12, 0, 0);
+        }
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const ymd = () => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        const api = {
+          format(f = 'YYYY_MM_DD') {
+            if (f === 'YYYY-MM-DD') return ymd();
+            if (f === 'HH:mm') return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+            if (f === 'YYYY/MM/DD') return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+            if (f === 'M/D') return `${d.getMonth() + 1}/${d.getDate()}`;
+            return `${d.getFullYear()}_${pad2(d.getMonth() + 1)}_${pad2(d.getDate())}`;
+          },
+          isoWeekYear: () => d.getFullYear(),
+          isoWeek() {
+            const jan1 = new Date(d.getFullYear(), 0, 1);
+            return Math.ceil((((d - jan1) / 86400000) + jan1.getDay() + 1) / 7);
+          },
+          day: () => d.getDay(),
+          hours: () => d.getHours(),
+          minutes: () => d.getMinutes(),
+          year: () => d.getFullYear(),
+          month: () => d.getMonth(),
+          date: () => d.getDate(),
+          valueOf: () => d.getTime(),
+          isValid: () => !Number.isNaN(d.getTime()),
+          isSame: (other) => Boolean(other && ymd() === other.format('YYYY-MM-DD')),
+          isAfter: (other) => Boolean(other && ymd() > other.format('YYYY-MM-DD')),
+          isBefore: (other) => Boolean(other && ymd() < other.format('YYYY-MM-DD')),
+          clone: () => makeMutableMoment(new Date(d.getTime())),
+          add(n, unit = 'days') {
+            const u = String(unit).toLowerCase();
+            if (u.startsWith('month')) d.setMonth(d.getMonth() + n);
+            else if (u.startsWith('week')) d.setDate(d.getDate() + n * 7);
+            else d.setDate(d.getDate() + n);
+            return api;
+          },
+          subtract(n, unit = 'days') { return api.add(-n, unit); },
+          startOf(unit = 'day') {
+            const u = String(unit).toLowerCase();
+            if (u === 'month') d.setDate(1);
+            else if (u === 'isoweek' || u === 'week') {
+              const shift = (d.getDay() + 6) % 7;
+              d.setDate(d.getDate() - shift);
+            }
+            d.setHours(0, 0, 0, 0);
+            return api;
+          },
+          endOf(unit = 'day') {
+            const u = String(unit).toLowerCase();
+            if (u === 'month') {
+              d.setMonth(d.getMonth() + 1, 0);
+            } else if (u === 'isoweek' || u === 'week') {
+              const shift = (d.getDay() + 6) % 7;
+              d.setDate(d.getDate() + (6 - shift));
+            }
+            d.setHours(23, 59, 59, 999);
+            return api;
+          },
+          diff(other) {
+            const a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            const b = new Date(
+              other?.year ? other.year() : d.getFullYear(),
+              other?.month ? other.month() : d.getMonth(),
+              other?.date ? other.date() : d.getDate(),
+            );
+            return Math.round((a - b) / 86400000);
+          },
+        };
+        return api;
+      };
+      const prevMoment11 = OB.moment;
+      OB.moment = (input, fmt) => makeMutableMoment(input || '2026-12-14', fmt);
+      try {
+      const todayKey = '2026-12-14';
+      const noteFiles = new Map();
+      const customAiDays = {};
+      for (let d = 1; d <= 14; d++) {
+        const ymd = `2026-12-${String(d).padStart(2, '0')}`;
+        const fObj = Object.assign(new OB.TFile(`日记/${ymd}.md`), { stat: { mtime: 1000 + d }, extension: 'md' });
+        noteFiles.set(fObj.path, {
+          file: fObj,
+          content: `- DONE 09:00-10:00 #编程 阶段任务 ${d}\n`,
+        });
+        customAiDays[ymd] = {
+          wall: 30, agent: 30, out: 1000, fresh: 200, cached: 100, calls: 2, prompts: 1,
+          segs: [[540, 570]],
+          by: { claude: { wall: 30, agent: 30, out: 1000, segs: [[540, 570]] } },
+          proj: { 'alpha-proj': { min: 30, out: 1000, agents: { claude: 30 } } },
+          list: [{ sid: `c-${d}`, agent: 'claude', dir: 'alpha-proj', min: 30, out: 1000, segs: [[540, 570]] }],
+        };
+      }
+      // Equal-length preceding window baseline (2026-11-17..2026-11-30)
+      for (let d = 17; d <= 30; d++) {
+        const ymd = `2026-11-${String(d).padStart(2, '0')}`;
+        customAiDays[ymd] = {
+          wall: 15, agent: 15, out: 500, fresh: 0, cached: 0, calls: 1, prompts: 1,
+          segs: [[600, 615]],
+          by: { claude: { wall: 15, agent: 15, out: 500, segs: [[600, 615]] } },
+          proj: { 'alpha-proj': { min: 15, out: 500, agents: { claude: 15 } } },
+          list: [{ sid: `p-${d}`, agent: 'claude', dir: 'alpha-proj', min: 15, out: 500, segs: [[600, 615]] }],
+        };
+      }
+      const customPlugin = Object.create(Plugin.prototype);
+      customPlugin.settings = { ...DEFAULTS, folder: '日记', format: 'YYYY-MM-DD', showAi: true, reviewReasons: {} };
+      customPlugin.today = () => makeMutableMoment(todayKey);
+      customPlugin.journalPath = (m) => `日记/${m.format('YYYY-MM-DD')}.md`;
+      customPlugin.autoKeys = () => new Set();
+      customPlugin.deckJournalBindings = () => [];
+      customPlugin.agentDeck = () => null;
+      customPlugin.agentDeckBridge = null;
+      customPlugin.loadPomodoroHistory = async () => [];
+      customPlugin.gameSegsFor = async () => [];
+      customPlugin.aiUsage = async () => ({ days: customAiDays, agents: { claude: { id: 'claude', name: 'Claude', short: 'Claude' } } });
+      customPlugin.readLiveContent = async (f) => noteFiles.get(f.path)?.content || '';
+      customPlugin.app = {
+        vault: {
+          getAbstractFileByPath: (p) => noteFiles.get(p)?.file || null,
+          cachedRead: async (f) => noteFiles.get(f.path)?.content || '',
+          adapter: { read: async () => '{}' },
+        },
+      };
+      const customRev = await customPlugin.computePeriodReview('custom', 0, { endDate: '2026-12-14', days: 14 });
+      assert.equal(customRev.mode, 'custom');
+      assert.equal(customRev.daysCount, 14);
+      assert.equal(customRev.startDate, '2026-12-01');
+      assert.equal(customRev.endDate, '2026-12-14');
+      assert.equal(customRev.activeDays, 14);
+      const alphaProj = customRev.agentInsights.projects.find((p) => p.name === 'alpha-proj');
+      assert.equal(alphaProj?.agentMin, 420);
+      assert.equal(alphaProj?.deltaPct, 100, 'compares against equal-length preceding 14d window (420 vs 210 = +100%)');
+      assert.match(C.formatReviewMarkdown(customRev, customPlugin.settings), /自定义复盘/);
+
+      // SpiralReviewView mounts range selector + compact shared timeline and switches to custom window
+      const prevDoc11 = ctx.document;
+      const prevAc11 = ctx.AbortController;
+      try {
+        const fakeCtx11 = {
+          setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+          setLineDash() {}, beginPath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, quadraticCurveTo() {},
+          closePath() {}, arc() {}, rect() {}, roundRect() {}, clip() {},
+          fillRect() {}, drawImage() {}, fill() {}, stroke() {}, strokeText() {}, fillText() {},
+          createLinearGradient: () => ({ addColorStop() {} }),
+          createRadialGradient: () => ({ addColorStop() {} }),
+          measureText: (s) => ({ width: String(s || '').length * 6.5 }),
+        };
+        const fakeDoc11 = {
+          body: null,
+          defaultView: {
+            devicePixelRatio: 1,
+            innerWidth: 1200,
+            matchMedia: (q) => ({ matches: String(q).includes('prefers-reduced-motion'), addEventListener() {}, removeEventListener() {} }),
+            getComputedStyle: () => ({ fontFamily: 'sans-serif', getPropertyValue: () => '' }),
+            requestAnimationFrame: (cb) => { cb(1000); return 1; },
+            cancelAnimationFrame() {},
+          },
+          createElement: (tag) => wrapDom11(makeMockEl(tag)),
+          createElementNS: (_ns, tag) => wrapDom11(makeMockEl(tag)),
+          createTextNode: (txt) => ({ nodeType: 3, text: String(txt ?? ''), textContent: String(txt ?? '') }),
+        };
+        const wrapDom11 = (node) => {
+          node.ownerDocument = fakeDoc11;
+          node.dataset = node.dataset || {};
+          node.isConnected = true;
+          node.clientWidth = 640;
+          if (!node.addEventListener) node.addEventListener = () => {};
+          if (!node.removeEventListener) node.removeEventListener = () => {};
+          if (!node.remove) node.remove = () => {};
+          if (!node.replaceChildren) node.replaceChildren = () => { node.children = []; };
+          if (!node.querySelector) node.querySelector = () => null;
+          if (!node.querySelectorAll) node.querySelectorAll = () => [];
+          if (!node.getBoundingClientRect) node.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 180 });
+          if (String(node.tagName).toUpperCase() === 'CANVAS') node.getContext = () => fakeCtx11;
+          const origCreate = node.createEl.bind(node);
+          node.createEl = (t, o = {}) => wrapDom11(origCreate(t, o));
+          node.createDiv = (o = {}) => node.createEl('div', o);
+          node.createSpan = (o = {}) => node.createEl('span', o);
+          return node;
+        };
+        fakeDoc11.body = wrapDom11(makeMockEl('body'));
+        ctx.document = fakeDoc11;
+        ctx.AbortController = globalThis.AbortController;
+
+        const periodCalls = [];
+        const modelDays = Array.from({ length: 30 }, (_, idx) => {
+          const date = `2026-11-${String(idx + 15).padStart(2, '0')}`;
+          const fixedDate = idx < 16 ? date : `2026-12-${String(idx - 15).padStart(2, '0')}`;
+          return { i: idx, date: fixedDate, wd: idx % 7, has: true, vol: 60, humanMin: 60, aiMin: 30, mainDone: 1, doneN: 1, cover: 'seg' };
+        });
+        const dayIdxMap = new Map(modelDays.map((d, i) => [d.date, i]));
+        const sharedPlugin = {
+          settings: { ...DEFAULTS, reviewDefaultMode: 'week', reviewDisplayMode: 'full' },
+          today: () => makeMutableMoment('2026-12-14'),
+          agentDeck: () => null,
+          checkProScope: () => ({ allowed: true, mode: 'trial' }),
+          saveSoon() {},
+          openLine() {},
+          computePeriodReview: async (mode, offset, rangeOpts) => {
+            periodCalls.push({ mode, offset, rangeOpts });
+            if (mode === 'custom') {
+              return { ...customRev, mode: 'custom', startDate: '2026-11-15', endDate: '2026-12-14', daysCount: 30 };
+            }
+            return { ...customRev, mode: 'week', startDate: '2026-12-08', endDate: '2026-12-14', daysCount: 7 };
+          },
+          loadOverview: async () => ({
+            model: { days: modelDays, dayIdxMap },
+            loadedDays: 30,
+            totalDays: 30,
+            done: true,
+          }),
+        };
+        const rView = new C.SpiralReviewView({ view: null }, sharedPlugin);
+        rView.app = { vault: { getAbstractFileByPath: () => null } };
+        rView.contentEl = wrapDom11(makeMockEl('div'));
+        await rView.render();
+        await new Promise((r) => setTimeout(r, 10));
+
+        const walk = (n, fn) => { fn(n); for (const ch of n.children || []) walk(ch, fn); };
+        const revTlCard = [];
+        const rangeBtns = new Map();
+        const resizeHits = [];
+        walk(rView.contentEl, (n) => {
+          if (n.hasClass?.('naut-rev-tl-card')) revTlCard.push(n);
+          if (n.hasClass?.('naut-ov-seg') && n.hasClass?.('naut-rev-range-seg')) {
+            for (const ch of n.children || []) {
+              if (ch.tag === 'button') rangeBtns.set(ch.text, ch);
+            }
+          }
+          if (n.attrs?.class === 'naut-ov-tl-edge-hit') resizeHits.push(n.attrs?.['data-resize']);
+        });
+        assert.equal(revTlCard.length, 1);
+        assert.equal(revTlCard[0].hasClass('is-hidden'), false, 'Period Review displays shared timeline when history has >=2 active days');
+        assert.deepEqual([...rangeBtns.keys()], ['7天', '30天', '60天', '自定义']);
+        assert.deepEqual(resizeHits, ['start', 'end'], 'shared timeline renders left/right resize edge handles');
+
+        rangeBtns.get('30天').onclick();
+        await new Promise((r) => setTimeout(r, 10));
+        assert.equal(rView.mode, 'custom');
+        assert.equal(rView.customRange?.endDate, '2026-12-14');
+        assert.equal(rView.customRange?.days, 30);
+        assert.equal(periodCalls.at(-1)?.mode, 'custom');
+        assert.equal(periodCalls.at(-1)?.rangeOpts?.days, 30);
+        let hasDupStreamCard = false;
+        let hasStreamJumpBtn = false;
+        walk(rView.contentEl, (n) => {
+          if (n.hasClass?.('naut-rev-stream-card')) hasDupStreamCard = true;
+          if (n.tag === 'button' && n.hasClass?.('naut-ov-mini-btn') && n.text === '流向图 →') hasStreamJumpBtn = true;
+        });
+        assert.equal(hasDupStreamCard, false, 'duplicate compact stream preview card removed from Period Review');
+        assert.equal(hasStreamJumpBtn, true, 'hero card keeps lightweight streamgraph shortcut button');
+        await rView.onClose();
+      } finally {
+        ctx.document = prevDoc11;
+        ctx.AbortController = prevAc11;
+      }
+      } finally {
+        OB.moment = prevMoment11;
+      }
     }
   }
   console.log('PASS 7-9. 复盘默认周期、卡片显隐、自定义归因胶囊、openReviewView、Pro 门控 UI 与纵览默认视图验证通过');

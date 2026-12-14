@@ -2,7 +2,7 @@ import { t } from "../i18n/index.js";
 import { AI_AGENTS, AI_FRESH_DAYS, AI_IDLE, AI_STORE_V, DSH_TOUCH } from "../core/constants.js";
 import { aiAgent, aiDay, aiIsPrompt, aiJoin, aiOn, aiPick, aiPrimary, aiProject, aiStep, todoOf } from "../core/ai-core.js";
 import { isAbsPath, normPath, stripOuterQuotes } from "../core/path-utils.js";
-import { fmtDate, unionSegs } from "../core/time.js";
+import { fmtDate, journalDayCutoff, unionSegs } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
 import { defaultHost } from "./desktop-adapter.js";
 import { dshUnzstd } from "./unzstd.js";
@@ -39,7 +39,7 @@ export function dshApiGet(port, urlPath, timeout = 8000, host = defaultHost) {
 export async function dshApiDay(port, cfg, key, host = defaultHost) {
   const m = /^(\d{4})[_-](\d{2})[_-](\d{2})$/.exec(key);
   if (!m) return null;
-  const cutoff = Number.isFinite(cfg.dayCutoff) ? cfg.dayCutoff : 8;
+  const cutoff = journalDayCutoff(cfg);
   const from = new Date(+m[1], +m[2] - 1, +m[3], Math.floor(cutoff), Math.round((cutoff % 1) * 60)).getTime();
   const to = from + 864e5 - 1;
   const snap = await dshApiGet(port, `/api/token-usage-stats?from=${from}&to=${to}&granularity=hour`, 8000, host);
@@ -61,7 +61,7 @@ export async function dshApiDay(port, cfg, key, host = defaultHost) {
   for (const x of snap.models || []) models[x.model] = (models[x.model] || 0) + ((x.totals && x.totals.outputTokens) || 0);
   const list = (snap.topSessions || []).map((x) => {
     const u = x.totals || {};
-    const at = aiDay(x.lastTime || from, cfg).t;
+    const at = Math.max(cutoff * 60, Math.min(cutoff * 60 + 1439, ((x.lastTime || from) - mid) / 60000));
     return {
       sid: x.id,
       agent: "dsh",

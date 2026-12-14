@@ -1,9 +1,12 @@
 import { t } from "../../i18n/index.js";
 import { dur, pad } from "../../core/time.js";
+import { clearHostTimeout, setHostTimeout } from "../../host/capabilities.js";
 import { svgEl } from "../dom-helpers.js";
 
-const TL_HEIGHT = 176;
-const TL_BASE_Y = 100;
+const TL_HEIGHT = 114;
+const TL_BASE_Y = 66;
+const TL_COMPACT_HEIGHT = 74;
+const TL_COMPACT_BASE_Y = 40;
 
 function fmtShortDayTip(d) {
   const wdNames = t("overview.weekdays_short").split("|");
@@ -110,7 +113,7 @@ export function mountRangeSelector(rangeSeg, { presets, onSelect }) {
     input.select?.();
   };
 
-  input.addEventListener("keydown", (e) => {
+  input.addEventListener?.("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       closeEdit(true);
@@ -119,7 +122,7 @@ export function mountRangeSelector(rangeSeg, { presets, onSelect }) {
       closeEdit(false);
     }
   });
-  input.addEventListener("blur", () => closeEdit(true));
+  input.addEventListener?.("blur", () => closeEdit(true));
 
   return {
     sync({ n, isMonth = false, maxDays = 400 }) {
@@ -153,17 +156,74 @@ function fitPhaseLabel(text, maxPx) {
 }
 
 /**
- * Render the full-history timeline bar strip + active range highlight + cursor line.
+ * Mount the shared dual-axis timeline container, footer, and ResizeObserver inside `parent`.
  */
-export function renderTimeline(svg, state, els) {
+export function mountTimelineBox(parent, {
+  doc = parent.ownerDocument,
+  compact = false,
+  hintText = t("overview.tl_hint_short"),
+  helpTip = t("overview.tl_hint_full"),
+  showTip = null,
+  hideTip = null,
+  signal = null,
+  onResize = null,
+} = {}) {
+  const wrap = parent.createDiv({ cls: compact ? "naut-ov-tl-wrap is-compact" : "naut-ov-tl-wrap" });
+  const ghost = compact ? null : wrap.createDiv({ cls: "naut-ov-tl-ghost" });
+  const svg = svgEl("svg", { class: "naut-ov-tl-svg" }, wrap, doc);
+  const foot = parent.createDiv({ cls: "naut-ov-tl-foot" });
+  const start = foot.createSpan();
+  foot.createSpan({ cls: "naut-ov-tl-hint", text: hintText });
+  if (helpTip && typeof showTip === "function") {
+    const help = foot.createSpan({
+      cls: "naut-ov-tl-help hit",
+      text: "?",
+      attr: { "data-tip": helpTip },
+    });
+    if (typeof help.addEventListener === "function") {
+      help.addEventListener("pointermove", (e) => showTip(e, help.dataset.tip), signal ? { signal } : undefined);
+      help.addEventListener("pointerleave", () => hideTip?.(), signal ? { signal } : undefined);
+    }
+  }
+  const end = foot.createSpan();
+
+  let resizeTimer = null;
+  if (typeof ResizeObserver === "function" && typeof onResize === "function") {
+    const ro = new ResizeObserver(() => {
+      if (signal?.aborted) return;
+      if (resizeTimer) clearHostTimeout(resizeTimer);
+      resizeTimer = setHostTimeout(() => {
+        if (!signal?.aborted) onResize();
+      }, 60);
+    });
+    ro.observe(wrap);
+    signal?.addEventListener("abort", () => {
+      ro.disconnect();
+      if (resizeTimer) clearHostTimeout(resizeTimer);
+    }, { once: true });
+  }
+
+  return { wrap, ghost, svg, start, end };
+}
+
+/**
+ * Render the full-history timeline bar strip + active range highlight + resize handles + cursor line.
+ */
+export function renderTimeline(svg, state, els, opts = {}) {
   const days = state.model?.days || [];
   const doc = svg.ownerDocument;
   svg.replaceChildren();
   if (!days.length) return;
 
+  const compact = Boolean(opts.compact);
   const W = Math.max(320, svg.clientWidth || 960);
-  const H = TL_HEIGHT;
-  const base = TL_BASE_Y;
+  const H = compact ? TL_COMPACT_HEIGHT : TL_HEIGHT;
+  const base = compact ? TL_COMPACT_BASE_Y : TL_BASE_Y;
+  const winTop = compact ? 4 : 13;
+  const winH = compact ? (H - 18) : (H - 28);
+  const barScale = compact ? 22 : 34;
+  const aiScale = compact ? 11 : 18;
+  const covY = compact ? (H - 17) : (H - 24);
   const n = days.length;
   const step = W / n;
   const maxH = Math.max(60, ...days.map((d) => d.vol));
@@ -175,36 +235,38 @@ export function renderTimeline(svg, state, els) {
 
   const meta = state.meta || {};
   const dayIdxMap = state.model?.dayIdxMap;
-  const phases = state.phases || [];
-  const anomalies = state.anomalies || new Map();
+  const phases = compact ? [] : (state.phases || []);
+  const anomalies = compact ? new Map() : (state.anomalies || new Map());
+  const winX = r0 * step;
+  const winW = Math.max(2, (state.end - r0 + 1) * step);
 
   // Active window shading
   svgEl("rect", {
-    x: (r0 * step).toFixed(1),
-    y: 16,
-    width: Math.max(2, (state.end - r0 + 1) * step).toFixed(1),
-    height: H - 32,
+    x: winX.toFixed(1),
+    y: winTop,
+    width: winW.toFixed(1),
+    height: winH,
     rx: 6,
     class: "naut-ov-tl-win",
   }, svg, doc);
 
   // Context bands
-  if (dayIdxMap) {
+  if (!compact && dayIdxMap) {
     for (const c of meta.ctx || []) {
       const a = dayIdxMap.get(c.from);
       const b = dayIdxMap.get(c.to);
       if (a == null || b == null) continue;
       svgEl("rect", {
         x: (a * step).toFixed(1),
-        y: 16,
+        y: winTop,
         width: Math.max(2, (b - a + 1) * step).toFixed(1),
-        height: H - 32,
+        height: winH,
         class: "naut-ov-tl-ctx hit",
         "data-tip": t("overview.tip_ctx_tpl", { v0: c.label, v1: c.from, v2: c.to }),
       }, svg, doc);
       const ct = svgEl("text", {
         x: (a * step + 3).toFixed(1),
-        y: H - 22,
+        y: H - 17,
         class: "naut-ov-tl-ctx-lbl",
       }, svg, doc);
       ct.textContent = c.label;
@@ -227,16 +289,16 @@ export function renderTimeline(svg, state, els) {
     }, svg, doc);
     svgEl("rect", {
       x: (x + 0.5).toFixed(1),
-      y: 2,
+      y: 1,
       width: Math.max(1, w - 1).toFixed(1),
-      height: 11,
+      height: 10,
       rx: 3,
       class: p.type === "gap" ? "naut-ov-tl-ph-rect is-gap" : (j % 2 ? "naut-ov-tl-ph-rect is-alt" : "naut-ov-tl-ph-rect"),
     }, pg, doc);
     if (w >= 36) {
       const lbl = fitPhaseLabel(p.name, w - 10);
       if (lbl) {
-        const pt = svgEl("text", { x: (x + 5).toFixed(1), y: 10.5, class: "naut-ov-tl-ph-txt" }, pg, doc);
+        const pt = svgEl("text", { x: (x + 5).toFixed(1), y: 8.5, class: "naut-ov-tl-ph-txt" }, pg, doc);
         pt.textContent = lbl;
       }
     }
@@ -247,20 +309,20 @@ export function renderTimeline(svg, state, els) {
 
   let lastLabelX = -99;
   const barW = Math.max(1, Math.min(4, step * 0.5));
-  const dotR = Math.max(1.5, Math.min(2.5, step * 0.4));
+  const dotR = Math.max(1.4, Math.min(2.2, step * 0.4));
 
   for (let i = 0; i < n; i++) {
     const d = days[i];
     const x = i * step + step / 2;
     const isFocus = i === state.focus;
-    const h = d.vol ? 6 + Math.sqrt(d.vol / maxH) * 58 : (d.has ? 3 : 0);
+    const h = d.vol ? 4 + Math.sqrt(d.vol / maxH) * barScale : (d.has ? 2 : 0);
 
     if (state.hl?.has(i)) {
       svgEl("rect", {
         x: (i * step).toFixed(1),
-        y: 16,
+        y: winTop,
         width: Math.max(step, 1.5).toFixed(1),
-        height: H - 32,
+        height: winH,
         class: "naut-ov-tl-hl",
       }, svg, doc);
     }
@@ -276,7 +338,7 @@ export function renderTimeline(svg, state, els) {
     }
 
     if (d.aiMin > 0) {
-      const ah = 3 + Math.sqrt(d.aiMin / maxA) * 30;
+      const ah = 2 + Math.sqrt(d.aiMin / maxA) * aiScale;
       svgEl("rect", {
         x: (x - barW / 2).toFixed(1),
         y: base + 2,
@@ -287,37 +349,39 @@ export function renderTimeline(svg, state, els) {
     }
 
     for (let k = 0; k < d.mainDone; k++) {
+      const cy = base - h - 3.5 - k * 4;
+      if (compact && cy < 2.5) break;
       svgEl("circle", {
         cx: x.toFixed(1),
-        cy: (base - h - 5 - k * 5).toFixed(1),
+        cy: Math.max(3, cy).toFixed(1),
         r: dotR.toFixed(1),
         class: "naut-ov-tl-maindot",
       }, svg, doc);
     }
 
     if (anomalies.has(i)) {
-      svgEl("circle", { cx: x.toFixed(1), cy: 22, r: 2.2, class: "naut-ov-tl-anom" }, svg, doc);
+      svgEl("circle", { cx: x.toFixed(1), cy: 17, r: 2, class: "naut-ov-tl-anom" }, svg, doc);
     }
-    if (meta.notes?.[d.date]) {
-      svgEl("rect", { x: (x - 2).toFixed(1), y: 27, width: 4, height: 4, rx: 1, class: "naut-ov-tl-note" }, svg, doc);
+    if (!compact && meta.notes?.[d.date]) {
+      svgEl("rect", { x: (x - 1.8).toFixed(1), y: 21, width: 3.6, height: 3.6, rx: 1, class: "naut-ov-tl-note" }, svg, doc);
     }
 
     if (d.cover !== "none") {
       svgEl("rect", {
         x: (i * step).toFixed(1),
-        y: H - 30,
+        y: covY,
         width: Math.max(step - 0.3, 0.8).toFixed(1),
-        height: 3,
+        height: 2.5,
         class: "naut-ov-tl-cov" + (d.cover === "seg" ? " is-seg" : " is-pt"),
       }, svg, doc);
     }
 
-    const rt = meta.ratings?.[d.date];
+    const rt = !compact ? meta.ratings?.[d.date] : 0;
     if (rt) {
       svgEl("circle", {
         cx: x.toFixed(1),
-        cy: H - 21,
-        r: 2,
+        cy: H - 18,
+        r: 1.8,
         opacity: (0.2 + 0.16 * rt).toFixed(2),
         class: "naut-ov-tl-rate",
       }, svg, doc);
@@ -332,21 +396,21 @@ export function renderTimeline(svg, state, els) {
         class: "naut-ov-tl-mon hit" + (isOn ? " is-on" : ""),
         "data-mon": monKey,
       }, svg, doc);
-      svgEl("rect", { x: (lx - 4).toFixed(1), y: H - 16, width: 42, height: 16, fill: "transparent" }, g, doc);
-      const txt = svgEl("text", { x: lx.toFixed(1), y: H - 4 }, g, doc);
+      svgEl("rect", { x: (lx - 4).toFixed(1), y: H - 15, width: 42, height: 15, fill: "transparent" }, g, doc);
+      const txt = svgEl("text", { x: lx.toFixed(1), y: H - 3 }, g, doc);
       txt.textContent = d.date.slice(2, 7).replace("-", "/");
       svgEl("line", {
         x1: (x - step / 2).toFixed(1),
         x2: (x - step / 2).toFixed(1),
-        y1: base - 4,
-        y2: base + 4,
+        y1: base - 3,
+        y2: base + 3,
         class: "naut-ov-tl-tick",
       }, svg, doc);
     }
   }
 
   // Experiment markers
-  if (dayIdxMap) {
+  if (!compact && dayIdxMap) {
     (meta.exps || []).forEach((e, j) => {
       const i = dayIdxMap.get(e.date);
       if (i == null) return;
@@ -354,12 +418,12 @@ export function renderTimeline(svg, state, els) {
       svgEl("line", {
         x1: x.toFixed(1),
         x2: x.toFixed(1),
-        y1: 16,
-        y2: H - 18,
+        y1: 13,
+        y2: H - 15,
         class: "naut-ov-tl-exp-line",
       }, svg, doc);
       svgEl("path", {
-        d: `M${x.toFixed(1)},24 L${(x - 4.5).toFixed(1)},16 L${(x + 4.5).toFixed(1)},16Z`,
+        d: `M${x.toFixed(1)},20 L${(x - 4).toFixed(1)},13 L${(x + 4).toFixed(1)},13Z`,
         class: "naut-ov-tl-exp hit",
         "data-exp-idx": String(j),
         "data-tip": t("overview.tip_exp_tpl", { v0: e.text, v1: e.date }),
@@ -367,13 +431,38 @@ export function renderTimeline(svg, state, els) {
     });
   }
 
+  // Left & right resize handles on active window
+  const narrowWin = winW < 10;
+  for (const [edge, ex] of [["start", winX], ["end", winX + winW]]) {
+    const hitW = narrowWin ? 6 : 8;
+    const hitX = narrowWin
+      ? (edge === "start" ? Math.max(0, ex - hitW) : Math.min(W - hitW, ex))
+      : Math.max(0, Math.min(W - hitW, ex - 4));
+    const lineX = Math.max(1, Math.min(W - 1, ex));
+    svgEl("rect", {
+      x: hitX.toFixed(1),
+      y: winTop,
+      width: hitW,
+      height: winH,
+      class: "naut-ov-tl-edge-hit",
+      "data-resize": edge,
+    }, svg, doc);
+    svgEl("line", {
+      x1: lineX.toFixed(1),
+      x2: lineX.toFixed(1),
+      y1: winTop + 3,
+      y2: winTop + winH - 3,
+      class: "naut-ov-tl-edge",
+    }, svg, doc);
+  }
+
   // Focus vertical dashed line
   const fx = state.focus * step + step / 2;
   svgEl("line", {
     x1: fx.toFixed(1),
     x2: fx.toFixed(1),
-    y1: 16,
-    y2: H - 16,
+    y1: winTop,
+    y2: H - 14,
     class: "naut-ov-tl-cursor",
     "data-role": "cursor",
   }, svg, doc);
@@ -390,10 +479,11 @@ export function renderTimeline(svg, state, els) {
 }
 
 /**
- * Bind scrubbing, month-click, and hover tooltip handlers to the timeline SVG.
+ * Bind scrubbing, edge-resize, shift-brush, month-click, and hover tooltip handlers to the timeline SVG.
  */
 export function bindTimelineInteractions(svg, state, callbacks, signal) {
-  let drag = false;
+  if (typeof svg?.addEventListener !== "function") return;
+  let drag = null;
   const idxFromEvent = (ev) => {
     const days = state.model?.days || [];
     if (!days.length) return 0;
@@ -419,6 +509,19 @@ export function bindTimelineInteractions(svg, state, callbacks, signal) {
       callbacks.onSelectMonth?.(mon.dataset.mon);
       return;
     }
+    const resizeEdge = e.target?.closest?.("[data-resize]")?.dataset?.resize;
+    if (resizeEdge) {
+      const r0 = Math.max(0, state.end - state.N + 1);
+      drag = {
+        mode: resizeEdge === "start" ? "resize-start" : "resize-end",
+        anchor: resizeEdge === "start" ? state.end : r0,
+        lastA: r0,
+        lastB: state.end,
+      };
+      svg.classList?.add?.("is-resizing");
+      svg.setPointerCapture?.(e.pointerId);
+      return;
+    }
     const phaseKey = phaseKeyAt(e);
     if (phaseKey) {
       if (e.button === 0) callbacks.onSelectPhase?.(phaseKey);
@@ -429,10 +532,17 @@ export function bindTimelineInteractions(svg, state, callbacks, signal) {
       callbacks.onOpenExp?.(Number(ex.dataset.expIdx));
       return;
     }
-    drag = true;
-    svg.setPointerCapture?.(e.pointerId);
     const i = idxFromEvent(e);
-    callbacks.onPickDay?.(i);
+    if (e.shiftKey) {
+      drag = { mode: "brush", anchor: i, lastA: i, lastB: i };
+      svg.classList?.add?.("is-resizing");
+      svg.setPointerCapture?.(e.pointerId);
+      callbacks.onResizeRange?.(i, i, { live: true });
+      return;
+    }
+    drag = { mode: "slide", anchor: i, lastIdx: i };
+    svg.setPointerCapture?.(e.pointerId);
+    callbacks.onPickDay?.(i, { live: true });
   }, { signal });
 
   svg.addEventListener("dblclick", (e) => {
@@ -450,7 +560,21 @@ export function bindTimelineInteractions(svg, state, callbacks, signal) {
 
   svg.addEventListener("pointermove", (e) => {
     if (drag) {
-      callbacks.onPickDay?.(idxFromEvent(e));
+      const i = idxFromEvent(e);
+      if (drag.mode === "slide") {
+        drag.lastIdx = i;
+        callbacks.onPickDay?.(i, { live: true });
+      } else {
+        const a = Math.min(drag.anchor, i);
+        const b = Math.max(drag.anchor, i);
+        drag.lastA = a;
+        drag.lastB = b;
+        callbacks.onResizeRange?.(a, b, { live: true });
+        const days = state.model?.days || [];
+        if (days[a] && days[b]) {
+          callbacks.onShowTip?.(e, t("overview.range_span_tpl", { v0: days[a].date, v1: days[b].date, v2: b - a + 1 }));
+        }
+      }
       return;
     }
     const mon = e.target?.closest?.("[data-mon]");
@@ -468,8 +592,18 @@ export function bindTimelineInteractions(svg, state, callbacks, signal) {
     if (d) callbacks.onShowTip?.(e, fmtShortDayTip(d));
   }, { signal });
 
-  const stopDrag = () => { drag = false; };
+  const stopDrag = () => {
+    if (!drag) return;
+    const cur = drag;
+    drag = null;
+    svg.classList?.remove?.("is-resizing");
+    if (cur.mode === "slide") callbacks.onCommitPick?.(cur.lastIdx);
+    else {
+      callbacks.onCommitRange?.(cur.lastA, cur.lastB);
+      callbacks.onHideTip?.();
+    }
+  };
   svg.addEventListener("pointerup", stopDrag, { signal });
   svg.addEventListener("pointercancel", stopDrag, { signal });
-  svg.addEventListener("pointerleave", () => callbacks.onHideTip?.(), { signal });
+  svg.addEventListener("pointerleave", () => { if (!drag) callbacks.onHideTip?.(); }, { signal });
 }

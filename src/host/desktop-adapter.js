@@ -394,6 +394,31 @@ export class HostAdapter {
     return false;
   }
 
+  async writeClipboardImage(pngBytes) {
+    const bytes = pngBytes instanceof Uint8Array
+      ? pngBytes
+      : (pngBytes instanceof ArrayBuffer ? new Uint8Array(pngBytes) : null);
+    if (!bytes || !bytes.byteLength) return false;
+    try {
+      const el = this.safeNode("electron");
+      if (el?.clipboard?.writeImage && el?.nativeImage?.createFromBuffer && typeof Buffer !== "undefined") {
+        const img = el.nativeImage.createFromBuffer(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+        if (img && !img.isEmpty?.()) {
+          el.clipboard.writeImage(img);
+          return true;
+        }
+      }
+    } catch { /* fallback to browser clipboard */ }
+    try {
+      const ClipboardItemCtor = typeof window !== "undefined" ? window.ClipboardItem : null;
+      if (typeof navigator !== "undefined" && navigator?.clipboard?.write && ClipboardItemCtor && typeof Blob === "function") {
+        await navigator.clipboard.write([new ClipboardItemCtor({ "image/png": new Blob([bytes], { type: "image/png" }) })]);
+        return true;
+      }
+    } catch { /* unavailable */ }
+    return false;
+  }
+
   openInMacTerminal(cmd) {
     if (!this.isMacDesktop()) return false;
     this.run("/usr/bin/osascript", ["-e", `tell application "Terminal"\nactivate\ndo script ${asAppleScriptStr(cmd)}\nend tell`]);
@@ -612,3 +637,4 @@ export class HostAdapter {
 
 export const defaultHost = new HostAdapter();
 export const writeClipboard = (text) => defaultHost.writeClipboard(text);
+export const writeClipboardImage = (pngBytes) => defaultHost.writeClipboardImage(pngBytes);

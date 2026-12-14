@@ -92,6 +92,7 @@ const SAFE_CONFIG_KEYS = [
   "showReview",
   "showDayReview",
   "reviewDefaultMode",
+  "reviewDisplayMode",
   "reviewShowTrend",
   "reviewShowRhythm",
   "reviewShowAiSynergy",

@@ -288,3 +288,24 @@ export function drawLegendIcon(svg, doc, kind) {
     svgEl("line", { x1: 0, y1: 10, x2: 12, y2: 10, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);
   }
 }
+
+/**
+ * Render a compact collapsible Legend toggle button + popover inside `legendEl`.
+ */
+export function renderOverviewLegendPopover(legendEl, doc, { items = [], open = false, onToggle } = {}) {
+  if (!legendEl || !items.length) return;
+  const btn = legendEl.createEl("button", {
+    cls: `naut-ov-mini-btn naut-ov-legend-btn${open ? " is-on" : ""}`,
+    text: `? ${t("overview.legend_btn")}`,
+    attr: { type: "button", "aria-expanded": open ? "true" : "false" },
+  });
+  btn.onclick = () => onToggle?.();
+  if (!open) return;
+  const pop = legendEl.createDiv({ cls: "naut-ov-legend-pop" });
+  for (const [label, kind] of items) {
+    const sp = pop.createSpan({ cls: "naut-ov-leg-item" });
+    const g = svgEl("svg", { width: "12", height: "12", viewBox: "0 0 12 12" }, sp, doc);
+    drawLegendIcon(g, doc, kind);
+    sp.appendText(label);
+  }
+}

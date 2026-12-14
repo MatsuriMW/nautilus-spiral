@@ -260,6 +260,18 @@ export function computeCorrelations(days = [], ratings = {}) {
     (d) => d.first,
     "time",
   );
+  if (days.some((d) => (d.aiProjCount || 0) >= 1)) {
+    add(
+      "multi-proj-focus",
+      "overview.corr_multip_focus",
+      "overview.corr_multip_a",
+      "overview.corr_multip_b",
+      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 4),
+      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 1 && d.aiProjCount <= 2),
+      (d) => d.avgLen,
+      "dur",
+    );
+  }
   return out;
 }
 

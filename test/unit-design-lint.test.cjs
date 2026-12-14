@@ -18,7 +18,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
   // 1. Real codebase passes cleanly
   const res = runDesignLint(ROOT_DIR);
   assert.equal(res.ok, true, res.errors.join("\n"));
-  assert.equal(res.cssCount, 1);
+  assert.equal(res.cssCount, 10);
   assert.ok(res.jsCount >= 50);
 
   // 2. Direct AI-slop violations are blocked on clean fixtures
@@ -182,7 +182,13 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.equal(jsErrs.some((e) => e.includes("src/ui/bad.js:2")), false);
   assert.equal(jsErrs.some((e) => e.includes("src/ui/good.js")), false);
 
-  // 7. True Black-Box CLI E2E against real repo + clean/mutated temp workspaces
+  // 6b. Entry imports-only guard
+  const entryOk = checkCssDesignRules({ "styles/index.css": '@import "./base/tokens.css";\n' }, zeroCapCfg);
+  assert.deepEqual(entryOk, []);
+  const entryBad = checkCssDesignRules({ "styles/index.css": '@import "./base/tokens.css";\n.naut-bad { color: var(--naut-text); }\n' }, zeroCapCfg);
+  assert.ok(entryBad.some((e) => e.includes("[css-entry-imports-only]")));
+
+  // 7. True Black-Box CLI E2E against real repo + clean/mutated temp workspaces (both legacy styles.css and modular src/styles/)
   const realCli = spawnSync(process.execPath, [scriptPath], { cwd: ROOT_DIR, encoding: "utf8" });
   assert.equal(realCli.status, 0, realCli.stderr);
   assert.match(realCli.stdout, /PASS lint-design:/);
@@ -204,6 +210,23 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(badCli.status, 1);
     assert.match(badCli.stderr, /src\/styles\.css:2 \[no-edge-highlight-or-glow\]/);
     assert.match(badCli.stderr, /src\/ui\/view\.js:2 \[no-literal-font-family\]/);
+
+    fs.rmSync(path.join(tmp, "src", "styles.css"));
+    fs.writeFileSync(path.join(tmp, "src", "ui", "view.js"), 'export const ok = (el, c) => { el.style.background = c; };\n');
+    fs.mkdirSync(path.join(tmp, "src", "styles", "base"), { recursive: true });
+    fs.mkdirSync(path.join(tmp, "src", "styles", "views"), { recursive: true });
+    fs.writeFileSync(path.join(tmp, "src", "styles", "index.css"), '@import "./base/tokens.css";\n@import "./views/review.css";\n');
+    fs.writeFileSync(path.join(tmp, "src", "styles", "base", "tokens.css"), ".naut-root { --naut-ai-claude: #d97757; }\n");
+    fs.writeFileSync(path.join(tmp, "src", "styles", "views", "review.css"), ".naut-rev-card { color: var(--naut-text); }\n");
+
+    const modClean = spawnSync(process.execPath, [scriptPath, "--root", tmp], { encoding: "utf8" });
+    assert.equal(modClean.status, 0, modClean.stderr);
+    assert.match(modClean.stdout, /PASS lint-design: 3 CSS \+ 1 JS files/);
+
+    fs.appendFileSync(path.join(tmp, "src", "styles", "views", "review.css"), ".naut-rev-bad { color: #8b5cf6; }\n");
+    const modBad = spawnSync(process.execPath, [scriptPath, "--root", tmp], { encoding: "utf8" });
+    assert.equal(modBad.status, 1);
+    assert.match(modBad.stderr, /src\/styles\/views\/review\.css:2 \[no-hardcoded-color\]/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

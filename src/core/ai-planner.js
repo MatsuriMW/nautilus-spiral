@@ -2,6 +2,7 @@ import { isZh } from "../i18n/index.js";
 import { AUTO_MARK, DEFAULTS } from "./constants.js";
 import { inWin, median, overlapWin } from "./overview.js";
 import { extractCats } from "./review.js";
+import { selectPriorityDeckProjects } from "./deck-projects.js";
 import {
   isAutoTask,
   isCountedDoneTask,
@@ -470,6 +471,21 @@ function buildRulesLines(zh) {
  * Format a self-contained bilingual AI daily planning prompt combining recent time-consumption
  * profile, estimate calibration, target-day capacity/tasks, and Nautilus Spiral Markdown rules.
  */
+function buildDeckProjectLines(deckProjects, zh) {
+  const picks = selectPriorityDeckProjects(deckProjects, [], 5);
+  if (!picks.length) return [];
+  const lines = [zh ? "- **Agent Deck 活跃项目与目标边界**：" : "- **Active Agent Deck Projects & Goals**:"];
+  for (const p of picks) {
+    const tags = [p.priority ? `[${p.priority}]` : "", p.pinned ? (zh ? "置顶" : "Pinned") : ""].filter(Boolean).join(" ");
+    const parts = [];
+    if (p.goals) parts.push(`Goals: ${p.goals.slice(0, 120)}`);
+    if (p.nonGoals) parts.push(`Non-Goals: ${p.nonGoals.slice(0, 100)}`);
+    if (!p.goals && !p.nonGoals && p.ruleSummary) parts.push(`Scope: ${p.ruleSummary.slice(0, 120)}`);
+    lines.push(`  - ${tags ? `${tags} ` : ""}**${p.name}**${parts.length ? ` — ${parts.join(" · ")}` : ""}`);
+  }
+  return lines;
+}
+
 export function formatAiPlanningPrompt({
   targetDateStr = "",
   targetLabel = "",
@@ -483,18 +499,21 @@ export function formatAiPlanningPrompt({
   autoKeys = null,
   history = null,
   reviewSummary = null,
+  deckProjects = [],
   zh = isZh(),
 } = {}) {
   const title = zh
     ? `请作为我的务实日程规划助手，根据下面来自 Obsidian **Nautilus Spiral（螺旋日程）** 的真实时间消费数据，帮我合理安排 **${targetDateStr || "今天"}** 的工作计划：`
     : `Act as a realistic daily work planner. Using my real time-consumption history from Obsidian **Nautilus Spiral**, help me plan **${targetDateStr || "today"}**:`;
 
+  const projLines = buildDeckProjectLines(deckProjects, zh);
   return [
     title,
     "",
     ...buildLegendLines(cfg, zh),
     "",
     ...buildHistoryLines(history, reviewSummary, zh),
+    ...(projLines.length ? ["", ...projLines] : []),
     "",
     ...buildDaySnapshotLines({ targetDateStr, targetLabel, isToday, nowMin, S, E, dayItems, C, autoKeys, zh }),
     "",
@@ -533,7 +552,7 @@ export function buildAiPlannerSkillMarkdown() {
     "    - `state.workLog` (`workLog[dayKey][taskKey] = [[startMin, endMin | null], ...]` in **minutes from 00:00**; `null` means an active/unclosed timer—never subtract `null` or assume uninterrupted focus since `startMin`), `state.pinnedTasks`",
     "  - `overview-cache.json` (`v: 3`, caches **past** days only, up to 400 days — **today is never cached**, and entries may lag behind recent note edits; `mtime` is **epoch milliseconds**, and `line` across `segs`/`pts`/`open`/`est` is **0-based**, so add `1` for human line numbers; always check latest date, `has`, and `mtime`):",
     "    - `entries[\"YYYY-MM-DD\"].summary`:",
-    "      - `segs`: `[{ a, b, k, l, line }]` — `a`/`b` are **minutes from 00:00** (`>= 1440` occurs both before `dayCutoff` AND for post-midnight spans inside `dayEnd > 24`, even when `dayCutoff = 0`); `k` in `main | plan | unplan | event | game | ai` (**guard**: older cache rows under `unplan` may still carry `🤖` in `l`—exclude `l` containing `🤖` when summing human focus)",
+    "      - `segs`: `[{ a, b, k, l, line }]` — `a`/`b` are **minutes from 00:00** (`>= 1440` occurs before `dayCutoff` or in explicit cross-midnight ranges such as `22:00-01:30`); `k` in `main | plan | unplan | event | game | ai` (**guard**: older cache rows under `unplan` may still carry `🤖` in `l`—exclude `l` containing `🤖` when summing human focus)",
     "      - `pts`: `[{ t, k, l, line, hasSeg, isAi? }]` — completion timestamps in minutes (`k`: `mainDone | done`)",
     "      - `ai`: `[[a, b]]` — deduplicated AI wall-clock spans (do **not** sum `summary.ai`, `segs[k=ai]`, and inline `- ⏱` spans together); `aiSessions`: raw logged session/segment counter (check for outlier values before interpreting)",
     "      - `mainTotal`, `mainDone`, `main`: mainline items; `open`: unfinished items `{ l, line, p?, est? }`",
@@ -551,7 +570,7 @@ export function buildAiPlannerSkillMarkdown() {
     "- **Mainline**: `[#A]` (top 1–3 priorities; `[#B]`/`[#C]` are secondary).",
     "- **Actual spans**: `- ⏱ HH:MM–HH:MM · 共 Xm` / `total Xm` indented beneath a task. When paused/interrupted, wall-clock span can exceed active sum (`共 Xm` / `total Xm`)—use active `共 Xm` for effort duration and the interval union of spans for clock coverage, never double-counting; if a human line carries AI token tags or an indented `🤖` child, do not fold `🤖` machine time into human focus minutes.",
     "- **AI parallel items**: lines containing `🤖` are AI-assisted/delegated work; do **not** add human estimates or manual `- ⏱` blocks to pure `🤖` entries.",
-    "- **Day cutoff & overnight**: times earlier than `dayCutoff` or post-midnight spans inside `dayEnd > 24` belong to that journal day (`a >= 1440` in `overview-cache.json`).",
+    "- **Day cutoff & overnight**: times earlier than `dayCutoff` (or explicit cross-midnight ranges ending after 24:00) belong to that journal day (`a >= 1440` or `b > 1440` in `overview-cache.json`).",
     "",
     "## 4. Planning Workflow & Guardrails",
     "1. Try the **Fast Path** (`getAiPlanningContext`) first; fall back to `data.json` + `overview-cache.json` + `overview-meta.json` when offline, always checking cache freshness (`latest date`, `has`, `mtime`) and reading today's (plus missing/stale recent) daily notes directly.",

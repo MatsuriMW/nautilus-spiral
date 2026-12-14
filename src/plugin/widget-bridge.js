@@ -2,7 +2,7 @@ import * as OB from "obsidian";
 import { ganttOf, goalUnder, mainNext, mainOf, markDone, markUndone, openTasks, parseJournal, planDone, planTemplate, toKeyword, todoDone } from "../core/journal.js";
 import { isAutoTask } from "../core/schedule.js";
 import { isOwnDoingTask } from "../core/task-semantics.js";
-import { resolveDayBounds, workKey } from "../core/time.js";
+import { normalizePersistedMinute, resolveDayBounds, workKey } from "../core/time.js";
 import { splitLines, trimSlash } from "../core/tokens.js";
 import { clearHostTimeout, setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
@@ -48,7 +48,7 @@ export async function buildWidgetClientSnapshot(plugin, { writeIds = false, incl
   const A = new Set(M ? M.tasks.map((tk) => tk.line) : []);
   const doing = !jf ? null : doingItems.map((i) => {
     const seg = (work[workKey(i.label)] || []).find((x) => x[1] == null);
-    const m = seg ? seg[0] : i.startedAt;
+    const m = seg ? normalizePersistedMinute(seg[0], cfg) : i.startedAt;
     return { label: i.label, main: A.has(i.line), start: m != null ? base + m * 60e3 : null, link: link(day, "doing", i.label, ids.get(i.line)) };
   });
 

@@ -3,6 +3,7 @@ import { splitList } from "./path-utils.js";
 import {
   RANGE_RE,
   clock,
+  dayCutoffMinutes,
   fmtDate,
   journalDayCutoff,
   parseRangeMatch,
@@ -437,7 +438,7 @@ function formatGameClock(min, allow24 = false) {
 
 export function resolveGameRange({ start, end, explicitNext = false }, cfg) {
   // Steam writes slices already assigned to a journal day. The display window can extend beyond its cutoff.
-  const dayOffset = start < journalDayCutoff(cfg) * 60 ? 1440 : 0;
+  const dayOffset = start < dayCutoffMinutes(cfg) ? 1440 : 0;
   const overnight = explicitNext || end <= start ? 1440 : 0;
   return [start + dayOffset, end + dayOffset + overnight];
 }

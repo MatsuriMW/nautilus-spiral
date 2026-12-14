@@ -1,8 +1,26 @@
 const assert = require("node:assert/strict");
+const { registerHooks } = require("node:module");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const ROOT_DIR = path.resolve(__dirname, "..");
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "obsidian") return { url: "obsidian-mock://25d-ui", shortCircuit: true };
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url === "obsidian-mock://25d-ui") {
+      return {
+        format: "module",
+        source: "export const Platform = {}; export class Notice {} export class Menu { addItem() {} showAtPosition() {} showAtMouseEvent() {} } export function setIcon() {}",
+        shortCircuit: true,
+      };
+    }
+    return nextLoad(url, context);
+  },
+});
 
 function makeFakeDom() {
   const docListeners = new Map();
@@ -781,12 +799,19 @@ function makeInstrumentedCanvasCtx() {
 
     const box = wrap.children[1];
     assert.equal(box.classList.contains("is-galaxy"), true, "Stream defaults to Galaxy skin");
-    const skinButtons = subbar.children[0].children;
+    assert.equal(subbar.children.length, 3, "Stream subbar slimmed to 3 control groups");
+    const facetButtons = subbar.children[0].children;
+    const popWrap = subbar.children[1];
+    const popTrigger = popWrap.children[0];
+    const pop = popWrap.children[1];
+    assert.equal(pop.classList.contains("is-hidden"), true, "settings popover starts collapsed");
+    popTrigger.onclick();
+    assert.equal(pop.classList.contains("is-hidden"), false, "clicking Display Settings opens popover");
+    const skinButtons = pop.children[0].children[1].children;
     skinButtons[1].onclick(); // switch to Ink
     assert.equal(state.streamSkin, "ink");
     assert.equal(box.classList.contains("is-galaxy"), false, "Ink skin removes is-galaxy");
 
-    const facetButtons = subbar.children[1].children;
     facetButtons[1].onclick(); // switch to Models
     assert.equal(state.streamFacet, "models");
     assert.equal(state.streamFacetTouched, true);
@@ -801,7 +826,7 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(picked[0], 11, "clicking stream canvas maps X back to global day index");
 
     const readoutEl = wrap.children[0];
-    const expBtn = subbar.children[subbar.children.length - 2];
+    const expBtn = subbar.children[2].children[0];
     assert.equal(expBtn.disabled, false, "export PNG enabled when data exists");
 
     // Focus-only render(days, 10) reuses cached geometry & skips static offscreen rebuild
@@ -826,13 +851,29 @@ function makeInstrumentedCanvasCtx() {
       assert.equal(state.streamSolo, null, "second dblclick clears solo");
     }
 
-    // Smoothing slider uses oninput property (no signal listener leak) and coalesces render via RAF
-    const slider = subbar.children[3].children[1];
+    // Smoothing slider lives inside Display Settings popover and coalesces render via RAF
+    const livePopWrap = subbar.children[1];
+    const livePopTrigger = livePopWrap.children[0];
+    const livePop = livePopWrap.children[1];
+    const smoothRow = livePop.children[2];
+    const slider = smoothRow.children[1].children[0];
+    const smoothValEl = smoothRow.children[1].children[1];
+    const smoothHintEl = livePop.children[3];
     assert.equal(typeof slider.oninput, "function", "smooth slider binds via oninput");
     slider.value = "9";
     slider.oninput();
     assert.equal(state.streamSmooth, 9);
     win.flushRaf();
+
+    // Short 2-day & 7-day windows protect against over-smoothing & show clamp label in popover
+    state.streamSmooth = 5;
+    streamCtrl.render(days, 0);
+    if (livePop.classList.contains("is-hidden")) livePopTrigger.onclick();
+    assert.equal(smoothValEl.textContent, "1d (5d)", "2-day slice clamps effective smoothing display to 1d (5d)");
+    assert.equal(smoothHintEl.classList.contains("is-hidden"), false, "short-window smooth hint visible");
+    const days7 = Array.from({ length: 7 }, (_, i) => ({ ...days[0], i, date: `2026-12-0${i + 1}`, wd: (i + 1) % 7 }));
+    streamCtrl.render(days7, 0);
+    assert.equal(smoothValEl.textContent, "2d (5d)", "7-day slice clamps effective smoothing display to 2d (5d)");
 
     // Non-AI fallback auto-switches facet from projects -> energy AND syncs subbar active button
     state.streamFacetTouched = false;
@@ -840,20 +881,20 @@ function makeInstrumentedCanvasCtx() {
     const humanOnlyDays = [{ i: 0, date: "2026-12-03", wd: 3, has: true, aiMin: 0, segs: [{ a: 540, b: 600, k: "main" }], aiProj: [], aiTasks: [], aiModels: {}, aiAgents: {} }];
     streamCtrl.render(humanOnlyDays, 0);
     assert.equal(state.streamFacet, "energy");
-    assert.equal(subbar.children[1].children[3].classList.contains("is-on"), true, "auto-facet syncs subbar highlight");
+    assert.equal(subbar.children[0].children[3].classList.contains("is-on"), true, "auto-facet syncs subbar highlight");
 
     // Empty-state disables export PNG & fallback button updates facet and syncs subbar highlight
     state.streamFacet = "models";
     state.streamFacetTouched = true;
     streamCtrl.render(humanOnlyDays, 0);
-    assert.equal(subbar.children[subbar.children.length - 2].disabled, true, "export PNG disabled on empty facet");
+    assert.equal(subbar.children[2].children[0].disabled, true, "export PNG disabled on empty facet");
     const emptyEl = box.children[1];
     assert.equal(emptyEl.classList.contains("is-hidden"), false, "empty state shown for models on non-AI days");
     const emptySwitchBtn = emptyEl.children[1];
     emptySwitchBtn.onclick();
     assert.equal(state.streamFacet, "energy");
-    assert.equal(subbar.children[1].children[3].classList.contains("is-on"), true, "empty-state switch syncs subbar highlight");
-    assert.equal(subbar.children[subbar.children.length - 2].disabled, false, "export PNG re-enabled after switching to non-empty facet");
+    assert.equal(subbar.children[0].children[3].classList.contains("is-on"), true, "empty-state switch syncs subbar highlight");
+    assert.equal(subbar.children[2].children[0].disabled, false, "export PNG re-enabled after switching to non-empty facet");
 
     streamCtrl.pause();
     assert.equal(win.pendingRafCount(), 0);

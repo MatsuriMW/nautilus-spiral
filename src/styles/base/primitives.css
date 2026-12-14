@@ -1,0 +1,209 @@
+/* 跨视图共享基础原语：容器半透明兜底、文本语义、图标、悬浮提示、卡片、分页段、微按钮、徽章/变化量、折叠摘要与表格 */
+
+/* macOS 窗口半透明（body.is-translucent）下，侧边栏透明滚动容器在 Chromium/Electron 合成器里滑动会产生严重重影/拖影；补上宿主侧栏底色以消除拖影 */
+body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-root) {
+  background-color: var(--naut-bg-2);
+}
+
+/* 文本辅助类 */
+.naut-over-text { color: var(--naut-prio); font-weight: 600; }
+.naut-muted { color: var(--naut-text-faint); }
+
+/* 界面图标：emoji 显示成 Lucide（main.js「界面图标」一节）。跟字号走，和文字基线对齐 */
+.naut-ico { display: inline-flex; vertical-align: -0.14em; margin: 0 0.12em; color: var(--naut-text-muted); }
+.naut-ico svg { width: 1em; height: 1em; stroke-width: 2; }
+.naut-ico[data-tone="red"] { color: var(--naut-red); }
+.naut-ico[data-tone="green"] { color: var(--naut-green); }
+.naut-ico[data-tone="orange"] { color: var(--naut-orange); }
+.naut-ico[data-tone] svg { fill: currentColor; }
+.naut-ico[data-emoji="🗄"] { color: var(--naut-purple); }
+
+/* 悬浮提示层（圆点提示 / 纵览浮层） */
+.naut-dot-tip, .naut-ov-tip {
+  position: fixed;
+  pointer-events: none;
+  color: var(--naut-text);
+  border: 1px solid var(--naut-border);
+  box-shadow: var(--naut-shadow-s);
+  white-space: pre-line;
+}
+.naut-dot-tip {
+  z-index: 9999;
+  max-width: 240px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: var(--naut-bg-2);
+}
+.naut-ov-tip {
+  z-index: 99;
+  max-width: 320px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: var(--naut-font-xs);
+  background: var(--naut-bg);
+}
+
+/* 共享卡片骨架与标题栏 */
+.naut-rev-card, .naut-ov-card {
+  padding: 12px 14px;
+  border: 1px solid var(--naut-border);
+  border-radius: 10px;
+  background: var(--naut-bg);
+  min-width: 0;
+}
+.naut-rev-card-h, .naut-ov-card-h {
+  font-size: var(--naut-font-sm);
+  font-weight: 700;
+  color: var(--naut-text);
+  margin-bottom: 10px;
+}
+.naut-rev-card-h-row, .naut-rev-subh-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.naut-rev-subh-row { margin: 8px 0 4px; }
+.naut-rev-card-acts { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 共享分段开关 */
+.naut-rev-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--naut-border);
+  gap: 2px;
+}
+.naut-rev-seg button {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--naut-font-sm);
+  color: var(--naut-text-muted);
+  cursor: pointer;
+}
+.naut-rev-seg button.is-on {
+  background: var(--naut-bg);
+  color: var(--naut-text);
+  font-weight: 600;
+}
+
+/* 共享轻量化次级按钮与图表导出按钮（显式覆盖 Obsidian 默认 button 样式） */
+button.naut-ov-mini-btn,
+.naut-rev-root button.naut-ov-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 22px;
+  padding: 2px 9px;
+  border: 1px solid var(--naut-border);
+  border-radius: 6px;
+  background: var(--naut-bg);
+  box-shadow: none;
+  color: var(--naut-text-muted);
+  font: inherit;
+  font-size: var(--naut-font-xs);
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s, opacity .15s;
+}
+button.naut-ov-mini-btn:hover,
+.naut-rev-root button.naut-ov-mini-btn:hover {
+  border-color: var(--naut-accent);
+  color: var(--naut-accent);
+  background: var(--naut-hover-bg);
+}
+button.naut-ov-mini-btn:disabled,
+.naut-rev-root button.naut-ov-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.naut-chart-exp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--naut-text-muted);
+  opacity: 0.48;
+  cursor: pointer;
+  transition: opacity .15s, background-color .15s, color .15s;
+}
+.naut-rev-card:hover .naut-chart-exp-btn,
+.naut-rev-drawer:hover .naut-chart-exp-btn,
+.naut-ov-subbar:hover .naut-chart-exp-btn,
+.naut-chart-exp-btn:focus-visible { opacity: 1; }
+.naut-chart-exp-btn:hover { opacity: 1; background: var(--naut-hover-bg); color: var(--naut-text); }
+.naut-chart-exp-btn svg { width: 14px; height: 14px; }
+
+/* 共享徽章 / 来源标签 / 变化胶囊 */
+.naut-rev-badge, .naut-rev-delta, .naut-rev-src-tag, .naut-rev-manual-badge, .naut-ov-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+.naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; background: var(--naut-border); }
+.naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }
+.naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }
+
+.naut-rev-delta { padding: 1px 6px; font-size: 10.5px; font-weight: 600; }
+.naut-rev-delta.is-up { background: color-mix(in srgb, var(--naut-kw-done) 14%, transparent); color: var(--naut-kw-done); }
+.naut-rev-delta.is-down { background: var(--naut-bg-2); color: var(--naut-text-muted); }
+.naut-rev-delta.is-new { background: color-mix(in srgb, var(--naut-task) 14%, transparent); color: var(--naut-task); }
+
+.naut-rev-src-tag { font-size: 10px; padding: 0 6px; border: 1px solid var(--naut-border); color: var(--naut-text-faint); background: var(--naut-bg); }
+.naut-rev-src-tag.is-ai { color: var(--naut-ai-claude); border-color: color-mix(in srgb, var(--naut-ai-claude) 35%, var(--naut-border)); }
+.naut-rev-src-tag.is-hybrid { color: var(--naut-task); border-color: color-mix(in srgb, var(--naut-task) 35%, var(--naut-border)); }
+.naut-rev-manual-badge { margin-left: auto; font-size: 10.5px; font-weight: 500; padding: 1px 7px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); color: var(--naut-text-muted); }
+.naut-ov-tag { font-size: 10px; padding: 1px 6px; background: var(--naut-border); color: var(--naut-text-muted); margin-left: 6px; }
+
+/* 共享 <details><summary> 折叠箭头 */
+.naut-rev-drawer-sum, .naut-ov-day-extra-sum {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+.naut-rev-drawer-sum::-webkit-details-marker,
+.naut-ov-day-extra-sum::-webkit-details-marker { display: none; }
+.naut-rev-drawer-sum::before,
+.naut-ov-day-extra-sum::before {
+  content: "▸";
+  color: var(--naut-text-faint);
+  transition: transform .15s;
+}
+.naut-rev-drawer-sum::before { font-size: 11px; }
+.naut-ov-day-extra-sum::before { font-size: 10px; }
+.naut-rev-drawer[open] > .naut-rev-drawer-sum::before,
+.naut-ov-day-extra[open] > .naut-ov-day-extra-sum::before { transform: rotate(90deg); }
+
+/* 共享数据表格与横向滚动容器 */
+.naut-rev-table-wrap, .naut-ov-cmp-tbl-wrap { width: 100%; overflow-x: auto; }
+.naut-rev-table, .naut-ov-cmp-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }
+.naut-rev-table th, .naut-rev-table td,
+.naut-ov-cmp-table th, .naut-ov-cmp-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--naut-border);
+  font-variant-numeric: tabular-nums;
+}
+.naut-rev-table th, .naut-ov-cmp-table th { color: var(--naut-text-muted); font-weight: 600; }
+.naut-rev-table tbody tr:last-child td, .naut-ov-cmp-table tbody tr:last-child td { border-bottom: 0; }
+.naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }
+.naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }

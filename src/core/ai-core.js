@@ -2,7 +2,7 @@ import { t } from "../i18n/index.js";
 import { AI_AGENTS, AI_AGENT_COLORS } from "./constants.js";
 import { getHooks } from "./hooks.js";
 import { pathBase, normPath } from "./path-utils.js";
-import { cleanLabel, fmtDate, journalDayCutoff, normalize, unionMin, unionSegs, workKey } from "./time.js";
+import { cleanLabel, fmtDate, journalDayCutoff, normalize, projectDaySegs, unionMin, unionSegs, workKey } from "./time.js";
 
 export function aiDay(ms, cfg) {
   const cutoff = journalDayCutoff(cfg);
@@ -44,7 +44,7 @@ export function aiPick(day, cfg) {
   if (keep.length === Object.keys(by).length) return day;
   if (!keep.length) return null;
   const list = (day.list || []).filter((x) => on.has(aiAgent(x)));
-  const segs = unionSegs(keep.flatMap((k) => by[k].segs.map(([a, b]) => [a, b])));
+  const segs = unionSegs(keep.flatMap((k) => (by[k].segs || []).map(([a, b]) => [a, b])));
   const sum = (f) => (keep.every((k) => by[k][f] != null) ? keep.reduce((n, k) => n + by[k][f], 0) : day[f]);
   const proj = {};
   for (const [name, p] of Object.entries(day.proj || {})) {
@@ -75,14 +75,7 @@ export function aiPick(day, cfg) {
 export function projectAiDay(raw, cfg) {
   const day = aiPick(raw, cfg);
   if (!day) return null;
-  const start = cfg.dayStart * 60;
-  const project = (segs) => (segs || []).flatMap(([a, b]) => {
-    const shifted = normalize(a, cfg);
-    if (shifted === a) return [[a, b]];
-    const split = Math.min(b, start);
-    return [...(split < b ? [[split, b]] : []), [shifted, split + shifted - a]];
-  });
-  const entry = (row) => ({ ...row, segs: project(row.segs) });
+  const entry = (row) => ({ ...row, segs: projectDaySegs(row.segs, cfg) });
   let pulses;
   if (Array.isArray(day.pulses) && day.pulses.length) {
     const pm = new Map();

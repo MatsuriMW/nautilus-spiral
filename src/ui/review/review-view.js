@@ -1,19 +1,39 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
-import { fmtTok } from "../../core/ai-core.js";
 import { REVIEW_VIEW_TYPE } from "../../core/constants.js";
-import { getHooks } from "../../core/hooks.js";
-import { ONLINE_PRO_CHECK_INTERVAL_MS, PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
-import { formatReviewAiPrompt, formatReviewMarkdown, resolveReviewReasonLabel, resolveReviewReasons } from "../../core/review.js";
-import { cleanLabel, dur, pad, signed } from "../../core/time.js";
+import { ONLINE_PRO_CHECK_INTERVAL_MS, PRO_BUILD_DATE, PRO_PURCHASE_URL, PRO_SCOPES } from "../../core/license.js";
+import { formatReviewAiPrompt, formatReviewMarkdown } from "../../core/review.js";
+import { assessReviewMaturity } from "../../core/review-maturity.js";
 import { splitLines } from "../../core/tokens.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
-import { svgEl } from "../dom-helpers.js";
 import { formatProPillMeta } from "../modals/pro-modal.js";
 import { mountOverviewPanel } from "../overview/panel.js";
+import {
+  bindTimelineInteractions,
+  mountRangeSelector,
+  mountTimelineBox,
+  renderTimeline,
+} from "../overview/timeline.js";
+import {
+  exportReviewSummaryCard,
+  renderProjectAlignmentChart,
+} from "./review-charts.js";
+import {
+  renderActionSignals,
+  renderHeadlineStrip,
+  renderReviewDrawers,
+  renderSeedCompletedList,
+  renderUnlockStrip,
+} from "./review-sections.js";
+
+const RANGE_OPTIONS = [
+  { n: 7, labelKey: "overview.range_7" },
+  { n: 30, labelKey: "overview.range_30" },
+  { n: 60, labelKey: "overview.range_60" },
+];
 
 /**
- * Six-dimensional Day/Week/Month Spiral Review dashboard view.
+ * Progressive Day/Week/Month Spiral Review & Long-Range Overview workspace view.
  */
 export class SpiralReviewView extends OB.ItemView {
   constructor(leaf, plugin) {
@@ -22,19 +42,226 @@ export class SpiralReviewView extends OB.ItemView {
     const dm = plugin?.settings?.reviewDefaultMode;
     this.mode = (dm === "day" || dm === "week" || dm === "month") ? dm : "week";
     this.offset = 0;
+    this.customRange = null;
     this.tab = "period";
     this._overviewCtrl = null;
+    this._history = null;
+    this._historyPromise = null;
+    this._lastData = null;
+    this._tlAc = null;
+    this._tlTip = null;
+    this._openDrawers = new Set();
+    this._touchedDrawers = new Set();
+    this._pendingOverviewOpts = null;
   }
 
   getViewType() { return REVIEW_VIEW_TYPE; }
   getDisplayText() { return t("reviewView.nautilus_review"); }
   getIcon() { return "bar-chart-2"; }
 
+  _cleanupPeriodTimeline() {
+    if (this._tlAc) {
+      this._tlAc.abort();
+      this._tlAc = null;
+    }
+    if (this._tlTip) {
+      this._tlTip.remove?.();
+      this._tlTip = null;
+    }
+  }
+
   _cleanupOverview() {
     if (this._overviewCtrl) {
       this._overviewCtrl.destroy();
       this._overviewCtrl = null;
     }
+  }
+
+  _applyOverviewSelection(sel) {
+    if (!sel?.endDate || !sel?.N) return;
+    const today = this.plugin.today?.()?.startOf?.("day");
+    if (sel.monthKey && today) {
+      const m = OB.moment(`${sel.monthKey}-01`, "YYYY-MM-DD").startOf("month");
+      if (m.isValid?.()) {
+        this.mode = "month";
+        this.customRange = null;
+        this.offset = Math.min(0, m.diff(today.clone().startOf("month"), "months"));
+        return;
+      }
+    }
+    if (sel.N === 1 && today) {
+      const d = OB.moment(sel.endDate, "YYYY-MM-DD").startOf("day");
+      if (d.isValid?.()) {
+        this.mode = "day";
+        this.customRange = null;
+        this.offset = Math.min(0, d.diff(today, "days"));
+        return;
+      }
+    }
+    this.mode = "custom";
+    this.customRange = { endDate: sel.endDate, days: sel.N };
+    this.offset = 0;
+  }
+
+  _currentOverviewSeed(data = null) {
+    const src = data || this._lastData;
+    const endDate = src?.endDate || (this.mode === "custom" ? this.customRange?.endDate : null) || null;
+    const nDays = src?.daysCount || (this.mode === "custom" ? this.customRange?.days : null);
+    return {
+      ...(endDate ? { initialEndDate: endDate } : {}),
+      ...(nDays ? { initialN: nDays } : {}),
+      ...(this._history?.model ? { initialModelRes: this._history } : {}),
+    };
+  }
+
+  async _ensureSharedHistory({ forceRefresh = false, onReady = null } = {}) {
+    if (typeof this.plugin?.loadOverview !== "function") return null;
+    if (!forceRefresh && this._history?.model) {
+      onReady?.(this._history);
+      if (!this._history.loadingMore) return this._history;
+    }
+    if (!forceRefresh && this._historyPromise) {
+      const res = await this._historyPromise;
+      onReady?.(res);
+      return res;
+    }
+    const run = (async () => {
+      try {
+        const [meta, res] = await Promise.all([
+          typeof this.plugin.loadOverviewMeta === "function" ? this.plugin.loadOverviewMeta() : Promise.resolve(null),
+          this.plugin.loadOverview({
+            totalDays: 400,
+            initialDays: 90,
+            forceRefresh,
+            onUpdate: (upd) => {
+              this._history = { ...upd, meta: meta || this._history?.meta || null, loadingMore: upd.done === undefined ? upd.loadingMore : !upd.done };
+              onReady?.(this._history);
+            },
+          }),
+        ]);
+        this._history = { ...res, meta: meta || null, loadingMore: res.done === undefined ? res.loadingMore : !res.done };
+        onReady?.(this._history);
+        return this._history;
+      } catch (e) {
+        console.error("[nautilus-spiral] shared timeline load failed", e);
+        return null;
+      } finally {
+        this._historyPromise = null;
+      }
+    })();
+    this._historyPromise = run;
+    return run;
+  }
+
+  _mountPeriodTimeline(tlCard, { data, rangeEl, rangeCtrl, hist, cfg }) {
+    const days = hist?.model?.days || [];
+    const activeCount = days.filter((d) => d.has || d.aiMin > 0).length;
+    if (!days.length || (activeCount < 2 && cfg?.reviewDisplayMode !== "full")) {
+      tlCard.addClass?.("is-hidden");
+      return;
+    }
+    tlCard.removeClass?.("is-hidden");
+    tlCard.empty();
+    this._cleanupPeriodTimeline();
+
+    const doc = tlCard.ownerDocument || document;
+    const ac = new AbortController();
+    this._tlAc = ac;
+    const tipEl = doc.createElement("div");
+    tipEl.className = "naut-ov-tip";
+    tipEl.style.display = "none";
+    doc.body?.appendChild?.(tipEl);
+    this._tlTip = tipEl;
+
+    const showTip = (ev, text) => {
+      if (!text) return;
+      tipEl.textContent = text;
+      tipEl.style.display = "block";
+      const winW = doc.defaultView?.innerWidth || 1000;
+      const x = Math.min((ev.clientX || 0) + 14, Math.max(8, winW - 330));
+      tipEl.style.left = `${x}px`;
+      tipEl.style.top = `${(ev.clientY || 0) + 12}px`;
+    };
+    const hideTip = () => { tipEl.style.display = "none"; };
+
+    const map = hist.model.dayIdxMap;
+    const endIdx = (data.endDate && map?.has?.(data.endDate)) ? map.get(data.endDate) : (days.length - 1);
+    const startIdx = (data.startDate && map?.has?.(data.startDate))
+      ? map.get(data.startDate)
+      : Math.max(0, endIdx - Math.max(1, data.daysCount || 7) + 1);
+    const nDays = Math.max(1, endIdx - startIdx + 1);
+    const tlState = { model: hist.model, meta: hist.meta || {}, focus: endIdx, end: endIdx, N: nDays };
+
+    rangeCtrl?.sync({
+      n: data.daysCount || nDays,
+      isMonth: this.mode !== "custom",
+      maxDays: Math.min(400, days.length),
+    });
+
+    const tl = mountTimelineBox(tlCard, {
+      doc,
+      compact: true,
+      hintText: t("reviewView.tl_hint_period"),
+      helpTip: null,
+      signal: ac.signal,
+      onResize: () => renderTimeline(tl.svg, tlState, tl, { compact: true }),
+    });
+    renderTimeline(tl.svg, tlState, tl, { compact: true });
+
+    const previewSpan = (a, b) => {
+      const da = days[a]?.date;
+      const db = days[b]?.date;
+      if (!da || !db) return;
+      const span = Math.max(1, b - a + 1);
+      rangeEl?.setText(span === 1 ? da : t("overview.range_span_tpl", { v0: da, v1: db, v2: span }));
+    };
+    const today = this.plugin.today?.()?.startOf?.("day");
+    const commitRange = (a, b) => {
+      const span = Math.max(1, b - a + 1);
+      const endDate = days[b]?.date;
+      if (!endDate) return;
+      if (span === 1 && today) {
+        this.mode = "day";
+        this.customRange = null;
+        this.offset = Math.min(0, OB.moment(endDate, "YYYY-MM-DD").startOf("day").diff(today, "days"));
+      } else {
+        this.mode = "custom";
+        this.customRange = { endDate, days: span };
+        this.offset = 0;
+      }
+      this.render({ keepScroll: true });
+    };
+
+    bindTimelineInteractions(tl.svg, tlState, {
+      onPickDay: (idx) => {
+        tlState.focus = idx;
+        tlState.end = idx;
+        renderTimeline(tl.svg, tlState, tl, { compact: true });
+        previewSpan(Math.max(0, tlState.end - tlState.N + 1), tlState.end);
+      },
+      onCommitPick: (idx) => commitRange(Math.max(0, idx - tlState.N + 1), idx),
+      onResizeRange: (a, b) => {
+        tlState.end = b;
+        tlState.focus = b;
+        tlState.N = Math.max(1, b - a + 1);
+        renderTimeline(tl.svg, tlState, tl, { compact: true });
+        previewSpan(a, b);
+        rangeCtrl?.sync({ n: tlState.N, isMonth: false, maxDays: Math.min(400, days.length) });
+      },
+      onCommitRange: (a, b) => commitRange(a, b),
+      onSelectMonth: (ymKey) => {
+        if (!today) return;
+        const m = OB.moment(`${ymKey}-01`, "YYYY-MM-DD").startOf("month");
+        if (!m.isValid?.()) return;
+        this.mode = "month";
+        this.customRange = null;
+        this.offset = Math.min(0, m.diff(today.clone().startOf("month"), "months"));
+        hideTip();
+        this.render({ keepScroll: true });
+      },
+      onShowTip: showTip,
+      onHideTip: hideTip,
+    }, ac.signal);
   }
 
   async onOpen() {
@@ -44,7 +271,9 @@ export class SpiralReviewView extends OB.ItemView {
     }
     await this.render();
   }
+
   async onClose() {
+    this._cleanupPeriodTimeline();
     this._cleanupOverview();
     this.contentEl.empty();
   }
@@ -77,7 +306,7 @@ export class SpiralReviewView extends OB.ItemView {
 
   async _delegateToAgent(data) {
     const promptText = formatReviewAiPrompt(data, this.plugin.settings);
-    const deck = this.plugin.agentDeck();
+    const deck = this.plugin.agentDeck?.();
     if (!deck || typeof deck.delegateDrop !== "function") {
       try {
         if (!(await this.plugin.host.writeClipboard(promptText))) throw new Error("clipboard unavailable");
@@ -110,8 +339,20 @@ export class SpiralReviewView extends OB.ItemView {
     head.createDiv({ cls: "naut-rev-title", text: t("reviewView.nautilus_review_1") });
     const topTabs = head.createDiv({ cls: "naut-rev-seg" });
     for (const [tbId, labelKey] of [["period", "reviewView.tab_period"], ["overview", "reviewView.tab_overview"]]) {
-      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey) });
-      b.onclick = () => { if (this.tab !== tbId) { this.tab = tbId; this.render(); } };
+      const b = topTabs.createEl("button", { cls: this.tab === tbId ? "is-on" : "", text: t(labelKey), attr: { type: "button" } });
+      b.onclick = () => {
+        if (this.tab === tbId) return;
+        if (tbId === "overview") {
+          this._pendingOverviewOpts = { ...(this._pendingOverviewOpts || {}), ...this._currentOverviewSeed() };
+        } else {
+          const ovSel = this._overviewCtrl?.getSelection?.();
+          const ovHist = this._overviewCtrl?.getHistory?.();
+          if (ovHist?.model) this._history = ovHist;
+          this._applyOverviewSelection(ovSel);
+        }
+        this.tab = tbId;
+        this.render();
+      };
     }
     const pillMeta = formatProPillMeta(pro);
     const pill = head.createEl("button", {
@@ -157,6 +398,81 @@ export class SpiralReviewView extends OB.ItemView {
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
   }
 
+  _openMoreMenu(ev, anchorBtn, { data, maturity, cfg, heroEl, root }) {
+    const doc = root.ownerDocument;
+    const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+    const deck = this.plugin.agentDeck?.();
+    const menu = new OB.Menu();
+
+    menu.addItem((mi) => mi.setTitle(t("reviewView.refresh")).onClick(() => {
+      this._history = null;
+      this.render({ keepScroll: true, forceOnlineCheck: true });
+    }));
+    menu.addItem((mi) => mi.setTitle(t("reviewView.append_to_journal")).onClick(() => this._writeToTodayJournal(data)));
+    menu.addItem((mi) => mi.setTitle(t("reviewView.copy_markdown")).onClick(async () => {
+      try {
+        if (!(await this.plugin.host.writeClipboard(formatReviewMarkdown(data, cfg)))) throw new Error("clipboard unavailable");
+        new OB.Notice(t("reviewView.copied_markdown_review"));
+      } catch (e) {
+        console.error("[nautilus-spiral] clipboard copy failed", e);
+      }
+    }));
+
+    menu.addItem((mi) => {
+      mi.setTitle(t("reviewView.copy_ai_plan"));
+      if (typeof mi.setSubmenu === "function") {
+        const sub = mi.setSubmenu();
+        sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 0 })));
+        sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 1 })));
+        if (typeof deck?.delegateDrop === "function") {
+          sub.addSeparator();
+          sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_delegate")).onClick(() => this.plugin.delegateAiPlanPrompt?.({ offset: 0 })));
+        }
+        sub.addSeparator();
+        sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_skill")).onClick(() => this.plugin.copyAiPlannerSkill?.()));
+      } else {
+        mi.onClick(() => this.plugin.openAiPlanMenu?.(ev));
+      }
+    });
+
+    if (typeof deck?.activateDashboard === "function" && deck.settings?.experimentalDashboard !== false) {
+      menu.addItem((mi) => mi.setTitle(t("reviewView.agent_deck_dashboard")).onClick(() => deck.activateDashboard()));
+    }
+
+    menu.addSeparator();
+    menu.addItem((mi) => {
+      mi.setTitle(t("reviewView.export_summary_card"));
+      if (typeof mi.setSubmenu === "function") {
+        const sub = mi.setSubmenu();
+        sub.addItem((si) => si.setTitle(t("spiral.export_copy_image")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "copy" })));
+        sub.addItem((si) => si.setTitle(t("spiral.export_save_png")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "save" })));
+      } else {
+        mi.onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "save" }));
+      }
+    });
+
+    menu.addSeparator();
+    const curDensity = cfg.reviewDisplayMode === "full" ? "full" : "auto";
+    for (const [val, key] of [["auto", "reviewView.density_auto"], ["full", "reviewView.density_full"]]) {
+      menu.addItem((mi) => {
+        mi.setTitle(t(key));
+        if (curDensity === val && typeof mi.setChecked === "function") mi.setChecked(true);
+        mi.onClick(() => {
+          cfg.reviewDisplayMode = val;
+          this.plugin.saveSoon?.();
+          this.render({ keepScroll: true });
+        });
+      });
+    }
+
+    if (anchorBtn && typeof anchorBtn.getBoundingClientRect === "function" && typeof menu.showAtPosition === "function") {
+      const r = anchorBtn.getBoundingClientRect();
+      menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+    } else {
+      menu.showAtMouseEvent(ev);
+    }
+  }
+
   async render({ keepScroll = false, forceOnlineCheck = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
     await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
@@ -165,6 +481,10 @@ export class SpiralReviewView extends OB.ItemView {
     const prevScroll = keepScroll ? root.scrollTop : 0;
 
     if (this.tab === "overview") {
+      const prevOvSel = this._overviewCtrl?.getSelection?.();
+      const prevOvHist = this._overviewCtrl?.getHistory?.();
+      if (prevOvHist?.model) this._history = prevOvHist;
+      this._cleanupPeriodTimeline();
       this._cleanupOverview();
       root.empty();
       root.addClass("naut-rev-root");
@@ -176,12 +496,20 @@ export class SpiralReviewView extends OB.ItemView {
         return;
       }
       const ovHost = root.createDiv({ cls: "naut-ov-host" });
-      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin);
+      const ovOpts = {
+        ...(this._history?.model ? { initialModelRes: this._history } : {}),
+        ...(prevOvSel?.endDate ? { initialEndDate: prevOvSel.endDate } : {}),
+        ...(prevOvSel?.N ? { initialN: prevOvSel.N } : {}),
+        ...(this._pendingOverviewOpts || {}),
+      };
+      this._pendingOverviewOpts = null;
+      this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin, ovOpts);
       return;
     }
 
     const proPeriod = this.plugin.checkProScope?.("review");
     if (proPeriod && proPeriod.allowed === false) {
+      this._cleanupPeriodTimeline();
       this._cleanupOverview();
       root.empty();
       root.addClass("naut-rev-root");
@@ -191,9 +519,11 @@ export class SpiralReviewView extends OB.ItemView {
       return;
     }
 
-    const data = await this.plugin.computePeriodReview(this.mode, this.offset);
+    const data = await this.plugin.computePeriodReview(this.mode, this.offset, this.mode === "custom" ? this.customRange : null);
     if (seq !== this._renderSeq) return;
+    this._lastData = data;
     const cfg = this.plugin.settings;
+    this._cleanupPeriodTimeline();
     this._cleanupOverview();
     root.empty();
     root.addClass("naut-rev-root");
@@ -202,506 +532,135 @@ export class SpiralReviewView extends OB.ItemView {
     const head = this._renderHeader(root, proPeriod, "review");
     const seg = head.createDiv({ cls: "naut-rev-seg" });
     for (const [m, name] of [["day", t("reviewView.day")], ["week", t("reviewView.week")], ["month", t("reviewView.month")]]) {
-      const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name });
-      b.onclick = () => { this.mode = m; this.offset = 0; this.render(); };
+      const b = seg.createEl("button", { cls: this.mode === m ? "is-on" : "", text: name, attr: { type: "button" } });
+      b.onclick = () => { this.mode = m; this.customRange = null; this.offset = 0; this.render(); };
     }
-    const nav = head.createDiv({ cls: "naut-rev-nav" });
-    const prevBtn = nav.createEl("button", { text: "‹" });
-    const curBtn = nav.createEl("button", {
-      text: this.mode === "day" ? t("modals.today") : this.mode === "month" ? t("reviewView.this_mo") : t("reviewView.this_wk"),
+    const todayStr = this.plugin.today?.()?.format?.("YYYY-MM-DD") || "";
+    const rangeSeg = head.createSpan({ cls: "naut-ov-seg naut-rev-range-seg" });
+    const rangeCtrl = mountRangeSelector(rangeSeg, {
+      presets: RANGE_OPTIONS,
+      onSelect: (n) => {
+        this.mode = "custom";
+        this.customRange = { endDate: data?.endDate || todayStr, days: n };
+        this.offset = 0;
+        this.render({ keepScroll: true });
+      },
     });
-    const nextBtn = nav.createEl("button", { text: "›" });
-    curBtn.disabled = this.offset === 0;
-    nextBtn.disabled = this.offset >= 0;
-    prevBtn.onclick = () => { this.offset -= 1; this.render(); };
-    curBtn.onclick = () => { this.offset = 0; this.render(); };
-    nextBtn.onclick = () => { if (this.offset < 0) { this.offset += 1; this.render(); } };
-    head.createDiv({ cls: "naut-rev-range", text: data.label });
+    rangeCtrl.sync({
+      n: data?.daysCount || this.customRange?.days || 7,
+      isMonth: this.mode !== "custom",
+      maxDays: Math.min(400, this._history?.model?.days?.length || 400),
+    });
+
+    const nav = head.createDiv({ cls: "naut-rev-nav" });
+    const prevBtn = nav.createEl("button", { text: "‹", attr: { type: "button" } });
+    const curBtn = nav.createEl("button", {
+      text: (this.mode === "day" || this.mode === "custom")
+        ? t("modals.today")
+        : this.mode === "month"
+          ? t("reviewView.this_mo")
+          : t("reviewView.this_wk"),
+      attr: { type: "button" },
+    });
+    const nextBtn = nav.createEl("button", { text: "›", attr: { type: "button" } });
+    if (this.mode === "custom") {
+      const curEnd = data?.endDate || this.customRange?.endDate || todayStr;
+      const curDays = data?.daysCount || this.customRange?.days || 7;
+      const atLatest = !curEnd || !todayStr || curEnd >= todayStr;
+      curBtn.disabled = atLatest;
+      nextBtn.disabled = atLatest;
+      prevBtn.onclick = () => {
+        const nextEnd = OB.moment(curEnd, "YYYY-MM-DD").subtract(curDays, "days").format("YYYY-MM-DD");
+        this.customRange = { endDate: nextEnd, days: curDays };
+        this.render({ keepScroll: true });
+      };
+      curBtn.onclick = () => {
+        this.customRange = { endDate: todayStr, days: curDays };
+        this.render({ keepScroll: true });
+      };
+      nextBtn.onclick = () => {
+        if (atLatest) return;
+        const shifted = OB.moment(curEnd, "YYYY-MM-DD").add(curDays, "days");
+        const nextEnd = shifted.format("YYYY-MM-DD") > todayStr ? todayStr : shifted.format("YYYY-MM-DD");
+        this.customRange = { endDate: nextEnd, days: curDays };
+        this.render({ keepScroll: true });
+      };
+    } else {
+      curBtn.disabled = this.offset === 0;
+      nextBtn.disabled = this.offset >= 0;
+      prevBtn.onclick = () => { this.offset -= 1; this.render(); };
+      curBtn.onclick = () => { this.offset = 0; this.render(); };
+      nextBtn.onclick = () => { if (this.offset < 0) { this.offset += 1; this.render(); } };
+    }
+    const rangeEl = head.createDiv({ cls: "naut-rev-range", text: data.label });
+
+    const streamAllowed = this.plugin.checkProScope?.(PRO_SCOPES.OVERVIEW_STREAM)?.allowed !== false;
+    const maturity = assessReviewMaturity(data, data.historyStats, {
+      displayMode: cfg.reviewDisplayMode || "auto",
+      streamAllowed,
+      showTrend: cfg.reviewShowTrend !== false,
+      showRhythm: cfg.reviewShowRhythm !== false,
+      showAiSynergy: cfg.reviewShowAiSynergy !== false,
+    });
 
     const actions = head.createDiv({ cls: "naut-rev-actions" });
-    const deck = this.plugin.agentDeck();
-    const refreshBtn = actions.createEl("button", { text: t("reviewView.refresh") });
-    refreshBtn.onclick = () => this.render({ keepScroll: true, forceOnlineCheck: true });
-    const writeBtn = actions.createEl("button", { text: t("reviewView.append_to_journal") });
-    writeBtn.onclick = () => this._writeToTodayJournal(data);
-    const copyBtn = actions.createEl("button", { text: t("reviewView.copy_markdown") });
-    copyBtn.onclick = async () => {
-      try {
-        if (!(await this.plugin.host.writeClipboard(formatReviewMarkdown(data, cfg)))) throw new Error("clipboard unavailable");
-        new OB.Notice(t("reviewView.copied_markdown_review"));
-      } catch (e) {
-        console.error("[nautilus-spiral] clipboard copy failed", e);
-      }
-    };
-    const planBtn = actions.createEl("button", { text: t("reviewView.copy_ai_plan") });
-    planBtn.onclick = (ev) => this.plugin.openAiPlanMenu?.(ev);
-    if (typeof deck?.activateDashboard === "function" && deck.settings?.experimentalDashboard !== false) {
-      const deckDashBtn = actions.createEl("button", { text: t("reviewView.agent_deck_dashboard") });
-      deckDashBtn.onclick = () => deck.activateDashboard();
-    }
-    const aiBtn = actions.createEl("button", { cls: "mod-cta", text: t("reviewView.ask_primary_agent_to_review") });
+    const aiBtn = actions.createEl("button", { cls: "mod-cta", text: t("reviewView.ask_primary_agent_to_review"), attr: { type: "button" } });
     aiBtn.onclick = () => this._delegateToAgent(data);
+    const moreBtn = actions.createEl("button", {
+      cls: "naut-rev-more-btn",
+      text: "⋯",
+      attr: { type: "button", title: t("reviewView.more_actions"), "aria-label": t("reviewView.more_actions") },
+    });
 
-    const e = data.estimate, tb = data.timeBudget, f = data.fulfillment, ha = data.humanAi, fr = data.rhythm.fragmentation;
-
-    // 1. KPI cards
-    const kpis = root.createDiv({ cls: "naut-rev-kpis" });
-    const kpiCard = (title, mainVal, subText, tone = "") => {
-      const c = kpis.createDiv({ cls: `naut-rev-kpi ${tone}` });
-      c.createDiv({ cls: "naut-rev-kpi-k", text: title });
-      c.createDiv({ cls: "naut-rev-kpi-v", text: mainVal });
-      c.createDiv({ cls: "naut-rev-kpi-s", text: subText });
+    const onJumpOverview = ({ view = "stream", facet = null, solo = null } = {}) => {
+      this.tab = "overview";
+      this._pendingOverviewOpts = {
+        ...this._currentOverviewSeed(data),
+        initialView: view,
+        ...(facet ? { initialFacet: facet } : {}),
+        ...(solo ? { initialSolo: solo } : {}),
+      };
+      this.render();
     };
-    kpiCard(
-      t("review.estimate_accuracy"),
-      e.n ? `×${e.ratio.toFixed(2)}` : "—",
-      e.n
-        ? t("reviewView.tasks_close_med_tpl", { v0: e.n, v1: e.close, v2: e.median.toFixed(1) })
-        : t("reviewView.no_compared_tasks_yet"),
-      e.n && e.ratio > 1.2 ? "is-warn" : e.n && e.ratio <= 1.1 ? "is-ok" : "",
-    );
-    kpiCard(
-      t("reviewView.mainline_fulfillment"),
-      f.mainTotal ? `${Math.round(f.mainRate * 100)}%` : f.plannedTotal ? `${Math.round(f.plannedRate * 100)}%` : "—",
-      t("reviewView.main_planned_stalled_3d_tpl", {
-        v0: f.mainDone,
-        v1: f.mainTotal,
-        v2: f.plannedDone,
-        v3: f.plannedTotal,
-        v4: f.stalledCount,
-      }),
-      f.stalledCount > 0 ? "is-warn" : "",
-    );
-    kpiCard(
-      t("reviewView.human_vs_ai_leverage"),
-      ha.aiWallTotal ? `×${ha.leverageRatio.toFixed(1)}` : dur(ha.humanMin),
-      t("reviewView.human_task_ai_agents_tok_tpl", {
-        v0: dur(ha.humanMin),
-        v1: dur(ha.aiTaskMin),
-        v2: dur(ha.aiWallTotal),
-        v3: fmtTok(ha.aiTokensTotal),
-      }),
-    );
-    kpiCard(
-      t("reviewView.focus_integrity"),
-      fr.avgSegMin ? dur(fr.avgSegMin) : "—",
-      t("reviewView.avg_block_pomo_events_d_tpl", {
-        v0: fr.pomoDoneCount,
-        v1: fr.pomoInterruptedCount,
-        v2: fr.avgEventsPerDay.toFixed(1),
-      }),
-      fr.pomoInterruptRate > 0.35 ? "is-warn" : "",
-    );
 
-    const showTrend = cfg.reviewShowTrend !== false;
-    const showRhythm = cfg.reviewShowRhythm !== false;
-    const showAiSynergy = cfg.reviewShowAiSynergy !== false;
+    const tlCard = root.createDiv({ cls: "naut-rev-tl-card is-hidden" });
+    renderHeadlineStrip(root, maturity);
 
     const grid = root.createDiv({ cls: "naut-rev-grid" });
-    const card = (title, span2 = false) => {
-      const c = grid.createDiv({ cls: "naut-rev-card" + (span2 ? " is-wide" : "") });
-      c.createDiv({ cls: "naut-rev-card-h", text: title });
-      return c;
-    };
-
-    // 2. Time budget breakdown
-    const extraRowsHook = getHooks().extraReviewBudgetRows;
-    const extraBudget = typeof extraRowsHook === "function" ? extraRowsHook() : [];
-    const budgetParts = [
-      { key: "mainline", label: t("config.mainline"), color: "var(--naut-main)" },
-      { key: "tasks", label: t("review.tasks"), color: "var(--naut-task)" },
-      { key: "events", label: t("review.events"), color: "var(--naut-event)" },
-      { key: "aiWall", label: t("review.agents"), color: "var(--naut-ai-claude)" },
-      ...extraBudget,
-      ...(cfg.trackGames || tb.games > 0 ? [{ key: "games", label: t("review.gaming"), color: "var(--naut-game)" }] : []),
-      { key: "unrecorded", label: t("review.unrecorded"), color: "var(--background-modifier-border)" },
-    ];
-    const cBudget = card(t("reviewView.time_budget_breakdown"), !showTrend);
-    const tbSum = tb.spanTotal || 1;
-    const svgBar = svgEl("svg", { viewBox: "0 0 600 28", class: "naut-rev-svg-bar" }, cBudget);
-    let bx = 0;
-    for (const bp of budgetParts) {
-      const val = tb[bp.key] || 0;
-      if (val <= 0) continue;
-      const w = Math.max(2, (val / tbSum) * 600);
-      const r = svgEl("rect", {
-        x: bx.toFixed(1),
-        y: 2,
-        width: w.toFixed(1),
-        height: 22,
-        rx: 3,
-        fill: bp.color,
-        opacity: bp.key === "unrecorded" ? "0.55" : "0.9",
-      }, svgBar);
-      svgEl("title", {}, r).textContent = `${bp.label}: ${dur(val)} (${Math.round((val / tbSum) * 100)}%)`;
-      bx += w;
+    const hasProjHero = maturity.modules.projectAlignment === "hero";
+    const heroEl = hasProjHero
+      ? renderProjectAlignmentChart(grid, { data, maturity, cfg, plugin: this.plugin, onJumpOverview })
+      : null;
+    const sideParent = hasProjHero ? grid.createDiv({ cls: "naut-rev-side-stack" }) : grid;
+    const wideSide = !hasProjHero;
+    if (maturity.stage === "seed") {
+      renderSeedCompletedList(sideParent, { data, app: this.app, plugin: this.plugin, wide: wideSide });
     }
-    const leg = cBudget.createDiv({ cls: "naut-rev-legend" });
-    for (const bp of budgetParts) {
-      const val = tb[bp.key] || 0;
-      const item = leg.createSpan({ cls: "naut-rev-leg-item" });
-      item.createSpan({ cls: "naut-rev-dot", attr: { style: `background:${bp.color}` } });
-      item.appendText(`${bp.label} ${dur(val)}`);
-    }
-    if (tb.daily.length > 1) {
-      const maxD = Math.max(60, ...tb.daily.map((d) => d.mainline + d.tasks + d.events + d.aiWall + (d.reviewCards || 0) + d.games + d.unrecorded));
-      const dCols = cBudget.createDiv({ cls: "naut-rev-daily" });
-      for (const d of tb.daily) {
-        const col = dCols.createDiv({
-          cls: "naut-rev-dcol",
-          attr: { title: `${d.dateStr}\n` + budgetParts.map((bp) => `${bp.label} ${dur(d[bp.key] || 0)}`).join(" · ") },
-        });
-        const stack = col.createDiv({ cls: "naut-rev-dstack" });
-        for (const bp of budgetParts) {
-          const val = d[bp.key] || 0;
-          if (val <= 0) continue;
-          stack.createDiv({
-            cls: "naut-rev-dseg",
-            attr: { style: `height:${((val / maxD) * 100).toFixed(1)}%;background:${bp.color};opacity:${bp.key === "unrecorded" ? 0.45 : 0.9}` },
-          });
-        }
-        col.createDiv({ cls: "naut-rev-dlbl", text: d.dateStr.slice(-2) });
-      }
-    }
+    renderActionSignals(sideParent, { maturity, app: this.app, plugin: this.plugin, onJumpOverview, wide: wideSide });
 
-    // 3. 8-week trend line
-    if (showTrend) {
-      const cTrend = card(t("reviewView.8_week_estimate_ratio_trend"));
-      if (data.weeklyTrend.length < 2) {
-        cTrend.createDiv({ cls: "naut-muted", text: t("reviewView.needs_at_least_2_weeks") });
-      } else {
-        const tw = 420, th = 120, padX = 28, padY = 16;
-        const svgT = svgEl("svg", { viewBox: `0 0 ${tw} ${th}`, class: "naut-rev-svg-trend" }, cTrend);
-        const yFor = (ratio) => {
-          const clamped = Math.max(0.3, Math.min(2.4, ratio));
-          return padY + (1 - (clamped - 0.3) / (2.4 - 0.3)) * (th - padY * 2 - 14);
-        };
-        const y1 = yFor(1);
-        svgEl("line", { x1: padX, y1, x2: tw - 12, y2: y1, stroke: "var(--text-faint)", "stroke-dasharray": "4 3", "stroke-width": 1 }, svgT);
-        svgEl("text", { x: 4, y: y1 + 3, fill: "var(--text-faint)", "font-size": 9 }, svgT).textContent = "1.0×";
-        const stepX = (tw - padX - 18) / Math.max(1, data.weeklyTrend.length - 1);
-        const pts = data.weeklyTrend.map((w, idx) => `${(padX + idx * stepX).toFixed(1)},${yFor(w.ratio).toFixed(1)}`).join(" ");
-        svgEl("polyline", { points: pts, fill: "none", stroke: "var(--naut-main)", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }, svgT);
-        data.weeklyTrend.forEach((w, idx) => {
-          const cx = padX + idx * stepX, cy = yFor(w.ratio);
-          const dot = svgEl("circle", {
-            cx,
-            cy,
-            r: 4,
-            fill: "var(--background-primary)",
-            stroke: w.ratio > 1.2 ? "var(--naut-main)" : "var(--naut-task)",
-            "stroke-width": 2,
-          }, svgT);
-          svgEl("title", {}, dot).textContent = t("reviewView.week_trend_tip_tpl", {
-            v0: w.weekLabel,
-            v1: w.ratio.toFixed(2),
-            v2: w.n,
-            v3: dur(w.sumE),
-            v4: dur(w.sumA),
-          });
-          svgEl("text", { x: cx, y: th - 2, "text-anchor": "middle", fill: "var(--text-faint)", "font-size": 9 }, svgT).textContent = w.weekLabel.slice(-3);
-        });
-      }
-    }
+    moreBtn.onclick = (ev) => this._openMoreMenu(ev, moreBtn, { data, maturity, cfg, heroEl, root });
 
-    // 4. 24h rhythm & fragmentation
-    if (showRhythm) {
-      const cRhythm = card(t("reviewView.24h_rhythm_fragmentation"), true);
-      const maxWorkH = Math.max(15, ...data.rhythm.hourly.map((h) => h.workMin));
-      const maxAiH = Math.max(15, ...data.rhythm.hourly.map((h) => h.aiMin || 0));
-      const maxGapH = Math.max(15, ...data.rhythm.hourly.map((h) => h.unrecordedMin));
-      const strip = cRhythm.createDiv({ cls: "naut-rev-heat" });
-      for (const h of data.rhythm.hourly) {
-        const concNote = h.aiConcurrentMin > 0
-          ? t("reviewView.concurrent_peak_tpl", { v0: dur(h.aiConcurrentMin), v1: h.maxConcurrent })
-          : "";
-        const cell = strip.createDiv({
-          cls: "naut-rev-hcell",
-          attr: {
-            title: `${pad(h.hour)}:00 · ${t("reviewView.focus")} ${dur(h.workMin)}（${t("reviewView.main")} ${dur(h.mainMin)}） · AI ${dur(h.aiMin)}${concNote} · ${t("reviewView.gap")} ${dur(h.unrecordedMin)}`,
-          },
-        });
-        const topFill = cell.createDiv({ cls: "naut-rev-hwork" });
-        topFill.style.opacity = h.workMin > 0 ? String((0.18 + 0.82 * (h.workMin / maxWorkH)).toFixed(2)) : "0.04";
-        const aiFill = cell.createDiv({ cls: "naut-rev-hai" + (h.aiConcurrentMin > 0 ? " is-conc" : "") });
-        aiFill.style.opacity = (h.aiMin || 0) > 0 ? String((0.18 + 0.82 * (h.aiMin / maxAiH)).toFixed(2)) : "0.04";
-        const gapFill = cell.createDiv({ cls: "naut-rev-hgap" });
-        gapFill.style.opacity = h.unrecordedMin > 0 ? String((0.16 + 0.7 * (h.unrecordedMin / maxGapH)).toFixed(2)) : "0.04";
-        cell.createDiv({ cls: "naut-rev-hlbl", text: pad(h.hour) });
-      }
-      const peakStr = data.rhythm.peakHours.map((h) => `${pad(h.hour)}:00 (${dur(h.workMin)})`).join(" · ") || "—";
-      const gapStr = data.rhythm.gapHours.map((h) => `${pad(h.hour)}:00 (${dur(h.unrecordedMin)})`).join(" · ") || "—";
-      cRhythm.createDiv({ cls: "naut-rev-meta-row", text: t("reviewView.peak_hours_unrecorded_peaks_tpl", { v0: peakStr, v1: gapStr }) });
-      cRhythm.createDiv({
-        cls: "naut-rev-meta-row",
-        text: t("reviewView.avg_block_segs_task_pomodoro_tpl", {
-          v0: dur(fr.avgSegMin),
-          v1: fr.avgSegsPerTask.toFixed(1),
-          v2: fr.pomoDoneCount,
-          v3: fr.pomoInterruptedCount,
-          v4: Math.round(fr.pomoInterruptRate * 100),
-          v5: fr.avgEventsPerDay.toFixed(1),
-          v6: dur(fr.avgFreeBlockMin),
-        }),
-      });
-      const conc = data.agentInsights?.concurrency;
-      if (conc && ((conc.concurrentMin || 0) > 0 || (conc.coActiveMin || 0) > 0 || (conc.bgAiMin || 0) > 0)) {
-        const parCompare = conc.highParallelDays?.avgSegMin > 0 && conc.lowParallelDays?.avgSegMin > 0
-          ? t("reviewView.high_parallel_avg_block_vs_tpl", {
-            v0: dur(conc.highParallelDays.avgSegMin),
-            v1: dur(conc.lowParallelDays.avgSegMin),
-          })
-          : "";
-        cRhythm.createDiv({
-          cls: "naut-rev-meta-row",
-          text: t("reviewView.co_active_background_ai_concurrent_tpl", {
-            v0: dur(conc.coActiveMin || 0),
-            v1: dur(conc.bgAiMin || 0),
-            v2: dur(conc.concurrentMin || 0),
-            v3: conc.maxConcurrent || 0,
-            v4: parCompare,
-          }),
-        });
-      }
-    }
-
-    // 4.5 Agent Deck synergy diagnostics
-    const aiIns = data.agentInsights;
-    if (showAiSynergy && aiIns?.hasData) {
-      const cAi = card(t("reviewView.agent_deck_synergy_alignment_efficiency"), true);
-      const aiGrid = cAi.createDiv({ cls: "naut-rev-ai-grid" });
-
-      const colAlign = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
-      colAlign.createDiv({ cls: "naut-rev-subh", text: t("reviewView.mainline_plan_alignment") });
-      const al = aiIns.alignment;
-      if (al.totalSessions > 0 && al.totalAgentMin > 0) {
-        const jAiMin = al.journaledAi?.agentMin || 0;
-        const uMin = al.unlinked?.agentMin ?? al.adHoc?.agentMin ?? 0;
-        const barEl = colAlign.createDiv({ cls: "naut-rev-align-bar" });
-        const segSpec = [
-          [al.mainline.agentMin, "var(--naut-main)", t("config.mainline")],
-          [al.planned.agentMin, "var(--naut-task)", t("review.planned_1")],
-          [jAiMin, "var(--naut-ai-claude)", t("reviewView.ai_logged")],
-          [uMin, "var(--text-faint)", t("review.unlinked")],
-        ];
-        for (const [m, bg, lbl] of segSpec) {
-          if (m <= 0) continue;
-          const pct = (m / al.totalAgentMin) * 100;
-          barEl.createDiv({ attr: { style: `width:${pct.toFixed(1)}%;background:${bg}`, title: `${lbl}: ${dur(m)} (${Math.round(pct)}%)` } });
-        }
-        const mPct = Math.round((al.mainlineRate || 0) * 100);
-        const pPct = Math.round(Math.max(0, (al.alignedRate || 0) - (al.mainlineRate || 0)) * 100);
-        const jPct = Math.round((jAiMin / al.totalAgentMin) * 100);
-        const uPct = Math.round((uMin / al.totalAgentMin) * 100);
-        colAlign.createDiv({
-          cls: "naut-rev-meta-row",
-          text: t("reviewView.journaled_main_manual_ai_log_tpl", {
-            v0: Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100),
-            v1: mPct,
-            v2: dur(al.mainline.agentMin),
-            v3: pPct,
-            v4: dur(al.planned.agentMin),
-            v5: jPct,
-            v6: dur(jAiMin),
-            v7: uPct,
-            v8: dur(uMin),
-          }),
-        });
-        colAlign.createDiv({
-          cls: "naut-rev-meta-row",
-          text: t("reviewView.sessions_turns_prompts_tpl", { v0: al.totalSessions, v1: al.totalTurns, v2: al.totalPrompts }),
-        });
-        if (al.topDriftDirs?.length) {
-          colAlign.createDiv({
-            cls: "naut-rev-meta-row",
-            text: t("reviewView.drift_dirs_tpl", { v0: al.topDriftDirs.map((d) => `${d.dir} ${dur(d.agentMin)}`).join(" · ") }),
-          });
-        }
-      } else {
-        colAlign.createDiv({ cls: "naut-muted", text: t("reviewView.add_session_logs_or_journal") });
-      }
-
-      const colEff = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
-      colEff.createDiv({ cls: "naut-rev-subh", text: t("reviewView.ai_assisted_vs_human_only") });
-      const { aiAssisted, humanOnly, aiTrackedCount = 0, aiTrackedAvgMin = 0, humanTrackedCount = 0, humanTrackedAvgMin = 0 } = aiIns.assistCompare;
-      if (aiAssisted.n === 0 && humanOnly.n === 0 && (aiTrackedCount > 0 || humanTrackedCount > 0)) {
-        const trkRow = (label, count, avgMin) => {
-          const it = colEff.createDiv({ cls: "naut-rev-ai-item" });
-          it.createSpan({ text: label });
-          it.createSpan({
-            cls: "naut-muted",
-            text: count ? t("reviewView.timed_avg_tpl", { v0: count, v1: dur(avgMin) }) : t("reviewView.none"),
-          });
-        };
-        trkRow(t("reviewView.ai_tasks"), aiTrackedCount, aiTrackedAvgMin);
-        trkRow(t("reviewView.human_tasks"), humanTrackedCount, humanTrackedAvgMin);
-        colEff.createDiv({ cls: "naut-rev-meta-row", text: t("reviewView.add_estimates_e_g_30m") });
-      } else {
-        const effRow = (label, co) => {
-          const it = colEff.createDiv({ cls: "naut-rev-ai-item" });
-          it.createSpan({ text: label });
-          it.createSpan({
-            cls: co.n && co.ratio > 1.2 ? "naut-over-text" : "naut-muted",
-            text: co.n ? t("reviewView.avg_tpl", { v0: co.n, v1: co.ratio.toFixed(2), v2: dur(co.avgActual) }) : t("reviewView.no_samples"),
-          });
-        };
-        effRow(t("reviewView.ai_assisted"), aiAssisted);
-        effRow(t("reviewView.human_only"), humanOnly);
-        if (aiAssisted.n > 0 && humanOnly.n > 0) {
-          const diffNote = aiAssisted.ratio < humanOnly.ratio - 0.1
-            ? t("reviewView.ai_assisted_tasks_overran_estimates")
-            : aiAssisted.ratio > humanOnly.ratio + 0.1
-              ? t("reviewView.ai_assisted_tasks_ran_longer")
-              : t("reviewView.both_cohorts_track_estimates_at");
-          colEff.createDiv({ cls: "naut-rev-meta-row", text: diffNote });
-        }
-      }
-
-      const colFric = aiGrid.createDiv({ cls: "naut-rev-ai-col" });
-      colFric.createDiv({ cls: "naut-rev-subh", text: t("reviewView.high_friction_rework") });
-      const fxTasks = aiIns.friction?.tasks || [];
-      const fxUnlinked = aiIns.friction?.highTurnUnlinked || [];
-      if (fxTasks.length) {
-        for (const tk of fxTasks.slice(0, 4)) {
-          const it = colFric.createDiv({ cls: "naut-rev-ai-item" });
-          const cleanName = cleanLabel(tk.label).replace(/^🤖\s*/, "") || tk.label;
-          const lbl = it.createSpan({ cls: "naut-rev-dev-lbl", text: cleanName, attr: { title: tk.label } });
-          lbl.onclick = () => {
-            const fl = this.app.vault.getAbstractFileByPath(tk.path);
-            if (isVaultFile(fl)) this.plugin.openLine(fl, tk.line);
-          };
-          const stats = [
-            tk.aiTurns ? t("review.t_tpl", { v0: tk.aiTurns }) : "",
-            tk.aiSessions ? t("review.s_tpl", { v0: tk.aiSessions }) : "",
-            tk.est ? `${dur(tk.est)}→${dur(tk.actual)}` : dur(tk.actual),
-          ].filter(Boolean).join(" · ");
-          it.createSpan({ cls: "naut-rev-badge is-over", text: stats });
-        }
-      } else if (fxUnlinked.length) {
-        for (const s of fxUnlinked.slice(0, 3)) {
-          const it = colFric.createDiv({ cls: "naut-rev-ai-item" });
-          const lbl = it.createSpan({
-            cls: typeof deck?.openSessionBySid === "function" ? "naut-rev-dev-lbl" : "",
-            text: s.title || s.dir,
-            attr: { title: s.title || s.dir },
-          });
-          if (typeof deck?.openSessionBySid === "function") lbl.onclick = () => this.plugin.openAgentSession(s.sid, s.agent);
-          it.createSpan({ cls: "naut-rev-badge", text: t("reviewView.t_tpl", { v0: s.turns, v1: dur(s.agentMin) }) });
-        }
-      } else {
-        colFric.createDiv({ cls: "naut-muted", text: t("reviewView.no_high_friction_rework_flagged") });
-      }
-    }
-
-    // 5. Category calibration table
-    const cCat = card(t("reviewView.human_ai_split_category_calibration"), true);
-    if (!e.byCat.length) {
-      cCat.createDiv({ cls: "naut-muted", text: t("reviewView.add_tags_or_links_to") });
-    } else {
-      const tbl = cCat.createEl("table", { cls: "naut-rev-table" });
-      const thr = tbl.createEl("thead").createEl("tr");
-      for (const h of [
-        t("reviewView.category"),
-        t("reviewView.n"),
-        t("reviewView.human"),
-        t("reviewView.ai"),
-        "Token",
-        t("reviewView.ratio"),
-        t("reviewView.calibration"),
-      ]) thr.createEl("th", { text: h });
-      const tbody = tbl.createEl("tbody");
-      for (const c of e.byCat.slice(0, 12)) {
-        const tr = tbody.createEl("tr");
-        tr.createEl("td", { text: c.cat });
-        tr.createEl("td", { text: String(c.n) });
-        tr.createEl("td", { text: dur(c.humanMin) });
-        tr.createEl("td", { text: dur(c.aiMin) });
-        tr.createEl("td", { text: c.aiTok ? fmtTok(c.aiTok) : "—" });
-        tr.createEl("td", { text: `×${c.ratio.toFixed(2)}`, cls: c.ratio > 1.2 ? "is-over" : c.ratio < 0.8 ? "is-under" : "" });
-        const calHint = c.n >= 2 && Math.abs(c.ratio - 1) >= 0.15
-          ? t("reviewView.1h_est_budget_tpl", { v0: dur(60 * c.ratio) })
-          : t("reviewView.well_calibrated");
-        tr.createEl("td", { text: calHint, cls: "naut-muted" });
-      }
-    }
-
-    // 6. Over & under-estimates + reason tagging
-    const baseReasons = resolveReviewReasons(cfg);
-    const cDev = card(t("reviewView.over_under_estimates_reason_tagging"));
-    const renderDevList = (title, itemsList) => {
-      cDev.createDiv({ cls: "naut-rev-subh", text: title });
-      if (!itemsList.length) {
-        cDev.createDiv({ cls: "naut-muted", text: t("reviewView.none_1") });
-        return;
-      }
-      for (const r of itemsList) {
-        const box = cDev.createDiv({ cls: "naut-rev-dev" });
-        const top = box.createDiv({ cls: "naut-rev-dev-top" });
-        top.createSpan({ cls: `naut-rev-badge ${r.variance > 0 ? "is-over" : "is-under"}`, text: `×${r.ratio.toFixed(1)}` });
-        const linkEl = top.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
-        linkEl.onclick = () => {
-          const fl = this.app.vault.getAbstractFileByPath(r.path);
-          if (isVaultFile(fl)) this.plugin.openLine(fl, r.line);
-        };
-        top.createSpan({ cls: "naut-muted", text: `${r.day} · ${dur(r.est)}→${dur(r.actual)} (${signed(r.variance)})` });
-        if (r.aiSessions > 0 || r.aiTurns > 0) {
-          top.createSpan({
-            cls: "naut-rev-badge",
-            text: `🤖 ${[
-              r.aiSessions ? t("review.s_tpl", { v0: r.aiSessions }) : "",
-              r.aiTurns ? t("review.t_tpl", { v0: r.aiTurns }) : "",
-            ].filter(Boolean).join(" · ")}`,
-          });
-        }
-        const activeId = cfg.reviewReasons?.[r.reasonKey];
-        const rowReasons = activeId && !baseReasons.some((rs) => rs.id === activeId)
-          ? [...baseReasons, { id: activeId, label: resolveReviewReasonLabel(activeId, cfg) }]
-          : baseReasons;
-        const pills = box.createDiv({ cls: "naut-rev-pills" });
-        for (const rs of rowReasons) {
-          const active = activeId === rs.id;
-          const p = pills.createEl("button", { cls: "naut-rev-pill" + (active ? " is-on" : ""), text: rs.label });
-          p.onclick = () => {
-            cfg.reviewReasons ||= {};
-            if (active) delete cfg.reviewReasons[r.reasonKey];
-            else cfg.reviewReasons[r.reasonKey] = rs.id;
-            this.plugin.saveSoon();
-            this.plugin._review = null;
-            this.render({ keepScroll: true });
-          };
-        }
-      }
-    };
-    renderDevList(t("reviewView.top_5_underestimated"), e.worstOver);
-    renderDevList(t("reviewView.top_5_overestimated"), e.worstUnder);
-    if (data.reasons.items.length) {
-      cDev.createDiv({
-        cls: "naut-rev-meta-row",
-        text: t("reviewView.reasons") + data.reasons.items.map((x) => t("reviewView.reason_stat_tpl", {
-          v0: x.label,
-          v1: x.count,
-          v2: signed(x.totalVariance),
-        })).join(" · "),
-      });
-    }
-
-    // 7. Cross-day rollovers
-    const cRoll = card(t("reviewView.cross_day_rollovers_stalled_tasks"));
-    if (!f.rollovers.length) {
-      cRoll.createDiv({ cls: "naut-muted", text: t("reviewView.no_recurring_rollover_tasks_found") });
-    } else {
-      for (const r of f.rollovers.slice(0, 10)) {
-        const row = cRoll.createDiv({ cls: "naut-rev-roll" + (!r.done && r.daysSeen >= 3 ? " is-stalled" : "") });
-        row.createSpan({ cls: "naut-rev-badge", text: t("reviewView.d_tpl", { v0: r.daysSeen }) });
-        const lbl = row.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
-        lbl.onclick = () => {
-          const fl = this.app.vault.getAbstractFileByPath(r.path);
-          if (isVaultFile(fl)) this.plugin.openLine(fl, r.line);
-        };
-        row.createSpan({ cls: "naut-muted", text: (r.done ? t("reviewView.done") : t("reviewView.still_open")) + ` · ${r.latestDay}` });
-      }
-    }
+    renderReviewDrawers(root, {
+      data,
+      maturity,
+      cfg,
+      plugin: this.plugin,
+      app: this.app,
+      openDrawers: this._openDrawers,
+      touchedDrawers: this._touchedDrawers,
+      defaultOpenIds: this.mode === "day" ? new Set(["rhythm24h"]) : null,
+      onMutate: () => this.render({ keepScroll: true }),
+    });
+    renderUnlockStrip(root, maturity);
 
     if (keepScroll) root.scrollTop = prevScroll;
+
+    this._ensureSharedHistory({
+      forceRefresh: forceOnlineCheck,
+      onReady: (hist) => {
+        if (seq !== this._renderSeq || this.tab !== "period" || tlCard.isConnected === false) return;
+        this._mountPeriodTimeline(tlCard, { data, rangeEl, rangeCtrl, hist, cfg });
+      },
+    });
   }
 }

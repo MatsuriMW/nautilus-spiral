@@ -627,6 +627,11 @@ const { DEFAULTS } = C;
     // scheduleConflictHint & SCHEDULE_PRESETS
     const badHint = C.scheduleConflictHint({ dayStart: 8, dayEnd: 24, dayCutoff: 4 });
     assert.ok(badHint.includes('00:00') && badHint.includes('04:00'), badHint);
+    const lateCutoff0Hint = C.scheduleConflictHint({ dayStart: 9, dayEnd: 26, dayCutoff: 0 });
+    assert.ok(lateCutoff0Hint.includes('02:00') && lateCutoff0Hint.includes('00:00'), lateCutoff0Hint);
+    assert.equal(C.scheduleConflictHint({ dayStart: 9, dayEnd: 26, dayCutoff: 2 }), '');
+    const invStartHint = C.scheduleConflictHint({ dayStart: 2, dayEnd: 28, dayCutoff: 4 });
+    assert.ok(invStartHint.includes('02:00') && invStartHint.includes('04:00'), invStartHint);
     assert.ok(C.scheduleConflictHint({ dayStart: 12, dayEnd: 12, dayCutoff: 0 }).length > 0);
     assert.equal(C.SCHEDULE_PRESETS.length, 3);
     for (const pr of C.SCHEDULE_PRESETS) {

@@ -120,7 +120,11 @@ export async function getOrScanAiUsage(plugin, { skipScan = false } = {}) {
     plugin._aiStoreVer = (plugin._aiStoreVer || 0) + 1;
   }
   if (skipScan) return plugin.aiStore;
-  const reindex = plugin._ai && aiCalendarSig(plugin._ai.cfg) !== aiCalendarSig(plugin.settings);
+  const sig = aiCalendarSig(plugin.settings);
+  const reindex = Boolean(
+    (plugin._ai && aiCalendarSig(plugin._ai.cfg) !== sig)
+    || (plugin.aiStore.calendar && plugin.aiStore.calendar !== sig),
+  );
   if (plugin.host.capabilities.localAiScan && !plugin._aiBusy && (reindex || Date.now() - (plugin._aiAt || 0) > 55000)) {
     plugin.scanAi();
   }
@@ -131,20 +135,25 @@ export async function runAiUsageScan(plugin) {
   if (plugin.deckAiStore() || !plugin.host.capabilities.localAiScan) return;
   plugin._aiBusy = true;
   try {
-    if (!plugin._ai || aiCalendarSig(plugin._ai.cfg) !== aiCalendarSig(plugin.settings)) {
+    const sig = aiCalendarSig(plugin.settings);
+    const calChanged = Boolean(
+      (plugin.aiStore.calendar && plugin.aiStore.calendar !== sig)
+      || (plugin._ai && aiCalendarSig(plugin._ai.cfg) !== sig),
+    );
+    if (!plugin._ai || aiCalendarSig(plugin._ai.cfg) !== sig) {
       plugin._ai = new AiUsage({ ...plugin.settings }, plugin.host);
     }
     const ai = plugin._ai;
     Object.assign(ai.cfg, plugin.settings);
     await loadAiFileCache(plugin, ai);
-    if (!ai.dshApi.size) {
+    if (!ai.dshApi.size && !calChanged) {
       for (const [k, v] of Object.entries(plugin.aiStore.days || {})) {
         if (!v || !v.by || !v.by.dsh) continue;
         const d = aiPick(v, { aiAgents: { dsh: true }, aiPrimary: "dsh" });
         if (d) { ai.dshApi.set(k, d); ai._dshApiKeys.add(k); }
       }
     }
-    const upgrade = plugin.aiStore.v !== AI_STORE_V;
+    const upgrade = plugin.aiStore.v !== AI_STORE_V || calChanged;
     const since = plugin.aiStore.backfilled && !upgrade ? Date.now() - (AI_FRESH_DAYS + 2) * 864e5 : 0;
     const scanSince = ai.files.size && plugin.aiStore.backfilled && !upgrade
       ? (ai._lastScan ? Math.max(since, ai._lastScan - 120e3) : Date.now() - 2 * 864e5)
@@ -157,10 +166,12 @@ export async function runAiUsageScan(plugin) {
     if (aiOn(plugin.settings).includes("dsh")) {
       for (const k of await ai.fetchDshApi(ai.dshDays(AI_FRESH_DAYS))) touched.add(k);
     }
+    if (calChanged) plugin.aiStore.days = {};
     const changed = ai.merge(plugin.aiStore, touched, upgrade) || !plugin.aiStore.backfilled || upgrade || plugin._aiDirty;
     plugin._aiDirty = false;
     plugin.aiStore.backfilled = true;
     plugin.aiStore.v = AI_STORE_V;
+    plugin.aiStore.calendar = sig;
     if (changed) {
       plugin._aiStoreVer = (plugin._aiStoreVer || 0) + 1;
       await plugin.host.writeVaultJson(plugin.app?.vault?.adapter, plugin.aiStorePath, plugin.aiStore);

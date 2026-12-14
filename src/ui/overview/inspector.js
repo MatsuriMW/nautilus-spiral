@@ -139,9 +139,20 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
   if (state.dayCollapsed) return;
 
   // Mini 12h 2-turn spiral
+  const showAi = state.aiLine || state.filter === "ai";
   const ds = state.model?.dayStartMin ?? 420;
-  const S = Math.min(ds, d.first != null ? Math.floor(d.first / 60) * 60 : ds);
-  const E = Math.max(S + 1440, d.last != null ? Math.ceil(d.last / 60) * 60 : S + 1440);
+  const starts = [];
+  const ends = [];
+  if (d.first != null) starts.push(d.first);
+  if (d.last != null) ends.push(d.last);
+  if (showAi) {
+    for (const [a, b] of d.ai || []) { starts.push(a); ends.push(b); }
+    for (const sg of d.aiTasks || []) { starts.push(sg.a); ends.push(sg.b); }
+  }
+  const minT = starts.length ? Math.min(...starts) : ds;
+  const maxT = ends.length ? Math.max(...ends) : ds + 1440;
+  const S = Math.min(ds, Math.floor(minT / 60) * 60);
+  const E = Math.max(S + 1440, Math.ceil(maxT / 60) * 60);
   const geom = spiralGeometry(S, E);
   const doc = cardEl.ownerDocument;
   const svg = svgEl("svg", { viewBox: "-8 -8 336 336", class: "naut-ov-dayspiral" }, cardEl, doc);
@@ -186,7 +197,6 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
     lbl.textContent = String(h === 0 ? 12 : h);
   }
 
-  const showAi = state.aiLine || state.filter === "ai";
   if (showAi) {
     for (const [a, b] of d.ai) {
       const ad = geom.arc(a, b, -11.5);
@@ -328,10 +338,26 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
     });
   }
 
+  const rt = state.meta?.ratings?.[d.date] || 0;
+  const savedNote = String(state.meta?.notes?.[d.date] || "");
+  const extraDet = cardEl.createEl("details", { cls: "naut-ov-day-extra" });
+  if (state.dayExtraOpen) {
+    extraDet.open = true;
+    extraDet.setAttribute?.("open", "");
+  }
+  extraDet.ontoggle = () => callbacks.onToggleDayExtra?.(extraDet.open);
+  const extraSum = extraDet.createEl("summary", { cls: "naut-ov-day-extra-sum" });
+  extraSum.createSpan({ text: t("overview.day_extra_toggle") });
+  if (rt > 0 || savedNote) {
+    const metaTag = [rt > 0 ? `★${rt}/5` : "", savedNote ? "✎" : ""].filter(Boolean).join(" · ");
+    extraSum.createSpan({ cls: "naut-ov-day-extra-tag", text: metaTag });
+  }
+  const extraBody = extraDet.createDiv({ cls: "naut-ov-day-extra-body" });
+
   // Focus quality
   if (d.segN > 0) {
-    cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
-    cardEl.createDiv({
+    extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
+    extraBody.createDiv({
       cls: "naut-ov-daymeta",
       text: t("overview.focus_summary_tpl", {
         v0: d.segN,
@@ -340,14 +366,13 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
       }) + (d.fragmented ? t("overview.fragmented_suffix") : ""),
     });
   } else if (d.cover === "pt") {
-    cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
-    cardEl.createDiv({ cls: "naut-ov-daymeta is-faint", text: t("overview.point_only_no_focus") });
+    extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.focus_quality") });
+    extraBody.createDiv({ cls: "naut-ov-daymeta is-faint", text: t("overview.point_only_no_focus") });
   }
 
   // Self-rating + one-line review note
-  const rt = state.meta?.ratings?.[d.date] || 0;
-  cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.rate_title") });
-  const rateRow = cardEl.createDiv({ cls: "naut-ov-rate" });
+  extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.rate_title") });
+  const rateRow = extraBody.createDiv({ cls: "naut-ov-rate" });
   const rateTitles = t("overview.rate_titles").split("|");
   for (let n = 1; n <= 5; n++) {
     const rb = rateRow.createEl("button", {
@@ -366,13 +391,13 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
     clearBtn.onclick = () => callbacks.onSetRating?.(d.date, 0);
   }
 
-  cardEl.createDiv({ cls: "naut-ov-sub-h", text: t("overview.note_title") });
-  const ta = cardEl.createEl("textarea", {
+  extraBody.createDiv({ cls: "naut-ov-sub-h", text: t("overview.note_title") });
+  const ta = extraBody.createEl("textarea", {
     cls: "naut-ov-note-ta",
     attr: { rows: "2", placeholder: t("overview.note_ph") },
   });
-  ta.value = state.meta?.notes?.[d.date] || "";
-  const noteAct = cardEl.createDiv({ cls: "naut-ov-note-act" });
+  ta.value = savedNote;
+  const noteAct = extraBody.createDiv({ cls: "naut-ov-note-act" });
   const saveNoteBtn = noteAct.createEl("button", {
     cls: "naut-ov-mini-btn",
     text: t("overview.save"),

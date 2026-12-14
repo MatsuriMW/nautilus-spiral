@@ -89,7 +89,7 @@ try {
     errors.push("Committed main.js is stale relative to src/. Run `npm run build`.");
   }
   if (fs.existsSync(path.join(ROOT, "styles.css")) && !sameTextFile(path.join(tmpDir, "styles.css"), path.join(ROOT, "styles.css"))) {
-    errors.push("Committed styles.css is stale relative to src/styles.css. Run `npm run build`.");
+    errors.push("Committed styles.css is stale relative to src/styles/. Run `npm run build`.");
   }
   const mainHead = fs.existsSync(path.join(ROOT, "main.js")) ? fs.readFileSync(path.join(ROOT, "main.js"), "utf8").slice(0, 200) : "";
   if (mainHead && !mainHead.includes(`Nautilus Spiral ${version} (public)`)) {

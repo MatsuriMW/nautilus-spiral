@@ -1,0 +1,360 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { ROOT_DIR } = require("./helpers.cjs");
+
+(async () => {
+  const [deckProjMod, protoMod, overviewMod, reviewMod, maturityMod, plannerMod, constMod, i18nMod] = await Promise.all([
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/deck-projects.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/protocol/agent-deck.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/review.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/review-maturity.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/ai-planner.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
+  ]);
+
+  const {
+    extractDeckProjectRegistry,
+    normalizeProjectSnapshot,
+    isTempProjectPath,
+    resolveDeckProject,
+    findPriorityInvestmentMismatch,
+    selectPriorityDeckProjects,
+    isPathInside,
+  } = deckProjMod;
+  const {
+    ObsidianAgentDeckBridge,
+    ReadOnlySnapshotAgentDeckAdapter,
+    buildAgentDeckReadOnlySnapshot,
+  } = protoMod;
+  const { extractOverviewDay } = overviewMod;
+  const { buildPeriodReview, formatReviewAiPrompt } = reviewMod;
+  const { assessReviewMaturity } = maturityMod;
+  const { formatAiPlanningPrompt } = plannerMod;
+  const { DEFAULTS } = constMod;
+  i18nMod.setLocale("zh");
+
+  // 1. Cross-platform path prefix + empty settings handling
+  assert.equal(extractDeckProjectRegistry(null), null);
+  assert.equal(extractDeckProjectRegistry({}), null);
+  assert.equal(isPathInside("/Users/dev/proj/packages/sub", "/Users/dev/proj"), true);
+  assert.equal(isPathInside("C:\\work\\repo\\src", "c:/work/repo"), true);
+  assert.equal(isPathInside("/Users/dev/proj-other", "/Users/dev/proj"), false);
+
+  // 2. Extraction + alias + subdirectory rollup + hidden filtering
+  const sampleSettings = {
+    projectFolders: {
+      "Spiral Core": "/Users/dev/nautilus-spiral",
+      "Deck App": "/Users/dev/agent-deck",
+    },
+    ui: {
+      sidebarProjects: {
+        folders: ["/Users/dev/quant-bot"],
+        details: {
+          "path:/Users/dev/nautilus-spiral": {
+            priority: "A",
+            pinned: true,
+            goals: "Ship Agent Deck project linkage cleanly",
+            nonGoals: "No bi-directional writes",
+            notePath: "Projects/Nautilus.md",
+          },
+          "path:/Users/dev/agent-deck": {
+            priority: "B",
+            goals: "Stabilize project task board",
+          },
+          "path:/private/tmp/ad-qa-sandbox": {
+            hidden: "ad-qa-sandbox (tmp)",
+          },
+          "project:scratch-runner": {
+            priority: "C",
+          },
+        },
+      },
+    },
+  };
+
+  const reg = extractDeckProjectRegistry(sampleSettings);
+  assert.ok(reg && reg.projects.length >= 4 && reg.sig.length > 0);
+
+  const spiralEntry = reg.projects.find((p) => p.name === "Spiral Core");
+  assert.equal(spiralEntry.priority, "A");
+  assert.equal(spiralEntry.pinned, true);
+  assert.equal(spiralEntry.notePath, "Projects/Nautilus.md");
+
+  // Subdirectory resolves to canonical root project
+  const subRes = resolveDeckProject(reg, { cwd: "/Users/dev/nautilus-spiral/src/core", dir: "core" });
+  assert.equal(subRes.hidden, false);
+  assert.equal(subRes.name, "Spiral Core");
+  assert.equal(subRes.info?.priority, "A");
+
+  // Hidden folder & hidden-without-cwd fallback
+  const hiddenByCwd = resolveDeckProject(reg, { cwd: "/private/tmp/ad-qa-sandbox/nested", dir: "nested" });
+  assert.equal(hiddenByCwd.hidden, true);
+  const hiddenByName = resolveDeckProject(reg, { cwd: "", dir: "ad-qa-sandbox" });
+  assert.equal(hiddenByName.hidden, true);
+
+  // Disambiguated hidden project ("route-omega (qa-1)") with boolean hidden=true also hides ephemeral temp paths
+  const ephSettings = {
+    projectFolders: {
+      "agent-deck": "/Users/dev/agent-deck",
+    },
+    ui: {
+      sidebarProjects: {
+        details: {
+          "path:/private/tmp/qa-1/route-omega": {
+            hidden: true,
+            folder: { name: "route-omega (qa-1)", cwd: "/private/tmp/qa-1/route-omega" },
+          },
+          "path:/private/tmp/qa-1/agent-deck": {
+            hidden: true,
+            folder: { name: "agent-deck (qa-1)", cwd: "/private/tmp/qa-1/agent-deck" },
+          },
+        },
+      },
+    },
+  };
+  const ephReg = extractDeckProjectRegistry(ephSettings);
+  assert.equal(resolveDeckProject(ephReg, { cwd: "/private/tmp/qa-2/dirs/route-omega", dir: "route-omega" }).hidden, true);
+  assert.equal(resolveDeckProject(ephReg, { cwd: "/Users/dev/agent-deck", dir: "agent-deck" }).hidden, false);
+  assert.equal(resolveDeckProject(ephReg, { cwd: "", dir: "agent-deck" }).hidden, false);
+  assert.equal(resolveDeckProject(ephReg, { cwd: "/private/tmp/qa-1/agent-deck/sub", dir: "sub" }).hidden, true);
+
+  // Loose name resolution
+  const looseRes = resolveDeckProject(reg, { cwd: "", dir: "deck_app" });
+  assert.equal(looseRes.name, "Deck App");
+
+  // 3. extractOverviewDay hides hidden folders & merges subdirs
+  const ovDay = extractOverviewDay({
+    dateStr: "2026-12-13",
+    dayKey: "2026_12_13",
+    has: true,
+    content: "",
+    cfg: { ...DEFAULTS },
+    aiDay: {
+      wall: 90,
+      list: [
+        { sid: "s1", cwd: "/Users/dev/nautilus-spiral/widgets", dir: "widgets", min: 40, segs: [[540, 580]] },
+        { sid: "s2", cwd: "/Users/dev/nautilus-spiral", dir: "nautilus-spiral", min: 20, segs: [[580, 600]] },
+        { sid: "s3", cwd: "/private/tmp/ad-qa-sandbox/run1", dir: "run1", min: 30, segs: [[600, 630]] },
+      ],
+    },
+    projectRegistry: reg,
+  });
+  assert.equal(ovDay.aiProj.length, 1, "merged subdir + root into Spiral Core and excluded hidden QA sandbox");
+  assert.equal(ovDay.aiProj[0].p, "Spiral Core");
+
+  // 4. buildPeriodReview + priority mismatch signal + AI review/planner Goals injection
+  const mismatchReg = extractDeckProjectRegistry({
+    projectFolders: {
+      "Flagship A": "/Users/dev/flagship",
+      "Side Noise": "/Users/dev/noise",
+    },
+    ui: {
+      sidebarProjects: {
+        details: {
+          "path:/Users/dev/flagship": {
+            priority: "A",
+            pinned: true,
+            goals: "Complete v3 release",
+            nonGoals: "Skip mobile UI",
+            notePath: "Projects/Flagship.md",
+          },
+          "path:/private/tmp/temp-qa": { hidden: "temp-qa" },
+        },
+      },
+    },
+  });
+
+  const periodSnaps = [{
+    dayKey: "2026_12_13",
+    dateStr: "2026-12-13",
+    path: "日记/2026_12_13.md",
+    content: "- DONE 09:00-10:00 杂项讨论\n",
+    bounds: { start: 8 * 60, end: 24 * 60 },
+    aiDay: {
+      wall: 100,
+      agent: 120,
+      list: [
+        { sid: "n1", cwd: "/Users/dev/noise", dir: "noise", agent: "claude", min: 90, tokens: 8000, turns: 6, segs: [[540, 630]] },
+        { sid: "h1", cwd: "/private/tmp/temp-qa/sub", dir: "sub", agent: "codex", min: 30, tokens: 2000, turns: 3, segs: [[630, 660]] },
+      ],
+    },
+    gameSegs: [],
+    pomoDone: [],
+    pomoInterrupted: [],
+  }];
+
+  const reviewRes = buildPeriodReview(periodSnaps, { ...DEFAULTS }, {
+    mode: "week",
+    label: "2026-W50",
+    projectRegistry: mismatchReg,
+  });
+  assert.equal(reviewRes.agentInsights.projects.some((p) => p.name === "sub" || p.name === "temp-qa"), false, "hidden project excluded from review projects");
+  assert.equal(reviewRes.agentInsights.projects[0].name, "Side Noise");
+
+  const maturity = assessReviewMaturity(reviewRes, { activeDays: 8, aiActiveDays: 4, humanActiveDays: 5, spanDays: 14 });
+  const gapSig = maturity.actionSignals.find((s) => s.kind === "priority_gap");
+  assert.ok(gapSig, "priority_gap signal emitted when A/pinned project gets 0m while unprioritized takes >50%");
+  assert.equal(gapSig.jump.type, "project_board");
+  assert.equal(gapSig.jump.project, "Flagship A");
+  assert.equal(gapSig.jump.notePath, "Projects/Flagship.md");
+
+  // Direct helper edge check
+  assert.equal(findPriorityInvestmentMismatch([{ name: "x", agentMin: 30 }], mismatchReg.projects), null, "below 45m total yields null");
+  assert.equal(selectPriorityDeckProjects(mismatchReg.projects, reviewRes.agentInsights.projects, 5)[0].name, "Flagship A");
+
+  // AI review prompt includes active project goals when present
+  const aiRevPrompt = formatReviewAiPrompt(reviewRes, { ...DEFAULTS });
+  assert.equal(aiRevPrompt.includes("Flagship A"), true);
+  assert.equal(aiRevPrompt.includes("Complete v3 release"), true);
+
+  const plainRevPrompt = formatReviewAiPrompt({ ...reviewRes, agentInsights: { ...reviewRes.agentInsights, deckProjects: [] } }, { ...DEFAULTS });
+  assert.equal(plainRevPrompt.includes("Agent Deck"), false);
+
+  // AI planner prompt appends Goals only when deckProjects provided
+  const plannerWithGoals = formatAiPlanningPrompt({ targetDateStr: "2026-12-14", cfg: { ...DEFAULTS }, deckProjects: mismatchReg.projects, zh: true });
+  assert.equal(plannerWithGoals.includes("Flagship A"), true);
+  assert.equal(plannerWithGoals.includes("Complete v3 release"), true);
+  const plannerWithoutGoals = formatAiPlanningPrompt({ targetDateStr: "2026-12-14", cfg: { ...DEFAULTS }, deckProjects: [], zh: true });
+  assert.equal(plannerWithoutGoals.includes("Agent Deck"), false);
+
+  // 5. Protocol adapter live & snapshot paths
+  const openedArgs = [];
+  const bridge = new ObsidianAgentDeckBridge(() => ({
+    settings: sampleSettings,
+    openProjectTaskBoard: (opts) => openedArgs.push(opts),
+  }));
+  assert.equal(bridge.getProjectRegistry()?.projects.some((p) => p.name === "Spiral Core"), true);
+  assert.equal(bridge.canOpenProjectBoard(), true);
+  assert.equal(bridge.openProjectTaskBoard({ project: "Spiral Core", viewMode: "board" }), true);
+  assert.deepEqual(openedArgs[0], { project: "Spiral Core", viewMode: "board" });
+
+  const snap = buildAgentDeckReadOnlySnapshot({ projectRegistry: reg });
+  const roAdapter = new ReadOnlySnapshotAgentDeckAdapter(snap);
+  assert.equal(roAdapter.getProjectRegistry()?.sig, reg.sig);
+  assert.equal(roAdapter.canOpenProjectBoard(), false);
+
+  // 6. High-credibility spiralProjectSnapshot path: temp dir exclusion, /private/var alias,
+  // assignedBySid, sessionHighlights, period deltas/cooled projects, switching, cross-day threads, and zero-manual signals
+  assert.equal(isTempProjectPath("/private/tmp/ad-codex-live-verify-tTNARL"), true);
+  assert.equal(isTempProjectPath("/var/folders/xx/abc/T/tmp1"), true);
+  assert.equal(isTempProjectPath("/Users/dev/agent-deck"), false);
+  assert.equal(isPathInside("/private/var/folders/a/b", "/var/folders/a"), true);
+
+  const deckSnap = {
+    schemaVersion: 1,
+    generatedAt: 1765000000000,
+    projects: [
+      { id: "naut", name: "Nautilus Core", cwd: "/Users/dev/nautilus-spiral", ruleSummary: "Journal-driven time scheduler", hasLiveBlocker: false },
+      { id: "deck", name: "Agent Deck", cwd: "/Users/dev/agent-deck", goals: "Unify project tracking", nonGoals: "No fake metrics", hasLiveBlocker: true },
+      { id: "cooled", name: "Cooled App", cwd: "/Users/dev/cooled-app", notePath: "Projects/Cooled.md", hasLiveBlocker: false },
+    ],
+    hiddenPaths: [],
+    hiddenNames: [],
+    assignedBySid: {
+      "s-moved": { name: "Nautilus Core", root: "/Users/dev/nautilus-spiral" },
+    },
+    sessionHighlights: {
+      "s-moved": { excerpt: "Fixed logical day cutoff across review", model: "gpt-5.3-codex" },
+      "s-err": { excerpt: "Schema validation failed on edge case", model: "claude-opus-4", err: true, liveBlocker: true },
+    },
+    sig: "naut|deck|cooled",
+  };
+  const liveSnapBridge = new ObsidianAgentDeckBridge(() => ({
+    spiralProjectSnapshot: () => deckSnap,
+  }));
+  const bridgeReg = liveSnapBridge.getProjectRegistry();
+  assert.equal(bridgeReg?.projects[0]?.ruleSummary, "Journal-driven time scheduler");
+  assert.equal(resolveDeckProject(bridgeReg, { cwd: "/Users/dev/other", sid: "s-moved" }).name, "Nautilus Core");
+  assert.equal(resolveDeckProject(bridgeReg, { cwd: "/private/tmp/ad-codex-live-verify-abc", dir: "ad-codex-live-verify-abc" }).hidden, true);
+  assert.equal(normalizeProjectSnapshot(deckSnap)?.assignedBySid["s-moved"]?.name, "Nautilus Core");
+
+  const multiDaySnaps = [
+    {
+      dayKey: "2026_12_12",
+      dateStr: "2026-12-12",
+      path: "日记/2026_12_12.md",
+      content: "- DONE 10:00-11:00 Focus block\n",
+      bounds: { start: 8 * 60, end: 24 * 60 },
+      aiDay: {
+        wall: 100,
+        agent: 120,
+        list: [
+          { sid: "s-moved", cwd: "/Users/dev/other", dir: "other", agent: "codex", min: 60, tokens: 5000, turns: 12, segs: [[600, 660]] },
+          { sid: "s-err", cwd: "/Users/dev/agent-deck", dir: "agent-deck", agent: "claude", min: 50, tokens: 4000, turns: 10, segs: [[660, 710]] },
+          { sid: "s-tmp", cwd: "/private/tmp/ad-codex-live-verify-abc", dir: "ad-codex-live-verify-abc", agent: "codex", min: 10, tokens: 500, turns: 2, segs: [[710, 720]] },
+        ],
+      },
+    },
+    {
+      dayKey: "2026_12_13",
+      dateStr: "2026-12-13",
+      path: "日记/2026_12_13.md",
+      content: "- DONE 09:00-09:20 Quick A\n- DONE 10:00-10:20 Quick B\n",
+      bounds: { start: 8 * 60, end: 24 * 60 },
+      aiDay: {
+        wall: 150,
+        agent: 190,
+        list: [
+          { sid: "s-moved", cwd: "/Users/dev/other", dir: "other", agent: "codex", min: 55, tokens: 6000, turns: 14, segs: [[540, 595]] },
+          { sid: "p3", cwd: "/Users/dev/p3", dir: "proj-three", agent: "claude", min: 45, tokens: 2000, turns: 5, segs: [[600, 645]] },
+          { sid: "p4", cwd: "/Users/dev/p4", dir: "proj-four", agent: "codex", min: 45, tokens: 2000, turns: 5, segs: [[650, 695]] },
+          { sid: "p5", cwd: "/Users/dev/p5", dir: "proj-five", agent: "dsh", min: 45, tokens: 2000, turns: 5, segs: [[700, 745]] },
+        ],
+      },
+    },
+  ];
+  const deepRev = buildPeriodReview(multiDaySnaps, { ...DEFAULTS }, {
+    mode: "week",
+    label: "2026-W50",
+    projectRegistry: bridgeReg,
+    prevProjectMins: {
+      cooledapp: { name: "Cooled App", agentMin: 120, sessions: 3 },
+      nautiluscore: { name: "Nautilus Core", agentMin: 50, sessions: 1 },
+    },
+  });
+  assert.equal(deepRev.agentInsights.projects.some((p) => p.name.includes("ad-codex-live-verify")), false);
+  const nautProj = deepRev.agentInsights.projects.find((p) => p.name === "Nautilus Core");
+  assert.ok(nautProj && nautProj.agentMin === 115 && nautProj.deltaPct === 130);
+  assert.equal(nautProj.avgTurns, 13);
+  assert.equal(nautProj.conclusions[0]?.text, "Fixed logical day cutoff across review");
+  const deckProj = deepRev.agentInsights.projects.find((p) => p.name === "Agent Deck");
+  assert.equal(deckProj.errorCount, 1);
+  assert.equal(deepRev.agentInsights.cooledProjects[0]?.name, "Cooled App");
+  assert.equal(deepRev.agentInsights.crossDayThreads[0]?.sid, "s-moved");
+  assert.equal(deepRev.agentInsights.crossDayThreads[0]?.daysCount, 2);
+  assert.equal(deepRev.agentInsights.crossDayThreads[0]?.totalTurns, 26);
+  assert.equal(deepRev.agentInsights.switching.maxProjectsDay?.count, 4);
+  assert.ok(deepRev.agentInsights.switching.switchCount >= 3);
+
+  const deepRevPartial = buildPeriodReview(multiDaySnaps, { ...DEFAULTS }, {
+    mode: "week",
+    label: "2026-W50",
+    projectRegistry: bridgeReg,
+    isPartialPeriod: true,
+    periodElapsedDays: 1,
+    prevProjectMins: {
+      cooledapp: { name: "Cooled App", agentMin: 120, sessions: 3 },
+      nautiluscore: { name: "Nautilus Core", agentMin: 50, sessions: 1 },
+    },
+  });
+  assert.equal(deepRevPartial.agentInsights.cooledProjects.length, 0, "early partial week suppresses false cooled alarm");
+  assert.equal(deepRevPartial.agentInsights.projects.find((p) => p.name === "Nautilus Core")?.deltaPct, 130);
+
+  const deepMaturity = assessReviewMaturity(deepRev, { activeDays: 10, aiActiveDays: 6, humanActiveDays: 6, spanDays: 14 });
+  assert.ok(deepMaturity.actionSignals.some((s) => s.kind === "cooled_project"));
+  assert.ok(deepMaturity.actionSignals.some((s) => s.kind === "cross_day_thread"));
+  assert.equal(deepMaturity.actionSignals.some((s) => s.kind === "friction" && s.jump?.sid === "s-moved"), false);
+
+  const deepPrompt = formatReviewAiPrompt(deepRev, { ...DEFAULTS });
+  assert.equal(deepPrompt.includes("Unify project tracking"), true);
+  assert.equal(deepPrompt.includes("Journal-driven time scheduler"), true);
+  assert.equal(deepPrompt.includes("Fixed logical day cutoff across review"), true);
+
+  console.log("PASS unit-deck-projects: registry, hidden filter, subdir rollup, mismatch signal, AI goals injection & protocol bridge verified");
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
