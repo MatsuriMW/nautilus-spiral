@@ -5,8 +5,8 @@ import { OVERVIEW_KINDS, computeCyclePeriod, computeWindowStats } from "../../co
 import { anomaliesOf, computeCorrelations, computePhases, normalizeOverviewMeta } from "../../core/overview-analysis.js";
 import { assessOverviewDefaultView } from "../../core/review-maturity.js";
 import { addDaysYmd } from "../../core/time.js";
-import { mountOverviewDialExport } from "../chart-export.js";
-import { svgEl } from "../dom-helpers.js";
+import { mountOverviewDialExport } from "../export/chart-export.js";
+import { createFloatingTip, svgEl } from "../dom-helpers.js";
 import { renderCompareView } from "./compare.js";
 import { bindCycleInteractions, renderCycle } from "./cycle.js";
 import { applyDialZoom, bindDialInteractions, renderDial } from "./dial.js";
@@ -105,21 +105,9 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
   container.empty();
   const root = container.createDiv({ cls: "naut-ov-root is-lite" });
 
-  const tipEl = doc.createElement("div");
-  tipEl.className = "naut-ov-tip";
-  tipEl.style.display = "none";
-  doc.body.appendChild(tipEl);
-
-  const showTip = (ev, text) => {
-    if (!text) return;
-    tipEl.textContent = text;
-    tipEl.style.display = "block";
-    const winW = doc.defaultView?.innerWidth || 1000;
-    const x = Math.min(ev.clientX + 14, Math.max(8, winW - 330));
-    tipEl.style.left = `${x}px`;
-    tipEl.style.top = `${ev.clientY + 12}px`;
-  };
-  const hideTip = () => { tipEl.style.display = "none"; };
+  const tip = createFloatingTip(doc, "naut-ov-tip");
+  const showTip = tip.show;
+  const hideTip = tip.hide;
 
   // Toolbar
   const bar = root.createDiv({ cls: "naut-ov-bar" });
@@ -759,15 +747,21 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
       }),
     ]);
     if (signal.aborted) return;
+    if (!forceRefresh && res?.model && res.model === state.model && !res.loadingMore && !state.loadingMore && state.meta === meta) {
+      return;
+    }
     state.meta = meta;
     applyLoadedModel(res, prevFocusDate, prevEndDate);
   };
 
-  refreshBtn.onclick = () => { startLoad(true).catch(() => {}); };
+  refreshBtn.onclick = () => {
+    plugin.invalidateReviewCaches?.();
+    startLoad(true).catch(() => {});
+  };
   startLoad(false).catch((e) => console.error("[nautilus-spiral] overview load failed", e));
 
   return {
-    destroy() { dialPlayback.stop(); dial3d.destroy(); streamCtrl.destroy(); ac.abort(); tipEl.remove(); },
+    destroy() { dialPlayback.stop(); dial3d.destroy(); streamCtrl.destroy(); ac.abort(); tip.destroy(); },
     refresh() { return startLoad(false); },
     getSelection() {
       const days = state.model?.days || [];

@@ -1,23 +1,31 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
-import { encodeGif } from "../../core/gif-encoder.js";
 import { findPersonNameSpans } from "../../core/name-redact.js";
 import { splitList } from "../../core/path-utils.js";
 import { resolveDayBounds } from "../../core/time.js";
 import { setHostTimeout } from "../../host/capabilities.js";
 import {
   drawCanvasMosaicPill,
-  exportSpiralViewImage,
+  drawCenteredText,
+  drawExportBrandMark,
+  fitCanvasText,
+  isProExportActive,
   parseSvgViewBox,
   prepareExportSvgClone,
+  resolveExportFontFamily,
   resolveExportRedactSetting,
+  resolveOpaqueBaseBg,
   triggerBlobDownload,
-} from "./export-image.js";
+} from "./primitives.js";
+import { readNautTheme } from "../theme-tokens.js";
+import { exportSpiralViewImage } from "./spiral-image.js";
 
 const VIDEO_MIME_CANDIDATES = [
-  { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+  { mime: "video/mp4;codecs=avc1.640028", ext: "mp4" },
+  { mime: "video/mp4;codecs=avc1.42E028", ext: "mp4" },
   { mime: "video/mp4;codecs=avc1", ext: "mp4" },
   { mime: "video/mp4", ext: "mp4" },
+  { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
   { mime: "video/webm;codecs=vp9", ext: "webm" },
   { mime: "video/webm;codecs=vp8", ext: "webm" },
   { mime: "video/webm", ext: "webm" },
@@ -26,16 +34,24 @@ const VIDEO_MIME_CANDIDATES = [
 let playbackExporting = false;
 
 /**
+ * Return all supported MediaRecorder MIME candidates in priority order (H.264 Level 4.0 MP4, then WebM).
+ */
+export function pickPlaybackVideoCandidates(mediaRecorderCtor) {
+  if (!mediaRecorderCtor || typeof mediaRecorderCtor.isTypeSupported !== "function") return [];
+  const supported = [];
+  for (const cand of VIDEO_MIME_CANDIDATES) {
+    try {
+      if (mediaRecorderCtor.isTypeSupported(cand.mime)) supported.push(cand);
+    } catch { /* unsupported candidate */ }
+  }
+  return supported;
+}
+
+/**
  * Pick the highest-priority supported MediaRecorder MIME type (preferring MP4, then WebM).
  */
 export function pickPlaybackVideoMime(mediaRecorderCtor) {
-  if (!mediaRecorderCtor || typeof mediaRecorderCtor.isTypeSupported !== "function") return null;
-  for (const cand of VIDEO_MIME_CANDIDATES) {
-    try {
-      if (mediaRecorderCtor.isTypeSupported(cand.mime)) return cand;
-    } catch { /* unsupported candidate */ }
-  }
-  return null;
+  return pickPlaybackVideoCandidates(mediaRecorderCtor)[0] || null;
 }
 
 function setNoticeText(notice, text) {
@@ -48,31 +64,18 @@ function yieldTick(ms = 0) {
   return new Promise((resolve) => setHostTimeout(resolve, ms));
 }
 
-function fitCanvasText(ctx, text, maxWidth) {
-  const s = String(text || "");
-  if (!s || maxWidth <= 0 || ctx.measureText(s).width <= maxWidth) return s;
-  let lo = 0;
-  let hi = s.length;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (ctx.measureText(`${s.slice(0, mid)}…`).width <= maxWidth) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo > 0 ? `${s.slice(0, lo)}…` : "…";
-}
-
 function readCardPalette(win, el) {
-  const getCS = win?.getComputedStyle || (typeof getComputedStyle === "function" ? getComputedStyle : null);
-  const cs = getCS ? getCS(el) : null;
-  const getVar = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
+  const { bg, baseBg, text, muted, faint, border, accent, proSage, computedFont } = readNautTheme(el, win);
   return {
-    bg: getVar("--naut-bg", getVar("--background-primary", "#ffffff")),
-    text: getVar("--naut-text", getVar("--text-normal", "#222222")),
-    muted: getVar("--naut-text-muted", getVar("--text-muted", "#5c6370")),
-    faint: getVar("--naut-text-faint", getVar("--text-faint", "#8b919d")),
-    border: getVar("--naut-border", getVar("--background-modifier-border", "#e0e2e6")),
-    accent: getVar("--naut-task", getVar("--interactive-accent", "#5c86b4")),
-    fontFam: cs?.fontFamily || "sans-serif",
+    bg,
+    baseBg: resolveOpaqueBaseBg(el?.ownerDocument) || baseBg,
+    text,
+    muted,
+    faint,
+    border,
+    accent,
+    proSage,
+    fontFam: resolveExportFontFamily(computedFont),
   };
 }
 
@@ -91,8 +94,7 @@ function drawMaskedCaptionText(ctx, text, spans, x, y, maxWidth, capSize, pal) {
     const end = Math.min(sp.end, visLen);
     if (end > sp.start) visibleSpans.push({ start: sp.start, end });
   }
-  let curX = x;
-  let pos = 0;
+  let curX = x, pos = 0;
   const pillH = capSize * 1.06;
   const pillRadius = Math.max(2, Math.round(capSize * 0.22));
   for (const sp of visibleSpans) {
@@ -102,8 +104,7 @@ function drawMaskedCaptionText(ctx, text, spans, x, y, maxWidth, capSize, pal) {
       ctx.fillText(chunk, curX, y);
       curX += ctx.measureText(chunk).width;
     }
-    const maskedChunk = visText.slice(sp.start, sp.end);
-    const spanW = Math.max(4, ctx.measureText(maskedChunk).width);
+    const spanW = Math.max(4, ctx.measureText(visText.slice(sp.start, sp.end)).width);
     drawCanvasMosaicPill(ctx, {
       x: curX - 1,
       y: y - pillH / 2,
@@ -137,24 +138,34 @@ function composePlaybackCardFrame(ctx, {
   hoverTime,
   hoverText,
   hoverSpans = [],
+  showPro = true,
 }) {
+  ctx.fillStyle = pal.baseBg || "#ffffff";
+  ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, width, height);
 
   const headMidY = Math.round(headH * 0.56);
   const titleSize = Math.max(15, Math.round(headH * 0.34));
-  const brandSize = Math.max(11, Math.round(headH * 0.23));
-  ctx.textBaseline = "middle";
+  const brandSize = Math.max(13, Math.round(headH * 0.25));
   if (dateLabel) {
     ctx.fillStyle = pal.text;
     ctx.font = `600 ${titleSize}px ${pal.fontFam}`;
     ctx.textAlign = "left";
-    ctx.fillText(dateLabel, padX, headMidY);
+    drawCenteredText(ctx, dateLabel, padX, headMidY);
   }
-  ctx.fillStyle = pal.faint;
-  ctx.font = `500 ${brandSize}px ${pal.fontFam}`;
-  ctx.textAlign = "right";
-  ctx.fillText("Nautilus Spiral", width - padX, headMidY);
+  drawExportBrandMark(ctx, {
+    rightX: width - padX,
+    midY: headMidY,
+    brandSize,
+    maxWidth: Math.round((width - padX * 2) * 0.54),
+    textCol: pal.text,
+    mutedCol: pal.muted,
+    faintCol: pal.faint,
+    accentCol: pal.accent,
+    proCol: pal.proSage,
+    showPro,
+  });
 
   ctx.drawImage(img, padX, headH, drawW, drawH);
 
@@ -195,7 +206,6 @@ async function capturePlaybackFrames({
   motionFrames,
   redactNames,
   customNames,
-  collectRgba = false,
   onProgress = null,
 }) {
   const cfg = plugin.settings || {};
@@ -225,6 +235,7 @@ async function capturePlaybackFrames({
     containerEl: hostEl,
     _spiral25dCam: view._spiral25dCam ? { ...view._spiral25dCam } : null,
     _play: S,
+    _forceFullSpiral: true,
   });
 
   try {
@@ -242,23 +253,14 @@ async function capturePlaybackFrames({
     const padX = Math.round(baseEdge * 0.055);
     const headH = Math.round(baseEdge * 0.068);
     const footH = Math.round(baseEdge * 0.078);
-    const width = drawW + padX * 2;
-    const height = headH + drawH + footH;
+    const toEven = (n) => (n % 2 === 0 ? n : n + 1);
+    const width = toEven(drawW + padX * 2);
+    const height = toEven(headH + drawH + footH);
 
     const pal = readCardPalette(win, offRoot);
     const Serializer = win?.XMLSerializer || XMLSerializer;
     const ImgCtor = win?.Image || Image;
     const serializer = new Serializer();
-
-    let scratchCanvas = null;
-    let scratchCtx = null;
-    if (collectRgba) {
-      scratchCanvas = doc.createElement("canvas");
-      scratchCanvas.width = width;
-      scratchCanvas.height = height;
-      scratchCtx = scratchCanvas.getContext("2d", { willReadFrequently: true });
-      if (!scratchCtx) throw new Error(t("spiral.export_failed"));
-    }
 
     const frames = [];
     const ease = (p) => 0.35 * p + 0.65 * (0.5 - 0.5 * Math.cos(Math.PI * p));
@@ -274,7 +276,13 @@ async function capturePlaybackFrames({
         ? findPersonNameSpans(rawHoverText, { customNames })
         : [];
 
-      const clone = prepareExportSvgClone(offSvg, { win, redactNames, customNames, bgColor: pal.bg });
+      const clone = prepareExportSvgClone(offSvg, {
+        win,
+        redactNames,
+        customNames,
+        bgColor: pal.bg,
+        extraRemoveClasses: ["naut-25d-ruler"],
+      });
       clone.setAttribute("width", String(drawW));
       clone.setAttribute("height", String(drawH));
       const xml = serializer.serializeToString(clone);
@@ -285,19 +293,7 @@ async function capturePlaybackFrames({
         img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
       });
 
-      const meta = { progress: p, hoverTime, hoverText: rawHoverText, hoverSpans };
-      if (collectRgba) {
-        composePlaybackCardFrame(scratchCtx, {
-          width, height, padX, headH, footH, drawW, drawH, pal, dateLabel, img, ...meta,
-        });
-        const imgData = scratchCtx.getImageData(0, 0, width, height);
-        frames.push({
-          rgba: new Uint8Array(imgData.data),
-          delayCs: i === motionFrames - 1 ? 120 : 6,
-        });
-      } else {
-        frames.push({ img, ...meta });
-      }
+      frames.push({ img, progress: p, hoverTime, hoverText: rawHoverText, hoverSpans });
 
       if (i % 4 === 3 || i === motionFrames - 1) {
         onProgress?.(i + 1, motionFrames);
@@ -305,27 +301,14 @@ async function capturePlaybackFrames({
       }
     }
 
-    return {
-      doc,
-      win,
-      width,
-      height,
-      padX,
-      headH,
-      footH,
-      drawW,
-      drawH,
-      pal,
-      dateLabel,
-      frames,
-    };
+    return { doc, win, width, height, padX, headH, footH, drawW, drawH, pal, dateLabel, frames };
   } finally {
     try { await offView.onClose?.(); } catch { /* ignore cleanup error */ }
     hostEl.remove();
   }
 }
 
-async function recordVideoFromFrames(captured, mime) {
+async function recordVideoFromFrames(captured, mime, showPro) {
   const { doc, win, width, height, padX, headH, footH, drawW, drawH, pal, dateLabel, frames } = captured;
   const MediaRecorderCtor = win?.MediaRecorder;
   const canvas = doc.createElement("canvas");
@@ -339,6 +322,7 @@ async function recordVideoFromFrames(captured, mime) {
   const fps = 24;
   const frameMs = Math.round(1000 / fps);
   const stream = canvas.captureStream(fps);
+  const videoTrack = stream.getVideoTracks?.()?.[0] || null;
   const chunks = [];
   const recorder = new MediaRecorderCtor(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
   const stopped = new Promise((resolve, reject) => {
@@ -351,21 +335,15 @@ async function recordVideoFromFrames(captured, mime) {
 
   const drawFrame = (f) => {
     composePlaybackCardFrame(ctx, {
-      width,
-      height,
-      padX,
-      headH,
-      footH,
-      drawW,
-      drawH,
-      pal,
-      dateLabel,
+      width, height, padX, headH, footH, drawW, drawH, pal, dateLabel,
       img: f.img,
       progress: f.progress,
       hoverTime: f.hoverTime,
       hoverText: f.hoverText,
       hoverSpans: f.hoverSpans,
+      showPro,
     });
+    videoTrack?.requestFrame?.();
   };
 
   try {
@@ -375,19 +353,23 @@ async function recordVideoFromFrames(captured, mime) {
       drawFrame(frames[i]);
       await yieldTick(frameMs);
     }
-    // Hold final state briefly (~1s) before stopping
-    await yieldTick(960);
+    for (let h = 0; h < 4; h++) {
+      drawFrame(frames[frames.length - 1]);
+      await yieldTick(240);
+    }
     if (recorder.state !== "inactive") recorder.stop();
-    return await stopped;
+    const blob = await stopped;
+    if (!blob || blob.size === 0) throw new Error("Empty video recording");
+    return blob;
   } finally {
     for (const track of stream.getTracks?.() || []) track.stop?.();
   }
 }
 
 /**
- * Render and export the full-day spiral playback as a video (MP4/WebM) or animated GIF.
+ * Render and export the full-day spiral playback as a video (MP4/WebM).
  */
-export async function exportSpiralPlayback({ view, plugin, format = "video", redactNames } = {}) {
+export async function exportSpiralPlayback({ view, plugin, redactNames } = {}) {
   if (playbackExporting) {
     new OB.Notice(t("spiral.export_playback_busy"));
     return false;
@@ -395,7 +377,7 @@ export async function exportSpiralPlayback({ view, plugin, format = "video", red
   const cfg = plugin?.settings || {};
   const shouldRedact = redactNames !== undefined ? Boolean(redactNames) : resolveExportRedactSetting(cfg);
   const root = view?.containerEl?.children?.[1] || view?.containerEl || null;
-  const svg = root?.querySelector?.("svg.naut-svg") || null;
+  const svg = root?.querySelector?.("svg.naut-svg, svg.naut-focus-svg") || null;
   if (!view || !svg || cfg.spiralCollapsed) {
     new OB.Notice(t("spiral.export_expand_first"));
     return false;
@@ -407,65 +389,69 @@ export async function exportSpiralPlayback({ view, plugin, format = "video", red
 
   const doc = svg.ownerDocument || (typeof document !== "undefined" ? document : null);
   const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
-  let pickedVideo = null;
-  if (format === "video") {
-    pickedVideo = pickPlaybackVideoMime(win?.MediaRecorder);
-    if (!pickedVideo || typeof doc?.createElement("canvas")?.captureStream !== "function") {
-      new OB.Notice(t("spiral.export_video_unsupported"));
-      return false;
-    }
+  const videoCandidates = pickPlaybackVideoCandidates(win?.MediaRecorder);
+  if (!videoCandidates.length || typeof doc?.createElement("canvas")?.captureStream !== "function") {
+    new OB.Notice(t("spiral.export_video_unsupported"));
+    return false;
   }
 
   playbackExporting = true;
-  const motionFrames = format === "gif" ? 64 : 96;
+  const motionFrames = 96;
   const notice = new OB.Notice(t("spiral.export_playback_rendering_tpl", { v0: 0, v1: motionFrames }), 0);
+  let captured = null;
 
   try {
     const date = view.date();
     const dayKey = date.format(cfg.format);
-    const safeDay = dayKey.replace(/[^A-Za-z0-9_-]+/g, "-") || "today";
+    const safeDay = dayKey.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "today";
     const customNames = splitList(cfg.exportRedactNames);
+    const showPro = isProExportActive(plugin, { forcePro: Boolean(cfg.spiralDepth25d) });
 
-    const captured = await capturePlaybackFrames({
+    captured = await capturePlaybackFrames({
       view,
       plugin,
-      maxEdge: format === "gif" ? 640 : 960,
+      maxEdge: 960,
       motionFrames,
       redactNames: shouldRedact,
       customNames,
-      collectRgba: format === "gif",
       onProgress: (done, total) => setNoticeText(notice, t("spiral.export_playback_rendering_tpl", { v0: done, v1: total })),
     });
 
-    if (format === "gif") {
-      setNoticeText(notice, t("spiral.export_gif_encoding"));
-      await yieldTick(16);
-      const gifBytes = encodeGif(captured.frames, captured.width, captured.height, { loop: 0 });
-      const blob = new Blob([gifBytes], { type: "image/gif" });
-      const filename = `nautilus-spiral-${safeDay}-playback.gif`;
-      triggerBlobDownload({ doc: captured.doc, blob, filename });
-      new OB.Notice(t("spiral.export_saved_tpl", { v0: filename }));
-      return true;
-    }
-
     setNoticeText(notice, t("spiral.export_video_finalizing"));
-    const blob = await recordVideoFromFrames(captured, pickedVideo.mime);
-    const filename = `nautilus-spiral-${safeDay}-playback.${pickedVideo.ext}`;
+    let blob = null;
+    let chosenCand = null;
+    let lastErr = null;
+    for (const cand of videoCandidates) {
+      try {
+        blob = await recordVideoFromFrames(captured, cand.mime, showPro);
+        chosenCand = cand;
+        break;
+      } catch (err) {
+        lastErr = err;
+        console.warn(`[nautilus-spiral] video codec ${cand.mime} failed, trying fallback`, err);
+      }
+    }
+    if (!blob || !chosenCand) throw lastErr || new Error(t("spiral.export_failed"));
+
+    const filename = `nautilus-spiral-${safeDay}-playback.${chosenCand.ext}`;
     triggerBlobDownload({ doc: captured.doc, blob, filename });
-    new OB.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+    new OB.Notice(t("spiral.export_video_saved_tpl", { v0: filename }));
     return true;
   } catch (err) {
     console.error("[nautilus-spiral] playback export failed", err);
     new OB.Notice(t("spiral.export_failed"));
     return false;
   } finally {
+    for (const f of captured?.frames || []) {
+      if (f?.img) f.img.src = "";
+    }
     notice?.hide?.();
     playbackExporting = false;
   }
 }
 
 /**
- * Open the SpiralView header export menu (Copy image, Save PNG, Export full-day playback Video/GIF).
+ * Open the SpiralView header export menu (Copy image, Save PNG, Export full-day playback video).
  * All options apply person-name redaction by default (controllable via Settings -> Appearance).
  */
 export function openSpiralExportMenu(view, e, anchorEl = null) {
@@ -488,12 +474,7 @@ export function openSpiralExportMenu(view, e, anchorEl = null) {
   menu.addItem((mi) => {
     mi.setTitle(t("spiral.export_playback_video"));
     if (typeof mi.setIcon === "function") mi.setIcon("film");
-    mi.onClick(() => exportSpiralPlayback({ view, plugin, format: "video" }));
-  });
-  menu.addItem((mi) => {
-    mi.setTitle(t("spiral.export_playback_gif"));
-    if (typeof mi.setIcon === "function") mi.setIcon("play");
-    mi.onClick(() => exportSpiralPlayback({ view, plugin, format: "gif" }));
+    mi.onClick(() => exportSpiralPlayback({ view, plugin }));
   });
 
   if (anchorEl && typeof menu.showAtPosition === "function") {
@@ -505,13 +486,13 @@ export function openSpiralExportMenu(view, e, anchorEl = null) {
 }
 
 /**
- * Export full-day playback video/GIF for the active SpiralView from a command palette action.
+ * Export full-day playback video for the active SpiralView from a command palette action.
  */
-export async function exportActiveSpiralPlayback(plugin, { format = "video" } = {}) {
+export async function exportActiveSpiralPlayback(plugin) {
   const view = plugin?.views?.()?.[0];
   if (!view) {
     new OB.Notice(t("spiral.export_open_view_first"));
     return false;
   }
-  return exportSpiralPlayback({ view, plugin, format });
+  return exportSpiralPlayback({ view, plugin });
 }

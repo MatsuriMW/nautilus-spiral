@@ -1,6 +1,7 @@
 import { t } from "../../i18n/index.js";
-import { AI_PROJ_OTHER_KEY, OVERVIEW_KIND_MAP, buildAiProjectPalette, computeCyclePeriod, groupDialUnits, median } from "../../core/overview.js";
+import { AI_PROJ_OTHER_KEY, OVERVIEW_KIND_MAP, buildAiProjectPalette, computeCyclePeriod, formatOverviewDayTip, groupDialUnits, unitFirst, unitLast } from "../../core/overview.js";
 import { buildCycleReliefMesh, pickCycleGround } from "../../core/cycle-25d.js";
+import { clamp } from "../../core/projection-25d.js";
 import {
   DIAL_3D_CENTER,
   DIAL_3D_SIZE,
@@ -15,38 +16,15 @@ import {
   unprojectOverview25d,
 } from "../../core/overview-3d.js";
 import { parseGoalMin } from "../../core/overview-analysis.js";
-import { dur, pad } from "../../core/time.js";
+import { clock, dur } from "../../core/time.js";
 import { createTurntable25dController } from "../camera-25d.js";
 import { createProjectionBuffers, observeDprChange } from "../canvas-25d-primitives.js";
+import { observeStableWidth } from "../dom-helpers.js";
 import { mountOverview25dHelp } from "./dial-3d-help.js";
 import {
   readOverviewDialPalette,
   renderOverview25dFrame,
 } from "./dial-3d-render.js";
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-function hm(m) {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-}
-
-function dayTipText(d, withListed = false) {
-  const wdNames = t("overview.weekdays_short").split("|");
-  const lines = [
-    `${d.date} ${wdNames[d.wd] || ""}`.trim(),
-    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) }),
-  ];
-  if (d.mainTotal) lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
-  if (d.first != null && d.last != null) lines.push(t("overview.tip_day_span_tpl", { v0: hm(d.first), v1: hm(d.last) }));
-  if (withListed && d.listed) lines.push(t("overview.tip_plan_fulfill_tpl", { v0: d.doneN, v1: d.listed }));
-  if (!d.has) lines.push(t("overview.no_journal_paren"));
-  else if (!d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
-  return lines.join("\n");
-}
-
-const unitFirst = (u) => median(u.days.map((d) => d.first));
-const unitLast = (u) => median(u.days.map((d) => d.last));
 
 /**
  * Create the Canvas 2D 2.5D Relief controller shared by Overview `dial` and `cycle` views,
@@ -142,17 +120,17 @@ export function createDial3dController({
 
   const formatSegTip = (d0, sg) => {
     const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
-    return `${d0.date}  ${hm(sg.a)}–${hm(sg.b)}  ${t(K.labelKey)}\n${sg.l}`;
+    return `${d0.date}  ${clock(sg.a)}–${clock(sg.b)}  ${t(K.labelKey)}\n${sg.l}`;
   };
   const formatAiTip = (d0, sg, info, isTask) => {
     const lbl = info.label || t("overview.ai_proj_untagged");
     if (isTask) {
       const sfx = info.label ? ` · ${info.label}` : "";
-      return `${d0.date}  ${hm(sg.a)}–${hm(sg.b)}  AI${sfx}\n${sg.l}`;
+      return `${d0.date}  ${clock(sg.a)}–${clock(sg.b)}  AI${sfx}\n${sg.l}`;
     }
-    return `${d0.date}  ${hm(sg.a)}–${hm(sg.b)}  AI · ${lbl}`;
+    return `${d0.date}  ${clock(sg.a)}–${clock(sg.b)}  AI · ${lbl}`;
   };
-  const formatPtTip = (d0, p, isMain) => `${d0.date}  ${hm(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}\n${p.l}`;
+  const formatPtTip = (d0, p, isMain) => `${d0.date}  ${clock(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}\n${p.l}`;
   const syncActiveProj = (aiProjPal) => {
     if (aiProjPal && state.filter === "ai" && state.aiProjFilter) {
       const info = aiProjPal.resolve(state.aiProjFilter === AI_PROJ_OTHER_KEY ? "" : state.aiProjFilter);
@@ -199,7 +177,7 @@ export function createDial3dController({
         angle: camCtrl?.getCam().angle || "iso",
         formatDayTip: (d0) => {
           const anomTxt = anomalies.has(d0.i) ? `\n⚑ ${anomalies.get(d0.i).join("；")}` : "";
-          return dayTipText(d0, true) + anomTxt;
+          return formatOverviewDayTip(d0, { withListed: true }) + anomTxt;
         },
         formatSegTip,
         formatAiTip,
@@ -281,18 +259,18 @@ export function createDial3dController({
               v1: u.days.length,
               v2: dur(u.days.reduce((acc, d) => acc + d.humanMin, 0)),
               v3: u.days.reduce((acc, d) => acc + d.doneN, 0),
-              v4: unitFirst(u) != null ? hm(unitFirst(u)) : "—",
-              v5: unitLast(u) != null ? hm(unitLast(u)) : "—",
+              v4: unitFirst(u) != null ? clock(unitFirst(u)) : "—",
+              v5: unitLast(u) != null ? clock(unitLast(u)) : "—",
             })
-          : dayTipText(d0) + anomTxt;
+          : formatOverviewDayTip(d0) + anomTxt;
       },
       formatSegTip,
       formatAiTip,
       formatPtTip,
       formatWeekBinTip: (d0, bin, cnt, totalDays, info) => (
         info
-          ? t("overview.tip_week_ai_bin_tpl", { v0: d0.date.slice(5), v1: hm(bin * 30), v2: hm(bin * 30 + 30), v3: cnt, v4: totalDays }) + (info.label ? ` · ${info.label}` : "")
-          : t("overview.tip_week_bin_tpl", { v0: d0.date.slice(5), v1: hm(bin * 30), v2: hm(bin * 30 + 30), v3: cnt, v4: totalDays })
+          ? t("overview.tip_week_ai_bin_tpl", { v0: d0.date.slice(5), v1: clock(bin * 30), v2: clock(bin * 30 + 30), v3: cnt, v4: totalDays }) + (info.label ? ` · ${info.label}` : "")
+          : t("overview.tip_week_bin_tpl", { v0: d0.date.slice(5), v1: clock(bin * 30), v2: clock(bin * 30 + 30), v3: cnt, v4: totalDays })
       ),
     });
     cachedMeshKey = key;
@@ -493,14 +471,13 @@ export function createDial3dController({
     if (state.dial3d && isReliefView()) scheduleDraw(true);
   });
 
-  if (typeof win.ResizeObserver === "function") {
-    const ro = new win.ResizeObserver(() => {
-      if (signal.aborted || !state.dial3d || !isReliefView()) return;
-      scheduleDraw(false);
-    });
-    ro.observe(dialWrap);
-    signal.addEventListener("abort", () => ro.disconnect(), { once: true });
-  }
+  observeStableWidth(dialWrap, () => scheduleDraw(false), {
+    win,
+    signal,
+    debounceMs: 0,
+    threshold: 2,
+    isActive: () => state.dial3d && isReliefView(),
+  });
 
   const setMode = (enable3d) => {
     if (enable3d && state.dial3d && !transitioningOut) return;

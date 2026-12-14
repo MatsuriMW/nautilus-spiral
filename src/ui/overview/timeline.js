@@ -1,35 +1,11 @@
 import { t } from "../../i18n/index.js";
-import { dur, pad } from "../../core/time.js";
-import { clearHostTimeout, setHostTimeout } from "../../host/capabilities.js";
-import { svgEl } from "../dom-helpers.js";
+import { formatOverviewDayTip } from "../../core/overview.js";
+import { observeStableWidth, svgEl } from "../dom-helpers.js";
 
 const TL_HEIGHT = 114;
 const TL_BASE_Y = 66;
 const TL_COMPACT_HEIGHT = 74;
 const TL_COMPACT_BASE_Y = 40;
-
-function fmtShortDayTip(d) {
-  const wdNames = t("overview.weekdays_short").split("|");
-  const wd = wdNames[d.wd] || "";
-  const lines = [
-    `${d.date} ${wd}`.trim(),
-    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) }),
-  ];
-  if (d.mainTotal) {
-    lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
-  }
-  if (d.first != null && d.last != null) {
-    lines.push(t("overview.tip_day_span_tpl", { v0: hm(d.first), v1: hm(d.last) }));
-  }
-  if (!d.has) lines.push(t("overview.no_journal_paren"));
-  else if (!d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
-  return lines.join("\n");
-}
-
-function hm(m) {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-}
 
 export function monthOfRange(days, end, n) {
   if (!days.length) return null;
@@ -187,20 +163,13 @@ export function mountTimelineBox(parent, {
   }
   const end = foot.createSpan();
 
-  let resizeTimer = null;
-  if (typeof ResizeObserver === "function" && typeof onResize === "function") {
-    const ro = new ResizeObserver(() => {
-      if (signal?.aborted) return;
-      if (resizeTimer) clearHostTimeout(resizeTimer);
-      resizeTimer = setHostTimeout(() => {
-        if (!signal?.aborted) onResize();
-      }, 60);
+  if (typeof onResize === "function") {
+    observeStableWidth(wrap, () => onResize(), {
+      win: doc?.defaultView,
+      signal,
+      debounceMs: 60,
+      threshold: 2,
     });
-    ro.observe(wrap);
-    signal?.addEventListener("abort", () => {
-      ro.disconnect();
-      if (resizeTimer) clearHostTimeout(resizeTimer);
-    }, { once: true });
   }
 
   return { wrap, ghost, svg, start, end };
@@ -589,7 +558,7 @@ export function bindTimelineInteractions(svg, state, callbacks, signal) {
     }
     const days = state.model?.days || [];
     const d = days[idxFromEvent(e)];
-    if (d) callbacks.onShowTip?.(e, fmtShortDayTip(d));
+    if (d) callbacks.onShowTip?.(e, formatOverviewDayTip(d));
   }, { signal });
 
   const stopDrag = () => {

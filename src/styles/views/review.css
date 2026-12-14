@@ -37,6 +37,8 @@
 .naut-rev-nav button, .naut-rev-actions button { height: 26px; padding: 0 9px; font-size: var(--naut-font-xs); cursor: pointer; }
 .naut-rev-range { font-size: var(--naut-font-sm); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }
 .naut-rev-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; align-items: center; }
+.naut-rev-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; min-width: 28px; padding: 0; }
+.naut-rev-icon-btn svg { width: 13px; height: 13px; }
 .naut-rev-more-btn { min-width: 28px; font-weight: 700; }
 .naut-rev-range-seg { flex-wrap: wrap; }
 
@@ -100,7 +102,7 @@
 .naut-rev-proj-row.is-link:hover { background: var(--naut-bg-2); }
 .naut-rev-proj-row.is-link:hover .naut-rev-proj-name { color: var(--naut-task); }
 .naut-rev-proj-name-wrap { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
-.naut-rev-proj-name { font-weight: 600; color: var(--naut-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.naut-rev-proj-name { font-weight: 600; color: var(--naut-text); min-width: 0; }
 .naut-rev-proj-prio { flex: none; font-size: 9.5px; font-weight: 700; line-height: 1.3; padding: 0 4px; border-radius: 4px; border: 1px solid var(--naut-border); color: var(--naut-text-muted); }
 .naut-rev-proj-prio.is-a { color: var(--naut-main); border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-main) 10%, var(--naut-bg)); }
 .naut-rev-proj-prio.is-b { color: var(--naut-orange); border-color: color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg)); }
@@ -116,7 +118,7 @@
 
 /* 抽屉内分节、跨天线程与图表 */
 .naut-rev-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--naut-border); }
-.naut-rev-thread-ex { font-size: var(--naut-font-xs); color: var(--naut-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.naut-rev-thread-ex { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 2px; }
 .naut-rev-svg-rhythm { width: 100%; max-width: 720px; height: auto; display: block; }
 
 /* 行动信号 */
@@ -125,7 +127,7 @@
 .naut-rev-sig-row.is-warn { border-left-color: var(--naut-main); }
 .naut-rev-sig-main { min-width: 0; flex: 1; }
 .naut-rev-sig-acts { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.naut-rev-sig-t { font-size: var(--naut-font-sm); font-weight: 600; color: var(--naut-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.naut-rev-sig-t { font-size: var(--naut-font-sm); font-weight: 600; color: var(--naut-text); }
 .naut-rev-sig-m { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 2px; }
 .naut-rev-sig-calm { font-size: var(--naut-font-sm); color: var(--naut-text-muted); }
 
@@ -164,8 +166,8 @@
 .naut-rev-ai-item { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--naut-border); font-size: var(--naut-font-sm); }
 .naut-rev-ai-item.is-multiline { align-items: center; gap: 10px; padding: 6px 0; }
 .naut-rev-ai-item:last-child { border-bottom: 0; }
-.naut-rev-ai-item .naut-rev-dev-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.naut-rev-ai-item .naut-rev-sig-main > .naut-rev-dev-lbl { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.naut-rev-ai-item .naut-rev-dev-lbl { flex: 1; min-width: 0; }
+.naut-rev-ai-item .naut-rev-sig-main > .naut-rev-dev-lbl { display: block; }
 .naut-rev-ai-item .naut-rev-badge { flex-shrink: 0; }
 
 /* 偏差项、归因胶囊与搁置列表 */

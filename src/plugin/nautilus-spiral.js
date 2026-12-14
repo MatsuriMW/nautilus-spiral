@@ -22,6 +22,7 @@ import {
 } from "../core/timing-rules.js";
 import { findBlockIdLine, inJournalDir, joinFolder, splitLines, trimSlash } from "../core/tokens.js";
 import { applyWork, fill, schedule } from "../core/schedule.js";
+import { resolveReviewInitialState } from "../core/review.js";
 import { msToNextMinute } from "../core/spiral-math.js";
 import {
   journalDayCutoff,
@@ -70,8 +71,8 @@ import { QuickPanel } from "../ui/modals/quick-panel.js";
 import { StatusModal } from "../ui/modals/status-modal.js";
 import { SpiralReviewView } from "../ui/review/review-view.js";
 import { SpiralSettings } from "../ui/settings/settings-tab.js";
-import { exportActiveSpiralImage } from "../ui/spiral/export-image.js";
-import { exportActiveSpiralPlayback } from "../ui/spiral/export-playback.js";
+import { exportActiveSpiralImage } from "../ui/export/spiral-image.js";
+import { exportActiveSpiralPlayback } from "../ui/export/spiral-playback.js";
 import { SpiralView } from "../ui/spiral/view.js";
 import {
   applyDaySchedule,
@@ -203,12 +204,15 @@ import {
 import {
   buildAiPlanningContextForDay,
   buildDayReviewStatusData,
+  cancelReviewMemoryRelease,
   computeEstimatedVsActualReview,
   computePeriodReviewDashboard,
   copyAiPlannerSkill,
   copyAiPlanningPrompt,
   delegateAiPlanningPrompt,
   openAiPlanMenu,
+  releaseReviewMemory,
+  scheduleReviewMemoryRelease,
   showDoingAiModal,
 } from "./review-runner.js";
 import {
@@ -269,6 +273,7 @@ export default class NautilusSpiral extends OB.Plugin {
           const d = OB.moment(dayKey, format || this.settings?.format, true);
           return d.isValid() ? d.format("YYYY_MM_DD") : "";
         },
+        () => this.app?.plugins?.manifests?.["agent-deck"] || null,
       );
     }
     return this._agentDeckBridge;
@@ -483,7 +488,7 @@ export default class NautilusSpiral extends OB.Plugin {
       this.app.workspace.iterateAllLeaves((l) => { if (l.view?.file) this.kwBaseline(l.view.file); });
     });
     this.registerEvent(this.app.vault.on("create", (f) => this.onFileChange(f)));
-    this.registerEvent(this.app.workspace.on("agent-deck:sessions-changed", () => this.refresh()));
+    this.registerEvent(this.app.workspace.on("agent-deck:sessions-changed", () => { this.agentDeckBridge?.invalidateSnapshotCache?.(); this.refresh(); }));
 
     const scheduleMinuteRefresh = () => {
       if (this._unloaded) return;
@@ -563,6 +568,7 @@ export default class NautilusSpiral extends OB.Plugin {
       { id: "ai-plan-tomorrow", name: t("plugin.copy_ai_plan_tomorrow"), run: () => this.copyAiPlanPrompt({ offset: 1 }) },
       { id: "ai-plan-skill", name: t("plugin.copy_ai_planner_skill"), run: () => this.copyAiPlannerSkill() },
       { id: "open", name: t("plugin.open_nautilus_spiral"), run: () => this.activate() },
+      { id: "toggle-focus-now", name: t("plugin.toggle_focus_now"), run: async () => { await this.activate(false); this.views()[0]?.toggleFocusNow?.(); } },
       { id: "open-guide", name: t("plugin.open_nautilus_spiral_guide_example"), run: () => this.openWelcomeGuide() },
       ...(!hostManagesPluginUpdates(this.app) ? [
         { id: "check-update", name: t("plugin.check_for_updates"), run: () => this.checkForUpdates({ manual: true }) },
@@ -583,8 +589,7 @@ export default class NautilusSpiral extends OB.Plugin {
       { id: "debug-spiral-labels", name: t("plugin.toggle_spiral_label_bounds"), hidden: true, run: () => { this.debugSpiralLabels = !this.debugSpiralLabels; this.views().forEach((v) => v.render({ force: true })); } },
       { id: "export-spiral-copy", name: t("plugin.copy_spiral_image"), run: () => exportActiveSpiralImage(this, { mode: "copy" }) },
       { id: "export-spiral-png", name: t("plugin.export_spiral_png"), run: () => exportActiveSpiralImage(this, { mode: "save" }) },
-      { id: "export-spiral-video", name: t("plugin.export_spiral_video"), run: () => exportActiveSpiralPlayback(this, { format: "video" }) },
-      { id: "export-spiral-gif", name: t("plugin.export_spiral_gif"), run: () => exportActiveSpiralPlayback(this, { format: "gif" }) },
+      { id: "export-spiral-video", name: t("plugin.export_spiral_video"), run: () => exportActiveSpiralPlayback(this) },
       { id: "day-bounds", name: t("plugin.set_today_s_start_end"), run: () => new BoundsModal(this.app, this, this.today()).open() },
       { id: "open-today", name: t("plugin.open_today_s_daily_note"), run: () => this.openToday() },
       { id: "pomodoro-start", name: t("plugin.start_pomodoro_reserve_an_upcoming"), when: () => !this.settings.pomodoro?.active, run: () => this.startPomodoro() },
@@ -623,7 +628,7 @@ export default class NautilusSpiral extends OB.Plugin {
   async statusData() { return buildDayReviewStatusData(this); }
   async showDoingAi() { return showDoingAiModal(this); }
 
-  async openReviewView({ mode, offset = 0, tab } = {}) {
+  async openReviewView({ mode, offset = 0, tab, customRange } = {}) {
     if (!this.app?.workspace) return null;
     const leaves = this.app.workspace.getLeavesOfType(REVIEW_VIEW_TYPE);
     const isNewLeaf = !leaves.length;
@@ -631,28 +636,26 @@ export default class NautilusSpiral extends OB.Plugin {
     const leaf = leaves[0] || this.app.workspace.getLeaf("tab");
     if (!leaf) return null;
     await leaf.setViewState({ type: REVIEW_VIEW_TYPE, active: true });
-    const valid = (m) => m === "day" || m === "week" || m === "month";
-    const resolvedMode = valid(mode)
-      ? mode
-      : (valid(this.settings?.reviewDefaultMode) ? this.settings.reviewDefaultMode : "week");
+    const init = resolveReviewInitialState(mode, this.settings?.reviewDefaultMode, { offset, todayStr: this.today?.()?.format?.("YYYY-MM-DD") || "", customRange });
     if (leaf.view instanceof SpiralReviewView) {
       if (!isNewLeaf && !wasActive) {
         await this.refreshOnlinePro({ maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
         if (this.checkProScope(PRO_SCOPES.REVIEW)?.mode !== "licensed") await this.touchProTrialStart();
       }
       if (tab === "overview" || tab === "period") leaf.view.tab = tab;
-      leaf.view.mode = resolvedMode;
-      leaf.view.customRange = null;
-      leaf.view.offset = offset;
+      leaf.view.mode = init.mode;
+      leaf.view.customRange = init.customRange;
+      leaf.view.offset = init.offset;
       await leaf.view.render();
     }
     this.app.workspace.revealLeaf(leaf);
     return leaf;
   }
 
-  async showReview(mode, offset = 0) {
-    return this.openReviewView({ mode, offset });
-  }
+  async showReview(mode, offset = 0) { return this.openReviewView({ mode, offset }); }
+  onReviewViewOpen() { cancelReviewMemoryRelease(this); }
+  onReviewViewClose() { scheduleReviewMemoryRelease(this); }
+  invalidateReviewCaches() { releaseReviewMemory(this, { immediate: false }); this.agentDeckBridge?.invalidateSnapshotCache?.(); }
 
   async loadOverview(opts = {}) { return loadOverviewHistory(this, opts); }
   async loadOverviewMeta() { return loadOverviewMeta(this); }
@@ -1067,6 +1070,7 @@ export default class NautilusSpiral extends OB.Plugin {
 
   onunload() {
     this._unloaded = true;
+    releaseReviewMemory(this, { immediate: true });
     stopSteamLogWatcher(this);
     this.refresh?.cancel?.();
     this.stopWidgetInbox?.();

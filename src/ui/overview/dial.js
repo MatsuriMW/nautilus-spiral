@@ -5,16 +5,20 @@ import {
   angle24,
   arcPath24,
   buildAiProjectPalette,
+  f1,
+  formatOverviewDayTip,
   groupDialUnits,
   halfHourBinsForSeg,
   inWin,
   median,
   polarPoint,
   sectorPath24,
+  unitFirst,
+  unitLast,
   winLen,
 } from "../../core/overview.js";
 import { parseGoalMin } from "../../core/overview-analysis.js";
-import { dur, pad } from "../../core/time.js";
+import { clock, dur } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
 import { renderDial2dAiDay, renderDial2dAiWeek } from "./ai-projects.js";
 import { renderDialGravity, syncDialGravityHighlight, syncDialGravityWin } from "./gravity.js";
@@ -22,28 +26,6 @@ import { renderDialGravity, syncDialGravityHighlight, syncDialGravityWin } from 
 const DIAL_C = 320;
 const DIAL_RIN = 96;
 const DIAL_ROUT = 262;
-const f1 = (n) => n.toFixed(1);
-
-function hm(m) {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-}
-
-function dayTipText(d) {
-  const wdNames = t("overview.weekdays_short").split("|");
-  const lines = [
-    `${d.date} ${wdNames[d.wd] || ""}`.trim(),
-    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) }),
-  ];
-  if (d.mainTotal) lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
-  if (d.first != null && d.last != null) lines.push(t("overview.tip_day_span_tpl", { v0: hm(d.first), v1: hm(d.last) }));
-  if (!d.has) lines.push(t("overview.no_journal_paren"));
-  else if (!d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
-  return lines.join("\n");
-}
-
-function unitFirst(u) { return median(u.days.map((d) => d.first)); }
-function unitLast(u) { return median(u.days.map((d) => d.last)); }
 
 /**
  * Apply zoom & pan viewBox to the multi-day dial SVG.
@@ -82,7 +64,7 @@ function renderWindowOverlay(winLayer, petalsLayer, state, doc) {
     y: DIAL_C + 12,
     class: "naut-ov-win-center",
   }, winLayer, doc);
-  centerTime.textContent = `${hm(ws)}–${hm(we)}`;
+  centerTime.textContent = `${clock(ws)}–${clock(we)}`;
 
   const body = svgEl("path", {
     d: sectorPath24(DIAL_C, DIAL_C, DIAL_ROUT + 5, DIAL_ROUT + 25, ws, wEnd),
@@ -185,7 +167,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       x2: f1(x2),
       y2: f1(y2),
       class: "naut-ov-ds-line",
-      "data-tip": t("overview.tip_spiral_start_tpl", { v0: hm(ds) }),
+      "data-tip": t("overview.tip_spiral_start_tpl", { v0: clock(ds) }),
     }, base, doc);
   }
   if (!mini) {
@@ -195,7 +177,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       const g = svgEl("g", {
         transform: `translate(${f1(x)},${f1(y)}) rotate(${f1((a * 180) / Math.PI + 90)})`,
         class: "hit",
-        "data-tip": t("overview.tip_main_nudge_tpl", { v0: hm(m) }),
+        "data-tip": t("overview.tip_main_nudge_tpl", { v0: clock(m) }),
       }, base, doc);
       svgEl("path", { d: "M0,3.5 L-3,-2.5 L3,-2.5Z", class: "naut-ov-nudge-tri" }, g, doc);
     }
@@ -213,7 +195,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       x2: f1(x2),
       y2: f1(y2),
       class: "naut-ov-goal-line hit",
-      "data-tip": `${t(wordKey)} ${hm(gm)}`,
+      "data-tip": `${t(wordKey)} ${clock(gm)}`,
     }, base, doc);
     if (!mini) {
       const gt = svgEl("text", { x: f1(tx), y: f1(ty + 3), class: "naut-ov-goal-lbl" }, base, doc);
@@ -229,7 +211,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         svgEl("path", {
           d: gap,
           class: "naut-ov-goal-main hit",
-          "data-tip": t("overview.tip_goal_main_tpl", { v0: hm(ga), v1: hm(gb) }),
+          "data-tip": t("overview.tip_goal_main_tpl", { v0: clock(ga), v1: clock(gb) }),
         }, base, doc);
       }
     }
@@ -272,10 +254,10 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
           v1: u.days.length,
           v2: dur(u.days.reduce((acc, d) => acc + d.humanMin, 0)),
           v3: u.days.reduce((acc, d) => acc + d.doneN, 0),
-          v4: unitFirst(u) != null ? hm(unitFirst(u)) : "—",
-          v5: unitLast(u) != null ? hm(unitLast(u)) : "—",
+          v4: unitFirst(u) != null ? clock(unitFirst(u)) : "—",
+          v5: unitLast(u) != null ? clock(unitLast(u)) : "—",
         })
-      : dayTipText(d0) + anomTxt;
+      : formatOverviewDayTip(d0) + anomTxt;
     svgEl("circle", {
       cx: DIAL_C,
       cy: DIAL_C,
@@ -317,7 +299,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         }
       }
       if (showAi && aiProjPal) {
-        renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm, dialC: DIAL_C });
+        renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm: clock, dialC: DIAL_C });
       }
 
       for (const sg of d.segs) {
@@ -331,7 +313,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
           fill: "none",
           opacity: segOn(sg.k) ? "1" : "0.1",
           class: "hit",
-          "data-tip": `${d.date}  ${hm(sg.a)}–${hm(sg.b)}  ${t(K.labelKey)}\n${sg.l}`,
+          "data-tip": `${d.date}  ${clock(sg.a)}–${clock(sg.b)}  ${t(K.labelKey)}\n${sg.l}`,
         }, ringG, doc);
       }
 
@@ -345,7 +327,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
           fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
           class: "naut-ov-pt hit",
           opacity: ptOn(p) ? "1" : "0.1",
-          "data-tip": `${d.date}  ${hm(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}\n${p.l}`,
+          "data-tip": `${d.date}  ${clock(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}\n${p.l}`,
         }, ringG, doc);
       }
 
@@ -354,7 +336,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       }
     } else if (state.filter === "ai" && aiProjPal) {
       renderDial2dAiWeek(ringG, doc, {
-        u, d0, r, w, state, aiProjPal, hm, dialC: DIAL_C, hasFocusDim, isFocusRing, isPrimaryAiFilter: true,
+        u, d0, r, w, state, aiProjPal, hm: clock, dialC: DIAL_C, hasFocusDim, isFocusRing, isPrimaryAiFilter: true,
       });
     } else {
       const cnt = new Array(48).fill(0);
@@ -383,8 +365,8 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
           class: "hit",
           "data-tip": t("overview.tip_week_bin_tpl", {
             v0: d0.date.slice(5),
-            v1: hm(bin * 30),
-            v2: hm(bin * 30 + 30),
+            v1: clock(bin * 30),
+            v2: clock(bin * 30 + 30),
             v3: c,
             v4: u.days.length,
           }),
@@ -393,7 +375,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
 
       if (showAi && aiProjPal) {
         renderDial2dAiWeek(ringG, doc, {
-          u, d0, r, w, state, aiProjPal, hm, dialC: DIAL_C, hasFocusDim, isFocusRing, isPrimaryAiFilter: false,
+          u, d0, r, w, state, aiProjPal, hm: clock, dialC: DIAL_C, hasFocusDim, isFocusRing, isPrimaryAiFilter: false,
         });
       }
 
@@ -408,7 +390,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
               r: "3.4",
               fill: OVERVIEW_KIND_MAP.main.color,
               class: "naut-ov-pt hit",
-              "data-tip": `${d.date}  ${hm(p.t)} ${t("overview.tip_done_main")}\n${p.l}`,
+              "data-tip": `${d.date}  ${clock(p.t)} ${t("overview.tip_done_main")}\n${p.l}`,
             }, ringG, doc);
           }
         }
@@ -505,7 +487,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         "stroke-width": f1(Math.max(1.4, Math.min(2.4, w * 0.35))),
         "data-unit-k": String(k),
         class: "naut-ov-curve-tick hit" + (isEndCurve ? " is-end" : "") + (inferred ? " is-inferred" : ""),
-        "data-tip": `${who}  ${word} ${hm(m)}${inferred ? `\n${t("overview.tip_inferred_pt")}` : ""}`,
+        "data-tip": `${who}  ${word} ${clock(m)}${inferred ? `\n${t("overview.tip_inferred_pt")}` : ""}`,
       }, base, doc);
     });
   };
@@ -551,13 +533,13 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
       x2: f1(x2),
       y2: f1(y2),
       class: "naut-ov-petal hit" + (!mini && state.win && inWin(mid, state.win) ? " is-in-win" : ""),
-      "data-tip": t("overview.tip_petal_tpl", { v0: hm(bin * 30), v1: hm(bin * 30 + 30), v2: v, v3: days.length }),
+      "data-tip": t("overview.tip_petal_tpl", { v0: clock(bin * 30), v1: clock(bin * 30 + 30), v2: v, v3: days.length }),
     }, petalsLayer, doc);
     line.dataset.bin = String(bin);
     if (aiHist?.[bin] > 0) line.dataset.ai = "1";
   });
 
-  renderDialGravity(base, { hist, aiHist, state, mini, doc, dialC: DIAL_C, hm });
+  renderDialGravity(base, { hist, aiHist, state, mini, doc, dialC: DIAL_C, hm: clock });
 
   if (days.length) {
     const centerDates = svgEl("text", {

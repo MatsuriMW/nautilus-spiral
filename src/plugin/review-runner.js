@@ -2,15 +2,26 @@ import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import { aiFor, aiPick, projectAiDay } from "../core/ai-core.js";
 import { buildAiPlannerSkillMarkdown, formatAiPlanningPrompt, summarizePlanningHistory } from "../core/ai-planner.js";
+import {
+  buildReviewDayFingerprint,
+  buildWorkLogFingerprints,
+  fastHash,
+  fingerprintAiDay,
+  fingerprintWorkDay,
+  lruGet,
+  lruSet,
+} from "../core/cache-sig.js";
+import { REVIEW_VIEW_TYPE } from "../core/constants.js";
 import { PRO_SCOPES } from "../core/license.js";
 import { parseJournal } from "../core/journal.js";
 import { looseProjKey, resolveDeckProject } from "../core/deck-projects.js";
 import { normalizeAiProjectName } from "../core/overview.js";
-import { buildPeriodReview, extractEstimateRows, summarizeEstimateRows } from "../core/review.js";
+import { extractEstimateRows, extractReviewDayFact, reducePeriodReviewFacts, summarizeEstimateRows } from "../core/review.js";
 import { applyWork, capacity, dayReview, hasRecordedTaskWork, isAutoTask, schedule } from "../core/schedule.js";
 import { isActiveDoingTask, isCountedDoneTask, isScheduledTask } from "../core/task-semantics.js";
 import { dur, journalDayCutoff, normalize, normalizePersistedMinute, pad, resolveDayBounds, unionMin, workKey } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
+import { clearHostTimeout, setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { AiSessionsModal } from "../ui/modals/ai-sessions-modal.js";
 import {
@@ -22,7 +33,7 @@ import {
 } from "./calendar-service.js";
 import { evaluateJournalDay } from "./journal-service.js";
 import { requireProFeature } from "./license-service.js";
-import { loadOverviewHistory, loadOverviewMeta } from "./overview-service.js";
+import { clearOverviewMemory, loadOverviewHistory, loadOverviewMeta } from "./overview-service.js";
 
 /**
  * Assemble live snapshot data for `StatusModal` ("Status now: doing, capacity, up next").
@@ -109,6 +120,56 @@ export async function showDoingAiModal(plugin) {
   new AiSessionsModal(plugin, t("plugin.what_you_re_doing_agent"), groups).open();
 }
 
+const MAX_REV_FILE_CACHE = 120;
+const MAX_REV_DAY_FACT_CACHE = 120;
+const yieldMacro = () => new Promise((resolve) => setHostTimeout(resolve, 0));
+
+function reviewFactCfgSig(cfg = {}, projectRegistry = null) {
+  return [
+    cfg.format || "YYYY-MM-DD", cfg.dayStart ?? 8, cfg.dayEnd ?? 32, journalDayCutoff(cfg),
+    cfg.defaultDur ?? 15, cfg.showMain !== false ? 1 : 0, cfg.topLevelBudgetOnly ? 1 : 0,
+    cfg.priorityMarkers || "", projectRegistry?.sig || "",
+  ].join("|");
+}
+
+function getReviewDayFactCache(plugin, factCfgSig) {
+  const cache = (plugin._revDayFactCache ||= new Map());
+  if (plugin._revDayFactSig !== factCfgSig) {
+    cache.clear(); plugin._revTodayFact = null; plugin._revDayFactSig = factCfgSig;
+  }
+  return cache;
+}
+
+/** Cancel any pending idle review/overview memory release timer. */
+export function cancelReviewMemoryRelease(plugin) {
+  if (!plugin?._reviewIdleTimer) return;
+  clearHostTimeout(plugin._reviewIdleTimer);
+  plugin._reviewIdleTimer = null;
+}
+
+/** Release in-memory review & overview caches (when idle after closing views or unloading plugin). */
+export function releaseReviewMemory(plugin, { immediate = false } = {}) {
+  if (!plugin) return;
+  cancelReviewMemoryRelease(plugin);
+  plugin._revDayFactCache?.clear?.(); plugin._revDayFactSig = null; plugin._revTodayFact = null;
+  plugin._rev56Summary = null; plugin._revFileCache?.clear?.(); plugin._revFileSig = null;
+  clearOverviewMemory(plugin);
+  if (immediate) {
+    plugin._review = null; plugin.pastDayCache?.clear?.(); plugin.agentDeckBridge?.invalidateSnapshotCache?.();
+  }
+}
+
+/** Schedule idle memory eviction after all review leaves have closed. */
+export function scheduleReviewMemoryRelease(plugin, delayMs = 120_000) {
+  if (!plugin) return;
+  cancelReviewMemoryRelease(plugin);
+  plugin._reviewIdleTimer = setHostTimeout(() => {
+    plugin._reviewIdleTimer = null;
+    if (plugin._unloaded || (plugin.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []).length > 0) return;
+    releaseReviewMemory(plugin, { immediate: false });
+  }, delayMs);
+}
+
 function getReviewFileCache(plugin) {
   const cfg = plugin.settings;
   const maxCache = (plugin._revFileCache ||= new Map());
@@ -120,11 +181,11 @@ function getReviewFileCache(plugin) {
   return maxCache;
 }
 
-async function loadCachedDayActivity(plugin, file, dayKey, auto) {
+async function loadCachedDayActivity(plugin, file, dayKey, auto, precomputedWorkSig = null) {
   const cfg = plugin.settings;
   const maxCache = getReviewFileCache(plugin);
-  const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
-  const prev = maxCache.get(file.path);
+  const workSnap = precomputedWorkSig ?? fingerprintWorkDay((cfg.workLog || {})[dayKey]);
+  const prev = lruGet(maxCache, file.path);
   if (prev && prev.mtime === file.stat.mtime && prev.workSnap === workSnap && prev.hasHumanActivity != null) {
     return prev;
   }
@@ -138,8 +199,7 @@ async function loadCachedDayActivity(plugin, file, dayKey, auto) {
     && (tk.kind === "event" || tk.state === "done" || tk.doing || hasRecordedTaskWork(tk))
   ));
   const entry = { mtime: file.stat.mtime, workSnap, rows: fileRows, hasHumanActivity };
-  maxCache.set(file.path, entry);
-  return entry;
+  return lruSet(maxCache, file.path, entry, MAX_REV_FILE_CACHE);
 }
 
 async function loadCachedDayEstimateRows(plugin, file, dayKey, auto) {
@@ -209,74 +269,119 @@ export async function computePeriodReviewDashboard(plugin, mode = "week", offset
   const elapsedDays = Math.max(1, end.diff(start, "days") + 1);
 
   const aiStore = cfg.showAi !== false ? await plugin.aiUsage({ skipScan: true }) : null;
-  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.() || null;
+  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.({ days: Math.max(45, elapsedDays + 30) }) || null;
   const gLog = cfg.trackGames ? await plugin.gameLog() : null;
   const nowM = OB.moment();
   const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
-  const snapshots = [];
+  const factCfgSig = reviewFactCfgSig(cfg, projectRegistry);
+  const factCache = getReviewDayFactCache(plugin, factCfgSig);
+  const workFps = buildWorkLogFingerprints(cfg.workLog || {});
+  const dayFacts = [];
   const autoKeysByDay = {};
+  let parsedInPass = 0;
+
   for (let d = start.clone(); !d.isAfter(end, "day"); d.add(1, "days")) {
     const dayKey = d.format(cfg.format);
+    const dateStr = d.format("YYYY-MM-DD");
     const path = plugin.journalPath(d);
     const f = plugin.app.vault.getAbstractFileByPath(path);
+    const has = isVaultFile(f);
     const isToday = d.isSame(today, "day");
-    let content = "";
-    if (isVaultFile(f)) {
-      if (isToday) {
-        content = typeof plugin.readEffectiveJournal === "function"
-          ? (await plugin.readEffectiveJournal(f, { live: true })).content
-          : await plugin.readLiveContent(f);
-      } else {
-        content = await plugin.app.vault.cachedRead(f);
-      }
-    }
-    const calSnap = isVaultFile(f) ? (plugin.cal?.cache?.get?.(d.format("YYYY-MM-DD")) || null) : null;
-    autoKeysByDay[dayKey] = plugin.autoKeys(dayKey);
-    snapshots.push({
-      dayKey,
-      dateStr: d.format("YYYY-MM-DD"),
-      path: isVaultFile(f) ? f.path : path,
-      content,
-      isToday,
-      now: isToday ? realNow : null,
-      bounds: resolveDayBounds(cfg, dayKey).bounds,
-      workLog: (cfg.workLog || {})[dayKey] || {},
-      mainLog: (cfg.mainLog || {})[dayKey] || null,
-      aiDay: aiPick(aiStore?.days?.[dayKey], cfg),
-      deckBindings: plugin.deckJournalBindings(dayKey, isVaultFile(f) ? f.path : path),
-      gameSegs: (gLog?.days?.[dayKey] || []),
-      pomoDone: (cfg.pomodoroHistory || {})[dayKey] || [],
-      pomoInterrupted: (cfg.pomodoroInterrupted || {})[dayKey] || [],
-      calItems: calSnap?.items || [],
+    const resolvedPath = has ? f.path : path;
+    const bounds = resolveDayBounds(cfg, dayKey).bounds;
+    const mainLog = (cfg.mainLog || {})[dayKey] || null;
+    const aiDay = aiPick(aiStore?.days?.[dayKey], cfg);
+    const deckBindings = plugin.deckJournalBindings(dayKey, resolvedPath);
+    const autoKeys = typeof plugin.autoKeys === "function" ? plugin.autoKeys(dayKey) : new Set();
+    autoKeysByDay[dayKey] = autoKeys;
+    const gameSegs = gLog?.days?.[dayKey] || [];
+    const pomoDone = (cfg.pomodoroHistory || {})[dayKey] || [];
+    const pomoInterrupted = (cfg.pomodoroInterrupted || {})[dayKey] || [];
+    const calSnap = has ? (plugin.cal?.cache?.get?.(dateStr) || null) : null;
+    const calItems = calSnap?.items || [];
+    const dayFp = buildReviewDayFingerprint({
+      has, mtime: has ? f.stat.mtime : 0, bounds, workSig: workFps.daySig(dayKey), priorWorkSig: workFps.priorSig(dayKey),
+      mainLog, aiDay, deckBindings, autoKeys, gameSegs, pomoDone, pomoInterrupted, calItems, projectRegistry,
     });
-    if (snapshots.length % 20 === 0) await new Promise((r) => setTimeout(r, 0));
+
+    if (!isToday) {
+      const hit = lruGet(factCache, dateStr);
+      if (hit && hit.fp === dayFp) { dayFacts.push(hit.fact); continue; }
+    }
+
+    let content = "";
+    if (has) {
+      content = isToday
+        ? (typeof plugin.readEffectiveJournal === "function" ? (await plugin.readEffectiveJournal(f, { live: true })).content : await plugin.readLiveContent(f))
+        : await plugin.app.vault.cachedRead(f);
+    }
+
+    let todayFp = "";
+    if (isToday) {
+      todayFp = `${dateStr}|${factCfgSig}|${dayFp}|${realNow}|${has ? `${content.length}:${fastHash(content)}` : "missing"}`;
+      if (plugin._revTodayFact?.fp === todayFp) { dayFacts.push(plugin._revTodayFact.fact); continue; }
+    }
+
+    const fact = extractReviewDayFact({
+      dayKey, dateStr, path: resolvedPath, content, isToday, now: isToday ? realNow : null, bounds,
+      workLog: (cfg.workLog || {})[dayKey] || {}, mainLog, aiDay, deckBindings, gameSegs, pomoDone, pomoInterrupted, calItems,
+    }, cfg, { autoKeys, projectRegistry, fullWorkLog: cfg.workLog || {} });
+
+    if (isToday) plugin._revTodayFact = { fp: todayFp, fact };
+    else lruSet(factCache, dateStr, { fp: dayFp, fact }, MAX_REV_DAY_FACT_CACHE);
+    dayFacts.push(fact);
+    parsedInPass++;
+    if (parsedInPass % 15 === 0) await yieldMacro();
   }
 
-  const weeklyRows = [];
-  let histActiveDays = 0;
-  let histAiActiveDays = 0;
-  let histHumanActiveDays = 0;
+  const todayStr = today.format("YYYY-MM-DD");
+  const sig56Parts = [todayStr, factCfgSig];
+  const daySpecs56 = [];
   for (let i = 0; i < 56; i++) {
     const d = today.clone().subtract(i, "days");
     const key = d.format(cfg.format);
     const f = plugin.app.vault.getAbstractFileByPath(plugin.journalPath(d));
+    const has = isVaultFile(f);
     const aiPicked = aiPick(aiStore?.days?.[key], cfg);
-    const hasAi = Boolean((aiPicked?.wall || 0) > 0 || (aiPicked?.list?.length || 0) > 0 || (aiPicked?.segs?.length || 0) > 0);
-    let hasHuman = Object.keys((cfg.workLog || {})[key] || {}).length > 0
-      || ((cfg.pomodoroHistory || {})[key] || []).length > 0
-      || ((gLog?.days?.[key] || []).length > 0);
-    if (isVaultFile(f)) {
-      const wkLabel = `${d.isoWeekYear()}-W${pad(d.isoWeek())}`;
-      const auto = autoKeysByDay[key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(key) : new Set());
-      const act = await loadCachedDayActivity(plugin, f, key, auto);
-      if (act.hasHumanActivity) hasHuman = true;
-      for (const r of act.rows) {
-        weeklyRows.push({ ...r, weekLabel: wkLabel });
+    const pomoLen = ((cfg.pomodoroHistory || {})[key] || []).length;
+    const gameList = gLog?.days?.[key] || [];
+    const lastGameEnd = gameList.length ? Number(gameList[gameList.length - 1]?.[1]) || 0 : 0;
+    const wSig = workFps.daySig(key);
+    sig56Parts.push(`${key}:${has ? f.stat.mtime : 0}:${wSig}:${fingerprintAiDay(aiPicked)}:${pomoLen}:${gameList.length}:${lastGameEnd}`);
+    daySpecs56.push({ d, key, f, has, aiPicked, pomoLen, gameList, wSig });
+  }
+  const full56Sig = fastHash(sig56Parts.join("\n"));
+  let weeklyRows;
+  let historyStats;
+  if (plugin._rev56Summary?.sig === full56Sig) {
+    weeklyRows = plugin._rev56Summary.weeklyRows;
+    historyStats = plugin._rev56Summary.historyStats;
+  } else {
+    weeklyRows = [];
+    let histActiveDays = 0;
+    let histAiActiveDays = 0;
+    let histHumanActiveDays = 0;
+    for (const sp of daySpecs56) {
+      const hasAi = Boolean((sp.aiPicked?.wall || 0) > 0 || (sp.aiPicked?.list?.length || 0) > 0 || (sp.aiPicked?.segs?.length || 0) > 0);
+      let hasHuman = sp.wSig !== "0" || sp.pomoLen > 0 || sp.gameList.length > 0;
+      if (sp.has) {
+        const wkLabel = `${sp.d.isoWeekYear()}-W${pad(sp.d.isoWeek())}`;
+        const auto = autoKeysByDay[sp.key] || (typeof plugin.autoKeys === "function" ? plugin.autoKeys(sp.key) : new Set());
+        const act = await loadCachedDayActivity(plugin, sp.f, sp.key, auto, sp.wSig);
+        if (act.hasHumanActivity) hasHuman = true;
+        for (const r of act.rows) weeklyRows.push({ ...r, weekLabel: wkLabel });
       }
+      if (hasAi) histAiActiveDays++;
+      if (hasHuman) histHumanActiveDays++;
+      if (hasAi || hasHuman) histActiveDays++;
     }
-    if (hasAi) histAiActiveDays++;
-    if (hasHuman) histHumanActiveDays++;
-    if (hasAi || hasHuman) histActiveDays++;
+    historyStats = {
+      activeDays: histActiveDays,
+      aiActiveDays: histAiActiveDays,
+      humanActiveDays: histHumanActiveDays,
+      spanDays: 56,
+    };
+    plugin._rev56Summary = { sig: full56Sig, weeklyRows, historyStats };
   }
   const prevProjectMins = {};
   if (aiStore?.days) {
@@ -305,7 +410,7 @@ export async function computePeriodReviewDashboard(plugin, mode = "week", offset
       for (const s of pAi?.list || []) {
         if (!s) continue;
         const pDir = s.dir || (s.cwd ? s.cwd.replace(/\\/g, "/").split("/").filter(Boolean).pop() : "") || "";
-        const res = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir: pDir, proj: s.proj, project: s.project, sid: s.sid });
+        const res = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir: pDir, proj: s.proj, project: s.project, sid: s.sid, assignedProject: s.assignedProject, remoteHost: s.remoteHost });
         if (res.hidden) continue;
         const pName = res.name || normalizeAiProjectName(s.proj || s.project || pDir);
         const lk = looseProjKey(pName);
@@ -319,21 +424,14 @@ export async function computePeriodReviewDashboard(plugin, mode = "week", offset
       }
     }
   }
-  return buildPeriodReview(snapshots, cfg, {
+  return reducePeriodReviewFacts(dayFacts, cfg, {
     mode,
     label,
     startDate: start.format("YYYY-MM-DD"),
     endDate: end.format("YYYY-MM-DD"),
     reasons: cfg.reviewReasons || {},
-    autoKeysByDay,
-    fullWorkLog: cfg.workLog || {},
     weeklyRows,
-    historyStats: {
-      activeDays: histActiveDays,
-      aiActiveDays: histAiActiveDays,
-      humanActiveDays: histHumanActiveDays,
-      spanDays: 56,
-    },
+    historyStats,
     projectRegistry,
     prevProjectMins,
     isPartialPeriod,

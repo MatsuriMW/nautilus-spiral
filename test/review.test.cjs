@@ -401,6 +401,23 @@ const { DEFAULTS } = C;
     const outSolo = collectTexts(modalSolo.contentEl);
     assert.ok(outSolo.includes('协作 45m'), '独立用户 StatusModal 仍保留协作芯片');
     assert.ok(outSolo.includes('Agent 会话'), '独立用户 StatusModal 仍保留「Agent 会话」按钮');
+
+    // Upcoming rows carry both structural is-task/is-event class AND semantic resolveToneClass for --naut-tone parity
+    const toneSample = runStatusModal(true);
+    toneSample.statusData.events = [{ kind: 'event', state: 'open', start: 13 * 60, end: 13 * 60 + 45, label: '评审会议' }];
+    toneSample.statusData.next = [
+      { kind: 'task', state: 'open', main: true, label: '主线任务', dur: 60, remaining: 60, workedN: 0, segments: [[14 * 60, 15 * 60]] },
+      { kind: 'task', state: 'open', kw: 'PAUSED', paused: true, label: '暂缓任务', dur: 30, remaining: 30, workedN: 0, segments: [[15 * 60, 15 * 60 + 30]] },
+    ];
+    const modalTone = new TestStatusModal(toneSample.fakeApp, toneSample.fakePlugin, toneSample.statusData);
+    modalTone.modalEl = makeMockEl('div');
+    modalTone.contentEl = makeMockEl('div');
+    modalTone.onOpen();
+    clearInterval(modalTone.timer);
+    const stRows = (modalTone.contentEl.children || []).filter((n) => String(n.cls || '').includes('naut-st-row'));
+    assert.ok(stRows.some((n) => n.cls.includes('is-event')), 'StatusModal upcoming event keeps is-event tone');
+    assert.ok(stRows.some((n) => n.cls.includes('is-task') && n.cls.includes('is-main')), 'StatusModal upcoming mainline task carries is-task is-main');
+    assert.ok(stRows.some((n) => n.cls.includes('is-task') && n.cls.includes('is-kw-paused')), 'StatusModal upcoming PAUSED task carries is-task is-kw-paused');
   }
   console.log('PASS 6. 顶部协作行移除、Agent Deck 重叠 UI 收起及独立回退验证通过');
 
@@ -603,17 +620,30 @@ const { DEFAULTS } = C;
       walk(denseFull.root, (n) => { if (n.hasClass?.('naut-rev-unlock')) fullHasUnlock = true; });
       assert.equal(fullHasUnlock, false, 'reviewDisplayMode="full" hides progressive unlock strip');
 
-      // openReviewView uses reviewDefaultMode when mode is omitted, and lets explicit mode win
+      // DEFAULTS.reviewDefaultMode defaults to 30d; openReviewView inherits it and lets explicit mode win
+      assert.equal(DEFAULTS.reviewDefaultMode, '30d', 'default review period is 30d');
+      const defView = new C.SpiralReviewView({ view: null }, { settings: { ...DEFAULTS }, today: () => makeMoment('2026-12-14') });
+      assert.equal(defView.mode, 'custom');
+      assert.equal(defView.customRange?.days, 30);
+      assert.equal(defView.customRange?.endDate, '2026-12-14');
+
       const mockView = Object.create(C.SpiralReviewView.prototype);
       mockView.mode = 'week';
+      mockView.customRange = null;
       mockView.offset = 0;
       mockView.render = async () => {};
       const mockLeaf = { view: mockView, async setViewState() {} };
       const op = Object.create(Plugin.prototype);
-      op.settings = { ...DEFAULTS, reviewDefaultMode: 'day' };
+      op.today = () => makeMoment('2026-12-14');
+      op.settings = { ...DEFAULTS };
       op.app = { workspace: { getLeavesOfType: () => [mockLeaf], revealLeaf() {} } };
       await op.openReviewView({ offset: 0 });
+      assert.equal(mockView.mode, 'custom');
+      assert.equal(mockView.customRange?.days, 30);
+      op.settings = { ...DEFAULTS, reviewDefaultMode: 'day' };
+      await op.openReviewView({ offset: 0 });
       assert.equal(mockView.mode, 'day');
+      assert.equal(mockView.customRange, null);
       await op.openReviewView({ mode: 'month', offset: -1 });
       assert.equal(mockView.mode, 'month');
       assert.equal(mockView.offset, -1);
@@ -1259,6 +1289,88 @@ const { DEFAULTS } = C;
         assert.equal(hasDupStreamCard, false, 'duplicate compact stream preview card removed from Period Review');
         assert.equal(hasStreamJumpBtn, true, 'hero card keeps lightweight streamgraph shortcut button');
         await rView.onClose();
+
+        // Agent Deck companion install/update prompt on board buttons when missing / outdated / ready
+        const findButtonsByText = (rootEl, txt) => {
+          const out = [];
+          walk(rootEl, (n) => { if (n.tag === 'button' && n.text === txt) out.push(n); });
+          return out;
+        };
+        const collectAllText = (n) => [n?.text, ...(n?.children || []).map(collectAllText)].filter(Boolean).join('\n');
+        const openedExternalUrls = [];
+        const modalOpens = [];
+        const origDeckOpen = C.AgentDeckCompanionModal.prototype.open;
+        C.AgentDeckCompanionModal.prototype.open = function spyOpen() {
+          this.onOpen();
+          modalOpens.push(this);
+        };
+        try {
+          // Case A: Agent Deck not installed -> hero row & signal still expose board buttons and open install modal
+          const notInstalledPlugin = {
+            ...sharedPlugin,
+            loadOverview: undefined,
+            settings: { ...DEFAULTS, reviewDisplayMode: 'full' },
+            app: { plugins: { plugins: {}, manifests: {} }, vault: { getAbstractFileByPath: () => null } },
+            host: { openExternalUrl: (u) => openedExternalUrls.push(u) },
+            computePeriodReview: async () => ({
+              ...customRev,
+              mode: 'custom',
+              startDate: '2026-11-15',
+              endDate: '2026-12-14',
+              daysCount: 30,
+              agentInsights: {
+                ...customRev.agentInsights,
+                projects: [{ key: 'alpha-proj', name: 'alpha-proj', agentMin: 420, tokens: 12000, sessions: 3, turns: 12 }],
+                deckProjects: [{ name: 'alpha-proj', priority: 'A', cwd: '/repo/alpha', notePath: 'Alpha.md', agentMin: 5 }],
+              },
+            }),
+          };
+          const vNoDeck = new C.SpiralReviewView({ view: null }, notInstalledPlugin);
+          vNoDeck.app = notInstalledPlugin.app;
+          vNoDeck.contentEl = wrapDom11(makeMockEl('div'));
+          await vNoDeck.render();
+          const boardBtnsA = findButtonsByText(vNoDeck.contentEl, '看板');
+          assert.ok(boardBtnsA.length >= 1, '看板 button stays visible even when Agent Deck is not installed');
+          boardBtnsA[0].onclick({ stopPropagation() {} });
+          assert.equal(modalOpens.length, 1);
+          const modalTxtA = collectAllText(modalOpens[0].contentEl);
+          assert.ok(modalTxtA.includes('https://obsidian.md/plugins?id=agent-deck'), 'install modal shows Community Plugins URL');
+          const installBtnA = findButtonsByText(modalOpens[0].contentEl, '在社区插件市场安装 ↗')[0];
+          assert.ok(installBtnA);
+          installBtnA.onclick();
+          assert.equal(openedExternalUrls.at(-1), 'obsidian://show-plugin?id=agent-deck');
+
+          // Case B1: Agent Deck v1.25.2 (too old, no openProjectTaskBoard) -> shows update modal without fallback button
+          const oldDeckPlugin = {
+            ...notInstalledPlugin,
+            agentDeck: () => ({ manifest: { id: 'agent-deck', version: '1.25.2' } }),
+          };
+          C.openAgentDeckBoardOrPrompt(oldDeckPlugin, { project: 'alpha-proj' });
+          assert.equal(modalOpens.length, 2);
+          const modalTxtB1 = collectAllText(modalOpens[1].contentEl);
+          assert.ok(modalTxtB1.includes('v1.25.2') && modalTxtB1.includes(C.AGENT_DECK_MIN_REVIEW_VERSION));
+          assert.equal(findButtonsByText(modalOpens[1].contentEl, '仍尝试打开当前看板').length, 0);
+
+          // Case B2: Agent Deck v1.26.1 (has board API, older than 1.26.2) -> shows update modal + fallback open button
+          const fallbackArgs = [];
+          const deck1261 = { manifest: { id: 'agent-deck', version: '1.26.1' }, openProjectTaskBoard: (o) => fallbackArgs.push(o) };
+          C.openAgentDeckBoardOrPrompt({ ...notInstalledPlugin, agentDeck: () => deck1261 }, { project: 'alpha-proj' });
+          assert.equal(modalOpens.length, 3);
+          const fbBtn = findButtonsByText(modalOpens[2].contentEl, '仍尝试打开当前看板')[0];
+          assert.ok(fbBtn);
+          fbBtn.onclick();
+          assert.deepEqual(fallbackArgs[0], { project: 'alpha-proj' });
+
+          // Case C: Agent Deck >= 1.26.2 ready -> opens board directly without modal
+          const directArgs = [];
+          const deckReady = { manifest: { id: 'agent-deck', version: C.AGENT_DECK_MIN_REVIEW_VERSION }, openProjectTaskBoard: (o) => directArgs.push(o) };
+          const didOpen = C.openAgentDeckBoardOrPrompt({ ...notInstalledPlugin, agentDeck: () => deckReady }, { project: 'alpha-proj' });
+          assert.equal(didOpen, true);
+          assert.equal(modalOpens.length, 3, 'ready Agent Deck skips prompt modal');
+          assert.deepEqual(directArgs[0], { project: 'alpha-proj' });
+        } finally {
+          C.AgentDeckCompanionModal.prototype.open = origDeckOpen;
+        }
       } finally {
         ctx.document = prevDoc11;
         ctx.AbortController = prevAc11;

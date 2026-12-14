@@ -4,6 +4,7 @@ import { getHooks } from "../../core/hooks.js";
 import { resolveReviewReasonLabel, resolveReviewReasons } from "../../core/review.js";
 import { cleanLabel, dur, pad, signed } from "../../core/time.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
+import { openAgentDeckBoardOrPrompt, resolveReviewDeckStatus } from "../modals/agent-deck-modal.js";
 import {
   renderBudgetBreakdownSvg,
   renderEstimateTrendSvg,
@@ -78,11 +79,8 @@ export function renderActionSignals(parent, { maturity, app, plugin, onJumpOverv
     textWrap.createDiv({ cls: "naut-rev-sig-m", text: sig.meta });
 
     if (sig.jump) {
-      const canOpenBoard = Boolean(plugin?.agentDeckBridge?.canOpenProjectBoard?.() || typeof plugin?.agentDeck?.()?.openProjectTaskBoard === "function");
-      const openBoard = (opts) => (
-        plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts)
-        || plugin?.agentDeck?.()?.openProjectTaskBoard?.(opts)
-      );
+      const boardReady = resolveReviewDeckStatus(plugin, "project_board").ready;
+      const openBoard = (opts) => openAgentDeckBoardOrPrompt(plugin, opts);
       const actionBtns = [];
       if (sig.jump.type === "file" && sig.jump.path) {
         actionBtns.push({
@@ -90,17 +88,16 @@ export function renderActionSignals(parent, { maturity, app, plugin, onJumpOverv
           onClick: () => jumpToJournalLine(app, plugin, sig.jump.path, sig.jump.line),
         });
       } else if (sig.jump.type === "project_board") {
-        if (canOpenBoard) {
-          actionBtns.push({
-            text: t("reviewView.sig_jump_board"),
-            onClick: () => openBoard({
-              project: sig.jump.project || "",
-              cwd: sig.jump.cwd || "",
-              notePath: sig.jump.notePath || "",
-              viewMode: sig.jump.viewMode || "board",
-            }),
-          });
-        }
+        actionBtns.push({
+          text: t("reviewView.sig_jump_board"),
+          ...(boardReady ? {} : { title: t("deckPrompt.board_requires_tip") }),
+          onClick: () => openBoard({
+            project: sig.jump.project || "",
+            cwd: sig.jump.cwd || "",
+            notePath: sig.jump.notePath || "",
+            viewMode: sig.jump.viewMode || "board",
+          }),
+        });
       } else if (sig.jump.type === "overview_stream") {
         if (typeof onJumpOverview === "function") {
           actionBtns.push({
@@ -108,10 +105,10 @@ export function renderActionSignals(parent, { maturity, app, plugin, onJumpOverv
             onClick: () => onJumpOverview({ view: "stream", solo: sig.jump.project || null }),
           });
         }
-        if (canOpenBoard && sig.jump.project) {
+        if (sig.jump.project) {
           actionBtns.push({
             text: t("reviewView.open_project_board"),
-            title: `${sig.jump.project} · ${t("reviewView.sig_jump_board")}`,
+            title: `${sig.jump.project} · ${t(boardReady ? "reviewView.sig_jump_board" : "deckPrompt.board_requires_tip")}`,
             onClick: () => openBoard({
               project: sig.jump.project,
               cwd: sig.jump.cwd || "",

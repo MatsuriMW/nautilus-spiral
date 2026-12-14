@@ -1,19 +1,23 @@
 import * as OB from "obsidian";
-import { t } from "../../i18n/index.js";
+import { getLocale, t } from "../../i18n/index.js";
 import { VIEW_TYPE } from "../../core/constants.js";
 import { aiDay as resolveAiDay, aiFor, projectAiDay, resolveTaskAgentSessions } from "../../core/ai-core.js";
-import { pastDayComputeSig, pastDayRenderSig } from "../../core/cache-sig.js";
-import { linkUnder, statusCls } from "../../core/journal.js";
+import { fastHash, pastDayComputeSig, pastDayRenderSig, spiralViewRenderSig } from "../../core/cache-sig.js";
+import { goalUnder, linkUnder, statusCls } from "../../core/journal.js";
 import { PRO_SCOPES } from "../../core/license.js";
 import { getPinnedTaskKeys } from "../../core/pinned-tasks.js";
 import { taskPriority } from "../../core/priority.js";
 import { capacity, clipWorkedToMinute, isAutoTask, schedule } from "../../core/schedule.js";
+import { buildFocusNowModel, isSameFocusTarget, makeFocusTarget, matchFocusTargetItem } from "../../core/focus-now.js";
 import { resolveSpiralLabelPolicy } from "../../core/spiral-math.js";
 import { buildSpiralScene } from "../../core/spiral-scene.js";
 import { clock, dur, normalize, resolveDayBounds, workKey } from "../../core/time.js";
 import { splitLines } from "../../core/tokens.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
+import { observeStableWidth } from "../dom-helpers.js";
 import { renderCapacitySection } from "./capacity-bar.js";
+import { playFocusMorph25d, queueFocusMorphTransition } from "../focus/morph-25d.js";
+import { renderFocusNowSection } from "../focus/view.js";
 import { renderSpiralHeader } from "./header.js";
 import {
   advanceUpNextProgress,
@@ -41,17 +45,18 @@ import {
   renderTaskSectionsInto,
 } from "./task-list.js";
 
-function collectDeckAiPulses(agentDeck, ai, dayKey, cfg) {
+function collectDeckAiPulses(agentDeck, ai, dayKey, cfg, bridge = null) {
   if (Array.isArray(ai?.pulses) && ai.pulses.length) return ai.pulses;
-  if (!agentDeck || typeof agentDeck.getSessionMeta !== "function" || !Array.isArray(ai?.list)) return null;
+  if ((!agentDeck && !bridge) || !Array.isArray(ai?.list)) return null;
+  const getMeta = (sid) => (sid ? (bridge?.getSessionMeta?.(sid) || agentDeck?.getSessionMeta?.(sid) || agentDeck?.usage?.meta?.get(sid) || agentDeck?._rescanMeta?.get(sid) || null) : null);
   const buckets = new Map();
   for (const s of ai.list) {
-    const meta = s?.sid ? agentDeck.getSessionMeta(s.sid) : null;
+    const meta = getMeta(s?.sid);
     const rounds = Array.isArray(meta?.rounds) ? meta.rounds : [];
     if (!rounds.length) continue;
     const avgTok = Math.round(((s.out || 0) + (s.fresh || 0) * 0.25) / rounds.length);
     for (const r of rounds) {
-      const ms = Number(r?.doneAt || r?.startedAt || r?.at || 0);
+      const ms = r?.isBtw ? 0 : Number(r?.doneAt || r?.startedAt || r?.at || 0);
       if (!(ms > 0)) continue;
       const d = resolveAiDay(ms, cfg);
       if (d.key !== dayKey) continue;
@@ -80,6 +85,19 @@ function collectDayNotePulses(app, dayKey, cfg) {
   return out;
 }
 
+function buildLiveAiSig({ realRel, playing, aiDayRaw, deckBindings, agentDeck, plugin }) {
+  if (realRel !== 0 || playing) return "";
+  const getMeta = (sid) => (sid ? (plugin?.agentDeckBridge?.getSessionMeta?.(sid) || agentDeck?.getSessionMeta?.(sid) || agentDeck?.usage?.meta?.get(sid) || agentDeck?._rescanMeta?.get(sid) || null) : null);
+  const stateOf = (sid) => {
+    const meta = getMeta(sid);
+    return meta ? ((agentDeck?.applyExternalState?.(meta) || meta).state || "") : (sid ? plugin._ai?.live?.get(sid)?.state || "" : "");
+  };
+  const rc = (sid) => { const rs = getMeta(sid)?.rounds; return Array.isArray(rs) ? rs.filter((r) => r && !r.isBtw).length : 0; };
+  const aiRows = (aiDayRaw?.list || []).map((s) => [s?.sid || "", s?.agent || "", s?.segs || null, s?.out || 0, s?.turns || 0, s?.title || "", stateOf(s?.sid), rc(s?.sid)]);
+  const bindRows = deckBindings ? [...deckBindings.entries()].map(([sid, r]) => [sid, r?.blockId || "", r?.key || "", stateOf(sid)]) : [];
+  return fastHash(JSON.stringify([aiRows, bindRows]));
+}
+
 /**
  * Interactive Nautilus Spiral sidebar view, composing declarative `buildSpiralScene` state
  * with thin DOM/SVG renderers and interactive task controls.
@@ -99,30 +117,22 @@ export class SpiralView extends OB.ItemView {
   async onOpen() {
     this.containerEl.children[1].addClass("naut-root");
     this._enter = true;
-    const initW = this.containerEl.children[1].clientWidth || this.containerEl.clientWidth || 0;
-    this._lastWide = initW >= 540;
-    this._lastWidthBucket = Math.round(initW / 24);
-    if (typeof ResizeObserver === "function") {
-      this._ro = new ResizeObserver((entries) => {
-        if (this.plugin.settings.showSpiralLabels === "off") return;
-        const w = entries?.[0]?.contentRect?.width ?? this.containerEl.children[1]?.clientWidth ?? 0;
-        if (w <= 0) return;
-        const bucket = Math.round(w / 24);
-        const wide = w >= 540;
-        if (bucket !== this._lastWidthBucket || wide !== this._lastWide) {
-          this._lastWidthBucket = bucket;
-          this._lastWide = wide;
-          clearTimeout(this._roTimer);
-          this._roTimer = setTimeout(() => this.render(), 120);
-        }
-      });
-      this._ro.observe(this.containerEl.children[1] || this.containerEl);
-    }
+    const roTarget = this.containerEl || this.containerEl.children[1];
+    this._unobserveWidth = observeStableWidth(roTarget, () => this.render(), {
+      win: roTarget?.ownerDocument?.defaultView,
+      debounceMs: 120,
+      isActive: () => !(this.plugin.settings.showSpiralLabels === "off" && !this.plugin.settings.spiralFocusNow && !this._focusTaskTarget),
+      shouldFire: (w, prevW) => Math.round(w / 24) !== Math.round(prevW / 24) || (w >= 540) !== (prevW >= 540),
+    });
     await this.render();
   }
 
   go(n) {
     this.stopPlay();
+    this._focusTaskTarget = null;
+    this._pendingFocusMorph = null;
+    this._focusMorphCleanup?.();
+    this._focusMorphCleanup = null;
     this._agentHoverExpanded = null;
     this._spiral25dCam = null;
     this.offset = n;
@@ -131,10 +141,13 @@ export class SpiralView extends OB.ItemView {
   }
 
   async play() {
+    this._pendingFocusMorph = null;
+    this._focusMorphCleanup?.();
+    this._focusMorphCleanup = null;
     if (this._play != null) {
       this.stopPlay();
       this.plugin.sound("stop");
-      this.render();
+      this.render({ force: true });
       return;
     }
     const cfg = this.plugin.settings;
@@ -151,7 +164,7 @@ export class SpiralView extends OB.ItemView {
       if (p >= 1) {
         this.stopPlay();
         this.plugin.sound("stop");
-        this.render();
+        this.render({ force: true });
         return;
       }
       const now = S + ease(p) * (E - S);
@@ -167,10 +180,60 @@ export class SpiralView extends OB.ItemView {
     this._playRaf = 0;
     this._play = null;
     this._playStep = null;
+    this._lastRenderKey = null;
   }
 
   _is25dEffective(cfg = this.plugin.settings) {
     return Boolean(cfg?.spiralDepth25d) && (this.plugin.checkProScope?.(PRO_SCOPES.SPIRAL_25D)?.allowed !== false);
+  }
+
+  isItemFocused(item, dayKey = this.date().format(this.plugin.settings.format)) {
+    return isSameFocusTarget(this._focusTaskTarget, item, dayKey);
+  }
+
+  exitFocus() {
+    const cfg = this.plugin.settings;
+    queueFocusMorphTransition(this, "exit", this._lastFocusModel);
+    this._focusTaskTarget = null;
+    cfg.spiralFocusNow = false;
+    this._focusShowRest = false;
+    this.plugin.saveSoon();
+    return this.render({ force: true });
+  }
+
+  focusOnItem(item, dayKey = this.date().format(this.plugin.settings.format)) {
+    if (this.isItemFocused(item, dayKey)) return this.exitFocus();
+    const target = makeFocusTarget(item, dayKey);
+    if (!target) return null;
+    const cfg = this.plugin.settings;
+    if (!cfg.spiralFocusNow && !this._focusTaskTarget) queueFocusMorphTransition(this, "enter");
+    else this._pendingFocusMorph = null;
+    this._focusTaskTarget = target;
+    cfg.spiralCollapsed = false;
+    this._focusShowRest = false;
+    this.plugin.saveSoon();
+    return this.render({ force: true });
+  }
+
+  toggleFocusNow() {
+    if (this._focusTaskTarget) return this.exitFocus();
+    const cfg = this.plugin.settings;
+    if (this.offset !== 0) {
+      this._pendingFocusMorph = null;
+      this.offset = 0;
+      cfg.spiralFocusNow = true;
+      cfg.spiralCollapsed = false;
+      this._focusShowRest = false;
+      this.plugin.saveSoon();
+      return this.render({ force: true });
+    }
+    const next = !cfg.spiralFocusNow;
+    queueFocusMorphTransition(this, next ? "enter" : "exit", next ? null : this._lastFocusModel);
+    cfg.spiralFocusNow = next;
+    if (next) cfg.spiralCollapsed = false;
+    this._focusShowRest = false;
+    this.plugin.saveSoon();
+    return this.render({ force: true });
   }
 
   toggleDepth25d() {
@@ -248,22 +311,20 @@ export class SpiralView extends OB.ItemView {
 
   async onClose() {
     this._renderSeq = (this._renderSeq || 0) + 1;
-    this._ro?.disconnect();
-    this._ro = null;
-    clearTimeout(this._roTimer);
+    this._unobserveWidth?.();
+    this._unobserveWidth = null;
     clearTimeout(this._hoverClose);
     this._hoverListeners?.abort();
     this._hoverListeners = null;
     this._spiral25dCleanup?.();
-    this._spiral25dCleanup = null;
-    this._exit25dTransition = null;
-    this._pending25dEnter = false;
-    this._exiting25d = false;
-    this._spiral25dCam = null;
+    this._focusMorphCleanup?.();
+    this._spiral25dCleanup = this._focusMorphCleanup = this._focusTaskTarget = this._pendingFocusMorph = this._exit25dTransition = this._spiral25dCam = null;
+    this._pending25dEnter = this._exiting25d = false;
     this._clearPomoTimer();
     this._hideDotTip();
     this.stopPlay();
     this._lastPastRenderKey = null;
+    this._lastRenderKey = null;
   }
 
   date() { return this.plugin.today().add(this.offset, "days"); }
@@ -283,8 +344,9 @@ export class SpiralView extends OB.ItemView {
     if (seq !== this._renderSeq) return;
     const gameLog = cfg.trackGames ? await this.plugin.gameLog() : null;
     if (seq !== this._renderSeq) return;
+    const hasFile = isVaultFile(file);
     let mirrored = null;
-    if (isVaultFile(file)) {
+    if (hasFile) {
       if (typeof this.plugin.readEffectiveJournal === "function") {
         mirrored = await this.plugin.readEffectiveJournal(file, { live: true });
       } else {
@@ -296,62 +358,86 @@ export class SpiralView extends OB.ItemView {
     }
     const effContent = mirrored ? mirrored.content : null;
     const mirrorMap = mirrored ? mirrored.mirrorMap : new Map();
-    const calSnap = isVaultFile(file) ? this.plugin.calendarFor(date) : null;
+    const calSnap = hasFile ? this.plugin.calendarFor(date) : null;
     const aiDayRaw = aiStore?.days?.[dayKey] || null;
     const gameDayRaw = (gameLog && gameLog.days[dayKey]) || null;
-    const deckBindings = isVaultFile(file) ? this.plugin.deckJournalBindings(dayKey, file.path) : null;
+    const deckBindings = hasFile ? this.plugin.deckJournalBindings(dayKey, file.path) : null;
     const containerW = root.clientWidth || this.containerEl?.clientWidth || 0;
     const labelPolicy = resolveSpiralLabelPolicy(cfg.showSpiralLabels, containerW, { dayRel: realRel, debug: this.plugin.debugSpiralLabels });
     const wideLabels = labelPolicy.show;
     const allow25d = this._is25dEffective(cfg);
     const renderCfg = allow25d === Boolean(cfg.spiralDepth25d) ? cfg : { ...cfg, spiralDepth25d: allow25d };
     const ai = projectAiDay(aiDayRaw, cfg);
-    const computeSig = isPastStatic && effContent != null
-      ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + (ai?.deckBlockKeys ? JSON.stringify([ai.deckBlockKeys, (ai.list || []).filter(x => ai.deckBlockKeys[x.sid]).map(x => [x.sid, x.segs])]) : "") })
+    const nowM = OB.moment();
+    const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
+    const agentDeck = this.plugin.agentDeck();
+    const rv = cfg.showReview !== false && realRel >= 0 && !playing ? this.plugin.reviewData() : null;
+    const computeSig = effContent != null
+      ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + (ai?.deckBlockKeys ? JSON.stringify([ai.deckBlockKeys, (ai.list || []).filter((x) => ai.deckBlockKeys[x.sid]).map((x) => [x.sid, x.segs])]) : "") })
       : null;
-    const pastRenderKey = isPastStatic && computeSig != null
+    const hasTaskTarget = Boolean(this._focusTaskTarget && (!this._focusTaskTarget.dayKey || this._focusTaskTarget.dayKey === dayKey) && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
+    const pinnedKeys = getPinnedTaskKeys(cfg.pinnedTasks, dayKey);
+    const pastRenderKey = isPastStatic && computeSig != null && !hasTaskTarget
       ? pastDayRenderSig({
-        computeSig,
-        cfg: renderCfg,
-        aiDay: aiDayRaw,
-        gameDay: gameDayRaw,
-        deckCount: deckBindings ? deckBindings.size : 0,
-        wideLabels,
-        labelWidthBucket: wideLabels ? Math.round(containerW / 24) : 0,
-        pinnedKeys: getPinnedTaskKeys(cfg.pinnedTasks, dayKey),
+        computeSig, cfg: renderCfg, aiDay: aiDayRaw, gameDay: gameDayRaw,
+        deckCount: deckBindings ? deckBindings.size : 0, wideLabels,
+        labelWidthBucket: wideLabels ? Math.round(containerW / 24) : 0, pinnedKeys,
       })
       : null;
+    const focusNowCfgActive = Boolean(cfg.spiralFocusNow) && realRel === 0 && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral;
+    const widthBucket = (wideLabels || hasTaskTarget || focusNowCfgActive) ? Math.round(containerW / 24) : 0;
+    const pomoSig = realRel === 0 ? [
+      cfg.pomodoro?.preset || "", cfg.pomodoro?.customMinutes || 0, (cfg.pomodoroHistory?.[dayKey] || []).length,
+      cfg.pomodoro?.active ? [cfg.pomodoro.active.id, cfg.pomodoro.active.start, cfg.pomodoro.active.dur, cfg.pomodoro.active.dayKey, cfg.pomodoro.active.task?.label || "", cfg.pomodoro.active.task?.line ?? -1] : null,
+    ] : null;
+    const focusSig = [
+      Boolean(this._focusShowRest), Boolean(this._forceFullSpiral),
+      hasTaskTarget ? [this._focusTaskTarget.key || "", this._focusTaskTarget.line ?? -1, this._focusTaskTarget.label || "", this._focusTaskTarget.dayKey || ""] : null,
+    ];
+    const rvSig = rv ? [rv.due ?? rv.comparedCount ?? 0, rv.done ?? rv.totalCount ?? 0, rv.total ?? rv.varianceMinutes ?? 0, rv.segs?.length || 0, rv.items?.length || 0] : null;
+    const renderKey = !playing ? spiralViewRenderSig({
+      dayKey, realRel, filePath: file?.path || "", hasFile, computeSig, cfg: renderCfg,
+      aiDay: aiDayRaw, aiLiveSig: buildLiveAiSig({ realRel, playing, aiDayRaw, deckBindings, agentDeck, plugin: this.plugin }),
+      gameDay: gameDayRaw, deckCount: deckBindings ? deckBindings.size : 0, hasDeck: Boolean(agentDeck),
+      wideLabels, widthBucket, pinnedKeys, nowMin: realRel === 0 ? realNow : null,
+      pomoSig, focusSig, rvSig, holdCount: this._upNextHold?.get(dayKey)?.size || 0,
+      debugLabels: Boolean(this.plugin.debugSpiralLabels), locale: getLocale(),
+    }) : null;
     if (!allow25d) this._spiral25dCam = null;
-    if (pastRenderKey && !force && !this._enter && this._lastPastRenderKey === pastRenderKey && root.childElementCount > 0) return;
+    const skipUnchanged = (renderKey && this._lastRenderKey === renderKey) || (pastRenderKey && this._lastPastRenderKey === pastRenderKey);
+    if (skipUnchanged && !force && !this._enter && !this._pendingFocusMorph && !this._pending25dEnter && root.childElementCount > 0) return;
     this._lastPastRenderKey = pastRenderKey;
+    this._lastRenderKey = renderKey;
 
     clearTimeout(this._hoverClose);
     this._hoverListeners?.abort();
     this._hoverListeners = null;
     this._spiral25dCleanup?.();
     this._spiral25dCleanup = null;
+    this._focusMorphCleanup?.();
+    this._focusMorphCleanup = null;
     this._exit25dTransition = null;
     this._exiting25d = false;
     if (cfg.spiralCollapsed || playing) this._pending25dEnter = false;
     this._clearPomoTimer();
     this._hideDotTip();
+    const prevScrollTop = !this._enter && root ? root.scrollTop : 0;
     root.empty();
     const enter = !!this._enter;
     this._enter = false;
     root.toggleClass("naut-enter", enter);
     root.toggleClass("naut-playing", playing);
     root.onclick = (e) => {
-      if (e.target?.closest?.(".naut-seg, .naut-seg-3d, .naut-hit, .naut-gap, .naut-slot, .naut-log, .naut-row, .naut-ai-col, .naut-proj-head")) {
+      if (e.target?.closest?.(".naut-seg, .naut-seg-3d, .naut-hit, .naut-gap, .naut-slot, .naut-focus-slot, .naut-focus-bar, .naut-focus-card, .naut-log, .naut-row, .naut-ai-col, .naut-proj-head")) {
         this.plugin.sound("tick");
       }
     };
     root.removeClass("naut-has-hot");
 
-    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d });
+    const focusNowActive = hasTaskTarget || (Boolean(cfg.spiralFocusNow) && realRel === 0 && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
+    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d, focusNowActive });
     if (hdr.missingFile) return;
 
-    const nowM = OB.moment();
-    const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
     const now = playing ? this._play : realNow;
     const dayRel = playing ? 0 : realRel;
     const bounds = resolveDayBounds(cfg, dayKey).bounds;
@@ -383,10 +469,8 @@ export class SpiralView extends OB.ItemView {
     }
 
     const catalog = aiStore?.agents || this.plugin._deckAgentCatalog || null;
-    const agentDeck = this.plugin.agentDeck();
     const journalLines = splitLines(effContent);
     const games = gameDayRaw || [];
-    const rv = cfg.showReview !== false && dayRel >= 0 ? this.plugin.reviewData() : null;
 
     const linked = new Map();
     const link = (item, el) => {
@@ -409,9 +493,9 @@ export class SpiralView extends OB.ItemView {
     const deck = dayRel === 0 && !playing ? agentDeck : null;
     const deckByBlock = new Map(), deckByKey = new Map();
     const stateOf = (sid) => {
-      const meta = sid && deck?.usage?.meta?.get(sid);
+      const meta = sid && (this.plugin?.agentDeckBridge?.getSessionMeta?.(sid) || deck?.usage?.meta?.get(sid) || deck?._rescanMeta?.get(sid));
       if (!meta) return null;
-      return (deck.applyExternalState?.(meta) || meta).state || null;
+      return (deck?.applyExternalState?.(meta) || meta).state || null;
     };
     if (deck) {
       for (const [sid, rec] of deckBindings) {
@@ -441,9 +525,13 @@ export class SpiralView extends OB.ItemView {
     const autoKeys = this.plugin.autoKeys(dayKey);
     this._sessionCtx = { file, dayKey, journalLines, deckBindings, aiDay: ai, aiOf, autoKeys, agentDeck };
 
-    const capSlot = root.createDiv();
-    const pomoSlot = dayRel === 0 && (cfg.showPomodoro !== false || Boolean(cfg.pomodoro?.active)) ? root.createDiv() : null;
-    const svgHost = cfg.spiralCollapsed
+    const focusItem = hasTaskTarget ? matchFocusTargetItem(this._focusTaskTarget, items) : null;
+    if (hasTaskTarget && !focusItem) this._focusTaskTarget = null;
+    const effectiveFocusActive = Boolean(focusItem) || (Boolean(cfg.spiralFocusNow) && realRel === 0 && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
+
+    const capSlot = effectiveFocusActive ? null : root.createDiv();
+    const pomoSlot = realRel === 0 && (cfg.showPomodoro !== false || Boolean(cfg.pomodoro?.active)) ? root.createDiv() : null;
+    const svgHost = cfg.spiralCollapsed || effectiveFocusActive
       ? null
       : prepareSvgHost({ root, showLabels: !playing && wideLabels, depth25d: allow25d });
 
@@ -465,7 +553,7 @@ export class SpiralView extends OB.ItemView {
       dayRel,
       playing,
       aiDay: ai,
-      aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, cfg) : null,
+      aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, cfg, this.plugin?.agentDeckBridge) : null,
       notePulses: allow25d ? collectDayNotePulses(this.app, dayKey, cfg) : [],
       cam25d: allow25d ? (this._spiral25dCam || null) : null,
       agentCatalog: catalog,
@@ -477,31 +565,49 @@ export class SpiralView extends OB.ItemView {
       debugSpiralLabels: this.plugin.debugSpiralLabels,
       measureLabels: svgHost?.measureLabels || null,
     });
-
-    const capRefs = renderCapacitySection({
-      root: capSlot,
-      plugin: this.plugin,
-      file,
-      date,
-      cfg,
-      cap: scene.capacity,
-      rawGaps: scene.rawGaps,
-      items,
-      orphans,
-      plan,
-      effContent,
-      M,
-      cal,
-      games,
-      bounds,
-      now,
-      dayRel,
-      rv,
-    });
-
-    if (pomoSlot) renderPomodoroBar({ root: pomoSlot, view: this, plugin: this.plugin, dayKey, cfg });
+    this._lastSpiralScene = scene;
 
     const pStep = Number(cfg.progressStep) || 25;
+    const pendingMorph = this._pendingFocusMorph;
+    this._pendingFocusMorph = null;
+
+    const capCommon = { plugin: this.plugin, file, date, cfg, cap: scene.capacity, rawGaps: scene.rawGaps, items, orphans, plan, effContent, M, cal, games, bounds, now, dayRel, rv };
+    if (effectiveFocusActive) {
+      if (pomoSlot) renderPomodoroBar({ root: pomoSlot, view: this, plugin: this.plugin, dayKey, cfg });
+      const aiSessions = focusItem ? this.resolveTaskSessions(focusItem) : [];
+      const focusGoal = focusItem && focusItem.line != null ? goalUnder(journalLines, focusItem.line) : "";
+      const focusModel = buildFocusNowModel({ scene, items, plan, now, dayRel, depth25d: allow25d, deckStateOf, focusItem, aiSessions, containerW, focusGoal, autoKeys });
+      this._lastFocusModel = focusModel;
+      const focusRes = renderFocusNowSection({
+        root, focusModel, view: this, plugin: this.plugin, file, date, dayKey,
+        bounds, items, autoKeys, pStep, journalLines, now, dayRel, agentDeck, deckBindings, aiName, link,
+      });
+      if (pendingMorph?.direction === "enter" && allow25d && focusRes?.stage && focusRes?.svg) {
+        focusRes.svg.style.opacity = "0";
+        this._focusMorphCleanup = playFocusMorph25d({
+          stage: focusRes.stage, targetSvg: focusRes.svg, spiralScene: pendingMorph.scene, spiralCam: pendingMorph.cam,
+          focusModel, palette: pendingMorph.palette, direction: "enter",
+          onDone: () => { this._focusMorphCleanup = null; focusRes.svg.style.opacity = ""; },
+        });
+      }
+      const restOpen = Boolean(this._focusShowRest);
+      const restBtn = root.createEl("button", {
+        cls: "naut-focus-more-btn" + (restOpen ? " is-open" : ""),
+        text: restOpen ? `${t("spiral.focus_hide_rest")} ▾` : `${t("spiral.focus_show_rest_tpl", { v0: focusModel.restCount })} ▸`,
+        attr: { type: "button" },
+      });
+      restBtn.onclick = () => { this._focusShowRest = !restOpen; this.render({ force: true }); };
+      if (!restOpen) {
+        if (prevScrollTop > 0 && root) root.scrollTop = prevScrollTop;
+        return;
+      }
+      renderCapacitySection({ root: root.createDiv(), ...capCommon });
+    }
+
+    const capRefs = effectiveFocusActive ? null : renderCapacitySection({ root: capSlot, ...capCommon });
+
+    if (pomoSlot && !effectiveFocusActive) renderPomodoroBar({ root: pomoSlot, view: this, plugin: this.plugin, dayKey, cfg });
+
     let svgCtl = null;
     if (svgHost) {
       svgCtl = renderSpiralSvg({
@@ -537,6 +643,22 @@ export class SpiralView extends OB.ItemView {
       if (playing && svgCtl.setHoverStatus) {
         const moment = scene.describeMoment(now, plan);
         svgCtl.setHoverStatus(moment?.time || "", moment?.text || "", moment?.sub || "");
+      }
+      if (pendingMorph?.direction === "exit" && allow25d && scene.mesh25d) {
+        svgHost.svg.style.opacity = "0";
+        this._focusMorphCleanup = playFocusMorph25d({
+          stage: svgHost.stage,
+          targetSvg: svgHost.svg,
+          spiralScene: scene,
+          spiralCam: pendingMorph.cam,
+          focusModel: pendingMorph.focusModel,
+          palette: pendingMorph.palette,
+          direction: "exit",
+          onDone: () => {
+            this._focusMorphCleanup = null;
+            svgHost.svg.style.opacity = "";
+          },
+        });
       }
     }
 
@@ -625,6 +747,7 @@ export class SpiralView extends OB.ItemView {
         if (!el.style.getPropertyValue("--naut-i")) el.style.setProperty("--naut-i", String(Math.min(i, 18)));
       });
     }
+    if (prevScrollTop > 0 && root) root.scrollTop = prevScrollTop;
   }
 
   _mutateUpNext(file, dayKey, item, mutate) { return mutateUpNextLine(this, file, dayKey, item, mutate); }
@@ -655,7 +778,7 @@ export class SpiralView extends OB.ItemView {
     const deckSessions = ctx.file?.path && item.line != null && lines
       ? (this.plugin?.agentDeckBridge?.sessionsAtTask?.(ctx.file.path, item.line, lines) || [])
       : [];
-    const sessionMeta = (sid) => ctx.agentDeck?.usage?.meta?.get(sid) || this.plugin?._ai?.live?.get(sid) || null;
+    const sessionMeta = (sid) => this.plugin?.agentDeckBridge?.getSessionMeta?.(sid) || ctx.agentDeck?.usage?.meta?.get(sid) || ctx.agentDeck?._rescanMeta?.get(sid) || this.plugin?._ai?.live?.get(sid) || null;
     const fallbackSessions = typeof ctx.aiOf === "function" ? ctx.aiOf(item) : [];
     const isAuto = Boolean(item.auto || isAutoTask(item, ctx.autoKeys));
     return resolveTaskAgentSessions({

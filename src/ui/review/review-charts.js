@@ -5,6 +5,7 @@ import { AI_PROJ_OTHER_KEY } from "../../core/overview.js";
 import { splitList } from "../../core/path-utils.js";
 import { dur, pad } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
+import { openAgentDeckBoardOrPrompt, resolveReviewDeckStatus } from "../modals/agent-deck-modal.js";
 import {
   createChartExportButton,
   drawCanvasRedactedText,
@@ -12,8 +13,8 @@ import {
   exportSvgChart,
   openChartExportMenu,
   readChartThemePalette,
-} from "../chart-export.js";
-import { parseSvgViewBox, prepareExportSvgClone, resolveExportRedactSetting } from "../spiral/export-image.js";
+} from "../export/chart-export.js";
+import { parseSvgViewBox, prepareExportSvgClone, resolveExportRedactSetting } from "../export/primitives.js";
 
 function slugKey(data) {
   return String(data?.label || data?.mode || "period")
@@ -234,20 +235,14 @@ export function renderProjectAlignmentChart(parent, { data, maturity, cfg, plugi
     ];
     const segDefs = hasManualPlan ? allSegDefs : allSegDefs.filter(([f]) => f === "journaledAiMin" || f === "unlinkedMin");
 
-    const canOpenBoard = Boolean(
-      plugin?.agentDeckBridge?.canOpenProjectBoard?.()
-      || typeof plugin?.agentDeck?.()?.openProjectTaskBoard === "function",
-    );
+    const boardReady = resolveReviewDeckStatus(plugin, "project_board").ready;
+    const hasBoardBtn = rows.some((p) => p.key !== AI_PROJ_OTHER_KEY);
     const hasDelta = rows.some((p) => p.key !== AI_PROJ_OTHER_KEY && (p.isNew || (p.deltaPct != null && Math.abs(p.deltaPct) >= 15)));
-    const listEl = card.createDiv({ cls: `naut-rev-proj-list${hasDelta ? " has-delta" : ""}${canOpenBoard ? " has-board" : ""}` });
-    const openBoard = (opts) => (
-      plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts)
-      || plugin?.agentDeck?.()?.openProjectTaskBoard?.(opts)
-    );
+    const listEl = card.createDiv({ cls: `naut-rev-proj-list${hasDelta ? " has-delta" : ""}${hasBoardBtn ? " has-board" : ""}` });
 
     for (const p of rows) {
       const canJump = p.key !== AI_PROJ_OTHER_KEY && typeof onJumpOverview === "function";
-      const showBoardBtn = canOpenBoard && p.key !== AI_PROJ_OTHER_KEY;
+      const showBoardBtn = p.key !== AI_PROJ_OTHER_KEY;
       const rowHintParts = [p.name];
       if (p.goals) rowHintParts.push(`Goals: ${p.goals}`);
       else if (p.ruleSummary) rowHintParts.push(p.ruleSummary);
@@ -299,11 +294,11 @@ export function renderProjectAlignmentChart(parent, { data, maturity, cfg, plugi
         const bBtn = rowEl.createEl("button", {
           cls: "naut-ov-mini-btn naut-rev-proj-board-btn",
           text: t("reviewView.open_project_board"),
-          attr: { type: "button", title: `${p.name} · ${t("reviewView.sig_jump_board")}` },
+          attr: { type: "button", title: `${p.name} · ${t(boardReady ? "reviewView.sig_jump_board" : "deckPrompt.board_requires_tip")}` },
         });
         bBtn.onclick = (ev) => {
           ev?.stopPropagation?.();
-          openBoard({ project: p.name, cwd: p.cwd || "", notePath: p.notePath || "", viewMode: p.hasLiveBlocker ? "decision" : "board" });
+          openAgentDeckBoardOrPrompt(plugin, { project: p.name, cwd: p.cwd || "", notePath: p.notePath || "", viewMode: p.hasLiveBlocker ? "decision" : "board" });
         };
       }
     }

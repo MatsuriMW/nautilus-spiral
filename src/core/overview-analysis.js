@@ -1,7 +1,7 @@
 import { t } from "../i18n/index.js";
 import { DEFAULTS } from "./constants.js";
 import { halfHourBinsForSeg, inWin, median } from "./overview.js";
-import { dur, normalize, pad } from "./time.js";
+import { clock, dur, normalize, pad } from "./time.js";
 
 export const OVERVIEW_META_VERSION = 1;
 
@@ -13,11 +13,6 @@ export const DEFAULT_OVERVIEW_META = {
   ctx: [],
   exps: [],
   goals: {},
-};
-
-const hm = (m) => {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
 };
 
 const mad = (xs, med) => median(xs.map((x) => Math.abs(x - med)));
@@ -92,13 +87,13 @@ export function anomaliesOf(days = [], todayStr = "") {
     const why = [];
     if (d.first != null && Math.abs(d.first - F.m) > Math.max(150, 2.5 * F.s)) {
       why.push(t(d.first > F.m ? "overview.anom_start_late_tpl" : "overview.anom_start_early_tpl", {
-        v0: hm(d.first),
+        v0: clock(d.first),
         v1: dur(Math.abs(d.first - F.m)),
       }));
     }
     if (d.last != null && Math.abs(d.last - L.m) > Math.max(150, 2.5 * L.s)) {
       why.push(t(d.last > L.m ? "overview.anom_end_late_tpl" : "overview.anom_end_early_tpl", {
-        v0: hm(d.last),
+        v0: clock(d.last),
         v1: dur(Math.abs(d.last - L.m)),
       }));
     }
@@ -168,7 +163,7 @@ export function computePhases(days = [], phaseNames = {}) {
     const key = days[p.a].date;
     const autoName = p.type === "gap"
       ? t("overview.phase_gap_name")
-      : t("overview.phase_start_tpl", { v0: hm(p.med) });
+      : t("overview.phase_start_tpl", { v0: clock(p.med) });
     return { ...p, key, name: phaseNames[key] || autoName };
   });
 }
@@ -277,7 +272,7 @@ export function computeCorrelations(days = [], ratings = {}) {
 
 export function formatCorrValue(v, kind) {
   if (v == null) return "—";
-  if (kind === "time") return hm(v);
+  if (kind === "time") return clock(v);
   if (kind === "dur") return dur(v);
   return t("overview.items_count_tpl", { v0: Math.round(v) });
 }
@@ -434,7 +429,7 @@ export function computeCompareSummary(A, B, meta = DEFAULT_OVERVIEW_META, cfg = 
   const a = setMetrics(A, meta, cfg);
   const b = setMetrics(B, meta, cfg);
   const pct = (x) => (x == null ? "—" : `${Math.round(x * 100)}%`);
-  const tm = (x) => (x == null ? "—" : hm(x));
+  const tm = (x) => (x == null ? "—" : clock(x));
   const fmtSignedMin = (d) => (d == null ? "—" : Math.abs(d) < 1 ? "±0" : `${d > 0 ? "+" : "−"}${dur(Math.abs(d))}`);
   const fmtSignedNum = (d, dec = 1) => (d == null ? "—" : Math.abs(d) < 0.05 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(dec)}`);
   const fmtSignedPp = (d) => (d == null ? "—" : Math.round(d * 100) === 0 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(Math.round(d * 100))}pp`);
@@ -516,7 +511,7 @@ export function buildFindings(rangeDays, allDays, phases, anomalies, correlation
         title: t("overview.find_phase_title_tpl", { v0: allDays[p.a].date.slice(5), v1: p.name }),
         desc: p.type === "gap"
           ? t("overview.find_phase_gap_desc")
-          : t("overview.find_phase_data_desc_tpl", { v0: prevP.med != null ? hm(prevP.med) : "—", v1: hm(p.med) }),
+          : t("overview.find_phase_data_desc_tpl", { v0: prevP.med != null ? clock(prevP.med) : "—", v1: clock(p.med) }),
         sparkVals: allDays.slice(Math.max(0, p.a - 20), Math.min(allDays.length, p.a + 20)).map((d) => d.first),
         sparkFlags: [],
         btn: t("overview.find_btn_phase"),
@@ -604,19 +599,19 @@ export function buildSuggestions(rangeDays, nudges = [], dayStartMin = 420) {
     const [bs, bn] = busiestWindow(doneT, 180);
     const nudgeIn = nudges.map((m) => doneT.filter((tm) => inWin(tm, [(m - 60 + 1440) % 1440, (m + 60) % 1440])).length / doneT.length);
     const worst = nudgeIn.indexOf(Math.min(...nudgeIn));
-    const shifted = hm((bs - 30 + 1440) % 1440);
+    const shifted = clock((bs - 30 + 1440) % 1440);
     const nextNudges = [...nudges];
     nextNudges[worst] = (bs - 30 + 1440) % 1440;
-    const nudgeStr = nextNudges.map(hm).join(", ");
+    const nudgeStr = nextNudges.map(clock).join(", ");
     const mainTxt = mainT.length
-      ? t("overview.sugg_main_count_tpl", { v0: mainT.length, v1: hm(median(mainT)) })
+      ? t("overview.sugg_main_count_tpl", { v0: mainT.length, v1: clock(median(mainT)) })
       : t("overview.sugg_main_few");
     out.push({
       mark: nudgeIn[worst] < 0.1,
-      title: t("overview.sugg_peak_title_tpl", { v0: hm(bs), v1: hm(bs + 180), v2: Math.round((bn / doneT.length) * 100) }),
+      title: t("overview.sugg_peak_title_tpl", { v0: clock(bs), v1: clock(bs + 180), v2: Math.round((bn / doneT.length) * 100) }),
       why: t("overview.sugg_peak_why_tpl", {
-        v0: nudges.map(hm).join("、"),
-        v1: hm(nudges[worst]),
+        v0: nudges.map(clock).join("、"),
+        v1: clock(nudges[worst]),
         v2: Math.round(nudgeIn[worst] * 100),
         v3: mainTxt,
       }),
@@ -639,7 +634,7 @@ export function buildSuggestions(rangeDays, nudges = [], dayStartMin = 420) {
     const h0 = Math.max(0, Math.floor(med / 60) % 24 - 2);
     out.push({
       mark: Math.abs(drift) >= 60 || med - dayStartMin >= 120,
-      title: t("overview.sugg_start_title_tpl", { v0: hm(med), v1: hm(dayStartMin), v2: dur(Math.max(0, med - dayStartMin)) }),
+      title: t("overview.sugg_start_title_tpl", { v0: clock(med), v1: clock(dayStartMin), v2: dur(Math.max(0, med - dayStartMin)) }),
       why: t("overview.sugg_start_why_tpl", { v0: rangeDays.length, v1: driftTxt, v2: q, v3: dur(Math.max(0, med - dayStartMin)) }),
       warn: t("overview.sugg_start_warn_tpl", { v0: pad(h0) }),
       win: [(Math.floor(med / 60) * 60) % 1440, (Math.floor(med / 60) * 60 + 120) % 1440],
@@ -651,12 +646,12 @@ export function buildSuggestions(rangeDays, nudges = [], dayStartMin = 420) {
   if (withLast.length >= 5) {
     const maxLastDay = lateDays.length ? lateDays.reduce((a, d) => (d.last > a.last ? d : a)) : null;
     const lateTail = maxLastDay
-      ? t("overview.sugg_late_max_tpl", { v0: maxLastDay.date.slice(5), v1: hm(maxLastDay.last) })
+      ? t("overview.sugg_late_max_tpl", { v0: maxLastDay.date.slice(5), v1: clock(maxLastDay.last) })
       : "";
     out.push({
       mark: lateDays.length / withLast.length > 0.4,
       title: t("overview.sugg_late_title_tpl", { v0: lateDays.length, v1: withLast.length }),
-      why: t("overview.sugg_late_why_tpl", { v0: hm(median(withLast.map((d) => d.last))), v1: lateTail }),
+      why: t("overview.sugg_late_why_tpl", { v0: clock(median(withLast.map((d) => d.last))), v1: lateTail }),
       win: [0, 180],
     });
   }

@@ -4,10 +4,11 @@ import {
   buildDialPlaybackFrames,
   dialPlaybackDurationMs,
   dialPlaybackEase,
+  f1,
   groupDialUnits,
   polarPoint,
 } from "../../core/overview.js";
-import { pad } from "../../core/time.js";
+import { clock } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
 import { updateDialGravity } from "./gravity.js";
 
@@ -15,12 +16,6 @@ const DIAL_C = 320;
 const DIAL_RIN = 96;
 const DIAL_ROUT = 262;
 const PETAL_LEN = 24;
-const f1 = (n) => n.toFixed(1);
-
-function hm(m) {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-}
 
 /**
  * Manage concentric dial growth-ring playback (`年轮生长回放`) inside the Overview stage.
@@ -82,7 +77,7 @@ export function createDialPlayback({ zoomBar, svg, dial3d = null, state, plugin,
         primary: snapshot.finalFrame?.primary || null,
         ai: snapshot.finalFrame?.ai || null,
         dialC: DIAL_C,
-        hm,
+        hm: clock,
         mini: false,
         hasWin: Boolean(state.win),
       });
@@ -181,7 +176,7 @@ export function createDialPlayback({ zoomBar, svg, dial3d = null, state, plugin,
         primary: frame.primary,
         ai: frame.ai,
         dialC: DIAL_C,
-        hm,
+        hm: clock,
         mini: false,
         hasWin: Boolean(state.win),
       });

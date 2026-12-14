@@ -1,10 +1,9 @@
 import { t } from "../../i18n/index.js";
-import { computeRhythmGravity } from "../../core/overview.js";
+import { computeRhythmGravity, f1 } from "../../core/overview.js";
 import { svgEl } from "../dom-helpers.js";
 
 const GRAVITY_R = 35;
 const GRAVITY_MAX_OFF = 22;
-const f1 = (n) => n.toFixed(1);
 
 /**
  * Render the centered reference circle, rhythm gravity ring(s), needle, and readout in the dial core.

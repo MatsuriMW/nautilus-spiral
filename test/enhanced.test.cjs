@@ -1405,6 +1405,20 @@ const { DEFAULTS } = C;
         fakeWin.matchMedia = prevMatchMedia;
       }
 
+      // Today (offset = 0) skips redundant DOM teardown on unchanged idle refreshes, and invalidates cleanly on non-forced state changes
+      view.offset = 0;
+      await view.render({ force: true });
+      const svgInitial = findByCls(root, 'naut-svg')[0];
+      assert.ok(svgInitial, 'today renders spiral SVG');
+      await view.render();
+      assert.equal(findByCls(root, 'naut-svg')[0], svgInitial, 'idle refresh on today skips redundant DOM rebuild');
+      p.settings.pinnedTasks = { [ymdToday]: ['今日推进'] };
+      await view.render();
+      const svgAfterPin = findByCls(root, 'naut-svg')[0];
+      assert.notEqual(svgAfterPin, svgInitial, 'non-forced render invalidates via spiralViewRenderSig when pinnedTasks change');
+      await view.render();
+      assert.equal(findByCls(root, 'naut-svg')[0], svgAfterPin, 'subsequent idle refresh caches pinned today render');
+
       // Closing the view also clears any cached 2.5D camera
       view._spiral25dCam = { yaw: 0.7, zoom: 1.5, panX: 10, panY: -5 };
       await view.onClose();

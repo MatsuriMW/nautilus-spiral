@@ -1,62 +1,42 @@
 import * as OB from "obsidian";
-import { t } from "../i18n/index.js";
-import { findPersonNameSpans } from "../core/name-redact.js";
-import { splitList } from "../core/path-utils.js";
+import { t } from "../../i18n/index.js";
+import { findPersonNameSpans } from "../../core/name-redact.js";
+import { splitList } from "../../core/path-utils.js";
 import {
   drawCanvasMosaicPill,
+  drawExportBrandMark,
+  fitCanvasText,
+  isProExportActive,
   parseSvgViewBox,
   prepareExportSvgClone,
+  resolveExportFontFamily,
   resolveExportRedactSetting,
+  resolveOpaqueBaseBg,
   triggerBlobDownload,
-} from "./spiral/export-image.js";
-
-function fitText(ctx, text, maxWidth) {
-  const s = String(text || "");
-  if (!s || !(maxWidth > 0) || ctx.measureText(s).width <= maxWidth) return s;
-  let lo = 0;
-  let hi = s.length;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (ctx.measureText(`${s.slice(0, mid)}…`).width <= maxWidth) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo > 0 ? `${s.slice(0, lo)}…` : "…";
-}
+} from "./primitives.js";
+import { readNautTheme } from "../theme-tokens.js";
 
 /**
  * Read theme-aware paper/ink palette tokens for exported charts.
  */
 export function readChartThemePalette(win, hostEl) {
-  const getCS = win?.getComputedStyle || (typeof getComputedStyle === "function" ? getComputedStyle : null);
-  const cs = getCS && hostEl ? getCS(hostEl) : null;
-  const g = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
-  const bg = g("--naut-bg", g("--background-primary", "#ffffff"));
-  const bg2 = g("--naut-bg-2", g("--background-secondary", "#f5f6f8"));
-  const border = g("--naut-border", g("--background-modifier-border", "#e0e2e6"));
-  const text = g("--naut-text", g("--text-normal", "#222222"));
-  const muted = g("--naut-text-muted", g("--text-muted", "#5c6370"));
-  const faint = g("--naut-text-faint", g("--text-faint", "#8b919d"));
-  const main = g("--naut-main", "#cf4d4a");
-  const task = g("--naut-task", "#5c86b4");
-  const done = g("--naut-kw-done", "#629c7f");
-  const orange = g("--naut-orange", "#bf7a45");
-  const ai = g("--naut-ai-claude", "#d97757");
-  const docEl = hostEl?.ownerDocument?.body;
-  const isDark = Boolean(docEl?.classList?.contains?.("theme-dark"));
+  const pal = readNautTheme(hostEl, win);
   return {
-    bg,
-    bg2,
-    border,
-    text,
-    muted,
-    faint,
-    main,
-    task,
-    done,
-    orange,
-    ai,
-    isDark,
-    fontFam: cs?.fontFamily || "sans-serif",
+    bg: pal.bg,
+    baseBg: resolveOpaqueBaseBg(hostEl?.ownerDocument) || pal.baseBg,
+    bg2: pal.bg2,
+    border: pal.border,
+    text: pal.text,
+    muted: pal.muted,
+    faint: pal.faint,
+    main: pal.main,
+    task: pal.task,
+    done: pal.kwDone,
+    orange: pal.orange,
+    ai: pal.agents.claude,
+    proSage: pal.proSage,
+    isDark: pal.isDark,
+    fontFam: resolveExportFontFamily(pal.computedFont),
   };
 }
 
@@ -76,7 +56,7 @@ export function drawCanvasRedactedText(ctx, text, {
 } = {}) {
   const raw = String(text || "");
   if (!raw) return 0;
-  const vis = maxWidth > 0 ? fitText(ctx, raw, maxWidth) : raw;
+  const vis = maxWidth > 0 ? fitCanvasText(ctx, raw, maxWidth) : raw;
   const spans = redactNames ? findPersonNameSpans(vis, { customNames }) : [];
   if (!spans.length) {
     ctx.fillStyle = color;
@@ -84,8 +64,7 @@ export function drawCanvasRedactedText(ctx, text, {
     return ctx.measureText(vis).width;
   }
   const visLimit = vis !== raw && vis.endsWith("…") ? vis.length - 1 : vis.length;
-  let curX = x;
-  let pos = 0;
+  let curX = x, pos = 0;
   const pillH = Math.max(8, fontSize * 1.15);
   const radius = Math.max(2, Math.round(fontSize * 0.22));
   for (const sp of spans) {
@@ -146,8 +125,7 @@ async function canvasToBytes(canvas) {
   }
   const dataUrl = typeof canvas?.toDataURL === "function" ? canvas.toDataURL("image/png") : "";
   const b64 = dataUrl.split(",")[1] || "";
-  const bytes = decodeBase64ToBytes(b64);
-  return { blob: null, bytes, dataUrlFallback: () => dataUrl };
+  return { blob: null, bytes: decodeBase64ToBytes(b64), dataUrlFallback: () => dataUrl };
 }
 
 async function deliverChartExport({ plugin, doc, bytes, blob, dataUrlFallback, filename, mode, shouldRedact }) {
@@ -165,34 +143,31 @@ async function deliverChartExport({ plugin, doc, bytes, blob, dataUrlFallback, f
   return true;
 }
 
-function drawExportHeader(ctx, {
-  width,
-  padX,
-  headH,
-  title,
-  subtitle,
-  pal,
-  shouldRedact,
-  customNames,
-}) {
+function drawExportHeader(ctx, { width, padX, headH, title, subtitle, pal, shouldRedact, customNames, showPro = true }) {
   const titleSize = Math.max(18, Math.round(headH * 0.30));
   const subSize = Math.max(13, Math.round(headH * 0.21));
-  const brandSize = Math.max(13, Math.round(headH * 0.20));
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "right";
-  ctx.fillStyle = pal.faint;
-  ctx.font = `500 ${brandSize}px ${pal.fontFam}`;
-  const brandText = "Nautilus Spiral";
-  const brandW = ctx.measureText(brandText).width;
-  ctx.fillText(brandText, width - padX, Math.round(headH * (subtitle ? 0.36 : 0.52)));
+  const brandSize = Math.max(14, Math.round(headH * 0.22));
+  const headerMidY = Math.round(headH * (subtitle ? 0.35 : 0.52));
+  const { width: brandW } = drawExportBrandMark(ctx, {
+    rightX: width - padX,
+    midY: headerMidY,
+    brandSize,
+    maxWidth: Math.round((width - padX * 2) * 0.48),
+    textCol: pal.text,
+    mutedCol: pal.muted,
+    faintCol: pal.faint,
+    proCol: pal.proSage,
+    showPro,
+  });
 
   const leftAvail = Math.max(120, width - padX * 2 - brandW - 18);
+  ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   if (title) {
     ctx.font = `600 ${titleSize}px ${pal.fontFam}`;
     drawCanvasRedactedText(ctx, title, {
       x: padX,
-      y: Math.round(headH * (subtitle ? 0.34 : 0.52)),
+      y: headerMidY,
       maxWidth: leftAvail,
       fontSize: titleSize,
       color: pal.text,
@@ -323,12 +298,12 @@ export async function exportCanvasChart({
     if (isDark) pal.isDark = true;
 
     const { shouldRedact, names } = resolveRedactionOpts(plugin, redactNames, customNames);
+    const showPro = isProExportActive(plugin, { forcePro: true });
     let drawW = logicalWidth > 0 ? Math.round(logicalWidth * 2) : (targetCanvas?.width || 1200);
     let drawH = logicalHeight > 0 ? Math.round(logicalHeight * 2) : (targetCanvas?.height || 680);
     if (targetCanvas && !(logicalWidth > 0) && targetCanvas.width > 0 && targetCanvas.width < 900) {
-      const k = 2;
-      drawW = Math.round(targetCanvas.width * k);
-      drawH = Math.round(targetCanvas.height * k);
+      drawW = Math.round(targetCanvas.width * 2);
+      drawH = Math.round(targetCanvas.height * 2);
     }
     const baseEdge = Math.max(drawW, drawH, 720);
     const padX = Math.round(baseEdge * 0.036);
@@ -341,9 +316,11 @@ export async function exportCanvasChart({
     const ctx = out.getContext("2d");
     if (!ctx) return false;
 
+    ctx.fillStyle = pal.baseBg || (pal.isDark ? "#1e1e1e" : "#ffffff");
+    ctx.fillRect(0, 0, out.width, out.height);
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, out.width, out.height);
-    drawExportHeader(ctx, { width: out.width, padX, headH, title, subtitle, pal, shouldRedact, customNames: names });
+    drawExportHeader(ctx, { width: out.width, padX, headH, title, subtitle, pal, shouldRedact, customNames: names, showPro });
 
     if (typeof drawFn === "function") {
       ctx.save();
@@ -359,14 +336,7 @@ export async function exportCanvasChart({
     }
 
     const encoded = await canvasToBytes(out);
-    const delivered = await deliverChartExport({
-      plugin,
-      doc: hostDoc,
-      ...encoded,
-      filename,
-      mode,
-      shouldRedact,
-    });
+    const delivered = await deliverChartExport({ plugin, doc: hostDoc, ...encoded, filename, mode, shouldRedact });
     return delivered ? { ok: true, width: out.width, height: out.height, bytes: encoded.bytes, filename } : false;
   } catch (err) {
     console.error("[nautilus-spiral] canvas chart export failed", err);
@@ -401,6 +371,7 @@ export async function exportSvgChart({
   try {
     const pal = readChartThemePalette(hostWin, hostEl || svg);
     const { shouldRedact, names } = resolveRedactionOpts(plugin, redactNames, customNames);
+    const showPro = isProExportActive(plugin, { forcePro: true });
     const { img, drawW, drawH } = await rasterizeSvgElement(svg, {
       win: hostWin,
       pal,
@@ -421,20 +392,15 @@ export async function exportSvgChart({
     const ctx = out.getContext("2d");
     if (!ctx) return false;
 
+    ctx.fillStyle = pal.baseBg || (pal.isDark ? "#1e1e1e" : "#ffffff");
+    ctx.fillRect(0, 0, out.width, out.height);
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, out.width, out.height);
-    drawExportHeader(ctx, { width: out.width, padX, headH, title, subtitle, pal, shouldRedact, customNames: names });
+    drawExportHeader(ctx, { width: out.width, padX, headH, title, subtitle, pal, shouldRedact, customNames: names, showPro });
     ctx.drawImage(img, padX, headH, drawW, drawH);
 
     const encoded = await canvasToBytes(out);
-    const delivered = await deliverChartExport({
-      plugin,
-      doc: hostDoc,
-      ...encoded,
-      filename,
-      mode,
-      shouldRedact,
-    });
+    const delivered = await deliverChartExport({ plugin, doc: hostDoc, ...encoded, filename, mode, shouldRedact });
     return delivered ? { ok: true, width: out.width, height: out.height, bytes: encoded.bytes, filename } : false;
   } catch (err) {
     console.error("[nautilus-spiral] svg chart export failed", err);
@@ -465,17 +431,14 @@ export async function exportCompareChart({
   try {
     const pal = readChartThemePalette(hostWin, hostEl || svgA);
     const { shouldRedact, names } = resolveRedactionOpts(plugin);
+    const showPro = isProExportActive(plugin, { forcePro: true });
     const [rA, rB, rD] = await Promise.all([
       rasterizeSvgElement(svgA, { win: hostWin, pal, shouldRedact, customNames: names, maxEdge: 640 }),
       rasterizeSvgElement(svgB, { win: hostWin, pal, shouldRedact, customNames: names, maxEdge: 640 }),
       rasterizeSvgElement(svgD, { win: hostWin, pal, shouldRedact, customNames: names, maxEdge: 640 }),
     ]);
 
-    const cellW = 540;
-    const gap = 24;
-    const padX = 40;
-    const headH = 92;
-    const subLblH = 30;
+    const cellW = 540, gap = 24, padX = 40, headH = 92, subLblH = 30;
     const outW = padX * 2 + cellW * 3 + gap * 2;
     const outH = headH + subLblH + cellW + 32;
     const out = hostDoc.createElement("canvas");
@@ -484,9 +447,11 @@ export async function exportCompareChart({
     const ctx = out.getContext("2d");
     if (!ctx) return false;
 
+    ctx.fillStyle = pal.baseBg || (pal.isDark ? "#1e1e1e" : "#ffffff");
+    ctx.fillRect(0, 0, outW, outH);
     ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, outW, outH);
-    drawExportHeader(ctx, { width: outW, padX, headH, title, subtitle, pal, shouldRedact, customNames: names });
+    drawExportHeader(ctx, { width: outW, padX, headH, title, subtitle, pal, shouldRedact, customNames: names, showPro });
 
     const panels = [
       { res: rA, lbl: labelA },
@@ -577,11 +542,7 @@ export function createChartExportButton(parent, { doc = null, title = "", onClic
 export function mountOverviewDialExport({ zoomBar, dialWrap, dialSvg, cycSvg, dial3d, state, plugin, signal }) {
   if (!zoomBar) return null;
   const doc = zoomBar.ownerDocument;
-  const btn = createChartExportButton(zoomBar, {
-    doc,
-    cls: "naut-ov-export-btn",
-    title: t("chart.export_tip"),
-  });
+  const btn = createChartExportButton(zoomBar, { doc, cls: "naut-ov-export-btn", title: t("chart.export_tip") });
   const handler = (ev) => {
     const days = state.model?.days || [];
     const r0 = Math.max(0, state.end - state.N + 1);
@@ -626,17 +587,9 @@ export function mountOverviewDialExport({ zoomBar, dialWrap, dialSvg, cycSvg, di
         mode,
       });
     };
-    openChartExportMenu({
-      event: ev,
-      targetEl: btn,
-      onCopy: () => runExport("copy"),
-      onSave: () => runExport("save"),
-    });
+    openChartExportMenu({ event: ev, targetEl: btn, onCopy: () => runExport("copy"), onSave: () => runExport("save") });
   };
-  if (typeof btn.addEventListener === "function") {
-    btn.addEventListener("click", handler, { signal });
-  } else {
-    btn.onclick = handler;
-  }
+  if (typeof btn.addEventListener === "function") btn.addEventListener("click", handler, { signal });
+  else btn.onclick = handler;
   return btn;
 }

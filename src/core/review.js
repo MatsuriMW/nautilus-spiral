@@ -1,20 +1,32 @@
-import { projectDeckWork } from "./deck-work.js";
 import {
   buildProjectDeepInsights,
   computeProjectDeltas,
   computeProjectSwitchingMetrics,
   formatProjectReviewPromptLines,
-  resolveDeckProject,
 } from "./deck-projects.js";
 import { t } from "../i18n/index.js";
 import { DEFAULTS, REVIEW_REASON_MAP, getReviewReasons } from "./constants.js";
-import { aiAgent, aiFor, fmtTok, projectAiDay, tokUsed } from "./ai-core.js";
-import { isCarriedOverLabel, isCountedDoneTask, isReviewItem, isScheduledTask, mainOf, markMain, parseJournal, parseLink, subtree } from "./journal.js";
-import { AI_PROJ_OTHER_KEY, extractAiProjectName, normalizeAiProjectName } from "./overview.js";
-import { pathBase, splitList } from "./path-utils.js";
-import { applyWork, hasRecordedTaskWork, isAutoTask, pastGaps, resolveTaskActualMinutes, resolveTaskWorkSegments } from "./schedule.js";
-import { resolveDayBounds, cleanLabel, dayCutoffMinutes, dur, isoWeekFromDayStr, subtract, unionMin, unionSegs, workKey } from "./time.js";
-import { splitLines } from "./tokens.js";
+import { fmtTok } from "./ai-core.js";
+import { isCountedDoneTask } from "./journal.js";
+import { AI_PROJ_OTHER_KEY } from "./overview.js";
+import { splitList } from "./path-utils.js";
+import { hasRecordedTaskWork, isAutoTask, resolveTaskActualMinutes } from "./schedule.js";
+import { cleanLabel, dur, workKey } from "./time.js";
+import {
+  computeHourlyConcurrency,
+  correlateDayAgentSessions,
+  extractCats,
+  extractReviewDayFact,
+} from "./review-day-fact.js";
+
+export {
+  computeHourlyConcurrency,
+  correlateDayAgentSessions,
+  extractCats,
+  extractReviewDayFact,
+};
+
+const EMPTY_ALIGN = () => ({ sessions: 0, agentMin: 0, tokens: 0, turns: 0 });
 
 /**
  * Resolve the list of deviation reasons by combining localized built-in reasons
@@ -61,13 +73,6 @@ export function defaultReviewAiPrompt() {
   ].join("\n");
 }
 
-export function extractCats(rawLine) {
-  const raw = String(rawLine || "");
-  const tags = [...raw.matchAll(/#([^\s#[\],，。;；:：]+)/gu)].map((m) => "#" + m[1]);
-  const links = [...raw.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim()).filter((x) => !/^\d{4}[-_]\d{2}[-_]\d{2}$/.test(x));
-  return [...new Set([...tags, ...links])];
-}
-
 export function calibratedEstimate(rawLine, estMin, catMap) {
   if (!rawLine || !(estMin > 0) || !catMap) return null;
   let best = null;
@@ -81,216 +86,72 @@ export function calibratedEstimate(rawLine, estMin, catMap) {
   return best;
 }
 
-function extractJournalExcerpt(lines = [], lineIdx = -1) {
-  if (lineIdx == null || lineIdx < 0 || lineIdx >= lines.length) return "";
-  let found = "";
-  for (const subLine of splitLines(subtree(lines, lineIdx))) {
-    const s = subLine.trim();
-    const m = /^[-*+]\s+(?:💬\s*(?:(?:第\d+轮|Round\s+\d+)[：:]\s*)?|(?:第\d+轮|Round\s+\d+)[：:]\s*)(.+)$/u.exec(s);
-    if (!m) continue;
-    const body = m[1].replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/^结论[：:]\s*/u, "").trim();
-    if (body) found = body;
+function mergeDayProjectContrib(projectsMap, src) {
+  const prev = projectsMap.get(src.key);
+  if (!prev) {
+    projectsMap.set(src.key, { ...src });
+    return;
   }
-  return found.length > 120 ? `${found.slice(0, 119).trimEnd()}…` : found;
+  if (!prev.priority && src.priority) prev.priority = src.priority;
+  if (src.pinned) prev.pinned = true;
+  if (!prev.cwd && src.cwd) prev.cwd = src.cwd;
+  if (!prev.notePath && src.notePath) prev.notePath = src.notePath;
+  if (!prev.goals && src.goals) prev.goals = src.goals;
+  if (!prev.nonGoals && src.nonGoals) prev.nonGoals = src.nonGoals;
+  if (!prev.ruleSummary && src.ruleSummary) prev.ruleSummary = src.ruleSummary;
+  if (!prev.ruleFile && src.ruleFile) prev.ruleFile = src.ruleFile;
+  if (src.hasLiveBlocker) prev.hasLiveBlocker = true;
+  prev.sessions += src.sessions || 0;
+  prev.agentMin += src.agentMin || 0;
+  prev.tokens += src.tokens || 0;
+  prev.turns += src.turns || 0;
+  prev.mainlineMin += src.mainlineMin || 0;
+  prev.plannedMin += src.plannedMin || 0;
+  prev.journaledAiMin += src.journaledAiMin || 0;
+  prev.unlinkedMin += src.unlinkedMin || 0;
 }
 
-export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, deckBindings = null, autoSet = null, continuations = [], projectRegistry = null) {
-  const bindings = typeof deckBindings?.entries === "function"
-    ? new Map(deckBindings.entries())
-    : new Map(deckBindings && typeof deckBindings === "object" ? Object.entries(deckBindings) : []);
-  const sessions = Array.isArray(aiDay?.list) ? aiDay.list.filter((s) => s && s.sid) : [];
-  const sessBySid = new Map(sessions.map((s) => [s.sid, s]));
-  const bindingsByBlock = new Map();
-  const bindingsByKey = new Map();
-  const normTaskKey = (v) => workKey(cleanLabel(String(v || "")).replace(/^🤖\s*/, ""));
-  for (const [sid, rec] of bindings) {
-    if (!rec || rec.skip || rec.gone) continue;
-    if (rec.blockId) {
-      let arr = bindingsByBlock.get(rec.blockId);
-      if (!arr) bindingsByBlock.set(rec.blockId, arr = []);
-      arr.push([sid, rec]);
-    }
-    const bk = normTaskKey(rec.key || rec.label);
-    if (bk) {
-      let arr = bindingsByKey.get(bk);
-      if (!arr) bindingsByKey.set(bk, arr = []);
-      arr.push([sid, rec]);
-    }
-  }
-  const resolvePrefix = (pref) => {
-    if (!pref) return [];
-    const out = new Set();
-    for (const sid of sessBySid.keys()) if (sid === pref || sid.startsWith(pref)) out.add(sid);
-    for (const sid of bindings.keys()) if (sid === pref || sid.startsWith(pref)) out.add(sid);
-    return [...out];
-  };
-  const targets = items.filter((tk) => ((isScheduledTask(tk) && !isReviewItem(tk)) || tk.kind === "event"));
-  const explicitSidsByTask = new Map();
-  const continued = new Set(continuations.map(row => row.continuationSid));
-  const explicitClaimed = new Set(continued);
-  for (const tk of targets) {
-    const sids = new Set();
-    const raw = tk.line != null ? (lines[tk.line] || "") : "";
-    const bm = /\^([a-z0-9-]+)\s*$/i.exec(raw.trimEnd());
-    if (bm && bindingsByBlock.has(bm[1])) {
-      for (const [sid] of bindingsByBlock.get(bm[1])) sids.add(sid);
-    }
-    const tkKey = normTaskKey(tk.label);
-    if (tkKey && bindingsByKey.has(tkKey)) {
-      for (const [sid] of bindingsByKey.get(tkKey)) sids.add(sid);
-    }
-    if (tk.line != null && tk.line < lines.length) {
-      const sub = subtree(lines, tk.line);
-      for (const subLine of splitLines(sub)) {
-        const lnk = parseLink(subLine);
-        if (lnk?.sid) sids.add(lnk.sid);
-        for (const am of subLine.matchAll(/<!--\s*ad-clock:([a-z0-9-]+)\s*-->/ig)) {
-          for (const sid of resolvePrefix(am[1])) sids.add(sid);
-        }
-      }
-    }
-    for (const sid of sids) explicitClaimed.add(sid);
-    explicitSidsByTask.set(tk, sids);
-  }
-
-  const taskAiMap = new Map();
-  const sessionTasks = new Map();
-  for (const tk of targets) {
-    const sids = new Set(explicitSidsByTask.get(tk) || []);
-    const segs = unionSegs([...(tk.worked || []), ...(tk.state === "done" && tk.actual ? [tk.actual] : [])]);
-    if (segs.length && sessions.length) {
-      for (const x of aiFor(segs, sessions, tk.label)) {
-        if (x.related && !explicitClaimed.has(x.sid)) sids.add(x.sid);
-      }
-    }
-    let turns = 0, tokens = 0, fallbackMin = 0;
-    const matchedSegs = [];
-    const agentSet = new Set();
-    for (const sid of sids) {
-      const s = sessBySid.get(sid);
-      const rec = bindings.get(sid);
-      const aId = s ? aiAgent(s) : rec?.agent;
-      if (aId) agentSet.add(aId);
-      turns += Number(s?.turns) || Number(rec?.lastRounds) || 0;
-      if (s) tokens += tokUsed(s);
-      if (Array.isArray(s?.segs) && s.segs.length) matchedSegs.push(...s.segs);
-      else fallbackMin += Number(s?.min) || Number(rec?.min) || 0;
-      let list = sessionTasks.get(sid);
-      if (!list) sessionTasks.set(sid, list = []);
-      list.push(tk);
-    }
-    const min = matchedSegs.length ? Math.round(unionMin(matchedSegs)) : Math.round(fallbackMin);
-    const aiAssisted = Boolean((tk._aiMin || 0) > 0 || (tk._aiTok || 0) > 0 || tk._hasChildAiWork || tk.auto || sids.size > 0);
-    taskAiMap.set(tk, { sids, sessions: sids.size, turns, tokens, min, agents: [...agentSet], aiAssisted });
-  }
-
-  const isPlannedTask = (tk) => {
-    if (!tk || (tk.kind !== "task" && tk.kind !== "event")) return false;
-    return !isAutoTask(tk, autoSet);
-  };
-  const sessionAlignments = sessions.map((s) => {
-    const linked = sessionTasks.get(s.sid) || [];
-    let bucket = "unlinked";
-    if (linked.some((tk) => tk.main || tk.mainA)) bucket = "mainline";
-    else if (linked.some(isPlannedTask)) bucket = "planned";
-    else if (linked.length || continued.has(s.sid)) bucket = "unplannedTask";
-    const dir = s.dir || (s.cwd ? pathBase(s.cwd) : "") || "?";
-    const resolved = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir, proj: s.proj, project: s.project, sid: s.sid });
-    const project = resolved.hidden
-      ? ""
-      : (resolved.name || normalizeAiProjectName(s.proj || s.project || dir)
-        || extractAiProjectName(linked[0]?.label || "")
-        || extractAiProjectName(s.title || ""));
-    const hi = s.sid && projectRegistry?.sessionHighlights?.[s.sid] ? projectRegistry.sessionHighlights[s.sid] : null;
-    const excerpt = hi?.excerpt || (linked[0] ? extractJournalExcerpt(lines, linked[0].line) : "");
-    return {
-      session: s,
-      bucket,
-      agentMin: Number(s.min) > 0 ? Number(s.min) : Math.round(unionMin(s.segs || [])),
-      tokens: tokUsed(s),
-      turns: Number(s.turns) || 0,
-      dir,
-      project,
-      hidden: Boolean(resolved.hidden),
-      projectInfo: resolved.info || null,
-      excerpt,
-      model: s.model || hi?.model || "",
-      err: Boolean(hi?.err),
-      limit: Boolean(hi?.limit),
-      liveBlocker: Boolean(hi?.liveBlocker),
-      isCrossDay: Boolean(aiDay?.deckBlockKeys?.[s.sid]),
-    };
-  });
-  return { taskAiMap, sessionAlignments };
-}
-
-export function computeHourlyConcurrency(sessions = [], lo = 0, hi = 1440) {
-  const clipped = [];
-  for (const s of sessions || []) {
-    for (const [ra, rb] of s?.segs || []) {
-      const a = Math.max(lo, ra), b = Math.min(hi, rb);
-      if (b > a) clipped.push([a, b]);
-    }
-  }
-  const byHour = new Map();
-  if (!clipped.length) return { concurrentMin: 0, maxConcurrent: 0, byHour };
-
-  const sweep = (events) => {
-    events.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-    let active = 0, prev = events[0][0], conc = 0, peak = 0;
-    for (const [pos, delta] of events) {
-      if (pos > prev && active >= 2) conc += pos - prev;
-      active += delta;
-      if (active > peak) peak = active;
-      prev = pos;
-    }
-    return { concurrentMin: Math.round(conc), maxConcurrent: peak };
-  };
-
-  const dayEvents = [];
-  const hourEvents = new Map();
-  for (const [a, b] of clipped) {
-    dayEvents.push([a, 1], [b, -1]);
-    let cur = a;
-    while (cur < b) {
-      const hAbs = Math.floor(cur / 60);
-      const nextBound = Math.min(b, (hAbs + 1) * 60);
-      const h = ((hAbs % 24) + 24) % 24;
-      let ev = hourEvents.get(h);
-      if (!ev) hourEvents.set(h, ev = []);
-      ev.push([cur, 1], [nextBound, -1]);
-      cur = nextBound;
-    }
-  }
-  const dayRes = sweep(dayEvents);
-  for (const [h, ev] of hourEvents) byHour.set(h, sweep(ev));
-  return { ...dayRes, byHour };
-}
-
-export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) {
+/**
+ * Pure O(N) additive reducer aggregating cached per-day `DayReviewFact` records into a full review payload.
+ */
+export function reducePeriodReviewFacts(dayFacts = [], cfg = DEFAULTS, opts = {}) {
   const mode = opts.mode || "week";
   const projectRegistry = opts.projectRegistry || null;
   const reasons = opts.reasons || {};
-  const autoKeysByDay = opts.autoKeysByDay || {};
   const rows = [];
   const taskWorkRows = [];
   const dailyBudget = [];
   const hourly = Array.from({ length: 24 }, (_, hour) => ({ hour, workMin: 0, mainMin: 0, aiMin: 0, aiConcurrentMin: 0, maxConcurrent: 0, unrecordedMin: 0 }));
   const rolloverMap = new Map();
-  let plannedTotal = 0, plannedDone = 0, unplannedDone = 0, totalDoneTasks = 0;
-  let mainDays = 0, mainDone = 0, mainTotal = 0;
+  let plannedTotal = 0;
+  let plannedDone = 0;
+  let unplannedDone = 0;
+  let totalDoneTasks = 0;
+  let mainDays = 0;
+  let mainDone = 0;
+  let mainTotal = 0;
   let activeDays = 0;
-  let totalSegs = 0, totalSegMin = 0, taskWithSegCount = 0;
-  let pomoDoneCount = 0, pomoInterruptedCount = 0;
-  let eventCount = 0, freeBlockSum = 0, freeBlockCount = 0;
+  let totalSegs = 0;
+  let totalSegMin = 0;
+  let taskWithSegCount = 0;
+  let pomoDoneCount = 0;
+  let pomoInterruptedCount = 0;
+  let eventCount = 0;
+  let freeBlockSum = 0;
+  let freeBlockCount = 0;
   let totalAiTokensFromDays = 0;
-  let totalPrompts = 0, totalCalls = 0, totalCached = 0;
-  let aiSessionsTotal = 0, aiSessMinTotal = 0, aiSessTokTotal = 0, aiSessTurnsTotal = 0;
+  let totalPrompts = 0;
+  let totalCalls = 0;
+  let totalCached = 0;
+  let aiSessionsTotal = 0;
+  let aiSessMinTotal = 0;
+  let aiSessTokTotal = 0;
+  let aiSessTurnsTotal = 0;
   const alignBuckets = {
-    mainline: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
-    planned: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
-    journaledAi: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
-    unlinked: { sessions: 0, agentMin: 0, tokens: 0, turns: 0 },
+    mainline: EMPTY_ALIGN(),
+    planned: EMPTY_ALIGN(),
+    journaledAi: EMPTY_ALIGN(),
+    unlinked: EMPTY_ALIGN(),
   };
   const driftDirs = new Map();
   const projectsMap = new Map();
@@ -298,345 +159,124 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
   const dailyProjectRows = [];
   const recentDone = [];
   const unlinkedHighTurns = [];
-  let aiConcurrentMin = 0, aiMaxConcurrent = 0, coActiveMin = 0, bgAiMin = 0;
+  let aiConcurrentMin = 0;
+  let aiMaxConcurrent = 0;
+  let coActiveMin = 0;
+  let bgAiMin = 0;
   const highParStats = { days: 0, segs: 0, segMin: 0, pomoDone: 0, pomoInt: 0 };
   const lowParStats = { days: 0, segs: 0, segMin: 0, pomoDone: 0, pomoInt: 0 };
 
-  const clipSegs = (segs, lo, hi) => (segs || []).map(([a, b]) => [Math.max(lo, a), Math.min(hi, b)]).filter(([a, b]) => b > a);
-  const addHourly = (segs, field, lo, hi) => {
-    for (const [ra, rb] of clipSegs(segs, lo, hi)) {
-      let cur = ra;
-      while (cur < rb) {
-        const hIdxAbs = Math.floor(cur / 60);
-        const hEnd = Math.min(rb, (hIdxAbs + 1) * 60);
-        const h = ((hIdxAbs % 24) + 24) % 24;
-        hourly[h][field] += hEnd - cur;
-        cur = hEnd;
-      }
-    }
-  };
-  const resolveHumanAiAttribution = (tk, ta, totalMin, preferAiWhenUnassigned = false) => {
-    let hMin = Math.round(tk._humanMin || 0);
-    let aMin = Math.round(tk._aiMin || 0);
-    const aTok = Math.max(tk._aiTok || 0, ta.tokens || 0);
-    if (aMin === 0 && ta.min > 0) aMin = ta.min;
-    if (totalMin > 0 && hMin + aMin === 0) {
-      if (preferAiWhenUnassigned && tk.auto) aMin = totalMin;
-      else hMin = totalMin;
-    }
-    return { hMin, aMin, aTok, aiAssisted: Boolean(ta.aiAssisted || aMin > 0 || aTok > 0) };
-  };
-  const isoWeekOf = (snap) => isoWeekFromDayStr(snap.dateStr || snap.dayKey || "", cfg.format || "YYYY_MM_DD");
+  for (const fact of dayFacts) {
+    if (!fact) continue;
+    const { dayKey, dateStr } = fact;
+    if (fact.activeDay) activeDays++;
+    if (fact.budget) dailyBudget.push({ ...fact.budget });
 
-  for (const snap of daySnapshots) {
-    const dayKey = snap.dayKey;
-    const dateStr = snap.dateStr || dayKey;
-    const content = snap.content || "";
-    const bounds = snap.bounds || {};
-    const { start: S1, end: E1 } = resolveDayBounds({
-      dayStart: cfg.dayStart ?? 8,
-      dayEnd: cfg.dayEnd ?? 32,
-      dayBounds: { [dayKey]: bounds },
-    }, dayKey);
-    const dayLo = Math.min(S1, dayCutoffMinutes(cfg));
-    const recHi = Math.max(E1, dayLo + 1440);
-    const upto = snap.isToday && snap.now != null ? Math.min(Math.max(snap.now, S1), E1) : E1;
-    const recUpto = snap.isToday && snap.now != null ? Math.min(Math.max(snap.now, dayLo), recHi) : recHi;
-    const lines = content ? splitLines(content) : [];
-    const items = content ? parseJournal(content, cfg) : [];
-    const M = mainOf(cfg.showMain !== false ? content : "");
-    markMain(items, M);
-    for (const e of snap.calItems || []) {
-      const dup = items.some((i) => i.kind === "event" && Math.abs(i.start - e.start) <= 5 && (i.label.includes(e.label) || e.label.includes(i.label)));
-      if (!dup) items.push({ ...e });
-    }
-    const dayAi = snap.aiDay ? projectAiDay(snap.aiDay, cfg) : null;
-    const continuations = dayAi?._fromDeck ? projectDeckWork(items, lines, dayAi) : [];
-    const dayCfg = { ...cfg, workLog: opts.fullWorkLog || { [dayKey]: snap.workLog || {} } };
-    applyWork(items, dayCfg, dayKey, snap.isToday && snap.now != null ? snap.now : E1, snap.isToday ? 0 : -1, bounds);
-
-    const autoSet = new Set(autoKeysByDay[dayKey] || []);
-    const dayAiTok = dayAi ? tokUsed(dayAi) : 0;
-    totalAiTokensFromDays += dayAiTok;
-    totalPrompts += Number(dayAi?.prompts) || 0;
-    totalCalls += Number(dayAi?.calls) || 0;
-    totalCached += Number(dayAi?.cached) || 0;
-    const { taskAiMap, sessionAlignments } = correlateDayAgentSessions(items, lines, dayAi, snap.deckBindings, autoSet, continuations, projectRegistry);
-    const dayProjMap = new Map();
-    for (const sa of sessionAlignments) {
-      aiSessionsTotal++;
-      aiSessMinTotal += sa.agentMin;
-      aiSessTokTotal += sa.tokens;
-      aiSessTurnsTotal += sa.turns;
-      const bKey = sa.bucket === "mainline" ? "mainline" : sa.bucket === "planned" ? "planned" : sa.bucket === "unplannedTask" ? "journaledAi" : "unlinked";
-      const bk = alignBuckets[bKey];
-      bk.sessions++; bk.agentMin += sa.agentMin; bk.tokens += sa.tokens; bk.turns += sa.turns;
-      if (sa.hidden) continue;
-      periodSessionRecords.push({
-        dayKey,
-        dateStr,
-        sid: sa.session?.sid || "",
-        agent: sa.session ? aiAgent(sa.session) : "",
-        model: sa.model || "",
-        turns: sa.turns,
-        agentMin: sa.agentMin,
-        tokens: sa.tokens,
-        project: sa.project || "",
-        dir: sa.dir || "",
-        title: sa.session?.title || (sa.session?.text || "").split(" / ")[0] || sa.dir || "",
-        excerpt: sa.excerpt || "",
-        err: Boolean(sa.err),
-        limit: Boolean(sa.limit),
-        liveBlocker: Boolean(sa.liveBlocker),
-        isCrossDay: Boolean(sa.isCrossDay),
-      });
-      if (sa.project) {
-        const dp = dayProjMap.get(sa.project) || { key: sa.project, name: sa.project, min: 0, segs: [] };
-        dp.min += sa.agentMin;
-        if (Array.isArray(sa.session?.segs)) dp.segs.push(...sa.session.segs);
-        dayProjMap.set(sa.project, dp);
-      }
-      const pKey = sa.project || AI_PROJ_OTHER_KEY;
-      const pRec = projectsMap.get(pKey) || {
-        key: pKey,
-        name: sa.project || t("overview.ai_proj_untagged"),
-        agentMin: 0,
-        tokens: 0,
-        sessions: 0,
-        turns: 0,
-        mainlineMin: 0,
-        plannedMin: 0,
-        journaledAiMin: 0,
-        unlinkedMin: 0,
-        priority: sa.projectInfo?.priority || "",
-        pinned: Boolean(sa.projectInfo?.pinned),
-        cwd: sa.projectInfo?.cwd || sa.session?.cwd || "",
-        notePath: sa.projectInfo?.notePath || "",
-        goals: sa.projectInfo?.goals || "",
-        nonGoals: sa.projectInfo?.nonGoals || "",
-        ruleSummary: sa.projectInfo?.ruleSummary || "",
-        ruleFile: sa.projectInfo?.ruleFile || "",
-        hasLiveBlocker: Boolean(sa.projectInfo?.hasLiveBlocker),
-      };
-      if (sa.projectInfo) {
-        if (!pRec.priority && sa.projectInfo.priority) pRec.priority = sa.projectInfo.priority;
-        if (sa.projectInfo.pinned) pRec.pinned = true;
-        if (!pRec.cwd && sa.projectInfo.cwd) pRec.cwd = sa.projectInfo.cwd;
-        if (!pRec.notePath && sa.projectInfo.notePath) pRec.notePath = sa.projectInfo.notePath;
-        if (!pRec.goals && sa.projectInfo.goals) pRec.goals = sa.projectInfo.goals;
-        if (!pRec.nonGoals && sa.projectInfo.nonGoals) pRec.nonGoals = sa.projectInfo.nonGoals;
-        if (!pRec.ruleSummary && sa.projectInfo.ruleSummary) pRec.ruleSummary = sa.projectInfo.ruleSummary;
-        if (!pRec.ruleFile && sa.projectInfo.ruleFile) pRec.ruleFile = sa.projectInfo.ruleFile;
-        if (sa.projectInfo.hasLiveBlocker) pRec.hasLiveBlocker = true;
-      }
-      pRec.sessions++;
-      pRec.agentMin += sa.agentMin;
-      pRec.tokens += sa.tokens;
-      pRec.turns += sa.turns;
-      if (bKey === "mainline") pRec.mainlineMin += sa.agentMin;
-      else if (bKey === "planned") pRec.plannedMin += sa.agentMin;
-      else if (bKey === "journaledAi") pRec.journaledAiMin += sa.agentMin;
-      else pRec.unlinkedMin += sa.agentMin;
-      projectsMap.set(pKey, pRec);
-      if (bKey === "unlinked") {
-        const dirKey = sa.project || sa.dir;
-        const dRec = driftDirs.get(dirKey) || { dir: dirKey, sessions: 0, agentMin: 0, tokens: 0 };
-        dRec.sessions++; dRec.agentMin += sa.agentMin; dRec.tokens += sa.tokens;
-        driftDirs.set(dirKey, dRec);
-      }
-      if ((bKey === "journaledAi" || bKey === "unlinked") && sa.turns >= 10) {
-        unlinkedHighTurns.push({
-          sid: sa.session.sid,
-          agent: sa.session.agent || "claude",
-          title: sa.session.title || (sa.session.text || "").split(" / ")[0] || sa.dir,
-          dir: sa.project || sa.dir,
-          day: dayKey,
-          turns: sa.turns,
-          agentMin: sa.agentMin,
-          tokens: sa.tokens,
-        });
-      }
+    for (const bh of fact.hourly || []) {
+      const dst = hourly[bh.hour];
+      if (!dst) continue;
+      dst.workMin += bh.workMin || 0;
+      dst.mainMin += bh.mainMin || 0;
+      dst.aiMin += bh.aiMin || 0;
+      dst.aiConcurrentMin += bh.aiConcurrentMin || 0;
+      dst.unrecordedMin += bh.unrecordedMin || 0;
+      if ((bh.maxConcurrent || 0) > dst.maxConcurrent) dst.maxConcurrent = bh.maxConcurrent;
     }
 
-    const gameSegs = (snap.gameSegs || []).map(([a, b]) => [a, b]).filter(([a, b]) => b > a);
-    const pomoDone = snap.pomoDone || [];
-    const pomoInt = snap.pomoInterrupted || [];
-    pomoDoneCount += pomoDone.length;
-    pomoInterruptedCount += pomoInt.length;
-    const prevTotalSegs = totalSegs, prevTotalSegMin = totalSegMin;
+    const ai = fact.aiTotals || {};
+    totalAiTokensFromDays += ai.tokens || 0;
+    totalPrompts += ai.prompts || 0;
+    totalCalls += ai.calls || 0;
+    totalCached += ai.cached || 0;
+    aiSessionsTotal += ai.sessions || 0;
+    aiSessMinTotal += ai.agentMin || 0;
+    aiSessTokTotal += ai.sessTokens || 0;
+    aiSessTurnsTotal += ai.sessTurns || 0;
 
-    const mainSegs = [], taskSegs = [], eventSegs = [], reviewSegs = [];
-    for (const tk of items) {
-      const ta = taskAiMap.get(tk) || { sids: new Set(), sessions: 0, turns: 0, tokens: 0, min: 0, agents: [], aiAssisted: false };
-      if (tk.kind === "event") {
-        eventCount++;
-        const eSegs = [[tk.start, tk.end]].filter(([a, b]) => b > a);
-        eventSegs.push(...eSegs);
-        const actual = resolveTaskActualMinutes(tk);
-        if ((tk.clock || tk._hasChildAiWork) && actual >= 1) {
-          const est = Math.max(1, Math.round((tk.end || 0) - (tk.start || 0)));
-          const cats = extractCats(lines[tk.line] || "");
-          const { hMin, aMin, aTok, aiAssisted } = resolveHumanAiAttribution(tk, ta, actual, false);
-          const rk = `${dayKey}|${tk.label}`;
-          const row = {
-            day: dayKey, dateStr, path: snap.path || "", line: tk.line ?? 0, label: tk.label, key: workKey(tk.label), kind: "event",
-            est, actual, humanMin: hMin, aiMin: aMin, aiTok: aTok,
-            aiAssisted, aiSessions: ta.sessions, aiTurns: ta.turns, aiAgents: ta.agents,
-            variance: actual - est, ratio: actual / est, cats, reasonKey: rk, reason: reasons[rk] || "", weekLabel: isoWeekOf(snap),
-          };
-          rows.push(row);
-          taskWorkRows.push(row);
-        }
-        continue;
-      }
-      if (tk.kind !== "task") continue;
-      if (tk.substep) continue;
-      if (isReviewItem(tk) && tk.state === "done") {
-        const rSegs = tk.actual ? [tk.actual] : (tk.worked || []);
-        reviewSegs.push(...rSegs);
-        continue;
-      }
-      if (tk.game && tk.state === "done" && !(tk.est > 0)) {
-        const gSegs = tk.actual ? [tk.actual] : (tk.worked || []);
-        gameSegs.push(...gSegs);
-        continue;
-      }
-      const isAuto = isAutoTask(tk, autoSet);
-      if (!tk.container && !isReviewItem(tk)) {
-        const isPlanned = !isAuto && (tk.explicitDur || tk.est > 0 || tk.main || tk.mainA || tk.prio);
-        if (tk.state === "done") {
-          totalDoneTasks++;
-          if (isPlanned) { plannedTotal++; plannedDone++; }
-          else unplannedDone++;
-        } else if (isPlanned) {
-          plannedTotal++;
-        }
-        if (!isAuto && tk.label) {
-          const carried = isCarriedOverLabel(tk.label);
-          const baseKey = workKey(cleanLabel(tk.label));
-          if (baseKey) {
-            let entry = rolloverMap.get(baseKey);
-            if (!entry) {
-              entry = { key: baseKey, label: baseKey, days: new Set(), explicitCarries: 0, done: false, isMain: false, latestDay: dayKey, latestDateStr: dateStr, path: snap.path || "", line: tk.line ?? 0 };
-              rolloverMap.set(baseKey, entry);
-            }
-            if (tk.main || tk.mainA) entry.isMain = true;
-            entry.days.add(dayKey);
-            if (carried) entry.explicitCarries++;
-            if (dayKey >= entry.latestDay) {
-              entry.latestDay = dayKey;
-              entry.latestDateStr = dateStr;
-              entry.done = tk.state === "done";
-              entry.path = snap.path || entry.path;
-              entry.line = tk.line ?? entry.line;
-            }
-          }
-        }
-      }
-
-      const workSegs = unionSegs(resolveTaskWorkSegments(tk));
-      if (workSegs.length) {
-        totalSegs += workSegs.length;
-        totalSegMin += unionMin(workSegs);
-        taskWithSegCount++;
-      }
-      if (!tk.auto && workSegs.length) {
-        if (tk.main || tk.mainA) mainSegs.push(...workSegs);
-        else taskSegs.push(...workSegs);
-      }
-
-      const spentAny = resolveTaskActualMinutes(tk);
-      if (!isAuto && !tk.container && !isReviewItem(tk) && isCountedDoneTask(tk) && tk.label) {
-        recentDone.push({
-          day: dayKey,
-          dateStr,
-          path: snap.path || "",
-          line: tk.line ?? 0,
-          label: cleanLabel(tk.label) || tk.label,
-          main: Boolean(tk.main || tk.mainA),
-          actual: spentAny,
-        });
-      }
-      const cats = extractCats(lines[tk.line] || "");
-      const { hMin, aMin, aTok, aiAssisted } = resolveHumanAiAttribution(tk, ta, spentAny, true);
-      const rk = `${dayKey}|${tk.label}`;
-      if (!isAuto && isCountedDoneTask(tk) && tk.est > 0 && hasRecordedTaskWork(tk) && spentAny >= 1) {
-        const row = {
-          day: dayKey, dateStr, path: snap.path || "", line: tk.line ?? 0, label: tk.label, key: workKey(tk.label), kind: "task",
-          est: tk.est, actual: spentAny, humanMin: hMin, aiMin: aMin, aiTok: aTok,
-          aiAssisted, aiSessions: ta.sessions, aiTurns: ta.turns, aiAgents: ta.agents,
-          variance: spentAny - tk.est, ratio: spentAny / tk.est, cats, reasonKey: rk, reason: reasons[rk] || "", weekLabel: isoWeekOf(snap),
-        };
-        rows.push(row);
-        taskWorkRows.push(row);
-      } else if (spentAny >= 1 || ta.sessions > 0) {
-        taskWorkRows.push({
-          day: dayKey, dateStr, path: snap.path || "", line: tk.line ?? 0, label: tk.label, key: workKey(tk.label), kind: "task",
-          est: isAuto ? null : (tk.est || null), actual: spentAny, humanMin: hMin, aiMin: aMin, aiTok: aTok,
-          aiAssisted, aiSessions: ta.sessions, aiTurns: ta.turns, aiAgents: ta.agents,
-          variance: null, ratio: null, cats, reasonKey: rk, reason: reasons[rk] || "", weekLabel: isoWeekOf(snap),
-        });
-      }
+    for (const k of ["mainline", "planned", "journaledAi", "unlinked"]) {
+      const src = fact.alignBuckets?.[k];
+      if (!src) continue;
+      alignBuckets[k].sessions += src.sessions || 0;
+      alignBuckets[k].agentMin += src.agentMin || 0;
+      alignBuckets[k].tokens += src.tokens || 0;
+      alignBuckets[k].turns += src.turns || 0;
     }
 
-    const mLog = snap.mainLog;
-    if (M.total > 0) { mainDays++; mainTotal += M.total; mainDone += M.done; }
-    else if (mLog && mLog.total > 0) { mainDays++; mainTotal += mLog.total; mainDone += (mLog.done || 0); }
+    for (const rec of fact.sessionRecords || []) periodSessionRecords.push(rec);
+    for (const p of fact.projectContribs || []) mergeDayProjectContrib(projectsMap, p);
+    for (const d of fact.driftDirs || []) {
+      const prev = driftDirs.get(d.dir) || { dir: d.dir, sessions: 0, agentMin: 0, tokens: 0 };
+      prev.sessions += d.sessions || 0;
+      prev.agentMin += d.agentMin || 0;
+      prev.tokens += d.tokens || 0;
+      driftDirs.set(d.dir, prev);
+    }
+    for (const ht of fact.unlinkedHighTurns || []) unlinkedHighTurns.push(ht);
 
-    const evFree = E1 > S1 ? subtract([[S1, E1]], unionSegs(eventSegs)) : [];
-    for (const [fa, fb] of evFree) {
-      if (fb - fa >= 5) { freeBlockSum += fb - fa; freeBlockCount++; }
+    const rh = fact.rhythm || {};
+    dailyProjectRows.push({
+      dayKey,
+      dateStr,
+      projects: fact.dayProjects || [],
+      humanSegs: rh.totalSegs || 0,
+      humanSegMin: rh.totalSegMin || 0,
+    });
+    totalSegs += rh.totalSegs || 0;
+    totalSegMin += rh.totalSegMin || 0;
+    taskWithSegCount += rh.taskWithSegCount || 0;
+    pomoDoneCount += rh.pomoDoneCount || 0;
+    pomoInterruptedCount += rh.pomoInterruptedCount || 0;
+    eventCount += rh.eventCount || 0;
+    freeBlockSum += rh.freeBlockSum || 0;
+    freeBlockCount += rh.freeBlockCount || 0;
+    coActiveMin += rh.coActiveMin || 0;
+    bgAiMin += rh.bgAiMin || 0;
+    aiConcurrentMin += rh.concurrentMin || 0;
+    if ((rh.maxConcurrent || 0) > aiMaxConcurrent) aiMaxConcurrent = rh.maxConcurrent;
+    if (rh.parClass === "high" || rh.parClass === "low") {
+      const par = rh.parClass === "high" ? highParStats : lowParStats;
+      par.days++;
+      par.segs += rh.totalSegs || 0;
+      par.segMin += rh.totalSegMin || 0;
+      par.pomoDone += rh.pomoDoneCount || 0;
+      par.pomoInt += rh.pomoInterruptedCount || 0;
     }
 
-    const dayMainSegs = clipSegs(unionSegs(mainSegs), dayLo, recUpto);
-    const dayTaskSegs = clipSegs(subtract(unionSegs(taskSegs), dayMainSegs), dayLo, recUpto);
-    const dayEventSegs = clipSegs(subtract(unionSegs(eventSegs), unionSegs([...dayMainSegs, ...dayTaskSegs])), dayLo, recUpto);
-    const dayRevSegs = clipSegs(unionSegs(reviewSegs), dayLo, recUpto);
-    const dayAiSegs = clipSegs(unionSegs(dayAi?.segs || []), dayLo, recUpto);
-    const dayGameSegs = clipSegs(unionSegs(gameSegs), dayLo, recUpto);
-    const allRecorded = unionSegs([...dayMainSegs, ...dayTaskSegs, ...dayEventSegs, ...dayRevSegs, ...dayAiSegs, ...dayGameSegs]);
-    const gapSegs = upto > S1 ? pastGaps(S1, E1, upto, allRecorded) : [];
-
-    const humanFocusSegs = unionSegs([...dayMainSegs, ...dayTaskSegs]);
-    const coActiveSegs = subtract(dayAiSegs, subtract(dayAiSegs, humanFocusSegs));
-    coActiveMin += Math.round(unionMin(coActiveSegs));
-    bgAiMin += Math.round(unionMin(subtract(dayAiSegs, humanFocusSegs)));
-
-    const dayConc = computeHourlyConcurrency(dayAi?.list || [], dayLo, recUpto);
-    aiConcurrentMin += dayConc.concurrentMin;
-    if (dayConc.maxConcurrent > aiMaxConcurrent) aiMaxConcurrent = dayConc.maxConcurrent;
-    for (const [h, hc] of dayConc.byHour) {
-      hourly[h].aiConcurrentMin += hc.concurrentMin;
-      if (hc.maxConcurrent > hourly[h].maxConcurrent) hourly[h].maxConcurrent = hc.maxConcurrent;
+    const ful = fact.fulfillment || {};
+    plannedTotal += ful.plannedTotal || 0;
+    plannedDone += ful.plannedDone || 0;
+    unplannedDone += ful.unplannedDone || 0;
+    totalDoneTasks += ful.totalDoneTasks || 0;
+    if (ful.mainHas) {
+      mainDays++;
+      mainTotal += ful.mainTotal || 0;
+      mainDone += ful.mainDone || 0;
     }
-
-    const daySegsCount = totalSegs - prevTotalSegs;
-    const daySegsMin = totalSegMin - prevTotalSegMin;
-    dailyProjectRows.push({ dayKey, dateStr, projects: [...dayProjMap.values()], humanSegs: daySegsCount, humanSegMin: daySegsMin });
-    if (dayConc.concurrentMin >= 15) {
-      highParStats.days++; highParStats.segs += daySegsCount; highParStats.segMin += daySegsMin;
-      highParStats.pomoDone += pomoDone.length; highParStats.pomoInt += pomoInt.length;
-    } else if ((dayAi?.wall || 0) > 0 || daySegsCount > 0) {
-      lowParStats.days++; lowParStats.segs += daySegsCount; lowParStats.segMin += daySegsMin;
-      lowParStats.pomoDone += pomoDone.length; lowParStats.pomoInt += pomoInt.length;
+    for (const hit of ful.rolloverHits || []) {
+      let entry = rolloverMap.get(hit.key);
+      if (!entry) {
+        entry = { key: hit.key, label: hit.key, days: new Set(), explicitCarries: 0, done: false, isMain: false, latestDay: dayKey, latestDateStr: dateStr, path: hit.path || "", line: hit.line ?? 0 };
+        rolloverMap.set(hit.key, entry);
+      }
+      if (hit.isMain) entry.isMain = true;
+      entry.days.add(dayKey);
+      entry.explicitCarries += hit.explicitCarries || 0;
+      if (dayKey >= entry.latestDay) {
+        entry.latestDay = dayKey;
+        entry.latestDateStr = dateStr;
+        entry.done = Boolean(hit.done);
+        entry.path = hit.path || entry.path;
+        entry.line = hit.line ?? entry.line;
+      }
     }
+    for (const rd of ful.recentDone || []) recentDone.push(rd);
 
-    const dMain = Math.round(unionMin(dayMainSegs));
-    const dTasks = Math.round(unionMin(dayTaskSegs));
-    const dEvents = Math.round(unionMin(dayEventSegs));
-    const dAiWall = Math.round(dayAi?.wall ?? unionMin(dayAiSegs));
-    const dAiAgent = Math.round(dayAi?.agent ?? dAiWall);
-    const dRev = Math.round(unionMin(dayRevSegs));
-    const dGames = Math.round(unionMin(dayGameSegs));
-    const dUnrec = Math.round(unionMin(gapSegs));
-    const dRecorded = dMain + dTasks + dEvents + dAiWall + dRev + dGames;
-    if (dRecorded > 0 || items.length > 0) activeDays++;
-    dailyBudget.push({ dayKey, dateStr, mainline: dMain, tasks: dTasks, events: dEvents, aiWall: dAiWall, aiAgent: dAiAgent, reviewCards: dRev, games: dGames, unrecorded: dUnrec });
-
-    addHourly(dayMainSegs, "mainMin", dayLo, recUpto);
-    addHourly(humanFocusSegs, "workMin", dayLo, recUpto);
-    addHourly(dayAiSegs, "aiMin", dayLo, recUpto);
-    addHourly(gapSegs, "unrecordedMin", S1, upto);
+    for (const rawRow of fact.taskWorkRows || []) {
+      const { _isEst, ...rest } = rawRow;
+      const row = { ...rest, reason: reasons[rest.reasonKey] || "" };
+      taskWorkRows.push(row);
+      if (_isEst) rows.push(row);
+    }
   }
 
   const sumE = rows.reduce((n, r) => n + r.est, 0);
@@ -798,7 +438,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     if (b.key === AI_PROJ_OTHER_KEY) return -1;
     return (b.agentMin - a.agentMin) || (b.tokens - a.tokens) || a.name.localeCompare(b.name);
   });
-  const periodDays = Number(opts.periodElapsedDays) || daySnapshots.length;
+  const periodDays = Number(opts.periodElapsedDays) || dayFacts.length;
   const minCooledDays = (mode === "month" || (mode === "custom" && periodDays >= 14)) ? 5 : 3;
   const suppressCooled = mode === "day" || (mode === "custom" && periodDays <= 1) || Boolean(opts.isPartialPeriod && periodDays < minCooledDays);
   const { projects: projectsWithDeltas, cooledProjects } = computeProjectDeltas(sortedProjects, opts.prevProjectMins || null, deckProjectsList, { suppressCooled });
@@ -861,9 +501,9 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
   return {
     mode,
     label: opts.label || "",
-    startDate: opts.startDate || daySnapshots[0]?.dateStr || "",
-    endDate: opts.endDate || daySnapshots[daySnapshots.length - 1]?.dateStr || "",
-    daysCount: daySnapshots.length,
+    startDate: opts.startDate || dayFacts[0]?.dateStr || "",
+    endDate: opts.endDate || dayFacts[dayFacts.length - 1]?.dateStr || "",
+    daysCount: dayFacts.length,
     activeDays,
     historyStats: opts.historyStats || null,
     estimate: {
@@ -920,7 +560,7 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
         pomoInterruptedCount,
         pomoInterruptRate: pomoTotal > 0 ? pomoInterruptedCount / pomoTotal : 0,
         eventCount,
-        avgEventsPerDay: daySnapshots.length > 0 ? eventCount / daySnapshots.length : 0,
+        avgEventsPerDay: dayFacts.length > 0 ? eventCount / dayFacts.length : 0,
         avgFreeBlockMin: freeBlockCount > 0 ? Math.round(freeBlockSum / freeBlockCount) : 0,
       },
     },
@@ -930,6 +570,21 @@ export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) 
     },
     weeklyTrend,
   };
+}
+
+/**
+ * Backward-compatible wrapper extracting per-day facts from full day snapshots and reducing them.
+ */
+export function buildPeriodReview(daySnapshots = [], cfg = DEFAULTS, opts = {}) {
+  const autoKeysByDay = opts.autoKeysByDay || {};
+  const projectRegistry = opts.projectRegistry || null;
+  const fullWorkLog = opts.fullWorkLog || null;
+  const dayFacts = (daySnapshots || []).map((snap) => extractReviewDayFact(snap, cfg, {
+    autoKeys: autoKeysByDay[snap.dayKey] || null,
+    projectRegistry,
+    fullWorkLog,
+  }));
+  return reducePeriodReviewFacts(dayFacts, cfg, opts);
 }
 
 export function formatReviewMarkdown(review, cfg = DEFAULTS) {
@@ -1068,4 +723,24 @@ export function formatReviewAiPrompt(review, cfg = DEFAULTS) {
     durFn: dur,
   });
   return extraLines.length ? `${header}\n\n${md}\n\n${extraLines.join("\n")}` : `${header}\n\n${md}`;
+}
+
+export const DEFAULT_REVIEW_WINDOW_DAYS = 30;
+export const REVIEW_DEFAULT_MODES = Object.freeze(["30d", "day", "week", "month"]);
+
+/** Normalize configured default review mode into one of `"30d" | "day" | "week" | "month"`. */
+export function normalizeReviewDefaultMode(raw) {
+  return REVIEW_DEFAULT_MODES.includes(raw) ? raw : "30d";
+}
+
+/** Resolve initial `{ mode, customRange, offset }` when opening Spiral Review (normal opens default to `"30d"`). */
+export function resolveReviewInitialState(mode, defaultMode, { offset = 0, todayStr = "", customRange = null } = {}) {
+  if (mode === "custom" && customRange && Number(customRange.days) >= 1) {
+    return { mode: "custom", customRange: { endDate: customRange.endDate || todayStr || "", days: Math.floor(Number(customRange.days)) }, offset: 0 };
+  }
+  const picked = REVIEW_DEFAULT_MODES.includes(mode) ? mode : normalizeReviewDefaultMode(defaultMode);
+  if (picked === "30d") {
+    return { mode: "custom", customRange: { endDate: todayStr || "", days: DEFAULT_REVIEW_WINDOW_DAYS }, offset: 0 };
+  }
+  return { mode: picked, customRange: null, offset };
 }

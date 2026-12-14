@@ -1,5 +1,26 @@
 const TWO_PI = Math.PI * 2;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+export const fmtPt = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+export const fmtPoly = (x0, y0, x1, y1, x2, y2, x3, y3) =>
+  `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)} L ${fmtPt(x2, y2)} L ${fmtPt(x3, y3)} Z`;
+export const fmtLine = (x0, y0, x1, y1) => `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)}`;
+
+/**
+ * Sample a circle of radius `r` centered at `(0, 0)` starting at 12 o'clock (`-pi/2`) clockwise.
+ * @param {number} r
+ * @param {number} steps
+ * @returns {Float64Array}
+ */
+export function sampleCircleXY(r, steps) {
+  const out = new Float64Array((steps + 1) * 2);
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * TWO_PI - Math.PI / 2;
+    out[i * 2] = r * Math.cos(a);
+    out[i * 2 + 1] = r * Math.sin(a);
+  }
+  return out;
+}
 
 /**
  * Wrap an angle in radians to `[-pi, pi]`, preserving `+pi` when `rad > 0`.
@@ -231,4 +252,98 @@ export function classifyWheel25d(ev) {
     return { kind: "zoom", factor: Math.exp(-dy * coeff) };
   }
   return { kind: "none" };
+}
+
+/**
+ * 3-tap smoothing `[0.2, 0.6, 0.2]` across positive 2.5D height samples so adjacent steps bridge softly.
+ * @param {ArrayLike<number>} vals
+ * @returns {Float64Array}
+ */
+export function smoothProfile25d(vals) {
+  const n = vals.length;
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const z = vals[i];
+    if (!(z > 0)) continue;
+    const prev = i > 0 && vals[i - 1] > 0 ? vals[i - 1] : z;
+    const next = i < n - 1 && vals[i + 1] > 0 ? vals[i + 1] : z;
+    out[i] = 0.2 * prev + 0.6 * z + 0.2 * next;
+  }
+  return out;
+}
+
+/**
+ * Relative layer thickness weight when multiple concurrent segments stack vertically in 2.5D.
+ * @param {any} item
+ * @param {number} tMin
+ * @returns {number}
+ */
+export function stackSegWeightAt(item, tMin) {
+  if (item?.auto || item?.kind === "event") return 0.55;
+  const prio = (item?.main || item?.mainA || item?.prio) ? 0.2 : 0;
+  const humanSegs = /** @type {any} */ (item?.clock)?.humanSegs;
+  if (Array.isArray(humanSegs) && humanSegs.length) {
+    const inHuman = humanSegs.some(([ha, hb]) => tMin >= ha - 1e-6 && tMin <= hb + 1e-6);
+    return inHuman ? 1.0 + prio : 0.45;
+  }
+  return 1.0 + prio;
+}
+
+/**
+ * Partition overlapping extruded 2.5D segments into non-floating vertical Z-stack sub-runs.
+ * Shared across the circular 2.5D spiral and the horizontal Focus-Now / Task-Focus relief views.
+ * @param {Array<{ idx: number, item: any, sa: number, actB: number, sb?: number, trailingFlat?: [number, number] | null }>} rawEntries
+ * @returns {{ byIdx: Map<number, any>, ordered: any[] }}
+ */
+export function partitionStackedRuns(rawEntries = []) {
+  /** @type {Map<number, any>} */
+  const byIdx = new Map();
+  if (!rawEntries.length) return { byIdx, ordered: [] };
+  const ordered = rawEntries.map((e) => ({ ...e, subRuns: /** @type {any[]} */ ([]), avgRank: 0 }));
+  ordered.sort((x, y) => ((y.actB - y.sa) - (x.actB - x.sa))
+    || (x.sa - y.sa)
+    || ((x.item?.indent || 0) - (y.item?.indent || 0))
+    || (x.idx - y.idx));
+
+  const rawKnots = [];
+  for (const e of ordered) rawKnots.push(e.sa, e.actB);
+  rawKnots.sort((a, b) => a - b);
+  const allKnots = [];
+  for (const kn of rawKnots) {
+    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > 1e-3) allKnots.push(kn);
+  }
+
+  for (const entry of ordered) {
+    byIdx.set(entry.idx, entry);
+    const breaks = [entry.sa];
+    for (const kn of allKnots) {
+      if (kn > entry.sa + 1e-3 && kn < entry.actB - 1e-3) breaks.push(kn);
+    }
+    breaks.push(entry.actB);
+    let rankSum = 0;
+    for (let r = 0; r < breaks.length - 1; r++) {
+      const u0 = breaks[r], u1 = breaks[r + 1];
+      if (!(u1 > u0 + 1e-4)) continue;
+      const uMid = (u0 + u1) / 2;
+      const active = ordered.filter((e) => e.sa <= uMid && uMid <= e.actB);
+      const stackRank = Math.max(0, active.indexOf(entry));
+      const stackCount = Math.max(1, active.length);
+      rankSum += stackRank;
+      const fracAt = (t) => {
+        if (active.length <= 1) return { fracBot: 0, fracTop: 1 };
+        let totalW = 0, beforeW = 0, ownW = 0;
+        for (let j = 0; j < active.length; j++) {
+          const w = stackSegWeightAt(active[j].item, t);
+          if (j < stackRank) beforeW += w;
+          else if (j === stackRank) ownW = w;
+          totalW += w;
+        }
+        if (!(totalW > 0)) return { fracBot: 0, fracTop: 1 };
+        return { fracBot: beforeW / totalW, fracTop: (beforeW + ownW) / totalW };
+      };
+      entry.subRuns.push({ u0, u1, fracAt, stackRank, stackCount });
+    }
+    entry.avgRank = entry.subRuns.length ? rankSum / entry.subRuns.length : 0;
+  }
+  return { byIdx, ordered };
 }

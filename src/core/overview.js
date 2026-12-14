@@ -7,8 +7,8 @@ import { DEFAULTS } from "./constants.js";
 import { mainOf, markMain, parseJournal } from "./journal.js";
 import { applyWork, isAutoTask, resolveTaskActualMinutes, resolveTaskWorkSegments } from "./schedule.js";
 import { spiralGeometry } from "./spiral-math.js";
-import { isCountedDoneTask, isScheduledTask } from "./task-semantics.js";
-import { addDaysYmd, cleanLabel, pad, projectDaySegs, unionMin, unionSegs, workKey } from "./time.js";
+import { isCountedDoneTask, isMainItem, isScheduledTask } from "./task-semantics.js";
+import { addDaysYmd, cleanLabel, clock, dur, pad, projectDaySegs, unionMin, unionSegs, workKey } from "./time.js";
 
 export const OVERVIEW_CACHE_VERSION = 7;
 export const AI_PROJ_OTHER_KEY = "__other__";
@@ -148,7 +148,7 @@ export function extractOverviewDay({
   }
   const byProjMap = new Map();
   for (const item of aiDay?.list || []) {
-    const res = resolveDeckProject(projectRegistry, { cwd: item?.cwd, dir: item?.dir, proj: item?.proj, project: item?.project, sid: item?.sid });
+    const res = resolveDeckProject(projectRegistry, { cwd: item?.cwd, dir: item?.dir, proj: item?.proj, project: item?.project, sid: item?.sid, assignedProject: item?.assignedProject, remoteHost: item?.remoteHost });
     if (res.hidden) continue;
     const p = res.name || normalizeAiProjectName(item?.dir || item?.proj || item?.project);
     for (const [a, b] of projectDaySegs(item?.segs, cfg)) {
@@ -208,7 +208,7 @@ export function extractOverviewDay({
     main = mTasks.map((tk) => ({ l: tk.label, s: tk.state, line: tk.line }));
 
     for (const it of items) {
-      const isMain = Boolean(it.main || it.mainA);
+      const isMain = isMainItem(it);
       if (it.kind === "event" && it.start != null && it.end > it.start) {
         if (!isSleepEvent(it)) {
           segs.push({ a: Math.round(it.start), b: Math.round(it.end), k: "event", l: it.label, line: it.line });
@@ -574,7 +574,28 @@ export function computeCyclePeriod(days, dayIdxMap, focusIdx, cycle = "week") {
 
 // ---------- shared SVG geometry helpers ----------
 
-const f1 = (n) => n.toFixed(1);
+export const f1 = (n) => n.toFixed(1);
+
+export const unitFirst = (u) => median(u.days.map((d) => d.first));
+
+export const unitLast = (u) => median(u.days.map((d) => d.last));
+
+/**
+ * Format the multiline hover tooltip text for a single day across Overview views.
+ */
+export function formatOverviewDayTip(d, { withListed = false, showEmptyTimeHint = true } = {}) {
+  const wdNames = t("overview.weekdays_short").split("|");
+  const lines = [
+    `${d.date} ${wdNames[d.wd] || ""}`.trim(),
+    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) }),
+  ];
+  if (d.mainTotal) lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
+  if (d.first != null && d.last != null) lines.push(t("overview.tip_day_span_tpl", { v0: clock(d.first), v1: clock(d.last) }));
+  if (withListed && d.listed) lines.push(t("overview.tip_plan_fulfill_tpl", { v0: d.doneN, v1: d.listed }));
+  if (!d.has) lines.push(t("overview.no_journal_paren"));
+  else if (showEmptyTimeHint && !d.humanMin && !d.doneN) lines.push(t("overview.journal_without_time_paren"));
+  return lines.join("\n");
+}
 
 export const angle24 = (m) => ((((m % 1440) + 1440) % 1440) / 1440) * 2 * Math.PI - Math.PI / 2;
 

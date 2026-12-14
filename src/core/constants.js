@@ -136,7 +136,8 @@ export function createDefaults() {
     pomodoroInterrupted: {},
     pinnedTasks: {},
     reviewReasons: {},
-    reviewDefaultMode: "week",
+    reviewDefaultMode: "30d",
+    reviewDefaultModeUserSet: false,
     reviewDisplayMode: "auto",
     reviewShowTrend: true,
     reviewShowRhythm: true,
@@ -146,6 +147,7 @@ export function createDefaults() {
     hideDoneOnSpiral: false,
     spiralCollapsed: false,
     spiralDepth25d: false,
+    spiralFocusNow: false,
     spiral25dAngle: "iso",
     showSpiralLabels: "auto",
     exportRedactPersonNames: true,
@@ -304,6 +306,8 @@ export const KW_STATUS = {
 
 export const DECK_STATE_STATUS = {
   run: "doing",
+  running: "doing",
+  starting: "doing",
   wait: "toreview",
   "needs-approval": "needok",
   error: "errored",

@@ -3,25 +3,19 @@ import { t } from "../../i18n/index.js";
 import {
   OVERVIEW_KIND_MAP,
   computeWindowStats,
+  f1,
   typicalDayOf,
   winLen,
 } from "../../core/overview.js";
 import { spiralGeometry } from "../../core/spiral-math.js";
-import { dur, pad } from "../../core/time.js";
+import { clock, dur } from "../../core/time.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { svgEl } from "../dom-helpers.js";
-
-const f1 = (n) => n.toFixed(1);
 
 const openNoteLine = (plugin, path, line = 0) => {
   const fl = plugin?.app?.vault?.getAbstractFileByPath?.(path);
   if (isVaultFile(fl)) plugin.openLine(fl, line);
 };
-
-function hm(m) {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-}
 
 function fmtDayTitle(d) {
   const wdNames = t("overview.weekdays_short").split("|");
@@ -226,7 +220,7 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
       fill: "none",
       class: sg.line != null && d.has ? "hit" : "",
     }, svg, doc);
-    svgEl("title", {}, pathEl, doc).textContent = `${hm(sg.a)}–${hm(sg.b)} ${sg.l}`;
+    svgEl("title", {}, pathEl, doc).textContent = `${clock(sg.a)}–${clock(sg.b)} ${sg.l}`;
     if (sg.line != null && d.has) {
       pathEl.onclick = () => openNoteLine(plugin, d.path, sg.line);
     }
@@ -243,7 +237,7 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
       fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
       class: "naut-ov-pt" + (p.line != null && d.has ? " hit" : ""),
     }, svg, doc);
-    svgEl("title", {}, ptEl, doc).textContent = `${hm(p.t)} ${p.l}`;
+    svgEl("title", {}, ptEl, doc).textContent = `${clock(p.t)} ${p.l}`;
     if (p.line != null && d.has) {
       ptEl.onclick = () => openNoteLine(plugin, d.path, p.line);
     }
@@ -255,15 +249,15 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
   // Item list
   const segLabels = new Set(d.segs.map((x) => x.l));
   const rows = [
-    ...d.segs.map((x) => ({ t: x.a, txt: `${hm(x.a)}–${hm(x.b)}`, k: x.k, l: x.l, line: x.line })),
+    ...d.segs.map((x) => ({ t: x.a, txt: `${clock(x.a)}–${clock(x.b)}`, k: x.k, l: x.l, line: x.line })),
     ...d.pts.filter((p) => !segLabels.has(p.l)).map((p) => ({
       t: p.t,
-      txt: `${hm(p.t)} ✓`,
+      txt: `${clock(p.t)} ✓`,
       k: p.k === "mainDone" ? "main" : "done",
       l: p.l,
       line: p.line,
     })),
-    ...(showAi ? d.aiTasks.map((x) => ({ t: x.a, txt: `${hm(x.a)}–${hm(x.b)}`, k: "ai", l: x.l, line: x.line })) : []),
+    ...(showAi ? d.aiTasks.map((x) => ({ t: x.a, txt: `${clock(x.a)}–${clock(x.b)}`, k: "ai", l: x.l, line: x.line })) : []),
   ].sort((x, y) => x.t - y.t);
 
   const itemsWrap = cardEl.createDiv({ cls: "naut-ov-items" });
@@ -439,7 +433,7 @@ export function renderWindowCard(cardEl, state) {
 
   const head = cardEl.createDiv({ cls: "naut-ov-card-h" });
   head.createSpan({ text: t("overview.time_window") });
-  head.createSpan({ cls: "naut-ov-win-tag", text: `${hm(state.win[0])}–${hm(state.win[1])}` });
+  head.createSpan({ cls: "naut-ov-win-tag", text: `${clock(state.win[0])}–${clock(state.win[1])}` });
 
   const statsGrid = cardEl.createDiv({ cls: "naut-ov-stats" });
   const addMetric = (valText, curVal, prevVal, fmt, labelText, goodUp = true) => {

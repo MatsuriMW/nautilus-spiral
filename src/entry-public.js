@@ -24,6 +24,10 @@ import {
 } from "./core/constants.js";
 import { getHooks } from "./core/hooks.js";
 import {
+  AGENT_DECK_COMMUNITY_URL,
+  AGENT_DECK_MIN_REVIEW_VERSION,
+  AGENT_DECK_OBSIDIAN_URI,
+  assessAgentDeckReviewReadiness,
   extractDeckProjectRegistry,
   findPriorityInvestmentMismatch,
   resolveDeckProject,
@@ -199,8 +203,12 @@ import {
   defaultReviewAiPrompt,
   extractCats,
   extractEstimateRows,
+  extractReviewDayFact,
   formatReviewAiPrompt,
   formatReviewMarkdown,
+  normalizeReviewDefaultMode,
+  reducePeriodReviewFacts,
+  resolveReviewInitialState,
   resolveReviewReasonLabel,
   resolveReviewReasons,
   summarizeEstimateRows,
@@ -382,6 +390,11 @@ import {
   stopSteamLogWatcher,
 } from "./plugin/game-cache.js";
 import { ActualTimeModal } from "./ui/modals/actual-time-modal.js";
+import {
+  AgentDeckCompanionModal,
+  openAgentDeckBoardOrPrompt,
+  openAgentDeckDashboardOrPrompt,
+} from "./ui/modals/agent-deck-modal.js";
 import { AiSessionsModal } from "./ui/modals/ai-sessions-modal.js";
 import { BoundsModal } from "./ui/modals/bounds-modal.js";
 import { GoalModal } from "./ui/modals/goal-modal.js";
@@ -626,6 +639,8 @@ export const core = {
   computeHourlyConcurrency,
   assessOverviewDefaultView,
   assessReviewMaturity,
+  extractReviewDayFact,
+  reducePeriodReviewFacts,
   buildPeriodReview,
   formatReviewMarkdown,
   formatReviewAiPrompt,
@@ -752,6 +767,15 @@ export const core = {
   getReviewReasons,
   StatusModal,
   ActualTimeModal,
+  AgentDeckCompanionModal,
+  openAgentDeckBoardOrPrompt,
+  openAgentDeckDashboardOrPrompt,
+  normalizeReviewDefaultMode,
+  resolveReviewInitialState,
+  assessAgentDeckReviewReadiness,
+  AGENT_DECK_MIN_REVIEW_VERSION,
+  AGENT_DECK_COMMUNITY_URL,
+  AGENT_DECK_OBSIDIAN_URI,
   AiSessionsModal,
   BoundsModal,
   SchedulePresetModal,

@@ -1,13 +1,12 @@
 import { nearestSpiralMinute, scaleHull2d, unprojectSpiral25d } from "../../core/spiral-math.js";
 import { clockDay } from "../../core/time.js";
-import { svgEl } from "../dom-helpers.js";
+import { markerScale25d } from "../canvas-25d-primitives.js";
+import { ensureSpiralDefs, svgEl } from "../dom-helpers.js";
 import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "./agent-hover-card.js";
 import { createSpiral25dCanvasProxy } from "./canvas-25d.js";
 import { measureSpiralLabels, renderSpiralLabels } from "./labels-renderer.js";
 import { bindInteractiveItemEvents } from "./menus.js";
 import { bindSpiralOrbit25d, format25dMomentSub, mount25dRuler } from "./orbit-3d.js";
-
-let hatchSeq = 0;
 
 /**
  * Create the hover status bar and SVG root (mounted early so DOM label metrics match final styles).
@@ -94,27 +93,12 @@ export function renderSpiralSvg({
     return nearestSpiralMinute(ux, uy, { pt: fg.rawPt || fg.pt, min, max, step: 5, fallback });
   };
 
-  let defsEl = null;
-  const ensureDefs = () => defsEl || (defsEl = svgEl("defs", {}, svg));
-  let hatchId = null;
-  if (cfg.showUnrecorded !== false) {
-    hatchId = `naut-hatch-${++hatchSeq}`;
-    const pat = svgEl("pattern", { id: hatchId, width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, ensureDefs());
-    svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 7, class: "naut-hatch-stripe" }, pat);
-  }
-  const dotPatId = `naut-dot-${++hatchSeq}`;
-  {
-    const dotPat = svgEl("pattern", { id: dotPatId, width: 6, height: 6, patternUnits: "userSpaceOnUse" }, ensureDefs());
-    svgEl("circle", { cx: 3, cy: 3, r: 1.35, class: "naut-prog-dot" }, dotPat);
-  }
-  let agGradId = null;
-  if (scene.agentTrack.hasAntigravity) {
-    agGradId = `naut-ag-${++hatchSeq}`;
-    const g = svgEl("linearGradient", { id: agGradId, gradientUnits: "userSpaceOnUse", x1: 55, y1: 255, x2: 265, y2: 65 }, ensureDefs());
-    for (const [offset, color] of [["0%", "#558ce6"], ["54%", "#4bb5a2"], ["76%", "#6cc48c"], ["100%", "#e3ba64"]]) {
-      svgEl("stop", { offset, "stop-color": color }, g);
-    }
-  }
+  const { defsEl, hatchId, dotPatId, agGradId } = ensureSpiralDefs(svg, {
+    prefix: "naut",
+    hatch: cfg.showUnrecorded !== false,
+    dots: true,
+    antigravity: scene.agentTrack.hasAntigravity ? { x1: 55, y1: 255, x2: 265, y2: 65 } : null,
+  });
 
   const itemLinkProxies = new Map();
   const labelLinkProxies = new Map();
@@ -149,7 +133,6 @@ export function renderSpiralSvg({
     el.addEventListener("mouseenter", (e) => { for (const fn of st.enter) fn(e); });
     el.addEventListener("mouseleave", (e) => { for (const fn of st.leave) fn(e); });
   };
-  const markerScale = (z) => 1 / Math.pow(Math.max(1, Number(z) || 1), 0.72);
   let timedPaths = [];
   let timedDots = [];
   let gapsG = null;
@@ -308,7 +291,7 @@ export function renderSpiralSvg({
           class: `naut-seg-3d ${seg.cls}${seg.kwCls}${slice.flat ? " is-flat" : " is-extruded"}`,
           "data-seg-idx": String(segIdx),
         }, segsG);
-        if (seg.calColor) g.style.setProperty("--naut-seg-c", seg.calColor);
+        if (seg.calColor) g.style.setProperty("--naut-tone", seg.calColor);
         if (!slice.flat) {
           g.style.setProperty("--naut-3d-lift", Math.min(1, slice.zAvg / liftMax).toFixed(2));
           extrudedEntries.push({ g, segIdx, sortY: slice.sortY });
@@ -388,7 +371,7 @@ export function renderSpiralSvg({
       if (playing) trailPath = svgEl("path", { d: "", class: "naut-play-trail" }, nowG);
       nowLine = svgEl("line", { class: "naut-now" }, nowG);
       if (is25d) nowStem = svgEl("line", { class: "naut-now-stem" }, nowG);
-      const dotR = is25d ? (3.5 * markerScale(liveCam.zoom || 1)).toFixed(2) : 3.5;
+      const dotR = is25d ? (3.5 * markerScale25d(liveCam.zoom || 1)).toFixed(2) : 3.5;
       nowHalo = svgEl("circle", { r: dotR, class: "naut-now-halo" }, nowG);
       nowDot = svgEl("circle", { r: dotR, class: "naut-now-dot" }, nowG);
     }
@@ -698,7 +681,7 @@ export function renderSpiralSvg({
     } else {
       zoomG.setAttribute("transform", `translate(${(dialCenter + px).toFixed(2)} ${(dialCenter + py).toFixed(2)}) scale(${z.toFixed(4)}) translate(${-dialCenter} ${-dialCenter})`);
     }
-    const invMarker = markerScale(z);
+    const invMarker = markerScale25d(z);
     const dotR = (3.5 * invMarker).toFixed(2);
     nowHalo?.setAttribute("r", dotR);
     nowDot?.setAttribute("r", dotR);

@@ -1,5 +1,5 @@
 import { GAME_MARK } from "./constants.js";
-import { splitList } from "./path-utils.js";
+import { splitList, stripOuterQuotes } from "./path-utils.js";
 import {
   RANGE_RE,
   clock,
@@ -16,17 +16,6 @@ const ADD_PID_RE = /^AppID\s+(\d+)\s+adding PID\s+(\d+)\s+as a tracked process(?
 const REMOVE_PID_RE = /^AppID\s+(\d+)\s+no longer tracking PID\s+(\d+)/;
 const REMOVE_LIST_RE = /^Remove\s+(\d+)\s+from running list/;
 const SSGL_APP_RE = /^SSGL:.*\[(\d+)\]/;
-
-function stripOuterQuotes(raw) {
-  let s = String(raw || "").trim();
-  while (
-    s.length >= 2
-    && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))
-  ) {
-    s = s.slice(1, -1).trim();
-  }
-  return s;
-}
 
 function unescapeVdf(raw) {
   return String(raw || "")

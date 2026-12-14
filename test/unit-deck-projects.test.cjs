@@ -16,6 +16,8 @@ const { ROOT_DIR } = require("./helpers.cjs");
   ]);
 
   const {
+    AGENT_DECK_MIN_REVIEW_VERSION,
+    assessAgentDeckReviewReadiness,
     extractDeckProjectRegistry,
     normalizeProjectSnapshot,
     isTempProjectPath,
@@ -352,6 +354,63 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.equal(deepPrompt.includes("Unify project tracking"), true);
   assert.equal(deepPrompt.includes("Journal-driven time scheduler"), true);
   assert.equal(deepPrompt.includes("Fixed logical day cutoff across review"), true);
+
+  // 7. Agent Deck companion readiness checks for Review board & dashboard actions
+  assert.equal(assessAgentDeckReviewReadiness({}).status, "not_installed");
+  assert.equal(assessAgentDeckReviewReadiness({ manifest: { id: "agent-deck", version: "1.26.2" } }).status, "disabled");
+  assert.equal(assessAgentDeckReviewReadiness({ manifest: { id: "agent-deck", version: "1.25.2" } }).needsUpdate, true);
+  const oldNoBoard = assessAgentDeckReviewReadiness({ rawPlugin: { manifest: { version: "1.25.2" } } });
+  assert.equal(oldNoBoard.status, "outdated");
+  assert.equal(oldNoBoard.canFallbackOpen, false);
+  const oldWithBoard = assessAgentDeckReviewReadiness({
+    rawPlugin: { manifest: { version: "1.26.1" }, openProjectTaskBoard() {} },
+  });
+  assert.equal(oldWithBoard.status, "outdated");
+  assert.equal(oldWithBoard.canFallbackOpen, true);
+  assert.equal(assessAgentDeckReviewReadiness({
+    rawPlugin: { manifest: { version: AGENT_DECK_MIN_REVIEW_VERSION }, openProjectTaskBoard() {}, spiralProjectSnapshot() {} },
+  }).status, "ready");
+  assert.equal(assessAgentDeckReviewReadiness({ rawPlugin: { openProjectTaskBoard() {} } }).status, "ready");
+
+  const disabledBridge = new ObsidianAgentDeckBridge(() => null, null, () => ({ id: "agent-deck", version: "1.26.2" }));
+  assert.equal(disabledBridge.getCompanionStatus("project_board").status, "disabled");
+
+  // 8. Protocol alignment checks against live Agent Deck facade signatures
+  const openCalls = [];
+  const snapOpts = [];
+  const facadeDeck = {
+    agentCatalog: () => ({ claude: { id: "claude", name: "Claude Code", short: "Claude", color: "#d97757" }, codex: { id: "codex", name: "Codex", short: "Codex", color: "#525663" } }),
+    usage: { meta: new Map([["s-live", { sid: "s-live", state: "run" }]]) },
+    _rescanMeta: new Map([["s-rescan", { sid: "s-rescan", state: "wait" }]]),
+    openSession: (...args) => openCalls.push(["openSession", ...args]),
+    activateView: () => openCalls.push(["activateView"]),
+    spiralProjectSnapshot: (opts) => { snapOpts.push(opts); return deckSnap; },
+  };
+  const facadeBridge = new ObsidianAgentDeckBridge(() => facadeDeck);
+  assert.equal(facadeBridge.getCatalog().codex?.short, "Codex", "getCatalog reads deck.agentCatalog()");
+  assert.equal(facadeBridge.getSessionMeta("s-rescan")?.state, "wait", "getSessionMeta falls back to _rescanMeta");
+  facadeBridge.openSession("s-live", "codex", { app: "Codex" });
+  assert.deepEqual(openCalls[0], ["openSession", "codex", "s-live", "Codex", { app: "Codex" }], "openSession forwards (agent, sid, app, session)");
+  const fallbackViewBridge = new ObsidianAgentDeckBridge(() => ({ activateView: () => openCalls.push(["activateViewFallback"]) }));
+  assert.equal(fallbackViewBridge.openSession("s-1", "claude"), true);
+  assert.deepEqual(openCalls[1], ["activateViewFallback"], "openSession falls back to activateView()");
+  facadeBridge.getProjectRegistry({ days: 120 });
+  assert.deepEqual(snapOpts[0], { days: 120 }, "getProjectRegistry forwards { days } to spiralProjectSnapshot");
+
+  const remReg = {
+    projects: [{ id: "deck", name: "Agent Deck", cwd: "/Users/dev/agent-deck" }],
+    hiddenPaths: ["/Users/dev/secret-repo"],
+    hiddenNames: ["secretrepo"],
+    assignedBySid: {},
+    sig: "r1",
+  };
+  assert.equal(
+    resolveDeckProject(remReg, { cwd: "/Users/dev/other", sid: "s-inline", assignedProject: { name: "Agent Deck", root: "/Users/dev/agent-deck" } }).name,
+    "Agent Deck",
+    "resolveDeckProject honors inline assignedProject even without assignedBySid",
+  );
+  const remoteRes = resolveDeckProject(remReg, { cwd: "/Users/dev/secret-repo", dir: "secret-repo", remoteHost: "gpu-box", sid: "s-ssh" });
+  assert.equal(remoteRes.hidden, false, "remoteHost sessions are never hidden by local hiddenPaths/hiddenNames");
 
   console.log("PASS unit-deck-projects: registry, hidden filter, subdir rollup, mismatch signal, AI goals injection & protocol bridge verified");
 })().catch((err) => {

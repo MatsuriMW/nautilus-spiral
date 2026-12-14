@@ -1,4 +1,5 @@
 import { OVERVIEW_KIND_MAP } from "./overview.js";
+import { clamp, sampleCircleXY } from "./projection-25d.js";
 import {
   DIAL_3D_CENTER,
   OVERVIEW_25D_MAX_Z_ISO,
@@ -15,8 +16,6 @@ export const CYCLE_25D_R0 = 248;
 export const CYCLE_25D_R1 = 112;
 export const CYCLE_25D_TRACK = 30;
 
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
 /**
  * Convert normalized 2-turn cycle progress `f` in `[0, 1]` and radial offset `off` into origin-centered `(x, y)`.
  * Matches `cycleSpiralPoint(320, 320, 248, 112, f, off)` translated to the turntable center.
@@ -30,16 +29,6 @@ export function cycleSpiralXY(f, off = 0, r0 = CYCLE_25D_R0, r1 = CYCLE_25D_R1) 
   const r = r0 - f * (r0 - r1) + off;
   const a = f * 4 * Math.PI - Math.PI / 2;
   return [r * Math.cos(a), r * Math.sin(a)];
-}
-
-function sampleCircleXY(r, steps) {
-  const out = new Float64Array((steps + 1) * 2);
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * Math.PI * 2 - Math.PI / 2;
-    out[i * 2] = r * Math.cos(a);
-    out[i * 2 + 1] = r * Math.sin(a);
-  }
-  return out;
 }
 
 function sampleSpiralRibbon(f1, f2, offIn, offOut, steps) {

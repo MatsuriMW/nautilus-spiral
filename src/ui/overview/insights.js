@@ -1,5 +1,6 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
+import { f1 } from "../../core/overview.js";
 import {
   buildFindings,
   buildSuggestions,
@@ -8,8 +9,6 @@ import {
 } from "../../core/overview-analysis.js";
 import { assessOverviewDefaultView } from "../../core/review-maturity.js";
 import { svgEl } from "../dom-helpers.js";
-
-const f1 = (n) => n.toFixed(1);
 
 /**
  * Obsidian Modal to rename (or clear back to auto-name) a detected rhythm phase.

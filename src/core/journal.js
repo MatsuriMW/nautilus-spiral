@@ -19,6 +19,7 @@ import { OPEN_TASK_RE } from "./journal-edits.js";
 export {
   CANON_KW,
   isCountedDoneTask,
+  isMainItem,
   isReviewItem,
   isScheduledTask,
   statusCls,

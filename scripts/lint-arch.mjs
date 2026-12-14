@@ -559,6 +559,60 @@ export function checkProtocolContracts({
   return errors;
 }
 
+export function checkToneParity({ kwStatus, tokensCss, tonesCss, themeTokensSource } = {}) {
+  const errors = [];
+  const kwKeys = [...new Set(Object.values(kwStatus || {}))].sort();
+  const baseTones = ["event", "task", "prio", "main", "review", "game", "main-done"];
+  const requiredIsTargets = [
+    ".naut-seg-3d",
+    ".naut-label-group",
+    ".naut-focus-bar",
+    ".naut-focus-card",
+    ".naut-focus-spotlight",
+    ".naut-focus-hl-dot",
+    ".naut-st-row",
+  ];
+  const checkIsRule = (toneSuffix) => {
+    const m = new RegExp(`:is\\(([^)]+)\\)\\.${toneSuffix}\\b`).exec(String(tonesCss || ""));
+    if (!m) {
+      errors.push(`Tone parity drift: src/styles/base/tones.css missing ":is(...).${toneSuffix}" unified mapping`);
+      return;
+    }
+    const members = new Set(m[1].split(",").map((s) => s.trim()).filter(Boolean));
+    for (const target of requiredIsTargets) {
+      if (!members.has(target)) {
+        errors.push(`Tone parity drift: src/styles/base/tones.css ":is(...).${toneSuffix}" missing "${target}"`);
+      }
+    }
+  };
+
+  for (const k of kwKeys) {
+    if (!new RegExp(`--naut-kw-${k}\\s*:`).test(String(tokensCss || ""))) {
+      errors.push(`Tone parity drift: src/styles/base/tokens.css missing "--naut-kw-${k}" token`);
+    }
+    if (!new RegExp(`\\.naut-seg\\.naut-kw-${k}\\b`).test(String(tonesCss || ""))) {
+      errors.push(`Tone parity drift: src/styles/base/tones.css missing ".naut-seg.naut-kw-${k}"`);
+    }
+    if (!new RegExp(`\\.naut-seg-3d\\.naut-kw-${k}\\b`).test(String(tonesCss || ""))) {
+      errors.push(`Tone parity drift: src/styles/base/tones.css missing ".naut-seg-3d.naut-kw-${k}"`);
+    }
+    if (!new RegExp(`\\.naut-row\\.is-kw-${k}\\b`).test(String(tonesCss || ""))) {
+      errors.push(`Tone parity drift: src/styles/base/tones.css missing ".naut-row.is-kw-${k}"`);
+    }
+    checkIsRule(`is-kw-${k}`);
+    if (!new RegExp(`["']is-kw-${k}["']`).test(String(themeTokensSource || ""))) {
+      errors.push(`Tone parity drift: src/ui/theme-tokens.js missing "is-kw-${k}" token entry`);
+    }
+  }
+  for (const base of baseTones) {
+    checkIsRule(`is-${base}`);
+    if (!new RegExp(`["']is-${base}["']`).test(String(themeTokensSource || ""))) {
+      errors.push(`Tone parity drift: src/ui/theme-tokens.js missing "is-${base}" entry`);
+    }
+  }
+  return errors;
+}
+
 export function extractSpecModuleTreeNames(specText) {
   const m = /### 0\.2[^\n]*\n```text\n([\s\S]*?)\n```(?:\r?\n|$)/m.exec(String(specText || ""));
   if (!m) return null;
@@ -719,6 +773,17 @@ export async function runArchLint(root = DEFAULT_ROOT) {
     desktopAdapterSource: filesByRel["host/desktop-adapter.js"],
     createHostCapabilities: capsMod.createHostCapabilities,
   }));
+
+  const tokensCssPath = path.join(srcDir, "styles/base/tokens.css");
+  const tonesCssPath = path.join(srcDir, "styles/base/tones.css");
+  if (fs.existsSync(tokensCssPath) && fs.existsSync(tonesCssPath) && filesByRel["ui/theme-tokens.js"]) {
+    errors.push(...checkToneParity({
+      kwStatus: constMod.KW_STATUS,
+      tokensCss: fs.readFileSync(tokensCssPath, "utf8"),
+      tonesCss: fs.readFileSync(tonesCssPath, "utf8"),
+      themeTokensSource: filesByRel["ui/theme-tokens.js"],
+    }));
+  }
 
   const testDir = path.join(root, "test");
   const runnerPath = path.join(root, "scripts/run-tests.mjs");

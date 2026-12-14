@@ -1,6 +1,7 @@
 import { t } from "../i18n/index.js";
 import { aiAgentColor, aiAgentName } from "./ai-core.js";
 import { AI_AGENTS } from "./constants.js";
+import { clamp } from "./projection-25d.js";
 import {
   AI_PROJ_MAX_TOP,
   AI_PROJ_OTHER_KEY,
@@ -39,8 +40,6 @@ const BUILTIN_AGENT_GALAXY = Object.freeze({
   dsh: "#6d88ff",
   workbuddy: "#5be39d",
 });
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const capWord = (w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : "");
 

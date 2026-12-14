@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { KW_SOUND, UP_NEXT_MENU_GROUPS, UP_NEXT_PRIORITY_ITEMS } from "../../core/constants.js";
+import { canFocusItem } from "../../core/focus-now.js";
 import { appendJournalEntryLine, canonKw, cycleUpNextStatus, isReviewItem, kwLineChange, parseJournal, stepProgressLine, toKeyword } from "../../core/journal.js";
 import { clearPinnedTasks, isTaskPinned, togglePinnedTask } from "../../core/pinned-tasks.js";
 import { pomoMinutes } from "../../core/pomodoro.js";
@@ -347,6 +348,32 @@ function showContextMenu(menu, e, submenuEntries = []) {
   if (submenuEntries.length > 0) attachSubmenuSafeTriangle(menu, submenuEntries);
 }
 
+function appendFocusAndPinItems(menu, view, dayKey, item, { allowPin = false, pinOnlyIfPinned = false } = {}) {
+  const plugin = view?.plugin;
+  const isFocused = Boolean(view?.isItemFocused?.(item, dayKey));
+  let added = false;
+  if (canFocusItem(item) || isFocused) {
+    added = true;
+    menu.addItem((mi) => {
+      mi.setTitle(item?.kind === "event"
+        ? (isFocused ? t("spiral.exit_event_focus") : t("spiral.focus_this_event"))
+        : (isFocused ? t("spiral.exit_task_focus") : t("spiral.focus_this_task")));
+      mi.onClick(() => view.focusOnItem?.(item, dayKey));
+    });
+  }
+  if (allowPin && dayKey && item?.kind === "task") {
+    const pinned = isTaskPinned(plugin?.settings?.pinnedTasks, dayKey, item);
+    if (!pinOnlyIfPinned || pinned) {
+      added = true;
+      menu.addItem((mi) => {
+        mi.setTitle(pinned ? t("spiral.unpin_task") : t("spiral.pin_task"));
+        mi.onClick(() => view.toggleTaskPin(dayKey, item));
+      });
+    }
+  }
+  if (added) menu.addSeparator();
+}
+
 export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts = {}) {
   const plugin = view.plugin;
   const headerText = opts?.header || (item.inheritedFrom != null && item.inheritedLabel
@@ -354,6 +381,7 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
     : "");
   const menu = createContextMenu(view, e, headerText);
   const submenuEntries = [];
+  appendFocusAndPinItems(menu, view, dayKey, item, { allowPin: true });
   const isToday = dayKey === plugin.today().format(plugin.settings.format);
   const isAuto = isAutoTask(item, plugin.autoKeys(dayKey));
   if (isToday && item.state !== "done") {
@@ -416,13 +444,6 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
   if (appendAgentSessionMenuItems(menu, view, item, { file, dayKey })) {
     menu.addSeparator();
   }
-  if (dayKey && item?.kind === "task") {
-    const pinned = isTaskPinned(plugin.settings?.pinnedTasks, dayKey, item);
-    menu.addItem((mi) => {
-      mi.setTitle(pinned ? t("spiral.unpin_task") : t("spiral.pin_task"));
-      mi.onClick(() => view.toggleTaskPin(dayKey, item));
-    });
-  }
   menu.addItem((mi) => {
     mi.setTitle(item.mirror?.path ? t("spiral.show_in_source_note") : t("spiral.show_in_journal_1"));
     mi.onClick(() => plugin.openItem(file, item));
@@ -433,6 +454,7 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
 export function openEventMenu(view, e, file, dayKey, item, opts = {}) {
   const plugin = view.plugin;
   const menu = createContextMenu(view, e, opts?.header || "");
+  appendFocusAndPinItems(menu, view, dayKey, item, { allowPin: false });
   const isToday = dayKey === plugin.today().format(plugin.settings.format);
   const evLabel = workKey(item.label);
   const active = plugin.settings.pomodoro?.active;
@@ -515,6 +537,7 @@ export async function recordDoneActualTime(view, file, dayKey, item, parsed) {
 export function openDoneMenu(view, e, file, item, opts = {}) {
   const menu = createContextMenu(view, e, opts?.header || "");
   const submenuEntries = [];
+  appendFocusAndPinItems(menu, view, opts?.dayKey, item, { allowPin: true, pinOnlyIfPinned: true });
   if (item?.kind === "task" && item.state === "done" && item.line != null && !isReviewItem(item) && !item.game) {
     const autoKeys = opts?.autoKeys || (opts?.dayKey ? view.plugin.autoKeys?.(opts.dayKey) : null);
     const untimed = isUntimedDoneTask(item, autoKeys);
@@ -536,12 +559,6 @@ export function openDoneMenu(view, e, file, item, opts = {}) {
   }
   if (appendAgentSessionMenuItems(menu, view, item, { file, dayKey: opts?.dayKey })) {
     menu.addSeparator();
-  }
-  if (opts?.dayKey && item?.kind === "task" && isTaskPinned(view.plugin?.settings?.pinnedTasks, opts.dayKey, item)) {
-    menu.addItem((mi) => {
-      mi.setTitle(t("spiral.unpin_task"));
-      mi.onClick(() => view.toggleTaskPin(opts.dayKey, item));
-    });
   }
   menu.addItem((mi) => {
     mi.setTitle(item.mirror?.path ? t("spiral.show_in_source_note") : t("spiral.show_in_journal_1"));

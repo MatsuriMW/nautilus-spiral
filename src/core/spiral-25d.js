@@ -1,23 +1,7 @@
+import { fmtLine, fmtPoly, fmtPt, smoothProfile25d } from "./projection-25d.js";
+
 const DEFAULT_PITCH = 0.68;
 const DEFAULT_MAX_Z = 44;
-
-const fmtPt = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
-const fmtPoly = (x0, y0, x1, y1, x2, y2, x3, y3) =>
-  `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)} L ${fmtPt(x2, y2)} L ${fmtPt(x3, y3)} Z`;
-const fmtLine = (x0, y0, x1, y1) => `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)}`;
-
-function smoothProfile(vals) {
-  const n = vals.length;
-  const out = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    const z = vals[i];
-    if (!(z > 0)) continue;
-    const prev = i > 0 && vals[i - 1] > 0 ? vals[i - 1] : z;
-    const next = i < n - 1 && vals[i + 1] > 0 ? vals[i + 1] : z;
-    out[i] = 0.2 * prev + 0.6 * z + 0.2 * next;
-  }
-  return out;
-}
 
 /**
  * Trim a 2.5D segment span slightly at both ends to preserve visual separation between adjacent blocks.
@@ -152,7 +136,7 @@ export function buildSpiral25dSliceSkeleton({
         ts[i] = u0 + ((u1 - u0) * i) / m;
         hs[i] = workload.heightAt(ts[i], { maxZ });
       }
-      const smoothH = smoothProfile(hs);
+      const smoothH = smoothProfile25d(hs);
       const ox = new Float64Array(nPts);
       const oy = new Float64Array(nPts);
       const ix = new Float64Array(nPts);
@@ -209,7 +193,7 @@ export function buildSpiral25dSliceSkeleton({
     ts[i] = t;
     zs[i] = !extruded || t > activeEnd + 1e-6 || !workload ? 0 : workload.heightAt(t, { maxZ });
   }
-  const smoothZ = smoothProfile(zs);
+  const smoothZ = smoothProfile25d(zs);
   let hasExtrusion = false;
   for (let i = 0; i <= m; i++) {
     if (smoothZ[i] > 0) {

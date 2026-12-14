@@ -10,14 +10,9 @@ import {
   resolveTaskActualMinutes,
   resolveTaskWorkSegments,
 } from "./task-semantics.js";
-import { addDaysYmd, clockDay, clockRange, dur, formatScheduleDesc, journalDayCutoff, pad, unionMin } from "./time.js";
+import { addDaysYmd, clock, clockDay, clockRange, dur, formatScheduleDesc, journalDayCutoff, pad, unionMin } from "./time.js";
 
 const AI_ICON = AUTO_MARK.trim();
-
-const hm = (m) => {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-};
 
 const isAiItem = (it, autoKeys = null) => Boolean(
   it && (it.auto || String(it.label || "").includes(AI_ICON) || isAutoTask(it, autoKeys)),
@@ -262,9 +257,9 @@ function buildHistoryLines(history, reviewSummary, zh) {
       }
       if (history.peakWindow) {
         if (history.peakConfidence === "low") {
-          lines.push(`- 高产 3 小时窗口：\`${hm(history.peakWindow[0])}–${hm(history.peakWindow[1])}\`（低置信参考：近 ${history.windowDays} 天仅 ${history.humanTimedDays} 天有人类时段记录，勿据此强推作息或熬夜）。`);
+          lines.push(`- 高产 3 小时窗口：\`${clock(history.peakWindow[0])}–${clock(history.peakWindow[1])}\`（低置信参考：近 ${history.windowDays} 天仅 ${history.humanTimedDays} 天有人类时段记录，勿据此强推作息或熬夜）。`);
         } else {
-          lines.push(`- 高产 3 小时窗口：\`${hm(history.peakWindow[0])}–${hm(history.peakWindow[1])}\`（优先把高脑力主线放进这段）。`);
+          lines.push(`- 高产 3 小时窗口：\`${clock(history.peakWindow[0])}–${clock(history.peakWindow[1])}\`（优先把高脑力主线放进这段）。`);
         }
       }
       if (history.goals) {
@@ -288,9 +283,9 @@ function buildHistoryLines(history, reviewSummary, zh) {
       }
       if (history.peakWindow) {
         if (history.peakConfidence === "low") {
-          lines.push(`- Peak 3h window: \`${hm(history.peakWindow[0])}–${hm(history.peakWindow[1])}\` (low confidence: only ${history.humanTimedDays}/${history.windowDays} days have human timed records—treat as a rough hint only, not a fixed habit).`);
+          lines.push(`- Peak 3h window: \`${clock(history.peakWindow[0])}–${clock(history.peakWindow[1])}\` (low confidence: only ${history.humanTimedDays}/${history.windowDays} days have human timed records—treat as a rough hint only, not a fixed habit).`);
         } else {
-          lines.push(`- Peak 3h window: \`${hm(history.peakWindow[0])}–${hm(history.peakWindow[1])}\` (reserve this for deep mainline work).`);
+          lines.push(`- Peak 3h window: \`${clock(history.peakWindow[0])}–${clock(history.peakWindow[1])}\` (reserve this for deep mainline work).`);
         }
       }
       if (history.goals) {

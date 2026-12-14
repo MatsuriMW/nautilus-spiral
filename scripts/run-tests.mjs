@@ -23,7 +23,9 @@ const unitTests = [
   "unit-secret-store.test.cjs",
   "unit-submenu-aim.test.cjs",
   "unit-export.test.cjs",
+  "unit-focus-now.test.cjs",
   "unit-review-maturity.test.cjs",
+  "unit-review-cache.test.cjs",
   "unit-chart-export.test.cjs",
   "unit-deck-projects.test.cjs",
 ];

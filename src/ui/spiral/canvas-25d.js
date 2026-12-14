@@ -2,22 +2,14 @@ import { mixCssColors } from "../../core/projection-25d.js";
 import { computeConvexHull2d } from "../../core/spiral-math.js";
 import { projectHull25dPoints, projectRawPoint25d } from "../../core/spiral-25d.js";
 import {
-  CANVAS_25D_MAX_DPR,
+  clampCanvasDpr,
   createProjectionBuffers,
   fillQuad,
+  markerScale25d,
+  parseViewBox,
   resolveCanvasFontFamily,
   strokeLine,
 } from "../canvas-25d-primitives.js";
-
-function parseViewBox(raw) {
-  const parts = String(raw || "0 0 320 320").trim().split(/\s+/).map(Number);
-  if (parts.length === 4 && parts.every(Number.isFinite) && parts[2] > 0 && parts[3] > 0) return parts;
-  return [0, 0, 320, 320];
-}
-
-function markerScale(zoom) {
-  return 1 / Math.pow(Math.max(1, Number(zoom) || 1), 0.72);
-}
 
 /**
  * Create a Canvas 2D motion proxy for the 2.5D daily spiral stage so turntable rotation
@@ -226,7 +218,7 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
     if (layout.cssW !== cssW) { canvas.style.width = cssW; layout.cssW = cssW; }
     if (layout.cssH !== cssH) { canvas.style.height = cssH; layout.cssH = cssH; }
 
-    const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+    const dpr = clampCanvasDpr(win);
     const pw = Math.max(1, Math.round(w * dpr));
     const ph = Math.max(1, Math.round(h * dpr));
     if (layout.pw !== pw || layout.ph !== ph) {
@@ -235,7 +227,7 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
       layout.pw = pw;
       layout.ph = ph;
     }
-    const [vx, vy, vw, vh] = parseViewBox(svg.getAttribute?.("viewBox"));
+    const { x: vx, y: vy, w: vw, h: vh } = parseViewBox(svg);
     const scale = Math.min(w / vw, h / vh);
     layout.dprX = pw / w;
     layout.dprY = ph / h;
@@ -652,7 +644,7 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
       ctx.restore();
     }
 
-    const invMarker = markerScale(zoom);
+    const invMarker = markerScale25d(zoom);
     if (mesh.handles.length) {
       ctx.save();
       ctx.globalAlpha = styles.handleOpacity;

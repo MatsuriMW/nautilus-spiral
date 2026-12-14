@@ -1,5 +1,5 @@
 import { cleanLabel, fmtDate, workKey } from "../core/time.js";
-import { extractDeckProjectRegistry, normalizeProjectSnapshot } from "../core/deck-projects.js";
+import { assessAgentDeckReviewReadiness, extractDeckProjectRegistry, normalizeProjectSnapshot } from "../core/deck-projects.js";
 
 /**
  * @typedef {Object} AgentDeckUsageDay
@@ -116,46 +116,58 @@ export class AgentDeckAdapter {
   canOpenConversation() { return false; }
   openConversation(_session) { return false; }
   sessionsAtTask(_filePath, _line, _lines) { return []; }
-  openSession(_sid, _agent) { return false; }
-  /** @returns {Record<string, any> | null} */
-  getProjectRegistry() { return null; }
+  openSession(_sid, _agent, _session) { return false; }
+  /** @param {Record<string, any>} [_opts] @returns {Record<string, any> | null} */
+  getProjectRegistry(_opts) { return null; }
   canOpenProjectBoard() { return false; }
   openProjectTaskBoard(_opts) { return false; }
+  invalidateSnapshotCache() {}
+  /** @param {"project_board" | "dashboard"} [feature] */
+  getCompanionStatus(feature = "project_board") { return assessAgentDeckReviewReadiness({ requiredFeature: feature }); }
   getOwnJournalPolicy() { return null; }
   async applySharedJournalPolicy(_policy, _meta) { return false; }
 }
+
+const SNAP_MEMO_TTL_MS = 4000;
 
 /**
  * Live Obsidian plugin bridge wrapping `app.plugins.plugins["agent-deck"]`.
  */
 export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
-  constructor(getPluginFn, parseFormattedDayFn = null) {
+  constructor(getPluginFn, parseFormattedDayFn = null, getManifestFn = null) {
     super();
     this._getPlugin = getPluginFn;
     this._parseDay = parseFormattedDayFn;
+    this._getManifest = getManifestFn;
+    this._snapMemo = null;
+    this._projMemo = null;
+  }
+
+  invalidateSnapshotCache() {
+    this._snapMemo = null;
+    this._projMemo = null;
   }
 
   getRawPlugin() { return this._getPlugin?.() || null; }
   isAvailable() { return Boolean(this.getRawPlugin()); }
   getMode() { return this.isAvailable() ? "obsidian-live" : "none"; }
-  getCatalog() { const d = this.getRawPlugin(); return d?.catalog || d?.agents || {}; }
+  getCatalog() { const d = this.getRawPlugin(); return (typeof d?.agentCatalog === "function" ? d.agentCatalog() : null) || d?.catalog || d?.agents || {}; }
 
   getAiUsageSnapshot(format) {
     const deck = this.getRawPlugin();
-    if (!deck || typeof deck.spiralUsageSnapshot !== "function") return null;
-    const snap = deck.spiralUsageSnapshot(format);
-    if (!snap || !snap.days) return null;
+    const fn = deck?.spiralUsageSnapshot;
+    if (!deck || typeof fn !== "function") return null;
+    const now = Date.now();
+    const memo = this._snapMemo;
+    if (memo && memo.deck === deck && memo.fn === fn && memo.settings === deck.settings && memo.format === format && now - memo.at < SNAP_MEMO_TTL_MS) return memo.value;
+    const snap = fn.call(deck, format);
+    if (!snap || !snap.days) { this._snapMemo = { deck, fn, settings: deck.settings, format, at: now, value: null }; return null; }
     const days = {};
-    for (const [k, d] of Object.entries(snap.days)) {
-      if (d) days[k] = { ...d, _fromDeck: true };
-    }
+    for (const [k, d] of Object.entries(snap.days)) if (d) days[k] = { ...d, _fromDeck: true };
     attachCrossDayBlockKeys(days, deck.settings?.autoLogState);
-    return {
-      days,
-      _fromDeck: true,
-      agents: snap.agents || {},
-      enabledAgents: snap.enabledAgents || [],
-    };
+    const value = { days, _fromDeck: true, agents: snap.agents || {}, enabledAgents: snap.enabledAgents || [] };
+    this._snapMemo = { deck, fn, settings: deck.settings, format, at: now, value };
+    return value;
   }
 
   getDayState(dayKey, format) {
@@ -170,9 +182,7 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     return states[norm] || {};
   }
 
-  getTaskBindings() {
-    return this.getRawPlugin()?.settings?.taskBindings || {};
-  }
+  getTaskBindings() { return this.getRawPlugin()?.settings?.taskBindings || {}; }
 
   getJournalBindings(dayKey, filePath, format) {
     const deck = this.getRawPlugin();
@@ -195,7 +205,7 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
 
   getSessionMeta(sid) {
     const deck = this.getRawPlugin();
-    return (sid && deck?.usage?.meta?.get(sid)) || null;
+    return (sid && (deck?.usage?.meta?.get(sid) || deck?._rescanMeta?.get(sid))) || null;
   }
 
   getSessionState(sid) {
@@ -205,9 +215,7 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     return (deck.applyExternalState?.(meta) || meta).state || null;
   }
 
-  canOpenConversation() {
-    return typeof this.getRawPlugin()?.openConversation === "function";
-  }
+  canOpenConversation() { return typeof this.getRawPlugin()?.openConversation === "function"; }
 
   openConversation(session) {
     const deck = this.getRawPlugin();
@@ -234,7 +242,7 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     }
   }
 
-  openSession(sid, agent = "claude") {
+  openSession(sid, agent = "claude", session = null) {
     const deck = this.getRawPlugin();
     if (!deck) return false;
     if (typeof deck.openSessionBySid === "function") {
@@ -242,31 +250,37 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
       return true;
     }
     if (typeof deck.openSession === "function") {
-      deck.openSession(sid, agent);
+      deck.openSession(agent, sid, session?.app || "", session || undefined);
       return true;
     }
-    if (typeof deck.openDashboard === "function") {
-      deck.openDashboard();
+    if (typeof deck.activateView === "function") {
+      deck.activateView();
       return true;
     }
     return false;
   }
 
-  getProjectRegistry() {
+  getProjectRegistry(opts) {
     const deck = this.getRawPlugin();
-    const snap = typeof deck?.spiralProjectSnapshot === "function" ? deck.spiralProjectSnapshot() : null;
-    return snap ? normalizeProjectSnapshot(snap) : extractDeckProjectRegistry(deck?.settings);
+    const fn = deck?.spiralProjectSnapshot;
+    const reqDays = Math.max(1, Number(opts?.days) || 45);
+    const now = Date.now();
+    const memo = this._projMemo;
+    if (deck && memo && memo.deck === deck && memo.fn === fn && memo.settings === deck.settings && memo.days >= reqDays && now - memo.at < SNAP_MEMO_TTL_MS) return memo.value;
+    const snap = typeof fn === "function" ? fn.call(deck, opts) : null;
+    const value = snap ? normalizeProjectSnapshot(snap) : extractDeckProjectRegistry(deck?.settings);
+    if (deck) this._projMemo = { deck, fn, settings: deck.settings, days: reqDays, at: now, value };
+    return value;
   }
   canOpenProjectBoard() { return typeof this.getRawPlugin()?.openProjectTaskBoard === "function"; }
+  /** @param {"project_board" | "dashboard"} [feature] */
+  getCompanionStatus(feature = "project_board") { return assessAgentDeckReviewReadiness({ rawPlugin: this.getRawPlugin(), manifest: this._getManifest?.() || null, requiredFeature: feature }); }
   openProjectTaskBoard(opts = {}) {
     const deck = this.getRawPlugin();
     if (!deck || typeof deck.openProjectTaskBoard !== "function") return false;
     try { deck.openProjectTaskBoard(opts); return true; } catch { return false; }
   }
-  getOwnJournalPolicy() {
-    const deck = this.getRawPlugin();
-    return typeof deck?.getOwnJournalPolicy === "function" ? deck.getOwnJournalPolicy() : null;
-  }
+  getOwnJournalPolicy() { const d = this.getRawPlugin(); return typeof d?.getOwnJournalPolicy === "function" ? d.getOwnJournalPolicy() : null; }
 
   async applySharedJournalPolicy(policy, meta) {
     const deck = this.getRawPlugin();
@@ -291,17 +305,9 @@ export class ReadOnlySnapshotAgentDeckAdapter extends AgentDeckAdapter {
     this._meta = new Map(Object.entries(this._snap.sessionMeta || {}));
   }
 
-  isAvailable() {
-    return Boolean(this._snap && (this._snap.days || this._snap.autoLogState || this._meta.size));
-  }
-
-  getMode() {
-    return "readonly-snapshot";
-  }
-
-  getCatalog() {
-    return this._snap.agents || {};
-  }
+  isAvailable() { return Boolean(this._snap && (this._snap.days || this._snap.autoLogState || this._meta.size)); }
+  getMode() { return "readonly-snapshot"; }
+  getCatalog() { return this._snap.agents || {}; }
 
   getAiUsageSnapshot(_format) {
     if (!this._snap.days) return null;
@@ -326,9 +332,7 @@ export class ReadOnlySnapshotAgentDeckAdapter extends AgentDeckAdapter {
     return states[norm] || {};
   }
 
-  getTaskBindings() {
-    return this._snap.taskBindings || {};
-  }
+  getTaskBindings() { return this._snap.taskBindings || {}; }
 
   getJournalBindings(dayKey, filePath) {
     const valid = (rec) => rec && !rec.skip && !rec.gone && (!rec.path || rec.path === filePath);
@@ -348,17 +352,9 @@ export class ReadOnlySnapshotAgentDeckAdapter extends AgentDeckAdapter {
     return bindings;
   }
 
-  getSessionMeta(sid) {
-    return this._meta.get(sid) || null;
-  }
-
-  getSessionState(sid) {
-    return this.getSessionMeta(sid)?.state || null;
-  }
-
-  getProjectRegistry() {
-    return this._snap.projectRegistry ? normalizeProjectSnapshot(this._snap.projectRegistry) : null;
-  }
+  getSessionMeta(sid) { return this._meta.get(sid) || null; }
+  getSessionState(sid) { return this.getSessionMeta(sid)?.state || null; }
+  getProjectRegistry() { return this._snap.projectRegistry ? normalizeProjectSnapshot(this._snap.projectRegistry) : null; }
   getOwnJournalPolicy() { return this._snap.journalPolicy || null; }
 }
 

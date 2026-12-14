@@ -4,9 +4,25 @@
  * without mutating Agent Deck state or importing host/DOM modules.
  */
 
+const normSemver = (raw) => String(raw || "").trim().replace(/^v/i, "").split(/[-+]/)[0] || "";
+const cmpSemver = (a, b) => {
+  const pa = normSemver(a).split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const pb = normSemver(b).split(".").map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+  }
+  return 0;
+};
+
 const PRIO_MAP = { A: "A", P0: "A", B: "B", P1: "B", C: "C", P2: "C" };
 const PRIO_RANK = { A: 3, B: 2, C: 1 };
 const TEMP_BASENAME_RE = /^(?:ad-.*-verify-|tmp-|temp-)/i;
+
+export const AGENT_DECK_PLUGIN_ID = "agent-deck";
+export const AGENT_DECK_MIN_REVIEW_VERSION = "1.26.2";
+export const AGENT_DECK_COMMUNITY_URL = "https://obsidian.md/plugins?id=agent-deck";
+export const AGENT_DECK_OBSIDIAN_URI = "obsidian://show-plugin?id=agent-deck";
+export const AGENT_DECK_RELEASES_URL = "https://github.com/MatsuriMW/obsidian-agent-deck/releases/latest";
 
 export function normProjPath(raw = "") {
   const s = String(raw || "").trim().replace(/\\/g, "/");
@@ -250,10 +266,12 @@ export function normalizeProjectSnapshot(snap) {
 /**
  * Resolve an AI session's canonical project identity and hidden state against `registry`.
  */
-export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", project = "", sid = "" } = {}) {
-  const assigned = sid && registry?.assignedBySid?.[sid] ? registry.assignedBySid[sid] : null;
+export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", project = "", sid = "", assignedProject = null, remoteHost = "" } = {}) {
+  const assigned = (assignedProject && (assignedProject.root || assignedProject.name) ? assignedProject : null)
+    || (sid && registry?.assignedBySid?.[sid] ? registry.assignedBySid[sid] : null);
   const effCwd = normProjPath(assigned?.root || cwd);
   const rawNames = [assigned?.name, proj, project, dir].map((s) => String(s || "").trim()).filter(Boolean);
+  const isRemote = Boolean(String(remoteHost || "").trim());
 
   if (!registry || typeof registry !== "object") {
     if (effCwd && /\/(?:var\/folders|private\/tmp\/ad-|tmp\/ad-)/i.test(effCwd)) {
@@ -262,8 +280,8 @@ export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", pr
     return { hidden: false, name: "", info: null };
   }
 
-  const hiddenPaths = registry.hiddenPaths || [];
-  const hiddenNames = new Set(registry.hiddenNames || []);
+  const hiddenPaths = isRemote ? [] : (registry.hiddenPaths || []);
+  const hiddenNames = isRemote ? new Set() : new Set(registry.hiddenNames || []);
   if (effCwd && hiddenPaths.some((hp) => isPathInside(effCwd, hp))) {
     return { hidden: true, name: "", info: null };
   }
@@ -692,5 +710,76 @@ export function findPriorityInvestmentMismatch(periodProjects = [], deckProjects
     unprioritizedMin,
     unprioritizedShare,
     totalMin,
+  };
+}
+
+/**
+ * Assess whether Agent Deck is installed, enabled, and new enough (`>= 1.26.2`) for Review actions.
+ * @param {{ rawPlugin?: any, manifest?: any, requiredFeature?: "project_board" | "dashboard" }} [opts]
+ * @returns {{
+ *   status: "not_installed" | "disabled" | "outdated" | "ready",
+ *   ready: boolean,
+ *   installed: boolean,
+ *   enabled: boolean,
+ *   version: string,
+ *   minVersion: string,
+ *   needsUpdate: boolean,
+ *   canFallbackOpen: boolean,
+ *   hasBoard: boolean,
+ *   hasProjectSnapshot: boolean,
+ *   hasDashboard: boolean,
+ * }}
+ */
+export function assessAgentDeckReviewReadiness({ rawPlugin = null, manifest = null, requiredFeature = "project_board" } = {}) {
+  const version = normSemver(rawPlugin?.manifest?.version || manifest?.version || "");
+  const hasBoard = typeof rawPlugin?.openProjectTaskBoard === "function";
+  const hasProjectSnapshot = typeof rawPlugin?.spiralProjectSnapshot === "function";
+  const hasDashboard = typeof rawPlugin?.activateDashboard === "function";
+  const versionTooOld = Boolean(version && cmpSemver(version, AGENT_DECK_MIN_REVIEW_VERSION) < 0);
+
+  if (!rawPlugin && !manifest) {
+    return {
+      status: "not_installed",
+      ready: false,
+      installed: false,
+      enabled: false,
+      version: "",
+      minVersion: AGENT_DECK_MIN_REVIEW_VERSION,
+      needsUpdate: false,
+      canFallbackOpen: false,
+      hasBoard: false,
+      hasProjectSnapshot: false,
+      hasDashboard: false,
+    };
+  }
+  if (!rawPlugin && manifest) {
+    return {
+      status: "disabled",
+      ready: false,
+      installed: true,
+      enabled: false,
+      version,
+      minVersion: AGENT_DECK_MIN_REVIEW_VERSION,
+      needsUpdate: versionTooOld,
+      canFallbackOpen: false,
+      hasBoard: false,
+      hasProjectSnapshot: false,
+      hasDashboard: false,
+    };
+  }
+  const hasCap = requiredFeature === "dashboard" ? hasDashboard : hasBoard;
+  const ready = hasCap && !versionTooOld;
+  return {
+    status: ready ? "ready" : "outdated",
+    ready,
+    installed: true,
+    enabled: true,
+    version,
+    minVersion: AGENT_DECK_MIN_REVIEW_VERSION,
+    needsUpdate: !ready,
+    canFallbackOpen: hasCap,
+    hasBoard,
+    hasProjectSnapshot,
+    hasDashboard,
   };
 }

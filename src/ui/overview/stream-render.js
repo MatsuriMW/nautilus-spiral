@@ -1,7 +1,8 @@
 import { findPersonNameSpans } from "../../core/name-redact.js";
 import { mixCssColors, parseCssColorToRgb } from "../../core/projection-25d.js";
 import { resolveCanvasFontFamily } from "../canvas-25d-primitives.js";
-import { drawCanvasMosaicPill } from "../spiral/export-image.js";
+import { drawCanvasMosaicPill } from "../export/primitives.js";
+import { readNautTheme } from "../theme-tokens.js";
 
 const STAR_LUT = [
   "rgba(220,232,255,0.12)",
@@ -136,41 +137,31 @@ function colorToRgb(col, fallback = [120, 130, 145]) {
  * Read CSS theme tokens for the Overview Streamgraph canvas (Ink + Galaxy).
  */
 export function readStreamInkPalette(win, el) {
-  const cs = typeof win?.getComputedStyle === "function" && el ? win.getComputedStyle(el) : null;
-  const g = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
-
-  const bg = g("--naut-bg", "#ffffff");
-  const bg2 = g("--naut-bg-2", "#f5f6f8");
-  const border = g("--naut-border", "#e0e2e6");
-  const text = g("--naut-text", "#222222");
-  const muted = g("--naut-text-muted", "#5c6370");
-  const faint = g("--naut-text-faint", "#8b919d");
-  const streamSpace = g("--naut-stream-space", "#050608");
+  const pal = readNautTheme(el, win);
+  const { cs, bg, bg2, border, text, muted, faint, streamSpace, mono, main, kwDone, done, event, game, ai, agents, proj, projOther } = pal;
   const font = resolveCanvasFontFamily(cs);
-  const mono = g("--naut-font-mono", "ui-monospace, SFMono-Regular, Menlo, monospace");
-
   const bgRgb = colorToRgb(bg, [255, 255, 255]);
   const isDark = (bgRgb[0] * 299 + bgRgb[1] * 587 + bgRgb[2] * 114) / 1000 < 128;
 
   const tokens = {
-    "--naut-main": mixCssColors(g("--naut-main", "#cf4d4a"), g("--naut-kw-done", "#629c7f"), 0.45),
-    "--naut-kw-done": g("--naut-kw-done", "#629c7f"),
-    "--naut-done": g("--naut-done", "#9ed6b4"),
-    "--naut-event": g("--naut-event", "#d9a441"),
-    "--naut-game": g("--naut-game", "#9c6496"),
-    "--naut-ai": g("--naut-ai", "#d97757"),
-    "--naut-ai-claude": g("--naut-ai-claude", "#d97757"),
-    "--naut-ai-codex": g("--naut-ai-codex", "#525663"),
-    "--naut-ai-workbuddy": g("--naut-ai-workbuddy", "#17a57f"),
-    "--naut-ai-dsh": g("--naut-ai-dsh", "#4d6bfe"),
-    "--naut-ai-antigravity": g("--naut-ai-antigravity", "#558ce6"),
-    "--naut-proj-0": g("--naut-proj-0", "#c76f52"),
-    "--naut-proj-1": g("--naut-proj-1", "#4f8a8b"),
-    "--naut-proj-2": g("--naut-proj-2", "#7b6ea8"),
-    "--naut-proj-3": g("--naut-proj-3", "#b88a44"),
-    "--naut-proj-4": g("--naut-proj-4", "#567ea8"),
-    "--naut-proj-5": g("--naut-proj-5", "#a8647c"),
-    "--naut-proj-other": g("--naut-proj-other", faint),
+    "--naut-main": mixCssColors(main, kwDone, 0.45),
+    "--naut-kw-done": kwDone,
+    "--naut-done": done,
+    "--naut-event": event,
+    "--naut-game": game,
+    "--naut-ai": ai,
+    "--naut-ai-claude": agents.claude,
+    "--naut-ai-codex": agents.codex,
+    "--naut-ai-workbuddy": agents.workbuddy,
+    "--naut-ai-dsh": agents.dsh,
+    "--naut-ai-antigravity": agents.antigravity,
+    "--naut-proj-0": proj[0],
+    "--naut-proj-1": proj[1],
+    "--naut-proj-2": proj[2],
+    "--naut-proj-3": proj[3],
+    "--naut-proj-4": proj[4],
+    "--naut-proj-5": proj[5],
+    "--naut-proj-other": projOther,
   };
 
   return {

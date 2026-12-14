@@ -4,14 +4,13 @@ import {
   OVERVIEW_KINDS,
   arcPath24,
   buildAiProjectPalette,
+  f1,
   halfHourBinsForSeg,
   polarPoint,
   angle24,
 } from "../../core/overview.js";
 import { dur } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
-
-const f1 = (n) => n.toFixed(1);
 
 /**
  * Render the clickable Top-6 AI project legend bar (strictly grouped by project, not agent).

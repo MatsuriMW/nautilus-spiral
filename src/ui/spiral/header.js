@@ -2,13 +2,13 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { clockDay, formatScheduleDesc, matchSchedulePreset, resolveDayBounds } from "../../core/time.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
-import { openSpiralExportMenu } from "./export-playback.js";
+import { openSpiralExportMenu } from "../export/spiral-playback.js";
 
 /**
  * Render the SpiralView top navigation and action bar.
  * Returns `{ missingFile: true }` when the target daily note does not exist.
  */
-export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive = !!cfg.spiralDepth25d }) {
+export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive = !!cfg.spiralDepth25d, focusNowActive = false }) {
   const head = root.createDiv({ cls: "naut-head" });
   const prev = head.createEl("button", { text: "‹" });
   head.createSpan({ cls: "naut-date", text: date.format(t("spiral.ddd_mmm_d")) });
@@ -136,6 +136,21 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
     plugin.saveSoon();
     view.render({ force: true });
   };
+
+  const focusBtn = head.createEl("button", {
+    cls: "naut-playback naut-head-btn" + (focusNowActive ? " is-on" : ""),
+    attr: {
+      "aria-label": focusNowActive ? t("spiral.focus_now_on") : t("spiral.focus_now_off"),
+      "aria-pressed": focusNowActive ? "true" : "false",
+    },
+  });
+  if (OB.setIcon) {
+    OB.setIcon(focusBtn, "crosshair");
+    if (!focusBtn.querySelector("svg")) OB.setIcon(focusBtn, "target");
+  } else {
+    focusBtn.setText("◎");
+  }
+  focusBtn.onclick = () => view.toggleFocusNow();
 
   const collapseBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn" + (cfg.spiralCollapsed ? " is-on" : ""),

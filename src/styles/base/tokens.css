@@ -1,7 +1,7 @@
 /* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；
    内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。
    Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */
-:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-bg: var(--background-primary, #ffffff);
   --naut-bg-2: var(--background-secondary, #f5f6f8);
   --naut-border: var(--background-modifier-border, #e0e2e6);
@@ -20,13 +20,19 @@
   --naut-purple: var(--color-purple, #8f7fb6);
   --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));
   --naut-3d-shade: #1c212b;
+  --naut-svg-shadow: drop-shadow(0 3px 10px rgba(0, 0, 0, .05));
+  --naut-25d-shadow: drop-shadow(0 5px 6px rgba(0, 0, 0, .09));
+  --naut-ai-live-op: 0.94;
+  --naut-ai-flow-op: 0.42;
+  --naut-pomo-plan-op: 0.58;
+  --naut-ov-play-op: 0.42;
   --naut-font-sm: var(--font-ui-small, 13px);
   --naut-font-xs: var(--font-ui-smaller, 12px);
   --naut-font-md: var(--font-ui-medium, 15px);
   --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 @media (prefers-color-scheme: dark) {
-  :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+  body:not(.theme-light) :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
     --naut-bg: var(--background-primary, #1e1e1e);
     --naut-bg-2: var(--background-secondary, #262626);
     --naut-border: var(--background-modifier-border, #363636);
@@ -37,9 +43,24 @@
     --naut-pro-sage: #8da598;
     --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));
     --naut-3d-shade: #07090d;
+    --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));
+    --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));
+    --naut-ai-live-op: 1;
+    --naut-ai-flow-op: 0.56;
+    --naut-pomo-plan-op: 0.68;
+    --naut-ov-play-op: 0.58;
   }
 }
-.theme-dark .naut-root, .theme-dark .naut-embed, .theme-dark .naut-rev-root { --naut-3d-shade: #07090d; }
+.theme-dark :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+  --naut-pro-sage: #8da598;
+  --naut-3d-shade: #07090d;
+  --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));
+  --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));
+  --naut-ai-live-op: 1;
+  --naut-ai-flow-op: 0.56;
+  --naut-pomo-plan-op: 0.68;
+  --naut-ov-play-op: 0.58;
+}
 .naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {
   --naut-event: var(--naut-c-event, #d9a441);
   --naut-task: var(--naut-c-task, #5c86b4);

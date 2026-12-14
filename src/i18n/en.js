@@ -1,4 +1,7 @@
 // Auto-extracted structured English locale messages (kept in strict parity with zh.js)
+import { FOCUS_EN } from "./focus.js";
+import { REVIEW_DECK_EN } from "./review-deck.js";
+
 export const EN_MESSAGES = {
   "ai.a_file": "a file",
   "ai.a_high_mainline": "[#A] High · Mainline",
@@ -640,7 +643,6 @@ export const EN_MESSAGES = {
   "plugin.copy_ai_plan_tomorrow": "Copy AI daily planning prompt for tomorrow (with time profile)",
   "plugin.copy_ai_planner_skill": "Copy AI daily planner Skill (SKILL.md for local agents)",
   "plugin.copy_spiral_image": "Copy spiral image",
-  "plugin.export_spiral_gif": "Export full-day playback GIF",
   "plugin.export_spiral_png": "Export spiral PNG",
   "plugin.export_spiral_video": "Export full-day playback video",
   "plugin.could_not_draw_the_spiral": "Could not draw the spiral",
@@ -963,8 +965,6 @@ export const EN_MESSAGES = {
   "reviewView.sig_friction_task_tpl": "High friction: {v0} turns · {v1} sessions · {v2} actual",
   "reviewView.sig_jump_journal": "Go to note",
   "reviewView.sig_jump_session": "Open session",
-  "reviewView.sig_jump_board": "Open board",
-  "reviewView.open_project_board": "Board",
   "reviewView.pinned_lbl": "Pinned",
   "reviewView.sig_priority_gap_title_tpl": "Priority project \"{v0}\" under-invested",
   "reviewView.sig_priority_gap_meta_tpl": "{v0} · {v1} this period; unprioritized took {v2}% ({v3})",
@@ -1256,9 +1256,6 @@ export const EN_MESSAGES = {
   "settings.review_default_mode": "Default full-review period",
   "settings.review_default_mode_desc": "Default period when opening the full Spiral Review from the command palette, today's review footer, or today's spiral header (inspecting a past day still opens that day)",
   "settings.review_full_view": "📊 Full review view",
-  "settings.review_mode_day": "Day",
-  "settings.review_mode_month": "Month",
-  "settings.review_mode_week": "Week",
   "settings.review_open_full": "Full Spiral Review",
   "settings.review_open_full_btn": "Open full Spiral Review",
   "settings.review_open_full_desc": "Open the Day / Week / Month six-dimensional review dashboard in a tab",
@@ -1433,18 +1430,17 @@ export const EN_MESSAGES = {
   "spiral.export_copy_image": "Copy image",
   "spiral.export_expand_first": "Expand the spiral chart first to export",
   "spiral.export_failed": "Failed to export spiral image",
-  "spiral.export_gif_encoding": "Encoding GIF...",
   "spiral.export_image_menu": "Export or copy spiral image",
   "spiral.export_open_view_first": "Open the Nautilus Spiral view first",
   "spiral.export_playback_busy": "A playback export is already in progress",
-  "spiral.export_playback_gif": "Export full-day playback GIF",
   "spiral.export_playback_rendering_tpl": "Rendering full-day playback ({v0}/{v1})...",
   "spiral.export_playback_video": "Export full-day playback video",
   "spiral.export_save_png": "Save PNG",
   "spiral.export_saved_tpl": "Exported image: {v0}",
   "spiral.export_stop_playback": "Stop playback before exporting the spiral image",
   "spiral.export_video_finalizing": "Finalizing playback video...",
-  "spiral.export_video_unsupported": "Video recording is unavailable here; try exporting as GIF instead",
+  "spiral.export_video_saved_tpl": "Exported video: {v0}",
+  "spiral.export_video_unsupported": "Video recording is unavailable in this environment",
   "spiral.extra_block_s_don_t_tpl": "⚠ {v0} extra block(s) don't count as mainline: {v1}",
   "spiral.extra_tpl": " · {v0} extra",
   "spiral.failed": "Failed",
@@ -1594,5 +1590,7 @@ export const EN_MESSAGES = {
   "spiral.waiting_for_reply": "Waiting for reply",
   "spiral.won_t_fit": "Won't fit",
   "spiral.won_t_fit_summary_tpl": "Won't fit · {v0} · {v1}",
-  "spiral.worked_on_moved_away": "Worked on · moved away"
+  "spiral.worked_on_moved_away": "Worked on · moved away",
+  ...FOCUS_EN,
+  ...REVIEW_DECK_EN,
 };

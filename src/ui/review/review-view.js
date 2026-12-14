@@ -2,10 +2,12 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { REVIEW_VIEW_TYPE } from "../../core/constants.js";
 import { ONLINE_PRO_CHECK_INTERVAL_MS, PRO_BUILD_DATE, PRO_PURCHASE_URL, PRO_SCOPES } from "../../core/license.js";
-import { formatReviewAiPrompt, formatReviewMarkdown } from "../../core/review.js";
+import { DEFAULT_REVIEW_WINDOW_DAYS, formatReviewAiPrompt, formatReviewMarkdown, resolveReviewInitialState } from "../../core/review.js";
 import { assessReviewMaturity } from "../../core/review-maturity.js";
 import { splitLines } from "../../core/tokens.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
+import { createFloatingTip } from "../dom-helpers.js";
+import { openAgentDeckDashboardOrPrompt } from "../modals/agent-deck-modal.js";
 import { formatProPillMeta } from "../modals/pro-modal.js";
 import { mountOverviewPanel } from "../overview/panel.js";
 import {
@@ -39,10 +41,12 @@ export class SpiralReviewView extends OB.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.plugin = plugin;
-    const dm = plugin?.settings?.reviewDefaultMode;
-    this.mode = (dm === "day" || dm === "week" || dm === "month") ? dm : "week";
-    this.offset = 0;
-    this.customRange = null;
+    const init = resolveReviewInitialState(null, plugin?.settings?.reviewDefaultMode, {
+      todayStr: plugin?.today?.()?.format?.("YYYY-MM-DD") || "",
+    });
+    this.mode = init.mode;
+    this.offset = init.offset;
+    this.customRange = init.customRange;
     this.tab = "period";
     this._overviewCtrl = null;
     this._history = null;
@@ -65,7 +69,7 @@ export class SpiralReviewView extends OB.ItemView {
       this._tlAc = null;
     }
     if (this._tlTip) {
-      this._tlTip.remove?.();
+      this._tlTip.destroy();
       this._tlTip = null;
     }
   }
@@ -167,28 +171,16 @@ export class SpiralReviewView extends OB.ItemView {
     const doc = tlCard.ownerDocument || document;
     const ac = new AbortController();
     this._tlAc = ac;
-    const tipEl = doc.createElement("div");
-    tipEl.className = "naut-ov-tip";
-    tipEl.style.display = "none";
-    doc.body?.appendChild?.(tipEl);
-    this._tlTip = tipEl;
-
-    const showTip = (ev, text) => {
-      if (!text) return;
-      tipEl.textContent = text;
-      tipEl.style.display = "block";
-      const winW = doc.defaultView?.innerWidth || 1000;
-      const x = Math.min((ev.clientX || 0) + 14, Math.max(8, winW - 330));
-      tipEl.style.left = `${x}px`;
-      tipEl.style.top = `${(ev.clientY || 0) + 12}px`;
-    };
-    const hideTip = () => { tipEl.style.display = "none"; };
+    const tip = createFloatingTip(doc, "naut-ov-tip");
+    this._tlTip = tip;
+    const showTip = tip.show;
+    const hideTip = tip.hide;
 
     const map = hist.model.dayIdxMap;
     const endIdx = (data.endDate && map?.has?.(data.endDate)) ? map.get(data.endDate) : (days.length - 1);
     const startIdx = (data.startDate && map?.has?.(data.startDate))
       ? map.get(data.startDate)
-      : Math.max(0, endIdx - Math.max(1, data.daysCount || 7) + 1);
+      : Math.max(0, endIdx - Math.max(1, data.daysCount || DEFAULT_REVIEW_WINDOW_DAYS) + 1);
     const nDays = Math.max(1, endIdx - startIdx + 1);
     const tlState = { model: hist.model, meta: hist.meta || {}, focus: endIdx, end: endIdx, N: nDays };
 
@@ -265,6 +257,7 @@ export class SpiralReviewView extends OB.ItemView {
   }
 
   async onOpen() {
+    this.plugin?.onReviewViewOpen?.();
     await this.plugin.refreshOnlinePro?.();
     if (this.plugin.checkProScope?.("review")?.mode !== "licensed") {
       await this.plugin.touchProTrialStart?.();
@@ -275,7 +268,12 @@ export class SpiralReviewView extends OB.ItemView {
   async onClose() {
     this._cleanupPeriodTimeline();
     this._cleanupOverview();
+    this._history = null;
+    this._historyPromise = null;
+    this._lastData = null;
+    this._pendingOverviewOpts = null;
     this.contentEl.empty();
+    this.plugin?.onReviewViewClose?.();
   }
 
   async _ensureTodayNote() {
@@ -398,16 +396,20 @@ export class SpiralReviewView extends OB.ItemView {
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
   }
 
+  async _forceRefresh() {
+    this.plugin?.invalidateReviewCaches?.();
+    this._history = null;
+    this._historyPromise = null;
+    await this.render({ keepScroll: true, forceOnlineCheck: true });
+  }
+
   _openMoreMenu(ev, anchorBtn, { data, maturity, cfg, heroEl, root }) {
     const doc = root.ownerDocument;
     const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
     const deck = this.plugin.agentDeck?.();
     const menu = new OB.Menu();
 
-    menu.addItem((mi) => mi.setTitle(t("reviewView.refresh")).onClick(() => {
-      this._history = null;
-      this.render({ keepScroll: true, forceOnlineCheck: true });
-    }));
+    menu.addItem((mi) => mi.setTitle(t("reviewView.refresh")).onClick(() => this._forceRefresh()));
     menu.addItem((mi) => mi.setTitle(t("reviewView.append_to_journal")).onClick(() => this._writeToTodayJournal(data)));
     menu.addItem((mi) => mi.setTitle(t("reviewView.copy_markdown")).onClick(async () => {
       try {
@@ -435,8 +437,8 @@ export class SpiralReviewView extends OB.ItemView {
       }
     });
 
-    if (typeof deck?.activateDashboard === "function" && deck.settings?.experimentalDashboard !== false) {
-      menu.addItem((mi) => mi.setTitle(t("reviewView.agent_deck_dashboard")).onClick(() => deck.activateDashboard()));
+    if (deck?.settings?.experimentalDashboard !== false) {
+      menu.addItem((mi) => mi.setTitle(t("reviewView.agent_deck_dashboard")).onClick(() => openAgentDeckDashboardOrPrompt(this.plugin)));
     }
 
     menu.addSeparator();
@@ -504,6 +506,7 @@ export class SpiralReviewView extends OB.ItemView {
       };
       this._pendingOverviewOpts = null;
       this._overviewCtrl = mountOverviewPanel(ovHost, this.plugin, ovOpts);
+      if (keepScroll && prevScroll > 0) root.scrollTop = prevScroll;
       return;
     }
 
@@ -547,7 +550,7 @@ export class SpiralReviewView extends OB.ItemView {
       },
     });
     rangeCtrl.sync({
-      n: data?.daysCount || this.customRange?.days || 7,
+      n: data?.daysCount || this.customRange?.days || DEFAULT_REVIEW_WINDOW_DAYS,
       isMonth: this.mode !== "custom",
       maxDays: Math.min(400, this._history?.model?.days?.length || 400),
     });
@@ -565,7 +568,7 @@ export class SpiralReviewView extends OB.ItemView {
     const nextBtn = nav.createEl("button", { text: "›", attr: { type: "button" } });
     if (this.mode === "custom") {
       const curEnd = data?.endDate || this.customRange?.endDate || todayStr;
-      const curDays = data?.daysCount || this.customRange?.days || 7;
+      const curDays = data?.daysCount || this.customRange?.days || DEFAULT_REVIEW_WINDOW_DAYS;
       const atLatest = !curEnd || !todayStr || curEnd >= todayStr;
       curBtn.disabled = atLatest;
       nextBtn.disabled = atLatest;
@@ -606,6 +609,14 @@ export class SpiralReviewView extends OB.ItemView {
     const actions = head.createDiv({ cls: "naut-rev-actions" });
     const aiBtn = actions.createEl("button", { cls: "mod-cta", text: t("reviewView.ask_primary_agent_to_review"), attr: { type: "button" } });
     aiBtn.onclick = () => this._delegateToAgent(data);
+    const refreshTip = t("reviewView.refresh").replace(/^↻\s*/, "");
+    const refreshBtn = actions.createEl("button", {
+      cls: "naut-rev-icon-btn",
+      attr: { type: "button", title: refreshTip, "aria-label": refreshTip },
+    });
+    if (OB.setIcon) OB.setIcon(refreshBtn, "refresh-cw");
+    else refreshBtn.setText("↻");
+    refreshBtn.onclick = () => this._forceRefresh();
     const moreBtn = actions.createEl("button", {
       cls: "naut-rev-more-btn",
       text: "⋯",

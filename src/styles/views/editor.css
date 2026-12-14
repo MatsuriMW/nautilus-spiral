@@ -5,7 +5,7 @@
 .naut-ms-row { display: flex; align-items: center; gap: 6px; line-height: 1.4; transition: color .2s ease; }
 .naut-ms-row + .naut-ms-row { margin-top: 2px; }
 .naut-ms-row:hover, .naut-ms-row:focus-within { color: var(--naut-text-muted); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted)); }
-.naut-ms-name { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.naut-ms-name { flex: 0 1 auto; max-width: 40%; }
 .naut-main-slider input.naut-ms-range { flex: 1; min-width: 80px; height: 2px; margin: 0; padding: 4px 0; box-sizing: content-box; border-radius: 1px; -webkit-appearance: none; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--naut-ms) var(--v, 0%), color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box; }
 .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 7px; margin-top: 1.5px; border-radius: 50%; background: var(--naut-bg); border: 1.5px solid var(--naut-ms); box-shadow: 0 0 0 1.5px var(--naut-bg); transition: transform .15s ease; }
 .naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb { transform: scale(1.25); }

@@ -395,9 +395,11 @@ export class HostAdapter {
   }
 
   async writeClipboardImage(pngBytes) {
-    const bytes = pngBytes instanceof Uint8Array
-      ? pngBytes
-      : (pngBytes instanceof ArrayBuffer ? new Uint8Array(pngBytes) : null);
+    const bytes = ArrayBuffer.isView(pngBytes)
+      ? new Uint8Array(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength)
+      : (pngBytes instanceof ArrayBuffer || Object.prototype.toString.call(pngBytes) === "[object ArrayBuffer]"
+        ? new Uint8Array(pngBytes)
+        : null);
     if (!bytes || !bytes.byteLength) return false;
     try {
       const el = this.safeNode("electron");

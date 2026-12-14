@@ -413,6 +413,36 @@ export function checkCssDesignRules(cssFilesByRel, config = NAUTILUS_SPIRAL_DESI
     if (rel === "styles/index.css" && decls.length > 0) {
       errors.push(`${filePrefix}${rel}:${decls[0].line} [css-entry-imports-only] styles/index.css must only contain @import directives and comments; place rules in base/ or views/ modules.`);
     }
+
+    const cleanSource = stripCssCommentsPreserveLines(source);
+    if (rel.startsWith("styles/views/")) {
+      const cleanLines = cleanSource.split("\n");
+      for (let i = 0; i < cleanLines.length; i++) {
+        const ln = i + 1;
+        if (isSuppressed(ln, "no-view-dark-override")) continue;
+        if (/\.theme-dark\b|@media[^{]*prefers-color-scheme\s*:\s*dark/i.test(cleanLines[i])) {
+          errors.push(`${filePrefix}${rel}:${ln} [no-view-dark-override] Define dark-mode overrides as CSS variables in styles/base/tokens.css instead of .theme-dark / @media (prefers-color-scheme: dark) in view stylesheets.`);
+        }
+      }
+    }
+    if (rel === "styles/base/tokens.css" || rel === "styles.css") {
+      const mediaRe = /@media\b[^{]*prefers-color-scheme\s*:\s*dark[^{]*\{/gi;
+      let m;
+      while ((m = mediaRe.exec(cleanSource)) !== null) {
+        const line = cleanSource.slice(0, m.index).split("\n").length;
+        if (isSuppressed(line, "require-light-theme-guard")) continue;
+        let depth = 1;
+        let end = m.index + m[0].length;
+        for (; end < cleanSource.length && depth > 0; end++) {
+          if (cleanSource[end] === "{") depth++;
+          else if (cleanSource[end] === "}") depth--;
+        }
+        const body = cleanSource.slice(m.index + m[0].length, end - 1);
+        if (!/body\s*:not\(\s*\.theme-light\s*\)/.test(body)) {
+          errors.push(`${filePrefix}${rel}:${line} [require-light-theme-guard] @media (prefers-color-scheme: dark) in tokens.css must scope with body:not(.theme-light) so OS dark mode does not bleed into Obsidian light mode.`);
+        }
+      }
+    }
     for (const { prop, value, line, inPrintMedia, inReducedMotion } of decls) {
       const loc = `${filePrefix}${rel}:${line}`;
 

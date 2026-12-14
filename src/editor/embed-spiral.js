@@ -5,9 +5,7 @@ import { VIEW_TYPE } from "../core/constants.js";
 import { pastDayComputeSig } from "../core/cache-sig.js";
 import { buildSpiralScene } from "../core/spiral-scene.js";
 import { normalize, resolveDayBounds } from "../core/time.js";
-import { svgEl } from "../ui/dom-helpers.js";
-
-let embedSeq = 0;
+import { ensureSpiralDefs, svgEl } from "../ui/dom-helpers.js";
 
 function addEmbedIconBtn(parent, icon, fallbackText, label, active, onClick) {
   const btn = parent.createEl("button", {
@@ -96,21 +94,11 @@ export function drawEmbeddedSpiral(host, plugin, file, date, data, {
     }
   }
 
-  let defsEl = null;
-  const ensureDefs = () => defsEl || (defsEl = svgEl("defs", {}, svg));
-  let hatchId = null;
-  if (cfg.showUnrecorded !== false && scene.gaps.length) {
-    hatchId = `naut-embed-hatch-${++embedSeq}`;
-    const pat = svgEl("pattern", { id: hatchId, width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, ensureDefs());
-    svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 7, class: "naut-hatch-stripe" }, pat);
-  }
-  const hasDots = scene.segments.some((seg) => seg.hasProgressDots);
-  let dotPatId = null;
-  if (hasDots) {
-    dotPatId = `naut-embed-dot-${++embedSeq}`;
-    const dotPat = svgEl("pattern", { id: dotPatId, width: 6, height: 6, patternUnits: "userSpaceOnUse" }, ensureDefs());
-    svgEl("circle", { cx: 3, cy: 3, r: 1.35, class: "naut-prog-dot" }, dotPat);
-  }
+  const { hatchId, dotPatId } = ensureSpiralDefs(svg, {
+    prefix: "naut-embed",
+    hatch: cfg.showUnrecorded !== false && scene.gaps.length > 0,
+    dots: scene.segments.some((seg) => seg.hasProgressDots),
+  });
 
   if (hatchId) {
     for (const g of scene.gaps) {

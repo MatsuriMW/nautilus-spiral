@@ -1,7 +1,7 @@
 import * as OB from "obsidian";
 import { isZh, t } from "../../i18n/index.js";
 import { getReviewReasons } from "../../core/constants.js";
-import { defaultReviewAiPrompt } from "../../core/review.js";
+import { defaultReviewAiPrompt, normalizeReviewDefaultMode } from "../../core/review.js";
 import { GITHUB_REPO_URL } from "../../core/update-check.js";
 import { defaultHost } from "../../host/desktop-adapter.js";
 
@@ -39,12 +39,14 @@ export function renderReviewSettings(tab, containerEl) {
     .setName(t("settings.review_default_mode"))
     .setDesc(t("settings.review_default_mode_desc"))
     .addDropdown((d) => d
+      .addOption("30d", t("settings.review_mode_30d"))
       .addOption("day", t("settings.review_mode_day"))
       .addOption("week", t("settings.review_mode_week"))
       .addOption("month", t("settings.review_mode_month"))
-      .setValue(["day", "week", "month"].includes(s.reviewDefaultMode) ? s.reviewDefaultMode : "week")
+      .setValue(normalizeReviewDefaultMode(s.reviewDefaultMode))
       .onChange(async (v) => {
-        s.reviewDefaultMode = v;
+        s.reviewDefaultMode = normalizeReviewDefaultMode(v);
+        s.reviewDefaultModeUserSet = true;
         await tab.plugin.saveData(s);
         tab.plugin.refresh();
       }));

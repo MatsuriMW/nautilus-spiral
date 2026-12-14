@@ -1716,6 +1716,83 @@ function walkJsFiles(dir) {
     assert.ok(invHint.includes("02:00") && invHint.includes("04:00"), invHint);
   }
 
+  // 7. Shared 2.5D smoothing/stacking & full spiralViewRenderSig key invalidation
+  {
+    const sm = projection25d.smoothProfile25d([0, 10, 20, 0]);
+    assert.ok(sm[0] === 0 && sm[3] === 0);
+    assert.ok(Math.abs(sm[1] - (0.2 * 10 + 0.6 * 10 + 0.2 * 20)) < 1e-9);
+    assert.equal(projection25d.stackSegWeightAt({ auto: true }, 600), 0.55);
+    assert.equal(projection25d.stackSegWeightAt({ main: true }, 600), 1.2);
+    const { byIdx } = projection25d.partitionStackedRuns([
+      { idx: 0, item: { label: "Parent" }, sa: 540, actB: 660 },
+      { idx: 1, item: { label: "Agent", auto: true }, sa: 570, actB: 600 },
+    ]);
+    assert.equal(byIdx.get(0).subRuns.length, 3);
+    assert.equal(byIdx.get(1).subRuns.length, 1);
+    const midFracParent = byIdx.get(0).subRuns[1].fracAt(585);
+    const midFracAgent = byIdx.get(1).subRuns[0].fracAt(585);
+    assert.ok(Math.abs((midFracParent.fracTop - midFracParent.fracBot) + (midFracAgent.fracTop - midFracAgent.fracBot) - 1) < 1e-9);
+
+    const baseArgs = {
+      dayKey: "2026-12-15",
+      realRel: 0,
+      filePath: "Journal/2026-12-15.md",
+      hasFile: true,
+      computeSig: "c1",
+      cfg: { ...constants.DEFAULTS },
+      aiLiveSig: "ai1",
+      nowMin: 615,
+      pomoSig: ["25", 45, 0, null],
+      focusSig: [false, false, null],
+      rvSig: [3, 1, 0, 2, 2],
+      locale: "zh",
+    };
+    const sig0 = cacheSig.spiralViewRenderSig(baseArgs);
+    assert.equal(sig0, cacheSig.spiralViewRenderSig({ ...baseArgs }));
+    assert.notEqual(sig0, cacheSig.spiralViewRenderSig({ ...baseArgs, nowMin: 616 }), "minute tick invalidates");
+    assert.notEqual(sig0, cacheSig.spiralViewRenderSig({ ...baseArgs, aiLiveSig: "ai2" }), "live AI state invalidates");
+    assert.notEqual(sig0, cacheSig.spiralViewRenderSig({ ...baseArgs, pinnedKeys: ["task-1"] }), "pinnedTasks invalidates");
+    assert.notEqual(sig0, cacheSig.spiralViewRenderSig({ ...baseArgs, widthBucket: 18 }), "width bucket invalidates");
+    assert.notEqual(sig0, cacheSig.spiralViewRenderSig({ ...baseArgs, pomoSig: ["15", 45, 0, null] }), "pomo change invalidates");
+    assert.notEqual(sig0, cacheSig.spiralViewRenderSig({ ...baseArgs, locale: "en" }), "locale invalidates");
+
+    // 8. resolveToneClass & statusCls parity: non-TODO keywords and live Agent Deck states override main/prio
+    assert.equal(spiralScene.resolveToneClass({ kind: "task", state: "open", kw: "TODO", main: true }), "is-main");
+    assert.equal(spiralScene.resolveToneClass({ kind: "task", state: "open", kw: "TODO", prio: true }), "is-prio");
+    assert.equal(spiralScene.resolveToneClass({ kind: "task", state: "open", kw: "DOING", main: true }), "is-kw-doing");
+    assert.equal(spiralScene.resolveToneClass({ kind: "task", state: "open", kw: "PAUSED", prio: true }), "is-kw-paused");
+    assert.equal(spiralScene.resolveToneClass({ kind: "task", state: "open", kw: "DOING", main: true }, "wait"), "is-kw-toreview");
+    assert.equal(spiralScene.resolveToneClass({ kind: "task", state: "open", kw: "DOING" }, "needs-approval"), "is-kw-needok");
+    assert.equal(spiralScene.resolveToneClass({ kind: "task", state: "done", kw: "DONE", mainA: true }), "is-main-done");
+    assert.equal(spiralScene.resolveToneClass({ kind: "event", state: "open", kw: "DOING" }, "wait"), "is-kw-toreview");
+    assert.equal(spiralScene.resolveToneClass({ kind: "event", state: "open", prio: true }), "is-prio");
+
+    // 9. Unified Core helpers: truncText emoji safety, stripOuterQuotes, projection-25d primitives, predicates, overview formatters
+    assert.equal(spiralMath.truncText("😀🎉🚀", 2), "😀…");
+    assert.equal(pathUtils.stripOuterQuotes('  "\'nested/path\'"  '), "nested/path");
+    assert.equal(projection25d.clamp(12, 0, 10), 10);
+    assert.equal(projection25d.fmtPt(1, 2.345), "1.00 2.35");
+    assert.equal(projection25d.fmtLine(0, 0, 1, 2), "M 0.00 0.00 L 1.00 2.00");
+    assert.equal(projection25d.fmtPoly(0, 0, 1, 0, 1, 1, 0, 1), "M 0.00 0.00 L 1.00 0.00 L 1.00 1.00 L 0.00 1.00 Z");
+    const circlePts = projection25d.sampleCircleXY(10, 4);
+    assert.equal(circlePts.length, 10);
+    assert.ok(Math.abs(circlePts[0] - 0) < 1e-6 && Math.abs(circlePts[1] - (-10)) < 1e-6);
+    assert.equal(taskSemantics.isMainItem({ main: false, mainA: true }), true);
+    assert.equal(taskSemantics.isMainItem({ main: true }), true);
+    assert.equal(taskSemantics.isMainItem({ prio: true }), false);
+    assert.equal(spiralScene.isUnworkedFutureSeg({ kind: "task", state: "open" }, { isWorked: false, dayRel: 0, now: 600 }), true);
+    assert.equal(spiralScene.isUnworkedFutureSeg({ kind: "task", state: "open" }, { isWorked: true, dayRel: 0, now: 600 }), false);
+    assert.equal(spiralScene.isUnworkedFutureSeg({ kind: "event", state: "open" }, { start: 540, dayRel: 0, now: 600 }), false);
+    assert.equal(spiralScene.isUnworkedFutureSeg({ kind: "event", state: "open" }, { start: 620, dayRel: 0, now: 600 }), true);
+    const overviewMod = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview.js")).href);
+    assert.equal(overviewMod.f1(12.34), "12.3");
+    const dayTipSample = { date: "2026-12-15", wd: 1, humanMin: 60, doneN: 2, aiMin: 30, mainTotal: 1, mainDone: 1, first: 540, last: 1080, listed: 3, has: true };
+    const withListedTip = overviewMod.formatOverviewDayTip(dayTipSample, { withListed: true, showEmptyTimeHint: false });
+    assert.ok(withListedTip.includes("09:00") && withListedTip.includes("18:00"));
+    const emptyDayTip = overviewMod.formatOverviewDayTip({ date: "2026-12-15", wd: 1, humanMin: 0, doneN: 0, aiMin: 0, mainTotal: 0, mainDone: 0, has: true });
+    assert.notEqual(emptyDayTip, overviewMod.formatOverviewDayTip({ date: "2026-12-15", wd: 1, humanMin: 0, doneN: 0, aiMin: 0, mainTotal: 0, mainDone: 0, has: true }, { showEmptyTimeHint: false }));
+  }
+
   console.log("PASS unit-core: pure core isolation, buildSpiralScene ViewModel, label policy/scale, pomodoro, journal, CRLF, update-check, chip-list, and review passed");
 })().catch((err) => {
   console.error(err);

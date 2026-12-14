@@ -94,6 +94,11 @@ const OB_PLATFORM_SYNTAX_RULE = {
   message: "Use plugin.host.capabilities instead of bare OB.Platform outside src/host/.",
 };
 
+const RESIZE_OBSERVER_SYNTAX_RULE = {
+  selector: "NewExpression[callee.name='ResizeObserver'], NewExpression[callee.property.name='ResizeObserver']",
+  message: "Use observeStableWidth() from src/ui/dom-helpers.js instead of bare new ResizeObserver(...) to prevent scrollbar jitter loops.",
+};
+
 const HOST_DOM_SYNTAX_RULES = [
   {
     selector: "MemberExpression[object.name='navigator'][property.name='clipboard']",
@@ -113,12 +118,13 @@ const HOST_DOM_SYNTAX_RULES = [
   },
 ];
 
-function reviewSyntaxRules({ allowFormat = false, allowAutoHas = false, allowInstanceofOb = false, allowHostDom = false, allowSplitLines = false, requirePluginRegisterInterval = false } = {}) {
+function reviewSyntaxRules({ allowFormat = false, allowAutoHas = false, allowInstanceofOb = false, allowHostDom = false, allowSplitLines = false, allowResizeObserver = false, requirePluginRegisterInterval = false } = {}) {
   const rules = [OBSIDIAN_PATH_SYNTAX_RULE];
   if (!allowFormat) rules.push(FORMAT_SYNTAX_RULE);
   if (!allowAutoHas) rules.push(AUTO_HAS_SYNTAX_RULE);
   if (!allowInstanceofOb) rules.push(INSTANCEOF_OB_SYNTAX_RULE);
   if (!allowSplitLines) rules.push(SPLIT_LINES_SYNTAX_RULE);
+  if (!allowResizeObserver) rules.push(RESIZE_OBSERVER_SYNTAX_RULE);
   if (!allowHostDom) {
     rules.push(OB_PLATFORM_SYNTAX_RULE, ...HOST_DOM_SYNTAX_RULES);
   }
@@ -330,6 +336,13 @@ export default [
       "src/storage/**/*.js",
       "src/entry-public.js",
     ],
+    ignores: [
+      "src/ui/dom-helpers.js",
+      "src/ui/canvas-25d-primitives.js",
+      "src/ui/theme-tokens.js",
+      "src/ui/export/primitives.js",
+      "src/ui/focus/morph-25d.js",
+    ],
     languageOptions: {
       globals: BROWSER_UI_GLOBALS,
     },
@@ -344,6 +357,61 @@ export default [
         paths: NON_HOST_NODE_PATHS,
         patterns: [
           { group: ["node:*"], message: "Use src/host instead of node:* imports." },
+          LOCAL_IMPORT_PATTERN,
+        ],
+      }],
+      "no-restricted-syntax": ["error", ...reviewSyntaxRules()],
+    },
+  },
+  // 2a-owner. DOM ResizeObserver shared wrapper (only file allowed to instantiate new ResizeObserver)
+  {
+    files: ["src/ui/dom-helpers.js"],
+    languageOptions: {
+      globals: BROWSER_UI_GLOBALS,
+    },
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "require", message: "Route Node/host capabilities through src/host instead of bare require()." },
+        { name: "process", message: "Route OS/process detection through src/host instead of bare process." },
+        { name: "Buffer", message: "Route Node binary helpers through src/host instead of bare Buffer." },
+      ],
+      "no-restricted-imports": ["error", {
+        paths: NON_HOST_NODE_PATHS,
+        patterns: [
+          { group: ["node:*"], message: "Use src/host instead of node:* imports." },
+          LOCAL_IMPORT_PATTERN,
+        ],
+      }],
+      "no-restricted-syntax": ["error", ...reviewSyntaxRules({ allowResizeObserver: true })],
+    },
+  },
+  // 2a-pure. Zero-Obsidian canvas/export UI primitives (loaded directly by Node ESM tests)
+  {
+    files: [
+      "src/ui/canvas-25d-primitives.js",
+      "src/ui/theme-tokens.js",
+      "src/ui/export/primitives.js",
+      "src/ui/focus/morph-25d.js",
+    ],
+    languageOptions: {
+      globals: BROWSER_UI_GLOBALS,
+    },
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "require", message: "Route Node/host capabilities through src/host instead of bare require()." },
+        { name: "process", message: "Route OS/process detection through src/host instead of bare process." },
+        { name: "Buffer", message: "Route Node binary helpers through src/host instead of bare Buffer." },
+      ],
+      "no-restricted-imports": ["error", {
+        paths: [
+          ...NON_HOST_NODE_PATHS,
+          { name: "obsidian", message: "Pure canvas/export UI primitives must remain zero-Obsidian so Node ESM tests can load them directly." },
+        ],
+        patterns: [
+          { group: ["node:*"], message: "Use src/host instead of node:* imports." },
+          { group: ["**/dom-helpers.js", "**/dom-helpers"], message: "Pure canvas/export UI primitives cannot import dom-helpers.js (pulls in obsidian)." },
           LOCAL_IMPORT_PATTERN,
         ],
       }],

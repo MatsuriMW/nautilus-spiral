@@ -122,6 +122,9 @@ export function formatDoneTaskTime(tk) {
 
 export const isReviewItem = (item) => getHooks().extraReviewParser?.(item) || false;
 
+/** True when a task or event belongs to a `[#A]` mainline block. */
+export const isMainItem = (item) => Boolean(item && (item.main || item.mainA));
+
 /**
  * Resolve effective CSS/visual status key for a task or event item (with optional live Agent Deck state).
  */
@@ -141,7 +144,7 @@ export function taskStatus(item, deckState = null) {
 export function statusCls(item, prefix, deckState = null) {
   const st = taskStatus(item, deckState);
   if (!st) return "";
-  if (st === "todo" && (item.main || item.mainA || item.prio || item.kind === "event")) return "";
+  if (st === "todo" && (isMainItem(item) || item.prio || item.kind === "event")) return "";
   return ` ${prefix}${st}`;
 }
 

@@ -1,10 +1,11 @@
 export const normPath = (p) => String(p || "").replace(/\\/g, "/");
 export const normVaultPath = (p) => String(p || "").trim().replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\/+|\/+$/g, "");
 export const stripOuterQuotes = (p) => {
-  const s = String(p || "").trim();
-  return s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))
-    ? s.slice(1, -1).trim()
-    : s;
+  let s = String(p || "").trim();
+  while (s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
 };
 export const pathBase = (p) => normPath(p).replace(/\/+$/, "").split("/").pop() || "";
 export const isAbsPath = (p) => /^(?:\/|[a-zA-Z]:[\\/]|\\\\)/.test(String(p || ""));

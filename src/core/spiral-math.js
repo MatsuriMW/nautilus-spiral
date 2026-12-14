@@ -1,9 +1,10 @@
 import { getHooks } from "./hooks.js";
-import { isCountedDoneTask } from "./journal.js";
+import { isCountedDoneTask, isMainItem } from "./journal.js";
 import {
   clampTurntable25dCam,
   computeConvexHull2d,
   isPointInConvexHull,
+  partitionStackedRuns,
   scaleHull2d,
 } from "./projection-25d.js";
 import { buildSpiral25dSliceSkeleton, projectSpiral25dSlices, trim25dSpan } from "./spiral-25d.js";
@@ -541,7 +542,7 @@ export function buildSpiralWorkloadProfile({
       const clipEnd = (b) => (playing ? Math.min(b, now) : b);
       const humanSegs = /** @type {any} */ (item.clock)?.humanSegs;
       const taskRec = /** @type {any} */ (item);
-      const prioBoost = taskRec.main || taskRec.mainA || taskRec.prio ? 0.2 : 0;
+      const prioBoost = isMainItem(taskRec) || taskRec.prio ? 0.2 : 0;
       if (item.auto) {
         for (const [a, b] of segs) addSpan(a, clipEnd(b), 0.25);
       } else if (Array.isArray(humanSegs) && humanSegs.length) {
@@ -701,17 +702,6 @@ export function buildSpiralWorkloadProfile({
   return { S, E, step: safeStep, raw: [...raw], dayPeak: scalePeak, scalePeak, loadAt, heightForLoad, heightAt, describeAt };
 }
 
-function stackSegWeightAt(item, t) {
-  if (item?.auto || item?.kind === "event") return 0.55;
-  const prio = (item?.main || item?.mainA || item?.prio) ? 0.2 : 0;
-  const humanSegs = /** @type {any} */ (item?.clock)?.humanSegs;
-  if (Array.isArray(humanSegs) && humanSegs.length) {
-    const inHuman = humanSegs.some(([ha, hb]) => t >= ha - 1e-6 && t <= hb + 1e-6);
-    return inHuman ? 1.0 + prio : 0.45;
-  }
-  return 1.0 + prio;
-}
-
 /**
  * Partition overlapping 2.5D segments into non-floating vertical Z-stack runs.
  * @param {Array<{ a: number, b: number, extruded?: boolean, activeEnd?: number, item?: any }>} rawSegs
@@ -723,64 +713,17 @@ export function buildSpiral25dStack(rawSegs = [], { geom = null, workload = null
   const minS = workload.S ?? -Infinity;
   const maxE = workload.E ?? Infinity;
 
-  /** @type {Array<{ idx: number, item: any, sa: number, sb: number, actB: number, subRuns: any[], trailingFlat: [number, number] | null }>} */
-  const ordered = [];
+  const entries = [];
   for (let idx = 0; idx < rawSegs.length; idx++) {
     const seg = rawSegs[idx];
     if (!seg?.extruded || !(seg.b > seg.a)) continue;
     const [sa, sb] = trim25dSpan(seg.a, seg.b, geom, minS, maxE);
     const actB = Math.min(sb, seg.activeEnd ?? seg.b);
     if (!(actB > sa)) continue;
-    ordered.push({ idx, item: seg.item, sa, sb, actB, subRuns: [], trailingFlat: sb > actB + 1e-3 ? [actB, sb] : null });
+    entries.push({ idx, item: seg.item, sa, sb, actB, trailingFlat: sb > actB + 1e-3 ? [actB, sb] : null });
   }
-  if (!ordered.length) return empty;
-
-  ordered.sort((x, y) => ((y.actB - y.sa) - (x.actB - x.sa))
-    || (x.sa - y.sa)
-    || ((x.item?.indent || 0) - (y.item?.indent || 0))
-    || (x.idx - y.idx));
-
-  const rawKnots = [];
-  for (const e of ordered) rawKnots.push(e.sa, e.actB);
-  rawKnots.sort((a, b) => a - b);
-  const allKnots = [];
-  for (const kn of rawKnots) {
-    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > 1e-3) allKnots.push(kn);
-  }
-
-  /** @type {Map<number, any>} */
-  const byIdx = new Map();
-  for (const entry of ordered) {
-    byIdx.set(entry.idx, entry);
-    const breaks = [entry.sa];
-    for (const kn of allKnots) {
-      if (kn > entry.sa + 1e-3 && kn < entry.actB - 1e-3) breaks.push(kn);
-    }
-    breaks.push(entry.actB);
-    for (let r = 0; r < breaks.length - 1; r++) {
-      const u0 = breaks[r], u1 = breaks[r + 1];
-      if (!(u1 > u0 + 1e-4)) continue;
-      const uMid = (u0 + u1) / 2;
-      const active = ordered.filter((e) => e.sa <= uMid && uMid <= e.actB);
-      const stackRank = Math.max(0, active.indexOf(entry));
-      const stackCount = Math.max(1, active.length);
-      const fracAt = (t) => {
-        if (active.length <= 1) return { fracBot: 0, fracTop: 1 };
-        let totalW = 0;
-        let beforeW = 0;
-        let ownW = 0;
-        for (let j = 0; j < active.length; j++) {
-          const w = stackSegWeightAt(active[j].item, t);
-          if (j < stackRank) beforeW += w;
-          else if (j === stackRank) ownW = w;
-          totalW += w;
-        }
-        if (!(totalW > 0)) return { fracBot: 0, fracTop: 1 };
-        return { fracBot: beforeW / totalW, fracTop: (beforeW + ownW) / totalW };
-      };
-      entry.subRuns.push({ u0, u1, fracAt, stackRank, stackCount });
-    }
-  }
+  if (!entries.length) return empty;
+  const { byIdx } = partitionStackedRuns(entries);
 
   return {
     runsFor: (idx) => {

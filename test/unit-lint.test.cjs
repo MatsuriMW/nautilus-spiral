@@ -86,6 +86,24 @@ async function lintText(eslint, code, relPath) {
   const abortSignalAllowed = await lintText(eslint, "export const sig = AbortSignal.timeout(1000);\n", "scripts/issue-license.mjs");
   assert.equal(abortSignalAllowed.filter((m) => m.ruleId === "no-undef").length, 0, "scripts must allow Node global AbortSignal");
 
+  // Bare new ResizeObserver guard + dom-helpers allowlist
+  const roBareMsgs = await lintText(eslint, "export const r = () => new ResizeObserver(() => {});\n", "src/ui/spiral/view.js");
+  assert.ok(roBareMsgs.some((m) => m.ruleId === "no-restricted-syntax" && m.message.includes("observeStableWidth")), "must block bare new ResizeObserver in views");
+  const roWinMsgs = await lintText(eslint, "export const r = (win) => new win.ResizeObserver(() => {});\n", "src/ui/overview/timeline.js");
+  assert.ok(roWinMsgs.some((m) => m.ruleId === "no-restricted-syntax" && m.message.includes("observeStableWidth")), "must block win.ResizeObserver in views");
+  const roAllowed = await lintText(eslint, "export const r = (win) => new win.ResizeObserver(() => {});\n", "src/ui/dom-helpers.js");
+  assert.equal(roAllowed.filter((m) => m.ruleId === "no-restricted-syntax").length, 0, "dom-helpers.js owns ResizeObserver wrapper");
+
+  // Pure canvas/export UI primitives must remain zero-Obsidian & zero-dom-helpers
+  const pureObMsgs = await lintText(eslint, 'import * as OB from "obsidian"; export const x = OB;\n', "src/ui/canvas-25d-primitives.js");
+  assert.ok(pureObMsgs.some((m) => m.ruleId === "no-restricted-imports" && m.message.includes("zero-Obsidian")), "canvas-25d-primitives must reject obsidian import");
+  const pureDomMsgs = await lintText(eslint, 'import { svgEl } from "../dom-helpers.js"; export const x = svgEl;\n', "src/ui/focus/morph-25d.js");
+  assert.ok(pureDomMsgs.some((m) => m.ruleId === "no-restricted-imports" && m.message.includes("dom-helpers")), "morph-25d must reject dom-helpers import");
+  const pureFsMsgs = await lintText(eslint, 'import fs from "node:fs"; export const x = fs;\n', "src/ui/canvas-25d-primitives.js");
+  assert.ok(pureFsMsgs.some((m) => m.ruleId === "no-restricted-imports"), "pure canvas primitives must still reject node:* imports");
+  const pureLocalMsgs = await lintText(eslint, 'import x from "../local/boot.js"; export const y = x;\n', "src/ui/canvas-25d-primitives.js");
+  assert.ok(pureLocalMsgs.some((m) => m.ruleId === "no-restricted-imports"), "pure canvas primitives must still reject src/local/ imports");
+
   console.log("PASS ESLint AST review guards (direct + optional-chaining + cross-platform + import barriers + timers + allowlists)");
 
   // 2. Adversarial unit tests on scripts/lint-arch.mjs helpers
@@ -246,6 +264,28 @@ async function lintText(eslint, code, relPath) {
   assert.ok(badDocErrs.some((e) => e.includes("Doc size bloat: AGENTS.md")));
   assert.ok(badDocErrs.some((e) => e.includes("Doc prose line bloat: AGENTS.md:1")));
   assert.ok(badDocErrs.some((e) => e.includes("Doc size bloat: specs/SPEC.md")));
+
+  // 3-way status tone parity guard (constants KW_STATUS <-> tokens.css <-> tones.css <-> theme-tokens.js)
+  const fsSync = require("node:fs");
+  const { KW_STATUS } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href);
+  const realTokensCss = fsSync.readFileSync(path.join(ROOT_DIR, "src/styles/base/tokens.css"), "utf8");
+  const realTonesCss = fsSync.readFileSync(path.join(ROOT_DIR, "src/styles/base/tones.css"), "utf8");
+  const realThemeTokens = fsSync.readFileSync(path.join(ROOT_DIR, "src/ui/theme-tokens.js"), "utf8");
+  assert.deepEqual(arch.checkToneParity({
+    kwStatus: KW_STATUS,
+    tokensCss: realTokensCss,
+    tonesCss: realTonesCss,
+    themeTokensSource: realThemeTokens,
+  }), []);
+  const badToneErrs = arch.checkToneParity({
+    kwStatus: { ...KW_STATUS, NEWKW: "newkw" },
+    tokensCss: realTokensCss,
+    tonesCss: realTonesCss.replace(".naut-st-row).is-kw-doing", ").is-kw-doing"),
+    themeTokensSource: realThemeTokens.replace('"is-kw-doing"', '"is-kw-removed"'),
+  });
+  assert.ok(badToneErrs.some((e) => e.includes("--naut-kw-newkw")), "must flag missing CSS token for new keyword");
+  assert.ok(badToneErrs.some((e) => e.includes('missing ".naut-st-row"')), "must flag missing .naut-st-row in :is(...).is-kw-doing");
+  assert.ok(badToneErrs.some((e) => e.includes('theme-tokens.js missing "is-kw-doing"')), "must flag missing tone in theme-tokens.js");
 
   // Real repo pass
   const realRes = await arch.runArchLint(ROOT_DIR);

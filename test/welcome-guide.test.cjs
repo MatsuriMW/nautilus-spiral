@@ -193,11 +193,13 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-agents.webp',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-energy.webp',
       'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-overview-stream-ink.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-focus-now-25d.webp',
+      'https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide/guide-focus-task-25d.webp',
     ]) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
     const extImgUrls = [...md.matchAll(/!\[[^\]]*\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
-    assert.equal(extImgUrls.length, 25, `${label}: embeds 1 hero + 12 ZH + 12 EN external images`);
+    assert.equal(extImgUrls.length, 29, `${label}: embeds 1 hero + 14 ZH + 14 EN external images`);
     assert.ok(
       md.indexOf('5. **流向图入口在哪**') > 0
       && md.indexOf('5. **流向图入口在哪**') < md.indexOf('6. **流向图 Streamgraph'),
@@ -813,8 +815,10 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
 
     const modeDropdown = createdSettings.find((x) => x.name === '完整复盘默认打开周期')?.dropdowns?.[0];
     assert.ok(modeDropdown);
+    assert.equal(modeDropdown.val, '30d', 'default full-review period dropdown starts on 30d');
     await modeDropdown.cb('month');
     assert.equal(revPlugin.settings.reviewDefaultMode, 'month');
+    assert.equal(revPlugin.settings.reviewDefaultModeUserSet, true);
 
     const trendToggle = createdSettings.find((x) => x.name === '显示近 8 周预估准确度趋势')?.toggles?.[0];
     assert.ok(trendToggle);

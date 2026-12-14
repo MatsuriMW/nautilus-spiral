@@ -2,6 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { AI_AGENTS } from "../../core/constants.js";
 import { aiAgentColor, dayAgentKeys, fmtTok } from "../../core/ai-core.js";
+import { resolveToneClass } from "../../core/spiral-scene.js";
 import { clock, clockDay, clockRange, dur, elapsedText, signed } from "../../core/time.js";
 import { appendPriorityBadge } from "../../editor/priority-dom.js";
 
@@ -97,7 +98,11 @@ export class StatusModal extends OB.Modal {
         ...d.next.map((tk) => ({ at: tk.segments[tk.workedN][0], kind: tk.prio ? "prio" : "task", item: tk, right: tk.remaining < tk.dur - 1 ? t("modals.left_tpl", { v0: dur(tk.remaining) }) : dur(tk.dur) })),
       ].sort((a, b) => a.at - b.at).slice(0, 6);
       if (upcoming.length) sec(t("modals.up_next"));
-      for (const u of upcoming) row(`is-${u.kind}`, u.kind === "event" && u.item.start <= d.now ? t("modals.now") : clockDay(u.kind === "event" ? u.item.start : u.at), (u.item.paused ? "⏸ " : "") + short(u.item.label), u.right, u.item, u.item.priority);
+      for (const u of upcoming) {
+        const tone = resolveToneClass(u.item);
+        const cls = tone && tone !== `is-${u.kind}` ? `is-${u.kind} ${tone}` : `is-${u.kind}`;
+        row(cls, u.kind === "event" && u.item.start <= d.now ? t("modals.now") : clockDay(u.kind === "event" ? u.item.start : u.at), (u.item.paused ? "⏸ " : "") + short(u.item.label), u.right, u.item, u.item.priority);
+      }
       if (d.over.length) row("is-over", "—", t("modals.won_t_fit_tpl", { v0: d.over.length, v1: d.over.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.over.length > 3 ? "…" : "" }), "", d.over[0]);
       if (d.suspended.length) row("is-paused", "💤", t("modals.parked_tpl", { v0: d.suspended.length, v1: d.suspended.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.suspended.length > 3 ? "…" : "" }), "", d.suspended[0]);
       if (!d.doing.length && !upcoming.length && !d.over.length) rise(contentEl.createDiv({ cls: "naut-st-empty", text: t("modals.nothing_else_scheduled_today") }));

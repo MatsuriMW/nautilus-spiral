@@ -5,6 +5,41 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
   background-color: var(--naut-bg-2);
 }
 
+/* 统一保留滚动条槽位，消除置顶、抽屉展开或页签切换时滚动条显隐引起的宽度跳变与重绘抖动 */
+.naut-root,
+.naut-rev-root,
+.vertical-tab-content.naut-settings {
+  scrollbar-gutter: stable;
+}
+
+/* 等宽数字默认按容器继承，SVG 文本同步继承，避免子元素重复声明 */
+.naut-root,
+.naut-status-modal,
+.naut-root svg text {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 单行省略截断 */
+.naut-cap-val,
+.naut-ai-hover-context,
+.naut-label,
+.naut-pomo-task,
+.naut-focus-hl-text,
+.naut-st-label,
+.naut-ov-item-lbl,
+.naut-ov-find-preview,
+.naut-ov-li .is-txt,
+.naut-ov-stream-readout-hint,
+.naut-rev-proj-name,
+.naut-rev-thread-ex,
+.naut-rev-sig-t,
+.naut-rev-ai-item .naut-rev-dev-lbl,
+.naut-ms-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 文本辅助类 */
 .naut-over-text { color: var(--naut-prio); font-weight: 600; }
 .naut-muted { color: var(--naut-text-faint); }
@@ -44,6 +79,21 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
   font-size: var(--naut-font-xs);
   background: var(--naut-bg);
 }
+
+/* 共享悬浮弹层与 2.5D 阅读指南排版 */
+.naut-25d-help-pop,
+.naut-ov-3d-help-pop,
+.naut-ov-stream-pop,
+.naut-ai-hover-card {
+  border: 1px solid var(--naut-border);
+  background: var(--naut-bg);
+  box-shadow: var(--naut-shadow-s);
+}
+.naut-25d-help-title { font-weight: 700; font-size: 12px; color: var(--naut-text); margin-bottom: 6px; }
+.naut-25d-help-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 2px 0; align-items: baseline; }
+.naut-25d-help-k { color: var(--naut-task); font-weight: 600; font-size: 11px; }
+.naut-25d-help-v { color: var(--naut-text-muted); font-size: 11px; }
+.naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: 10.5px; }
 
 /* 共享卡片骨架与标题栏 */
 .naut-rev-card, .naut-ov-card {

@@ -173,6 +173,17 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
   assert.equal("autoCreateJournal" in legacyAutoStore.settings, false, "autoCreateJournal stripped from live settings");
   const autoDisk = settingsMod.serializeSettingsPayload(legacyAutoStore.settings, defaults);
   assert.equal("autoCreateJournal" in autoDisk.config, false, "autoCreateJournal stripped from serialized config");
+
+  const wkUpgrade = settingsMod.migrateSettingsPayload({ schemaVersion: 2, config: { reviewDefaultMode: "week" }, state: {} }, defaults);
+  assert.equal(wkUpgrade.config.reviewDefaultMode, "30d", "legacy default week migrates once to 30d");
+  assert.equal(wkUpgrade.meta.needsSave, true);
+  const dayLegacy = settingsMod.migrateSettingsPayload({ schemaVersion: 2, config: { reviewDefaultMode: "day" }, state: {} }, defaults);
+  assert.equal(dayLegacy.config.reviewDefaultMode, "day", "explicit legacy day selection preserved");
+  assert.equal(dayLegacy.config.reviewDefaultModeUserSet, true);
+  const weekExplicit = settingsMod.migrateSettingsPayload({ schemaVersion: 2, config: { reviewDefaultMode: "week", reviewDefaultModeUserSet: true }, state: {} }, defaults);
+  assert.equal(weekExplicit.config.reviewDefaultMode, "week", "explicit user choice of week preserved");
+  assert.equal(weekExplicit.meta.needsSave, false);
+
   console.log("PASS SettingsStore v1->v2 lossless migration, config/state separation & disk compat verified");
 
   // 5. Protocol contracts & ReadOnlySnapshotAgentDeckAdapter (standalone non-Obsidian client)

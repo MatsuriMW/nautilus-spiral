@@ -46,10 +46,10 @@
 .modal.naut-status-modal { width: min(480px, 92vw); padding: 22px 22px 18px; border-radius: 16px; }
 .naut-status-modal .modal-content > * { animation: naut-rise .34s var(--naut-ease) backwards; animation-delay: calc(var(--naut-i, 0) * 26ms); }
 .naut-st-head { display: flex; align-items: flex-end; gap: 14px; }
-.naut-st-clock { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--naut-text); }
+.naut-st-clock { font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -.02em; color: var(--naut-text); }
 .naut-st-headright { padding-bottom: 3px; min-width: 0; }
 .naut-st-date { font-weight: 600; }
-.naut-st-sub { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }
+.naut-st-sub { font-size: var(--naut-font-xs); color: var(--naut-text-muted); }
 /* 今天过了多少：一条细轨道，蓝的一段是已经过去的，小圆点是现在 */
 .naut-st-day { position: relative; height: 4px; margin: 14px 0 16px; border-radius: 2px; background: var(--naut-border); }
 .naut-st-day-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, color-mix(in srgb, var(--naut-task) 35%, transparent), var(--naut-task)); transform-origin: left; animation: naut-st-grow .7s var(--naut-ease) .12s backwards; }
@@ -58,24 +58,24 @@
 .naut-st-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .naut-st-tile { padding: 10px 12px 9px; border-radius: 12px; background: var(--naut-bg-2); border: 1px solid var(--naut-border); transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease); }
 .naut-st-tile:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .06); }
-.naut-st-tile-v { font-size: 20px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.naut-st-tile-v { font-size: 20px; font-weight: 700; line-height: 1.2; }
 .naut-st-tile-l { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 1px; }
 .naut-st-tile.is-positive { background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-green) 30%, transparent); }
 .naut-st-tile.is-positive .naut-st-tile-v { color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text)); }
 .naut-st-tile.is-warning { background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg)); border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent); }
 .naut-st-tile.is-warning .naut-st-tile-v { color: var(--naut-prio); }
-.naut-st-budget { margin-top: 8px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }
+.naut-st-budget { margin-top: 8px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }
 /* 小节标题：字后面拖一条细线 */
 .naut-st-sec { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); letter-spacing: .04em; }
 .naut-st-sec::after { content: ""; flex: 1; height: 1px; background: var(--naut-border); }
-/* 一行一件事：左边是时刻 / 状态，右边是时长 / 计时；左边的色条和螺旋上同一种颜色 */
-.naut-st-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid var(--naut-border); cursor: default; transition: background-color .12s ease, transform .12s var(--naut-ease); }
+/* 一行一件事：左边是时刻 / 状态，右边是时长 / 计时；左边的色条走统一 --naut-tone */
+.naut-st-row { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px 5px 10px; margin: 2px 0; border-radius: 8px; border-left: 3px solid var(--naut-tone, var(--naut-border)); cursor: default; transition: background-color .12s ease, transform .12s var(--naut-ease); }
 .naut-st-row.is-doing, .naut-st-row.is-task, .naut-st-row.is-prio, .naut-st-row.is-event, .naut-st-row.is-paused, .naut-st-row.is-over { cursor: pointer; }
 .naut-st-row:hover { background: var(--naut-hover-bg); }
 .naut-st-row:active { transform: scale(.985); }
-.naut-st-left { flex: none; min-width: 3.4em; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }
-.naut-st-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.naut-st-right { flex: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); font-variant-numeric: tabular-nums; }
+.naut-st-left { flex: none; min-width: 3.4em; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }
+.naut-st-label { flex: 1; min-width: 0; }
+.naut-st-right { flex: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }
 .naut-st-row.is-doing { border-left-color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 6%, transparent); }
 .naut-st-row.is-doing .naut-st-label { font-weight: 600; }
 .naut-st-row.is-doing .naut-st-right { color: var(--naut-task); font-weight: 600; }
@@ -85,15 +85,12 @@
 .naut-st-row.is-doing.is-auto .naut-st-left::before { background: var(--naut-ai); }
 .naut-st-row.is-doing.is-auto .naut-st-right { color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text)); }
 .naut-st-row.is-paused .naut-st-left { min-width: 0; }
-.naut-st-row.is-task { border-left-color: var(--naut-task); }
-.naut-st-row.is-prio { border-left-color: var(--naut-prio); }
-.naut-st-row.is-event { border-left-color: var(--naut-event); }
 .naut-st-row.is-paused .naut-st-label { color: var(--naut-text-muted); }
 .naut-st-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }
 .naut-st-empty { padding: 14px 0 4px; text-align: center; color: var(--naut-text-muted); }
 /* 今天的成绩：几个小胶囊 */
 .naut-st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.naut-st-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: var(--naut-font-sm); background: var(--naut-bg-2); border: 1px solid var(--naut-border); font-variant-numeric: tabular-nums; }
+.naut-st-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: var(--naut-font-sm); background: var(--naut-bg-2); border: 1px solid var(--naut-border); }
 .naut-st-chip.is-over { color: var(--naut-orange); border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent); }
 .naut-st-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }
 .naut-st-btns button { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 8px; cursor: pointer; transition: transform .12s var(--naut-ease), filter .15s; }
@@ -185,3 +182,14 @@
 .naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }
 .naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .naut-update-notice-actions button { cursor: pointer; }
+
+/* Agent Deck 安装/更新引导弹窗 */
+.naut-deck-modal { width: min(520px, 92vw); }
+.naut-deck-sec-h { font-size: var(--naut-font-sm); font-weight: 600; color: var(--naut-text); margin-bottom: 6px; }
+.naut-deck-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.5; }
+.naut-deck-install { margin-top: 12px; }
+.naut-deck-link-box { padding: 9px 12px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg-2); }
+.naut-deck-link-lbl { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-bottom: 4px; }
+.naut-deck-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.naut-deck-link { font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); color: var(--naut-interactive); word-break: break-all; }
+.naut-deck-link.is-sub { font-family: inherit; color: var(--naut-text-muted); }

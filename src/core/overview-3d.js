@@ -1,5 +1,6 @@
 import { angle24, halfHourBinsForSeg, median } from "./overview.js";
 import {
+  clamp,
   clampTurntable25dCam,
   computeConvexHull2d,
   easeOutCubic,
@@ -7,6 +8,7 @@ import {
   mixCssColors,
   parseCssColorToRgb,
   projectOrigin25d,
+  sampleCircleXY,
   unprojectOrigin25d,
 } from "./projection-25d.js";
 import { unionSegs } from "./time.js";
@@ -16,9 +18,7 @@ export const DIAL_3D_CENTER = 320;
 export const DIAL_3D_R_IN_2D = 96;
 export const DIAL_3D_R_OUT_2D = 262;
 
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-function gaussianSmooth1d(values, weights = [0.1, 0.2, 0.4, 0.2, 0.1]) {
+function smooth5Tap(values, weights = [0.1, 0.2, 0.4, 0.2, 0.1]) {
   if (values.length < 3) return [...values];
   const half = Math.floor(weights.length / 2);
   return values.map((_, i) => {
@@ -136,7 +136,7 @@ export function buildDial3dCurves(units = [], weekly = false) {
     const chains = [];
     const steps = 6;
     for (const run of runs) {
-      const sm = gaussianSmooth1d(run.map((r) => r.m));
+      const sm = smooth5Tap(run.map((r) => r.m));
       for (let i = 0; i < run.length; i++) byUnit[run[i].k] = sm[i];
       if (run.length === 1) {
         chains.push([{ k: run[0].k, m: sm[0] }]);
@@ -311,16 +311,6 @@ export function pickOverviewDialGround(gx, gy, mesh) {
   const k = clamp(Math.floor((r - DIAL_3D_R_IN_2D) / w), 0, rings.length - 1);
   const ring = rings[k];
   return ring ? { dayIdx: ring.ringDayIdx, tip: ring.tip, unitIdx: ring.k } : null;
-}
-
-function sampleCircleXY(r, steps) {
-  const out = new Float64Array((steps + 1) * 2);
-  for (let i = 0; i <= steps; i++) {
-    const [x, y] = dial3dPolarXY(r, (1440 * i) / steps);
-    out[i * 2] = x;
-    out[i * 2 + 1] = y;
-  }
-  return out;
 }
 
 export function smooth96Bins(vals) {

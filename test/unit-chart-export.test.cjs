@@ -204,7 +204,7 @@ function createFakeDom(docProps = {}) {
   globalThis.__chartTestNotices = notices;
 
   const [chartMod, revChartsMod, i18nMod] = await Promise.all([
-    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/chart-export.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/export/chart-export.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/review/review-charts.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
   ]);
@@ -250,6 +250,9 @@ function createFakeDom(docProps = {}) {
 
     const expCanvas = createdCanvases[createdCanvases.length - 1];
     assert.ok(expCanvas._ops.some((op) => op[0] === "fillRect" && op[3] > 6 && op[4] >= 8), "canvas header redacts person name with mosaic pill");
+    assert.ok(expCanvas._ops.some((op) => op[0] === "fillText" && op[1] === "螺旋日程"), "canvas header draws Chinese brand mark");
+    assert.ok(expCanvas._ops.some((op) => op[0] === "fillText" && op[1] === "Nautilus Spiral"), "canvas header draws English brand mark");
+    assert.ok(expCanvas._ops.some((op) => op[0] === "fillText" && op[1] === "Pro"), "canvas header draws Pro pill");
 
     const resSave = await exportCanvasChart({
       sourceCanvas: src,

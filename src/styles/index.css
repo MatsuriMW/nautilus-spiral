@@ -1,11 +1,13 @@
 /* Nautilus Spiral — 分层样式入口（由 esbuild 打包至 styles.css，勿手改根目录 styles.css） */
 
-/* 1. 基础层（令牌 + 跨视图共享控件） */
+/* 1. 基础层（令牌 + 跨视图统一色调 + 共享控件） */
 @import "./base/tokens.css";
+@import "./base/tones.css";
 @import "./base/primitives.css";
 
 /* 2. 视图层（按宿主容器与业务模块划界） */
 @import "./views/spiral.css";
+@import "./views/focus.css";
 @import "./views/editor.css";
 @import "./views/review.css";
 @import "./views/overview.css";

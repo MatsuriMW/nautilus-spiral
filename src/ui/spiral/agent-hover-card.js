@@ -26,7 +26,7 @@ function renderHoverSessionBox({
   clearHover,
 }) {
   const sessAgent = x.agent || agentKey || "claude";
-  const meta = deck?.usage?.meta?.get(x.sid) || plugin._ai?.live?.get(x.sid) || {};
+  const meta = plugin?.agentDeckBridge?.getSessionMeta?.(x.sid) || deck?.usage?.meta?.get(x.sid) || deck?._rescanMeta?.get(x.sid) || plugin._ai?.live?.get(x.sid) || {};
   const info = aiHoverSession(x, meta, current);
   let item = matchedItem;
   if (!item && Array.isArray(items) && items.length) {
@@ -360,7 +360,7 @@ export function showTaskSessionsHoverCard({
   const { clearHover } = hoverController;
   clearHover(true);
   const k = sessions[0]?.agent || "claude";
-  const catalog = plugin?._deckAgentCatalog || agentDeck?.catalog || null;
+  const catalog = plugin?._deckAgentCatalog || plugin?.agentDeckBridge?.getCatalog?.() || (typeof agentDeck?.agentCatalog === "function" ? agentDeck.agentCatalog() : agentDeck?.catalog) || null;
   const aName = aiAgentName(k, catalog);
   const aColor = aiAgentColor(k, catalog);
   hover.addClass("is-agent", "is-pinned", "is-expanded");

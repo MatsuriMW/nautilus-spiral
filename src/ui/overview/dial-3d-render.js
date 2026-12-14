@@ -1,6 +1,7 @@
 import { t } from "../../i18n/index.js";
 import { winLen } from "../../core/overview.js";
 import { CYCLE_25D_R0 } from "../../core/cycle-25d.js";
+import { clamp } from "../../core/projection-25d.js";
 import {
   DIAL_3D_CENTER,
   DIAL_3D_R_IN_2D,
@@ -16,39 +17,21 @@ import {
   projectOverview25d,
 } from "../../core/overview-3d.js";
 import {
-  CANVAS_25D_MAX_DPR,
+  clampCanvasDpr,
   drawHaloText,
   fillQuad,
   makePrismShades,
   resolveCanvasFontFamily,
   strokeLine,
 } from "../canvas-25d-primitives.js";
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+import { readNautTheme } from "../theme-tokens.js";
 
 /** Read CSS theme tokens and precompute 2.5D prism shade ramps for the Overview dial. */
 export function readOverviewDialPalette(win, dialWrap) {
-  const cs = typeof win.getComputedStyle === "function" ? win.getComputedStyle(dialWrap) : null;
-  const g = (name, fb) => cs?.getPropertyValue(name)?.trim() || fb;
-  const bg = g("--naut-bg", "#ffffff");
-  const border = g("--naut-border", "#e0e2e6");
-  const text = g("--naut-text", "#222222");
-  const muted = g("--naut-text-muted", "#5c6370");
-  const faint = g("--naut-text-faint", "#8b919d");
-  const shade = g("--naut-3d-shade", "#1c212b");
-  const task = g("--naut-task", "#5c86b4");
-  const main = g("--naut-main", "#cf4d4a");
-  const kwDone = g("--naut-kw-done", "#629c7f");
-  const done = g("--naut-done", "#9ed6b4");
-  const event = g("--naut-event", "#d9a441");
-  const game = g("--naut-game", "#9c6496");
-  const ai = g("--naut-ai", "#d97757");
-  const orange = g("--naut-orange", "#bf7a45");
-  const projRaw = [
-    g("--naut-proj-0", "#c76f52"), g("--naut-proj-1", "#4f8a8b"), g("--naut-proj-2", "#7b6ea8"),
-    g("--naut-proj-3", "#b88a44"), g("--naut-proj-4", "#567ea8"), g("--naut-proj-5", "#a8647c"),
-  ];
-  const projOther = g("--naut-proj-other", faint);
+  const {
+    cs, bg, border, text, muted, faint, shade, task, main, kwDone, done, event, game, ai, orange,
+    proj: projRaw, projOther,
+  } = readNautTheme(dialWrap, win);
   const kindBase = {
     main: mixCssColors(main, kwDone, 0.45),
     plan: kwDone,
@@ -93,7 +76,7 @@ export function renderOverview25dFrame({
 }) {
   const rectW = canvas.clientWidth || dialWrap.clientWidth || DIAL_3D_SIZE;
   const cssSize = Math.max(240, Math.min(920, rectW));
-  const dpr = Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+  const dpr = clampCanvasDpr(win);
   const pxW = Math.max(1, Math.round(cssSize * dpr));
   if (canvas.width !== pxW || canvas.height !== pxW) {
     canvas.width = pxW;

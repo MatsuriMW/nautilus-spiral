@@ -18,16 +18,40 @@ const { ROOT_DIR } = require("./helpers.cjs");
   // 1. Real codebase passes cleanly
   const res = runDesignLint(ROOT_DIR);
   assert.equal(res.ok, true, res.errors.join("\n"));
-  assert.equal(res.cssCount, 10);
+  assert.equal(res.cssCount, 12);
   assert.ok(res.jsCount >= 50);
 
-  // 2. Direct AI-slop violations are blocked on clean fixtures
+  // Guard unified dark tokens & status-row tone linkage in modular CSS
+  const tokensCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "base", "tokens.css"), "utf8");
+  const tonesCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "base", "tones.css"), "utf8");
+  const spiralCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "spiral.css"), "utf8");
+  const overviewCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "overview.css"), "utf8");
+  assert.match(tokensCss, /body:not\(\.theme-light\)\s+:where\(/, "dark prefers-color-scheme must guard Obsidian light theme");
+  assert.equal(/\.theme-dark|prefers-color-scheme:\s*dark/.test(spiralCss), false, "spiral.css delegates dark tokens to tokens.css");
+  assert.equal(/\.theme-dark|prefers-color-scheme:\s*dark/.test(overviewCss), false, "overview.css delegates dark tokens to tokens.css");
+  assert.ok(tonesCss.includes(".naut-st-row).is-kw-doing"), "tones.css unifies .naut-st-row under --naut-tone");
+
+  // 2. Direct AI-slop & dark-mode architectural lint rules are blocked on clean fixtures
   const zeroCapCfg = {
     ...NAUTILUS_SPIRAL_DESIGN_CONFIG,
     uppercaseCaps: {},
     gradientCaps: {},
     chromaticColorCaps: {},
   };
+
+  const darkBad = checkCssDesignRules({
+    "styles/views/focus.css": ".theme-dark .naut-focus-card { opacity: 1; }\n",
+    "styles/views/review.css": "@media (prefers-color-scheme: dark) {\n  .naut-rev-card { opacity: 0.9; }\n}\n",
+    "styles/base/tokens.css": "@media (prefers-color-scheme: dark) {\n  :where(.naut-root) { --naut-3d-shade: #000000; }\n}\n",
+  }, zeroCapCfg);
+  assert.ok(darkBad.some((e) => e.includes("styles/views/focus.css:1 [no-view-dark-override]")));
+  assert.ok(darkBad.some((e) => e.includes("styles/views/review.css:1 [no-view-dark-override]")));
+  assert.ok(darkBad.some((e) => e.includes("styles/base/tokens.css:1 [require-light-theme-guard]")));
+
+  const darkOk = checkCssDesignRules({
+    "styles/base/tokens.css": "@media (prefers-color-scheme: dark) {\n  body:not(.theme-light) :where(.naut-root) { --naut-3d-shade: #000000; }\n}\n",
+  }, zeroCapCfg);
+  assert.equal(darkOk.length, 0, `guarded dark token media block should pass: ${darkOk.join("; ")}`);
   const badErrs = checkCssDesignRules({
     "styles.css": `
       .x-card {

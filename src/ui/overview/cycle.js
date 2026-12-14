@@ -4,34 +4,16 @@ import {
   computeCyclePeriod,
   cycleSpiralPath,
   cycleSpiralPoint,
+  f1,
+  formatOverviewDayTip,
 } from "../../core/overview.js";
-import { dur, pad, unionMin } from "../../core/time.js";
-import { svgEl } from "../dom-helpers.js";
+import { clock, unionMin } from "../../core/time.js";
+import { ensureSpiralDefs, svgEl } from "../dom-helpers.js";
 
 const CYC_C = 320;
 const CYC_R0 = 248;
 const CYC_R1 = 112;
 const CYC_TRACK = 30;
-const f1 = (n) => n.toFixed(1);
-let hatchSeq = 0;
-
-function hm(m) {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-}
-
-function dayTipText(d) {
-  const wdNames = t("overview.weekdays_short").split("|");
-  const lines = [
-    `${d.date} ${wdNames[d.wd] || ""}`.trim(),
-    t("overview.tip_day_summary_tpl", { v0: dur(d.humanMin), v1: d.doneN, v2: dur(d.aiMin) }),
-  ];
-  if (d.mainTotal) lines.push(t("overview.tip_day_main_tpl", { v0: d.mainDone, v1: d.mainTotal }));
-  if (d.first != null && d.last != null) lines.push(t("overview.tip_day_span_tpl", { v0: hm(d.first), v1: hm(d.last) }));
-  if (d.listed) lines.push(t("overview.tip_plan_fulfill_tpl", { v0: d.doneN, v1: d.listed }));
-  if (!d.has) lines.push(t("overview.no_journal_paren"));
-  return lines.join("\n");
-}
 
 /**
  * Render the 2-turn cycle spiral (`week` / `month` / `quarter` / `year`).
@@ -55,16 +37,11 @@ export function renderCycle(svg, state) {
   const ptOn = (p) => state.filter === "all" || state.filter === "done" || (p.k === "mainDone" && state.filter === "main");
   const frac = (k, m = ds) => (k + (m - ds) / 1440) / len;
 
-  const defs = svgEl("defs", {}, svg, doc);
-  const hatchId = `naut-ov-cyc-hatch-${++hatchSeq}`;
-  const pat = svgEl("pattern", {
-    id: hatchId,
-    width: 6,
-    height: 6,
-    patternUnits: "userSpaceOnUse",
-    patternTransform: "rotate(45)",
-  }, defs, doc);
-  svgEl("line", { x1: 0, y1: 0, x2: 0, y2: 6, class: "naut-ov-cyc-hatch-line" }, pat, doc);
+  const { hatchId } = ensureSpiralDefs(svg, {
+    prefix: "naut-ov-cyc",
+    hatch: { size: 6, cls: "naut-ov-cyc-hatch-line" },
+    doc,
+  });
 
   // Full 2-turn track
   svgEl("path", {
@@ -157,7 +134,7 @@ export function renderCycle(svg, state) {
       stroke: "transparent",
       "stroke-width": String(CYC_TRACK + 4),
       class: "hit naut-ov-cyc-hit",
-      "data-tip": dayTipText(d) + anomTxt,
+      "data-tip": formatOverviewDayTip(d, { withListed: true, showEmptyTimeHint: false }) + anomTxt,
     }, slotG, doc);
     if (fine) {
       if (showAi) {
@@ -181,7 +158,7 @@ export function renderCycle(svg, state) {
               stroke: "var(--naut-ai)",
               "stroke-width": f1(CYC_TRACK * 0.35),
               class: "hit",
-              "data-tip": `${d.date}  ${hm(sg.a)}–${hm(sg.b)}  AI\n${sg.l}`,
+              "data-tip": `${d.date}  ${clock(sg.a)}–${clock(sg.b)}  AI\n${sg.l}`,
             }, slotG, doc);
           }
         }
@@ -197,7 +174,7 @@ export function renderCycle(svg, state) {
           "stroke-width": String(CYC_TRACK - 6),
           opacity: segOn(sg.k) ? "1" : "0.1",
           class: "hit",
-          "data-tip": `${d.date}  ${hm(sg.a)}–${hm(sg.b)}  ${t(K.labelKey)}\n${sg.l}`,
+          "data-tip": `${d.date}  ${clock(sg.a)}–${clock(sg.b)}  ${t(K.labelKey)}\n${sg.l}`,
         }, slotG, doc);
       }
       for (const p of d.pts) {
@@ -210,7 +187,7 @@ export function renderCycle(svg, state) {
           fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
           opacity: ptOn(p) ? "1" : "0.1",
           class: "naut-ov-pt hit",
-          "data-tip": `${d.date}  ${hm(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}\n${p.l}`,
+          "data-tip": `${d.date}  ${clock(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}\n${p.l}`,
         }, slotG, doc);
       }
     } else {

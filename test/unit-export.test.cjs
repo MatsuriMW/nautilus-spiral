@@ -15,7 +15,21 @@ registerHooks({
     if (url === "obsidian-mock://stub") {
       return {
         format: "module",
-        source: "export const Platform = {}; export class Notice { constructor(m) { this.m = m; } } export class Menu {}",
+        source: `
+          export const Platform = {};
+          export class Notice { constructor(m) { this.m = m; } }
+          export class Menu {
+            constructor() { this.items = []; globalThis.__exportTestMenus?.push(this); }
+            addItem(fn) {
+              const it = { title: "", icon: "", cb: null, setTitle(v) { this.title = v; return this; }, setIcon(v) { this.icon = v; return this; }, onClick(cb) { this.cb = cb; return this; } };
+              fn(it);
+              this.items.push(it);
+            }
+            addSeparator() { this.items.push({ sep: true }); }
+            showAtPosition() {}
+            showAtMouseEvent() {}
+          }
+        `,
         shortCircuit: true,
       };
     }
@@ -85,24 +99,32 @@ function makeSvgMockNode(tag, { attrs = {}, classes = [], text = null, nodeType 
 }
 
 (async () => {
-  const [nameMod, gifMod, exportMod, playbackMod, hostMod] = await Promise.all([
+  const [nameMod, primMod, playbackMod, hostMod, i18nMod] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/name-redact.js")).href),
-    import(pathToFileURL(path.join(ROOT_DIR, "src/core/gif-encoder.js")).href),
-    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/export-image.js")).href),
-    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/export-playback.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/export/primitives.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/export/spiral-playback.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/host/desktop-adapter.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
   ]);
 
+  i18nMod.setLocale("zh");
   const { findPersonNameSpans, redactPersonNames } = nameMod;
-  const { encodeGif } = gifMod;
   const {
     drawCanvasMosaicPill,
+    drawExportBrandMark,
+    isProExportActive,
     parseSvgViewBox,
     normalizeSvgPaintUrl,
     prepareExportSvgClone,
+    resolveExportFontFamily,
     resolveExportRedactSetting,
-  } = exportMod;
-  const { pickPlaybackVideoMime } = playbackMod;
+    sanitizeExportFilename,
+  } = primMod;
+  const {
+    openSpiralExportMenu,
+    pickPlaybackVideoCandidates,
+    pickPlaybackVideoMime,
+  } = playbackMod;
   const { HostAdapter } = hostMod;
 
   // 1. Positive person-name redaction cases
@@ -225,8 +247,10 @@ function makeSvgMockNode(tag, { attrs = {}, classes = [], text = null, nodeType 
 
   const labelText = makeSvgMockNode("text", {
     classes: ["naut-label-text"],
-    computed: { "font-size": "10.5px", "font-family": '"PingFang SC", sans-serif', fill: "#222222" },
+    computed: { "font-size": "10.5px", "font-family": '"??", ui-sans-serif, "Inter", sans-serif', fill: "#222222" },
   });
+  const rulerEl = makeSvgMockNode("g", { classes: ["naut-25d-ruler"] });
+  rulerEl.appendChild(makeSvgMockNode("text", { classes: ["naut-25d-ruler-lbl"] }));
   labelText.appendChild(makeSvgMockNode(null, { nodeType: 3, text: "和张三开会" }));
   const durSpan = makeSvgMockNode("tspan", {
     classes: ["naut-label-dur"],
@@ -245,6 +269,7 @@ function makeSvgMockNode(tag, { attrs = {}, classes = [], text = null, nodeType 
   zoomG.appendChild(flowEl);
   zoomG.appendChild(labelBox);
   zoomG.appendChild(labelText);
+  liveSvg.appendChild(rulerEl);
   liveSvg.appendChild(zoomG);
 
   const mockWin = {
@@ -292,6 +317,16 @@ function makeSvgMockNode(tag, { attrs = {}, classes = [], text = null, nodeType 
   const clonedLbl = cloneNodes.find((n) => n.classList.contains("naut-label-text"));
   assert.equal(clonedLbl.childNodes[0].nodeValue, "和某人开会");
   assert.equal(clonedLbl.childNodes[1].childNodes[0].nodeValue, "\u00a0\u00a030m", "tspan duration preserved");
+  assert.equal((clonedLbl.getAttribute("style") || "").includes("??"), false, "strips Obsidian ?? font placeholder");
+  assert.equal((clonedLbl.getAttribute("style") || "").includes("Microsoft YaHei UI"), true, "injects Windows CJK fallback into SVG font-family");
+  assert.equal(cloneNodes.some((n) => n.classList.contains("naut-25d-ruler")), true, "default static clone preserves 2.5D ruler");
+
+  const videoClone = prepareExportSvgClone(liveSvg, {
+    win: mockWin,
+    redactNames: false,
+    extraRemoveClasses: ["naut-25d-ruler"],
+  });
+  assert.equal(collect(videoClone).some((n) => n.classList.contains("naut-25d-ruler")), false, "playback clone strips 2.5D ruler");
 
   const cloneUnredacted = prepareExportSvgClone(liveSvg, { win: mockWin, redactNames: false });
   const unredactedLbl = collect(cloneUnredacted).find((n) => n.classList.contains("naut-label-text"));
@@ -321,6 +356,12 @@ function makeSvgMockNode(tag, { attrs = {}, classes = [], text = null, nodeType 
   assert.equal(Buffer.isBuffer(writtenImage?.buf), true);
   assert.deepEqual([...writtenImage.buf], [137, 80, 78, 71]);
 
+  // Sub-slice / ArrayBuffer.isView check (cross-realm typed array safety)
+  writtenImage = null;
+  const slicedView = new Uint8Array([0, 137, 80, 78, 71, 99]).subarray(1, 5);
+  assert.equal(await electronHost.writeClipboardImage(slicedView), true);
+  assert.deepEqual([...writtenImage.buf], [137, 80, 78, 71]);
+
   assert.equal(await electronHost.writeClipboardImage(new Uint8Array(0)), false);
   assert.equal(await electronHost.writeClipboardImage(null), false);
 
@@ -331,56 +372,102 @@ function makeSvgMockNode(tag, { attrs = {}, classes = [], text = null, nodeType 
   assert.equal(await unavailableHost.writeClipboardImage(samplePng), false);
   console.log("PASS HostAdapter.writeClipboardImage verified");
 
-  // 5. GIF89a encoder (header, dimensions, NETSCAPE2.0 loop, GCE delays, trailer, >256-color median-cut)
-  assert.equal(encodeGif([], 10, 10).length, 0);
-  const w = 18;
-  const h = 16;
-  const makeSolidFrame = (r, g, b, delayCs) => {
-    const rgba = new Uint8Array(w * h * 4);
-    for (let i = 0; i < w * h; i++) {
-      rgba[i * 4] = r;
-      rgba[i * 4 + 1] = g;
-      rgba[i * 4 + 2] = b;
-      rgba[i * 4 + 3] = 255;
-    }
-    return { rgba, delayCs };
+  // 5. Export font sanitization, bilingual brand mark, and Windows filename sanitization
+  const cleanedFont = resolveExportFontFamily('"??", "??", ui-sans-serif, system-ui, "Segoe UI", sans-serif');
+  assert.equal(cleanedFont.includes("??"), false);
+  assert.equal(cleanedFont.includes("ui-sans-serif"), false);
+  assert.equal(cleanedFont.includes("Microsoft YaHei UI"), true);
+  assert.equal(resolveExportFontFamily("ui-sans-serif, system-ui").includes("Segoe UI"), true);
+
+  const brandOps = [];
+  const stateStack = [];
+  const brandCtx = {
+    font: "",
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    lineJoin: "miter",
+    globalAlpha: 1,
+    textBaseline: "middle",
+    textAlign: "left",
+    letterSpacing: "2px",
+    save() {
+      stateStack.push({ letterSpacing: brandCtx.letterSpacing });
+      brandOps.push(["save"]);
+    },
+    restore() {
+      const prev = stateStack.pop();
+      if (prev) brandCtx.letterSpacing = prev.letterSpacing;
+      brandOps.push(["restore"]);
+    },
+    beginPath() {},
+    closePath() {},
+    moveTo(x, y) { brandOps.push(["moveTo", x, y]); },
+    lineTo(x, y) { brandOps.push(["lineTo", x, y]); },
+    quadraticCurveTo() {},
+    fill() { brandOps.push(["fill"]); },
+    stroke() { brandOps.push(["stroke"]); },
+    fillRect(x, y, w, h) { brandOps.push(["fillRect", x, y, w, h]); },
+    fillText(txt, x, y) { brandOps.push(["fillText", txt, x, y, brandCtx.font, brandCtx.letterSpacing]); },
+    measureText(txt) { return { width: String(txt || "").length * 10 }; },
   };
-  const gifBytes = encodeGif([
-    makeSolidFrame(255, 255, 255, 6),
-    makeSolidFrame(92, 134, 180, 6),
-    makeSolidFrame(207, 77, 74, 120),
-  ], w, h, { loop: 0 });
-  assert.equal(Buffer.from(gifBytes.slice(0, 6)).toString("ascii"), "GIF89a");
-  assert.equal(gifBytes[6] | (gifBytes[7] << 8), w);
-  assert.equal(gifBytes[8] | (gifBytes[9] << 8), h);
-  assert.equal(gifBytes[gifBytes.length - 1], 0x3b, "GIF trailer byte present");
-  assert.ok(Buffer.from(gifBytes).includes(Buffer.from("NETSCAPE2.0", "ascii")), "looping extension present");
+  const brandRes = drawExportBrandMark(brandCtx, { rightX: 600, midY: 40, brandSize: 16 });
+  assert.ok(brandRes.width > 0);
+  assert.equal(brandCtx.letterSpacing, "2px", "ctx state restored after drawing brand mark");
+  assert.equal(brandOps.filter((op) => op[0] === "stroke").length, 1, "only Pro pill bordered (no leading mini spiral icon)");
+  assert.equal(brandOps.some((op) => op[0] === "fillText" && op[1] === "螺旋日程" && op[5] === "0px"), true);
+  assert.equal(brandOps.some((op) => op[0] === "fillText" && op[1] === "Nautilus Spiral" && op[5] === "0px"), true);
+  assert.equal(brandOps.some((op) => op[0] === "fillText" && op[1] === "Pro" && op[5] === "0px"), true);
 
-  const gceDelays = [];
-  for (let i = 0; i + 7 < gifBytes.length; i++) {
-    if (gifBytes[i] === 0x21 && gifBytes[i + 1] === 0xf9 && gifBytes[i + 2] === 0x04) {
-      gceDelays.push(gifBytes[i + 4] | (gifBytes[i + 5] << 8));
-    }
-  }
-  assert.deepEqual(gceDelays, [6, 6, 120]);
+  const freeOps = [];
+  const freeCtx = {
+    ...brandCtx,
+    stroke() { freeOps.push(["stroke"]); },
+    fillText(txt) { freeOps.push(["fillText", txt]); },
+  };
+  drawExportBrandMark(freeCtx, { rightX: 600, midY: 40, brandSize: 16, showPro: false });
+  assert.equal(freeOps.some((op) => op[0] === "stroke"), false, "no icon or Pro stroke when showPro=false");
+  assert.equal(freeOps.some((op) => op[0] === "fillText" && op[1] === "Pro"), false, "Pro pill omitted when showPro=false");
 
-  // >256 unique colors triggers median-cut quantization without error
-  const richRgba = new Uint8Array(32 * 32 * 4);
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      const idx = (y * 32 + x) * 4;
-      richRgba[idx] = x * 8;
-      richRgba[idx + 1] = y * 8;
-      richRgba[idx + 2] = ((x + y) * 4) & 0xff;
-      richRgba[idx + 3] = 255;
-    }
-  }
-  const richGif = encodeGif([{ rgba: richRgba, delayCs: 6 }], 32, 32);
-  assert.equal(Buffer.from(richGif.slice(0, 6)).toString("ascii"), "GIF89a");
-  assert.equal(richGif[richGif.length - 1], 0x3b);
-  console.log("PASS GIF89a encoder verified (header, dimensions, loop, delays, median-cut)");
+  const metricOps = [];
+  const metricCtx = {
+    ...brandCtx,
+    measureText(txt) {
+      return {
+        width: String(txt || "").length * 10,
+        actualBoundingBoxAscent: 11,
+        actualBoundingBoxDescent: String(txt || "").includes("p") ? 3 : 2,
+      };
+    },
+    fillText(txt, x, y) { metricOps.push([txt, y, metricCtx.textBaseline]); },
+  };
+  drawExportBrandMark(metricCtx, { rightX: 600, midY: 40, brandSize: 16 });
+  const baselineMap = Object.fromEntries(metricOps.map(([txt, y, tb]) => [txt, { y, tb }]));
+  assert.equal(baselineMap["螺旋日程"].tb, "alphabetic");
+  assert.equal(baselineMap["Nautilus Spiral"].y, baselineMap["螺旋日程"].y, "descender 'p' does not shift Nautilus Spiral off midline");
+  assert.equal(baselineMap.Pro.y, baselineMap["螺旋日程"].y, "Pro badge centers on exact same optical midline");
 
-  // 6. Playback video MIME selection & default redaction config resolution
+  assert.equal(isProExportActive(null), true);
+  assert.equal(isProExportActive({ checkProScope: () => ({ allowed: true }) }), true);
+  assert.equal(isProExportActive({ checkProScope: () => ({ allowed: false }) }), false);
+  assert.equal(isProExportActive({ checkProScope: () => ({ allowed: false }) }, { forcePro: true }), true);
+
+  assert.equal(sanitizeExportFilename('bad:<name>?.mp4.. '), "bad-name-.mp4");
+  assert.equal(sanitizeExportFilename("CON.png"), "nautilus-CON.png");
+  console.log("PASS export typography, bilingual brand mark, and Windows filename sanitization verified");
+
+  // 6. Playback video MIME selection (Level 4.0 priority + fallback list), video-only menu & redaction config
+  assert.deepEqual(
+    pickPlaybackVideoCandidates({
+      isTypeSupported: (m) => m === "video/mp4;codecs=avc1.42E01E" || m === "video/mp4;codecs=avc1.640028" || m === "video/webm;codecs=vp9",
+    }),
+    [
+      { mime: "video/mp4;codecs=avc1.640028", ext: "mp4" },
+      { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+      { mime: "video/webm;codecs=vp9", ext: "webm" },
+    ],
+  );
   assert.deepEqual(
     pickPlaybackVideoMime({ isTypeSupported: (m) => m === "video/mp4" || m === "video/webm" }),
     { mime: "video/mp4", ext: "mp4" },
@@ -392,10 +479,17 @@ function makeSvgMockNode(tag, { attrs = {}, classes = [], text = null, nodeType 
   assert.equal(pickPlaybackVideoMime({ isTypeSupported: () => false }), null);
   assert.equal(pickPlaybackVideoMime(null), null);
 
+  globalThis.__exportTestMenus = [];
+  openSpiralExportMenu({ plugin: { settings: {} } });
+  assert.equal(globalThis.__exportTestMenus.length, 1);
+  const menuItems = globalThis.__exportTestMenus[0].items.filter((x) => !x.sep);
+  assert.equal(menuItems.length, 3, "spiral export menu has Copy, Save PNG, and Video (no GIF)");
+  assert.equal(menuItems.some((x) => /gif/i.test(x.title)), false, "no GIF menu option remains");
+
   assert.equal(resolveExportRedactSetting({}), true);
   assert.equal(resolveExportRedactSetting({ exportRedactPersonNames: true }), true);
   assert.equal(resolveExportRedactSetting({ exportRedactPersonNames: false }), false);
-  console.log("PASS pickPlaybackVideoMime & resolveExportRedactSetting verified");
+  console.log("PASS playback MIME priority, video-only menu & resolveExportRedactSetting verified");
 
   // 7. Span offsets + SVG in-place mosaic masking + Canvas mosaic pill
   assert.deepEqual(

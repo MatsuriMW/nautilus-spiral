@@ -81,6 +81,16 @@ export function migrateSettingsPayload(raw, defaults = createDefaults()) {
   if (rawConfig && !("trackNonSteamGames" in rawConfig) && !("trackNonSteamGames" in (src || {}))) {
     mergedFlat.trackNonSteamGames = hasNonSteamPollingConfig(mergedFlat.gameProcs, mergedFlat.gameFrontApps);
   }
+  let migratedReviewDefault = false;
+  if (rawConfig && !("reviewDefaultModeUserSet" in rawConfig) && !("reviewDefaultModeUserSet" in (src || {}))) {
+    if (mergedFlat.reviewDefaultMode === "week") {
+      mergedFlat.reviewDefaultMode = "30d";
+      migratedReviewDefault = true;
+    } else if (mergedFlat.reviewDefaultMode === "day" || mergedFlat.reviewDefaultMode === "month") {
+      mergedFlat.reviewDefaultModeUserSet = true;
+      migratedReviewDefault = true;
+    }
+  }
 
   const legacyAutoCreate = mergedFlat.autoCreateJournal !== false;
   const removedKeys = REMOVED_SETTINGS.filter((key) => key in mergedFlat);
@@ -131,7 +141,7 @@ export function migrateSettingsPayload(raw, defaults = createDefaults()) {
       removedKeys,
       legacyWebhook,
       clearedLegacyWebhook,
-      needsSave: removedKeys.length > 0 || clearedLegacyWebhook,
+      needsSave: removedKeys.length > 0 || clearedLegacyWebhook || migratedReviewDefault,
     },
   };
 }

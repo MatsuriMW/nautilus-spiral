@@ -2,7 +2,7 @@ import { t } from "../i18n/index.js";
 import { AI_AGENTS, COLORS } from "./constants.js";
 import { aiAgentColor, aiAgentName, aiSegmentSessions, dayAgentKeys } from "./ai-core.js";
 import { getHooks } from "./hooks.js";
-import { isCountedDoneTask, isReviewItem, statusCls, taskStatus } from "./journal.js";
+import { isCountedDoneTask, isMainItem, isReviewItem, statusCls, taskStatus } from "./journal.js";
 import { pomoSplit, pomoTimeRange } from "./pomodoro.js";
 import { capacity, pastGaps } from "./schedule.js";
 import {
@@ -26,6 +26,7 @@ import {
   spiralGeometry,
   spiralSegmentPath,
   spiralTaskSpans,
+  truncText,
 } from "./spiral-math.js";
 import {
   buildMesh25d,
@@ -38,23 +39,31 @@ import {
 } from "./spiral-25d.js";
 import { clock, clockDay, clockRange, computeSpiralBounds, dur, workKey } from "./time.js";
 
-const truncText = (s, n) => {
-  const str = String(s || "");
-  return str.length > n ? str.slice(0, n - 1) + "…" : str;
-};
-
 export const POMO_RING_OFFSET = 11.5;
 
 /**
- * Resolve semantic CSS tone class for a spiral item segment or outer label.
+ * True when a planned spiral segment has no recorded work yet (future open task or future/pending event).
+ */
+export function isUnworkedFutureSeg(item, { isWorked = false, start = 0, dayRel = 0, now = 0 } = {}) {
+  if (!item) return false;
+  return (item.kind === "task" && item.state === "open" && !isWorked)
+    || (item.kind === "event" && item.state !== "done" && (dayRel > 0 || (dayRel === 0 && start >= now)));
+}
+
+/**
+ * Resolve semantic CSS tone class for a spiral item, matching `statusCls` precedence so
+ * non-`todo` Agent Deck / keyword statuses take priority over mainline/priority/event accents.
  */
 export function resolveToneClass(item, deckState = null) {
-  if (item.kind === "event") return item.prio ? "is-prio" : "is-event";
+  if (!item) return "is-task";
   if (isReviewItem(item) && item.state === "done") return "is-review";
   if (item.game && item.state === "done") return "is-game";
-  if (item.main || item.mainA) return "is-main";
-  if (item.prio) return "is-prio";
   const st = taskStatus(item, deckState);
+  if (isMainItem(item) && (item.state === "done" || st === "done")) return "is-main-done";
+  if (st && st !== "todo") return `is-kw-${st}`;
+  if (item.kind === "event") return item.prio ? "is-prio" : "is-event";
+  if (isMainItem(item)) return "is-main";
+  if (item.prio) return "is-prio";
   return st ? `is-kw-${st}` : "is-task";
 }
 
@@ -540,8 +549,7 @@ export function buildSpiralScene({
     }, (a, b, cls, item) => {
       const d0 = spiralSegmentPath(a, b, 0, rad, fArc);
       if (!d0) return;
-      const isUnworkedFuture = (item.kind === "task" && item.state === "open" && !cls.includes("naut-worked"))
-        || (item.kind === "event" && item.state !== "done" && (dayRel > 0 || (dayRel === 0 && a >= simNow)));
+      const isUnworkedFuture = isUnworkedFutureSeg(item, { isWorked: cls.includes("naut-worked"), start: a, dayRel, now: simNow });
       const extruded = depth25d && !item.game && !isUnworkedFuture;
       const activeEnd = item.kind === "event" && item.state !== "done" && dayRel === 0 ? Math.min(b, simNow) : b;
       rawSegs.push({ a, b, cls, item, d0, extruded, activeEnd });
@@ -1016,6 +1024,7 @@ export function buildSpiralScene({
         angle25d,
         cam25d: activeCam25d,
         ruler25d,
+        workload25d: initialWorkload,
         baseHull2d,
         hull2d,
         mesh25d,

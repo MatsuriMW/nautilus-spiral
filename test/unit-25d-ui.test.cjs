@@ -902,6 +902,113 @@ function makeInstrumentedCanvasCtx() {
     ac.abort();
   }
 
+  // 8. Shared observeStableWidth, readNautTheme & fitCanvasText helpers
+  {
+    const [{ observeStableWidth }, { readNautTheme, NAUT_TONE_TOKENS }, { fitCanvasText }] = await Promise.all([
+      import(pathToFileURL(path.join(ROOT_DIR, "src/ui/dom-helpers.js")).href),
+      import(pathToFileURL(path.join(ROOT_DIR, "src/ui/theme-tokens.js")).href),
+      import(pathToFileURL(path.join(ROOT_DIR, "src/ui/export/primitives.js")).href),
+    ]);
+    let lastCb = null;
+    let disconnected = false;
+    class MockRO {
+      constructor(cb) { lastCb = cb; }
+      observe() {}
+      disconnect() { disconnected = true; }
+    }
+    const timers = [];
+    const mockWin = {
+      ResizeObserver: MockRO,
+      setTimeout: (fn) => { const h = { fn, cancelled: false }; timers.push(h); return h; },
+      clearTimeout: (h) => { if (h) h.cancelled = true; },
+      getComputedStyle: () => ({
+        fontFamily: "Inter",
+        getPropertyValue: (name) => (name === "--naut-bg" ? "#fafaf9" : ""),
+      }),
+    };
+    const origSet = globalThis.setTimeout, origClr = globalThis.clearTimeout;
+    globalThis.setTimeout = mockWin.setTimeout;
+    globalThis.clearTimeout = mockWin.clearTimeout;
+    try {
+      const ac = new AbortController();
+      const target = { clientWidth: 400, ownerDocument: { defaultView: mockWin, body: { classList: { contains: () => false } } } };
+      const calls = [];
+      observeStableWidth(target, (w, prev) => calls.push([w, prev]), { win: mockWin, signal: ac.signal, debounceMs: 50, threshold: 4 });
+      // Sub-threshold & height-only jitter (400 -> 402) must be ignored
+      lastCb([{ contentRect: { width: 402, height: 600 } }]);
+      assert.equal(timers.length, 0);
+      // Bounce-back jitter (400 -> 460 -> 400) must cancel pending timer and emit 0 callbacks
+      lastCb([{ contentRect: { width: 460, height: 600 } }]);
+      assert.equal(timers.length, 1);
+      lastCb([{ contentRect: { width: 400, height: 600 } }]);
+      assert.equal(timers[0].cancelled, true, "bounce back to committedW cancels pending debounce timer");
+      for (const t of timers) if (!t.cancelled) t.fn();
+      assert.deepEqual(calls, []);
+      // Real width change triggers once after debounce
+      lastCb([{ contentRect: { width: 460, height: 600 } }]);
+      lastCb([{ contentRect: { width: 480, height: 600 } }]);
+      for (const t of timers) if (!t.cancelled) t.fn();
+      assert.deepEqual(calls, [[480, 400]]);
+      ac.abort();
+      assert.equal(disconnected, true);
+
+      const theme = readNautTheme(target, mockWin);
+      assert.equal(theme.bg, "#fafaf9");
+      assert.equal(theme.isDark, false);
+      for (const k of Object.keys(NAUT_TONE_TOKENS)) {
+        assert.ok(theme.toneColors[k], `theme.toneColors includes ${k}`);
+      }
+      assert.match(theme.toneColors["is-main-done"], /^rgb\(/, "theme.toneColors blends is-main-done");
+      assert.equal(theme.toneColors["is-kw-doing"], "#c8635f");
+      const mockCtx = { measureText: (s) => ({ width: [...String(s)].length * 10 }) };
+      assert.equal(fitCanvasText(mockCtx, "HelloWorld", 50), "Hell…");
+      assert.equal(fitCanvasText(mockCtx, "Hi", 50), "Hi");
+
+      // Shared canvas & DOM helpers: parseViewBox, markerScale25d, clampCanvasDpr, ensureSpiralDefs, createFloatingTip
+      const [
+        { parseViewBox, markerScale25d, clampCanvasDpr },
+        { ensureSpiralDefs, createFloatingTip },
+      ] = await Promise.all([
+        import(pathToFileURL(path.join(ROOT_DIR, "src/ui/canvas-25d-primitives.js")).href),
+        import(pathToFileURL(path.join(ROOT_DIR, "src/ui/dom-helpers.js")).href),
+      ]);
+      assert.deepEqual(parseViewBox("10, 20 400 300"), { x: 10, y: 20, w: 400, h: 300 });
+      assert.deepEqual(parseViewBox({ getAttribute: () => "-5 0 200 100" }), { x: -5, y: 0, w: 200, h: 100 });
+      assert.deepEqual(parseViewBox("bad"), { x: 0, y: 0, w: 320, h: 320 });
+      assert.ok(markerScale25d(4) < markerScale25d(1) && markerScale25d(1) === 1);
+      assert.equal(clampCanvasDpr({ devicePixelRatio: 3 }), 2);
+      assert.equal(clampCanvasDpr({ devicePixelRatio: 1.5 }), 1.5);
+
+      const { doc: svgDoc } = makeFakeDom();
+      svgDoc.createElementNS = (_ns, tag) => svgDoc.createElement(tag);
+      svgDoc.body = svgDoc.createElement("body");
+      svgDoc.defaultView = { innerWidth: 1000 };
+      const emptySvg = svgDoc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const emptyDefs = ensureSpiralDefs(emptySvg, { hatch: false, dots: false, antigravity: null, doc: svgDoc });
+      assert.equal(emptyDefs.defsEl, null, "ensureSpiralDefs skips <defs> when nothing is requested");
+      const fullSvg = svgDoc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const fullDefs = ensureSpiralDefs(fullSvg, {
+        prefix: "t",
+        hatch: { size: 6, cls: "h-line" },
+        dots: true,
+        antigravity: { x1: 0, y1: 0, x2: 10, y2: 10 },
+        doc: svgDoc,
+      });
+      assert.ok(fullDefs.defsEl && fullDefs.hatchId.startsWith("t-hatch-") && fullDefs.dotPatId.startsWith("t-dot-") && fullDefs.agGradId.startsWith("t-ag-"));
+
+      const tip = createFloatingTip(svgDoc, "naut-ov-tip");
+      tip.show({ clientX: 980, clientY: 50 }, "hello");
+      assert.equal(tip.el.style.display, "block");
+      assert.equal(tip.el.textContent, "hello");
+      tip.hide();
+      assert.equal(tip.el.style.display, "none");
+      tip.destroy();
+    } finally {
+      globalThis.setTimeout = origSet;
+      globalThis.clearTimeout = origClr;
+    }
+  }
+
   console.log("PASS unit-25d-ui: shared 2.5D camera, DPR observer, help popover, Overview 2.5D UI & Streamgraph UI verified");
 })().catch((err) => {
   console.error(err);

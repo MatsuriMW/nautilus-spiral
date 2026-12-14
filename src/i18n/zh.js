@@ -1,4 +1,7 @@
 // Auto-extracted structured Chinese locale messages (kept in strict parity with en.js)
+import { FOCUS_ZH } from "./focus.js";
+import { REVIEW_DECK_ZH } from "./review-deck.js";
+
 export const ZH_MESSAGES = {
   "ai.a_file": "文件",
   "ai.a_high_mainline": "[#A] 重要 · 主线",
@@ -640,7 +643,6 @@ export const ZH_MESSAGES = {
   "plugin.copy_ai_plan_tomorrow": "复制给 AI 规划明日日程（含时间消费画像）",
   "plugin.copy_ai_planner_skill": "复制 AI 日程规划 Skill（SKILL.md，供本地 Agent 使用）",
   "plugin.copy_spiral_image": "复制螺旋图片",
-  "plugin.export_spiral_gif": "导出全天回放 GIF",
   "plugin.export_spiral_png": "导出螺旋 PNG",
   "plugin.export_spiral_video": "导出全天回放视频",
   "plugin.could_not_draw_the_spiral": "螺旋图画不出来",
@@ -963,8 +965,6 @@ export const ZH_MESSAGES = {
   "reviewView.sig_friction_task_tpl": "高拉扯返工：{v0} 轮 · {v1} 个会话 · 实耗 {v2}",
   "reviewView.sig_jump_journal": "定位日记",
   "reviewView.sig_jump_session": "打开会话",
-  "reviewView.sig_jump_board": "打开项目看板",
-  "reviewView.open_project_board": "看板",
   "reviewView.pinned_lbl": "置顶",
   "reviewView.sig_priority_gap_title_tpl": "高优项目「{v0}」投入偏低",
   "reviewView.sig_priority_gap_meta_tpl": "{v0} · 本期 {v1}，未分级项目占 {v2}%（{v3}）",
@@ -1256,9 +1256,6 @@ export const ZH_MESSAGES = {
   "settings.review_default_mode": "完整复盘默认打开周期",
   "settings.review_default_mode_desc": "从命令面板、今日复盘底部按钮或今日螺旋顶栏打开完整复盘视图时的默认周期（在历史日点顶栏统计图标仍打开该日）",
   "settings.review_full_view": "📊 完整复盘视图",
-  "settings.review_mode_day": "日",
-  "settings.review_mode_month": "月",
-  "settings.review_mode_week": "周",
   "settings.review_open_full": "完整螺旋复盘",
   "settings.review_open_full_btn": "打开完整螺旋复盘",
   "settings.review_open_full_desc": "在新标签页打开日 / 周 / 月六维螺旋复盘工作台",
@@ -1433,18 +1430,17 @@ export const ZH_MESSAGES = {
   "spiral.export_copy_image": "复制图片",
   "spiral.export_expand_first": "请先展开螺旋图再导出",
   "spiral.export_failed": "导出螺旋图片失败",
-  "spiral.export_gif_encoding": "正在编码 GIF…",
   "spiral.export_image_menu": "导出或复制螺旋图片",
   "spiral.export_open_view_first": "请先打开螺旋日程侧栏视图",
   "spiral.export_playback_busy": "已有回放导出正在进行，请稍候",
-  "spiral.export_playback_gif": "导出全天回放 GIF",
   "spiral.export_playback_rendering_tpl": "正在录制全天回放（{v0}/{v1}）…",
   "spiral.export_playback_video": "导出全天回放视频",
   "spiral.export_save_png": "保存 PNG",
   "spiral.export_saved_tpl": "已导出图片：{v0}",
   "spiral.export_stop_playback": "回放中暂不可导出，请先停止回放",
   "spiral.export_video_finalizing": "正在封装回放视频…",
-  "spiral.export_video_unsupported": "当前环境不支持视频录制，请改用「导出全天回放 GIF」",
+  "spiral.export_video_saved_tpl": "已导出视频：{v0}",
+  "spiral.export_video_unsupported": "当前环境不支持视频录制",
   "spiral.extra_block_s_don_t_tpl": "⚠ 多了 {v0} 块，不算主线：{v1}",
   "spiral.extra_tpl": " · 多了 {v0} 块",
   "spiral.failed": "没做成",
@@ -1594,5 +1590,7 @@ export const ZH_MESSAGES = {
   "spiral.waiting_for_reply": "等你回复",
   "spiral.won_t_fit": "排不下",
   "spiral.won_t_fit_summary_tpl": "排不下 · {v0} · {v1} 项",
-  "spiral.worked_on_moved_away": "做过 · 已挪走"
+  "spiral.worked_on_moved_away": "做过 · 已挪走",
+  ...FOCUS_ZH,
+  ...REVIEW_DECK_ZH,
 };

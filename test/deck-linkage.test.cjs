@@ -759,6 +759,11 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
       now: 950,
     });
     assert.equal(JSON.stringify(evNoCut.orphans[0].segs), '[[5,85]]', 'dayCutoff=0 keeps 00:05-01:25 in morning');
+
+    assert.equal(core.DECK_STATE_STATUS.running, 'doing');
+    assert.equal(core.DECK_STATE_STATUS.starting, 'doing');
+    const builtCss = fs.readFileSync(cssPath, 'utf8');
+    assert.equal(builtCss.includes('.naut-deck-modal'), true, 'built styles.css scopes --naut-* tokens to .naut-deck-modal');
   })().catch((err) => {
     console.error(err);
     process.exitCode = 1;

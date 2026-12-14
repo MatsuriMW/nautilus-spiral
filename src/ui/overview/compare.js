@@ -1,9 +1,9 @@
 import { t } from "../../i18n/index.js";
-import { angle24, polarPoint } from "../../core/overview.js";
+import { angle24, f1, polarPoint } from "../../core/overview.js";
 import { buildCompareSets, computeCompareSummary } from "../../core/overview-analysis.js";
-import { pad } from "../../core/time.js";
+import { clock } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
-import { createChartExportButton, exportCompareChart, openChartExportMenu } from "../chart-export.js";
+import { createChartExportButton, exportCompareChart, openChartExportMenu } from "../export/chart-export.js";
 import { renderDial } from "./dial.js";
 
 const CMP_MODES = [
@@ -13,12 +13,6 @@ const CMP_MODES = [
   { id: "exp", labelKey: "overview.cmp_mode_exp" },
   { id: "ctx", labelKey: "overview.cmp_mode_ctx" },
 ];
-
-const f1 = (n) => n.toFixed(1);
-const hm = (m) => {
-  const x = ((Math.round(m) % 1440) + 1440) % 1440;
-  return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`;
-};
 
 function drawDeltaPolar(svg, cmpSum, an, bn) {
   const doc = svg.ownerDocument;
@@ -49,8 +43,8 @@ function drawDeltaPolar(svg, cmpSum, an, bn) {
       y2: f1(y2),
       class: (d > 0 ? "naut-ov-cmp-bar is-more" : "naut-ov-cmp-bar is-less") + " hit",
       "data-tip": t("overview.cmp_polar_tip_tpl", {
-        v0: hm(b * 30),
-        v1: hm(b * 30 + 30),
+        v0: clock(b * 30),
+        v1: clock(b * 30 + 30),
         v2: an,
         v3: Math.round(cmpSum.shareA[b] * 100),
         v4: bn,

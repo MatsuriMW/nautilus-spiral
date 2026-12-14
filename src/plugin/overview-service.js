@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import { aiPick } from "../core/ai-core.js";
+import { fastHash } from "../core/cache-sig.js";
 import { OVERVIEW_CACHE_VERSION, buildOverviewModel, extractOverviewDay } from "../core/overview.js";
 import { normalizeOverviewMeta } from "../core/overview-analysis.js";
 import { addDaysYmd, journalDayCutoff, normalize, resolveDayBounds } from "../core/time.js";
@@ -59,7 +60,8 @@ async function saveOverviewCache(plugin, cache, todayStr) {
 
 function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
   const mtime = has ? (Number(file?.stat?.mtime) || 0) : 0;
-  const workSnap = JSON.stringify((cfg.workLog || {})[dayKey] || null);
+  const rawWork = (cfg.workLog || {})[dayKey];
+  const workSnap = rawWork ? JSON.stringify(rawWork) : "null";
   let aiSnap = "";
   if (aiDay) {
     let modelTok = 0;
@@ -88,6 +90,21 @@ function snapMatches(prev, next) {
   );
 }
 
+function buildTodayOverviewSig({ realNow, bounds, has, content, autoKeys }) {
+  const autoSig = autoKeys ? [...autoKeys].sort().join(",") : "";
+  return `${realNow}|${bounds?.start ?? ""}:${bounds?.end ?? ""}|${has ? `${content.length}:${fastHash(content)}` : "missing"}|${autoSig}`;
+}
+
+/**
+ * Release in-memory overview caches while keeping `overview-cache.json` on disk.
+ */
+export function clearOverviewMemory(plugin) {
+  if (!plugin) return;
+  plugin._overviewCache = null;
+  plugin._overviewModelCache = null;
+  plugin._overviewMeta = null;
+}
+
 /**
  * Incrementally load `totalDays` (default 400) of journal/AI/game overview summaries.
  * Immediately returns the most recent `initialDays` (plus any already-cached history)
@@ -101,8 +118,9 @@ export async function loadOverviewHistory(plugin, {
   signal = null,
 } = {}) {
   const cfg = plugin.settings;
-  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.() || null;
+  const projectRegistry = plugin.agentDeckBridge?.getProjectRegistry?.({ days: Math.max(45, totalDays) }) || null;
   const cfgSig = overviewCfgSig(cfg, projectRegistry);
+  if (forceRefresh) plugin._overviewModelCache = null;
   const cache = await ensureOverviewCache(plugin, cfgSig);
   const today = plugin.today();
   const todayStr = today.format("YYYY-MM-DD");
@@ -112,7 +130,96 @@ export async function loadOverviewHistory(plugin, {
   const nowDt = new Date();
   const realNow = normalize(nowDt.getHours() * 60 + nowDt.getMinutes(), cfg);
 
+  const buildChronologicalModelFrom = (arr, maxOffsetBack) => {
+    const list = [];
+    for (let i = maxOffsetBack; i >= 0; i--) {
+      if (arr[i]) list.push(arr[i]);
+    }
+    return buildOverviewModel(list, cfg);
+  };
+
+  const prevModel = !forceRefresh ? plugin._overviewModelCache : null;
+  if (
+    prevModel
+    && prevModel.cfgSig === cfgSig
+    && prevModel.todayStr === todayStr
+    && prevModel.totalDays === totalDays
+    && prevModel.loadedDays >= totalDays
+    && prevModel.model
+    && Array.isArray(prevModel.rawByOffset)
+    && Array.isArray(prevModel.metaByOffset)
+    && Array.isArray(prevModel.snapByOffset)
+  ) {
+    let changed = 0;
+    let dirtyFast = false;
+    for (let i = 0; i < totalDays; i++) {
+      if (signal?.aborted || plugin._unloaded) break;
+      const meta = prevModel.metaByOffset[i];
+      if (!meta) { changed = -1; break; }
+      const { dateStr, dayKey, filePath } = meta;
+      const file = plugin.app?.vault?.getAbstractFileByPath?.(filePath);
+      const has = isVaultFile(file);
+      const isToday = i === 0;
+      const aiDay = aiPick(aiStore?.days?.[dayKey], cfg);
+      const gameSegs = gLog?.days?.[dayKey] || [];
+      const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs);
+
+      if (!isToday && snapMatches(prevModel.snapByOffset[i], snap)) continue;
+
+      let content = "";
+      if (has) {
+        if (isToday) {
+          content = typeof plugin.readEffectiveJournal === "function"
+            ? (await plugin.readEffectiveJournal(file, { live: true })).content
+            : await plugin.readLiveContent(file);
+        } else {
+          content = await plugin.app.vault.cachedRead(file);
+        }
+      }
+      const autoKeys = typeof plugin.autoKeys === "function" ? plugin.autoKeys(dayKey) : new Set();
+      const bounds = resolveDayBounds(cfg, dayKey).bounds;
+      if (isToday) {
+        const nextTodaySig = buildTodayOverviewSig({ realNow, bounds, has, content, autoKeys });
+        if (snapMatches(prevModel.snapByOffset[0], snap) && prevModel.todaySig === nextTodaySig) continue;
+        prevModel.todaySig = nextTodaySig;
+      }
+      const summary = extractOverviewDay({
+        dateStr,
+        dayKey,
+        path: has ? file.path : filePath,
+        has,
+        content,
+        cfg,
+        now: isToday ? realNow : 0,
+        isToday,
+        bounds,
+        aiDay,
+        gameSegs,
+        autoKeys,
+        projectRegistry,
+      });
+      prevModel.rawByOffset[i] = summary;
+      prevModel.snapByOffset[i] = { ...snap, summary };
+      if (!isToday) {
+        cache.entries[dateStr] = { ...snap, summary };
+        dirtyFast = true;
+      }
+      changed++;
+    }
+    if (changed === 0 && !(signal?.aborted || plugin._unloaded)) {
+      return { model: prevModel.model, loadedDays: totalDays, totalDays, loadingMore: false };
+    }
+    if (changed > 0 && !(signal?.aborted || plugin._unloaded)) {
+      prevModel.model = buildChronologicalModelFrom(prevModel.rawByOffset, totalDays - 1);
+      if (dirtyFast) saveOverviewCache(plugin, cache, todayStr).catch(() => {});
+      return { model: prevModel.model, loadedDays: totalDays, totalDays, loadingMore: false };
+    }
+  }
+
   const rawByOffset = new Array(totalDays);
+  const metaByOffset = new Array(totalDays);
+  const snapByOffset = new Array(totalDays);
+  let todaySig = "";
   let dirty = false;
   let parsedInBatch = 0;
 
@@ -121,6 +228,7 @@ export async function loadOverviewHistory(plugin, {
     const dateStr = mDate.format("YYYY-MM-DD");
     const dayKey = mDate.format(cfg.format);
     const filePath = plugin.journalPath(mDate);
+    metaByOffset[offsetBack] = { dateStr, dayKey, filePath };
     const file = plugin.app?.vault?.getAbstractFileByPath?.(filePath);
     const has = isVaultFile(file);
     const isToday = offsetBack === 0;
@@ -131,6 +239,7 @@ export async function loadOverviewHistory(plugin, {
     const cached = !isToday && !forceRefresh ? cache.entries[dateStr] : null;
     if (snapMatches(cached, snap)) {
       rawByOffset[offsetBack] = cached.summary;
+      snapByOffset[offsetBack] = cached;
       return false;
     }
 
@@ -162,21 +271,33 @@ export async function loadOverviewHistory(plugin, {
       autoKeys,
       projectRegistry,
     });
+    const stored = { ...snap, summary };
     rawByOffset[offsetBack] = summary;
-    if (!isToday) {
-      cache.entries[dateStr] = { ...snap, summary };
+    snapByOffset[offsetBack] = stored;
+    if (isToday) {
+      todaySig = buildTodayOverviewSig({ realNow, bounds, has, content, autoKeys });
+    } else {
+      cache.entries[dateStr] = stored;
       dirty = true;
     }
     parsedInBatch++;
     return true;
   };
 
-  const buildChronologicalModel = (maxOffsetBack) => {
-    const list = [];
-    for (let i = maxOffsetBack; i >= 0; i--) {
-      if (rawByOffset[i]) list.push(rawByOffset[i]);
-    }
-    return buildOverviewModel(list, cfg);
+  const buildChronologicalModel = (maxOffsetBack) => buildChronologicalModelFrom(rawByOffset, maxOffsetBack);
+  const saveModelCache = (model, loadedDays) => {
+    if (signal?.aborted || plugin._unloaded || loadedDays < totalDays) return;
+    plugin._overviewModelCache = {
+      cfgSig,
+      todayStr,
+      totalDays,
+      metaByOffset,
+      rawByOffset,
+      snapByOffset,
+      todaySig,
+      model,
+      loadedDays,
+    };
   };
 
   const firstSpan = Math.min(totalDays, Math.max(1, initialDays));
@@ -237,17 +358,20 @@ export async function loadOverviewHistory(plugin, {
       }
       if (signal?.aborted || plugin._unloaded) return;
       if (dirty) await saveOverviewCache(plugin, cache, todayStr);
+      const doneModel = buildChronologicalModel(contiguousLoaded - 1);
+      saveModelCache(doneModel, contiguousLoaded);
       if (typeof onUpdate === "function") {
         onUpdate({
-          model: buildChronologicalModel(contiguousLoaded - 1),
+          model: doneModel,
           loadedDays: contiguousLoaded,
           totalDays,
           done: true,
         });
       }
     })().catch((e) => console.error("[nautilus-spiral] overview background load failed", e));
-  } else if (dirty) {
-    saveOverviewCache(plugin, cache, todayStr).catch(() => {});
+  } else {
+    saveModelCache(initialModel, contiguousLoaded);
+    if (dirty) saveOverviewCache(plugin, cache, todayStr).catch(() => {});
   }
 
   return {

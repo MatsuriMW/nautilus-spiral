@@ -3,6 +3,34 @@ import { mixCssColors } from "../core/projection-25d.js";
 /** Cap 2.5D Canvas backing DPR at 2 so Windows fractional HiDPI & iGPU/RDP stay sharp and fast. */
 export const CANVAS_25D_MAX_DPR = 2;
 
+/** Clamp backing Canvas DPR to `[1, CANVAS_25D_MAX_DPR]`. */
+export function clampCanvasDpr(win) {
+  return Math.min(CANVAS_25D_MAX_DPR, Math.max(1, Number(win?.devicePixelRatio) || 1));
+}
+
+/** Inverse-power scale factor for markers under 2.5D camera zoom. */
+export function markerScale25d(zoom) {
+  return 1 / Math.pow(Math.max(1, Number(zoom) || 1), 0.72);
+}
+
+/**
+ * Parse an SVG element, `viewBox` string, or `{ x, y, w, h }` box into `{ x, y, w, h }`.
+ * @param {string | SVGElement | { x: number, y: number, w: number, h: number } | null | undefined} rawOrSvg
+ * @param {{ x: number, y: number, w: number, h: number }} [fallback]
+ * @returns {{ x: number, y: number, w: number, h: number }}
+ */
+export function parseViewBox(rawOrSvg, fallback = { x: 0, y: 0, w: 320, h: 320 }) {
+  if (rawOrSvg && typeof rawOrSvg === "object" && typeof rawOrSvg.getAttribute !== "function" && Number.isFinite(rawOrSvg.w)) {
+    return rawOrSvg;
+  }
+  const raw = typeof rawOrSvg?.getAttribute === "function" ? rawOrSvg.getAttribute("viewBox") : rawOrSvg;
+  const nums = String(raw || "").trim().split(/[\s,]+/).map(Number);
+  if (nums.length === 4 && nums.every(Number.isFinite) && nums[2] > 0 && nums[3] > 0) {
+    return { x: nums[0], y: nums[1], w: nums[2], h: nums[3] };
+  }
+  return fallback;
+}
+
 /**
  * Resolve a valid Canvas font-family list from `getComputedStyle(...)`, falling back cleanly on DirectWrite.
  * @param {CSSStyleDeclaration | null | undefined} cs

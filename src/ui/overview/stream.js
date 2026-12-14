@@ -11,8 +11,9 @@ import {
 } from "../../core/overview-stream.js";
 import { dur } from "../../core/time.js";
 import { clearHostTimeout, setHostTimeout } from "../../host/capabilities.js";
-import { CANVAS_25D_MAX_DPR, observeDprChange } from "../canvas-25d-primitives.js";
-import { createChartExportButton, exportCanvasChart, openChartExportMenu } from "../chart-export.js";
+import { clampCanvasDpr, observeDprChange } from "../canvas-25d-primitives.js";
+import { observeStableWidth } from "../dom-helpers.js";
+import { createChartExportButton, exportCanvasChart, openChartExportMenu } from "../export/chart-export.js";
 import { mountStreamSettingsPopover } from "./stream-popover.js";
 import {
   readStreamInkPalette,
@@ -70,7 +71,6 @@ export function createOverviewStreamController({ container, state, plugin, signa
   let smoothRafId = 0;
   let pendingPointer = null;
   let curDriftPhase = 0;
-  let resizeTimer = null;
   let themeTimer = null;
   let expBtnEl = null;
   let popoverCtrl = null;
@@ -100,7 +100,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
   };
 
   const focusKey = () => hoverLegendKey || hoverSeriesKey || state.streamSolo || null;
-  const currentDpr = () => Math.min(CANVAS_25D_MAX_DPR, win.devicePixelRatio || 1);
+  const currentDpr = () => clampCanvasDpr(win);
   const computeStaticSig = (dpr) => `${state.streamSkin}|${focusKey() || ""}|${dpr}|${palRev}`;
 
   const drawOverlay = () => {
@@ -586,19 +586,16 @@ export function createOverviewStreamController({ container, state, plugin, signa
     }, { signal });
   }
 
-  if (typeof win.ResizeObserver === "function") {
-    const ro = new win.ResizeObserver(() => {
-      if (signal?.aborted || state.view !== "stream") return;
-      const cw = boxEl.clientWidth;
-      if (!(cw > 0) || Math.max(280, Math.round(cw)) === curGeom?.W) return;
-      if (resizeTimer) clearHostTimeout(resizeTimer);
-      resizeTimer = setHostTimeout(() => {
-        if (!signal?.aborted && state.view === "stream" && curDays.length) render(curDays, curRangeStart);
-      }, 60);
-    });
-    ro.observe(boxEl);
-    signal?.addEventListener("abort", () => ro.disconnect(), { once: true });
-  }
+  observeStableWidth(boxEl, () => {
+    if (curDays.length) render(curDays, curRangeStart);
+  }, {
+    win,
+    signal,
+    debounceMs: 60,
+    threshold: 2,
+    isActive: () => state.view === "stream",
+    shouldFire: (w) => Math.max(280, w) !== curGeom?.W,
+  });
 
   if (typeof win.MutationObserver === "function" && doc.body) {
     const mo = new win.MutationObserver(() => {
@@ -642,7 +639,6 @@ export function createOverviewStreamController({ container, state, plugin, signa
       popoverCtrl = null;
       stopDrift();
       cancelPendingRafs();
-      if (resizeTimer) { clearHostTimeout(resizeTimer); resizeTimer = null; }
       if (themeTimer) { clearHostTimeout(themeTimer); themeTimer = null; }
       subbarHost = null;
       expBtnEl = null;

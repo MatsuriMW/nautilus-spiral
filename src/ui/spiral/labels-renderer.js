@@ -76,7 +76,7 @@ export function renderSpiralLabels({
     const g = svgEl("g", {
       class: `naut-label-group ${lb.toneCls}${lb.done ? " is-done" : ""}${lb.compact ? " is-compact" : ""} ${dirCls}`,
     }, labelsG);
-    if (lb.color) g.style.setProperty("--naut-lbl-c", lb.color);
+    if (lb.color) g.style.setProperty("--naut-tone", lb.color);
     svgEl("path", { d: lb.pathD, class: "naut-link-line" }, g);
     svgEl("circle", { cx: lb.anchorX.toFixed(1), cy: lb.anchorY.toFixed(1), r: 2.0, class: "naut-link-dot" }, g);
     const body = svgEl("g", { class: "naut-label-body" }, g);
