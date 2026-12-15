@@ -2,7 +2,7 @@
 
 .naut-focus-headline { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 60%, transparent); font-size: var(--naut-font-xs); }
 .naut-focus-hl-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--naut-tone, var(--naut-task)); }
-.naut-focus-hl-text { flex: 1; min-width: 0; font-weight: 600; color: var(--naut-text); }
+.naut-focus-hl-text { flex: 1; min-width: 0; font-weight: 600; color: var(--naut-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .naut-focus-hl-text.is-clickable { cursor: pointer; }
 .naut-focus-hl-text.is-clickable:hover { text-decoration: underline; }
 .naut-focus-hl-badge { flex: none; color: var(--naut-text-muted); font-weight: 600; }
@@ -20,7 +20,7 @@
 .naut-focus-tick { stroke: var(--naut-text-faint); stroke-width: 0.8; opacity: 0.45; pointer-events: none; }
 .naut-focus-axis-lbl { font-size: 9.5px; fill: var(--naut-text-faint); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .naut-focus-axis-lbl.is-hour { fill: var(--naut-text-muted); font-weight: 600; }
-.naut-focus-track { fill: color-mix(in srgb, var(--naut-bg-2) 72%, var(--naut-border)); stroke: var(--naut-border); stroke-width: 0.75; }
+.naut-focus-track { fill: var(--naut-track); stroke: var(--naut-border); stroke-width: 0.75; }
 .naut-focus-spotlight { fill: var(--naut-tone, var(--naut-task)); opacity: 0.78; pointer-events: none; }
 .naut-seg-3d.is-focus-dim, .naut-focus-bar.is-focus-dim, .naut-ai.is-focus-dim { opacity: 0.3; transition: opacity .15s ease; }
 .naut-seg-3d.is-focus-dim:hover, .naut-focus-bar.is-focus-dim:hover, .naut-ai.is-focus-dim:hover { opacity: 0.85; }
@@ -31,29 +31,25 @@
 .naut-focus-slot:hover { fill-opacity: 0.14; }
 .naut-focus-slot.is-now:hover { fill-opacity: 0.24; }
 
-.naut-focus-bar { fill: var(--naut-tone, var(--naut-task)); cursor: pointer; transition: opacity .15s ease, filter .15s ease; }
-.naut-focus-bar.is-worked { opacity: 0.45; }
-.naut-focus-bar.is-done { opacity: 0.56; }
-.naut-focus-bar:hover, .naut-focus-bar.is-hot { opacity: 1; filter: brightness(1.08); }
+.naut-focus-bar { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-seg-plan-mix, 84%), var(--naut-bg)); cursor: pointer; transition: opacity .15s ease, filter .15s ease; }
+.naut-focus-bar.is-worked { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-worked-mix, 52%), var(--naut-bg)); }
+.naut-focus-bar.is-done { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-done-mix, 66%), var(--naut-bg)); }
+.naut-focus-bar:hover, .naut-focus-bar.is-hot { fill: var(--naut-tone, var(--naut-task)); opacity: 1; filter: brightness(1.08); }
 
 .naut-focus-now-line { stroke: var(--naut-now); stroke-width: 1.1; stroke-dasharray: 2.5 2.5; opacity: 0.65; pointer-events: none; }
 .naut-focus-now-pill { fill: var(--naut-now); pointer-events: none; }
 .naut-focus-now-text { font-size: 9.5px; font-weight: 600; fill: var(--naut-bg); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 
-.naut-focus-card { cursor: pointer; }
+.naut-focus-card { cursor: pointer; --naut-lbl-fs: 11.5px; }
 .naut-focus-card-bg { fill: color-mix(in srgb, var(--naut-bg-2) 78%, var(--naut-bg)); stroke: var(--naut-border); stroke-width: 0.7; transition: stroke .15s ease, fill .15s ease; }
 .naut-focus-card-span { fill: var(--naut-tone, var(--naut-task)); opacity: 0.55; pointer-events: none; transition: opacity .15s ease; }
 .naut-focus-card.is-current .naut-focus-card-bg { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 9%, var(--naut-bg)); stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 45%, var(--naut-border)); }
 .naut-focus-card.is-hero .naut-focus-card-bg { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 11%, var(--naut-bg)); stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 48%, var(--naut-border)); }
 .naut-focus-card.is-context .naut-focus-card-body { opacity: 0.72; }
 .naut-focus-card.is-past .naut-focus-card-body { opacity: 0.62; }
-.naut-focus-card.is-done .naut-label-text { text-decoration: line-through; }
 .naut-focus-card:hover .naut-focus-card-body, .naut-focus-card.is-hot .naut-focus-card-body { opacity: 1; }
 .naut-focus-card:hover .naut-focus-card-bg, .naut-focus-card.is-hot .naut-focus-card-bg { stroke: var(--naut-tone, var(--naut-task)); }
 .naut-focus-card:hover .naut-focus-card-span, .naut-focus-card.is-hot .naut-focus-card-span { opacity: 0.9; }
-.naut-focus-card:hover .naut-link-line, .naut-focus-card.is-hot .naut-link-line { stroke-dasharray: none; stroke-width: 1.4; opacity: 0.92; }
-.naut-focus-card:hover .naut-label-text, .naut-focus-card.is-hot .naut-label-text { fill: var(--naut-tone, var(--naut-task)); font-weight: 600; }
-.naut-focus-card .naut-label-text { font-size: 11.5px; }
 .naut-focus-card-badge { font-size: 10.5px; font-weight: 600; fill: var(--naut-tone, var(--naut-task)); user-select: none; }
 .naut-focus-card-meta { font-size: 9.8px; fill: var(--naut-text-muted); user-select: none; }
 .naut-focus-card-goal { font-size: 9.5px; fill: var(--naut-text-muted); user-select: none; }
@@ -62,3 +58,11 @@
 
 .naut-focus-more-btn { display: block; width: 100%; margin: 6px 0 4px; padding: 5px 8px; border-radius: 6px; border: 1px dashed var(--naut-border); background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); text-align: center; cursor: pointer; transition: color .15s ease, border-color .15s ease, background-color .15s ease; }
 .naut-focus-more-btn:hover { color: var(--naut-text); border-color: var(--naut-text-faint); background: var(--naut-hover-bg); }
+
+@media (hover: none), (pointer: coarse) {
+  .naut-focus-svg {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

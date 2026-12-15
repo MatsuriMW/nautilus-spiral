@@ -2,7 +2,14 @@
 
 /* macOS 窗口半透明（body.is-translucent）下，侧边栏透明滚动容器在 Chromium/Electron 合成器里滑动会产生严重重影/拖影；补上宿主侧栏底色以消除拖影 */
 body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-root) {
-  background-color: var(--naut-bg-2);
+  background-color: var(--naut-panel-bg-solid, var(--naut-bg-2));
+}
+
+.workspace-leaf-content:is([data-type="nautilus-spiral"], [data-type="nautilus-spiral-review"]),
+.naut-root,
+.naut-rev-root {
+  background-color: var(--naut-panel-bg);
+  color: var(--naut-text);
 }
 
 /* 统一保留滚动条槽位，消除置顶、抽屉展开或页签切换时滚动条显隐引起的宽度跳变与重绘抖动 */
@@ -14,35 +21,54 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
 
 /* 等宽数字默认按容器继承，SVG 文本同步继承，避免子元素重复声明 */
 .naut-root,
-.naut-status-modal,
 .naut-root svg text {
   font-variant-numeric: tabular-nums;
 }
 
-/* 单行省略截断 */
-.naut-cap-val,
-.naut-ai-hover-context,
-.naut-label,
-.naut-pomo-task,
-.naut-focus-hl-text,
-.naut-st-label,
-.naut-ov-item-lbl,
-.naut-ov-find-preview,
-.naut-ov-li .is-txt,
-.naut-ov-stream-readout-hint,
-.naut-rev-proj-name,
-.naut-rev-thread-ex,
-.naut-rev-sig-t,
-.naut-rev-ai-item .naut-rev-dev-lbl,
-.naut-ms-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 文本辅助类 */
+/* 文本辅助类、按键提示与小节标题 */
 .naut-over-text { color: var(--naut-prio); font-weight: 600; }
 .naut-muted { color: var(--naut-text-faint); }
+.naut-kbd { flex: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }
+.naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }
+.naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.naut-sw + .naut-sw { margin-left: -3px; }
+
+/* 校验异常与更新提示原语 */
+.vertical-tab-content.naut-settings .naut-bad-input,
+.modal .naut-bad-input,
+.naut-bad-input { border-color: #c8635f; box-shadow: 0 0 0 1px rgba(200, 99, 95, .25); }
+.naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }
+.naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.naut-update-notice-actions button { cursor: pointer; }
+
+/* 状态栏 */
+.status-bar-item.naut-status { font-variant-numeric: tabular-nums; transition: color .3s ease; }
+.status-bar-item.naut-status.is-warning { color: var(--naut-orange); }
+.status-bar-item.naut-status.is-overdue { color: var(--naut-error); }
+.status-bar-item.naut-status.is-forgotten { color: var(--naut-error); font-weight: 600; animation: naut-breathe 2.8s ease-in-out infinite; }
+
+/* 优先级小方块基础样式（编辑器展开态在 views/editor.css，任务行缩放覆盖在 base/task-rows.css） */
+.naut-prio-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding: 0 0.28em;
+  border-radius: 3.5px;
+  color: #fff;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 0.08em;
+  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);
+  user-select: none;
+}
+.naut-prio-badge.is-prio-a { background: var(--naut-prio-a); }
+.naut-prio-badge.is-prio-b { background: var(--naut-prio-b); }
+.naut-prio-badge.is-prio-c { background: var(--naut-prio-c); }
 
 /* 界面图标：emoji 显示成 Lucide（main.js「界面图标」一节）。跟字号走，和文字基线对齐 */
 .naut-ico { display: inline-flex; vertical-align: -0.14em; margin: 0 0.12em; color: var(--naut-text-muted); }
@@ -53,8 +79,8 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
 .naut-ico[data-tone] svg { fill: currentColor; }
 .naut-ico[data-emoji="🗄"] { color: var(--naut-purple); }
 
-/* 悬浮提示层（圆点提示 / 纵览浮层） */
-.naut-dot-tip, .naut-ov-tip {
+/* 悬浮提示层（圆点提示 / 通用浮层） */
+.naut-dot-tip, .naut-float-tip {
   position: fixed;
   pointer-events: none;
   color: var(--naut-text);
@@ -71,7 +97,7 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
   line-height: 1.45;
   background: var(--naut-bg-2);
 }
-.naut-ov-tip {
+.naut-float-tip {
   z-index: 99;
   max-width: 320px;
   padding: 6px 10px;
@@ -81,71 +107,60 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
 }
 
 /* 共享悬浮弹层与 2.5D 阅读指南排版 */
-.naut-25d-help-pop,
-.naut-ov-3d-help-pop,
-.naut-ov-stream-pop,
-.naut-ai-hover-card {
+.naut-popover {
   border: 1px solid var(--naut-border);
   background: var(--naut-bg);
   box-shadow: var(--naut-shadow-s);
 }
 .naut-25d-help-title { font-weight: 700; font-size: 12px; color: var(--naut-text); margin-bottom: 6px; }
+.naut-25d-help-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.naut-25d-help-head .naut-25d-help-title { margin-bottom: 0; }
+.naut-popover button.naut-25d-help-close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: var(--naut-font-sm); line-height: 1; cursor: pointer; }
+.naut-popover button.naut-25d-help-close:hover { background: var(--naut-hover-bg); color: var(--naut-text); }
 .naut-25d-help-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 2px 0; align-items: baseline; }
 .naut-25d-help-k { color: var(--naut-task); font-weight: 600; font-size: 11px; }
 .naut-25d-help-v { color: var(--naut-text-muted); font-size: 11px; }
 .naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: 10.5px; }
 
 /* 共享卡片骨架与标题栏 */
-.naut-rev-card, .naut-ov-card {
+.naut-card {
   padding: 12px 14px;
   border: 1px solid var(--naut-border);
   border-radius: 10px;
   background: var(--naut-bg);
   min-width: 0;
 }
-.naut-rev-card-h, .naut-ov-card-h {
+.naut-card.is-hidden { display: none; }
+.naut-card-h {
   font-size: var(--naut-font-sm);
   font-weight: 700;
   color: var(--naut-text);
   margin-bottom: 10px;
 }
-.naut-rev-card-h-row, .naut-rev-subh-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.naut-rev-subh-row { margin: 8px 0 4px; }
-.naut-rev-card-acts { display: inline-flex; align-items: center; gap: 6px; }
 
 /* 共享分段开关 */
-.naut-rev-seg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 7px;
-  background: var(--naut-border);
-  gap: 2px;
-}
-.naut-rev-seg button {
-  height: 24px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  box-shadow: none;
+.naut-seg-ctrl { display: inline-flex; gap: 2px; align-items: center; }
+.naut-seg-ctrl-lab { color: var(--naut-text-faint); font-size: var(--naut-font-xs); margin-right: 4px; }
+.naut-seg-ctrl button {
+  font: inherit;
   font-size: var(--naut-font-sm);
+  background: none;
+  border: 0;
+  box-shadow: none;
   color: var(--naut-text-muted);
   cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 6px;
+  transition: background .15s, color .15s;
 }
-.naut-rev-seg button.is-on {
-  background: var(--naut-bg);
-  color: var(--naut-text);
-  font-weight: 600;
-}
+.naut-seg-ctrl button.is-on { color: var(--naut-text); background: var(--naut-hover-bg); font-weight: 600; }
+.naut-seg-ctrl button:hover { color: var(--naut-text); background: var(--naut-hover-bg); }
+.naut-seg-ctrl button:disabled { opacity: 0.35; cursor: default; }
+.naut-seg-ctrl button.is-hidden { display: none; }
 
 /* 共享轻量化次级按钮与图表导出按钮（显式覆盖 Obsidian 默认 button 样式） */
-button.naut-ov-mini-btn,
-.naut-rev-root button.naut-ov-mini-btn {
+button.naut-mini-btn,
+.naut-rev-root button.naut-mini-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -164,14 +179,14 @@ button.naut-ov-mini-btn,
   cursor: pointer;
   transition: border-color .15s, color .15s, background-color .15s, opacity .15s;
 }
-button.naut-ov-mini-btn:hover,
-.naut-rev-root button.naut-ov-mini-btn:hover {
+button.naut-mini-btn:hover,
+.naut-rev-root button.naut-mini-btn:hover {
   border-color: var(--naut-accent);
   color: var(--naut-accent);
   background: var(--naut-hover-bg);
 }
-button.naut-ov-mini-btn:disabled,
-.naut-rev-root button.naut-ov-mini-btn:disabled {
+button.naut-mini-btn:disabled,
+.naut-rev-root button.naut-mini-btn:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -192,18 +207,19 @@ button.naut-ov-mini-btn:disabled,
   cursor: pointer;
   transition: opacity .15s, background-color .15s, color .15s;
 }
-.naut-rev-card:hover .naut-chart-exp-btn,
-.naut-rev-drawer:hover .naut-chart-exp-btn,
-.naut-ov-subbar:hover .naut-chart-exp-btn,
+.naut-card:hover .naut-chart-exp-btn,
+.naut-disclosure:hover .naut-chart-exp-btn,
 .naut-chart-exp-btn:focus-visible { opacity: 1; }
 .naut-chart-exp-btn:hover { opacity: 1; background: var(--naut-hover-bg); color: var(--naut-text); }
 @media (hover: none), (pointer: coarse) {
   .naut-chart-exp-btn { opacity: 0.85; }
 }
 .naut-chart-exp-btn svg { width: 14px; height: 14px; }
+.naut-export-btn { display: inline-flex; align-items: center; justify-content: center; }
+.naut-export-btn svg { width: 13px; height: 13px; }
 
-/* 共享徽章 / 来源标签 / 变化胶囊 */
-.naut-rev-badge, .naut-rev-delta, .naut-rev-src-tag, .naut-rev-manual-badge, .naut-ov-tag {
+/* 共享胶囊标签原语 */
+.naut-pill {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
@@ -211,52 +227,31 @@ button.naut-ov-mini-btn:disabled,
   white-space: nowrap;
   line-height: 1.35;
 }
-.naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; background: var(--naut-border); }
-.naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }
-.naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }
-
-.naut-rev-delta { padding: 1px 6px; font-size: 10.5px; font-weight: 600; }
-.naut-rev-delta.is-up { background: color-mix(in srgb, var(--naut-kw-done) 14%, transparent); color: var(--naut-kw-done); }
-.naut-rev-delta.is-down { background: var(--naut-bg-2); color: var(--naut-text-muted); }
-.naut-rev-delta.is-new { background: color-mix(in srgb, var(--naut-task) 14%, transparent); color: var(--naut-task); }
-
-.naut-rev-src-tag { font-size: 10px; padding: 0 6px; border: 1px solid var(--naut-border); color: var(--naut-text-faint); background: var(--naut-bg); }
-.naut-rev-src-tag.is-ai { color: var(--naut-ai-claude); border-color: color-mix(in srgb, var(--naut-ai-claude) 35%, var(--naut-border)); }
-.naut-rev-src-tag.is-hybrid { color: var(--naut-task); border-color: color-mix(in srgb, var(--naut-task) 35%, var(--naut-border)); }
-.naut-rev-manual-badge { margin-left: auto; font-size: 10.5px; font-weight: 500; padding: 1px 7px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); color: var(--naut-text-muted); }
-.naut-ov-tag { font-size: 10px; padding: 1px 6px; background: var(--naut-border); color: var(--naut-text-muted); margin-left: 6px; }
 
 /* 共享 <details><summary> 折叠箭头 */
-.naut-rev-drawer-sum, .naut-ov-day-extra-sum {
+.naut-disclosure-sum {
   display: flex;
   align-items: center;
   cursor: pointer;
   list-style: none;
 }
-.naut-rev-drawer-sum::-webkit-details-marker,
-.naut-ov-day-extra-sum::-webkit-details-marker { display: none; }
-.naut-rev-drawer-sum::before,
-.naut-ov-day-extra-sum::before {
+.naut-disclosure-sum::-webkit-details-marker { display: none; }
+.naut-disclosure-sum::before {
   content: "▸";
   color: var(--naut-text-faint);
+  font-size: var(--naut-disclosure-arrow-fs, 11px);
   transition: transform .15s;
 }
-.naut-rev-drawer-sum::before { font-size: 11px; }
-.naut-ov-day-extra-sum::before { font-size: 10px; }
-.naut-rev-drawer[open] > .naut-rev-drawer-sum::before,
-.naut-ov-day-extra[open] > .naut-ov-day-extra-sum::before { transform: rotate(90deg); }
+.naut-disclosure[open] > .naut-disclosure-sum::before { transform: rotate(90deg); }
 
 /* 共享数据表格与横向滚动容器 */
-.naut-rev-table-wrap, .naut-ov-cmp-tbl-wrap { width: 100%; overflow-x: auto; }
-.naut-rev-table, .naut-ov-cmp-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }
-.naut-rev-table th, .naut-rev-table td,
-.naut-ov-cmp-table th, .naut-ov-cmp-table td {
+.naut-table-wrap { width: 100%; overflow-x: auto; }
+.naut-table { width: 100%; border-collapse: collapse; font-size: var(--naut-font-xs); }
+.naut-table th, .naut-table td {
   text-align: left;
   padding: 6px 8px;
   border-bottom: 1px solid var(--naut-border);
   font-variant-numeric: tabular-nums;
 }
-.naut-rev-table th, .naut-ov-cmp-table th { color: var(--naut-text-muted); font-weight: 600; }
-.naut-rev-table tbody tr:last-child td, .naut-ov-cmp-table tbody tr:last-child td { border-bottom: 0; }
-.naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }
-.naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }
+.naut-table th { color: var(--naut-text-muted); font-weight: 600; }
+.naut-table tbody tr:last-child td { border-bottom: 0; }

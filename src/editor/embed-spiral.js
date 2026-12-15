@@ -3,9 +3,20 @@ import { t } from "../i18n/index.js";
 import { projectAiDay } from "../core/ai-core.js";
 import { VIEW_TYPE } from "../core/constants.js";
 import { pastDayComputeSig } from "../core/cache-sig.js";
+import { deckCrossDaySig } from "../core/deck-work.js";
 import { buildSpiralScene } from "../core/spiral-scene.js";
 import { normalize, resolveDayBounds } from "../core/time.js";
 import { ensureSpiralDefs, svgEl } from "../ui/dom-helpers.js";
+import {
+  renderSpiral2dSegments,
+  renderSpiralBaseTracks,
+  renderSpiralCenterBadge,
+  renderSpiralGapsAndSlots,
+  renderSpiralHourLabels,
+  renderSpiralInnerTracks,
+  renderSpiralLogsAndPomo,
+  renderSpiralOverflowBadges,
+} from "../ui/spiral/svg-2d-layers.js";
 
 function addEmbedIconBtn(parent, icon, fallbackText, label, active, onClick) {
   const btn = parent.createEl("button", {
@@ -79,60 +90,48 @@ export function drawEmbeddedSpiral(host, plugin, file, date, data, {
     "aria-label": t("ai.nautilus_spiral"),
   }, wrap);
 
-  if (scene.tracks.mainPath) svgEl("path", { d: scene.tracks.mainPath, class: "naut-track" }, svg);
-  if (scene.tracks.offBeforePath) svgEl("path", { d: scene.tracks.offBeforePath, class: "naut-off" }, svg);
-  if (scene.tracks.offAfterPath) svgEl("path", { d: scene.tracks.offAfterPath, class: "naut-off" }, svg);
-  for (const tk of scene.ticks) {
-    if (tk.notch) {
-      svgEl("line", {
-        x1: tk.notch.x1,
-        y1: tk.notch.y1,
-        x2: tk.notch.x2,
-        y2: tk.notch.y2,
-        class: "naut-hour-tick",
-      }, svg);
-    }
-  }
+  renderSpiralBaseTracks({ parent: svg, tracks: scene.tracks, ticks: scene.ticks });
 
-  const { hatchId, dotPatId } = ensureSpiralDefs(svg, {
+  const { hatchId, dotPatId, agGradId } = ensureSpiralDefs(svg, {
     prefix: "naut-embed",
     hatch: cfg.showUnrecorded !== false && scene.gaps.length > 0,
     dots: scene.segments.some((seg) => seg.hasProgressDots),
+    antigravity: scene.agentTrack?.hasAntigravity ? { x1: 55, y1: 255, x2: 265, y2: 65 } : null,
   });
 
-  if (hatchId) {
-    for (const g of scene.gaps) {
-      const el = svgEl("path", { d: g.d, class: "naut-gap", stroke: `url(#${hatchId})` }, svg);
-      svgEl("title", {}, el).textContent = `${g.hoverTime} · ${g.hoverText}`;
-    }
-  }
-  for (const sl of scene.slots) {
-    const el = svgEl("path", { d: sl.d, class: "naut-slot" + (sl.isNow ? " is-now" : "") }, svg);
-    svgEl("title", {}, el).textContent = `${sl.hoverTime} · ${sl.hoverText}`;
-  }
+  renderSpiralGapsAndSlots({
+    parent: svg,
+    gaps: scene.gaps,
+    slots: scene.slots,
+    hatchId,
+    onGap: (el, g) => { svgEl("title", {}, el).textContent = `${g.hoverTime} · ${g.hoverText}`; },
+    onSlot: (el, sl) => { svgEl("title", {}, el).textContent = `${sl.hoverTime} · ${sl.hoverText}`; },
+  });
 
-  for (const tk of scene.ticks) {
-    svgEl("text", { x: tk.x, y: tk.y, class: "naut-hour" }, svg).textContent = String(tk.displayHour);
-  }
+  renderSpiralHourLabels({ parent: svg, ticks: scene.ticks });
 
-  for (const seg of scene.segments) {
-    const label = `${seg.hoverTime} · ${seg.hoverText}`;
-    const segment = svgEl("path", { d: seg.d, class: seg.fullClass }, svg);
-    svgEl("title", {}, segment).textContent = label;
-    if (seg.calColor) segment.style.stroke = seg.calColor;
-    if (seg.strokeWidth != null) {
-      segment.style.setProperty("--naut-seg-w", `${seg.strokeWidth}px`);
-      if (seg.hoverStrokeWidth != null) segment.style.setProperty("--naut-seg-hw", `${seg.hoverStrokeWidth}px`);
-    }
-    if (seg.hasProgressDots && dotPatId) {
-      const dots = svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, svg);
-      if (seg.dotStrokeWidth != null) dots.style.setProperty("--naut-seg-dw", `${seg.dotStrokeWidth}px`);
-    }
-    const item = seg.item;
-    if (!item?.kind || ((item.line == null || item.line < 0) && !item.cal)) continue;
-    segment.setAttribute("role", "link");
-    segment.setAttribute("tabindex", "0");
-    segment.setAttribute("aria-label", label);
+  renderSpiralInnerTracks({
+    parent: svg,
+    agentTrack: scene.agentTrack,
+    gameTrack: scene.gameTrack,
+    reviewTrack: scene.reviewTrack,
+    agGradId,
+    onAgentArc: ({ vis, arcData }) => {
+      svgEl("title", {}, vis).textContent = `${arcData.agentName}`;
+    },
+    onGame: (vis, gm) => {
+      svgEl("title", {}, vis).textContent = `${gm.hoverTime} · ${gm.hoverText}`;
+    },
+    onReview: (vis, rv) => {
+      svgEl("title", {}, vis).textContent = `${rv.hoverTime} · ${rv.hoverText}`;
+    },
+  });
+
+  const bindEmbedOpenLink = (el, item, label) => {
+    if (!item?.kind || ((item.line == null || item.line < 0) && !item.cal)) return;
+    el.setAttribute("role", "link");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", label);
     const open = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -142,25 +141,42 @@ export function drawEmbeddedSpiral(host, plugin, file, date, data, {
       });
       plugin.openItem(file, item, leaf);
     };
-    segment.onclick = open;
-    segment.onkeydown = (e) => { if (e.key === "Enter") open(e); };
-  }
+    el.onclick = open;
+    el.onkeydown = (e) => { if (e.key === "Enter") open(e); };
+  };
 
-  for (const l of scene.logs) {
-    const cir = svgEl("circle", { cx: l.x, cy: l.y, r: 2.6, class: "naut-log" }, svg);
-    svgEl("title", {}, cir).textContent = `${l.hoverTime} · ${l.hoverText}`;
-  }
+  renderSpiral2dSegments({
+    parent: svg,
+    segments: scene.segments,
+    dotPatId,
+    onSegment: (segment, seg) => {
+      const label = `${seg.hoverTime} · ${seg.hoverText}`;
+      svgEl("title", {}, segment).textContent = label;
+      bindEmbedOpenLink(segment, seg.item, label);
+    },
+  });
 
-  for (const ph of scene.pomodoro.history) {
-    const el = svgEl("path", { d: ph.d, class: "naut-pomo-hist" }, svg);
-    svgEl("title", {}, el).textContent = `${ph.hoverTime} · ${ph.hoverText}`;
-  }
-  const pa = scene.pomodoro.active;
-  if (pa) {
-    if (pa.elapsedD) svgEl("path", { d: pa.elapsedD, class: "naut-pomo-elapsed" }, svg);
-    if (pa.reservedD) svgEl("path", { d: pa.reservedD, class: "naut-pomo-plan" }, svg);
-    if (pa.endDot) svgEl("circle", { cx: pa.endDot.cx, cy: pa.endDot.cy, r: 2.8, class: "naut-pomo-end-dot" }, svg);
-  }
+  renderSpiralLogsAndPomo({
+    parent: svg,
+    logs: scene.logs,
+    pomodoro: scene.pomodoro,
+    onLog: (cir, l) => {
+      svgEl("title", {}, cir).textContent = `${l.hoverTime} · ${l.hoverText}`;
+    },
+    onPomoHist: (el, ph) => {
+      svgEl("title", {}, el).textContent = `${ph.hoverTime} · ${ph.hoverText}`;
+    },
+  });
+
+  renderSpiralOverflowBadges({
+    parent: svg,
+    tracks: scene.tracks,
+    onBadge: (g, badge) => {
+      const label = `${badge.hoverTime} · ${badge.hoverText}`;
+      svgEl("title", {}, g).textContent = label;
+      bindEmbedOpenLink(g, badge.primaryItem, label);
+    },
+  });
 
   if (scene.nowHand) {
     const h = scene.nowHand;
@@ -169,15 +185,7 @@ export function drawEmbeddedSpiral(host, plugin, file, date, data, {
     svgEl("circle", { cx: h.px, cy: h.py, r: 3.5, class: "naut-now-dot" }, svg);
   }
 
-  const ct = scene.center;
-  svgEl("text", { x: ct.x, y: ct.y, class: "naut-center" }, svg).textContent = ct.text;
-  if (ct.subText) {
-    svgEl("text", {
-      x: ct.x,
-      y: ct.subY,
-      class: ct.isReview ? "naut-center-rev" : ("naut-center-sub" + (ct.subOver ? " is-over" : "")),
-    }, svg).textContent = ct.subText;
-  }
+  renderSpiralCenterBadge({ parent: svg, center: scene.center });
 }
 
 export function registerSpiralEmbedsPlugin(plugin) {
@@ -227,11 +235,8 @@ export function registerSpiralEmbedsPlugin(plugin) {
           : null;
         const aiDayRaw = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
         const aiDay = aiDayRaw?._fromDeck ? projectAiDay(aiDayRaw, cfg) : null;
-        const deckSig = aiDay?.deckBlockKeys
-          ? JSON.stringify([aiDay.deckBlockKeys, (aiDay.list || []).filter((x) => aiDay.deckBlockKeys[x.sid]).map((x) => [x.sid, x.segs])])
-          : "";
         const key = JSON.stringify([
-          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig + deckSig }),
+          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig + deckCrossDaySig(aiDay) }),
           dayRel, dayRel === 0 ? now : null, cfg.parallelDoing, cfg.splitTasks !== false, cfg.minChunk, !!cfg.topLevelBudgetOnly, effectiveHideDone, cfg.showUnrecorded !== false, pomoSig,
         ]);
         if (key === this.key) return;

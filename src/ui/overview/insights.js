@@ -109,14 +109,14 @@ export function renderFindingsSection(sectionEl, state, plugin, callbacks) {
     headActs.createSpan({ cls: "naut-ov-daymeta", text: t("overview.findings_summary_tpl", { v0: list.length }) });
     if (state.findingsOpen && list.length > 3) {
       const moreBtn = headActs.createEl("button", {
-        cls: "naut-ov-mini-btn",
+        cls: "naut-mini-btn",
         text: state.allFind ? t("overview.collapse") : t("overview.findings_more_tpl", { v0: list.length - 3 }),
         attr: { type: "button" },
       });
       moreBtn.onclick = () => callbacks.onToggleAllFind?.();
     }
     const toggleBtn = headActs.createEl("button", {
-      cls: "naut-ov-mini-btn",
+      cls: "naut-mini-btn",
       text: state.findingsOpen ? t("overview.collapse") : t("overview.expand"),
       attr: { type: "button" },
     });
@@ -137,7 +137,7 @@ export function renderFindingsSection(sectionEl, state, plugin, callbacks) {
     card.createDiv({ cls: "naut-ov-find-d", text: item.desc });
     appendSparkline(card, doc, item.sparkVals, item.sparkFlags);
     if (item.btn && item.action) {
-      const btn = card.createEl("button", { cls: "naut-ov-mini-btn", text: item.btn, attr: { type: "button" } });
+      const btn = card.createEl("button", { cls: "naut-mini-btn", text: item.btn, attr: { type: "button" } });
       btn.onclick = () => callbacks.onFindingAction?.(item.action);
     }
   }
@@ -148,7 +148,7 @@ export function renderFindingsSection(sectionEl, state, plugin, callbacks) {
  */
 export function renderSuggestionsCard(cardEl, state, plugin, callbacks) {
   cardEl.empty();
-  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.suggs_title") });
+  cardEl.createDiv({ cls: "naut-card-h naut-ov-card-h", text: t("overview.suggs_title") });
   const days = state.model?.days || [];
   if (!days.length) return;
   const rDays = days.slice(Math.max(0, state.end - state.N + 1), state.end + 1);
@@ -201,7 +201,7 @@ export function renderCorrCard(cardEl, state, callbacks) {
     return;
   }
   cardEl.classList?.remove?.("is-hidden");
-  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.corr_title") });
+  cardEl.createDiv({ cls: "naut-card-h naut-ov-card-h", text: t("overview.corr_title") });
   const cs = state.correlations || [];
 
   for (const c of cs) {
@@ -210,11 +210,11 @@ export function renderCorrCard(cardEl, state, callbacks) {
     top.appendText(c.title);
     if (!c.enough) {
       top.appendText(" ");
-      top.createSpan({ cls: "naut-ov-tag", text: t("overview.corr_small_sample") });
+      top.createSpan({ cls: "naut-pill naut-ov-tag", text: t("overview.corr_small_sample") });
     }
     row.createDiv({ cls: "naut-ov-daymeta", text: formatCorrSummary(c) });
     const btn = row.createEl("button", {
-      cls: "naut-ov-mini-btn",
+      cls: "naut-mini-btn",
       text: t("overview.corr_btn_hl_tpl", { v0: c.aName }),
       attr: { type: "button" },
     });
@@ -229,7 +229,7 @@ export function renderCorrCard(cardEl, state, callbacks) {
  */
 export function renderExpCard(cardEl, state, callbacks) {
   cardEl.empty();
-  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.exp_title") });
+  cardEl.createDiv({ cls: "naut-card-h naut-ov-card-h", text: t("overview.exp_title") });
   const days = state.model?.days || [];
   const fd = days[state.focus]?.date || "";
   const exps = state.meta?.exps || [];
@@ -241,9 +241,9 @@ export function renderExpCard(cardEl, state, callbacks) {
       const li = cardEl.createDiv({ cls: "naut-ov-li" });
       li.createSpan({ cls: "naut-ov-item-t", text: e.date });
       li.createSpan({ cls: "naut-ov-item-lbl", text: e.text, attr: { title: e.text } });
-      const cmpBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.exp_cmp"), attr: { type: "button" } });
+      const cmpBtn = li.createEl("button", { cls: "naut-mini-btn", text: t("overview.exp_cmp"), attr: { type: "button" } });
       cmpBtn.onclick = () => callbacks.onCompareExp?.(j);
-      const delBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.del"), attr: { type: "button" } });
+      const delBtn = li.createEl("button", { cls: "naut-mini-btn", text: t("overview.del"), attr: { type: "button" } });
       delBtn.onclick = () => callbacks.onDeleteExp?.(j);
     });
   }
@@ -251,7 +251,7 @@ export function renderExpCard(cardEl, state, callbacks) {
   const row = cardEl.createDiv({ cls: "naut-ov-addrow" });
   const dInp = row.createEl("input", { attr: { type: "date", value: fd } });
   const tInp = row.createEl("input", { cls: "is-grow", attr: { type: "text", placeholder: t("overview.exp_ph") } });
-  const addBtn = row.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.exp_add"), attr: { type: "button" } });
+  const addBtn = row.createEl("button", { cls: "naut-mini-btn", text: t("overview.exp_add"), attr: { type: "button" } });
   addBtn.onclick = () => {
     const date = dInp.value, text = tInp.value.trim();
     if (!date || !text) { new OB.Notice(t("overview.exp_need_input")); return; }
@@ -264,7 +264,7 @@ export function renderExpCard(cardEl, state, callbacks) {
  */
 export function renderCtxCard(cardEl, state, callbacks) {
   cardEl.empty();
-  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.ctx_title") });
+  cardEl.createDiv({ cls: "naut-card-h naut-ov-card-h", text: t("overview.ctx_title") });
   const days = state.model?.days || [];
   const fd = days[state.focus]?.date || "";
   const ctxs = state.meta?.ctx || [];
@@ -276,9 +276,9 @@ export function renderCtxCard(cardEl, state, callbacks) {
       const li = cardEl.createDiv({ cls: "naut-ov-li" });
       li.createSpan({ cls: "naut-ov-item-t", text: `${c.from.slice(5)}→${c.to.slice(5)}` });
       li.createSpan({ cls: "naut-ov-item-lbl", text: c.label, attr: { title: c.label } });
-      const cmpBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.ctx_cmp"), attr: { type: "button" } });
+      const cmpBtn = li.createEl("button", { cls: "naut-mini-btn", text: t("overview.ctx_cmp"), attr: { type: "button" } });
       cmpBtn.onclick = () => callbacks.onCompareCtx?.(j);
-      const delBtn = li.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.del"), attr: { type: "button" } });
+      const delBtn = li.createEl("button", { cls: "naut-mini-btn", text: t("overview.del"), attr: { type: "button" } });
       delBtn.onclick = () => callbacks.onDeleteCtx?.(j);
     });
   }
@@ -287,7 +287,7 @@ export function renderCtxCard(cardEl, state, callbacks) {
   const fromInp = row.createEl("input", { attr: { type: "date", value: fd } });
   const toInp = row.createEl("input", { attr: { type: "date", value: fd } });
   const lblInp = row.createEl("input", { cls: "is-grow", attr: { type: "text", placeholder: t("overview.ctx_ph") } });
-  const addBtn = row.createEl("button", { cls: "naut-ov-mini-btn", text: t("overview.ctx_add"), attr: { type: "button" } });
+  const addBtn = row.createEl("button", { cls: "naut-mini-btn", text: t("overview.ctx_add"), attr: { type: "button" } });
   addBtn.onclick = () => {
     let from = fromInp.value, to = toInp.value;
     const label = lblInp.value.trim();
@@ -302,7 +302,7 @@ export function renderCtxCard(cardEl, state, callbacks) {
  */
 export function renderGoalCard(cardEl, state, callbacks) {
   cardEl.empty();
-  cardEl.createDiv({ cls: "naut-ov-card-h", text: t("overview.goal_title") });
+  cardEl.createDiv({ cls: "naut-card-h naut-ov-card-h", text: t("overview.goal_title") });
   const g = state.meta?.goals || {};
   const form = cardEl.createDiv({ cls: "naut-ov-goal-form" });
 

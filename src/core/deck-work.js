@@ -1,38 +1,93 @@
+import { linkUnder } from "./journal.js";
 import { unionSegs, unionMin } from "./time.js";
 
+/**
+ * Check whether an Agent Deck session ID is tracked as a cross-day continuation on `aiDay`.
+ * @param {any} aiDay
+ * @param {string} sid
+ * @returns {boolean}
+ */
+export function isCrossDaySession(aiDay, sid) {
+  return Boolean(
+    sid && (aiDay?.deckBlockKeys?.[sid] || (aiDay?.crossDaySids && Object.hasOwn(aiDay.crossDaySids, sid))),
+  );
+}
+
+/**
+ * Count cross-day session linkage entries across `deckBlockKeys` and `crossDaySids`.
+ * @param {any} aiDay
+ * @returns {number}
+ */
+export function crossDayRefCount(aiDay) {
+  return (aiDay?.deckBlockKeys ? Object.keys(aiDay.deckBlockKeys).length : 0)
+    + (aiDay?.crossDaySids ? Object.keys(aiDay.crossDaySids).length : 0);
+}
+
+/**
+ * Fingerprint cross-day Agent Deck linkage & session segments for past-day render/compute cache keys.
+ * @param {any} aiDay
+ * @returns {string}
+ */
+export function deckCrossDaySig(aiDay) {
+  const cross = aiDay?.deckBlockKeys || aiDay?.crossDaySids;
+  if (!cross) return "";
+  return JSON.stringify([
+    aiDay.deckBlockKeys || null,
+    aiDay.crossDaySids || null,
+    (aiDay.list || [])
+      .filter((x) => isCrossDaySession(aiDay, x?.sid))
+      .map((x) => [x.sid, x.segs]),
+  ]);
+}
+
 // The continuation's printed time ranges are compacted and sometimes truncated.
-// Join by the stable Agent Deck origin block ID, never by title or display time.
+// Join by stable Agent Deck block ID first, falling back to multi-day session/short IDs beyond autoLogState retention.
 export function projectDeckWork(items, lines, day) {
-  if (!day?._fromDeck || !day.deckBlockKeys || !day.list?.length) return [];
-  const sessions = new Map();
+  if (!day?._fromDeck || (!day.deckBlockKeys && !day.crossDaySids) || !day.list?.length) return [];
+  const bySid = new Map();
+  const byBlock = new Map();
+  const byShortSid = new Map();
+  const indexUnique = (map, k, entry) => {
+    if (!k) return;
+    const prev = map.get(k);
+    if (map.has(k) && prev?.sid !== entry.sid) {
+      map.set(k, null);
+      return;
+    }
+    map.set(k, entry);
+  };
   for (const row of day.list) {
-    const key = day.deckBlockKeys[row.sid];
-    if (!key || !row.segs?.length) continue;
-    const prev = sessions.get(key);
-    if (sessions.has(key) && prev?.sid !== row.sid) {
-      sessions.set(key, null);
-      continue;
-    }
-    const segs = unionSegs([
-      ...(prev?.segs || []),
-      ...row.segs.filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a),
-    ]);
-    if (segs.length) {
-      sessions.set(key, {
-        sid: row.sid,
-        segs,
-        tokens: (prev?.tokens || 0) + (row.out || 0) + (row.fresh || 0),
-        title: prev?.title || row.title || row.dir || "",
-      });
-    }
+    const key = day.deckBlockKeys?.[row.sid] || "";
+    if (!isCrossDaySession(day, row.sid) || !row.segs?.length) continue;
+    const validSegs = row.segs.filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
+    if (!validSegs.length) continue;
+    const prev = bySid.get(row.sid);
+    const segs = unionSegs([...(prev?.segs || []), ...validSegs]);
+    if (!segs.length) continue;
+    const shortSid = String(day.crossDaySids?.[row.sid] || prev?.shortSid || "").trim();
+    const entry = {
+      sid: row.sid,
+      segs,
+      tokens: (prev?.tokens || 0) + (row.out || 0) + (row.fresh || 0),
+      title: prev?.title || row.title || row.dir || "",
+      shortSid,
+    };
+    bySid.set(row.sid, entry);
+    indexUnique(byBlock, key, entry);
+    indexUnique(byShortSid, shortSid, entry);
   }
-  if (!sessions.size) return [];
-  const seen = new Set();
+  if (!bySid.size) return [];
+  const seenBlocks = new Set();
+  const seenSids = new Set();
   for (const item of items) {
-    const key = /\^([\w-]+)\s*$/.exec(lines[item.line] || "")?.[1];
-    const entry = sessions.get(key);
-    if (!entry || !item.auto || item.kind !== "task") continue;
-    seen.add(key);
+    if (!item.auto || item.kind !== "task") continue;
+    const key = /\^([\w-]+)\s*$/.exec(lines[item.line] || "")?.[1] || "";
+    const suffix = /-([a-z0-9]{10})$/.exec(key)?.[1] || "";
+    const linkedSid = !key || (!byBlock.get(key) && !byShortSid.get(suffix)) ? linkUnder(lines, item.line)?.sid || "" : "";
+    const entry = (key && byBlock.get(key)) || (suffix && byShortSid.get(suffix)) || (linkedSid && bySid.get(linkedSid)) || null;
+    if (!entry || seenSids.has(entry.sid)) continue;
+    if (key) seenBlocks.add(key);
+    seenSids.add(entry.sid);
     // Replace only the generated agent clock on this in-memory task copy.
     if (!item.clock?.isAgent || item.clock.humanSegs?.length || item.hasManualClock) continue;
     const { segs, tokens } = entry;
@@ -58,11 +113,12 @@ export function projectDeckWork(items, lines, day) {
     const hit = /^\s*(?:[-*+]|\d+[.)])\s+📎.*?\[\[([^|\]]+#\^([\w-]+))(?:\|([^\]]+))?\]\].*?<!--\s*ad-cont:([A-Za-z0-9_-]+):[a-f0-9]+\s*-->(?:\s+\^[\w-]+)?\s*$/u.exec(raw);
     if (!hit) continue;
     const [, target, blockId, alias, adKey] = hit;
-    const entry = sessions.get(blockId);
-    if (!entry || seen.has(blockId)) continue;
+    const entry = byBlock.get(blockId) || byShortSid.get(adKey) || null;
+    if (!entry || seenBlocks.has(blockId) || seenSids.has(entry.sid)) continue;
     const blockSuffix = /-([a-z0-9]{10})$/.exec(blockId)?.[1];
     if (blockSuffix && blockSuffix !== adKey) continue;
-    seen.add(blockId);
+    seenBlocks.add(blockId);
+    seenSids.add(entry.sid);
     const label = (alias || "").trim() || entry.title || target.split("#")[0];
     rows.push({ line, label, segs: entry.segs, continuationSid: entry.sid, auto: true });
   }

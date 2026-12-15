@@ -30,6 +30,7 @@ export {
   OPEN_TASK_RE,
   advanceProgressLine,
   appendJournalEntryLine,
+  appendSubstepLine,
   cycleUpNextStatus,
   formatSpiralEntryLine,
   kwChanges,
@@ -40,6 +41,7 @@ export {
   markDone,
   markUndone,
   planDone,
+  reorderTaskSubtree,
   splitTask,
   stepProgressLine,
   stripProgressClean,
@@ -49,6 +51,7 @@ export {
   toPaused,
   toTodo,
   todoDone,
+  updateTaskFields,
   withProgress,
 } from "./journal-edits.js";
 export {
@@ -78,7 +81,7 @@ import {
   joinFolder,
   splitLines,
   stripCr,
-  stripInlineCode,
+  stripPriorityIgnored,
   trimSlash,
 } from "./tokens.js";
 import {
@@ -247,7 +250,7 @@ export function parseStatusPrefix(s, kwRe = KEYWORD_RE, shortRe = SHORT_KW_RE) {
   }
   const kwName = kw ? kw[1].toUpperCase() : (cb ? checkboxToKw(cb[1]) : null);
   if (kwName && !prio) {
-    const tm = PRIO_TAG_RE.exec(stripInlineCode(s));
+    const tm = PRIO_TAG_RE.exec(stripPriorityIgnored(s));
     if (tm) prio = tm[1].toUpperCase();
     else {
       const fp = stripFuzzyPrioLead(s);

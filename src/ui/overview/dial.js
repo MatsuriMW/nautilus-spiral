@@ -306,15 +306,15 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
         const sp = arcPath24(DIAL_C, DIAL_C, r, sg.a, Math.max(sg.b, sg.a + 4));
         if (!sp) continue;
-        svgEl("path", {
+        const segPath = svgEl("path", {
           d: sp,
-          stroke: K.color,
           "stroke-width": f1(segW),
           fill: "none",
           opacity: segOn(sg.k) ? "1" : "0.1",
-          class: "hit",
+          class: "naut-ov-seg hit",
           "data-tip": `${d.date}  ${clock(sg.a)}–${clock(sg.b)}  ${t(K.labelKey)}\n${sg.l}`,
         }, ringG, doc);
+        segPath?.style?.setProperty?.("--naut-seg-col", K.color);
       }
 
       for (const p of d.pts) {

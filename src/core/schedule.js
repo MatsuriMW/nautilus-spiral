@@ -159,14 +159,25 @@ export function fill(free, need, min, segs) {
   for (let i = 0; i < free.length && need > 0;) {
     const [a, b] = free[i];
     let take = Math.min(need, b - a);
+    let stopAfter = false;
     if (min > 0 && take < need) {
-      if (need - take < min) take = need - min;
       if (take < min) { i++; continue; }
+      if (need - take < min) {
+        if (need - min >= min && free.some((iv, j) => j > i && iv[1] - iv[0] >= min)) {
+          take = need - min;
+        } else if (need - min < min && free.some((iv, j) => j > i && iv[1] - iv[0] >= need)) {
+          i++;
+          continue;
+        } else {
+          stopAfter = true;
+        }
+      }
     }
     segs.push([a, a + take]);
     need -= take;
     if (a + take >= b) free.splice(i, 1);
     else { free[i] = [a + take, b]; i++; }
+    if (stopAfter) break;
   }
   return need;
 }

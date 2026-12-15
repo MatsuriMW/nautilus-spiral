@@ -2,7 +2,6 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { splitList } from "../../core/path-utils.js";
 import { readNautTheme } from "../theme-tokens.js";
-import { saveExportFile, shareOrCopyExportImage } from "../dom-helpers.js";
 import {
   drawCenteredText,
   drawExportBrandMark,
@@ -12,6 +11,8 @@ import {
   resolveExportFontFamily,
   resolveExportRedactSetting,
   resolveOpaqueBaseBg,
+  saveExportFile,
+  shareOrCopyExportImage,
 } from "./primitives.js";
 
 /**
@@ -31,7 +32,7 @@ export async function renderLiveSpiralPng({
   const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
   if (!doc) return null;
 
-  const pal = readNautTheme(root || svg, win);
+  const pal = readNautTheme(svg || root, win);
   const { bg, text: textCol, muted: mutedCol, faint: faintCol, accent: accentCol, proSage: proCol } = pal;
   const fontFam = resolveExportFontFamily(pal.computedFont);
 
@@ -113,7 +114,7 @@ export async function exportSpiralViewImage({ view, plugin, mode = "copy", redac
   const cfg = plugin?.settings || {};
   const shouldRedact = redactNames !== undefined ? Boolean(redactNames) : resolveExportRedactSetting(cfg);
   const root = view?.containerEl?.children?.[1] || view?.containerEl || null;
-  const svg = root?.querySelector?.("svg.naut-svg, svg.naut-focus-svg") || null;
+  const svg = root?.querySelector?.("svg.naut-svg") || null;
   if (!view || !svg || cfg.spiralCollapsed) {
     new OB.Notice(t("spiral.export_expand_first"));
     return false;
@@ -129,7 +130,7 @@ export async function exportSpiralViewImage({ view, plugin, mode = "copy", redac
     const safeDay = dayKey.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
     const dateLabel = date.format(t("spiral.ddd_mmm_d"));
     const customNames = splitList(cfg.exportRedactNames);
-    const showPro = isProExportActive(plugin, { forcePro: Boolean(svg.classList?.contains?.("is-25d") || svg.classList?.contains?.("naut-focus-svg")) });
+    const showPro = isProExportActive(plugin, { forcePro: Boolean(svg.classList?.contains?.("is-25d") || svg.getAttribute?.("data-naut-export-pro") === "1") });
     const res = await renderLiveSpiralPng({
       svg,
       root,

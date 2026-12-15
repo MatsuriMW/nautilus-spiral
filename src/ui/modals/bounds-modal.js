@@ -38,8 +38,8 @@ export class BoundsModal extends OB.Modal {
       this.close();
     };
     const row = (kind, name, def) => {
-      const r = contentEl.createDiv({ cls: "naut-bounds-row" });
-      r.createSpan({ cls: "naut-bounds-name", text: name });
+      const r = contentEl.createDiv({ cls: "naut-modal-row" });
+      r.createSpan({ cls: "naut-modal-label", text: name });
       const inp = r.createEl("input", { type: "text", placeholder: kind === "end" ? t("modals.leave_empty_until_you_stop") : t("modals.default_tpl", { v0: fmtVal(def) }) });
       inp.value = b[kind] != null ? fmtVal(b[kind]) : "";
       inputs[kind] = inp;
@@ -50,8 +50,8 @@ export class BoundsModal extends OB.Modal {
     row("start", t("modals.start"), S);
     row("end", t("modals.end"), E);
     contentEl.createDiv({ cls: "naut-proj-note", text: t("modals.schedule_presets_are_only_defaults") });
-    const err = contentEl.createDiv({ cls: "naut-bounds-err" });
-    const bar = contentEl.createDiv({ cls: "naut-ai-sess-btns" });
+    const err = contentEl.createDiv({ cls: "naut-modal-err" });
+    const bar = contentEl.createDiv({ cls: "naut-modal-actions" });
     bar.createEl("button", { cls: "mod-cta", text: t("modals.save") }).onclick = save;
     bar.createEl("button", { text: t("modals.cancel") }).onclick = () => this.close();
     setTimeout(() => inputs.start.focus(), 0);

@@ -294,7 +294,7 @@ export function drawLegendIcon(svg, doc, kind) {
 export function renderOverviewLegendPopover(legendEl, doc, { items = [], open = false, onToggle } = {}) {
   if (!legendEl || !items.length) return;
   const btn = legendEl.createEl("button", {
-    cls: `naut-ov-mini-btn naut-ov-legend-btn${open ? " is-on" : ""}`,
+    cls: `naut-mini-btn naut-ov-legend-btn${open ? " is-on" : ""}`,
     text: `? ${t("overview.legend_btn")}`,
     attr: { type: "button", "aria-expanded": open ? "true" : "false" },
   });

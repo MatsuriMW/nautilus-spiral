@@ -87,7 +87,7 @@ export class AgentDeckCompanionModal extends BaseModal {
 
     const guide = contentEl.createDiv({ cls: "naut-deck-install" });
     guide.createDiv({ cls: "naut-deck-sec-h", text: copy.installHeading });
-    guide.createDiv({ cls: "naut-jsetup-why", text: copy.installStep });
+    guide.createDiv({ cls: "naut-deck-step", text: copy.installStep });
 
     const linkBox = guide.createDiv({ cls: "naut-deck-link-box" });
     linkBox.createDiv({ cls: "naut-deck-link-lbl", text: t("deckPrompt.community_link_label") });

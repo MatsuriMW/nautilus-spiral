@@ -517,7 +517,11 @@ assert.equal(pomoFormatLeft(-5000), '00:00');
     assert.ok(!titles1.includes('TODO · 待办'));
     assert.ok(!titles1.includes('[#A] 重要 · 主线'));
     const statusSub1 = items1[statusIdx].submenu.items.filter((x) => !x.sep);
-    assert.equal(statusSub1.length, 7);
+    assert.equal(statusSub1.length, 8);
+    assert.deepEqual(
+      statusSub1.map((x) => x.title),
+      ['DONE · 已完成', 'CANCELLED · 取消', 'FAILED · 失败', 'SUSPENDED · 搁置', 'TODO · 待办', 'DOING · 进行中', 'PAUSED · 暂停', 'WAITING · 等待'],
+    );
     assert.equal(statusSub1.find((x) => x.title === 'TODO · 待办').checked, true);
     const prioSub1 = items1[prioIdx].submenu.items.filter((x) => !x.sep);
     assert.equal(prioSub1.length, 4);

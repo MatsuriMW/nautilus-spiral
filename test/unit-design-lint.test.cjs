@@ -12,24 +12,30 @@ const { ROOT_DIR } = require("./helpers.cjs");
     NAUTILUS_SPIRAL_DESIGN_CONFIG,
     checkCssDesignRules,
     checkJsInlineDesignSlop,
+    checkVisualThemeContracts,
     runDesignLint,
   } = await import(pathToFileURL(scriptPath).href);
 
   // 1. Real codebase passes cleanly
   const res = runDesignLint(ROOT_DIR);
   assert.equal(res.ok, true, res.errors.join("\n"));
-  assert.equal(res.cssCount, 12);
+  assert.equal(res.cssCount, 22);
   assert.ok(res.jsCount >= 50);
 
-  // Guard unified dark tokens & status-row tone linkage in modular CSS
+  // Guard unified dark tokens & [data-naut-tone] view decoupling in modular CSS
   const tokensCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "base", "tokens.css"), "utf8");
   const tonesCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "base", "tones.css"), "utf8");
+  const stageCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "base", "stage-timeline.css"), "utf8");
   const spiralCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "spiral.css"), "utf8");
-  const overviewCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "overview.css"), "utf8");
+  const overviewDialCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "overview-dial.css"), "utf8");
   assert.match(tokensCss, /body:not\(\.theme-light\)\s+:where\(/, "dark prefers-color-scheme must guard Obsidian light theme");
   assert.equal(/\.theme-dark|prefers-color-scheme:\s*dark/.test(spiralCss), false, "spiral.css delegates dark tokens to tokens.css");
-  assert.equal(/\.theme-dark|prefers-color-scheme:\s*dark/.test(overviewCss), false, "overview.css delegates dark tokens to tokens.css");
-  assert.ok(tonesCss.includes(".naut-st-row).is-kw-doing"), "tones.css unifies .naut-st-row under --naut-tone");
+  for (const part of ["overview-shell.css", "overview-dial.css", "overview-stream.css", "overview-inspector.css"]) {
+    const css = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", part), "utf8");
+    assert.equal(/\.theme-dark|prefers-color-scheme:\s*dark/.test(css), false, `${part} delegates dark tokens to tokens.css`);
+  }
+  assert.ok(tonesCss.includes('[data-naut-tone="kw-doing"]'), 'tones.css maps kw-doing via [data-naut-tone]');
+  assert.equal(tonesCss.includes(".naut-st-row"), false, "tones.css has zero view class coupling");
 
   // 2. Direct AI-slop & dark-mode architectural lint rules are blocked on clean fixtures
   const zeroCapCfg = {
@@ -211,6 +217,76 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.deepEqual(entryOk, []);
   const entryBad = checkCssDesignRules({ "styles/index.css": '@import "./base/tokens.css";\n.naut-bad { color: var(--naut-text); }\n' }, zeroCapCfg);
   assert.ok(entryBad.some((e) => e.includes("[css-entry-imports-only]")));
+
+  // 6c. Visual theme & 2D/2.5D continuity contract rules (direct + bypass + regression probes)
+  {
+    const mixBad = checkCssDesignRules({
+      "styles/base/stage-timeline.css": `
+        .naut-seg.naut-worked { stroke: color-mix(in srgb, var(--naut-tone) 84%, var(--naut-bg)); opacity: 0.45; }
+        .naut-3d-top { fill: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg)); }
+      `,
+    }, zeroCapCfg);
+    assert.ok(mixBad.some((e) => e.includes("[no-raw-surface-mix]")), "rejects bare percentage regression on 2D segment");
+    assert.ok(mixBad.some((e) => e.includes("[no-bg-as-3d-highlight]")), "rejects mixing 3D highlight toward --naut-bg instead of --naut-3d-light");
+
+    const mixOk = checkCssDesignRules({
+      "styles/base/stage-timeline.css": `
+        .naut-seg.naut-worked { stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-worked-mix, 52%), var(--naut-bg)); }
+        .naut-3d-top { fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-3d-light, var(--naut-bg))); }
+        .naut-seg-3d.is-occluding { --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 26%, var(--naut-bg)); }
+      `,
+    }, zeroCapCfg);
+    assert.deepEqual(mixOk, []);
+
+    const realContracts = checkVisualThemeContracts({
+      cssFiles: {
+        "styles/base/tokens.css": tokensCss,
+        "styles/base/primitives.css": fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "base", "primitives.css"), "utf8"),
+        "styles/base/stage-timeline.css": stageCss,
+        "styles/views/spiral.css": spiralCss,
+        "styles/views/overview-dial.css": overviewDialCss,
+        "styles/views/focus.css": fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "focus.css"), "utf8"),
+      },
+      jsFiles: {
+        "core/visual-themes.js": fs.readFileSync(path.join(ROOT_DIR, "src", "core", "visual-themes.js"), "utf8"),
+        "ui/overview/dial-3d-render.js": fs.readFileSync(path.join(ROOT_DIR, "src", "ui", "overview", "dial-3d-render.js"), "utf8"),
+        "ui/spiral/canvas-25d.js": fs.readFileSync(path.join(ROOT_DIR, "src", "ui", "spiral", "canvas-25d.js"), "utf8"),
+        "ui/export/primitives.js": fs.readFileSync(path.join(ROOT_DIR, "src", "ui", "export", "primitives.js"), "utf8"),
+      },
+    });
+    assert.deepEqual(realContracts, [], `real codebase contracts pass cleanly: ${realContracts.join("; ")}`);
+
+    // Simulated regressions: heavy 84% workedMix + auto-dark drift + stage-only scope + 2D muddy opacity + token drift
+    const badTokens = tokensCss
+      .replace("--naut-3d-worked-mix: 52%;", "--naut-3d-worked-mix: 84%;")
+      .replace('.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root', ".naut-svg-stage");
+    const badThemesJs = fs.readFileSync(path.join(ROOT_DIR, "src", "core", "visual-themes.js"), "utf8")
+      .replace("workedMix: 0.52,", "workedMix: 0.84,")
+      .replace("dark: INK_DARK_MATERIAL,", "dark: { ...INK_DARK_MATERIAL, workedMix: 0.64 },");
+    const badStage = stageCss.replace(
+      ".naut-done-event { opacity: 0.42; }",
+      ".naut-seg.naut-worked { opacity: 0.45; } .naut-done-event { opacity: 0.42; }",
+    );
+    const badContracts = checkVisualThemeContracts({
+      cssFiles: {
+        "styles/base/tokens.css": badTokens,
+        "styles/base/primitives.css": ".naut-root { color: var(--naut-text); }",
+        "styles/base/stage-timeline.css": badStage,
+        "styles/views/spiral.css": spiralCss,
+        "styles/views/overview-dial.css": overviewDialCss.replace("var(--naut-3d-done-mix, 66%)", "72%"),
+        "styles/views/focus.css": fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "focus.css"), "utf8"),
+      },
+      jsFiles: {
+        "core/visual-themes.js": badThemesJs,
+        "ui/overview/dial-3d-render.js": "// detached",
+        "ui/spiral/canvas-25d.js": fs.readFileSync(path.join(ROOT_DIR, "src", "ui", "spiral", "canvas-25d.js"), "utf8"),
+        "ui/export/primitives.js": "export const SVG_INLINE_PROPS = [];",
+      },
+    });
+    for (const tag of ["[airy-paper-bounds]", "[auto-dark-parity]", "[full-panel-theme-scope]", "[theme-token-sync]", "[2d-25d-continuity]", "[shared-25d-material-source]"]) {
+      assert.ok(badContracts.some((e) => e.includes(tag)), `contract check flags ${tag}`);
+    }
+  }
 
   // 7. True Black-Box CLI E2E against real repo + clean/mutated temp workspaces (both legacy styles.css and modular src/styles/)
   const realCli = spawnSync(process.execPath, [scriptPath], { cwd: ROOT_DIR, encoding: "utf8" });

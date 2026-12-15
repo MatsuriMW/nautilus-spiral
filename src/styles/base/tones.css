@@ -1,103 +1,27 @@
-/* 跨视图统一语义色调映射：所有 2D/2.5D 螺旋段、列表行、状态圆点、引导标签与聚焦卷轴共用 --naut-tone，
-   后续新增或调整状态色只需在此维护一处映射（状态色排在基础类之后，保证进行/完成/搁置等状态覆盖生效） */
+/* 跨视图统一语义色调映射：通过视口无关的 [data-naut-tone] 统一提供 --naut-tone，
+   使基础样式层对具体视图类名完全无感（状态色排在基础类之后，保证进行/完成/搁置等状态覆盖生效） */
 
-.naut-seg.naut-event,
-.naut-seg-3d.naut-event,
-.naut-row.is-event,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-event { --naut-tone: var(--naut-event); }
-
-.naut-seg.naut-task,
-.naut-seg-3d.naut-task,
-.naut-row.is-task,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-task { --naut-tone: var(--naut-task); }
-
-.naut-seg.naut-prio,
-.naut-seg-3d.naut-prio,
-.naut-row.is-prio,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-prio { --naut-tone: var(--naut-prio); }
-
-.naut-seg.naut-main,
-.naut-seg-3d.naut-main,
-.naut-row.is-main,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-main { --naut-tone: var(--naut-main); }
-
-.naut-seg.naut-review,
-.naut-seg-3d.naut-review,
-.naut-row.is-review,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-review { --naut-tone: var(--naut-review); }
-
-.naut-seg.naut-game-seg,
-.naut-seg-3d.naut-game-seg,
-.naut-row.is-game,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-game { --naut-tone: var(--naut-game); }
-
-.naut-seg.naut-done,
-.naut-seg-3d.naut-done,
-.naut-row.is-done { --naut-tone: var(--naut-done); }
+[data-naut-tone="event"] { --naut-tone: var(--naut-event); }
+[data-naut-tone="task"] { --naut-tone: var(--naut-task); }
+[data-naut-tone="prio"] { --naut-tone: var(--naut-prio); }
+[data-naut-tone="main"] { --naut-tone: var(--naut-main); }
+[data-naut-tone="review"] { --naut-tone: var(--naut-review); }
+[data-naut-tone="game"] { --naut-tone: var(--naut-game); }
+[data-naut-tone="done"] { --naut-tone: var(--naut-done); }
 
 /* 任务关键词状态色（与 Agent Deck keyword.css 完全一致） */
-.naut-seg.naut-kw-todo,
-.naut-seg-3d.naut-kw-todo,
-.naut-row.is-kw-todo,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-todo { --naut-tone: var(--naut-kw-todo); }
-
-.naut-seg.naut-kw-doing,
-.naut-seg-3d.naut-kw-doing,
-.naut-row.is-kw-doing,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-doing { --naut-tone: var(--naut-kw-doing); }
-
-.naut-seg.naut-kw-done,
-.naut-seg-3d.naut-kw-done,
-.naut-row.is-kw-done,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-done { --naut-tone: var(--naut-kw-done); }
-
-.naut-seg.naut-kw-paused,
-.naut-seg-3d.naut-kw-paused,
-.naut-row.is-kw-paused,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-paused { --naut-tone: var(--naut-kw-paused); }
-
-.naut-seg.naut-kw-waiting,
-.naut-seg-3d.naut-kw-waiting,
-.naut-row.is-kw-waiting,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-waiting { --naut-tone: var(--naut-kw-waiting); }
-
-.naut-seg.naut-kw-suspended,
-.naut-seg-3d.naut-kw-suspended,
-.naut-row.is-kw-suspended,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-suspended { --naut-tone: var(--naut-kw-suspended); }
-
-.naut-seg.naut-kw-toreview,
-.naut-seg-3d.naut-kw-toreview,
-.naut-row.is-kw-toreview,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-toreview { --naut-tone: var(--naut-kw-toreview); }
-
-.naut-seg.naut-kw-needok,
-.naut-seg-3d.naut-kw-needok,
-.naut-row.is-kw-needok,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-needok { --naut-tone: var(--naut-kw-needok); }
-
-.naut-seg.naut-kw-errored,
-.naut-seg-3d.naut-kw-errored,
-.naut-row.is-kw-errored,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-errored { --naut-tone: var(--naut-kw-errored); }
-
-.naut-seg.naut-kw-hitlimit,
-.naut-seg-3d.naut-kw-hitlimit,
-.naut-row.is-kw-hitlimit,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-hitlimit { --naut-tone: var(--naut-kw-hitlimit); }
-
-.naut-seg.naut-kw-queued,
-.naut-seg-3d.naut-kw-queued,
-.naut-row.is-kw-queued,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-queued { --naut-tone: var(--naut-kw-queued); }
-
-.naut-seg.naut-kw-delegated,
-.naut-seg-3d.naut-kw-delegated,
-.naut-row.is-kw-delegated,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-delegated { --naut-tone: var(--naut-kw-delegated); }
+[data-naut-tone="kw-todo"] { --naut-tone: var(--naut-kw-todo); }
+[data-naut-tone="kw-doing"] { --naut-tone: var(--naut-kw-doing); }
+[data-naut-tone="kw-done"] { --naut-tone: var(--naut-kw-done); }
+[data-naut-tone="kw-paused"] { --naut-tone: var(--naut-kw-paused); }
+[data-naut-tone="kw-waiting"] { --naut-tone: var(--naut-kw-waiting); }
+[data-naut-tone="kw-suspended"] { --naut-tone: var(--naut-kw-suspended); }
+[data-naut-tone="kw-toreview"] { --naut-tone: var(--naut-kw-toreview); }
+[data-naut-tone="kw-needok"] { --naut-tone: var(--naut-kw-needok); }
+[data-naut-tone="kw-errored"] { --naut-tone: var(--naut-kw-errored); }
+[data-naut-tone="kw-hitlimit"] { --naut-tone: var(--naut-kw-hitlimit); }
+[data-naut-tone="kw-queued"] { --naut-tone: var(--naut-kw-queued); }
+[data-naut-tone="kw-delegated"] { --naut-tone: var(--naut-kw-delegated); }
 
 /* 已完成主线融合色调（压过普通 DONE） */
-.naut-seg.naut-main-done,
-.naut-seg-3d.naut-main-done,
-.naut-row.is-main.is-done,
-:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-main-done { --naut-tone: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }
+[data-naut-tone="main-done"] { --naut-tone: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done)); }

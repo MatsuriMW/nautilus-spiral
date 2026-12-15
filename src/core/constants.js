@@ -1,5 +1,6 @@
 import { getHooks } from "./hooks.js";
 import { normVaultPath } from "./path-utils.js";
+import { DEFAULT_VISUAL_THEME } from "./visual-themes.js";
 import { t } from "../i18n/index.js";
 
 export const VIEW_TYPE = "nautilus-spiral";
@@ -44,6 +45,8 @@ export const SPIRAL_DEFAULT_JOURNAL_POLICY = {
 
 export const SPIRAL_AI_ANCHOR_COMMENT = "<!-- agent-deck:ai-anchor -->";
 
+export const DEFAULT_SCHEDULE = Object.freeze({ id: "late", dayStart: 8, dayEnd: 28, dayCutoff: 4 });
+
 export function normalizeSpiralJournalPolicy(raw, { legacyAutoCreate = true } = {}) {
   const src = raw && typeof raw === "object" ? raw : {};
   const mode = src.mode === "auto" || src.mode === "manual" ? src.mode : (legacyAutoCreate === false ? "manual" : "auto");
@@ -75,9 +78,9 @@ export function isSameJournalPolicy(a, b) {
 
 export function createDefaults() {
   return {
-    dayStart: 7,
-    dayEnd: 24,
-    dayCutoff: 0,
+    dayStart: DEFAULT_SCHEDULE.dayStart,
+    dayEnd: DEFAULT_SCHEDULE.dayEnd,
+    dayCutoff: DEFAULT_SCHEDULE.dayCutoff,
     defaultDur: 15,
     journalAuto: true,
     folder: t("config.journal"),
@@ -149,6 +152,7 @@ export function createDefaults() {
     spiralDepth25d: false,
     spiralFocusNow: false,
     spiral25dAngle: "iso",
+    visualTheme: DEFAULT_VISUAL_THEME,
     showSpiralLabels: "auto",
     exportRedactPersonNames: true,
     exportRedactNames: "",
@@ -160,6 +164,7 @@ export function createDefaults() {
     requireMainGoal: true,
     customSchedulePresets: [],
     welcomeGuideVersion: "",
+    scheduleCheckin: { firstDay: "", shown: false, dismissed: false },
     updateCheck: true,
     updateCheckLastAt: 0,
     updateSkippedVersion: "",
@@ -344,13 +349,14 @@ export const KW_RANK = ["DONE", "FAILED", "CANCELLED", "DELEGATED", "DOING", "SU
 
 export function getUpNextMenuGroups() {
   return [[
+    ["DONE", t("ai.done_done")],
+    ["CANCELLED", t("ai.cancelled_cancelled")],
+    ["FAILED", t("ai.failed_failed")],
+    ["SUSPENDED", t("ai.suspended_suspended")],
     ["TODO", t("ai.todo_to_do")],
     ["DOING", t("ai.doing_doing")],
-    ["DONE", t("ai.done_done")],
     ["PAUSED", t("ai.paused_paused")],
     ["WAITING", t("ai.waiting_waiting")],
-    ["SUSPENDED", t("ai.suspended_suspended")],
-    ["CANCELLED", t("ai.cancelled_cancelled")],
   ]];
 }
 export const UP_NEXT_MENU_GROUPS = getUpNextMenuGroups();

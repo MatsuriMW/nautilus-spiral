@@ -332,10 +332,14 @@ export function normalizePersistedSeg(seg, cfg) {
 
 export function parseDuration(text) {
   let m;
-  if ((m = /(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![a-zA-Z])/.exec(text))) return Math.round(+m[1] * 60 + +m[2]);
+  if ((m = /(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![a-zA-Z])/.exec(text))) {
+    const d = Math.round(+m[1] * 60 + +m[2]);
+    return d > 0 ? d : null;
+  }
   if ((m = /(\d+(?:\.\d+)?)\s*(?:[~～\-–到至]\s*(\d+(?:\.\d+)?)\s*)?(hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![a-zA-Z])/.exec(text))) {
     const v = m[2] ? +m[2] : +m[1];
-    return Math.round(/h|小时/.test(m[3]) ? v * 60 : v);
+    const d = Math.round(/h|小时/.test(m[3]) ? v * 60 : v);
+    return d > 0 ? d : null;
   }
   if ((m = /([一两二三四五六])个?(半)?小时/.exec(text))) return CN_NUM[m[1]] * 60 + (m[2] ? 30 : 0);
   if (/(?<![\d一两二三四五六七八九十]个?)半个?小时(?!候)/.test(text)) return 30;
@@ -465,9 +469,20 @@ export function cleanLabel(s) {
     .trim();
 }
 
+function validPositiveSegs(segs) {
+  const valid = [];
+  for (const seg of segs || []) {
+    if (!Array.isArray(seg) || seg.length < 2) continue;
+    const a = seg[0], b = seg[1];
+    if (Number.isFinite(a) && Number.isFinite(b) && b > a) valid.push([a, b]);
+  }
+  valid.sort((x, y) => x[0] - y[0]);
+  return valid;
+}
+
 export function unionSegs(segs) {
   const out = [];
-  for (const [a, b] of [...segs].sort((x, y) => x[0] - y[0])) {
+  for (const [a, b] of validPositiveSegs(segs)) {
     const last = out[out.length - 1];
     if (last && a <= last[1]) last[1] = Math.max(last[1], b);
     else out.push([a, b]);
@@ -477,7 +492,7 @@ export function unionSegs(segs) {
 
 export function unionMin(segs) {
   let min = 0, end = -Infinity;
-  for (const [a, b] of [...segs].sort((x, y) => x[0] - y[0])) {
+  for (const [a, b] of validPositiveSegs(segs)) {
     if (b > end) {
       min += b - Math.max(a, end);
       end = b;

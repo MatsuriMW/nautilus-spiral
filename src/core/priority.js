@@ -14,19 +14,19 @@ import {
   TODOS_HEAD_RE,
   TODOS_KID_RE,
   TODOS_KW_RE,
+  ignoredPriorityRanges,
   inRanges,
   indW,
-  inlineCodeRanges,
   isMarkText,
   stripCr,
-  stripInlineCode,
+  stripPriorityIgnored,
   withLineCr,
 } from "./tokens.js";
 
 const isShortKwAllowed = (rawKw) => rawKw.length > 2 || rawKw === rawKw.toUpperCase();
 
 export function prioShort(s, re) {
-  if (PRIO_TAG_RE.test(stripInlineCode(s))) return null;
+  if (PRIO_TAG_RE.test(stripPriorityIgnored(s))) return null;
   const k = re.exec(s);
   if (!k || !isShortKwAllowed(k[1])) return null;
   const r = s.slice(k[0].length);
@@ -42,7 +42,7 @@ export function prioShort(s, re) {
 }
 
 export function stripFuzzyPrioLead(s) {
-  if (PRIO_TAG_RE.test(stripInlineCode(s))) return null;
+  if (PRIO_TAG_RE.test(stripPriorityIgnored(s))) return null;
   let lead = "", leadLen = 0;
   for (let i = 0; i < 3; i++) {
     const lm = PRIO_LEAD_PART_RE.exec(s.slice(leadLen));
@@ -100,7 +100,7 @@ export function analyzePriorityLine(raw, inTodos = false) {
   if (!m) return null;
   const [, listPrefix, stamp = "", rest] = m;
   if (/^-{3,}\s*$/.test(rest) || isMarkText(rest)) return null;
-  if (PRIO_TAG_RE.test(stripInlineCode(rest))) return null;
+  if (PRIO_TAG_RE.test(stripPriorityIgnored(rest))) return null;
   const head = `${listPrefix}${stamp}`, headLen = head.length;
   const cb = CHECKBOX_RE.exec(rest);
   if (cb) {
@@ -153,8 +153,8 @@ export function expandPriorityLine(raw, inTodos = false) {
     if (!m) return null;
     const rest = m[3];
     if (/^-{3,}\s*$/.test(rest) || isMarkText(rest)) return null;
-    if (PRIO_TAG_RE.test(stripInlineCode(rest))) {
-      const codeRanges = inlineCodeRanges(s);
+    if (PRIO_TAG_RE.test(stripPriorityIgnored(rest))) {
+      const codeRanges = ignoredPriorityRanges(s);
       const next = s.replace(PRIO_TAG_G_RE, (tag, p, off) => (inRanges(off, off + tag.length, codeRanges) ? tag : `[#${p.toUpperCase()}]`));
       return next !== s ? next : null;
     }
@@ -197,7 +197,7 @@ export function findPriorityTokens(text) {
         } else if (line.trim() && !BLOCK_ID_RE.test(line)) {
           todoStack.length = 0;
         }
-        const codeRanges = inlineCodeRanges(line);
+        const codeRanges = ignoredPriorityRanges(line);
         let lineHasExplicit = false;
         PRIO_TAG_G_RE.lastIndex = 0;
         let tm;
@@ -226,7 +226,7 @@ export function taskPriority(raw, inTodos = false) {
   const clean = stripCr(raw);
   const a = analyzePriorityLine(clean, inTodos);
   if (a) return a.prio;
-  const m = PRIO_TAG_RE.exec(stripInlineCode(clean));
+  const m = PRIO_TAG_RE.exec(stripPriorityIgnored(clean));
   return m ? m[1].toUpperCase() : "";
 }
 
@@ -253,12 +253,12 @@ export function toPriority(raw, prio, bareTask = false) {
         head += lm[0];
         rest = rest.slice(lm[0].length);
       }
-      if (!PRIO_TAG_RE.test(stripInlineCode(rest))) {
+      if (!PRIO_TAG_RE.test(stripPriorityIgnored(rest))) {
         const fp = stripFuzzyPrioLead(rest);
         if (fp) rest = fp.rest;
       }
     }
-    const codeRanges = inlineCodeRanges(rest);
+    const codeRanges = ignoredPriorityRanges(rest);
     rest = rest.replace(PRIO_TAG_G_RE, (tag, _p, off) => (inRanges(off, off + tag.length, codeRanges) ? tag : "")).replace(/\s{2,}/g, " ").trimStart();
     const target = ["A", "B", "C"].includes(String(prio || "").toUpperCase()) ? String(prio).toUpperCase() : "";
     return target ? `${head}[#${target}]${rest ? " " + rest : ""}` : `${head}${rest}`;

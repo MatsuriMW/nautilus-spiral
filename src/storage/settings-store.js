@@ -1,6 +1,7 @@
 import { REMOVED_SETTINGS, createDefaults, isSameJournalPolicy, normalizeSpiralJournalPolicy } from "../core/constants.js";
 import { hasNonSteamPollingConfig } from "../core/game-core.js";
 import { trimSlash } from "../core/tokens.js";
+import { normalizeScheduleCheckin } from "../core/welcome-guide.js";
 
 export const SETTINGS_SCHEMA_VERSION = 2;
 
@@ -19,6 +20,7 @@ export const STATE_KEYS = Object.freeze([
   "pinnedTasks",
   "reviewReasons",
   "welcomeGuideVersion",
+  "scheduleCheckin",
   "updateCheckLastAt",
   "updateSkippedVersion",
 ]);
@@ -71,8 +73,20 @@ export function migrateSettingsPayload(raw, defaults = createDefaults()) {
   }
 
   const rawConfig = src?.config && typeof src.config === "object" ? src.config : src;
-  if (rawConfig && !("dayCutoff" in rawConfig) && !("dayCutoff" in (src || {})) && mergedFlat.dayEnd > 24) {
-    mergedFlat.dayCutoff = Math.max(0, mergedFlat.dayEnd - 24);
+  if (rawConfig && !("dayCutoff" in rawConfig) && !("dayCutoff" in (src || {}))) {
+    if (mergedFlat.dayEnd > 24) {
+      mergedFlat.dayCutoff = Math.max(0, mergedFlat.dayEnd - 24);
+    } else if ("dayEnd" in rawConfig || "dayEnd" in (src || {})) {
+      mergedFlat.dayCutoff = 0;
+    }
+  }
+  const rawState = src?.state && typeof src.state === "object" ? src.state : src;
+  const hasSavedCheckin = Boolean((rawState && "scheduleCheckin" in rawState) || (src && "scheduleCheckin" in src));
+  const hasSavedSchedule = Boolean(rawConfig && ("dayStart" in rawConfig || "dayEnd" in rawConfig || "dayCutoff" in rawConfig));
+  if (!hasSavedCheckin && hasSavedSchedule) {
+    mergedFlat.scheduleCheckin = { firstDay: "", shown: false, dismissed: true };
+  } else {
+    mergedFlat.scheduleCheckin = normalizeScheduleCheckin(mergedFlat.scheduleCheckin);
   }
   if (rawConfig && !("journalAuto" in rawConfig) && !("journalAuto" in (src || {}))) {
     const f = trimSlash(mergedFlat.folder);

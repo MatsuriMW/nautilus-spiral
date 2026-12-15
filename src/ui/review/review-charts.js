@@ -23,13 +23,13 @@ function slugKey(data) {
 }
 
 function attachCardHeader(card, title, { doc, onExport, actionBtn } = {}) {
-  const h = card.createDiv({ cls: "naut-rev-card-h naut-rev-card-h-row" });
+  const h = card.createDiv({ cls: "naut-card-h naut-rev-card-h-row" });
   h.createSpan({ cls: "naut-rev-card-title", text: title });
   if (actionBtn || typeof onExport === "function") {
     const acts = h.createDiv({ cls: "naut-rev-card-acts" });
     if (actionBtn) {
       const btn = acts.createEl("button", {
-        cls: "naut-ov-mini-btn",
+        cls: "naut-mini-btn",
         text: actionBtn.label,
         attr: { type: "button" },
       });
@@ -169,7 +169,7 @@ export function renderProjectAlignmentChart(parent, { data, maturity, cfg, plugi
   const gates = maturity.gates;
   const projects = data.agentInsights?.projects || [];
   const isAiHero = gates.ai.ready && projects.length > 0;
-  const card = parent.createDiv({ cls: `naut-rev-card naut-rev-hero-card${wide ? " is-wide" : ""}` });
+  const card = parent.createDiv({ cls: `naut-card naut-rev-card naut-rev-hero-card${wide ? " is-wide" : ""}` });
 
   const aiRows = isAiHero ? collapseProjectsTop6(projects) : [];
   const hasManualPlan = aiRows.some((r) => (r.mainlineMin || 0) + (r.plannedMin || 0) > 0);
@@ -283,16 +283,16 @@ export function renderProjectAlignmentChart(parent, { data, maturity, cfg, plugi
       if (hasDelta) {
         const deltaCell = rowEl.createSpan({ cls: "naut-rev-proj-delta-cell" });
         if (p.key !== AI_PROJ_OTHER_KEY) {
-          if (p.isNew) deltaCell.createSpan({ cls: "naut-rev-delta is-new", text: t("reviewView.proj_delta_new") });
+          if (p.isNew) deltaCell.createSpan({ cls: "naut-pill naut-rev-delta is-new", text: t("reviewView.proj_delta_new") });
           else if (p.deltaPct != null && Math.abs(p.deltaPct) >= 15) {
             const capped = Math.max(-99, Math.min(999, p.deltaPct));
-            deltaCell.createSpan({ cls: `naut-rev-delta ${capped > 0 ? "is-up" : "is-down"}`, text: `${capped > 0 ? "+" : ""}${capped}%` });
+            deltaCell.createSpan({ cls: `naut-pill naut-rev-delta ${capped > 0 ? "is-up" : "is-down"}`, text: `${capped > 0 ? "+" : ""}${capped}%` });
           }
         }
       }
       if (showBoardBtn) {
         const bBtn = rowEl.createEl("button", {
-          cls: "naut-ov-mini-btn naut-rev-proj-board-btn",
+          cls: "naut-mini-btn naut-rev-proj-board-btn",
           text: t("reviewView.open_project_board"),
           attr: { type: "button", title: `${p.name} · ${t(boardReady ? "reviewView.sig_jump_board" : "deckPrompt.board_requires_tip")}` },
         });

@@ -87,6 +87,7 @@ export function createDial3dController({
   let cachedMeshKey = "";
   let cachedActiveProj = { rank: -1, isOther: false, active: false };
   let cachedPalette = null;
+  let cachedPaletteKey = "";
   let hullDirty = true;
   let cachedCssSize = 0;
   let cachedZoomLabEl = null;
@@ -149,7 +150,14 @@ export function createDial3dController({
     }
   };
 
-  const getPalette = () => cachedPalette || (cachedPalette = readOverviewDialPalette(win, dialWrap));
+  const getPalette = () => {
+    const key = `${doc.body?.dataset?.nautTheme || "paper"}|${doc.body?.classList?.contains?.("theme-dark") ? 1 : 0}`;
+    if (!cachedPalette || cachedPaletteKey !== key) {
+      cachedPalette = readOverviewDialPalette(win, dialWrap);
+      cachedPaletteKey = key;
+    }
+    return cachedPalette;
+  };
 
   const formatSegTip = (d0, sg) => {
     const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
@@ -563,7 +571,7 @@ export function createDial3dController({
 
   return {
     mountToggle(subbar) {
-      const seg = subbar.createSpan({ cls: "naut-ov-seg" });
+      const seg = subbar.createSpan({ cls: "naut-seg-ctrl" });
       const b2d = seg.createEl("button", { cls: !state.dial3d ? "is-on" : "", text: t("overview.mode_2d"), attr: { type: "button" } });
       const b3d = seg.createEl("button", { cls: state.dial3d ? "is-on" : "", text: t("overview.mode_3d"), attr: { type: "button", title: t("overview.tip_mode_3d") } });
       b2d.onclick = () => setMode(false);

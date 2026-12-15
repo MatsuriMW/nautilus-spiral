@@ -379,7 +379,11 @@ export function hasNonSteamPollingConfig(gameProcs, gameFrontApps) {
   return extractNonSteamKeywords(gameProcs).length > 0 || splitList(gameFrontApps).length > 0;
 }
 
-const normGameName = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, "");
+const normGameName = (s) => {
+  const clean = String(s || "").trim().toLowerCase();
+  const alnum = clean.replace(/[^\p{L}\p{N}]+/gu, "");
+  return alnum || clean.replace(/\s+/g, "");
+};
 
 /**
  * Merge Steam-derived day segments with process-polled segments.
@@ -438,8 +442,10 @@ export function resolveGameRange({ start, end, explicitNext = false }, cfg) {
 export function formatGameJournalLine(seg) {
   const start = formatGameClock(seg.startMin, false);
   const end = formatGameClock(seg.endMin, seg.startMin < 1440);
+  const isFullDay = Math.round(seg.endMin) - Math.round(seg.startMin) >= 1440;
+  const endTok = isFullDay && end !== "24:00" ? `次日 ${end}` : end;
   const name = String(seg.name || "").replace(/[\r\n]+/g, " ").trim();
-  return `- DONE ${start}-${end} ${GAME_MARK}${name}`;
+  return `- DONE ${start}-${endTok} ${GAME_MARK}${name}`;
 }
 
 /**

@@ -1,5 +1,6 @@
 import * as OB from "obsidian";
 import { getLocale, isZh, t } from "../i18n/index.js";
+import { VIEW_TYPE } from "../core/constants.js";
 import {
   buildSanitizedDebugInfo,
   checkLatestRelease,
@@ -12,6 +13,9 @@ import {
   WELCOME_GUIDE_IMAGE_BASE,
   WELCOME_GUIDE_PATH,
   buildWelcomeGuideMarkdown,
+  isDefaultLateSchedule,
+  normalizeScheduleCheckin,
+  shouldActivateScheduleCheckin,
   shouldAutoOpenWelcomeGuide,
 } from "../core/welcome-guide.js";
 import { hostManagesPluginUpdates } from "../host/capabilities.js";
@@ -381,4 +385,72 @@ export function registerVisibilityLifecycle(plugin, onWake, {
   const cleanup = () => { cleanVis?.(); cleanHide?.(); };
   if (typeof plugin.register === "function") plugin.register(cleanup);
   return cleanup;
+}
+
+export function isLeftSpiralLeaf(plugin, leaf) {
+  if (!leaf?.view || leaf.view.getViewType?.() !== VIEW_TYPE) return false;
+  const leftSplit = plugin?.app?.workspace?.leftSplit;
+  return !leftSplit || !leaf.getRoot || leaf.getRoot() === leftSplit;
+}
+
+export function recordScheduleCheckinFirstDay(plugin) {
+  const cfg = plugin?.settings;
+  if (!cfg || plugin._unloaded || typeof plugin.today !== "function") return null;
+  const st = normalizeScheduleCheckin(cfg.scheduleCheckin);
+  if (st.dismissed || st.firstDay) {
+    cfg.scheduleCheckin = st;
+    return st;
+  }
+  if (!isDefaultLateSchedule(cfg)) {
+    cfg.scheduleCheckin = { ...st, dismissed: true };
+    plugin.saveSoon?.();
+    return cfg.scheduleCheckin;
+  }
+  const todayYmd = plugin.today()?.format?.("YYYY-MM-DD") || "";
+  if (!todayYmd) return st;
+  cfg.scheduleCheckin = { ...st, firstDay: todayYmd };
+  plugin.saveSoon?.();
+  return cfg.scheduleCheckin;
+}
+
+export function dismissScheduleCheckin(plugin, { save = true, refresh = true } = {}) {
+  const cfg = plugin?.settings;
+  if (!cfg) return false;
+  const st = normalizeScheduleCheckin(cfg.scheduleCheckin);
+  if (st.dismissed) return false;
+  cfg.scheduleCheckin = { ...st, dismissed: true };
+  if (save) plugin.saveSoon?.();
+  for (const v of plugin.views?.() || []) {
+    v._lastRenderKey = null;
+    v._lastPastRenderKey = null;
+    if (refresh) v.render?.({ force: true });
+  }
+  return true;
+}
+
+export function handleLeftSpiralPanelVisit(plugin, leaf = null) {
+  const cfg = plugin?.settings;
+  if (!cfg || plugin._unloaded || plugin._suppressVisitCheckin || typeof plugin.today !== "function") return false;
+  const targetLeaf = leaf || plugin.views?.()?.[0]?.leaf || null;
+  if (!isLeftSpiralLeaf(plugin, targetLeaf)) return false;
+  const st = recordScheduleCheckinFirstDay(plugin);
+  if (!st) return false;
+  const todayYmd = plugin.today()?.format?.("YYYY-MM-DD") || "";
+  if (!shouldActivateScheduleCheckin(cfg, todayYmd)) return false;
+  cfg.scheduleCheckin = { ...st, shown: true };
+  plugin.saveSoon?.();
+  for (const v of plugin.views?.() || []) {
+    v._lastRenderKey = null;
+    v._lastPastRenderKey = null;
+    v.render?.({ force: true });
+  }
+  return true;
+}
+
+export function registerScheduleCheckinLifecycle(plugin) {
+  if (!plugin?.app?.workspace?.on || typeof plugin.registerEvent !== "function") return;
+  plugin.registerEvent(plugin.app.workspace.on("active-leaf-change", (leaf) => {
+    if (!plugin._layoutReady || plugin._unloaded) return;
+    if (isLeftSpiralLeaf(plugin, leaf)) handleLeftSpiralPanelVisit(plugin, leaf);
+  }));
 }

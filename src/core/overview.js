@@ -60,7 +60,11 @@ export function halfHourBinsForSeg(a, b) {
   return out;
 }
 
-export const winLen = ([s, e]) => ((e - s) % 1440 + 1440) % 1440;
+export const winLen = ([s, e]) => {
+  const diff = e - s;
+  if (diff >= 1440) return 1440;
+  return ((diff % 1440) + 1440) % 1440;
+};
 export const inWin = (tm, w) => ((tm - w[0]) % 1440 + 1440) % 1440 <= winLen(w);
 
 /**

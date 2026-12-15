@@ -262,6 +262,14 @@ const { ROOT_DIR } = require("./helpers.cjs");
     for (const [gKey, gVal] of Object.entries(m.gates)) {
       assert.equal(gVal.ready, true, `gate ${gKey} should be ready in mature hybrid scenario`);
     }
+    const levKpi = m.headlineMetrics.find((k) => k.id === "leverage");
+    assert.ok(levKpi && levKpi.help, "leverage KPI carries structured help popover metadata");
+    assert.ok(levKpi.help.btnTitle && levKpi.help.title && levKpi.help.foot, "leverage help includes btnTitle, title, and foot");
+    assert.equal(levKpi.help.rows.length, 4, "leverage help contains 4 explanation rows");
+    assert.ok(
+      levKpi.help.rows[0][1].includes("40h") && levKpi.help.rows[0][1].includes("30h") && levKpi.help.rows[0][1].includes("×2.3"),
+      "leverage formula row renders live agentTotal, aiWallTotal, and ratio",
+    );
     assert.equal(m.modules.monthStream, undefined);
     assert.equal(m.modules.unlockStrip, "hidden", "no unlock hints needed when all gates pass");
     assert.equal(m.defaultOverviewView, "stream");

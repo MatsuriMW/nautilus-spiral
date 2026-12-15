@@ -1,6 +1,8 @@
 import * as OB from "obsidian";
+import { t } from "../i18n/index.js";
+import { VISUAL_THEMES, normalizeVisualTheme } from "../core/visual-themes.js";
 import { clearHostTimeout, setHostTimeout } from "../host/capabilities.js";
-import { sanitizeExportFilename, triggerBlobDownload } from "./export/primitives.js";
+import { setVisualTheme } from "./theme-tokens.js";
 
 export const svgEl = (tag, attrs, parent, doc) => {
   const targetDoc = doc || parent?.ownerDocument || document;
@@ -217,7 +219,7 @@ export function ensureSpiralDefs(svg, { prefix = "naut", hatch = false, dots = f
 /**
  * Mount a viewport-clamped floating tooltip on `doc.body` with `show`, `hide`, and `destroy` controls.
  */
-export function createFloatingTip(doc, cls = "naut-ov-tip") {
+export function createFloatingTip(doc, cls = "naut-float-tip") {
   const el = doc.createElement("div");
   el.className = cls;
   el.style.display = "none";
@@ -252,6 +254,89 @@ export function showMenuAtEvent(menu, e) {
   if (typeof menu.showAtPosition === "function" && Number.isFinite(e?.clientX) && Number.isFinite(e?.clientY)) {
     menu.showAtPosition({ x: e.clientX, y: e.clientY });
   }
+}
+
+/**
+ * Open a standardized Obsidian context menu, hiding any active hover tooltip and prepending a disabled header.
+ */
+export function createContextMenu(view, e, headerText = "") {
+  e?.preventDefault?.();
+  e?.stopPropagation?.();
+  view?._hideDotTip?.();
+  const menu = new OB.Menu();
+  if (headerText) {
+    menu.addItem((mi) => {
+      mi.setTitle(headerText);
+      if (typeof mi.setDisabled === "function") mi.setDisabled(true);
+    });
+    menu.addSeparator();
+  }
+  return menu;
+}
+
+/**
+ * Populate visual theme preset menu items into an Obsidian Menu or submenu.
+ */
+export function populateVisualThemeMenuItems(targetMenu, plugin, doc = null) {
+  if (!targetMenu || !plugin) return;
+  const cur = normalizeVisualTheme(plugin.settings?.visualTheme);
+  for (const item of VISUAL_THEMES) {
+    targetMenu.addItem((mi) => {
+      mi.setTitle(t(item.nameKey));
+      if (cur === item.id && typeof mi.setChecked === "function") mi.setChecked(true);
+      mi.onClick(() => setVisualTheme(plugin, item.id, doc));
+    });
+  }
+}
+
+/**
+ * Open a lightweight Obsidian Menu to switch between Nautilus visual theme presets directly from any toolbar.
+ */
+export function openVisualThemeMenu({ ev, anchorEl = null, plugin, doc = null } = {}) {
+  if (!plugin || typeof OB.Menu !== "function") return;
+  const menu = new OB.Menu();
+  populateVisualThemeMenuItems(menu, plugin, doc);
+  if (anchorEl && typeof anchorEl.getBoundingClientRect === "function" && typeof menu.showAtPosition === "function") {
+    const r = anchorEl.getBoundingClientRect();
+    menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+  } else {
+    showMenuAtEvent(menu, ev);
+  }
+}
+
+/**
+ * Mount a compact palette button that opens the Nautilus visual theme menu anchored to itself.
+ */
+export function mountVisualThemeButton({ parent, cls = "", plugin, doc = null, signal = null } = {}) {
+  if (!parent || !plugin) return null;
+  const targetDoc = doc || parent.ownerDocument || (typeof document !== "undefined" ? document : null);
+  const label = t("spiral.visual_theme_btn");
+  const btn = typeof parent.createEl === "function"
+    ? parent.createEl("button", { cls, attr: { type: "button", title: label, "aria-label": label } })
+    : (() => {
+      if (typeof targetDoc?.createElement !== "function") return null;
+      const el = targetDoc.createElement("button");
+      el.type = "button";
+      if (cls) el.className = cls;
+      el.title = label;
+      el.setAttribute?.("aria-label", label);
+      parent.appendChild(el);
+      return el;
+    })();
+  if (!btn) return null;
+  if (typeof OB.setIcon === "function") {
+    OB.setIcon(btn, "palette");
+    if (!btn.childNodes?.length && !btn.querySelector?.("svg")) btn.textContent = "◐";
+  } else {
+    btn.textContent = "◐";
+  }
+  const onClick = (ev) => {
+    ev?.stopPropagation?.();
+    openVisualThemeMenu({ ev, anchorEl: btn, plugin, doc: targetDoc });
+  };
+  if (typeof btn.addEventListener === "function") btn.addEventListener("click", onClick, signal ? { signal } : undefined);
+  else btn.onclick = onClick;
+  return btn;
 }
 
 /**
@@ -365,62 +450,4 @@ export function bindContextMenu(target, handler, opts) {
   if (!target || typeof handler !== "function" || typeof target.addEventListener !== "function") return;
   target.addEventListener("contextmenu", handler);
   bindTouchContextMenu(target, handler, opts);
-}
-
-/**
- * Save an exported image/video Blob or byte buffer to the Obsidian vault attachment folder
- * on mobile/tablet hosts (where `<a download>` is unreliable in WebViews), or trigger a browser download on desktop.
- */
-export async function saveExportFile({ plugin = null, doc = null, blob = null, bytes = null, dataUrlFallback = null, filename = "nautilus-export.png" } = {}) {
-  const cleanName = sanitizeExportFilename(filename);
-  const vault = plugin?.app?.vault;
-  if (plugin?.host?.isDesktop?.() === false && typeof vault?.createBinary === "function") {
-    let buf = null;
-    if (ArrayBuffer.isView(bytes)) buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-    else if (bytes instanceof ArrayBuffer) buf = bytes;
-    else if (blob && typeof blob.arrayBuffer === "function") buf = await blob.arrayBuffer();
-    if (buf) {
-      let savePath = cleanName;
-      if (typeof plugin.app?.fileManager?.getAvailablePathForAttachment === "function") {
-        savePath = String((await plugin.app.fileManager.getAvailablePathForAttachment(cleanName)) || cleanName).replace(/^\/+/, "");
-      }
-      const slash = savePath.lastIndexOf("/");
-      if (slash > 0) {
-        const dir = savePath.slice(0, slash);
-        if (!vault.getAbstractFileByPath?.(dir) && typeof vault.createFolder === "function") {
-          await vault.createFolder(dir).catch(() => {});
-        }
-      }
-      await vault.createBinary(savePath, buf);
-      return { ok: true, savedPath: savePath, via: "vault" };
-    }
-  }
-  const ok = triggerBlobDownload({ doc, blob, dataUrlFallback, filename: cleanName });
-  return { ok, savedPath: cleanName, via: "download" };
-}
-
-/**
- * Copy an exported PNG to the system clipboard, falling back to native Web Share on mobile/tablet hosts.
- */
-export async function shareOrCopyExportImage({ plugin = null, doc = null, blob = null, bytes = null, filename = "nautilus-spiral.png" } = {}) {
-  if (await plugin?.host?.writeClipboardImage?.(bytes)) {
-    return { ok: true, via: "clipboard" };
-  }
-  if (plugin?.host?.isDesktop?.() === false && blob) {
-    const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
-    const nav = win?.navigator || (typeof navigator !== "undefined" ? navigator : null);
-    const FileCtor = win?.File || null;
-    if (nav && typeof nav.share === "function" && FileCtor) {
-      const fileObj = new FileCtor([blob], sanitizeExportFilename(filename), { type: blob.type || "image/png" });
-      if (typeof nav.canShare !== "function" || nav.canShare({ files: [fileObj] })) {
-        try {
-          await nav.share({ files: [fileObj], title: fileObj.name });
-          return { ok: true, via: "share" };
-        } catch (err) {
-          if (err?.name === "AbortError") return { ok: false, cancelled: true, via: "share" };
-        }
-      }
-    }
-  }
-  return { ok: false, via: "clipboard" };
 }

@@ -37,6 +37,7 @@ function walkJsFiles(dir) {
     priority,
     schedule,
     spiralMath,
+    spiral2d,
     projection25d,
     spiral25d,
     spiralScene,
@@ -52,6 +53,7 @@ function walkJsFiles(dir) {
     pinnedTasks,
     aiCore,
     gameCore,
+    visualThemes,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
@@ -60,6 +62,7 @@ function walkJsFiles(dir) {
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/priority.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/schedule.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-math.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-2d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/projection-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-scene.js")).href),
@@ -75,6 +78,7 @@ function walkJsFiles(dir) {
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/pinned-tasks.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/ai-core.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/game-core.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/visual-themes.js")).href),
   ]);
 
   setLocale("zh");
@@ -253,6 +257,51 @@ function walkJsFiles(dir) {
   // 3b. 2.5D projection, workload relief slices (AI/human/note pulses, stable scale, ruler & angle)
   assert.equal(constants.createDefaults().spiralDepth25d, false);
   assert.equal(constants.createDefaults().spiral25dAngle, "iso");
+  assert.equal(constants.createDefaults().visualTheme, "paper");
+
+  assert.equal(visualThemes.normalizeVisualTheme("INK-DARK"), "ink-dark");
+  assert.equal(visualThemes.normalizeVisualTheme("unknown"), "paper");
+  {
+    const paperL = visualThemes.resolveVisualThemeMaterial("paper", false);
+    const paperD = visualThemes.resolveVisualThemeMaterial("paper", true);
+    const inkInLightHost = visualThemes.resolveVisualThemeMaterial("ink-dark", false);
+    const inkInDarkHost = visualThemes.resolveVisualThemeMaterial("ink-dark", true);
+    const parchL = visualThemes.resolveVisualThemeMaterial("parchment", false);
+    const vividL = visualThemes.resolveVisualThemeMaterial("vivid", false);
+    assert.equal(paperL.isDarkSurface, false);
+    assert.equal(paperL.workedMix, 0.52);
+    assert.equal(paperL.doneMix, 0.66);
+    assert.equal(paperL.planMix, 0.84);
+    assert.equal(paperD.isDarkSurface, true);
+    assert.equal(inkInLightHost.isDarkSurface, true, "ink-dark forces dark stage surface even in light Obsidian");
+    assert.equal(inkInLightHost.workedMix, 0.72);
+    for (const k of [
+      "lightHex", "shadeHex", "planMix", "workedMix", "doneMix", "wallOut", "wallIn", "wallCap",
+      "ridgeMix", "ridgeAlpha", "lightStrength",
+      "overviewMix", "overviewSatBoost", "overviewLightBoost", "overviewWallOut", "overviewWallIn", "overviewWallCap",
+    ]) {
+      assert.equal(paperD[k], inkInDarkHost[k], `auto-dark default paper matches ink-dark on ${k}`);
+    }
+    assert.equal(parchL.workedMix, 0.54);
+    assert.equal(vividL.workedMix, 0.76);
+    assert.equal(paperL.overviewMix, 0.88);
+    assert.equal(paperL.overviewWallOut, 0.84);
+  }
+  {
+    const liftedAi = projection25d.liftCssColorHsl("#d97757", 0.16, 0.11);
+    const [lr, lg, lb] = projection25d.parseCssColorToRgb(liftedAi);
+    assert.ok(lr > lg && lg > lb, "liftCssColorHsl preserves warm coral channel order");
+    const gray = projection25d.liftCssColorHsl("#8b919d", 0.25, 0.08);
+    const [gr, gg, gb] = projection25d.parseCssColorToRgb(gray);
+    assert.ok(Math.max(gr, gg, gb) - Math.min(gr, gg, gb) <= 22, "liftCssColorHsl avoids over-saturating near-gray fallbacks");
+    assert.equal(projection25d.liftCssColorHsl("not-a-color", 0.1, 0.1), "not-a-color");
+  }
+  {
+    const kLeft = projection25d.computeSliceLightK(10, 50, 10, 60, 25, 50, 25, 60, true);
+    const kRight = projection25d.computeSliceLightK(25, 50, 25, 60, 10, 50, 10, 60, true);
+    assert.ok(kLeft > 0.5 && kLeft <= 1, "left-facing outer wall receives positive key light");
+    assert.ok(kRight < -0.5 && kRight >= -1, "right-facing outer wall receives negative shade factor");
+  }
   const [px25, py25] = spiralMath.projectSpiral25d(210, 240, 0, { c: 160, pitch: spiralMath.SPIRAL_25D_PITCH });
   const [ux25, uy25] = spiralMath.unprojectSpiral25d(px25, py25, { c: 160, pitch: spiralMath.SPIRAL_25D_PITCH });
   assert.ok(Math.abs(ux25 - 210) < 1e-9 && Math.abs(uy25 - 240) < 1e-9, "2.5D ground unprojection must round-trip");
@@ -440,6 +489,7 @@ function walkJsFiles(dir) {
     });
     const skOpts = { start: 600, end: 660, laneOffset: 0, extruded: true, activeEnd: 660, geom: skGeom, workload: skWl, c: 160, pitch: 0.68, maxZ: 44 };
     const skeleton = spiral25d.buildSpiral25dSliceSkeleton(skOpts);
+    assert.ok(skeleton.runs[0].m < Math.ceil(60 / 3), `adaptive flat-plateau simplification compacts 60m span (${skeleton.runs[0].m} < 20)`);
     for (const testYaw of [0, 1.1]) {
       assert.deepEqual(
         spiral25d.projectSpiral25dSlices(skeleton, { c: 160, pitch: 0.68, yaw: testYaw, zoom: 1 }),
@@ -447,6 +497,32 @@ function walkJsFiles(dir) {
         `skeleton projection matches buildSpiral25dSlices at yaw=${testYaw}`,
       );
     }
+
+    const projectedSlices = spiral25d.projectSpiral25dSlices(skeleton, { c: 160, pitch: 0.68, yaw: 0, zoom: 1 });
+    const extrudedSlice = projectedSlices.find((s) => !s.flat);
+    assert.ok(extrudedSlice, "expected extruded slice from skeleton projection");
+    assert.ok(
+      Number.isFinite(extrudedSlice.minX) && extrudedSlice.minX <= extrudedSlice.maxX
+        && Number.isFinite(extrudedSlice.minY) && extrudedSlice.minY <= extrudedSlice.maxY,
+      "extruded slice includes finite 2D screen bounding box",
+    );
+    assert.ok(Number.isFinite(extrudedSlice.lightK) && Math.abs(extrudedSlice.lightK) <= 1, "extruded slice emits bounded lightK");
+    const hoveredTarget = [{ flat: false, sortY: 100, minX: 200, maxX: 230, minY: 80, maxY: 120 }];
+    assert.equal(
+      spiral25d.isSliceOccludingTarget({ flat: false, sortY: 160, minX: 50, maxX: 90, minY: 90, maxY: 130 }, hoveredTarget),
+      false,
+      "foreground slice on opposite side without X overlap should not be marked occluding",
+    );
+    assert.equal(
+      spiral25d.isSliceOccludingTarget({ flat: false, sortY: 140, minX: 210, maxX: 240, minY: 95, maxY: 135 }, hoveredTarget),
+      true,
+      "foreground slice overlapping hovered screen box should be marked occluding",
+    );
+    assert.equal(
+      spiral25d.isSliceOccludingTarget({ flat: false, sortY: 90, minX: 210, maxX: 240, minY: 95, maxY: 135 }, hoveredTarget),
+      false,
+      "slice painted behind hovered slice should not be marked occluding",
+    );
 
     assert.ok(reliefScene.mesh25d && reliefScene.mesh25d.segments.length === reliefScene.segments.length, "2.5D scene exposes mesh25d");
     const flat2dCheck = spiralScene.buildSpiralScene({
@@ -554,48 +630,215 @@ function walkJsFiles(dir) {
   assert.ok(flatMixedGame.slices25d.every((sl) => sl.flat && sl.zMax === 0), "overlapping game segment stays flat");
   assert.ok(flatMixedWork.slices25d.every((sl) => (sl.zBotAvg || 0) === 0), "flat segment never lifts overlapping extruded task");
 
-  // 2D view overlap radial sub-bands: visible & individually clickable
-  const ov2dA = { kind: "task", state: "done", label: "主任务", segments: [[600, 660]], actual: [600, 660], doneAt: 660 };
-  const ov2dB = { kind: "task", state: "done", label: "重叠任务1", segments: [[615, 635]], actual: [615, 635], doneAt: 635 };
-  const ov2dC = { kind: "task", state: "done", label: "重叠任务2", segments: [[640, 655]], actual: [640, 655], doneAt: 655 };
-  const ov2dSolo = { kind: "task", state: "done", label: "独立任务", segments: [[720, 750]], actual: [720, 750], doneAt: 750 };
-  const ov2dPairScene = spiralScene.buildSpiralScene({
-    dayKey: "2026-11-28",
-    items: [ov2dA, ov2dB, ov2dSolo],
-    plan: { free: [[660, 720], [750, 900]], queue: [], suspended: [] },
-    orphans: [],
-    cfg: { ...cfg, spiralDepth25d: false },
-    bounds: {},
-    now: 710,
-    dayRel: 0,
-  });
-  const seg2dA = ov2dPairScene.segments.find((s) => s.item === ov2dA);
-  const seg2dB = ov2dPairScene.segments.find((s) => s.item === ov2dB);
-  const seg2dSolo = ov2dPairScene.segments.find((s) => s.item === ov2dSolo);
-  assert.equal(seg2dA.overlapLanes, 2, "2 overlapping DONE tasks split into 2 lanes in 2D");
-  assert.equal(seg2dB.overlapLanes, 2);
-  assert.ok(seg2dA.strokeWidth < 9 && seg2dB.strokeWidth === seg2dA.strokeWidth, "sub-band strokeWidth narrows to fit cleanly");
-  assert.ok(Math.abs(seg2dA.laneOffset - seg2dB.laneOffset) >= seg2dA.strokeWidth + 1.0, "overlapping 2D bands stay non-overlapping");
-  assert.notEqual(seg2dA.d, seg2dB.d, "overlapping 2D segments emit distinct SVG paths");
-  assert.equal(seg2dSolo.laneOffset, 0, "non-overlapping task stays centered");
-  assert.equal(seg2dSolo.strokeWidth, undefined, "non-overlapping task retains default full width");
+  // 2D view B+C: dominant main band + outer concurrency contours, stream rail, golden 2-turn folding & packed AI lanes
+  {
+    const ov2dA = { kind: "task", state: "done", label: "主任务", segments: [[600, 660]], actual: [600, 660], doneAt: 660 };
+    const ov2dB = { kind: "task", state: "done", label: "重叠任务1", segments: [[615, 635]], actual: [615, 635], doneAt: 635 };
+    const ov2dC = { kind: "task", state: "done", label: "重叠任务2", segments: [[640, 655]], actual: [640, 655], doneAt: 655 };
+    const ov2dSolo = { kind: "task", state: "done", label: "独立任务", segments: [[720, 750]], actual: [720, 750], doneAt: 750 };
+    const ov2dPairScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: [ov2dA, ov2dB, ov2dSolo],
+      plan: { free: [[660, 720], [750, 900]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, spiralDepth25d: false },
+      bounds: {},
+      now: 710,
+      dayRel: 0,
+    });
+    const seg2dA = ov2dPairScene.segments.find((s) => s.item === ov2dA);
+    const seg2dB = ov2dPairScene.segments.find((s) => s.item === ov2dB);
+    const seg2dSolo = ov2dPairScene.segments.find((s) => s.item === ov2dSolo);
+    assert.equal(seg2dA.role2d, "main", "dominant task remains unbroken on 2D main band");
+    assert.equal(seg2dA.slices2d.length, 1, "dominant task emits single unbroken main ribbon");
+    assert.equal(seg2dA.slices2d[0].kind, "main");
+    assert.match(seg2dA.slices2d[0].d, /^M .+ Z$/);
+    assert.equal(seg2dB.role2d, "contour", "overlapping secondary task steps cleanly onto outer contour");
+    assert.equal(seg2dB.slices2d[0].kind, "contour");
+    assert.equal(seg2dB.slices2d[0].level, 1);
+    assert.ok(seg2dB.slices2d[0].drIn > seg2dA.slices2d[0].drOut, "contour halo sits cleanly outside main band");
+    assert.equal(seg2dSolo.role2d, "main");
+    assert.equal(seg2dSolo.slices2d[0].kind, "main");
 
-  const ov2dThreeScene = spiralScene.buildSpiralScene({
-    dayKey: "2026-11-28",
-    items: [ov2dA, ov2dB, ov2dC],
-    plan: { free: [[660, 900]], queue: [], suspended: [] },
-    orphans: [],
-    cfg: { ...cfg, spiralDepth25d: false },
-    bounds: {},
-    now: 710,
-    dayRel: 0,
-  });
-  const triA = ov2dThreeScene.segments.find((s) => s.item === ov2dA);
-  const triB = ov2dThreeScene.segments.find((s) => s.item === ov2dB);
-  const triC = ov2dThreeScene.segments.find((s) => s.item === ov2dC);
-  assert.equal(triA.overlapLanes, 2, "non-overlapping sub-tasks reuse second band instead of expanding to 3 lanes");
-  assert.equal(triB.overlapLane, triC.overlapLane);
-  assert.notEqual(triA.overlapLane, triB.overlapLane);
+    const ov2dThreeScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: [ov2dA, ov2dB, ov2dC],
+      plan: { free: [[660, 900]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, spiralDepth25d: false },
+      bounds: {},
+      now: 710,
+      dayRel: 0,
+    });
+    const triA = ov2dThreeScene.segments.find((s) => s.item === ov2dA);
+    const triB = ov2dThreeScene.segments.find((s) => s.item === ov2dB);
+    const triC = ov2dThreeScene.segments.find((s) => s.item === ov2dC);
+    assert.equal(triA.role2d, "main");
+    assert.equal(triB.slices2d[0].level, 1);
+    assert.equal(triC.slices2d[0].level, 1, "disjoint secondary tasks reuse contour level 1");
+
+    // Long overlapping background stream promotes to outer companion rail while solo 6h task or event stays on main
+    const bgLongAuto = { kind: "task", state: "done", auto: true, label: "后台长流", segments: [[480, 1409]], actual: [480, 1409], doneAt: 1409 };
+    const dayWork = { kind: "task", state: "done", label: "主线开发", segments: [[540, 720]], actual: [540, 720], doneAt: 720, mainA: true };
+    const longEvent = { kind: "event", state: "done", label: "全天会议", start: 480, end: 960 };
+    const streamScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: [bgLongAuto, dayWork, longEvent],
+      plan: { free: [[720, 900]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, dayStart: 8, dayEnd: 24, spiralDepth25d: false },
+      bounds: {},
+      now: 1000,
+      dayRel: 0,
+    });
+    const streamSeg = streamScene.segments.find((s) => s.item === bgLongAuto);
+    const evSeg = streamScene.segments.find((s) => s.item === longEvent);
+    assert.equal(streamSeg.role2d, "stream", "long overlapping background task promotes to outer stream rail");
+    assert.equal(streamSeg.slices2d[0].kind, "stream");
+    assert.equal(streamSeg.streamDots?.length, 2);
+    assert.equal(evSeg.role2d, "main", "fixed events never demote to stream rail");
+
+    const soloLongTask = { kind: "task", state: "done", label: "独立长任务", segments: [[540, 900]], actual: [540, 900], doneAt: 900 };
+    const soloLongScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: [soloLongTask],
+      plan: { free: [[900, 960]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, dayStart: 8, dayEnd: 24, spiralDepth25d: false },
+      bounds: {},
+      now: 1000,
+      dayRel: 0,
+    });
+    assert.equal(soloLongScene.segments[0].role2d, "main", "non-overlapping long task stays on main band");
+
+    // Heavy 6-way simultaneous concurrency stays inside radial pitch budget without squashing main band
+    const heavyItems = Array.from({ length: 6 }, (_, idx) => ({
+      kind: "task",
+      state: "done",
+      label: `并发任务${idx}`,
+      segments: [[600, 720]],
+      actual: [600, 720],
+      doneAt: 720,
+      ...(idx === 0 ? { mainA: true } : {}),
+    }));
+    const heavyScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-11-28",
+      items: heavyItems,
+      plan: { free: [[720, 900]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: { ...cfg, dayStart: 8, dayEnd: 24, spiralDepth25d: false },
+      bounds: {},
+      now: 1000,
+      dayRel: 0,
+    });
+    assert.ok(heavyScene.tracks.trackWidth >= 10.5, `bold main band preserved under 6-way concurrency (${heavyScene.tracks.trackWidth})`);
+    assert.ok(
+      heavyScene.geometry.metrics2d.outerReach + heavyScene.geometry.metrics2d.innerReach < heavyScene.geometry.metrics2d.pitch,
+      "outer contour + inner AI reach strictly fit within turn pitch",
+    );
+
+    // Golden 2-turn folding for sparse post-midnight tasks vs dense overnight retention
+    const sparseLateCfg = { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 0, spiralDepth25d: false };
+    const midTask1 = { kind: "task", state: "done", label: "界面颜色设计吐槽", segments: [[2, 26]], actual: [2, 26], doneAt: 26 };
+    const midTask2 = { kind: "task", state: "done", label: "继续往下做", segments: [[3, 26]], actual: [3, 26], doneAt: 26 };
+    const dayTask = { kind: "task", state: "done", label: "白天主力", segments: [[600, 720]], actual: [600, 720], doneAt: 720 };
+    const foldedScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-12-15",
+      items: [midTask1, midTask2, dayTask],
+      plan: { free: [[720, 1200]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: sparseLateCfg,
+      bounds: {},
+      now: 900,
+      dayRel: -1,
+    });
+    assert.deepEqual(foldedScene.bounds, { S: 0, E: 1920, S1: 480, E1: 1920, S0: 480, E0: 1920, expanded: true });
+    assert.deepEqual(foldedScene.geometry.dialBounds, { S: 480, E: 1920 });
+    assert.equal(foldedScene.geometry.metrics2d.turns, 2);
+    assert.ok(foldedScene.geometry.metrics2d.pitch >= 45);
+    assert.ok(foldedScene.tracks.overflowBefore, "sparse midnight tasks emit docked overflowBefore badge");
+    assert.equal(foldedScene.tracks.overflowBefore.count, 2);
+    assert.equal(foldedScene.tracks.overflowBefore.totalMin, 24);
+    assert.ok(Number.isFinite(foldedScene.tracks.overflowBefore.x) && Number.isFinite(foldedScene.tracks.overflowBefore.y));
+    assert.equal(foldedScene.segments.some((s) => s.item === midTask1 || s.item === midTask2), false, "folded tasks move to capsule badge");
+
+    const denseEarlyTask = { kind: "task", state: "done", label: "通宵上线", segments: [[60, 420]], actual: [60, 420], doneAt: 420 };
+    const unfoldedScene = spiralScene.buildSpiralScene({
+      dayKey: "2026-12-15",
+      items: [denseEarlyTask, dayTask],
+      plan: { free: [[720, 1200]], queue: [], suspended: [] },
+      orphans: [],
+      cfg: sparseLateCfg,
+      bounds: {},
+      now: 900,
+      dayRel: -1,
+    });
+    assert.deepEqual(unfoldedScene.geometry.dialBounds, { S: 60, E: 1920 }, "dense early work (>120m) stays unfolded on dial");
+    assert.equal(unfoldedScene.tracks.overflowBefore, null);
+
+    // Disjoint AI agents pack onto lane 0
+    const packedAi = spiral2d.packSpiral2dAiLanes([
+      ["claude", { segs: [[500, 560]] }],
+      ["codex", { segs: [[600, 660]] }],
+      ["workbuddy", { segs: [[700, 760]] }],
+    ], { dialS: 480, dialE: 1920, maxLanes: 3 });
+    assert.equal(packedAi.laneCount, 1);
+    assert.ok(packedAi.arcs.every((a) => a.lane === 0));
+
+    // Cross-day projection remains intact beyond autoLogState's 14-day window via crossDaySids & shortSids
+    const { ReadOnlySnapshotAgentDeckAdapter } = require("../src/protocol/agent-deck.js");
+    const { crossDayRefCount, deckCrossDaySig, isCrossDaySession, projectDeckWork } = require("../src/core/deck-work.js");
+    const oldSid = "11111111-2222-3333-4444-555555555555";
+    const oldShortSid = "abc123defg";
+    const snapAdapter = new ReadOnlySnapshotAgentDeckAdapter({
+      days: {
+        "2026_11_01": {
+          wall: 40,
+          segs: [[600, 640]],
+          list: [{ sid: oldSid, agent: "claude", title: "历史跨日会", out: 200, fresh: 50, segs: [[600, 640]] }],
+        },
+        "2026_11_02": {
+          wall: 20,
+          segs: [[900, 920]],
+          list: [{ sid: oldSid, agent: "claude", title: "历史跨日会", out: 100, fresh: 20, segs: [[900, 920]] }],
+        },
+      },
+      autoLogState: {}, // expired past 14-day window
+      shortSids: { [oldSid]: oldShortSid },
+    });
+    const deckSnap = snapAdapter.getAiUsageSnapshot();
+    const { projectAiDay } = require("../src/core/ai-core.js");
+    const d1Day = projectAiDay(deckSnap.days["2026_11_01"], cfg);
+    assert.equal(d1Day.crossDaySids[oldSid], oldShortSid);
+    assert.equal(isCrossDaySession(d1Day, oldSid), true);
+    assert.equal(isCrossDaySession(d1Day, "missing-sid"), false);
+    assert.equal(crossDayRefCount(d1Day), 1);
+    assert.notEqual(
+      cacheSig.fingerprintAiDay(d1Day),
+      cacheSig.fingerprintAiDay({ ...d1Day, crossDaySids: {} }),
+      "fingerprintAiDay invalidates when crossDaySids changes even without deckBlockKeys",
+    );
+    assert.ok(deckCrossDaySig(d1Day).includes(oldShortSid));
+
+    const d1Lines = [
+      "- DONE 🤖 历史跨日会 ^oldblk1",
+      `\t- 🔗 [Claude：历史跨日会](claude://resume?session=${oldSid})`,
+      "\t- ⏱ 10:00–10:40、次日 15:00–15:20 · 共 1h · Claude <!-- ad-clock:deadbeef -->",
+    ];
+    const d1Items = journal.parseJournal(d1Lines.join("\n"), cfg);
+    const d1Cont = projectDeckWork(d1Items, d1Lines, d1Day);
+    assert.deepEqual(d1Cont, []);
+    assert.deepEqual(d1Items[0].clock.segs, [[600, 640]], "origin day slices back to origin-day segments even without autoLogState");
+
+    const d2Day = projectAiDay(deckSnap.days["2026_11_02"], cfg);
+    const d2Lines = [
+      `- 📎 续聊 [[2026_11_01#^oldblk1|历史跨日会]] · 15:00–15:20 · Claude <!-- ad-cont:${oldShortSid}:cafe1234 -->`,
+    ];
+    const d2Cont = projectDeckWork([], d2Lines, d2Day);
+    assert.equal(d2Cont.length, 1);
+    assert.equal(d2Cont[0].continuationSid, oldSid);
+    assert.deepEqual(d2Cont[0].segs, [[900, 920]]);
+  }
   assert.notEqual(
     cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: false } }),
     cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: true } }),
@@ -603,6 +846,10 @@ function walkJsFiles(dir) {
   assert.notEqual(
     cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: true, spiral25dAngle: "iso" } }),
     cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, spiralDepth25d: true, spiral25dAngle: "high" } }),
+  );
+  assert.notEqual(
+    cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, visualTheme: "paper" } }),
+    cacheSig.pastDayRenderSig({ dayKey: "2026-11-28", cfg: { ...cfg, visualTheme: "ink-dark" } }),
   );
 
   // 2D spiralGeometry & buildSpiralScene always render at default 0° orientation even if stale cam25d is passed
@@ -1792,6 +2039,53 @@ function walkJsFiles(dir) {
     assert.ok(withListedTip.includes("09:00") && withListedTip.includes("18:00"));
     const emptyDayTip = overviewMod.formatOverviewDayTip({ date: "2026-12-15", wd: 1, humanMin: 0, doneN: 0, aiMin: 0, mainTotal: 0, mainDone: 0, has: true });
     assert.notEqual(emptyDayTip, overviewMod.formatOverviewDayTip({ date: "2026-12-15", wd: 1, humanMin: 0, doneN: 0, aiMin: 0, mainTotal: 0, mainDone: 0, has: true }, { showEmptyTimeHint: false }));
+
+    // 10. Lossless updateTaskFields, appendSubstepLine, and reorderTaskSubtree
+    {
+      const rawLine = "- TODO [#B] Old task 30m 50% ^abc-12 %%note%% ← 2026-12-14\r";
+      const updated = journal.updateTaskFields(rawLine, {
+        title: "Refined task",
+        start: 10 * 60,
+        end: 11 * 60 + 15,
+        priority: "A",
+      });
+      assert.ok(updated.endsWith("\r"), "preserves CRLF");
+      assert.ok(updated.startsWith("- TODO [#A] 10:00-11:15 Refined task"), updated);
+      assert.ok(updated.includes("50%") && updated.includes("^abc-12") && updated.includes("%%note%%") && updated.includes("← 2026-12-14"), updated);
+
+      const cleared = journal.updateTaskFields("- TODO 10:00-11:15 Refined task\r", { clearRange: true, duration: 45 });
+      assert.equal(cleared, "- TODO Refined task 45m\r");
+      assert.equal(journal.updateTaskFields("- DONE 10:00 写周报", { title: "写周报 v2" }), "- DONE 10:00 写周报 v2");
+      assert.equal(journal.updateTaskFields("- 10:00-11:00 会议", { title: "例会" }), "- 10:00-11:00 例会");
+      assert.equal(journal.updateTaskFields("- [x] 10:00-11:00 写周报", { title: "写周报 v2" }), "- [x] 10:00-11:00 写周报 v2");
+
+      const docLines = [
+        "- TODO First task 30m",
+        "  - DONE Existing step",
+        "- TODO Second task 45m",
+        "- TODO Third task 1h",
+      ];
+      const withSub = journal.appendSubstepLine(docLines, 0, "Added substep", "A");
+      assert.deepEqual(withSub, [
+        "- TODO First task 30m",
+        "  - DONE Existing step",
+        "  - TODO [#A] Added substep",
+        "- TODO Second task 45m",
+        "- TODO Third task 1h",
+      ]);
+
+      const movedDown = journal.reorderTaskSubtree(withSub, 0, 4);
+      assert.deepEqual(movedDown, [
+        "- TODO Second task 45m",
+        "- TODO Third task 1h",
+        "- TODO First task 30m",
+        "  - DONE Existing step",
+        "  - TODO [#A] Added substep",
+      ]);
+
+      const movedUp = journal.reorderTaskSubtree(movedDown, 2, 0);
+      assert.deepEqual(movedUp, withSub);
+    }
   }
 
   console.log("PASS unit-core: pure core isolation, buildSpiralScene ViewModel, label policy/scale, pomodoro, journal, CRLF, update-check, chip-list, and review passed");

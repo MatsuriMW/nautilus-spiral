@@ -4,7 +4,7 @@ import { AI_AGENTS } from "../../core/constants.js";
 import { aiAgentColor, dayAgentKeys, fmtTok } from "../../core/ai-core.js";
 import { resolveToneClass } from "../../core/spiral-scene.js";
 import { clock, clockDay, clockRange, dur, elapsedText, signed } from "../../core/time.js";
-import { appendPriorityBadge } from "../../editor/priority-dom.js";
+import { classifySectionTimeLayout, createTaskRow, resolveRowAutoGlyph, sectionNeedsGlyphSlot } from "../task-row.js";
 
 export class StatusModal extends OB.Modal {
   constructor(app, plugin, data) {
@@ -75,20 +75,36 @@ export class StatusModal extends OB.Modal {
       }));
 
       const sec = (title, n) => rise(contentEl.createDiv({ cls: "naut-st-sec" })).createSpan({ text: n != null ? `${title} ${n}` : title });
-      const row = (cls, left, label, right, item, prio = null) => {
-        const r = rise(contentEl.createDiv({ cls: `naut-st-row ${cls}` }));
-        r.createSpan({ cls: "naut-st-left", text: left });
-        const lb = r.createSpan({ cls: "naut-st-label" });
-        if (prio) appendPriorityBadge(lb, prio);
-        lb.appendText(label);
-        const rt = r.createSpan({ cls: "naut-st-right", text: right });
-        if (item) r.onclick = () => go(item);
-        return rt;
+      const row = ({ cls, left, label, right, item, prio = null, glyph = null, timeless = false, timeLayoutCls = "", reserveGlyphSlot = false }) => {
+        const { durEl } = createTaskRow(contentEl, {
+          cls: `naut-st-row ${cls}`,
+          timeLayoutCls,
+          timeless,
+          time: left,
+          timeCls: "naut-st-left",
+          glyph,
+          reserveGlyphSlot,
+          label,
+          labelCls: "naut-st-label",
+          priority: prio,
+          dur: right,
+          durCls: "naut-st-right",
+          placeFn: rise,
+          onclick: item ? () => go(item) : null,
+        });
+        return durEl;
       };
       this.timers = [];
       if (d.doing.length) sec(t("modals.doing"), d.doing.length);
       for (const x of d.doing) {
-        const el = row("is-doing" + (x.auto ? " is-auto" : ""), "", short(x.item.label), "", x.item, x.item.priority);
+        const el = row({
+          cls: "is-doing" + (x.auto ? " is-auto" : ""),
+          left: "",
+          label: short(x.item.label),
+          right: "",
+          item: x.item,
+          prio: x.item.priority,
+        });
         if (x.since) this.timers.push(() => el.setText(elapsedText(Date.now() - x.since)));
         else el.setText(x.spent >= 1 ? t("review.done_tpl", { v0: dur(x.spent) }) : t("modals.in_progress"));
       }
@@ -97,14 +113,49 @@ export class StatusModal extends OB.Modal {
         ...d.events.map((e) => ({ at: Math.max(e.start, d.now), kind: "event", item: e, right: clockRange(e.start, e.end) })),
         ...d.next.map((tk) => ({ at: tk.segments[tk.workedN][0], kind: tk.prio ? "prio" : "task", item: tk, right: tk.remaining < tk.dur - 1 ? t("modals.left_tpl", { v0: dur(tk.remaining) }) : dur(tk.dur) })),
       ].sort((a, b) => a.at - b.at).slice(0, 6);
+      const upcomingTimes = upcoming.map((u) => ({
+        time: u.kind === "event" && u.item.start <= d.now ? t("modals.now") : clockDay(u.kind === "event" ? u.item.start : u.at),
+      }));
+      const upcomingTimeLayout = classifySectionTimeLayout(upcomingTimes);
+      const upcomingHasPaused = sectionNeedsGlyphSlot(upcoming);
       if (upcoming.length) sec(t("modals.up_next"));
-      for (const u of upcoming) {
+      upcoming.forEach((u, idx) => {
         const tone = resolveToneClass(u.item);
         const cls = tone && tone !== `is-${u.kind}` ? `is-${u.kind} ${tone}` : `is-${u.kind}`;
-        row(cls, u.kind === "event" && u.item.start <= d.now ? t("modals.now") : clockDay(u.kind === "event" ? u.item.start : u.at), (u.item.paused ? "⏸ " : "") + short(u.item.label), u.right, u.item, u.item.priority);
+        row({
+          cls,
+          timeLayoutCls: upcomingTimeLayout,
+          left: upcomingTimes[idx].time,
+          glyph: resolveRowAutoGlyph(u),
+          reserveGlyphSlot: upcomingHasPaused,
+          label: short(u.item.label),
+          right: u.right,
+          item: u.item,
+          prio: u.item.priority,
+        });
+      });
+      if (d.over.length) {
+        row({
+          cls: "is-over",
+          timeless: true,
+          left: "",
+          glyph: { glyph: "—", kind: "over", quiet: false },
+          label: t("modals.won_t_fit_tpl", { v0: d.over.length, v1: d.over.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.over.length > 3 ? "…" : "" }),
+          right: "",
+          item: d.over[0],
+        });
       }
-      if (d.over.length) row("is-over", "—", t("modals.won_t_fit_tpl", { v0: d.over.length, v1: d.over.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.over.length > 3 ? "…" : "" }), "", d.over[0]);
-      if (d.suspended.length) row("is-paused", "💤", t("modals.parked_tpl", { v0: d.suspended.length, v1: d.suspended.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.suspended.length > 3 ? "…" : "" }), "", d.suspended[0]);
+      if (d.suspended.length) {
+        row({
+          cls: "is-paused",
+          timeless: true,
+          left: "",
+          glyph: { glyph: "💤", kind: "suspended", quiet: false },
+          label: t("modals.parked_tpl", { v0: d.suspended.length, v1: d.suspended.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.suspended.length > 3 ? "…" : "" }),
+          right: "",
+          item: d.suspended[0],
+        });
+      }
       if (!d.doing.length && !upcoming.length && !d.over.length) rise(contentEl.createDiv({ cls: "naut-st-empty", text: t("modals.nothing_else_scheduled_today") }));
 
       sec(t("modals.today"));

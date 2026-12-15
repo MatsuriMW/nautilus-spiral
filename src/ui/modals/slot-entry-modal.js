@@ -72,16 +72,16 @@ export class SpiralSlotEntryModal extends OB.Modal {
       done: "modals.entry_mode_done",
     };
 
-    const titleRow = contentEl.createDiv({ cls: "naut-bounds-row" });
-    titleRow.createSpan({ cls: "naut-bounds-name", text: t("modals.entry_content_label") });
+    const titleRow = contentEl.createDiv({ cls: "naut-modal-row" });
+    titleRow.createSpan({ cls: "naut-modal-label", text: t("modals.entry_content_label") });
     const titleInp = titleRow.createEl("input", {
       type: "text",
       cls: "naut-preset-name-inp",
       attr: { placeholder: t("modals.entry_content_placeholder") },
     });
 
-    const timeRow = contentEl.createDiv({ cls: "naut-bounds-row" });
-    const timeLabel = timeRow.createSpan({ cls: "naut-bounds-name" });
+    const timeRow = contentEl.createDiv({ cls: "naut-modal-row" });
+    const timeLabel = timeRow.createSpan({ cls: "naut-modal-label" });
     const timeInp = timeRow.createEl("input", {
       type: "text",
       cls: "naut-preset-name-inp",
@@ -89,13 +89,13 @@ export class SpiralSlotEntryModal extends OB.Modal {
 
     const presetsEl = contentEl.createDiv({ cls: "naut-actual-presets" });
 
-    const prioRow = contentEl.createDiv({ cls: "naut-bounds-row" });
-    prioRow.createSpan({ cls: "naut-bounds-name", text: t("modals.entry_priority_label") });
+    const prioRow = contentEl.createDiv({ cls: "naut-modal-row" });
+    prioRow.createSpan({ cls: "naut-modal-label", text: t("modals.entry_priority_label") });
     const prioBar = prioRow.createDiv({ cls: "naut-slot-pills naut-slot-prio" });
     const prioBtns = new Map();
 
     const previewEl = contentEl.createDiv({ cls: "naut-proj-note naut-slot-preview" });
-    const err = contentEl.createDiv({ cls: "naut-bounds-err" });
+    const err = contentEl.createDiv({ cls: "naut-modal-err" });
 
     const resolveRangeFromInput = () => {
       const parsed = parseActualTimeInput(timeInp.value, cfg);
@@ -256,7 +256,7 @@ export class SpiralSlotEntryModal extends OB.Modal {
     titleInp.addEventListener("keydown", onEnter);
     timeInp.addEventListener("keydown", onEnter);
 
-    const bar = contentEl.createDiv({ cls: "naut-ai-sess-btns" });
+    const bar = contentEl.createDiv({ cls: "naut-modal-actions" });
     bar.createEl("button", { cls: "mod-cta", text: t("modals.save") }).onclick = save;
     bar.createEl("button", { text: t("modals.cancel") }).onclick = () => this.close();
 

@@ -1,11 +1,6 @@
 import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
-import {
-  COLORS,
-  DEFAULTS,
-  REVIEW_VIEW_TYPE,
-  VIEW_TYPE,
-} from "../core/constants.js";
+import { DEFAULTS, REVIEW_VIEW_TYPE, VIEW_TYPE } from "../core/constants.js";
 import { getHooks } from "../core/hooks.js";
 import {
   ganttOf,
@@ -74,6 +69,7 @@ import { SpiralSettings } from "../ui/settings/settings-tab.js";
 import { exportActiveSpiralImage } from "../ui/export/spiral-image.js";
 import { exportActiveSpiralPlayback } from "../ui/export/spiral-playback.js";
 import { SpiralView } from "../ui/spiral/view.js";
+import { applyVisualTheme, clearVisualTheme } from "../ui/theme-tokens.js";
 import {
   applyDaySchedule,
   applySharedSpiralJournalPolicy,
@@ -149,17 +145,10 @@ import {
 } from "./license-service.js";
 import { clearOnlineLicense, nextOnlineCheckDelayMs, refreshOnlineLicense } from "./online-license.js";
 import {
-  accessPluginSecret,
-  applySecretStoragePolicy,
-  buildPluginDebugInfo,
-  checkPluginUpdates,
-  copyPluginDebugInfo,
-  openProSettings,
-  openWelcomeGuideNote,
-  pruneStoredLogs,
-  registerVisibilityLifecycle,
-  shouldAutoOpenGuide,
-  showUpdatePrompt,
+  accessPluginSecret, applySecretStoragePolicy, buildPluginDebugInfo, checkPluginUpdates,
+  copyPluginDebugInfo, dismissScheduleCheckin, handleLeftSpiralPanelVisit, openProSettings,
+  openWelcomeGuideNote, pruneStoredLogs, recordScheduleCheckinFirstDay,
+  registerScheduleCheckinLifecycle, registerVisibilityLifecycle, shouldAutoOpenGuide, showUpdatePrompt,
 } from "./lifecycle-tools.js";
 import {
   buildCapacityText,
@@ -311,6 +300,7 @@ export default class NautilusSpiral extends OB.Plugin {
       lucideWatch(this, w.win);
       this.applyColors(w.doc);
     }));
+    this.registerEvent(this.app.workspace.on("css-change", () => { if (!this._unloaded) this.refreshReviewViews({ themeOnly: true }); }));
     getHooks().soundSamplesLoader?.(this.app);
 
     this.states = new Map();
@@ -499,9 +489,12 @@ export default class NautilusSpiral extends OB.Plugin {
       }, msToNextMinute());
     };
     scheduleMinuteRefresh(); registerVisibilityLifecycle(this, () => { clearHostTimeout(this._minuteTimer); scheduleMinuteRefresh(); this.tickPomodoro(); this.refresh(); this.refreshCapacity(); });
+    registerScheduleCheckinLifecycle(this);
     this.registerInterval(window.setInterval(() => this.tickPomodoro(), 5 * 1000));
 
     this.app.workspace.onLayoutReady(async () => {
+      this._layoutReady = true;
+      recordScheduleCheckinFirstDay(this);
       this.journalDetect();
       this.getJournalPolicy();
       this.tickPomodoro();
@@ -680,9 +673,12 @@ export default class NautilusSpiral extends OB.Plugin {
   }
   openProSettings(scope = PRO_SCOPES.REVIEW, onChanged = null) { return openProSettings(this, { scope, onChanged }); }
 
-  refreshReviewViews() {
+  refreshReviewViews({ themeOnly = false } = {}) {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {
-      if (leaf.view instanceof SpiralReviewView) leaf.view.render({ keepScroll: true });
+      if (leaf.view instanceof SpiralReviewView) {
+        if (themeOnly && typeof leaf.view.refreshVisualTheme === "function") leaf.view.refreshVisualTheme();
+        else leaf.view.render({ keepScroll: true });
+      }
     }
     for (const view of this.views?.() || []) {
       view.render?.({ force: true });
@@ -899,13 +895,22 @@ export default class NautilusSpiral extends OB.Plugin {
     if (leftSplit?.collapsed && (!leaf.getRoot || leaf.getRoot() === leftSplit)) leftSplit.expand();
     if (focus) {
       this.app.workspace.revealLeaf(leaf);
+      handleLeftSpiralPanelVisit(this, leaf);
     } else {
-      const group = leaf.parent;
-      if (group && typeof group.selectTab === "function") group.selectTab(leaf);
-      else this.app.workspace.revealLeaf(leaf);
+      this._suppressVisitCheckin = true;
+      try {
+        const group = leaf.parent;
+        if (group && typeof group.selectTab === "function") group.selectTab(leaf);
+        else this.app.workspace.revealLeaf(leaf);
+      } finally {
+        this._suppressVisitCheckin = false;
+      }
     }
     return leaf;
   }
+
+  onSpiralPanelVisit(leaf = null) { return handleLeftSpiralPanelVisit(this, leaf); }
+  dismissScheduleCheckin(opts) { return dismissScheduleCheckin(this, opts); }
 
   async openToday(reuse = false) { return openTodayJournal(this, reuse); }
 
@@ -1062,11 +1067,7 @@ export default class NautilusSpiral extends OB.Plugin {
   }
 
   applyColors(doc = document) {
-    for (const k in COLORS) {
-      const v = (this.settings.colors || {})[k];
-      if (v) doc.body.style.setProperty(`--naut-c-${k}`, v);
-      else doc.body.style.removeProperty(`--naut-c-${k}`);
-    }
+    applyVisualTheme(doc, this.settings);
   }
 
   onunload() {
@@ -1088,9 +1089,7 @@ export default class NautilusSpiral extends OB.Plugin {
     clearHostTimeout(this._onlineProTimer);
     if (typeof document !== "undefined") {
       document.querySelectorAll(".naut-dot-tip").forEach((el) => el.remove());
-      if (document.body) {
-        for (const k in COLORS) document.body.style.removeProperty(`--naut-c-${k}`);
-      }
+      clearVisualTheme(document);
     }
     if (this._ai) this.saveAiCacheSync(this._ai);
   }

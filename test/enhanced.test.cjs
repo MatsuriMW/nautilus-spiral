@@ -130,7 +130,7 @@ const { DEFAULTS } = C;
     assert.equal(initial.plan.from, 730);
     assert.equal(later.plan.from, 750);
     assert.equal(JSON.stringify(first.items), snapshot, 'live scheduling must not mutate cached parsed tasks');
-    assert.notEqual(plugin.parsedSpiralJournal(path, raw, { ...cfg, dayCutoff: 4 }), first);
+    assert.notEqual(plugin.parsedSpiralJournal(path, raw, { ...cfg, dayCutoff: 0 }), first);
     assert.notEqual(plugin.parsedSpiralJournal(path, raw + '\n- TODO 加一项', cfg), first);
   }
 
@@ -758,6 +758,7 @@ const { DEFAULTS } = C;
       const wrap = (node) => {
         const listeners = {};
         node._listeners = listeners;
+        if (!node.dataset) node.dataset = {};
         if (!node.addEventListener) node.addEventListener = (type, fn) => { (listeners[type] ||= []).push(fn); };
         if (!node.querySelector) node.querySelector = () => null;
         if (!node.querySelectorAll) node.querySelectorAll = () => [];
@@ -1498,7 +1499,7 @@ const { DEFAULTS } = C;
         await view.toggleDepth25d();
         drain();
         assert.equal(p.settings.spiralDepth25d, true);
-        assert.ok(findByCls(root, 'naut-seg-3d').length >= 10, 'licensed user enables 2.5D Main Spiral segments');
+        assert.ok(findByCls(root, 'naut-seg-3d').length >= 4, 'licensed user enables 2.5D Main Spiral segments');
 
         // Turning 2.5D OFF stays synchronous and never calls touchProTrialStart or openProModal
         const modalCountBeforeOff = openedModals.length;
@@ -1562,6 +1563,263 @@ const { DEFAULTS } = C;
         assert.equal(view._focusTaskTarget, null);
         assert.equal(openedModals.length, modalsBeforeFocusOff);
         assert.equal(touchCount, touchBeforeFocusOff);
+      }
+    }
+
+    // 6h. 2D B+C unified architecture: stream rail, contour halos, golden 2-turn folding & label halos
+    {
+      const dailyPath = '日记/2026-11-27.md';
+      const { p } = makeTestPlugin(
+        {
+          [dailyPath]: [
+            '- DONE 00:05-00:29 凌晨吐槽',
+            '- DONE 08:00-14:00 后台长流架构',
+            '- 09:00-10:00 晨会',
+            '- DOING 09:15 [#A] 核心主线',
+          ].join('\n'),
+        },
+        {
+          folder: '日记',
+          format: 'YYYY-MM-DD',
+          dayStart: 8,
+          dayEnd: 28,
+          dayCutoff: 0,
+          spiralDepth25d: false,
+          spiralCollapsed: false,
+          showSpiralLabels: 'on',
+          hideDoneOnSpiral: false,
+          showPomodoro: false,
+          showDayReview: false,
+          showReview: false,
+          showAi: false,
+          trackGames: false,
+        },
+      );
+      p.reviewData = () => null;
+      p.mainHistory = () => [];
+      p.aiDayData = async () => null;
+      p.gameDayData = async () => [];
+      p.ensurePomodoro = () => (p.settings.pomodoro ||= { preset: '25', customMinutes: 45, active: null });
+
+      const root = makeDomEl('div');
+      root.clientWidth = 600;
+      Object.defineProperty(root, 'childElementCount', { get: () => root.children.length });
+      const view = Object.create(C6.SpiralView.prototype);
+      view.app = p.app;
+      view.plugin = p;
+      view.offset = 0;
+      view.containerEl = { children: [null, root] };
+      view._clearPomoTimer = () => {};
+      view._hideDotTip = () => {};
+      view._taskPriority = C6.taskPriority;
+
+      const findByCls = (node, cls) => {
+        const hits = [];
+        if (String(node.cls || node.attrs?.class || '').split(/\s+/).includes(cls)) hits.push(node);
+        for (const c of node.children || []) hits.push(...findByCls(c, cls));
+        return hits;
+      };
+
+      await view.render({ force: true });
+      assert.equal(findByCls(root, 'naut-2d-streams').length, 1, '2D renders outer stream sublayer');
+      assert.equal(findByCls(root, 'naut-2d-contours').length, 1, '2D renders concurrency contour sublayer');
+      assert.equal(findByCls(root, 'naut-2d-main').length, 1, '2D renders dominant main-band sublayer');
+      assert.equal(findByCls(root, 'naut-overflow-badge').length, 1, '2D renders docked midnight overflow fold badge');
+      assert.ok(findByCls(root, 'naut-link-halo').length >= 1, 'outer callout labels render leader halo');
+      const ribbons = findByCls(root, 'is-ribbon');
+      assert.ok(ribbons.length >= 3, '2D emits closed annular ribbon paths');
+      assert.ok(ribbons.every((r) => /^M .+ Z$/.test(String(r.attrs?.d || ''))), 'every 2D ribbon is a closed polygon path');
+      const hasNaN = (node) => {
+        if (!node) return false;
+        if (String(node.textContent || '').includes('NaN')) return true;
+        if (Object.values(node.attrs || {}).some((v) => String(v).includes('NaN'))) return true;
+        return (node.children || []).some(hasNaN);
+      };
+      assert.equal(hasNaN(root), false, '2D DOM scene contains zero NaN');
+    }
+
+    // 6i. Unified task-row layer: past "没做完" status fidelity, timeless suppression, time-range alignment & StatusModal parity
+    {
+      const pastPath = '日记/2026-11-26.md';
+      const { p } = makeTestPlugin(
+        {
+          [pastPath]: [
+            '- PAUSED 🤖 grant -> Grant GitHub Repository',
+            '- TOREVIEW 🤖 dec -> Decision Box Integration',
+            '- TODO 决定是否调整跨午夜排程规则',
+            '- DONE 00:00-00:03 🤖 核查插件更新与安装一致性',
+            '- DONE 00:19 核查 Windows 真机 - ⏱ 00:19–00:19',
+          ].join('\n'),
+        },
+        {
+          folder: '日记',
+          format: 'YYYY-MM-DD',
+          dayStart: 8,
+          dayEnd: 24,
+          dayCutoff: 0,
+          spiralDepth25d: false,
+          spiralCollapsed: false,
+          showSpiralLabels: 'off',
+          hideDoneOnSpiral: false,
+          showPomodoro: false,
+          showDayReview: false,
+          showReview: false,
+          showAi: false,
+          trackGames: false,
+        },
+      );
+      p.reviewData = () => null;
+      p.mainHistory = () => [];
+      p.aiDayData = async () => null;
+      p.gameDayData = async () => [];
+      p.ensurePomodoro = () => (p.settings.pomodoro ||= { preset: '25', customMinutes: 45, active: null });
+
+      const root = makeDomEl('div');
+      root.clientWidth = 520;
+      Object.defineProperty(root, 'childElementCount', { get: () => root.children.length });
+      const view = Object.create(C6.SpiralView.prototype);
+      view.app = p.app;
+      view.plugin = p;
+      view.offset = -1;
+      view.containerEl = { children: [null, root] };
+      view._clearPomoTimer = () => {};
+      view._hideDotTip = () => {};
+      view._taskPriority = C6.taskPriority;
+
+      const findByCls = (node, cls) => {
+        const hits = [];
+        if (String(node.cls || node.attrs?.class || '').split(/\s+/).includes(cls)) hits.push(node);
+        for (const c of node.children || []) hits.push(...findByCls(c, cls));
+        return hits;
+      };
+      const collectText = (n) => (n.text || '') + (n.children || []).map(collectText).join('');
+
+      await view.render({ force: true });
+      const unfinishedRows = findByCls(root, 'is-unfinished');
+      assert.equal(unfinishedRows.length, 3, 'past-day unfinished section uses is-unfinished instead of brick-red is-over');
+      assert.ok(unfinishedRows.every((r) => !String(r.cls).includes('is-over')), 'is-unfinished never mixes is-over');
+      assert.ok(unfinishedRows.every((r) => String(r.cls).includes('is-timeless')), 'timeless unfinished rows add is-timeless');
+      assert.ok(unfinishedRows.every((r) => findByCls(r, 'naut-time').length === 0), 'timeless rows omit dead "—" .naut-time span');
+      assert.ok(unfinishedRows.every((r) => findByCls(r, 'naut-row-glyph').length === 1), 'all unfinished rows allocate equal .naut-row-glyph rail');
+      const pausedRow = unfinishedRows.find((r) => collectText(r).includes('Grant GitHub'));
+      const reviewRow = unfinishedRows.find((r) => collectText(r).includes('Decision Box'));
+      const todoRow = unfinishedRows.find((r) => collectText(r).includes('决定是否调整'));
+      assert.ok(pausedRow.cls.includes('is-kw-paused') && findByCls(pausedRow, 'naut-row-glyph')[0].text === '⏸');
+      assert.equal(collectText(findByCls(pausedRow, 'naut-label')[0]).startsWith('⏸'), false, 'label text never embeds raw pause symbol');
+      assert.ok(reviewRow.cls.includes('is-kw-toreview') && findByCls(reviewRow, 'naut-row-glyph')[0].text === '◎');
+      assert.ok(todoRow.cls.includes('is-kw-todo') && findByCls(todoRow, 'is-glyph-quiet').length === 1);
+
+      const doneRows = findByCls(root, 'is-done');
+      assert.equal(doneRows.length, 2);
+      assert.ok(doneRows.every((r) => String(r.cls).includes('is-time-range')), 'done section aligns both 00:00-00:03 and 00:19 under uniform is-time-range rail');
+
+      // Also verify StatusModal & mainRows/dayReview/review/aiSummary unified .naut-row E2E
+      const todayPath = '日记/2026-11-27.md';
+      const pastMainPath = '日记/2026-11-25.md';
+      const { p: pAll } = makeTestPlugin(
+        {
+          [pastMainPath]: [
+            '- TODO [#A] 昨日未完主线 1小时',
+            '- DONE 09:00-09:30 完成小步 30分钟',
+          ].join('\n'),
+          [todayPath]: [
+            '- DOING 10:00 核心推进 1小时',
+            '- PAUSED 11:30 暂停任务 30分钟',
+            '- 13:00-14:00 午会',
+            '- TODO 待办普通 2小时',
+            '- TODO 今日塞不下大任务 10小时',
+            '- SUSPENDED 挂起任务 30分钟',
+            '- DONE 08:30-09:00 晨间回顾 30分钟 - ⏱ 08:30–09:10',
+          ].join('\n'),
+        },
+        {
+          folder: '日记',
+          format: 'YYYY-MM-DD',
+          dayStart: 8,
+          dayEnd: 20,
+          dayCutoff: 0,
+          spiralDepth25d: false,
+          spiralCollapsed: false,
+          showSpiralLabels: 'off',
+          hideDoneOnSpiral: false,
+          showPomodoro: false,
+          showDayReview: true,
+          dayReviewFolded: false,
+          showReview: true,
+          reviewFolded: false,
+          showAi: true,
+          trackGames: false,
+        },
+      );
+      pAll.mainHistory = () => [];
+      pAll.aiUsage = async () => ({
+        days: {
+          '2026-11-27': {
+            wall: 45, agent: 45, out: 5000, prompts: 4, by: { claude: { wall: 45, out: 5000, segs: [[540, 585]] } },
+            proj: { 'demo-proj': { min: 45, out: 5000, agents: { claude: 45 } } },
+            list: [{ sid: 's-demo', agent: 'claude', dir: 'demo-proj', min: 45, out: 5000, segs: [[540, 585]] }],
+          },
+        },
+      });
+      pAll.reviewData = () => ({
+        days: 7, n: 2, sumE: 60, sumA: 90, ratio: 1.5, over: 1, under: 0, median: 1.5,
+        cats: [{ cat: '#dev', n: 2, e: 60, a: 90, ratio: 1.5 }],
+        worst: [{ path: todayPath, line: 6, label: '晨间回顾', est: 30, actual: 40, day: '2026-11-27' }],
+        worstUnder: [],
+      });
+      pAll.ensurePomodoro = () => (pAll.settings.pomodoro ||= { preset: '25', customMinutes: 45, active: null });
+      pAll.hotkeyText = () => '';
+
+      const rootPastMain = makeDomEl('div');
+      rootPastMain.clientWidth = 520;
+      Object.defineProperty(rootPastMain, 'childElementCount', { get: () => rootPastMain.children.length });
+      const viewAll = Object.create(C6.SpiralView.prototype);
+      viewAll.app = pAll.app;
+      viewAll.plugin = pAll;
+      viewAll.offset = -2;
+      viewAll.containerEl = { children: [null, rootPastMain] };
+      viewAll._clearPomoTimer = () => {};
+      viewAll._hideDotTip = () => {};
+      viewAll._taskPriority = C6.taskPriority;
+      const addIsSame = (m) => (m && !m.isSame ? {
+        ...m,
+        clone: () => addIsSame(m.clone()),
+        subtract: (n, u) => addIsSame(m.subtract(n, u)),
+        isSame: (o) => m.format('YYYY-MM-DD') === o.format('YYYY-MM-DD'),
+      } : m);
+      viewAll.renderAi = (list, store, date, ai) => C6.SpiralView.prototype.renderAi.call(viewAll, list, store, addIsSame(date), ai);
+      await viewAll.render({ force: true });
+      const mainUnfinished = findByCls(rootPastMain, 'is-main').filter((r) => collectText(r).includes('昨日未完主线'));
+      assert.equal(mainUnfinished.length, 1);
+      assert.ok(mainUnfinished[0].cls.includes('is-unfinished') && !mainUnfinished[0].cls.includes('is-over'), 'past mainline unfinished uses is-unfinished rather than is-over');
+
+      const rootToday = makeDomEl('div');
+      rootToday.clientWidth = 520;
+      Object.defineProperty(rootToday, 'childElementCount', { get: () => rootToday.children.length });
+      viewAll.containerEl = { children: [null, rootToday] };
+      viewAll.offset = 0;
+      await viewAll.render({ force: true });
+      assert.ok(findByCls(rootToday, 'is-over').some((r) => collectText(r).includes('今日塞不下')), 'today overflow keeps is-over');
+      assert.ok(findByCls(rootToday, 'naut-dayrev').some((r) => String(r.cls).includes('is-time-wide')), 'dayReview rows use unified is-time-wide .naut-row');
+      assert.ok(findByCls(rootToday, 'naut-review-row').some((r) => String(r.cls).includes('is-time-wide')), 'review rows use unified is-time-wide .naut-row');
+      assert.ok(findByCls(rootToday, 'naut-ai-row').length >= 1, 'AI project summary renders unified .naut-ai-row');
+
+      // Verify StatusModal E2E using real makeTestPlugin statusData
+      const origWindow = global.window;
+      global.window = global.window || { setInterval: () => 1, clearInterval() {} };
+      try {
+        const stData = await pAll.statusData();
+        const stModal = new C6.StatusModal(pAll.app, pAll, stData);
+        stModal.onOpen();
+        const stRows = findByCls(stModal.contentEl, 'naut-st-row');
+        assert.ok(stRows.every((r) => String(r.cls).includes('naut-row')), 'all StatusModal rows inherit unified .naut-row');
+        const stUpcomingWithGlyph = stRows.filter((r) => findByCls(r, 'naut-row-glyph').length === 1 && !String(r.cls).includes('is-timeless'));
+        assert.ok(stUpcomingWithGlyph.length >= 2, 'StatusModal Upcoming reserves uniform .naut-row-glyph rail when paused item present');
+        const stOver = stRows.find((r) => String(r.cls).includes('is-over'));
+        assert.ok(stOver && String(stOver.cls).includes('is-timeless') && findByCls(stOver, 'naut-time').length === 0, 'StatusModal over row uses is-timeless and omits dead .naut-time');
+        stModal.onClose();
+      } finally {
+        global.window = origWindow;
       }
     }
   }

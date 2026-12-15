@@ -1,0 +1,136 @@
+/* 跨视图共享 2D / 2.5D 时间轴舞台、悬停详情栏、状态色段、指针、Agent 浮卡与番茄钟外沿轨 */
+
+/* 固定悬停详情栏 */
+.naut-hover { display: flex; justify-content: safe center; align-items: baseline; gap: 6px; height: 1.6em; line-height: 1.6em; margin: 6px 0 -4px; padding: 0 6px; white-space: nowrap; overflow: hidden; font-size: var(--naut-font-sm); }
+.naut-hover-time { flex: none; color: var(--naut-text-muted); }
+.naut-hover-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--naut-text); }
+.naut-hover-sub { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--naut-text-faint); font-size: var(--naut-font-xs); }
+
+/* Agent 详情浮层 */
+.naut-hover.is-agent { position: relative; overflow: visible; z-index: 8; }
+.naut-hover.is-agent.is-pinned { border-radius: 6px; background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent); }
+.naut-hover.is-agent .naut-hover-text { color: var(--naut-hover-agent); flex: none; }
+.naut-ai-hover-card { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: min(420px, 60vh); overflow: auto; padding: 10px 12px; border-top: 2px solid var(--naut-hover-agent); border-radius: 8px; text-align: left; white-space: normal; line-height: 1.5; font-size: var(--naut-font-sm); }
+.naut-ai-hover-caption { color: var(--naut-text-faint); font-size: var(--naut-font-xs); }
+.naut-ai-hover-session { padding: 8px 0; }
+.naut-ai-hover-session + .naut-ai-hover-session { border-top: 1px solid var(--naut-border); }
+.naut-ai-hover-title { font-weight: 600; color: var(--naut-text); overflow-wrap: anywhere; }
+.naut-ai-hover-progress { color: var(--naut-hover-agent); }
+.naut-ai-hover-stats, .naut-ai-hover-context, .naut-ai-hover-reply { color: var(--naut-text-muted); overflow-wrap: anywhere; }
+.naut-ai-hover-context { font-size: var(--naut-font-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.naut-ai-hover-reply { margin-top: 4px; }
+.naut-ai-hover-actions { display: flex; gap: 6px; margin-top: 6px; }
+.naut-ai-hover-actions button, button.naut-ai-hover-more { height: 24px; padding: 2px 7px; font-size: var(--naut-font-xs); box-shadow: none; }
+.naut-hover button.naut-ai-hover-toggle { flex: none; height: 20px; padding: 0 5px; border: 0; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }
+.naut-hover button.naut-ai-hover-toggle:hover { background: var(--naut-hover-bg); color: var(--naut-text); }
+
+/* 舞台与 SVG 容器 */
+.naut-svg-stage { position: relative; width: 100%; }
+.naut-svg-stage.is-25d { cursor: grab; touch-action: none; }
+.naut-svg-stage.is-25d.is-dragging { cursor: grabbing; }
+.naut-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; filter: var(--naut-svg-shadow); }
+.naut-svg.is-25d { filter: none; overflow: hidden; border-radius: 8px; }
+.naut-snap .naut-svg { filter: none; }
+
+@media (hover: none), (pointer: coarse) {
+  .naut-svg {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* 2.5D 工作量等轴立体柱与标尺 */
+.naut-seg-3d { --naut-seg-face: var(--naut-tone, var(--naut-task)); cursor: pointer; }
+.naut-seg-3d.naut-done { --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-done-mix, 66%), var(--naut-bg)); }
+.naut-seg-3d.naut-worked, .naut-seg-3d.naut-done-event, .naut-seg-3d.naut-expired-event { --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-worked-mix, 52%), var(--naut-bg)); }
+.naut-seg-3d.naut-alt { filter: saturate(0.88) brightness(1.06); }
+.naut-seg-3d.is-flat .naut-3d-flat { fill: var(--naut-seg-face); fill-opacity: 0.24; stroke: var(--naut-tone, var(--naut-task)); stroke-width: 0.9; stroke-dasharray: 2.8 2.2; }
+.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat { fill-opacity: 0.34; stroke-dasharray: none; stroke-width: 0.6; }
+.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat, .naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat { fill-opacity: 0.20; opacity: 0.62; }
+.naut-3d-top { --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-3d-light, var(--naut-bg))); fill: var(--naut-top-fill); stroke: var(--naut-top-fill); stroke-width: 0.45; }
+.naut-3d-wall-out { --naut-wout: color-mix(in srgb, var(--naut-seg-face) calc(var(--naut-3d-wall-out, 72%) + var(--naut-3d-sun, 0) * var(--naut-3d-sun-k, 9%)), var(--naut-3d-shade)); fill: var(--naut-wout); stroke: var(--naut-wout); stroke-width: 0.35; }
+.naut-3d-wall-in { --naut-win: color-mix(in srgb, var(--naut-seg-face) calc(var(--naut-3d-wall-in, 56%) + var(--naut-3d-sun, 0) * var(--naut-3d-sun-in-k, 7.5%)), var(--naut-3d-shade)); fill: var(--naut-win); stroke: var(--naut-win); stroke-width: 0.35; }
+.naut-3d-wall-cap { fill: color-mix(in srgb, var(--naut-seg-face) var(--naut-3d-wall-cap, 64%), var(--naut-3d-shade)); stroke: none; }
+.naut-3d-ridge-back { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) var(--naut-3d-ridge-back-mix, 74%), var(--naut-3d-shade)); stroke-width: 0.45; stroke-linecap: round; opacity: var(--naut-3d-ridge-back-op, 0.44); pointer-events: none; }
+.naut-3d-ridge { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) var(--naut-3d-ridge-mix, 62%), var(--naut-3d-light, var(--naut-bg))); stroke-width: 0.72; stroke-linecap: round; opacity: var(--naut-3d-ridge-op, 0.85); pointer-events: none; }
+.naut-seg-3d.is-extruded { transition: filter .16s ease; }
+.naut-seg-3d.is-extruded.is-occluding { --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 26%, var(--naut-bg)); filter: none; }
+.naut-seg-3d.is-extruded.is-occluding .naut-3d-wall-out { --naut-wout: color-mix(in srgb, var(--naut-seg-face) 86%, var(--naut-3d-shade)); }
+.naut-seg-3d.is-extruded.is-occluding .naut-3d-wall-in { --naut-win: color-mix(in srgb, var(--naut-seg-face) 80%, var(--naut-3d-shade)); }
+.naut-seg-3d.is-extruded.is-occluding .naut-3d-wall-cap { fill: color-mix(in srgb, var(--naut-seg-face) 83%, var(--naut-3d-shade)); }
+.naut-seg-3d.is-extruded.is-occluding .naut-3d-ridge-back { opacity: 0.16; }
+.naut-seg-3d.is-extruded.is-occluding .naut-3d-ridge { opacity: 0.42; }
+.naut-seg-3d.is-hot.is-extruded { filter: brightness(1.06) saturate(1.1); }
+.naut-seg-3d.is-hot.is-flat .naut-3d-flat { fill-opacity: 0.36; filter: brightness(1.06); }
+.naut-seg-3d.is-hot .naut-3d-ridge { stroke: color-mix(in srgb, var(--naut-seg-face) 42%, var(--naut-3d-light, var(--naut-bg))); stroke-width: 0.85; opacity: 0.94; }
+.naut-now-stem { stroke: var(--naut-now); stroke-width: 1.3; stroke-linecap: round; opacity: 0.7; pointer-events: none; }
+.naut-25d-ruler { pointer-events: none; opacity: 0.7; }
+.naut-25d-ruler-axis, .naut-25d-ruler-tick { stroke: var(--naut-text-faint); stroke-width: 0.85; }
+.naut-25d-ruler-lbl { font-size: 7.5px; fill: var(--naut-text-faint); dominant-baseline: central; }
+
+/* 2D 轨道、斜纹、状态色段、进度点与现在指针 */
+.naut-track { fill: none; stroke: var(--naut-track); stroke-width: var(--naut-track-w, 17); stroke-linecap: round; }
+.naut-hour-tick { stroke: var(--naut-bg); stroke-width: 1.1; stroke-linecap: butt; opacity: 0.65; pointer-events: none; }
+.naut-hour { font-size: 8px; fill: var(--naut-text-muted); opacity: 0.78; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--naut-bg); stroke-width: 2.2px; stroke-linejoin: round; }
+.naut-svg.is-25d .naut-hour { opacity: 0.84; paint-order: stroke; stroke: var(--naut-bg); stroke-width: 2.6px; stroke-linejoin: round; }
+.naut-hatch-stripe { stroke: var(--naut-text-faint); stroke-width: 1.4; }
+.naut-seg { fill: none; stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-seg-plan-mix, 84%), var(--naut-bg)); stroke-width: var(--naut-seg-w, 17); stroke-linecap: butt; cursor: pointer; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out, filter .16s ease-out; }
+.naut-seg.naut-done { stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-done-mix, 66%), var(--naut-bg)); }
+.naut-seg.naut-worked, .naut-seg.naut-done-event, .naut-seg.naut-expired-event { stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-worked-mix, 52%), var(--naut-bg)); }
+.naut-seg.is-ribbon { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-seg-plan-mix, 84%), var(--naut-bg)); stroke: var(--naut-bg); stroke-width: 0.75; stroke-linejoin: round; transition: fill .16s ease-out, fill-opacity .16s ease-out, opacity .16s ease-out, filter .16s ease-out; }
+.naut-seg.is-ribbon.naut-done { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-done-mix, 66%), var(--naut-bg)); }
+.naut-seg.is-ribbon.naut-worked, .naut-seg.is-ribbon.naut-done-event, .naut-seg.is-ribbon.naut-expired-event { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-3d-worked-mix, 52%), var(--naut-bg)); }
+.naut-seg.is-ribbon.is-contour { fill: var(--naut-tone, var(--naut-task)); stroke: var(--naut-bg); stroke-width: 0.5; }
+.naut-seg.is-ribbon.is-contour-1 { fill-opacity: 0.50; }
+.naut-seg.is-ribbon.is-contour-2 { fill-opacity: 0.34; }
+.naut-seg.is-ribbon.is-contour-3 { fill-opacity: 0.22; }
+.naut-seg.is-ribbon.is-contour-4 { fill-opacity: 0.14; }
+.naut-seg.is-ribbon.is-stream { fill: var(--naut-tone, var(--naut-task)); fill-opacity: 0.62; stroke: var(--naut-bg); stroke-width: 0.4; }
+.naut-done-event { opacity: 0.42; }
+.naut-seg.naut-expired-event { opacity: 0.62; }
+.naut-seg.naut-alt { filter: saturate(0.88) brightness(1.06); }
+.naut-seg:hover, .naut-seg.is-hot { stroke: var(--naut-tone, var(--naut-task)); stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }
+.naut-seg.naut-alt:hover, .naut-seg.naut-alt.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); opacity: 1; }
+.naut-seg.is-ribbon:hover, .naut-seg.is-ribbon.is-hot, .naut-seg.is-ribbon.naut-alt:hover, .naut-seg.is-ribbon.naut-alt.is-hot { fill: var(--naut-tone, var(--naut-task)); fill-opacity: 1; stroke: var(--naut-bg); stroke-width: 0.85; opacity: 1; filter: brightness(1.06) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }
+.naut-seg.is-hot { opacity: 1; }
+.naut-prog-dot { fill: var(--naut-bg); opacity: 0.72; }
+.naut-now { stroke: var(--naut-now); stroke-width: 1.1; stroke-linecap: round; opacity: 0.42; pointer-events: none; }
+.naut-now-dot { fill: var(--naut-now); stroke: var(--naut-bg); stroke-width: 1.75; pointer-events: none; }
+.naut-now-halo { fill: var(--naut-now); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.6s ease-out infinite; }
+
+/* AI / 游戏 / 复习细线与命中层 */
+.naut-ai, .naut-game, .naut-rev { fill: none; stroke-width: var(--naut-ai-w, 2.4); stroke-linecap: round; opacity: 0.82; transition: stroke-width .16s var(--naut-ease); }
+.naut-ai { stroke: var(--naut-ai); }
+.naut-ai.is-live { opacity: var(--naut-ai-live-op); animation: naut-pomo-breathe 2.6s ease-in-out infinite; }
+.naut-ai-flow { fill: none; stroke: var(--naut-ai); stroke-width: 3.6; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: var(--naut-ai-flow-op); pointer-events: none; animation: naut-ai-flow 2.8s linear infinite; }
+.naut-ai-live-dot { fill: var(--naut-ai); stroke: var(--naut-bg); stroke-width: 1.3; pointer-events: none; }
+.naut-ai-live-halo { fill: var(--naut-ai); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }
+.naut-ai.is-live.is-hot, .naut-ai.is-live.is-pinned { animation: none; opacity: 1; }
+.naut-ai.is-hot ~ .naut-ai-flow, .naut-ai.is-pinned ~ .naut-ai-flow { animation-play-state: paused; }
+.naut-game { stroke: var(--naut-game); }
+.naut-rev { stroke: var(--naut-review); }
+.naut-ai.is-hot, .naut-ai.is-pinned, .naut-game.is-hot, .naut-rev.is-hot { stroke-width: 4.2; opacity: 1; }
+.naut-hit { fill: none; stroke: transparent; stroke-width: 9; stroke-linecap: round; pointer-events: stroke; }
+.naut-hit.is-clickable { cursor: pointer; }
+
+/* 番茄钟外沿轨 */
+.naut-pomo-hist { fill: none; stroke: var(--naut-pomo); stroke-width: 2.5; stroke-linecap: round; opacity: 0.42; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; }
+.naut-pomo-hist.is-hot { stroke-width: 4; opacity: 0.92; }
+.naut-pomo-elapsed { fill: none; stroke: var(--naut-pomo); stroke-width: 3.5; stroke-linecap: round; opacity: 0.92; transition: stroke-width .16s var(--naut-ease); animation: naut-pomo-breathe 2.8s ease-in-out infinite; }
+.naut-pomo-elapsed.is-hot { stroke-width: 4.5; animation: none; opacity: 1; }
+.naut-pomo-plan { fill: none; stroke: var(--naut-pomo); stroke-width: 2.8; stroke-dasharray: 4 3.5; stroke-linecap: round; opacity: var(--naut-pomo-plan-op); transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; animation: naut-dash-flow 2.4s linear infinite; }
+.naut-pomo-plan.is-hot { stroke-width: 4; opacity: 0.9; animation: none; }
+.naut-pomo-now-dot { fill: var(--naut-pomo); stroke: var(--naut-bg); stroke-width: 1.4; pointer-events: none; }
+.naut-pomo-now-halo { fill: var(--naut-pomo); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }
+.naut-pomo-end-dot { fill: var(--naut-bg); stroke: var(--naut-pomo); stroke-width: 1.6; cursor: pointer; }
+
+/* 共享标签框、色条与状态语义文字 */
+.naut-label-box { fill: none; stroke: var(--naut-interactive); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }
+.naut-label-bar { fill: var(--naut-tone, var(--naut-task)); opacity: 0.72; transition: opacity .15s; }
+.naut-label-text { font-size: var(--naut-lbl-fs, 10.5px); font-weight: 500; fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 40%, var(--naut-text)); transition: fill .15s, opacity .15s; user-select: none; }
+.naut-label-item.is-done .naut-label-text { text-decoration: line-through; }
+.naut-label-item.is-done:hover .naut-label-text,
+.naut-label-item.is-done.is-hot .naut-label-text { text-decoration: none; }
+.naut-label-item:hover .naut-label-text,
+.naut-label-item.is-hot .naut-label-text { fill: var(--naut-tone, var(--naut-task)); font-weight: 600; opacity: 1; }

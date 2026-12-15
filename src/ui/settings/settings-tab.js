@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { COLORS, DEFAULTS, EXPERIENCE_PRESETS, matchExperiencePreset } from "../../core/constants.js";
+import { VISUAL_THEMES, normalizeVisualTheme } from "../../core/visual-themes.js";
 import { getHooks } from "../../core/hooks.js";
 import { fmtHourClock, parseHourClock } from "../../core/time.js";
 import { trimSlash } from "../../core/tokens.js";
@@ -15,6 +16,7 @@ import {
 import { defaultHost } from "../../host/desktop-adapter.js";
 import { hostManagesPluginUpdates } from "../../host/capabilities.js";
 import { VaultTemplatePickerModal } from "../modals/journal-setup-modal.js";
+import { setVisualTheme } from "../theme-tokens.js";
 import { renderActivitySettings } from "./activity-section.js";
 import { renderCalendarsSettings } from "./calendars-section.js";
 import {
@@ -223,6 +225,36 @@ export class SpiralSettings extends OB.PluginSettingTab {
 
     containerEl.createEl("h3", { text: t("settings.colors") });
     containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.colors_of_each_kind_of") });
+    {
+      const themeBox = containerEl.createDiv({ cls: "naut-theme-setting" });
+      const head = themeBox.createDiv({ cls: "naut-theme-setting-head" });
+      head.createDiv({ cls: "naut-theme-setting-title", text: t("settings.visual_theme") });
+      head.createDiv({ cls: "naut-theme-setting-desc", text: t("settings.visual_theme_desc") });
+      const grid = themeBox.createDiv({ cls: "naut-theme-grid" });
+      const curTheme = normalizeVisualTheme(s.visualTheme);
+      const cards = [];
+      for (const preset of VISUAL_THEMES) {
+        const card = grid.createEl("button", {
+          cls: `naut-theme-card is-theme-${preset.id}${curTheme === preset.id ? " is-on" : ""}`,
+          attr: { type: "button", "aria-pressed": curTheme === preset.id ? "true" : "false" },
+        });
+        const sw = card.createSpan({ cls: "naut-theme-swatches" });
+        sw.createSpan({ cls: "naut-theme-dot is-a" });
+        sw.createSpan({ cls: "naut-theme-dot is-b" });
+        const meta = card.createDiv({ cls: "naut-theme-meta" });
+        meta.createDiv({ cls: "naut-theme-name", text: t(preset.nameKey) });
+        meta.createDiv({ cls: "naut-theme-desc", text: t(preset.descKey) });
+        cards.push({ id: preset.id, card });
+        card.onclick = () => {
+          setVisualTheme(this.plugin, preset.id, containerEl.ownerDocument);
+          for (const item of cards) {
+            const on = item.id === preset.id;
+            item.card.classList.toggle("is-on", on);
+            item.card.setAttribute("aria-pressed", on ? "true" : "false");
+          }
+        };
+      }
+    }
     const colorDesc = {
       main: t("settings.tasks_whose_block_carries_a"),
       event: t("settings.events_with_a_time_written"),

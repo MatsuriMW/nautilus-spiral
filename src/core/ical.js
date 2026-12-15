@@ -129,7 +129,7 @@ function nthWeekdayOfMonth(y, mo, wd, ord) {
 function candidateDays(y, mo, baseDay, byday, bymonthday) {
   const total = daysInMonth(y, mo);
   if (bymonthday.length) {
-    return bymonthday.map((d) => (d > 0 ? d : total + d + 1)).filter((d) => d >= 1 && d <= total).sort((a, b) => a - b);
+    return [...new Set(bymonthday.map((d) => (d > 0 ? d : total + d + 1)).filter((d) => d >= 1 && d <= total))].sort((a, b) => a - b);
   }
   if (byday.length) {
     const ordinal = byday.filter((b) => b.ord !== 0).map((b) => nthWeekdayOfMonth(y, mo, b.wd, b.ord));
@@ -205,7 +205,7 @@ function expandRule(dtstart, rule, from, to) {
   }
 
   const monthly = freq === "MONTHLY";
-  const months = bymonth.length ? [...bymonth].sort((a, b) => a - b) : [wall.mo];
+  const months = bymonth.length ? [...new Set(bymonth)].filter((mo) => mo >= 1 && mo <= 12).sort((a, b) => a - b) : [wall.mo];
   const fromDate = new Date(from);
   const monthDiff = (fromDate.getFullYear() * 12 + fromDate.getMonth()) - (wall.y * 12 + wall.mo - 1);
   const startP = count ? 0 : Math.max(0, Math.floor(monthDiff / (monthly ? interval : interval * 12)) - 2);

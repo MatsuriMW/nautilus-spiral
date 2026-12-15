@@ -38,7 +38,7 @@ export function clampCustomRangeDays(raw, maxDays = 400) {
  * @param {{ presets: Array<{ n: number, labelKey: string }>, onSelect: (n: number) => void }} opts
  */
 export function mountRangeSelector(rangeSeg, { presets, onSelect }) {
-  rangeSeg.createSpan({ cls: "naut-ov-seg-lab", text: t("overview.range_label") });
+  rangeSeg.createSpan({ cls: "naut-seg-ctrl-lab", text: t("overview.range_label") });
   let curN = presets[0]?.n ?? 7;
   let curMax = 400;
   let editing = false;
@@ -147,7 +147,7 @@ export function mountTimelineBox(parent, {
   const wrap = parent.createDiv({ cls: compact ? "naut-ov-tl-wrap is-compact" : "naut-ov-tl-wrap" });
   const ghost = compact ? null : wrap.createDiv({ cls: "naut-ov-tl-ghost" });
   const svg = svgEl("svg", { class: "naut-ov-tl-svg" }, wrap, doc);
-  const foot = parent.createDiv({ cls: "naut-ov-tl-foot" });
+  const foot = parent.createDiv({ cls: compact ? "naut-ov-tl-foot is-compact" : "naut-ov-tl-foot" });
   const start = foot.createSpan();
   foot.createSpan({ cls: "naut-ov-tl-hint", text: hintText });
   if (helpTip && typeof showTip === "function") {

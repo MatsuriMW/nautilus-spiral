@@ -171,12 +171,26 @@ function buildHeadlineMetrics(review, hist, gates) {
       });
     }
     if (gates.leverage.ready) {
+      const ratioStr = (ha.leverageRatio || 0).toFixed(1);
+      const agentStr = dur(ha.aiAgentTotal || 0);
+      const wallStr = dur(ha.aiWallTotal || 0);
       metrics.push({
         id: "leverage",
         kind: "leverage",
         labelKey: "reviewView.kpi_human_ai_leverage",
-        valueText: `×${(ha.leverageRatio || 0).toFixed(1)}`,
-        subText: t("reviewView.kpi_leverage_sub_tpl", { v0: dur(ha.humanMin || 0), v1: dur(ha.aiWallTotal || 0) }),
+        valueText: `×${ratioStr}`,
+        subText: t("reviewView.kpi_leverage_sub_tpl", { v0: dur(ha.humanMin || 0), v1: wallStr }),
+        help: {
+          btnTitle: t("reviewView.kpi_leverage_help_btn"),
+          title: t("reviewView.kpi_leverage_help_title"),
+          rows: [
+            [t("reviewView.kpi_leverage_help_k_formula"), t("reviewView.kpi_leverage_help_v_formula_tpl", { v0: agentStr, v1: wallStr, v2: ratioStr })],
+            [t("reviewView.kpi_leverage_help_k_agent"), t("reviewView.kpi_leverage_help_v_agent")],
+            [t("reviewView.kpi_leverage_help_k_wall"), t("reviewView.kpi_leverage_help_v_wall")],
+            [t("reviewView.kpi_leverage_help_k_read"), t("reviewView.kpi_leverage_help_v_read_tpl", { v0: ratioStr })],
+          ],
+          foot: t("reviewView.kpi_leverage_help_foot"),
+        },
         source: "hybrid",
       });
     } else if ((ai.concurrency?.maxConcurrent || 0) >= 2) {

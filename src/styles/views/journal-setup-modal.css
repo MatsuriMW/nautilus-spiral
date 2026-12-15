@@ -1,0 +1,19 @@
+/* 缺今日日记配置引导弹窗 */
+
+.naut-jsetup-why { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; margin: 6px 0 8px; }
+.naut-jsetup-path { display: inline-block; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); font-size: var(--naut-font-xs); }
+.naut-jsetup-sec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--naut-border); }
+.naut-jsetup-lbl { font-size: var(--naut-font-sm); font-weight: 600; margin-bottom: 8px; }
+.naut-jsetup-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.naut-jsetup-choice { text-align: left; padding: 10px 12px; border: 1px solid var(--naut-border); border-radius: 6px; background: var(--naut-bg-2); cursor: pointer; height: auto; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.naut-jsetup-choice.is-on { border-color: var(--naut-interactive); background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2)); }
+.naut-jsetup-choice-t { font-size: var(--naut-font-sm); font-weight: 600; }
+.naut-jsetup-choice-d { font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.5; }
+.naut-jsetup-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.naut-jsetup-segbtn.is-on { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: var(--naut-interactive); }
+.naut-jsetup-filerow { display: flex; gap: 8px; align-items: center; }
+.naut-jsetup-filerow input { flex: 1; min-width: 0; }
+.naut-jsetup-ta { width: 100%; min-height: 92px; font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); line-height: 1.5; }
+.naut-jsetup-select, .naut-jsetup-input { width: 100%; margin-top: 4px; }
+.naut-jsetup-hint { margin-top: 6px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); line-height: 1.55; }
+.naut-jsetup-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--naut-border); }

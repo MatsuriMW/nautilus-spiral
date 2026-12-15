@@ -1,7 +1,7 @@
 import { DEFAULTS } from "./constants.js";
 import { aiAgent, aiFor, projectAiDay, tokUsed } from "./ai-core.js";
 import { resolveDeckProject } from "./deck-projects.js";
-import { projectDeckWork } from "./deck-work.js";
+import { isCrossDaySession, projectDeckWork } from "./deck-work.js";
 import { isCarriedOverLabel, isCountedDoneTask, isMainItem, isReviewItem, isScheduledTask, mainOf, markMain, parseJournal, parseLink, subtree } from "./journal.js";
 import { AI_PROJ_OTHER_KEY, extractAiProjectName, normalizeAiProjectName } from "./overview.js";
 import { pathBase } from "./path-utils.js";
@@ -159,7 +159,7 @@ export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, 
       err: Boolean(hi?.err),
       limit: Boolean(hi?.limit),
       liveBlocker: Boolean(hi?.liveBlocker),
-      isCrossDay: Boolean(aiDay?.deckBlockKeys?.[s.sid]),
+      isCrossDay: isCrossDaySession(aiDay, s.sid),
     };
   });
   return { taskAiMap, sessionAlignments };

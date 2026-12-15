@@ -1,0 +1,141 @@
+/* 长程纵览钟盘：2D/2.5D 多日钟盘、缩放条、节律重心、时窗扇区与周期螺旋 */
+
+.naut-ov-ring-hit, .naut-ov-cyc-hit { pointer-events: stroke; }
+.naut-ov-main.is-full .naut-ov-dial-svg,
+.naut-ov-main.is-full .naut-ov-cyc-svg,
+.naut-ov-main.is-full .naut-ov-dial-3d { max-width: 920px; }
+
+.naut-ov-dial-wrap { position: relative; width: 100%; display: flex; justify-content: center; }
+.naut-ov-zoombar { position: absolute; top: 0; right: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }
+.naut-ov-dial-wrap .naut-ov-zoombar button { font: inherit; border: 0; box-shadow: none; background: transparent; color: var(--naut-text-muted); width: 26px; height: 24px; min-height: 0; padding: 0; border-radius: 6px; cursor: pointer; }
+.naut-ov-dial-wrap .naut-ov-zoombar button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }
+.naut-ov-dial-wrap .naut-ov-zoombar button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }
+.naut-ov-zoombar span { font-size: 11px; color: var(--naut-text-faint); min-width: 36px; text-align: center; }
+.naut-ov-dial-svg, .naut-ov-dial-3d { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }
+.naut-ov-cyc-svg { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: pan-y; user-select: none; }
+.naut-ov-dial-3d { cursor: grab; display: block; }
+.naut-ov-dial-3d.is-dragging { cursor: grabbing; }
+.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,
+.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg { display: none; }
+.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar > :not(.naut-export-btn):not(.naut-ov-theme-btn) { display: none; }
+.naut-ov-theme-btn { display: inline-flex; align-items: center; justify-content: center; }
+.naut-ov-theme-btn svg { width: 13px; height: 13px; }
+.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn { display: none; }
+.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,
+.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,
+.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop { display: none; }
+.naut-ov-3d-presets { position: absolute; top: 0; left: 0; display: flex; gap: 2px; align-items: center; background: var(--naut-bg); border: 1px solid var(--naut-border); border-radius: 8px; padding: 2px; z-index: 2; }
+.naut-ov-dial-wrap .naut-ov-3d-presets button { font: inherit; font-size: 11px; border: 0; box-shadow: none; background: transparent; color: var(--naut-text-muted); padding: 0 7px; height: 24px; min-height: 0; border-radius: 6px; cursor: pointer; }
+.naut-ov-dial-wrap .naut-ov-3d-presets button.naut-ov-3d-help-btn { width: 22px; padding: 0; font-weight: 600; }
+.naut-ov-dial-wrap .naut-ov-3d-presets button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }
+.naut-ov-dial-wrap .naut-ov-3d-presets button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }
+.naut-ov-3d-help-pop { position: absolute; top: 34px; left: 0; z-index: 4; width: min(330px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 11px 13px; border-radius: 10px; color: var(--naut-text); font-size: 12px; line-height: 1.5; text-align: left; }
+.naut-ov-play-front { fill: none; stroke: var(--naut-task); stroke-width: 1.5; stroke-opacity: var(--naut-ov-play-op); pointer-events: none; }
+.naut-ov-dial-svg.is-playing .naut-ov-ring-g,
+.naut-ov-dial-svg.is-playing .naut-ov-petal,
+.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,
+.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,
+.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,
+.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl { transition: none; }
+.naut-ov-ring-g.is-play-head .naut-ov-ring-track { stroke: var(--naut-task); stroke-width: 0.9; opacity: 0.72; }
+
+.naut-ov-bezel-outer { fill: none; stroke: var(--naut-border); stroke-width: 1.4; }
+.naut-ov-bezel-inner { fill: none; stroke: var(--naut-border); stroke-width: 1; }
+.naut-ov-bezel-core { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.6; }
+.naut-ov-tick { stroke: var(--naut-text-muted); stroke-width: 0.6; }
+.naut-ov-tick.is-major { stroke-width: 1.2; }
+.naut-ov-grid { stroke: var(--naut-border); stroke-width: 0.4; }
+.naut-ov-grid.is-major { stroke-width: 0.8; }
+.naut-ov-hour-lbl { font-size: 11px; text-anchor: middle; fill: var(--naut-text-muted); }
+.naut-ov-ds-line { stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; opacity: 0.7; }
+.naut-ov-nudge-tri { fill: var(--naut-text-faint); }
+.naut-ov-ring-track { fill: none; stroke: var(--naut-border); stroke-width: 0.45; }
+.naut-ov-ring-track.is-empty { stroke: var(--naut-text-faint); stroke-width: 0.5; stroke-dasharray: 1 4; }
+.naut-ov-week-sep { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; }
+.naut-ov-rest-arc { fill: none; stroke: var(--naut-text); stroke-opacity: 0.04; }
+.naut-ov-frag-arc { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.9; stroke-dasharray: 1.5 1.8; }
+.naut-ov-pt { stroke: var(--naut-bg); stroke-width: 0.8; }
+.naut-ov-ring-date { font-size: 7.5px; fill: var(--naut-text-muted); }
+.naut-ov-ring-g { transition: opacity .18s; }
+.naut-ov-ring-g.is-dim { opacity: 0.22; }
+.naut-ov-ring-g.is-focus { opacity: 1; }
+.naut-ov-dial-svg.has-ring-focus .naut-ov-curve { opacity: 0.26; }
+.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick { opacity: 0.24; }
+.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band { stroke-opacity: 0.1; }
+.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus { stroke-opacity: 0.82; stroke-width: 1.1; }
+.naut-ov-ring-focus-band { fill: none; stroke: var(--naut-text); stroke-opacity: 0.07; pointer-events: none; }
+.naut-ov-ring-focus { fill: none; stroke: var(--naut-text-muted); stroke-width: 0.9; stroke-opacity: 0.6; pointer-events: none; }
+.naut-ov-dial-hov { fill: none; stroke: var(--naut-text); stroke-width: 0.7; }
+.naut-ov-curve { fill: none; stroke: var(--naut-text-muted); stroke-width: 1.2; opacity: 0.75; }
+.naut-ov-curve.is-end { stroke-dasharray: 5 3; }
+.naut-ov-curve-tick { stroke: var(--naut-text); stroke-linecap: round; opacity: 0.8; }
+.naut-ov-curve-tick.is-end { opacity: 0.45; }
+.naut-ov-curve-tick.is-inferred { stroke-dasharray: 1 2; opacity: 0.4; }
+.naut-ov-petal { stroke: var(--naut-task); stroke-width: 3; stroke-linecap: round; opacity: 0.45; transition: opacity .15s, stroke-width .15s, stroke .15s; }
+.naut-ov-petal.is-in-win { stroke: var(--naut-task); opacity: 0.95; }
+.naut-ov-petal:hover { opacity: 1; stroke-width: 4; }
+.naut-ov-petal.is-grav-lit { opacity: 0.96; stroke-width: 3.8; }
+.naut-ov-petal.is-grav-lit.is-grav-ai { stroke: var(--naut-ai); }
+.naut-ov-petal.is-grav-dim { opacity: 0.15; }
+.naut-ov-gravity-ref { fill: none; stroke: var(--naut-text-faint); stroke-width: 0.7; stroke-dasharray: 2 3; stroke-opacity: 0.35; pointer-events: none; transition: stroke-opacity .15s; }
+.naut-ov-gravity-ref.is-lit { stroke-opacity: 0.62; }
+.naut-ov-gravity-ring {
+  fill: var(--naut-task);
+  fill-opacity: 0.04;
+  stroke: var(--naut-task);
+  stroke-width: 1.15;
+  stroke-opacity: 0.38;
+  pointer-events: none;
+  transition: stroke-width .15s, stroke-opacity .15s, fill-opacity .15s;
+}
+.naut-ov-gravity-hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }
+.naut-ov-gravity-needle { stroke: var(--naut-task); stroke-width: 1.3; stroke-linecap: round; opacity: 0.65; transition: stroke-width .15s, opacity .15s; }
+.naut-ov-gravity-dot { fill: var(--naut-task); opacity: 0.78; transition: opacity .15s; }
+.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring { stroke-dasharray: 4 3; fill-opacity: 0.025; stroke-opacity: 0.34; }
+.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring { fill: var(--naut-ai); stroke: var(--naut-ai); }
+.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle { stroke: var(--naut-ai); }
+.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot { fill: var(--naut-ai); }
+.naut-ov-gravity-g:hover .naut-ov-gravity-ring,
+.naut-ov-gravity-g.is-active .naut-ov-gravity-ring { stroke-width: 2.2; stroke-opacity: 0.92; fill-opacity: 0.1; stroke-dasharray: none; }
+.naut-ov-gravity-g:hover .naut-ov-gravity-needle,
+.naut-ov-gravity-g.is-active .naut-ov-gravity-needle { stroke-width: 2.1; opacity: 1; }
+.naut-ov-gravity-g:hover .naut-ov-gravity-dot,
+.naut-ov-gravity-g.is-active .naut-ov-gravity-dot { opacity: 1; }
+.naut-ov-gravity-lbl { font-size: 9px; text-anchor: middle; fill: var(--naut-text-muted); opacity: 0.82; transition: opacity .15s, fill .15s; }
+.naut-ov-gravity-lbl.is-ai { fill: var(--naut-ai); }
+.naut-ov-gravity-lbl.is-lit { opacity: 1; fill: var(--naut-task); font-weight: 600; }
+.naut-ov-gravity-lbl.is-lit.is-ai { fill: var(--naut-ai); }
+.naut-ov-dial-center { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }
+.naut-ov-win-sector { fill: var(--naut-task); fill-opacity: 0.08; stroke: var(--naut-task); stroke-width: 0.8; pointer-events: none; }
+.naut-ov-win-center { font-size: 11px; font-weight: 600; text-anchor: middle; fill: var(--naut-task); }
+.naut-ov-win-body { fill: var(--naut-task); fill-opacity: 0.22; stroke: var(--naut-task); stroke-width: 0.8; cursor: grab; }
+.naut-ov-win-handle { fill: var(--naut-bg); stroke: var(--naut-task); stroke-width: 1.6; cursor: ew-resize; }
+
+path.naut-ov-seg { stroke: color-mix(in srgb, var(--naut-seg-col, var(--naut-task)) var(--naut-3d-done-mix, 66%), var(--naut-bg)); }
+.naut-ov-cyc-track { fill: none; stroke: var(--naut-track); stroke-linecap: round; }
+.naut-ov-cyc-hatch-line { stroke: var(--naut-text-faint); stroke-width: 1.4; }
+.naut-ov-cyc-missing { fill: none; opacity: 0.42; }
+.naut-ov-cyc-tick { stroke: var(--naut-bg); stroke-width: 1.1; opacity: 0.65; }
+.naut-ov-cyc-tick.is-strong { stroke: var(--naut-text-faint); stroke-width: 1; opacity: 1; }
+.naut-ov-cyc-lbl { font-size: 10px; text-anchor: middle; fill: var(--naut-text-muted); }
+.naut-ov-cyc-lbl.is-wkend { fill: var(--naut-text-faint); }
+.naut-ov-cyc-lbl.is-sm { font-size: 9px; }
+.naut-ov-cyc-lbl.is-xs { font-size: 8px; fill: var(--naut-text-faint); }
+.naut-ov-cyc-lbl.is-month { font-size: 11px; fill: var(--naut-text); }
+.naut-ov-cyc-focus { fill: none; stroke: var(--naut-text); stroke-width: 1.5; stroke-opacity: 0.7; }
+.naut-ov-cyc-knob { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; }
+.naut-ov-cyc-title { font-size: 30px; font-weight: 700; text-anchor: middle; fill: var(--naut-text); }
+.naut-ov-cyc-sub { font-size: 12px; text-anchor: middle; fill: var(--naut-text-muted); }
+
+.naut-ov-hour-lbl.is-mini { font-size: 8px; }
+.naut-ov-dial-center.is-mini { font-size: 9px; }
+.naut-ov-goal-line { stroke: var(--naut-kw-done); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.65; pointer-events: none; }
+.naut-ov-goal-line.is-end { stroke: var(--naut-orange); }
+.naut-ov-goal-lbl { font-size: 9px; fill: var(--naut-kw-done); font-weight: 600; pointer-events: none; }
+.naut-ov-goal-lbl.is-end { fill: var(--naut-orange); }
+.naut-ov-goal-main { fill: none; stroke: var(--naut-main); stroke-width: 3; stroke-linecap: round; opacity: 0.72; }
+.naut-ov-ring-hl { fill: none; stroke: var(--naut-task); opacity: 0.2; pointer-events: none; }
+.naut-ov-ring-anom-dot { fill: var(--naut-orange); opacity: 0.78; cursor: pointer; }
+.naut-ov-ring-note { fill: var(--naut-purple); stroke: var(--naut-bg); stroke-width: 0.7; cursor: pointer; }
+.naut-ov-ring-rate { fill: var(--naut-kw-done); stroke: var(--naut-bg); stroke-width: 0.7; }
+.naut-ov-cyc-anom { fill: none; stroke: var(--naut-orange); stroke-width: 1.1; stroke-dasharray: 2.5 2; opacity: 0.6; pointer-events: none; }

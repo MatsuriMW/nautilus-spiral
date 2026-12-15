@@ -1,4 +1,4 @@
-import { fmtLine, fmtPoly, fmtPt, smoothProfile25d } from "./projection-25d.js";
+import { computeSliceLightK, fmtLine, fmtPoly, fmtPt, smoothProfile25d } from "./projection-25d.js";
 
 const DEFAULT_PITCH = 0.68;
 const DEFAULT_MAX_Z = 44;
@@ -99,6 +99,83 @@ function sampleFlatRibbonRaw(geom, fa, fb, laneOffset, halfWidth) {
 }
 
 /**
+ * Adaptively simplify flat plateaus in a sampled elevation profile while preserving endpoints,
+ * extruded↔flat transitions, peaks, valleys, sharp inflections, and maximum angular spacing.
+ * @param {Float64Array} ts
+ * @param {Float64Array} zBot
+ * @param {Float64Array} zTop
+ * @param {{ maxStepMin?: number, zEps?: number }} [opts]
+ * @returns {number[]}
+ */
+export function simplifyProfileIndices(ts, zBot, zTop, { maxStepMin = 6, zEps = 0.45 } = {}) {
+  const n = ts?.length || 0;
+  if (n <= 3) return Array.from({ length: n }, (_, i) => i);
+  const kept = [0];
+  let lastIdx = 0;
+  for (let i = 1; i < n - 1; i++) {
+    const dt = ts[i] - ts[lastIdx];
+    const zb = zBot[i], zt = zTop[i];
+    const lzb = zBot[lastIdx], lzt = zTop[lastIdx];
+    const flatPrev = !(zTop[i - 1] > 0);
+    const flatCur = !(zt > 0);
+    const flatNext = !(zTop[i + 1] > 0);
+    const edge = flatCur !== flatPrev || flatCur !== flatNext;
+    const dPrev = zt - zTop[i - 1];
+    const dNext = zTop[i + 1] - zt;
+    const isExtremum = dPrev * dNext < -0.04;
+    const slopeTurn = Math.abs(dNext - dPrev) > 0.35;
+    const zDiff = Math.max(Math.abs(zt - lzt), Math.abs(zb - lzb));
+    if (edge || isExtremum || slopeTurn || zDiff >= zEps || dt >= maxStepMin) {
+      kept.push(i);
+      lastIdx = i;
+    }
+  }
+  kept.push(n - 1);
+  return kept;
+}
+
+function packSimplifiedRun({ ts, hs, botFrac, topFrac, geom, laneOffset, halfWidth, workload, maxZ }) {
+  const nRaw = ts.length;
+  const zBotRaw = new Float64Array(nRaw);
+  const zTopRaw = new Float64Array(nRaw);
+  for (let i = 0; i < nRaw; i++) {
+    zBotRaw[i] = botFrac ? hs[i] * botFrac[i] : 0;
+    zTopRaw[i] = topFrac ? hs[i] * topFrac[i] : hs[i];
+  }
+  const idx = simplifyProfileIndices(ts, zBotRaw, zTopRaw);
+  const nPts = idx.length;
+  const m = nPts - 1;
+  const sTs = new Float64Array(nPts);
+  const ox = new Float64Array(nPts);
+  const oy = new Float64Array(nPts);
+  const ix = new Float64Array(nPts);
+  const iy = new Float64Array(nPts);
+  const zBot = new Float64Array(nPts);
+  const zTop = new Float64Array(nPts);
+  let maxZ25d = 0;
+  for (let k = 0; k < nPts; k++) {
+    const src = idx[k];
+    sTs[k] = ts[src];
+    zBot[k] = zBotRaw[src];
+    zTop[k] = zTopRaw[src];
+    if (zTop[k] > maxZ25d) maxZ25d = zTop[k];
+    const [oxv, oyv] = geom.pt(sTs[k], laneOffset + halfWidth);
+    const [ixv, iyv] = geom.pt(sTs[k], laneOffset - halfWidth);
+    ox[k] = oxv;
+    oy[k] = oyv;
+    ix[k] = ixv;
+    iy[k] = iyv;
+  }
+  const moments = new Array(m);
+  for (let i = 0; i < m; i++) {
+    moments[i] = (zTop[i] > 0 || zTop[i + 1] > 0) && workload?.describeAt
+      ? workload.describeAt((sTs[i] + sTs[i + 1]) / 2, { maxZ })
+      : null;
+  }
+  return { m, ts: sTs, ox, oy, ix, iy, zBot, zTop, moments, maxZ25d };
+}
+
+/**
  * Build yaw-invariant raw 2.5D slice skeleton (`ox, oy, ix, iy, zBot, zTop, moments, flatRibbons`)
  * so turntable rotation can reproject slices without touching `workload`, `stackRuns`, or `geom.pt`.
  * @param {Record<string, any>} [opts]
@@ -137,42 +214,29 @@ export function buildSpiral25dSliceSkeleton({
         hs[i] = workload.heightAt(ts[i], { maxZ });
       }
       const smoothH = smoothProfile25d(hs);
-      const ox = new Float64Array(nPts);
-      const oy = new Float64Array(nPts);
-      const ix = new Float64Array(nPts);
-      const iy = new Float64Array(nPts);
-      const zBot = new Float64Array(nPts);
-      const zTop = new Float64Array(nPts);
-      for (let i = 0; i <= m; i++) {
-        const { fracBot, fracTop } = fracAt(ts[i]);
-        zBot[i] = smoothH[i] * fracBot;
-        zTop[i] = smoothH[i] * fracTop;
-        if (zTop[i] > maxZ25d) maxZ25d = zTop[i];
-        const [oxv, oyv] = geom.pt(ts[i], laneOffset + halfWidth);
-        const [ixv, iyv] = geom.pt(ts[i], laneOffset - halfWidth);
-        ox[i] = oxv;
-        oy[i] = oyv;
-        ix[i] = ixv;
-        iy[i] = iyv;
+      const botFrac = new Float64Array(nPts);
+      const topFrac = new Float64Array(nPts);
+      for (let i = 0; i < nPts; i++) {
+        const f = fracAt(ts[i]);
+        botFrac[i] = f.fracBot;
+        topFrac[i] = f.fracTop;
       }
-      const moments = new Array(m);
-      for (let i = 0; i < m; i++) {
-        moments[i] = (zTop[i] > 0 || zTop[i + 1] > 0) && workload?.describeAt
-          ? workload.describeAt((ts[i] + ts[i + 1]) / 2)
-          : null;
-      }
+      const packed = packSimplifiedRun({
+        ts, hs: smoothH, botFrac, topFrac, geom, laneOffset, halfWidth, workload, maxZ,
+      });
+      if (packed.maxZ25d > maxZ25d) maxZ25d = packed.maxZ25d;
       runs.push({
         start: u0,
         end: u1,
-        m,
-        ts,
-        ox,
-        oy,
-        ix,
-        iy,
-        zBot,
-        zTop,
-        moments,
+        m: packed.m,
+        ts: packed.ts,
+        ox: packed.ox,
+        oy: packed.oy,
+        ix: packed.ix,
+        iy: packed.iy,
+        zBot: packed.zBot,
+        zTop: packed.zTop,
+        moments: packed.moments,
         stackRank,
         stackCount,
         hasStackMeta: true,
@@ -198,7 +262,7 @@ export function buildSpiral25dSliceSkeleton({
   for (let i = 0; i <= m; i++) {
     if (smoothZ[i] > 0) {
       hasExtrusion = true;
-      if (smoothZ[i] > maxZ25d) maxZ25d = smoothZ[i];
+      break;
     }
   }
   if (!hasExtrusion) {
@@ -206,42 +270,26 @@ export function buildSpiral25dSliceSkeleton({
     return { runs, flatRibbons, maxZ25d: 0 };
   }
 
-  const ox = new Float64Array(nPts);
-  const oy = new Float64Array(nPts);
-  const ix = new Float64Array(nPts);
-  const iy = new Float64Array(nPts);
-  const zBot = new Float64Array(nPts);
-  const moments = new Array(m);
-  for (let i = 0; i <= m; i++) {
-    const [oxv, oyv] = geom.pt(ts[i], laneOffset + halfWidth);
-    const [ixv, iyv] = geom.pt(ts[i], laneOffset - halfWidth);
-    ox[i] = oxv;
-    oy[i] = oyv;
-    ix[i] = ixv;
-    iy[i] = iyv;
-  }
-  for (let i = 0; i < m; i++) {
-    moments[i] = (smoothZ[i] > 0 || smoothZ[i + 1] > 0) && workload?.describeAt
-      ? workload.describeAt((ts[i] + ts[i + 1]) / 2)
-      : null;
-  }
+  const packed = packSimplifiedRun({
+    ts, hs: smoothZ, botFrac: null, topFrac: null, geom, laneOffset, halfWidth, workload, maxZ,
+  });
   runs.push({
     start: sa,
     end: sb,
-    m,
-    ts,
-    ox,
-    oy,
-    ix,
-    iy,
-    zBot,
-    zTop: smoothZ,
-    moments,
+    m: packed.m,
+    ts: packed.ts,
+    ox: packed.ox,
+    oy: packed.oy,
+    ix: packed.ix,
+    iy: packed.iy,
+    zBot: packed.zBot,
+    zTop: packed.zTop,
+    moments: packed.moments,
     stackRank: undefined,
     stackCount: undefined,
     hasStackMeta: false,
   });
-  return { runs, flatRibbons, maxZ25d };
+  return { runs, flatRibbons, maxZ25d: packed.maxZ25d };
 }
 
 /**
@@ -309,12 +357,18 @@ export function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITC
       const ity0 = igy0 - zt0 * zoom;
       const ity1 = igy1 - zt1 * zoom;
       const frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+      const lightK = +computeSliceLightK(ogx0, ogy0, ogx1, ogy1, igx0, igy0, igx1, igy1, frontOuter).toFixed(3);
       const slice = {
         flat: false,
         sortY: (ogy0 + ogy1 + igy0 + igy1) / 4,
+        minX: Math.min(ogx0, ogx1, igx0, igx1),
+        maxX: Math.max(ogx0, ogx1, igx0, igx1),
+        minY: Math.min(oty0, oty1, ity0, ity1, oby0, oby1, iby0, iby1),
+        maxY: Math.max(oty0, oty1, ity0, ity1, oby0, oby1, iby0, iby1),
         start: ts[i],
         end: ts[i + 1],
         frontOuter,
+        lightK,
         topD: fmtPoly(ogx0, oty0, ogx1, oty1, igx1, ity1, igx0, ity0),
         wallOutD: frontOuter ? fmtPoly(ogx0, oby0, ogx1, oby1, ogx1, oty1, ogx0, oty0) : "",
         wallInD: frontOuter ? "" : fmtPoly(igx0, iby0, igx1, iby1, igx1, ity1, igx0, ity0),
@@ -371,6 +425,33 @@ export function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITC
   }
 
   return slices;
+}
+
+/**
+ * Test whether an extruded foreground slice genuinely overlaps any extruded
+ * slice of the hovered segment in screen space (and paints in front of it).
+ * @param {any} candidate
+ * @param {any[]} targetSlices
+ * @param {number} [pad=2]
+ * @returns {boolean}
+ */
+export function isSliceOccludingTarget(candidate, targetSlices, pad = 2) {
+  if (!candidate || candidate.flat || !Array.isArray(targetSlices) || !targetSlices.length) return false;
+  const cMinX = candidate.minX;
+  const cMaxX = candidate.maxX;
+  const cMinY = candidate.minY;
+  const cMaxY = candidate.maxY;
+  if (!Number.isFinite(cMinX) || !Number.isFinite(cMaxX) || !Number.isFinite(cMinY) || !Number.isFinite(cMaxY)) {
+    return false;
+  }
+  for (const t of targetSlices) {
+    if (!t || t.flat) continue;
+    if (!(candidate.sortY > t.sortY + 2)) continue;
+    if (cMaxX < t.minX - pad || cMinX > t.maxX + pad) continue;
+    if (cMaxY < t.minY - pad || cMinY > t.maxY + pad) continue;
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -650,7 +731,7 @@ export function buildMesh25d({
     },
     ticks: ticks.map((tk) => ({
       ...tk,
-      rawPt: rawGeom.pt(tk.minute, 16),
+      rawPt: rawGeom.pt(tk.minute, 18.5),
       rawNotch: tk.notch ? [...rawGeom.pt(tk.minute, -8.5), ...rawGeom.pt(tk.minute, 8.5)] : null,
     })),
     gaps: gaps.map((g) => ({

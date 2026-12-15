@@ -54,6 +54,7 @@ export class SpiralReviewView extends OB.ItemView {
     this._lastData = null;
     this._tlAc = null;
     this._tlTip = null;
+    this._periodAc = null;
     this._openDrawers = new Set();
     this._touchedDrawers = new Set();
     this._pendingOverviewOpts = null;
@@ -71,6 +72,13 @@ export class SpiralReviewView extends OB.ItemView {
     if (this._tlTip) {
       this._tlTip.destroy();
       this._tlTip = null;
+    }
+  }
+
+  _cleanupPeriodUi() {
+    if (this._periodAc) {
+      this._periodAc.abort();
+      this._periodAc = null;
     }
   }
 
@@ -171,7 +179,7 @@ export class SpiralReviewView extends OB.ItemView {
     const doc = tlCard.ownerDocument || document;
     const ac = new AbortController();
     this._tlAc = ac;
-    const tip = createFloatingTip(doc, "naut-ov-tip");
+    const tip = createFloatingTip(doc, "naut-float-tip");
     this._tlTip = tip;
     const showTip = tip.show;
     const hideTip = tip.hide;
@@ -267,6 +275,7 @@ export class SpiralReviewView extends OB.ItemView {
 
   async onClose() {
     this._cleanupPeriodTimeline();
+    this._cleanupPeriodUi();
     this._cleanupOverview();
     this._history = null;
     this._historyPromise = null;
@@ -495,6 +504,14 @@ export class SpiralReviewView extends OB.ItemView {
     }
   }
 
+  refreshVisualTheme() {
+    if (this.tab === "overview" && this._overviewCtrl?.repaint) {
+      this._overviewCtrl.repaint();
+      return;
+    }
+    this.render({ keepScroll: true });
+  }
+
   async render({ keepScroll = false, forceOnlineCheck = false } = {}) {
     const seq = (this._renderSeq = (this._renderSeq || 0) + 1);
     await this.plugin.refreshOnlinePro?.(forceOnlineCheck ? {} : { maxAgeMs: ONLINE_PRO_CHECK_INTERVAL_MS });
@@ -507,6 +524,7 @@ export class SpiralReviewView extends OB.ItemView {
       const prevOvHist = this._overviewCtrl?.getHistory?.();
       if (prevOvHist?.model) this._history = prevOvHist;
       this._cleanupPeriodTimeline();
+      this._cleanupPeriodUi();
       this._cleanupOverview();
       root.empty();
       root.addClass("naut-rev-root");
@@ -533,6 +551,7 @@ export class SpiralReviewView extends OB.ItemView {
     const proPeriod = this.plugin.checkProScope?.("review");
     if (proPeriod && proPeriod.allowed === false) {
       this._cleanupPeriodTimeline();
+      this._cleanupPeriodUi();
       this._cleanupOverview();
       root.empty();
       root.addClass("naut-rev-root");
@@ -547,7 +566,9 @@ export class SpiralReviewView extends OB.ItemView {
     this._lastData = data;
     const cfg = this.plugin.settings;
     this._cleanupPeriodTimeline();
+    this._cleanupPeriodUi();
     this._cleanupOverview();
+    this._periodAc = typeof AbortController === "function" ? new AbortController() : null;
     root.empty();
     root.addClass("naut-rev-root");
     root.removeClass?.("is-overview");
@@ -559,7 +580,7 @@ export class SpiralReviewView extends OB.ItemView {
       b.onclick = () => { this.mode = m; this.customRange = null; this.offset = 0; this.render(); };
     }
     const todayStr = this.plugin.today?.()?.format?.("YYYY-MM-DD") || "";
-    const rangeSeg = head.createSpan({ cls: "naut-ov-seg naut-rev-range-seg" });
+    const rangeSeg = head.createSpan({ cls: "naut-seg-ctrl naut-rev-range-seg" });
     const rangeCtrl = mountRangeSelector(rangeSeg, {
       presets: RANGE_OPTIONS,
       onSelect: (n) => {
@@ -655,7 +676,7 @@ export class SpiralReviewView extends OB.ItemView {
     };
 
     const tlCard = root.createDiv({ cls: "naut-rev-tl-card is-hidden" });
-    renderHeadlineStrip(root, maturity);
+    renderHeadlineStrip(root, maturity, { signal: this._periodAc?.signal });
 
     const grid = root.createDiv({ cls: "naut-rev-grid" });
     const hasProjHero = maturity.modules.projectAlignment === "hero";

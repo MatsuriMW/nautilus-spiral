@@ -7,11 +7,18 @@ import { calibratedEstimate } from "../../core/review.js";
 import { dayReview, formatTaskDur, formatTaskTip, isAutoTask, isUntimedDoneTask, resolveDoneTaskActualMinutes } from "../../core/schedule.js";
 import { formatDoneTaskTime, resolveTaskOwner } from "../../core/task-semantics.js";
 import { clockDay, clockRange, dur, signed, unionMin, workKey } from "../../core/time.js";
-import { appendPriorityBadge } from "../../editor/priority-dom.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { bindTouchContextMenu } from "../dom-helpers.js";
 import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
-import { handleItemActivateClick } from "./menus.js";
+import { handleItemActivateClick } from "../item-interactions.js";
+import { classifySectionTimeLayout, createTaskRow, resolveRowAutoGlyph, resolveRowStatusGlyph, sectionNeedsGlyphSlot } from "../task-row.js";
+import {
+  getMultiSelectState,
+  openMultiSelectBatchMenu,
+  renderMultiSelectBar,
+  taskSelectionKey,
+  toggleTaskSelection,
+} from "./multi-select.js";
 
 /**
  * Render the mainline, fixed events, Up Next, overflow, parked, orphaned, and completed sections.
@@ -39,47 +46,68 @@ export function renderTaskSectionsInto({
   rv,
   statusCls,
 }) {
+  const multiState = !playing ? getMultiSelectState(view, dayKey) : null;
+  let selectableItems = [];
   const placeInList = (el) => {
     if (insertBeforeNode) list.insertBefore(el, insertBeforeNode);
     return el;
   };
-  const renderRow = (parent, r, placeFn = null) => {
-    const kwCls = statusCls(r.item, "is-kw-", deckStateOf(r.item));
-    const el = parent.createDiv({
-      cls: `naut-row ${r.cls}${kwCls}${r.upNext ? " is-upnext" : ""}${r.isPinned ? " is-pinned" : ""}`,
-    });
-    const row = placeFn ? placeFn(el) : el;
-    if (!playing) link(r.item, row);
-    if (r.item.cal && r.item.cal.color) row.style.borderLeftColor = r.item.cal.color;
-    if (r.upNext) {
-      const curKw = canonKw(r.item.kw);
-      const parentPrefix = r.item.inheritedFrom != null
-        ? t("spiral.controlled_by_parent_tpl", { v0: r.item.inheritedLabel })
-        : "";
-      const dotTip = parentPrefix + (curKw === "DONE"
+  const renderRow = (parent, r, { placeFn = null, timeLayoutCls = "", reserveGlyphSlot = false } = {}) => {
+    const deckSt = deckStateOf(r.item);
+    const kwCls = statusCls(r.item, "is-kw-", deckSt);
+    const selKey = multiState ? taskSelectionKey(r.item) : "";
+    const isSelected = Boolean(selKey && multiState.keys.has(selKey));
+    const curKw = r.upNext ? canonKw(r.item.kw) : "";
+    const parentPrefix = r.upNext && r.item.inheritedFrom != null
+      ? t("spiral.controlled_by_parent_tpl", { v0: r.item.inheritedLabel })
+      : "";
+    const dotTip = r.upNext
+      ? parentPrefix + (curKw === "DONE"
         ? t("spiral.click_suspended_click_again_to")
         : curKw === "SUSPENDED"
           ? t("spiral.click_restore_original_state_right")
-          : t("spiral.click_done_suspended_original_right"));
-      const dot = row.createSpan({
-        cls: "naut-st-dot",
-        text: curKw === "DONE" ? "✓" : curKw === "SUSPENDED" ? "⏸" : "●",
-      });
-      dot.addEventListener("pointerenter", (ev) => {
-        if (ev.pointerType && ev.pointerType !== "mouse") return;
-        view._showDotTip(dot, dotTip);
-      });
-      dot.addEventListener("pointerleave", () => view._hideDotTip());
-      dot.onclick = (e) => {
-        e.stopPropagation();
-        view._hideDotTip();
-        view.cycleUpNext(file, dayKey, r.item, r.upNextIdx);
-      };
-    }
-    row.createSpan({ cls: "naut-time", text: r.time });
-    const labelEl = row.createSpan({
-      cls: "naut-label",
-      attr: r.item.cal
+          : t("spiral.click_done_suspended_original_right"))
+      : "";
+    const sess = !agentDeck ? aiOf(r.item) : [];
+    const rel = sess.filter((x) => x.related).length;
+    const pStep = Number(plugin.settings.progressStep) || 25;
+    const rowGlyph = resolveRowAutoGlyph(r, deckSt);
+    const { row } = createTaskRow(parent, {
+      placeFn,
+      cls: `${r.cls}${kwCls}${r.upNext ? " is-upnext" : ""}${r.isPinned ? " is-pinned" : ""}${selKey ? " is-selectable" : ""}${isSelected ? " is-selected" : ""}`,
+      timeLayoutCls,
+      timeless: Boolean(r.timeless),
+      borderLeftColor: r.item.cal?.color || "",
+      checkbox: selKey
+        ? {
+          ariaLabel: r.item.label || t("spiral.multi_select_select"),
+          checked: isSelected,
+          onclick: (e) => {
+            e.stopPropagation();
+            return toggleTaskSelection(view, dayKey, r.item, { shiftKey: e.shiftKey, orderedItems: selectableItems });
+          },
+        }
+        : null,
+      statusDot: r.upNext
+        ? {
+          text: curKw === "DONE" ? "✓" : curKw === "SUSPENDED" ? "⏸" : "●",
+          onPointerEnter: (ev) => {
+            if (ev.pointerType && ev.pointerType !== "mouse") return;
+            view._showDotTip(ev.currentTarget, dotTip);
+          },
+          onPointerLeave: () => view._hideDotTip(),
+          onclick: (e) => {
+            e.stopPropagation();
+            view._hideDotTip();
+            if (selKey) return toggleTaskSelection(view, dayKey, r.item, { shiftKey: e.shiftKey, orderedItems: selectableItems });
+            return view.cycleUpNext(file, dayKey, r.item, r.upNextIdx);
+          },
+        }
+        : null,
+      time: r.time,
+      glyph: rowGlyph,
+      reserveGlyphSlot,
+      labelAttr: r.item.cal
         ? {
           title: t("spiral.calendar_tpl", {
             v0: r.item.cal.calendar,
@@ -87,46 +115,39 @@ export function renderTaskSectionsInto({
           }),
         }
         : {},
-    });
-    if (r.item.paused) labelEl.appendText("⏸ ");
-    if (r.item.priority) appendPriorityBadge(labelEl, r.item.priority);
-    else if (r.item.mainA && !r.inMain) labelEl.appendText("🎯 ");
-    if (r.item.cal) labelEl.appendText("📅 ");
-    labelEl.appendText(r.item.label);
-    if (r.liveProgress) {
-      labelEl.createEl("br");
-      labelEl.createSpan({ cls: "naut-cont-progress", text: r.liveProgress, attr: { title: r.liveProgress } });
-    }
-    if (r.item.mirror?.path) {
-      labelEl.createSpan({
-        cls: "naut-mirror-tag",
-        text: "↗",
-        attr: { title: t("spiral.mirrored_from_click_to_open_tpl", { v0: r.item.mirror.path }) },
-      });
-    }
-    const sess = !agentDeck ? aiOf(r.item) : [];
-    if (sess.length) {
-      const rel = sess.filter((x) => x.related).length;
-      const badge = row.createSpan({
-        cls: "naut-ai-badge" + (rel ? "" : " is-weak"),
-        text: `🤖${rel || sess.length}`,
-        attr: {
+      priority: r.item.priority,
+      showMainIcon: Boolean(r.item.mainA && !r.inMain),
+      showCalIcon: Boolean(r.item.cal),
+      label: r.item.label,
+      liveProgress: r.liveProgress,
+      mirrorPath: r.item.mirror?.path || "",
+      mirrorTitle: r.item.mirror?.path ? t("spiral.mirrored_from_click_to_open_tpl", { v0: r.item.mirror.path }) : "",
+      aiBadge: sess.length
+        ? {
+          cls: "naut-ai-badge" + (rel ? "" : " is-weak"),
+          text: `🤖${rel || sess.length}`,
           title: t("spiral.agents_during_this_task_click_tpl", {
             v0: sess.map((x) => (x.related
               ? `· ${aiName(x)}（${dur(x.overlap)}）`
               : isZh() ? `  （同时段）${aiName(x)}（${dur(x.overlap)}）` : `  (same time) ${aiName(x)} (${dur(x.overlap)})`)).join("\n"),
           }),
-        },
-      });
-      badge.onclick = (e) => {
-        e.stopPropagation();
-        new AiSessionsModal(plugin, t("spiral.agent_sessions_during_tpl", { v0: r.item.label }), [{ list: sess }]).open();
-      };
-    }
-    row.createSpan({ cls: "naut-dur", text: r.dur, attr: r.tip ? { title: r.tip } : {} });
-    const pStep = Number(plugin.settings.progressStep) || 25;
-    row.onclick = (e) => handleItemActivateClick(e, { item: r.item, view, plugin, file, dayKey, autoKeys, pStep, playing });
-    if (!playing && (r.item?.kind === "task" || r.item?.continuationSid)) {
+          onclick: (e) => {
+            e.stopPropagation();
+            new AiSessionsModal(plugin, t("spiral.agent_sessions_during_tpl", { v0: r.item.label }), [{ list: sess }]).open();
+          },
+        }
+        : null,
+      dur: r.dur,
+      durTip: r.tip,
+      onclick: selKey
+        ? (e) => {
+          e.preventDefault();
+          return toggleTaskSelection(view, dayKey, r.item, { shiftKey: e.shiftKey, orderedItems: selectableItems });
+        }
+        : (e) => handleItemActivateClick(e, { item: r.item, view, plugin, file, dayKey, autoKeys, pStep, playing }),
+    });
+    if (!playing) link(r.item, row);
+    if (!playing && !selKey && (r.item?.kind === "task" || r.item?.continuationSid)) {
       const taskSessions = view.resolveTaskSessions?.(r.item, { file, dayKey }) || [];
       if (taskSessions.length) {
         row.ondblclick = (e) => {
@@ -140,13 +161,17 @@ export function renderTaskSectionsInto({
         };
       }
     }
-    const touchFilter = (ev) => !ev.target?.closest?.(".naut-st-dot, .naut-ai-badge, button, a");
-    if (r.upNext || r.canMenu) {
+    const touchFilter = (ev) => !ev.target?.closest?.(".naut-st-dot, .naut-ai-badge, .naut-sel-cb, button, a");
+    if (selKey) {
+      const h = (e) => openMultiSelectBatchMenu(view, e, file, dayKey, r.item, selectableItems);
+      row.oncontextmenu = h;
+      bindTouchContextMenu(row, h, { filter: touchFilter });
+    } else if (r.upNext || r.canMenu) {
       const prioLine = resolveTaskOwner(r.item).line;
       const curPrio = r.item.inheritedFrom != null
         ? r.taskPriority(journalLines[prioLine])
         : (r.item.priority || r.taskPriority(journalLines[prioLine]));
-      const h = (e) => view.openUpNextMenu(e, file, dayKey, r.item, curPrio);
+      const h = (e) => view.openUpNextMenu(e, file, dayKey, r.item, curPrio, { fromTaskList: true });
       row.oncontextmenu = h;
       bindTouchContextMenu(row, h, { filter: touchFilter });
     } else if (r.canEventMenu) {
@@ -154,7 +179,7 @@ export function renderTaskSectionsInto({
       row.oncontextmenu = h;
       bindTouchContextMenu(row, h, { filter: touchFilter });
     } else if (r.canDoneMenu) {
-      const h = (e) => view.openDoneMenu(e, file, r.item, { dayKey, autoKeys });
+      const h = (e) => view.openDoneMenu(e, file, r.item, { dayKey, autoKeys, fromTaskList: true });
       row.oncontextmenu = h;
       bindTouchContextMenu(row, h, { filter: touchFilter });
     }
@@ -162,7 +187,9 @@ export function renderTaskSectionsInto({
   const section = (title, rows) => {
     if (!rows.length) return;
     placeInList(list.createDiv({ cls: "naut-sec", text: title }));
-    for (const r of rows) renderRow(list, r, placeInList);
+    const timeLayoutCls = classifySectionTimeLayout(rows);
+    const reserveGlyphSlot = sectionNeedsGlyphSlot(rows);
+    for (const r of rows) renderRow(list, r, { placeFn: placeInList, timeLayoutCls, reserveGlyphSlot });
   };
 
   const durText = (tk) => formatTaskDur(tk, autoKeys);
@@ -223,7 +250,7 @@ export function renderTaskSectionsInto({
         inMain: true,
         canMenu: !playing && it.kind === "task" && it.state === "open" && !it.container && it.line != null,
         canDoneMenu: !playing && isDoneTask && it.line != null,
-        cls: "is-main" + (tk.state === "done" ? " is-done" : "") + (untimedDone ? " is-untimed" : "") + (live ? " is-doing" : "") + (time === t("spiral.won_t_fit") || time === t("spiral.unfinished") ? " is-over" : ""),
+        cls: "is-main" + (tk.state === "done" ? " is-done" : "") + (untimedDone ? " is-untimed" : "") + (live ? " is-doing" : "") + (time === t("spiral.won_t_fit") ? " is-over" : time === t("spiral.unfinished") ? " is-unfinished" : ""),
         time,
         dur: isDoneTask
           ? (untimedDone ? t("spiral.not_timed") : doneActual > 0 ? dur(doneActual) : dur(it.dur))
@@ -294,8 +321,10 @@ export function renderTaskSectionsInto({
   const overRows = over.map((tk) => ({
     item: tk,
     canMenu: !playing && tk.line != null,
-    cls: "is-over",
-    time: "—",
+    cls: dayRel < 0 ? "is-unfinished" : "is-over",
+    timeless: true,
+    time: "",
+    glyph: resolveRowStatusGlyph(tk, deckStateOf(tk)),
     dur: !isAutoTask(tk, autoKeys) && tk.segments.length > tk.workedN ? t("spiral.short_tpl", { v0: dur(tk.overflow) }) : durText(tk),
     tip: tipOf(tk),
     taskPriority: view._taskPriority,
@@ -304,7 +333,9 @@ export function renderTaskSectionsInto({
     item: tk,
     canMenu: !playing,
     cls: "is-susp",
-    time: "💤",
+    timeless: true,
+    time: "",
+    glyph: { glyph: "💤", kind: "suspended", quiet: false },
     dur: durText(tk),
     tip: tipOf(tk),
     taskPriority: view._taskPriority,
@@ -339,6 +370,18 @@ export function renderTaskSectionsInto({
     movedFromOver,
   } = partitionPinnedRows({ pinnedKeys, upNextRows, overRows, parkedRows, doneRows });
 
+  if (multiState) {
+    selectableItems = [
+      ...pinnedRows,
+      ...mainRows,
+      ...unpinnedUpNextRows,
+      ...unpinnedOverRows,
+      ...unpinnedParkedRows,
+      ...doneRows,
+    ].map((r) => r.item).filter((it) => Boolean(taskSelectionKey(it)));
+    renderMultiSelectBar({ list, insertBeforeNode, view, plugin, file, dayKey, selectableItems });
+  }
+
   if (pinnedRows.length) {
     const head = placeInList(list.createDiv({ cls: "naut-sec naut-sec-pinned" }));
     head.createSpan({ text: t("spiral.pinned_tpl", { v0: pinnedRows.length }) });
@@ -354,7 +397,9 @@ export function renderTaskSectionsInto({
       };
     }
     const group = placeInList(list.createDiv({ cls: "naut-pin-group" }));
-    for (const r of pinnedRows) renderRow(group, r);
+    const pinnedTimeLayoutCls = classifySectionTimeLayout(pinnedRows);
+    const pinnedReserveGlyph = sectionNeedsGlyphSlot(pinnedRows);
+    for (const r of pinnedRows) renderRow(group, r, { timeLayoutCls: pinnedTimeLayoutCls, reserveGlyphSlot: pinnedReserveGlyph });
   }
 
   if (M.blocks.length) {
@@ -412,16 +457,16 @@ export function renderAiSummary({ list, plugin, store, date, ai }) {
     for (const [name, p] of rows) {
       const main = Object.entries(p.agents || {}).sort((a, b) => b[1] - a[1])[0];
       const mainId = main ? main[0] : "claude";
-      const row = list.createDiv({
-        cls: `naut-row naut-ai-row ${AI_AGENTS[mainId] ? `naut-by-${mainId}` : ""}`,
-        attr: main && Object.keys(p.agents).length > 1
+      const { row } = createTaskRow(list, {
+        cls: `naut-ai-row ${AI_AGENTS[mainId] ? `naut-by-${mainId}` : ""}`,
+        time: dur(p.min),
+        label: name,
+        labelAttr: main && Object.keys(p.agents).length > 1
           ? { title: Object.entries(p.agents).map(([k, m]) => `${aiAgentName(k, catalog)} ${dur(m)}`).join(" · ") }
           : {},
+        dur: fmtTok(p.out),
       });
       if (!AI_AGENTS[mainId]) row.style.setProperty("--naut-ai", aiAgentColor(mainId, catalog));
-      row.createSpan({ cls: "naut-time", text: dur(p.min) });
-      row.createSpan({ cls: "naut-label", text: name });
-      row.createSpan({ cls: "naut-dur", text: fmtTok(p.out) });
       row.onclick = () => {
         const sess = (ai.list || [])
           .filter((x) => x.dir === name && x.segs && x.segs.length)
@@ -511,27 +556,27 @@ export function renderDayReviewSection({ list, view, plugin, items, file, dayKey
     "no-estimate": t("spiral.no_estimate"),
   };
   for (const x of r.rows) {
-    const row = list.createDiv({ cls: `naut-row naut-dayrev is-${x.state}` + (x.varianceMinutes > 0 ? " is-over-est" : "") });
-    row.createSpan({ cls: "naut-time", text: x.state === "compared" ? signed(x.varianceMinutes) : NAME[x.state] });
-    row.createSpan({ cls: "naut-label", text: x.label });
-    row.createSpan({
-      cls: "naut-dur",
-      text: [
+    const { row } = createTaskRow(list, {
+      cls: `naut-dayrev is-${x.state}` + (x.varianceMinutes > 0 ? " is-over-est" : ""),
+      timeLayoutCls: "is-time-wide",
+      time: x.state === "compared" ? signed(x.varianceMinutes) : NAME[x.state],
+      label: x.label,
+      dur: [
         x.plannedMinutes != null ? t("spiral.est_tpl", { v0: dur(x.plannedMinutes) }) : "",
         x.actualMinutes > 0 ? t("spiral.actual_tpl", { v0: dur(x.actualMinutes) }) : x.state === "not-tracked" ? t("spiral.not_timed") : "",
       ].filter(Boolean).join(" · "),
-      attr: x.state === "not-tracked" ? { title: t("spiral.right_click_to_record_actual") } : {},
+      durTip: x.state === "not-tracked" ? t("spiral.right_click_to_record_actual") : "",
+      onclick: () => plugin.openItem(file, x.item),
     });
-    row.onclick = () => plugin.openItem(file, x.item);
     if (x.item?.kind === "task" && x.item.line != null) {
       if (x.done) {
-        const h = (e) => view.openDoneMenu(e, file, x.item, { dayKey, autoKeys });
+        const h = (e) => view.openDoneMenu(e, file, x.item, { dayKey, autoKeys, fromTaskList: true });
         row.oncontextmenu = h;
         bindTouchContextMenu(row, h);
       } else if (!x.item.container) {
         const prioLine = resolveTaskOwner(x.item).line;
         const curPrio = x.item.priority || view._taskPriority?.(journalLines[prioLine]) || "";
-        const h = (e) => view.openUpNextMenu(e, file, dayKey, x.item, curPrio);
+        const h = (e) => view.openUpNextMenu(e, file, dayKey, x.item, curPrio, { fromTaskList: true });
         row.oncontextmenu = h;
         bindTouchContextMenu(row, h);
       }
@@ -569,11 +614,15 @@ export function renderReviewSection({ list, view, plugin }) {
     attr: { title: t("spiral.only_tasks_that_are_done") },
   });
   const row = (time, label, durText, tip, onclick) => {
-    const el = list.createDiv({ cls: "naut-row naut-review-row" });
-    el.createSpan({ cls: "naut-time", text: time });
-    el.createSpan({ cls: "naut-label", text: label });
-    el.createSpan({ cls: "naut-dur", text: durText, attr: tip ? { title: tip } : {} });
-    if (onclick) el.onclick = onclick;
+    createTaskRow(list, {
+      cls: "naut-review-row",
+      timeLayoutCls: "is-time-wide",
+      time,
+      label,
+      dur: durText,
+      durTip: tip,
+      onclick,
+    });
   };
   if (r.cats.length) list.createDiv({ cls: "naut-proj-note", text: t("spiral.by_tag_link") });
   for (const c of r.cats) {

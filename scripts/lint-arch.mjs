@@ -18,6 +18,43 @@ export const LAYER_ALLOW = {
   local: new Set(["core", "host", "i18n", "local", "protocol", "storage"]),
 };
 
+export const UI_SUBLAYER_ALLOW = {
+  "ui-shared": new Set(["ui-shared", "modals"]),
+  modals: new Set(["modals", "ui-shared"]),
+  export: new Set(["export", "ui-shared"]),
+  focus: new Set(["focus", "ui-shared"]),
+  overview: new Set(["overview", "ui-shared", "export"]),
+  review: new Set(["review", "ui-shared", "export", "modals", "overview"]),
+  settings: new Set(["settings", "ui-shared", "modals"]),
+  spiral: new Set(["spiral", "ui-shared", "export", "focus", "modals"]),
+};
+
+export const CSS_SHARED_BASE_FILES = new Set([
+  "base/primitives.css",
+  "base/pro.css",
+  "base/task-rows.css",
+  "base/stage-timeline.css",
+]);
+
+export const PRIMITIVES_VIEW_PRIVATE_RE = /^naut-(?:ov|focus|st|jsetup|about|ms|pomo|cap|chips|bounds|jpolicy)-|^naut-rev-(?!root$)|^naut-(?:status-modal|25d-help-pop)$/;
+
+export const CSS_VIEW_OWNERS = {
+  "views/spiral.css": ["ui/spiral/"],
+  "views/focus.css": ["ui/focus/"],
+  "views/overview-shell.css": ["ui/overview/"],
+  "views/overview-dial.css": ["ui/overview/"],
+  "views/overview-stream.css": ["ui/overview/"],
+  "views/overview-inspector.css": ["ui/overview/"],
+  "views/review.css": ["ui/review/"],
+  "views/editor.css": ["editor/"],
+  "views/settings.css": ["ui/settings/"],
+  "views/settings-about.css": ["ui/settings/settings-tab.js"],
+  "views/settings-pro.css": ["ui/settings/pro-section.js"],
+  "views/modals.css": ["ui/modals/"],
+  "views/status-modal.css": ["ui/modals/status-modal.js"],
+  "views/journal-setup-modal.css": ["ui/modals/journal-setup-modal.js"],
+};
+
 // Keep tight monolith breakers on primary orchestrators; generous limits elsewhere so normal growth isn't harassed.
 export const FILE_SIZE_CAPS = {
   defaults: {
@@ -76,13 +113,17 @@ export function checkAssetsHygiene(assetSizesByName, docTexts) {
   return errors;
 }
 
-function walkJsFiles(dir, out = []) {
+function walkFilesByExt(dir, ext = ".js", out = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, ent.name);
-    if (ent.isDirectory()) walkJsFiles(abs, out);
-    else if (ent.name.endsWith(".js")) out.push(abs);
+    if (ent.isDirectory()) walkFilesByExt(abs, ext, out);
+    else if (ent.name.endsWith(ext)) out.push(abs);
   }
   return out.sort();
+}
+
+function walkJsFiles(dir, out = []) {
+  return walkFilesByExt(dir, ".js", out);
 }
 
 function walkAst(node, visit) {
@@ -226,6 +267,142 @@ export function checkLayerBoundaries(graph) {
       const allowed = LAYER_ALLOW[fromLayer];
       if (allowed && !allowed.has(toLayer)) {
         errors.push(`Layer violation: ${fromRel} (${fromLayer}) -> ${toRel} (${toLayer}) is forbidden by architecture rules`);
+      }
+    }
+  }
+  return errors;
+}
+
+export function uiSublayerOfRel(rel) {
+  const norm = rel.replace(/\\/g, "/");
+  if (!norm.startsWith("ui/")) return null;
+  const parts = norm.split("/");
+  return parts.length === 2 ? "ui-shared" : parts[1];
+}
+
+export function checkUiSublayerBoundaries(graph) {
+  const errors = [];
+  for (const [fromRel, deps] of graph.entries()) {
+    const fromBucket = uiSublayerOfRel(fromRel);
+    if (!fromBucket) continue;
+    if (!(fromBucket in UI_SUBLAYER_ALLOW)) {
+      errors.push(`UI sub-layer error: src/${fromRel} belongs to unregistered sub-layer "${fromBucket}"`);
+      continue;
+    }
+    const allowed = UI_SUBLAYER_ALLOW[fromBucket];
+    for (const toRel of deps) {
+      const toBucket = uiSublayerOfRel(toRel);
+      if (!toBucket) continue;
+      if (!(toBucket in UI_SUBLAYER_ALLOW) || !allowed.has(toBucket)) {
+        errors.push(`UI sub-layer violation: src/${fromRel} (${fromBucket}) must not import src/${toRel} (${toBucket})`);
+      }
+    }
+  }
+  return errors;
+}
+
+export function extractCssSelectorClasses(cssText) {
+  const noComments = String(cssText || "").replace(/\/\*[\s\S]*?\*\//g, "");
+  const classes = new Set();
+  const stack = [];
+  let buf = "";
+  let inStr = null;
+  for (let i = 0; i < noComments.length; i += 1) {
+    const ch = noComments[i];
+    if (inStr) {
+      if (ch === "\\" && i + 1 < noComments.length) {
+        i += 1;
+        continue;
+      }
+      if (ch === inStr) inStr = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      inStr = ch;
+      continue;
+    }
+    if (ch === "{") {
+      const trim = buf.trim();
+      const inRule = stack.includes("rule");
+      if (!inRule && /^@(?:media|supports|layer|container)\b/i.test(trim)) {
+        stack.push("at");
+      } else if (!inRule && trim.startsWith("@")) {
+        stack.push("rule");
+      } else {
+        if (!inRule) {
+          for (const m of trim.matchAll(/\.(naut-[a-z0-9_-]+)/g)) classes.add(m[1]);
+        }
+        stack.push("rule");
+      }
+      buf = "";
+    } else if (ch === "}") {
+      stack.pop();
+      buf = "";
+    } else if (ch === ";" && !stack.includes("rule")) {
+      buf = "";
+    } else {
+      buf += ch;
+    }
+  }
+  return classes;
+}
+
+export function checkCssViewOwnership(cssFilesByRel, jsFilesByRel) {
+  const errors = [];
+  if (cssFilesByRel?.["base/primitives.css"]) {
+    for (const cls of [...extractCssSelectorClasses(cssFilesByRel["base/primitives.css"])].sort()) {
+      if (PRIMITIVES_VIEW_PRIVATE_RE.test(cls)) {
+        errors.push(`Base primitives purity violation: .${cls} in src/styles/base/primitives.css uses a view-private prefix`);
+      }
+    }
+  }
+  const baseClasses = new Set();
+  for (const rel of Object.keys(cssFilesByRel || {}).sort()) {
+    if (!CSS_SHARED_BASE_FILES.has(rel)) continue;
+    for (const cls of extractCssSelectorClasses(cssFilesByRel[rel])) baseClasses.add(cls);
+  }
+  const viewClassOwners = new Map();
+  for (const rel of Object.keys(cssFilesByRel || {}).sort()) {
+    if (!rel.startsWith("views/")) continue;
+    if (!(rel in CSS_VIEW_OWNERS)) {
+      errors.push(`CSS view ownership error: src/styles/${rel} is not registered in CSS_VIEW_OWNERS`);
+    }
+    for (const cls of extractCssSelectorClasses(cssFilesByRel[rel])) {
+      if (baseClasses.has(cls)) continue;
+      if (!viewClassOwners.has(cls)) viewClassOwners.set(cls, []);
+      viewClassOwners.get(cls).push(rel);
+    }
+  }
+  const ownerSig = (cssRel) => (CSS_VIEW_OWNERS[cssRel] || []).slice().sort().join("|");
+  for (const [cls, owners] of [...viewClassOwners.entries()].sort()) {
+    if (owners.length > 1) {
+      const sigs = new Set(owners.map(ownerSig));
+      if (sigs.has("") || sigs.size > 1) {
+        errors.push(`Cross-view CSS class ownership conflict: .${cls} is defined in multiple view stylesheets (${owners.join(", ")})`);
+      }
+    }
+  }
+  for (const rel of Object.keys(jsFilesByRel || {}).sort()) {
+    let ast;
+    try {
+      ast = parseModuleAst(jsFilesByRel[rel]);
+    } catch {
+      continue;
+    }
+    const refs = new Set();
+    walkAst(ast, (node) => {
+      let text = "";
+      if (node.type === "Literal" && typeof node.value === "string") text = node.value;
+      else if (node.type === "TemplateElement") text = node.value?.cooked ?? node.value?.raw ?? "";
+      if (!text) return;
+      for (const m of text.matchAll(/(?<![-A-Za-z0-9_])(naut-[a-z0-9_-]+)/g)) refs.add(m[1]);
+    });
+    for (const cls of [...refs].sort()) {
+      const owners = viewClassOwners.get(cls);
+      if (!owners) continue;
+      const allowedPrefixes = owners.flatMap((cssRel) => CSS_VIEW_OWNERS[cssRel] || []);
+      if (!allowedPrefixes.some((prefix) => rel.startsWith(prefix))) {
+        errors.push(`Cross-view CSS leak: src/${rel} references view-private class .${cls} owned by ${owners.join(", ")}`);
       }
     }
   }
@@ -562,50 +739,32 @@ export function checkProtocolContracts({
 export function checkToneParity({ kwStatus, tokensCss, tonesCss, themeTokensSource } = {}) {
   const errors = [];
   const kwKeys = [...new Set(Object.values(kwStatus || {}))].sort();
-  const baseTones = ["event", "task", "prio", "main", "review", "game", "main-done"];
-  const requiredIsTargets = [
-    ".naut-seg-3d",
-    ".naut-label-group",
-    ".naut-focus-bar",
-    ".naut-focus-card",
-    ".naut-focus-spotlight",
-    ".naut-focus-hl-dot",
-    ".naut-st-row",
-  ];
-  const checkIsRule = (toneSuffix) => {
-    const m = new RegExp(`:is\\(([^)]+)\\)\\.${toneSuffix}\\b`).exec(String(tonesCss || ""));
-    if (!m) {
-      errors.push(`Tone parity drift: src/styles/base/tones.css missing ":is(...).${toneSuffix}" unified mapping`);
-      return;
-    }
-    const members = new Set(m[1].split(",").map((s) => s.trim()).filter(Boolean));
-    for (const target of requiredIsTargets) {
-      if (!members.has(target)) {
-        errors.push(`Tone parity drift: src/styles/base/tones.css ":is(...).${toneSuffix}" missing "${target}"`);
-      }
-    }
-  };
+  const baseAttrTones = ["event", "task", "prio", "main", "review", "game", "done", "main-done"];
+  const baseTokenKeys = ["event", "task", "prio", "main", "review", "game", "main-done"];
+  const tonesText = String(tonesCss || "");
+
+  for (const cls of [...extractCssSelectorClasses(tonesText)].sort()) {
+    errors.push(`Tone decoupling violation: src/styles/base/tones.css must not couple to view class ".${cls}" (use [data-naut-tone])`);
+  }
 
   for (const k of kwKeys) {
     if (!new RegExp(`--naut-kw-${k}\\s*:`).test(String(tokensCss || ""))) {
       errors.push(`Tone parity drift: src/styles/base/tokens.css missing "--naut-kw-${k}" token`);
     }
-    if (!new RegExp(`\\.naut-seg\\.naut-kw-${k}\\b`).test(String(tonesCss || ""))) {
-      errors.push(`Tone parity drift: src/styles/base/tones.css missing ".naut-seg.naut-kw-${k}"`);
+    const kwRule = new RegExp(`\\[data-naut-tone=["']kw-${k}["']\\]\\s*\\{[^}]*--naut-tone\\s*:\\s*var\\(--naut-kw-${k}\\)`);
+    if (!kwRule.test(tonesText)) {
+      errors.push(`Tone parity drift: src/styles/base/tones.css missing [data-naut-tone="kw-${k}"] mapping`);
     }
-    if (!new RegExp(`\\.naut-seg-3d\\.naut-kw-${k}\\b`).test(String(tonesCss || ""))) {
-      errors.push(`Tone parity drift: src/styles/base/tones.css missing ".naut-seg-3d.naut-kw-${k}"`);
-    }
-    if (!new RegExp(`\\.naut-row\\.is-kw-${k}\\b`).test(String(tonesCss || ""))) {
-      errors.push(`Tone parity drift: src/styles/base/tones.css missing ".naut-row.is-kw-${k}"`);
-    }
-    checkIsRule(`is-kw-${k}`);
     if (!new RegExp(`["']is-kw-${k}["']`).test(String(themeTokensSource || ""))) {
       errors.push(`Tone parity drift: src/ui/theme-tokens.js missing "is-kw-${k}" token entry`);
     }
   }
-  for (const base of baseTones) {
-    checkIsRule(`is-${base}`);
+  for (const base of baseAttrTones) {
+    if (!new RegExp(`\\[data-naut-tone=["']${base}["']\\]\\s*\\{[^}]*--naut-tone\\s*:`).test(tonesText)) {
+      errors.push(`Tone parity drift: src/styles/base/tones.css missing [data-naut-tone="${base}"] mapping`);
+    }
+  }
+  for (const base of baseTokenKeys) {
     if (!new RegExp(`["']is-${base}["']`).test(String(themeTokensSource || ""))) {
       errors.push(`Tone parity drift: src/ui/theme-tokens.js missing "is-${base}" entry`);
     }
@@ -733,11 +892,21 @@ export async function runArchLint(root = DEFAULT_ROOT) {
     errors.push(`Circular import detected: ${cyc.map((c) => `src/${c}`).join(" -> ")}`);
   }
   errors.push(...checkLayerBoundaries(graph));
+  errors.push(...checkUiSublayerBoundaries(graph));
   errors.push(...checkPublicLocalIsolation(graph));
   errors.push(...checkCoreEntryIsolation(graph));
   errors.push(...checkFileSizes(filesByRel));
   errors.push(...checkHostSubprocessWindowsHide(filesByRel));
   errors.push(...checkDirectiveComments(filesByRel));
+  const stylesDir = path.join(srcDir, "styles");
+  if (fs.existsSync(stylesDir)) {
+    const cssFilesByRel = {};
+    for (const abs of walkFilesByExt(stylesDir, ".css")) {
+      const rel = path.relative(stylesDir, abs).replace(/\\/g, "/");
+      cssFilesByRel[rel] = fs.readFileSync(abs, "utf8");
+    }
+    errors.push(...checkCssViewOwnership(cssFilesByRel, filesByRel));
+  }
   errors.push(...runDesignLint(root).errors);
 
   const [zhMod, enMod, constMod, storeMod, apiMod, contractsMod, capsMod] = await Promise.all([

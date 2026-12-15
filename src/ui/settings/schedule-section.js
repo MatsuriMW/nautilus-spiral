@@ -67,6 +67,7 @@ export function renderScheduleSettings(tab, containerEl) {
     },
     onValid: async (n) => {
       s[key] = n;
+      tab.plugin.dismissScheduleCheckin?.({ save: false, refresh: false });
       tab.plugin.pastDayCache?.clear();
       await tab.plugin.saveData(s);
       syncPresetBtns();
@@ -80,12 +81,13 @@ export function renderScheduleSettings(tab, containerEl) {
   addValidatedTextSetting(containerEl, {
     name: t("settings.daily_note_cutoff"),
     desc: t("settings.before_this_time_it_still"),
-    placeholder: "00:00",
-    format: () => fmtHourClock(s.dayCutoff ?? 0),
+    placeholder: "04:00",
+    format: () => fmtHourClock(s.dayCutoff ?? 4),
     parse: (v) => parseHourClock(v),
     onValid: async (h) => {
       if (s.dayCutoff === h) return;
       s.dayCutoff = h;
+      tab.plugin.dismissScheduleCheckin?.({ save: false, refresh: false });
       tab.plugin.pastDayCache?.clear();
       tab.plugin.cal?.cache?.clear?.();
       tab.plugin._revFileCache?.clear?.();

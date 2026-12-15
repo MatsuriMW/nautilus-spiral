@@ -68,6 +68,7 @@
       "pomodoroHistory",
       "pomodoroInterrupted",
       "reviewReasons",
+      "scheduleCheckin",
       "updateCheckLastAt",
       "updateSkippedVersion",
       "welcomeGuideVersion",

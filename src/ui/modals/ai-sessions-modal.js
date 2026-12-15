@@ -70,7 +70,7 @@ export class AiSessionsModal extends OB.Modal {
         v6: freshSub,
       }),
     });
-    const bar = box.createDiv({ cls: "naut-ai-sess-btns" });
+    const bar = box.createDiv({ cls: "naut-modal-actions" });
     const canConv = typeof this.plugin.agentDeck()?.openConversation === "function";
     if (canConv) {
       bar.createEl("button", { cls: "mod-cta", text: t("spiral.view_original_conversation") }).onclick = () => {

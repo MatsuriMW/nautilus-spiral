@@ -2,7 +2,6 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { findPersonNameSpans } from "../../core/name-redact.js";
 import { splitList } from "../../core/path-utils.js";
-import { saveExportFile, shareOrCopyExportImage } from "../dom-helpers.js";
 import {
   drawCanvasMosaicPill,
   drawExportBrandMark,
@@ -13,6 +12,8 @@ import {
   resolveExportFontFamily,
   resolveExportRedactSetting,
   resolveOpaqueBaseBg,
+  saveExportFile,
+  shareOrCopyExportImage,
 } from "./primitives.js";
 import { readNautTheme } from "../theme-tokens.js";
 
@@ -543,7 +544,7 @@ export function createChartExportButton(parent, { doc = null, title = "", onClic
 export function mountOverviewDialExport({ zoomBar, dialWrap, dialSvg, cycSvg, dial3d, state, plugin, signal }) {
   if (!zoomBar) return null;
   const doc = zoomBar.ownerDocument;
-  const btn = createChartExportButton(zoomBar, { doc, cls: "naut-ov-export-btn", title: t("chart.export_tip") });
+  const btn = createChartExportButton(zoomBar, { doc, cls: "naut-export-btn", title: t("chart.export_tip") });
   const handler = (ev) => {
     const days = state.model?.days || [];
     const r0 = Math.max(0, state.end - state.N + 1);
@@ -552,7 +553,7 @@ export function mountOverviewDialExport({ zoomBar, dialWrap, dialSvg, cycSvg, di
     const focusDate = days[state.focus]?.date || state.todayStr;
     const runExport = (mode) => {
       if (state.dial3d) {
-        const c3d = dial3d?.getCanvas?.() || dialWrap?.querySelector?.("canvas.naut-ov-dial-3d");
+        const c3d = dial3d?.getCanvas?.() || dialWrap?.querySelector?.("canvas");
         const viewTitle = state.view === "cyc" ? t("overview.view_cycle") : t("overview.view_dial");
         return exportCanvasChart({
           sourceCanvas: c3d,

@@ -1,0 +1,147 @@
+/* 跨视图统一任务行原语：所有任务列表、状态弹窗行共用列宽、等宽数字、状态槽位与 --naut-tone 左色条 */
+
+.naut-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--naut-row-gap, 8px);
+  padding: 3px 6px;
+  border-radius: 0 4px 4px 0;
+  border-left: 3px solid var(--naut-tone, transparent);
+  --naut-time-w: 3.8em;
+  cursor: pointer;
+  transition: background-color .12s ease-out;
+}
+.naut-row.is-upnext {
+  cursor: default;
+  border-left: 0;
+  border-radius: 4px;
+  padding-left: 4px;
+}
+.naut-row:hover, .naut-row.is-hot { background: var(--naut-hover-bg); }
+.naut-row.is-selectable { cursor: pointer; }
+.naut-row.is-selected { background: color-mix(in srgb, var(--naut-task) 12%, transparent); }
+
+/* 统一时间列宽 + 无时刻分区消除 "—" 死空白 */
+.naut-time {
+  flex: none;
+  width: var(--naut-time-w, 3.8em);
+  min-width: var(--naut-time-w, 3.8em);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--naut-text-muted);
+}
+.naut-row.is-time-range { --naut-time-w: 6.7em; }
+.naut-row.is-time-nextday { --naut-time-w: 8.8em; }
+.naut-row.is-time-wide { --naut-time-w: 4.5em; }
+.naut-row.is-timeless .naut-time { display: none; }
+
+/* 固定宽度状态图标槽：同区有/无状态图标时保持标题与 🤖 垂直对齐，Lucide 图标直接继承行状态色调 */
+.naut-row-glyph {
+  flex: none;
+  width: 1.25em;
+  text-align: center;
+  font-size: .9em;
+  line-height: 1.2;
+  color: var(--naut-tone, var(--naut-text-faint));
+  user-select: none;
+}
+.naut-row-glyph.is-glyph-quiet { opacity: .55; }
+.naut-row-glyph .naut-ico { color: inherit; margin: 0; }
+
+.naut-label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.naut-dur {
+  flex: none;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--naut-text-faint);
+}
+
+/* 语义分化：历史「没做完」保留各自状态左色条与清晰正文，今日「排不下」右侧强调缺口时长 */
+.naut-row.is-unfinished {
+  border-left-color: var(--naut-tone, var(--naut-border));
+  color: var(--naut-text);
+}
+.naut-row.is-over {
+  border-left-color: var(--naut-tone, var(--naut-prio));
+  color: var(--naut-text);
+}
+.naut-row.is-over .naut-dur {
+  color: var(--naut-prio);
+  font-weight: 500;
+}
+.naut-row.is-over .naut-row-glyph {
+  color: var(--naut-tone, var(--naut-prio));
+}
+.naut-row.is-done { color: var(--naut-text-muted); }
+.naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }
+.naut-row.is-susp {
+  border-left-color: var(--naut-tone, var(--naut-text-faint));
+  color: var(--naut-text-muted);
+}
+.naut-row.is-continuation { border-left-color: var(--naut-ai); }
+.naut-cont-progress { color: var(--naut-text-muted); }
+.naut-row.naut-ai-row { border-left-color: var(--naut-ai); cursor: pointer; }
+.naut-row.naut-ai-row .naut-dur {
+  color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text));
+  font-weight: 600;
+}
+
+/* 📏 预估 vs 实际 & 📋 当日复盘：统一纳入任务行基元 */
+.naut-review-row { border-left-color: var(--naut-text-faint); }
+.naut-dayrev { border-left-color: var(--naut-border); }
+.naut-dayrev.is-compared,
+.naut-dayrev.is-live { border-left-color: var(--naut-task); }
+.naut-dayrev.is-compared .naut-time { color: var(--naut-text); font-weight: 600; }
+.naut-dayrev.is-over-est .naut-time { color: var(--naut-orange); }
+.naut-dayrev.is-paused { border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent); }
+.naut-dayrev.is-no-estimate { border-left-color: var(--naut-ai); }
+.naut-dayrev.is-not-started .naut-label, .naut-dayrev.is-not-tracked .naut-label { color: var(--naut-text-muted); }
+
+/* 进行中的那一行：列表 / 当日复盘共用一套时间前呼吸圆点 */
+:is(.naut-row.is-doing, .naut-row.naut-dayrev.is-live) .naut-time::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: 1px;
+  background: var(--naut-tone, var(--naut-task));
+  animation: naut-breathe 2.8s ease-in-out infinite;
+}
+.naut-row.is-upnext.is-doing .naut-time::before { display: none; }
+.naut-row.is-upnext.is-doing .naut-st-dot { animation: naut-breathe 2.8s ease-in-out infinite; }
+.naut-st-dot {
+  flex: none;
+  width: 1.1em;
+  text-align: center;
+  font-size: .85em;
+  line-height: 1.4;
+  color: var(--naut-tone, var(--naut-task));
+  opacity: .85;
+  user-select: none;
+  cursor: pointer;
+  transition: transform .12s ease-out, opacity .12s ease-out;
+}
+.naut-st-dot:hover { opacity: 1; transform: scale(1.18); }
+
+.naut-sel-cb { flex: none; align-self: center; margin: 0 2px 0 0; accent-color: var(--naut-task); cursor: pointer; }
+.naut-mirror-tag { display: inline-block; margin-left: 4px; font-size: 0.8em; color: var(--naut-text-faint); vertical-align: baseline; }
+.naut-row .naut-prio-badge { margin-right: 5px; border-radius: 3px; min-width: 1.38em; height: 1.38em; }
+.naut-row.is-done .naut-prio-badge { opacity: 0.65; }
+
+@media (hover: none), (pointer: coarse) {
+  .naut-row {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

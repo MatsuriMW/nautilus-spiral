@@ -151,15 +151,21 @@ export function layoutSpiralLabels(entries, opts = {}) {
   const ringHitR = narrow ? 156 : 163;
   const minY = cy - 160 - padY + 4, maxY = cy + 160 + padY - 4;
   const placed = [];
+  const avoidRects = Array.isArray(opts.avoidRects) ? opts.avoidRects : [];
   const hitsRing = (cand) => {
     const nx = Math.max(cand.x, Math.min(cx, cand.x + cand.w));
     const ny = Math.max(cand.y, Math.min(cy, cand.y + cand.h));
     return Math.hypot(nx - cx, ny - cy) < ringHitR;
   };
-  const collides = (cand, gapY) => hitsRing(cand) || placed.some((p) => (
-    cand.x < p.x + p.w + 4 && cand.x + cand.w + 4 > p.x
-    && cand.y < p.y + p.h + Math.max(gapY, p.gapY || 3) && cand.y + cand.h + Math.max(gapY, p.gapY || 3) > p.y
-  ));
+  const collides = (cand, gapY) => hitsRing(cand)
+    || avoidRects.some((r) => (
+      r && cand.x < r.x + r.w + 4 && cand.x + cand.w + 4 > r.x
+      && cand.y < r.y + r.h + 4 && cand.y + cand.h + 4 > r.y
+    ))
+    || placed.some((p) => (
+      cand.x < p.x + p.w + 4 && cand.x + cand.w + 4 > p.x
+      && cand.y < p.y + p.h + Math.max(gapY, p.gapY || 3) && cand.y + cand.h + Math.max(gapY, p.gapY || 3) > p.y
+    ));
   const ordered = [
     ...picked.filter((e) => Math.abs(Math.cos(e.midAngle ?? 0)) < vertexCos),
     ...picked.filter((e) => Math.abs(Math.cos(e.midAngle ?? 0)) >= vertexCos),
@@ -270,7 +276,8 @@ export function layoutSpiralLabels(entries, opts = {}) {
 export function computeSpiralViewBox(placedLabels, opts = {}) {
   const padX = opts.padX ?? 8, padY = opts.padY ?? 6;
   let minX = opts.minX ?? -10, maxX = opts.maxX ?? 330, minY = opts.minY ?? -10, maxY = opts.maxY ?? 330;
-  for (const lb of placedLabels || []) {
+  for (const lb of [...(placedLabels || []), ...(opts.extraBoxes || [])]) {
+    if (!lb || !Number.isFinite(lb.x) || !Number.isFinite(lb.y)) continue;
     minX = Math.min(minX, Math.floor(lb.x - padX));
     maxX = Math.max(maxX, Math.ceil(lb.x + lb.w + padX));
     minY = Math.min(minY, Math.floor(lb.y - padY));
@@ -281,8 +288,8 @@ export function computeSpiralViewBox(placedLabels, opts = {}) {
   return { x: minX, y: minY, w, h, viewBox: `${minX} ${minY} ${w} ${h}`, maxWidth: Math.min(680, Math.max(340, Math.ceil(w))) };
 }
 
-export function spiralGeometry(S, E) {
-  const size = 320, c = size / 2, R0 = 141, R1 = 41;
+export function spiralGeometry(S, E, { size = 320, R0 = 141, R1 = 41 } = {}) {
+  const c = size / 2;
   const ang = (t) => ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2;
   const rad = (t) => R0 - (R0 - R1) * (Math.min(Math.max(t, S), E) - S) / (E - S);
   const pt = (t, dr = 0) => [c + (rad(t) + dr) * Math.cos(ang(t)), c + (rad(t) + dr) * Math.sin(ang(t))];
@@ -753,4 +760,78 @@ export function buildSpiral25dSlices(opts = {}) {
     yaw: opts.yaw ?? 0,
     zoom: opts.zoom ?? 1,
   });
+}
+
+/**
+ * Build hour tick positions, outer labels, and track notches across `[tStart, tEnd]`.
+ * @param {{ tStart: number, tEnd: number, S1: number, E1: number, pt: (t: number, dr?: number) => number[], depth25d?: boolean, metrics2d?: any, delayMs?: (t: number) => number }} opts
+ */
+export function buildSpiralTicks({
+  tStart,
+  tEnd,
+  S1,
+  E1,
+  pt,
+  depth25d = false,
+  metrics2d = null,
+  delayMs = () => 0,
+}) {
+  const out = [];
+  for (let h = Math.ceil(tStart / 60); h <= tEnd / 60; h++) {
+    const minute = h * 60;
+    const tickDr = depth25d
+      ? 18.5
+      : (metrics2d ? (minute - tStart < 720 ? metrics2d.outerTickDr : metrics2d.innerTickDr) : 16);
+    const [x, y] = pt(minute, tickDr);
+    let notch = null;
+    if (minute > S1 && minute < E1 && minute > tStart && minute < tEnd) {
+      const nh = metrics2d ? metrics2d.mainHalfW : 8.5;
+      const [x1, y1] = pt(minute, -nh);
+      const [x2, y2] = pt(minute, nh);
+      notch = { x1: +x1.toFixed(2), y1: +y1.toFixed(2), x2: +x2.toFixed(2), y2: +y2.toFixed(2) };
+    }
+    out.push({ hour: h, displayHour: h % 24, minute, x, y, notch, delayMs: delayMs(minute) });
+  }
+  return out;
+}
+
+/**
+ * Coalesce adjacent spiral segments (gap `<= 15m`) for one item and pick its dominant anchor span.
+ * @param {Array<{ a: number, b: number, laneOff: number, labelDr?: number, extruded?: boolean, activeEnd?: number, segIdx: number }>} rawRecs
+ */
+export function mergeSpiralLabelSegments(rawRecs) {
+  const sorted = [...rawRecs].sort((x, y) => x.a - y.a);
+  const merged = [];
+  for (const r of sorted) {
+    const prev = merged[merged.length - 1];
+    if (prev && r.a - prev.b <= 15) {
+      if ((r.b - r.a) > (prev.maxSpan || 0)) {
+        prev.maxSpan = r.b - r.a;
+        prev.segIdx = r.segIdx;
+        prev.laneOff = r.laneOff;
+        prev.labelDr = r.labelDr;
+      }
+      prev.b = Math.max(prev.b, r.b);
+      prev.extruded = prev.extruded || r.extruded;
+      prev.activeEnd = Math.max(prev.activeEnd ?? prev.b, r.activeEnd ?? r.b);
+    } else {
+      merged.push({
+        a: r.a,
+        b: r.b,
+        laneOff: r.laneOff,
+        labelDr: r.labelDr,
+        extruded: r.extruded,
+        activeEnd: r.activeEnd,
+        segIdx: r.segIdx,
+        maxSpan: r.b - r.a,
+      });
+    }
+  }
+  let best = merged[0];
+  let spanSum = 0;
+  for (const m of merged) {
+    spanSum += Math.max(1, m.b - m.a);
+    if ((m.b - m.a) > (best.b - best.a)) best = m;
+  }
+  return { best, spanSum };
 }

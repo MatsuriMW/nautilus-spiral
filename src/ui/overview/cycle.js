@@ -167,15 +167,15 @@ export function renderCycle(svg, state) {
         const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
         const sp = cycleSpiralPath(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, sg.a), frac(k, Math.max(sg.b, sg.a + 8)));
         if (!sp) continue;
-        svgEl("path", {
+        const segPath = svgEl("path", {
           d: sp,
           fill: "none",
-          stroke: K.color,
           "stroke-width": String(CYC_TRACK - 6),
           opacity: segOn(sg.k) ? "1" : "0.1",
-          class: "hit",
+          class: "naut-ov-seg hit",
           "data-tip": `${d.date}  ${clock(sg.a)}–${clock(sg.b)}  ${t(K.labelKey)}\n${sg.l}`,
         }, slotG, doc);
+        segPath?.style?.setProperty?.("--naut-seg-col", K.color);
       }
       for (const p of d.pts) {
         const [x, y] = cycleSpiralPoint(CYC_C, CYC_C, CYC_R0, CYC_R1, frac(k, p.t));

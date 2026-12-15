@@ -132,8 +132,7 @@ const expectedColors = {
 };
 for (const [k, hex] of Object.entries(expectedColors)) {
   assert.ok(css.includes(`--naut-kw-${k}: ${hex};`), `styles.css 应包含 --naut-kw-${k}: ${hex}`);
-  assert.ok(css.includes(`.naut-seg.naut-kw-${k}`), `styles.css 应包含 .naut-seg.naut-kw-${k}`);
-  assert.ok(css.includes(`.naut-row.is-kw-${k}`), `styles.css 应包含 .naut-row.is-kw-${k}`);
+  assert.ok(new RegExp(`\\[data-naut-tone=["']?kw-${k}["']?\\]`).test(css), `styles.css 应包含 [data-naut-tone=kw-${k}]`);
 }
 console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
 
@@ -194,6 +193,7 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
   assert.equal(step3.origRaw, null);
 
   assert.equal(toKeyword('- TODO 买牛奶 10m', 'WAITING', '22:10'), '- WAITING 买牛奶 10m');
+  assert.equal(toKeyword('- TODO 买牛奶 10m', 'FAILED', '22:10'), '- FAILED 买牛奶 10m');
   assert.equal(toKeyword('- TODO 买牛奶 10m', 'TOREVIEW', '22:10'), '- TOREVIEW 买牛奶 10m');
   assert.equal(toKeyword('- TODO 买牛奶 10m', 'DOING', '22:10'), '- DOING 22:10 买牛奶 10m');
   assert.equal(toKeyword('- todo a 写稿 30m', 'DONE', '22:10'), '- DONE 22:10 [#A] 写稿 30m', '简写 todo a 切状态应展开为 [#A] 不残留原词');
@@ -206,10 +206,12 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
   const yesStep = cycleUpNextStatus('- YES 写稿 10m', null, '22:15');
   assert.equal(yesStep.nextKw, 'SUSPENDED', 'YES 归为 DONE，点击应直接切去 SUSPENDED');
   assert.equal(yesStep.nextRaw, '- SUSPENDED 写稿 10m');
-  const menuKws = UP_NEXT_MENU_GROUPS.flat().map(([k]) => k);
-  for (const k of ['TODO', 'DOING', 'DONE', 'PAUSED', 'WAITING', 'SUSPENDED', 'CANCELLED']) {
-    assert.ok(menuKws.includes(k), `右键菜单应包含人工状态 ${k}`);
-  }
+  const menuKws = Array.from(UP_NEXT_MENU_GROUPS.flat(), ([k]) => k);
+  assert.deepEqual(
+    menuKws,
+    ['DONE', 'CANCELLED', 'FAILED', 'SUSPENDED', 'TODO', 'DOING', 'PAUSED', 'WAITING'],
+    '右键菜单人工状态顺序应为 DONE/CANCELLED/FAILED/SUSPENDED 在前',
+  );
   for (const k of ['TOREVIEW', 'NEEDOK', 'DELEGATED', 'QUEUED', 'HITLIMIT', 'ERRORED']) {
     assert.ok(!menuKws.includes(k), `右键菜单不应包含 AI 机器状态 ${k}`);
   }

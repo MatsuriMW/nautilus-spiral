@@ -1,9 +1,9 @@
 /* 螺旋主视图（2D / 2.5D）、内嵌块、容量条、任务列表、番茄钟、状态栏与 9 项视觉增强 */
 
 .naut-root { padding: 10px 12px 24px; }
-.naut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.naut-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
 .naut-head button { padding: 2px 8px; font-size: var(--naut-font-sm); }
-.naut-date { flex: 1; text-align: center; font-weight: 600; }
+.naut-date { flex: 1 0 auto; white-space: nowrap; text-align: center; font-weight: 600; }
 /* 回放一整天 & 顶栏轻量操作（平时淡隐、悬停浮现、开启态保持常亮） */
 .naut-head .naut-playback { display: inline-flex; align-items: center; padding: 2px 6px; color: var(--naut-text-muted); opacity: 0.42; transition: opacity .18s ease-out, color .16s ease-out, transform .14s var(--naut-ease); }
 .naut-head:hover .naut-playback, .naut-head .naut-playback:focus-visible { opacity: 0.85; }
@@ -11,6 +11,15 @@
 .naut-head .naut-playback:active:not(:disabled) { transform: scale(.9); }
 .naut-head .naut-playback:disabled, .naut-head .naut-playback.is-playing, .naut-head .naut-head-btn.is-on { color: var(--naut-task); opacity: 1; }
 .naut-head .naut-playback svg { width: 14px; height: 14px; }
+.naut-head .naut-more-btn.is-hint { opacity: 1; color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, transparent); outline: 1.5px solid color-mix(in srgb, var(--naut-task) 45%, transparent); outline-offset: 1px; }
+.naut-schedule-checkin { margin: 0 0 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--naut-task) 32%, var(--naut-border)); border-radius: 8px; background: color-mix(in srgb, var(--naut-task) 6%, var(--naut-bg-2)); font-size: var(--naut-font-sm); }
+.naut-schedule-checkin-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.naut-schedule-checkin-title { font-weight: 600; color: var(--naut-text); }
+.naut-schedule-checkin-close { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 14px; line-height: 1; cursor: pointer; }
+.naut-schedule-checkin-close:hover { background: var(--naut-hover-bg); color: var(--naut-text); }
+.naut-schedule-checkin-body { color: var(--naut-text-muted); font-size: var(--naut-font-xs); line-height: 1.5; }
+.naut-schedule-checkin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.naut-schedule-checkin-actions button { height: 24px; min-height: 0; padding: 2px 10px; font-size: var(--naut-font-xs); }
 .naut-empty { color: var(--naut-text-muted); text-align: center; margin-top: 40px; }
 
 /* 容量条 */
@@ -23,9 +32,6 @@
 .naut-left.is-positive { color: var(--naut-green); }
 .naut-left.is-warning { color: var(--naut-prio); font-weight: 600; }
 .naut-burn { display: inline-block; margin-right: 2px; font-size: .9em; transform-origin: 50% 90%; animation: naut-flicker 1.9s ease-in-out infinite; cursor: help; }
-/* 容量条上的 Agent 色块 */
-.naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-.naut-sw + .naut-sw { margin-left: -3px; }
 
 /* 进度条下面那几行：左边一格图标、文字从同一条线开始，数字等宽；细账在悬停提示里 */
 .naut-cap-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; margin-top: 3px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: help; }
@@ -36,7 +42,7 @@
 .naut-cap-row.naut-cap-budget .naut-burn { margin-right: 0; font-size: .88em; }
 .naut-cap-ico { justify-self: center; font-size: .95em; line-height: 1; }
 .naut-cap-ico.naut-burn { margin-right: 0; }
-.naut-cap-val { min-width: 0; }
+.naut-cap-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .naut-cap-val > span { transition: color .3s ease; }
 .naut-cap-val .naut-sw { margin: 0 0 0 6px; }
 .naut-cap-val .naut-sw + .naut-sw { margin-left: 3px; }
@@ -45,184 +51,79 @@
 .naut-main-pips { color: var(--naut-main); letter-spacing: 1px; }
 .naut-cap-row.is-error .naut-cap-val { white-space: normal; color: var(--naut-error); }
 
-/* 螺旋上方固定的一行：鼠标划到哪一段，立刻显示那一段的时间和做的事。高度定死，有字没字下面都不跳 */
-.naut-hover { display: flex; justify-content: center; align-items: baseline; gap: 8px; height: 1.6em; line-height: 1.6em; margin: 6px 0 -4px; padding: 0 4px; white-space: nowrap; overflow: hidden; font-size: var(--naut-font-sm); }
-.naut-hover-time { flex: none; color: var(--naut-text-muted); }
-.naut-hover-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--naut-text); }
-.naut-hover-sub { flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--naut-text-faint); font-size: var(--naut-font-xs); }
-
-/* Agent 内圈详情浮层不撑动螺旋，鼠标可移入卡片点击操作。 */
-.naut-hover.is-agent { position: relative; overflow: visible; z-index: 8; }
-.naut-hover.is-agent.is-pinned { border-radius: 6px; background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent); }
-.naut-hover.is-agent .naut-hover-text { color: var(--naut-hover-agent); flex: none; }
-.naut-ai-hover-card { position: absolute; top: calc(100% + 5px); left: 0; right: 0; max-height: min(420px, 60vh); overflow: auto; padding: 10px 12px; border-top: 2px solid var(--naut-hover-agent); border-radius: 8px; text-align: left; white-space: normal; line-height: 1.5; font-size: var(--naut-font-sm); }
-.naut-ai-hover-caption { color: var(--naut-text-faint); font-size: var(--naut-font-xs); }
-.naut-ai-hover-session { padding: 8px 0; }
-.naut-ai-hover-session + .naut-ai-hover-session { border-top: 1px solid var(--naut-border); }
-.naut-ai-hover-title { font-weight: 600; color: var(--naut-text); overflow-wrap: anywhere; }
-.naut-ai-hover-progress { color: var(--naut-hover-agent); }
-.naut-ai-hover-stats, .naut-ai-hover-context, .naut-ai-hover-reply { color: var(--naut-text-muted); overflow-wrap: anywhere; }
-.naut-ai-hover-context { font-size: var(--naut-font-xs); }
-.naut-ai-hover-reply { margin-top: 4px; }
-.naut-ai-hover-actions { display: flex; gap: 6px; margin-top: 6px; }
-.naut-ai-hover-actions button, button.naut-ai-hover-more { height: 24px; padding: 2px 7px; font-size: var(--naut-font-xs); box-shadow: none; }
-.naut-hover button.naut-ai-hover-toggle { flex: none; height: 20px; padding: 0 5px; border: 0; background: transparent; box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }
-.naut-hover button.naut-ai-hover-toggle:hover { background: var(--naut-hover-bg); color: var(--naut-text); }
-
-/* 螺旋 */
-.naut-svg-stage { position: relative; width: 100%; }
-.naut-svg-stage.is-25d { cursor: grab; touch-action: none; }
-.naut-svg-stage.is-25d.is-dragging { cursor: grabbing; }
+/* 螺旋 2.5D 舞台 Canvas 代理、接触阴影与视角控制条（共享舞台与 2.5D 棱柱见 base/stage-timeline.css） */
 .naut-25d-canvas { position: absolute; top: 0; left: 0; z-index: 1; pointer-events: none; opacity: 0; border-radius: 8px; }
 .naut-svg-stage.is-25d-canvas-active .naut-25d-canvas { opacity: 1; }
 .naut-svg-stage.is-25d-canvas-active .naut-svg { visibility: hidden; }
-.naut-svg { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; filter: var(--naut-svg-shadow); }
-.naut-svg.is-25d { filter: none; overflow: hidden; border-radius: 8px; }
-.naut-25d-shadow { fill: none; stroke: var(--naut-border); stroke-width: 20; stroke-linecap: round; opacity: 0.48; pointer-events: none; transform: translateY(6px); filter: var(--naut-25d-shadow); }
-.naut-snap .naut-svg { filter: none; }
+.naut-25d-shadow { fill: none; stroke: var(--naut-25d-contact); stroke-width: 21; stroke-linecap: round; opacity: 0.9; pointer-events: none; transform: translateY(3.5px); filter: var(--naut-25d-shadow); }
 .naut-snap .naut-25d-shadow { display: none; }
-
-/* 2.5D 工作量等轴立体柱（色板继承 base/tones.css 的 --naut-tone） */
-.naut-seg-3d { --naut-seg-face: var(--naut-tone, var(--naut-task)); cursor: pointer; }
-.naut-seg-3d.naut-worked { --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 84%, var(--naut-bg)); }
-.naut-seg-3d.naut-done-event, .naut-seg-3d.naut-expired-event { --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 52%, var(--naut-bg)); }
-.naut-seg-3d.naut-alt { filter: saturate(0.88) brightness(1.06); }
-.naut-seg-3d.is-flat .naut-3d-flat { fill: var(--naut-seg-face); fill-opacity: 0.24; stroke: var(--naut-tone, var(--naut-task)); stroke-width: 0.9; stroke-dasharray: 2.8 2.2; }
-.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat { fill-opacity: 0.34; stroke-dasharray: none; stroke-width: 0.6; }
-.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat, .naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat { fill-opacity: 0.20; opacity: 0.62; }
-.naut-3d-top { --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg)); fill: var(--naut-top-fill); stroke: var(--naut-top-fill); stroke-width: 0.45; }
-.naut-3d-wall-out { --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade)); fill: var(--naut-wout); stroke: var(--naut-wout); stroke-width: 0.35; }
-.naut-3d-wall-in { --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade)); fill: var(--naut-win); stroke: var(--naut-win); stroke-width: 0.35; }
-.naut-3d-wall-cap { fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade)); stroke: none; }
-.naut-3d-ridge-back { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade)); stroke-width: 0.45; stroke-linecap: round; opacity: 0.48; pointer-events: none; }
-.naut-3d-ridge { fill: none; stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg)); stroke-width: 0.72; stroke-linecap: round; opacity: 0.85; pointer-events: none; }
-.naut-seg-3d.is-extruded { transition: opacity .16s ease; }
-.naut-seg-3d.is-occluding { opacity: 0.22; }
-.naut-seg-3d.is-hot .naut-3d-top, .naut-seg-3d.is-hot .naut-3d-flat { filter: brightness(1.09); }
-.naut-seg-3d.is-hot .naut-3d-ridge { stroke: var(--naut-bg); stroke-width: 1.05; opacity: 0.95; }
-.naut-now-stem { stroke: var(--naut-now); stroke-width: 1.3; stroke-linecap: round; opacity: 0.7; pointer-events: none; }
-.naut-25d-ruler { pointer-events: none; opacity: 0.7; }
 .naut-25d-center-g, .naut-svg.is-25d .naut-center, .naut-svg.is-25d .naut-center-sub { pointer-events: none; }
-.naut-25d-ruler-axis, .naut-25d-ruler-tick { stroke: var(--naut-text-faint); stroke-width: 0.85; }
-.naut-25d-ruler-lbl { font-size: 7.5px; fill: var(--naut-text-faint); dominant-baseline: central; }
-.naut-25d-controls { position: absolute; top: 2px; right: 4px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px; border-radius: 99px; border: 1px solid var(--naut-border); background: var(--naut-bg); opacity: 0.3; transition: opacity .18s ease, border-color .15s ease; }
+.naut-25d-controls { position: absolute; top: 2px; right: 4px; z-index: 2; display: inline-flex; align-items: center; gap: 1px; padding: 2px; border-radius: 99px; border: 1px solid var(--naut-border); background: var(--naut-bg); opacity: 0.42; transition: opacity .18s ease, border-color .15s ease; }
+.naut-25d-controls:not(.is-collapsed) { opacity: 0.96; }
+.naut-25d-ctrl-tray { display: inline-flex; align-items: center; gap: 1px; }
+.naut-25d-controls.is-collapsed .naut-25d-ctrl-tray { display: none; }
 .naut-svg-stage:hover .naut-25d-controls, .naut-svg-stage:focus-within .naut-25d-controls { opacity: 0.96; }
 @media (hover: none), (pointer: coarse) {
   .naut-25d-controls { opacity: 0.9; }
   .naut-head .naut-playback { opacity: 0.85; }
-  .naut-embed-controls { opacity: 0.92; }
   .naut-head button { min-height: 28px; }
-  .naut-row, .naut-svg, .naut-focus-svg, .naut-head .naut-head-btn {
+  .naut-head .naut-head-btn {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
   }
 }
-.naut-25d-ctrl-btn { padding: 1px 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10px; line-height: 1.45; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
-.naut-25d-ctrl-btn.is-step { padding: 1px 5px; font-weight: 600; }
-.naut-25d-ctrl-btn.is-zoom-pct { min-width: 34px; text-align: center; }
-.naut-25d-ctrl-btn.is-transformed { color: var(--naut-task); font-weight: 600; }
-.naut-25d-ctrl-btn.is-help { width: 17px; padding: 1px 0; text-align: center; font-weight: 600; }
-.naut-25d-ctrl-btn:hover, .naut-25d-ctrl-btn.is-active { background: var(--naut-hover-bg); color: var(--naut-task); }
-.naut-25d-ctrl-btn:disabled { opacity: 0.32; cursor: default; pointer-events: none; }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn { height: 22px; min-height: 0; padding: 0 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10.5px; line-height: 1; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn.is-toggle { display: inline-flex; align-items: center; justify-content: center; width: 20px; padding: 0; font-size: 11px; font-weight: 600; }
+.naut-25d-toggle-glyph { display: inline-block; transition: transform .18s var(--naut-ease); }
+.naut-25d-controls:not(.is-collapsed) .naut-25d-toggle-glyph { transform: rotate(180deg); }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn.is-step { padding: 0 5px; font-weight: 600; }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn.is-zoom-pct { min-width: 34px; text-align: center; }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn.is-transformed { color: var(--naut-task); font-weight: 600; }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn:hover, .naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn.is-active { background: var(--naut-hover-bg); color: var(--naut-task); }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn:disabled { opacity: 0.32; cursor: default; pointer-events: none; }
 .naut-25d-help-pop { position: absolute; top: 28px; right: 4px; z-index: 4; width: min(296px, calc(100% - 8px)); max-height: 260px; overflow-y: auto; padding: 10px 12px; border-radius: 9px; color: var(--naut-text); font-size: 11.5px; line-height: 1.5; text-align: left; }
+.naut-head .naut-25d-help-pop.naut-head-help-pop { top: calc(100% + 4px); right: 0; z-index: 20; }
 
-/* 日记内嵌螺旋块 */
-.naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }
-.naut-embed-wrap { position: relative; display: inline-block; width: 100%; max-width: 340px; margin: 0 auto; }
-.naut-embed-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0.22; transition: opacity .2s ease; z-index: 2; }
-.naut-embed-wrap:hover .naut-embed-controls, .naut-embed-wrap:focus-within .naut-embed-controls { opacity: 1; }
-.naut-embed-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .14s var(--naut-ease); }
-.naut-embed-btn:hover { background: var(--naut-hover-bg); color: var(--naut-text); transform: scale(1.08); }
-.naut-embed-btn:active { transform: scale(.92); }
-.naut-embed-btn.is-on { color: var(--naut-task); }
-.naut-embed-btn svg { width: 14px; height: 14px; }
-.naut-embed .naut-hour { pointer-events: none; }
-.naut-embed .naut-seg:not([role="link"]) { cursor: default; }
-.naut-embed [role="link"]:focus-visible { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.14); }
-
-/* 2D 螺旋轨道与状态色段 */
-.naut-track { fill: none; stroke: var(--naut-border); stroke-width: 17; stroke-linecap: round; }
-.naut-hour-tick { stroke: var(--naut-bg); stroke-width: 1.1; stroke-linecap: butt; opacity: 0.65; pointer-events: none; }
-/* 没有记录的过去：斜纹（图案在螺旋自己的 <defs> 里，颜色跟着这里的 stripe） */
-.naut-gap { fill: none; stroke-width: 17; stroke-linecap: butt; opacity: .42; transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease); }
-.naut-gap:hover { opacity: .85; stroke-width: 21; }
-.naut-hatch-stripe { stroke: var(--naut-text-faint); stroke-width: 1.4; }
-/* 还空着的时段：平时看不见，鼠标划过去亮一下；「现在」正落在里面的那一段更亮一点 */
-.naut-slot { fill: none; stroke: var(--naut-task); stroke-opacity: 0; stroke-width: 17; stroke-linecap: butt; pointer-events: stroke; transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease); }
-.naut-slot:hover { stroke-opacity: .14; stroke-width: 21; }
+/* 螺旋专用空档、流向胶囊与起止把手 */
+.naut-gap { fill: none; stroke-width: var(--naut-track-w, 17); stroke-linecap: butt; opacity: .42; transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease); }
+.naut-gap:hover { opacity: .85; stroke-width: var(--naut-track-hw, 21); }
+.naut-slot { fill: none; stroke: var(--naut-task); stroke-opacity: 0; stroke-width: var(--naut-track-w, 17); stroke-linecap: butt; pointer-events: stroke; transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease); }
+.naut-slot:hover { stroke-opacity: .14; stroke-width: var(--naut-track-hw, 21); }
 .naut-slot.is-now:hover { stroke-opacity: .24; }
-.naut-seg { fill: none; stroke: var(--naut-tone, var(--naut-task)); stroke-width: var(--naut-seg-w, 17); stroke-linecap: butt; cursor: pointer; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out, filter .16s ease-out; }
-.naut-done-event, .naut-seg.naut-expired-event { opacity: 0.42; }
-.naut-seg.naut-alt { filter: saturate(0.84) brightness(1.12); }
-/* 做到一半：已经做过的几段画淡，后面排的画实 */
-.naut-seg.naut-worked { opacity: 0.45; }
-.naut-hour { font-size: 8px; fill: var(--naut-text-muted); opacity: 0.75; text-anchor: middle; dominant-baseline: middle; }
+.naut-stream-dot { fill: var(--naut-tone, var(--naut-task)); stroke: var(--naut-bg); stroke-width: 0.6; pointer-events: none; opacity: 0.85; }
 .naut-log { fill: var(--naut-text); opacity: 0.7; }
 .naut-center { font-size: 16px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; dominant-baseline: central; }
 .naut-center-sub { font-size: 9.5px; font-weight: 500; fill: var(--naut-text-muted); text-anchor: middle; dominant-baseline: central; }
 .naut-center-sub.is-over { fill: var(--naut-prio); font-weight: 600; }
-/* 中间时间下面的复习张数 */
 .naut-center-rev { font-size: 9.5px; font-weight: 600; fill: var(--naut-review); text-anchor: middle; dominant-baseline: central; cursor: help; }
-/* 现在：一根中性色的指针（红色留给「重要」），圆点外面一圈底色，压在线段上也看得清 */
-.naut-now { stroke: var(--naut-now); stroke-width: 1.1; stroke-linecap: round; opacity: 0.42; pointer-events: none; }
-.naut-now-dot { fill: var(--naut-now); stroke: var(--naut-bg); stroke-width: 1.75; pointer-events: none; }
-.naut-now-halo { fill: var(--naut-now); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.6s ease-out infinite; }
-
-/* 🤖 人机协作 / 🎮 游戏：内圈细线 */
-.naut-ai, .naut-game, .naut-rev { fill: none; stroke-width: 3; stroke-linecap: round; opacity: 0.82; transition: stroke-width .16s var(--naut-ease); }
-.naut-ai { stroke: var(--naut-ai); }
-.naut-ai.is-live { opacity: var(--naut-ai-live-op); animation: naut-pomo-breathe 2.6s ease-in-out infinite; }
-.naut-ai-flow { fill: none; stroke: var(--naut-ai); stroke-width: 4.1; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: var(--naut-ai-flow-op); pointer-events: none; animation: naut-ai-flow 2.8s linear infinite; }
-.naut-ai-live-dot { fill: var(--naut-ai); stroke: var(--naut-bg); stroke-width: 1.3; pointer-events: none; }
-.naut-ai-live-halo { fill: var(--naut-ai); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }
-.naut-ai.is-live.is-hot, .naut-ai.is-live.is-pinned { animation: none; opacity: 1; }
-.naut-ai.is-hot ~ .naut-ai-flow, .naut-ai.is-pinned ~ .naut-ai-flow { animation-play-state: paused; }
-.naut-game { stroke: var(--naut-game); }
-.naut-rev { stroke: var(--naut-review); }
-.naut-ai.is-hot, .naut-ai.is-pinned, .naut-game.is-hot, .naut-rev.is-hot { stroke-width: 5; opacity: 1; }
-/* 细线上面叠的一条看不见的粗线，只管接鼠标 */
-.naut-hit { fill: none; stroke: transparent; stroke-width: 9; stroke-linecap: round; pointer-events: stroke; }
-.naut-hit.is-clickable { cursor: pointer; }
 
 /* 这天实际开始之前 / 结束之后 */
 .naut-off { fill: none; stroke: var(--naut-border); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }
 /* 起止把手 */
-.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; pointer-events: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }
+.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.5; opacity: 0.68; cursor: grab; touch-action: none; pointer-events: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }
 .naut-handle-hit { fill: transparent; stroke: none; cursor: grab; touch-action: none; }
-.naut-handle-g:hover .naut-handle { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }
+.naut-handle-g:hover .naut-handle { stroke: var(--naut-accent); stroke-width: 2.4; opacity: 1; }
 .naut-handle-label { font-size: 10px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; pointer-events: none; }
 
-/* 鼠标停在螺旋的一段或列表的一行上：仅高亮这一件事本身的线段和列表行，其余背景与色块保持稳定不闪烁 */
-.naut-seg:hover, .naut-seg.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); }
-.naut-seg.is-hot { opacity: 1; }
-.naut-row.is-hot { background: var(--naut-hover-bg); }
+/* 稀疏跨界折叠胶囊（黄金 2 圈收口） */
+.naut-overflow-badge { cursor: pointer; }
+.naut-overflow-line { stroke: var(--naut-tone, var(--naut-task)); stroke-width: 0.9; stroke-dasharray: 2 2; opacity: 0.52; pointer-events: none; transition: opacity .15s ease; }
+.naut-overflow-pill { fill: var(--naut-bg); stroke: var(--naut-tone, var(--naut-task)); stroke-width: 0.95; stroke-opacity: 0.55; transition: stroke-opacity .15s ease, filter .15s ease; }
+.naut-overflow-dot { fill: var(--naut-tone, var(--naut-task)); pointer-events: none; }
+.naut-overflow-text { font-size: 8.6px; font-weight: 600; fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) var(--naut-seg-plan-mix, 84%), var(--naut-text)); dominant-baseline: central; text-anchor: start; user-select: none; pointer-events: none; }
+.naut-overflow-badge:hover .naut-overflow-pill, .naut-overflow-badge.is-hot .naut-overflow-pill { stroke-opacity: 1; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .14)); }
+.naut-overflow-badge:hover .naut-overflow-line, .naut-overflow-badge.is-hot .naut-overflow-line { stroke-dasharray: none; opacity: 0.92; }
 
 /* 列表 */
 .naut-list { margin-top: 8px; font-size: var(--naut-font-sm); }
-.naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
 .naut-sec-ai { display: flex; align-items: center; justify-content: space-between; }
-.naut-row { display: flex; gap: 8px; padding: 3px 6px; border-radius: 0 4px 4px 0; border-left: 3px solid var(--naut-tone, transparent); cursor: pointer; transition: background-color .12s ease-out; }
-.naut-row.is-upnext { cursor: default; }
-.naut-row:hover { background: var(--naut-hover-bg); }
-.naut-st-dot { flex: none; width: 1.1em; text-align: center; font-size: .85em; line-height: 1.4; color: var(--naut-tone, var(--naut-task)); opacity: .85; user-select: none; cursor: pointer; transition: transform .12s ease-out, opacity .12s ease-out; }
-.naut-st-dot:hover { opacity: 1; transform: scale(1.18); }
-.naut-time { min-width: 3.6em; flex: none; white-space: nowrap; color: var(--naut-text-muted); }
-.naut-label { flex: 1; }
-.naut-dur { flex: none; color: var(--naut-text-faint); }
-.naut-row.is-over { border-left-color: var(--naut-prio); color: var(--naut-prio); }
-.naut-row.is-done { color: var(--naut-text-muted); }
-.naut-row.is-untimed .naut-dur { color: var(--naut-text-faint); font-style: italic; }
-.naut-row.is-susp { border-left-color: var(--naut-tone, var(--naut-text-faint)); color: var(--naut-text-muted); }
-.naut-row.is-continuation { border-left-color: var(--naut-ai); }
-.naut-cont-progress { color: var(--naut-text-muted); }
-.naut-row.naut-ai-row { border-left-color: var(--naut-ai); cursor: pointer; }
-.naut-row.naut-ai-row .naut-dur { color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text)); font-weight: 600; }
-/* 进行中的那一行：时间前面一个跟着呼吸的小圆点；「接下来」已有左侧状态圆点，不重复画左边条和第二个圆点，直接让状态圆点呼吸 */
-.naut-row.is-doing .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-tone, var(--naut-task)); animation: naut-breathe 2.8s ease-in-out infinite; }
-.naut-row.is-upnext { border-left: 0; border-radius: 4px; padding-left: 4px; }
-.naut-row.is-upnext.is-doing .naut-time::before { display: none; }
-.naut-row.is-upnext.is-doing .naut-st-dot { animation: naut-breathe 2.8s ease-in-out infinite; }
+.naut-bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 68%, transparent); }
+.naut-bulk-count { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-task); margin-right: auto; white-space: nowrap; }
+.naut-bulk-bar button.naut-bulk-btn { height: 22px; min-height: 0; padding: 0 7px; border: 1px solid var(--naut-border); border-radius: 5px; background: var(--naut-bg); box-shadow: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: pointer; }
+.naut-bulk-bar button.naut-bulk-btn:hover:not(:disabled) { background: var(--naut-hover-bg); color: var(--naut-task); border-color: color-mix(in srgb, var(--naut-task) 40%, var(--naut-border)); }
+.naut-bulk-bar button.naut-bulk-btn.is-primary { color: var(--naut-task); font-weight: 600; }
+.naut-bulk-bar button.naut-bulk-btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
 
 /* 置顶任务区：最上方的轻提示容器 */
 .naut-sec-pinned { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -232,7 +133,7 @@
 
 /* 列表里能折叠的小节标题、小字说明 */
 .naut-proj-head { cursor: pointer; user-select: none; }
-.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }
+.naut-rev-linkbtn { margin-top: 6px; padding: 3px 9px; font-size: var(--naut-font-xs); }
 
 /* 🤖 人机协作：近 7 天 */
 .naut-ai-week { display: flex; gap: 4px; height: 44px; margin: 6px 4px 2px; }
@@ -247,28 +148,7 @@
 .naut-ai-badge:hover { text-decoration: underline; }
 .naut-ai-badge.is-weak { opacity: .45; }
 
-/* 📏 预估 vs 实际 & 📋 当日复盘 */
-.naut-review-row { border-left-color: var(--naut-text-faint); }
-/* 当日复盘：一件一行，左边的色条是状态。多用了的偏差用橙色提一下 */
-.naut-dayrev { border-left-color: var(--naut-border); }
-.naut-dayrev .naut-time { min-width: 4.2em; }
-.naut-dayrev.is-compared { border-left-color: var(--naut-task); }
-.naut-dayrev.is-compared .naut-time { color: var(--naut-text); font-weight: 600; }
-.naut-dayrev.is-over-est .naut-time { color: var(--naut-orange); }
-.naut-dayrev.is-live { border-left-color: var(--naut-task); }
-.naut-dayrev.is-live .naut-time::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--naut-task); animation: naut-breathe 2.8s ease-in-out infinite; }
-.naut-dayrev.is-paused { border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent); }
-.naut-dayrev.is-no-estimate { border-left-color: var(--naut-ai); }
-.naut-dayrev.is-not-started .naut-label, .naut-dayrev.is-not-tracked .naut-label { color: var(--naut-text-muted); }
-
-/* ---------------- 状态栏 ---------------- */
-/* 在做事：计时；连着做过了番茄钟阈值变红，开太久像是忘了关就提醒检查。没在做：今天的容量，超载 / 空档不足时变橙 */
-.status-bar-item.naut-status { font-variant-numeric: tabular-nums; transition: color .3s ease; }
-.status-bar-item.naut-status.is-warning { color: var(--naut-orange); }
-.status-bar-item.naut-status.is-overdue { color: var(--naut-error); }
-.status-bar-item.naut-status.is-forgotten { color: var(--naut-error); font-weight: 600; animation: naut-breathe 2.8s ease-in-out infinite; }
-
-/* 🍅 轻量化番茄钟栏与螺旋外沿预订轨 */
+/* 🍅 轻量化番茄钟栏（外沿轨见 base/stage-timeline.css） */
 .naut-pomo { margin: 6px 0 4px; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--naut-border); background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent); }
 .naut-pomo.is-active { border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border)); background: color-mix(in srgb, var(--naut-pomo) 7%, transparent); }
 .naut-pomo-row { display: flex; align-items: center; gap: 6px; font-size: var(--naut-font-sm); }
@@ -286,7 +166,7 @@
 .naut-pomo-count { margin-left: auto; font-size: var(--naut-font-xs); color: var(--naut-pomo); opacity: 0.85; cursor: help; }
 .naut-pomo-cd { font-weight: 700; color: var(--naut-pomo); }
 .naut-pomo-end { color: var(--naut-text-muted); font-size: var(--naut-font-xs); }
-.naut-pomo-task { flex: 1; min-width: 0; color: var(--naut-text); font-size: var(--naut-font-xs); cursor: pointer; }
+.naut-pomo-task { flex: 1; min-width: 0; color: var(--naut-text); font-size: var(--naut-font-xs); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .naut-pomo-task:hover { text-decoration: underline; }
 .naut-pomo-task.is-static { cursor: default; }
 .naut-pomo-task.is-static:hover { text-decoration: none; }
@@ -294,44 +174,26 @@
 .naut-pomo-prog { height: 3px; margin-top: 5px; border-radius: 2px; background: color-mix(in srgb, var(--naut-pomo) 16%, transparent); overflow: hidden; }
 .naut-pomo-fill { height: 100%; border-radius: 2px; background: var(--naut-pomo); transition: width .4s linear; }
 
-/* 螺旋外沿番茄钟弧段：已完成淡细弧、进行中已兑现实线、未实现预订虚线 + 终点圆点 */
-.naut-pomo-hist { fill: none; stroke: var(--naut-pomo); stroke-width: 2.5; stroke-linecap: round; opacity: 0.42; transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; }
-.naut-pomo-hist.is-hot { stroke-width: 4; opacity: 0.92; }
-.naut-pomo-elapsed { fill: none; stroke: var(--naut-pomo); stroke-width: 3.5; stroke-linecap: round; opacity: 0.92; transition: stroke-width .16s var(--naut-ease); animation: naut-pomo-breathe 2.8s ease-in-out infinite; }
-.naut-pomo-elapsed.is-hot { stroke-width: 4.5; animation: none; opacity: 1; }
-.naut-pomo-plan { fill: none; stroke: var(--naut-pomo); stroke-width: 2.8; stroke-dasharray: 4 3.5; stroke-linecap: round; opacity: var(--naut-pomo-plan-op); transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out; animation: naut-dash-flow 2.4s linear infinite; }
-.naut-pomo-plan.is-hot { stroke-width: 4; opacity: 0.9; animation: none; }
-.naut-pomo-now-dot { fill: var(--naut-pomo); stroke: var(--naut-bg); stroke-width: 1.4; pointer-events: none; }
-.naut-pomo-now-halo { fill: var(--naut-pomo); opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: naut-pulse 2.4s ease-out infinite; }
-.naut-pomo-end-dot { fill: var(--naut-bg); stroke: var(--naut-pomo); stroke-width: 1.6; cursor: pointer; }
-
 /* nautilus-enhanced 灵感 9 项视觉增强 */
 .naut-head .naut-head-btn.is-on { color: var(--naut-task); background: color-mix(in srgb, var(--naut-task) 14%, transparent); }
 .naut-head .naut-head-btn[data-mode="active"].is-on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent); }
 .naut-head .naut-head-btn[data-mode="on"].is-on { background: color-mix(in srgb, var(--naut-task) 24%, transparent); font-weight: 600; }
 .naut-svg.has-labels { max-width: 680px; }
-.naut-seg.naut-alt:hover, .naut-seg.naut-alt.is-hot { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18)); opacity: 1; }
 .naut-seg-dots { fill: none; stroke-width: var(--naut-seg-dw, 14); stroke-linecap: butt; pointer-events: none; }
-.naut-prog-dot { fill: var(--naut-bg); opacity: 0.72; }
 .naut-label-group { cursor: pointer; }
+.naut-link-halo { fill: none; stroke: var(--naut-bg); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.78; pointer-events: none; }
 .naut-link-line { fill: none; stroke: var(--naut-tone, var(--naut-task)); stroke-width: 0.9; stroke-dasharray: 2.5 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.30; transition: opacity .18s, stroke-width .15s, stroke-dasharray .18s; }
-.naut-label-box { fill: none; stroke: var(--naut-interactive); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }
-.naut-link-dot { fill: var(--naut-tone, var(--naut-task)); opacity: 0.48; transition: opacity .18s, transform .18s; }
+.naut-link-dot { fill: var(--naut-tone, var(--naut-task)); stroke: var(--naut-bg); stroke-width: 0.85; opacity: 0.48; transition: opacity .18s, transform .18s; }
 .naut-label-body { transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s; }
-.naut-label-bar { fill: var(--naut-tone, var(--naut-task)); opacity: 0.72; transition: opacity .15s; }
-.naut-label-text { font-size: var(--naut-lbl-fs, 10.5px); font-weight: 500; fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 40%, var(--naut-text)); transition: fill .15s, opacity .15s; user-select: none; }
 .naut-label-dur { font-size: var(--naut-lbl-dur-fs, 9px); font-weight: 400; fill: var(--naut-text-muted); }
 .naut-label-meta { font-size: var(--naut-lbl-meta-fs, 8.6px); fill: var(--naut-text-muted); opacity: 0.88; transition: fill .15s, opacity .15s; user-select: none; }
 .naut-label-group.is-done .naut-label-body { opacity: 0.62; }
 .naut-label-group.is-done .naut-label-bar { opacity: 0.45; }
-.naut-label-group.is-done .naut-label-text { text-decoration: line-through; }
 .naut-label-group.is-done .naut-link-line, .naut-label-group.is-done .naut-link-dot { opacity: 0.22; }
-.naut-label-group.is-done:hover .naut-label-text, .naut-label-group.is-done.is-hot .naut-label-text { text-decoration: none; }
 .naut-label-group:hover .naut-link-line, .naut-label-group.is-hot .naut-link-line { stroke-dasharray: none; stroke-width: 1.5; opacity: 0.92; }
 .naut-label-group:hover .naut-link-dot, .naut-label-group.is-hot .naut-link-dot { opacity: 1; }
 .naut-label-group:hover .naut-label-bar, .naut-label-group.is-hot .naut-label-bar { opacity: 1; }
 .naut-label-group:hover .naut-label-body, .naut-label-group.is-hot .naut-label-body { opacity: 1; }
-.naut-label-group:hover .naut-label-text, .naut-label-group.is-hot .naut-label-text { fill: var(--naut-tone, var(--naut-task)); font-weight: 600; opacity: 1; }
 .naut-label-group:hover .naut-label-meta, .naut-label-group.is-hot .naut-label-meta { opacity: 1; }
 .naut-label-group.is-right:hover .naut-label-body, .naut-label-group.is-right.is-hot .naut-label-body { transform: translateX(3px); }
 .naut-label-group.is-left:hover .naut-label-body, .naut-label-group.is-left.is-hot .naut-label-body { transform: translateX(-3px); }
@@ -339,4 +201,3 @@
 .naut-svg.is-25d.is-25d-moving .naut-label-meta { opacity: 0; pointer-events: none; }
 .naut-collapsed-bar { margin: 6px 0 4px; padding: 6px 10px; border: 1px dashed var(--naut-border); border-radius: 6px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); text-align: center; cursor: pointer; }
 .naut-collapsed-bar:hover { color: var(--naut-text); border-color: var(--naut-text-faint); }
-.naut-mirror-tag { display: inline-block; margin-left: 4px; font-size: 0.8em; color: var(--naut-text-faint); vertical-align: baseline; }

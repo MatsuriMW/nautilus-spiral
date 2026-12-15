@@ -3,6 +3,7 @@ import NautilusSpiral from "./plugin/nautilus-spiral.js";
 
 import {
   DEFAULTS,
+  DEFAULT_SCHEDULE,
   DECK_STATE_STATUS,
   EXPERIENCE_PRESETS,
   GAME_LOG_V,
@@ -303,13 +304,19 @@ import {
   shouldPromptUpdate,
 } from "./core/update-check.js";
 import {
+  SCHEDULE_CHECKIN_MIN_DAY_DIFF,
   WELCOME_GUIDE_FLOOR,
   WELCOME_GUIDE_PATH,
   buildWelcomeGuideMarkdown,
+  calendarDayDiffYmd,
   compareVersionTuple,
   detectObsidianDailyTemplatePath,
   expandSpiralTemplateVars,
+  isDefaultLateSchedule,
+  isScheduleCheckinVisible,
+  normalizeScheduleCheckin,
   parseVersionTuple,
+  shouldActivateScheduleCheckin,
   shouldAutoOpenWelcomeGuide,
   spiralExtractHeadings,
 } from "./core/welcome-guide.js";
@@ -424,7 +431,7 @@ import {
 } from "./core/overview-analysis.js";
 import { SpiralReviewView } from "./ui/review/review-view.js";
 import { SpiralSettings } from "./ui/settings/settings-tab.js";
-import { bindAgentArcHover, createHoverController } from "./ui/spiral/agent-hover-card.js";
+import { bindAgentArcHover, createHoverController } from "./ui/agent-hover-card.js";
 import { SpiralView } from "./ui/spiral/view.js";
 
 export const core = {
@@ -557,6 +564,7 @@ export const core = {
   UP_NEXT_PRIORITY_ITEMS,
   subtree,
   DEFAULTS,
+  DEFAULT_SCHEDULE,
   REMOVED_SETTINGS,
   AiUsage,
   aiOn,
@@ -668,6 +676,12 @@ export const core = {
   detectObsidianDailyTemplatePath,
   WELCOME_GUIDE_FLOOR,
   WELCOME_GUIDE_PATH,
+  SCHEDULE_CHECKIN_MIN_DAY_DIFF,
+  normalizeScheduleCheckin,
+  isDefaultLateSchedule,
+  calendarDayDiffYmd,
+  shouldActivateScheduleCheckin,
+  isScheduleCheckinVisible,
   parseVersionTuple,
   compareVersionTuple,
   shouldAutoOpenWelcomeGuide,

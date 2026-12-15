@@ -1,15 +1,12 @@
 import { t } from "../../i18n/index.js";
-import { fmtTok } from "../../core/ai-core.js";
 import {
   SPIRAL_25D_ZOOM_MAX,
   SPIRAL_25D_ZOOM_MIN,
   clampSpiral25dCam,
 } from "../../core/spiral-math.js";
-import { clockDay } from "../../core/time.js";
 import { createTurntable25dController } from "../camera-25d.js";
 import { observeDprChange } from "../canvas-25d-primitives.js";
 import { bindContextMenu, observeStableWidth, svgEl } from "../dom-helpers.js";
-import { mount25dHelpPopover } from "../help-popover-25d.js";
 
 /**
  * Mount the 2.5D HUD elevation ruler and return a sync function for zoom updates.
@@ -45,26 +42,6 @@ export function mount25dRuler(hudG, rl) {
     axisEl.setAttribute("y2", minTopY.toFixed(2));
     if (rg.style) rg.style.opacity = anyVisible ? "" : "0";
   };
-}
-
-/**
- * Format 2.5D workload attribution sub-text for a hovered relief slice.
- */
-export function format25dMomentSub(moment, baseSub = "") {
-  if (!moment) return baseSub || "";
-  const parts = [];
-  if (moment.human) parts.push(t("spiral.depth_25d_attr_human"));
-  if (moment.aiSessions > 0) {
-    const aiTag = t("spiral.depth_25d_attr_ai_tpl", { v0: moment.aiSessions });
-    parts.push(moment.aiTok > 0 ? `${aiTag}(${fmtTok(moment.aiTok)})` : aiTag);
-  }
-  if (moment.pomo) parts.push(t("spiral.depth_25d_attr_pomo"));
-  if (moment.review) parts.push(t("spiral.depth_25d_attr_review"));
-  if (moment.log) parts.push(t("spiral.depth_25d_attr_log"));
-  if (moment.notes > 0) parts.push(t("spiral.depth_25d_attr_notes_tpl", { v0: moment.notes }));
-  const detail = parts.length ? `${clockDay(moment.minute)} · ${parts.join(" + ")}` : "";
-  if (detail && baseSub) return `${detail} · ${baseSub}`;
-  return detail || baseSub || "";
 }
 
 /**
@@ -171,6 +148,7 @@ export function bindSpiralOrbit25d({
   let zoomBtn = null;
   let zoomOutBtn = null;
   let zoomInBtn = null;
+  let toggleBtn = null;
   let lastZoomText = null;
   let lastTransformed = null;
   let lastOutDisabled = null;
@@ -219,6 +197,7 @@ export function bindSpiralOrbit25d({
       if (isTransformed !== lastTransformed) {
         lastTransformed = isTransformed;
         zoomBtn.classList?.toggle?.("is-transformed", isTransformed);
+        toggleBtn?.classList?.toggle?.("is-transformed", isTransformed);
       }
     }
     const outDis = cam.zoom <= SPIRAL_25D_ZOOM_MIN + 0.001;
@@ -327,10 +306,12 @@ export function bindSpiralOrbit25d({
   }
 
   if (typeof stage.createDiv === "function") {
-    const bar = stage.createDiv({ cls: "naut-25d-controls" });
+    let controlsExpanded = Boolean(view?._controls25dOpen);
+    const bar = stage.createDiv({ cls: "naut-25d-controls" + (controlsExpanded ? "" : " is-collapsed") });
+    const tray = bar.createDiv({ cls: "naut-25d-ctrl-tray" });
     const isHigh = cfg?.spiral25dAngle === "high";
     const angleTitle = isHigh ? t("spiral.depth_25d_angle_high") : t("spiral.depth_25d_angle_iso");
-    const angleBtn = bar.createEl("button", {
+    const angleBtn = tray.createEl("button", {
       cls: "naut-25d-ctrl-btn" + (isHigh ? " is-active" : ""),
       text: isHigh ? t("overview.cam_side") : t("overview.cam_iso"),
       attr: {
@@ -347,45 +328,43 @@ export function bindSpiralOrbit25d({
       view?.render?.({ force: true });
     };
 
-    zoomOutBtn = bar.createEl("button", {
+    zoomOutBtn = tray.createEl("button", {
       cls: "naut-25d-ctrl-btn is-step",
       text: "−",
       attr: { type: "button", "aria-label": t("spiral.depth_25d_zoom_out") },
     });
     zoomOutBtn.onclick = () => { markMoving(); camCtrl.steerZoom(1 / 1.35); };
 
-    zoomBtn = bar.createEl("button", {
+    zoomBtn = tray.createEl("button", {
       cls: "naut-25d-ctrl-btn is-zoom-pct",
       text: `${Math.round(camCtrl.getCam().zoom * 100)}%`,
       attr: { type: "button", title: t("spiral.depth_25d_reset_cam"), "aria-label": t("spiral.depth_25d_reset_cam") },
     });
     zoomBtn.onclick = () => resetCam();
 
-    zoomInBtn = bar.createEl("button", {
+    zoomInBtn = tray.createEl("button", {
       cls: "naut-25d-ctrl-btn is-step",
       text: "+",
       attr: { type: "button", "aria-label": t("spiral.depth_25d_zoom_in") },
     });
     zoomInBtn.onclick = () => { markMoving(); camCtrl.steerZoom(1.35); };
 
-    mount25dHelpPopover({
-      btnParent: bar,
-      popParent: stage,
-      btnClass: "naut-25d-ctrl-btn is-help",
-      activeClass: "is-active",
-      popClass: "naut-25d-help-pop",
-      btnTitle: t("spiral.depth_25d_help_btn"),
-      getContent: () => ({
-        title: t("spiral.depth_25d_help_title"),
-        rows: [
-          [t("overview.help_3d_k_path"), t("spiral.depth_25d_help_path")],
-          [t("overview.help_3d_k_height"), t("spiral.depth_25d_help_height")],
-          [t("overview.help_3d_k_layer"), t("spiral.depth_25d_help_flat")],
-        ],
-        foot: t("spiral.depth_25d_help_gestures"),
-      }),
-      signal,
+    const toggleLbl = () => t(controlsExpanded ? "spiral.depth_25d_controls_collapse" : "spiral.depth_25d_controls_expand");
+    toggleBtn = bar.createEl("button", {
+      cls: "naut-25d-ctrl-btn is-toggle",
+      attr: { type: "button", "aria-expanded": controlsExpanded ? "true" : "false", title: toggleLbl(), "aria-label": toggleLbl() },
     });
+    toggleBtn.createSpan({ cls: "naut-25d-toggle-glyph", text: ">" });
+    toggleBtn.onclick = (ev) => {
+      ev?.stopPropagation?.();
+      controlsExpanded = !controlsExpanded;
+      if (view) view._controls25dOpen = controlsExpanded;
+      bar.classList?.toggle?.("is-collapsed", !controlsExpanded);
+      const nextLbl = toggleLbl();
+      toggleBtn.setAttribute?.("aria-expanded", controlsExpanded ? "true" : "false");
+      toggleBtn.setAttribute?.("aria-label", nextLbl);
+      if (typeof toggleBtn.title === "string") toggleBtn.title = nextLbl;
+    };
     syncZoomBtn(camCtrl.getCam());
   }
 

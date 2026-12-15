@@ -4,6 +4,7 @@ import { getHooks } from "../../core/hooks.js";
 import { resolveReviewReasonLabel, resolveReviewReasons } from "../../core/review.js";
 import { cleanLabel, dur, pad, signed } from "../../core/time.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
+import { mount25dHelpPopover } from "../help-popover-25d.js";
 import { openAgentDeckBoardOrPrompt, resolveReviewDeckStatus } from "../modals/agent-deck-modal.js";
 import {
   renderBudgetBreakdownSvg,
@@ -20,20 +21,33 @@ function jumpToJournalLine(app, plugin, path, line) {
 /**
  * Render the adaptive 2–4 column Headline KPI Strip (zero "—" placeholders).
  */
-export function renderHeadlineStrip(root, maturity) {
+export function renderHeadlineStrip(root, maturity, { signal } = {}) {
   const metrics = maturity?.headlineMetrics || [];
   if (!metrics.length) return null;
   const kpis = root.createDiv({ cls: `naut-rev-kpis is-cols-${Math.min(4, Math.max(2, metrics.length))}` });
-  for (const m of metrics) {
+  for (let i = 0; i < metrics.length; i++) {
+    const m = metrics[i];
     const c = kpis.createDiv({ cls: `naut-rev-kpi${m.tone ? ` ${m.tone}` : ""}` });
     const top = c.createDiv({ cls: "naut-rev-kpi-top" });
-    top.createDiv({ cls: "naut-rev-kpi-k", text: t(m.labelKey) });
+    const kWrap = top.createDiv({ cls: "naut-rev-kpi-k-wrap" });
+    kWrap.createDiv({ cls: "naut-rev-kpi-k", text: t(m.labelKey) });
+    if (m.help) {
+      mount25dHelpPopover({
+        btnParent: kWrap,
+        popParent: c,
+        btnClass: "naut-rev-kpi-help",
+        popClass: `naut-rev-kpi-help-pop${i >= Math.ceil(metrics.length / 2) ? " is-pop-right" : ""}`,
+        btnTitle: m.help.btnTitle || m.help.title,
+        getContent: () => m.help,
+        signal,
+      });
+    }
     const srcKey = m.source === "ai"
       ? "reviewView.src_ai"
       : m.source === "hybrid"
         ? "reviewView.src_hybrid"
         : "reviewView.src_manual";
-    top.createSpan({ cls: `naut-rev-src-tag is-${m.source || "human"}`, text: t(srcKey) });
+    top.createSpan({ cls: `naut-pill naut-rev-src-tag is-${m.source || "human"}`, text: t(srcKey) });
     c.createDiv({ cls: "naut-rev-kpi-v", text: m.valueText });
     if (m.subText) c.createDiv({ cls: "naut-rev-kpi-s", text: m.subText });
   }
@@ -46,11 +60,11 @@ export function renderHeadlineStrip(root, maturity) {
 export function renderSeedCompletedList(parent, { data, app, plugin, wide = false }) {
   const doneList = data.fulfillment?.recentDone || [];
   if (!doneList.length) return null;
-  const card = parent.createDiv({ cls: `naut-rev-card${wide ? " is-wide" : ""}` });
-  card.createDiv({ cls: "naut-rev-card-h", text: t("reviewView.recent_done_title") });
+  const card = parent.createDiv({ cls: `naut-card naut-rev-card${wide ? " is-wide" : ""}` });
+  card.createDiv({ cls: "naut-card-h", text: t("reviewView.recent_done_title") });
   for (const item of doneList.slice(0, 6)) {
     const row = card.createDiv({ cls: "naut-rev-roll" });
-    if (item.main) row.createSpan({ cls: "naut-rev-badge is-over", text: "[#A]" });
+    if (item.main) row.createSpan({ cls: "naut-pill naut-rev-badge is-over", text: "[#A]" });
     const lbl = row.createSpan({ cls: "naut-rev-dev-lbl", text: item.label });
     lbl.onclick = () => jumpToJournalLine(app, plugin, item.path, item.line);
     const meta = [item.day, item.actual > 0 ? dur(item.actual) : ""].filter(Boolean).join(" · ");
@@ -64,8 +78,8 @@ export function renderSeedCompletedList(parent, { data, app, plugin, wide = fals
  */
 export function renderActionSignals(parent, { maturity, app, plugin, onJumpOverview, wide = false }) {
   const signals = maturity?.actionSignals || [];
-  const card = parent.createDiv({ cls: `naut-rev-card naut-rev-signals${wide ? " is-wide" : ""}` });
-  card.createDiv({ cls: "naut-rev-card-h", text: t("reviewView.signals_title") });
+  const card = parent.createDiv({ cls: `naut-card naut-rev-card naut-rev-signals${wide ? " is-wide" : ""}` });
+  card.createDiv({ cls: "naut-card-h", text: t("reviewView.signals_title") });
 
   if (!signals.length) {
     card.createDiv({ cls: "naut-rev-sig-calm", text: t("reviewView.signals_all_clear") });
@@ -127,7 +141,7 @@ export function renderActionSignals(parent, { maturity, app, plugin, onJumpOverv
         const acts = row.createDiv({ cls: "naut-rev-sig-acts" });
         for (const spec of actionBtns) {
           const btn = acts.createEl("button", {
-            cls: "naut-ov-mini-btn",
+            cls: "naut-mini-btn",
             text: spec.text,
             attr: { type: "button", ...(spec.title ? { title: spec.title } : {}) },
           });
@@ -236,7 +250,7 @@ function renderAiSynergyBody(body, { data, app, plugin }) {
         tk.aiSessions ? t("review.s_tpl", { v0: tk.aiSessions }) : "",
         tk.est ? `${dur(tk.est)}→${dur(tk.actual)}` : dur(tk.actual),
       ].filter(Boolean).join(" · ");
-      it.createSpan({ cls: "naut-rev-badge is-over", text: stats });
+      it.createSpan({ cls: "naut-pill naut-rev-badge is-over", text: stats });
     }
   } else if (fxUnlinked.length) {
     for (const s of fxUnlinked.slice(0, 3)) {
@@ -247,7 +261,7 @@ function renderAiSynergyBody(body, { data, app, plugin }) {
         attr: { title: s.title || s.dir },
       });
       if (typeof deck?.openSessionBySid === "function") lbl.onclick = () => plugin.openAgentSession(s.sid, s.agent);
-      it.createSpan({ cls: "naut-rev-badge", text: t("reviewView.t_tpl", { v0: s.turns, v1: dur(s.agentMin) }) });
+      it.createSpan({ cls: "naut-pill naut-rev-badge", text: t("reviewView.t_tpl", { v0: s.turns, v1: dur(s.agentMin) }) });
     }
   } else {
     colFric.createDiv({ cls: "naut-muted", text: t("reviewView.no_high_friction_rework_flagged") });
@@ -285,7 +299,7 @@ function renderAiSynergyBody(body, { data, app, plugin }) {
         lbl.onclick = () => plugin.openAgentSession(th.sid, th.agent);
       }
       if (th.excerpt) titleWrap.createDiv({ cls: "naut-rev-thread-ex", text: th.excerpt });
-      const badgeCls = th.err || th.limit ? "naut-rev-badge is-over" : "naut-rev-badge";
+      const badgeCls = th.err || th.limit ? "naut-pill naut-rev-badge is-over" : "naut-pill naut-rev-badge";
       row.createSpan({ cls: badgeCls, text: `${th.daysCount}d · ${th.totalTurns}t · ${dur(th.totalMin)}` });
     }
   }
@@ -295,7 +309,7 @@ function renderAiSynergyBody(body, { data, app, plugin }) {
     const pSec = body.createDiv({ cls: "naut-rev-section" });
     pSec.createDiv({ cls: "naut-rev-subh", text: t("reviewView.proj_friction_title") });
     const hasErrCol = ((aiIns.totalErrors || 0) + (aiIns.totalLimits || 0)) > 0;
-    const tbl = pSec.createDiv({ cls: "naut-rev-table-wrap" }).createEl("table", { cls: "naut-rev-table" });
+    const tbl = pSec.createDiv({ cls: "naut-table-wrap" }).createEl("table", { cls: "naut-table naut-rev-table" });
     const thr = tbl.createEl("thead").createEl("tr");
     const headers = [t("reviewView.category"), t("reviewView.n"), t("reviewView.proj_col_avg_turns"), t("reviewView.proj_col_agent")];
     if (hasErrCol) headers.push(t("reviewView.proj_col_err"));
@@ -345,7 +359,7 @@ function renderManualEstimateBody(body, { data, maturity, cfg, plugin, app, onMu
 
   if ((gates.categoryCal.ready || maturity.isFullOverride) && (e.byCat || []).length) {
     body.createDiv({ cls: "naut-rev-subh", text: t("reviewView.human_ai_split_category_calibration") });
-    const tbl = body.createEl("table", { cls: "naut-rev-table" });
+    const tbl = body.createEl("table", { cls: "naut-table naut-rev-table" });
     const thr = tbl.createEl("thead").createEl("tr");
     for (const h of [
       t("reviewView.category"), t("reviewView.n"), t("reviewView.human"), t("reviewView.ai"),
@@ -375,13 +389,13 @@ function renderManualEstimateBody(body, { data, maturity, cfg, plugin, app, onMu
       for (const r of itemsList) {
         const box = body.createDiv({ cls: "naut-rev-dev" });
         const top = box.createDiv({ cls: "naut-rev-dev-top" });
-        top.createSpan({ cls: `naut-rev-badge ${r.variance > 0 ? "is-over" : "is-under"}`, text: `×${r.ratio.toFixed(1)}` });
+        top.createSpan({ cls: `naut-pill naut-rev-badge ${r.variance > 0 ? "is-over" : "is-under"}`, text: `×${r.ratio.toFixed(1)}` });
         const linkEl = top.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
         linkEl.onclick = () => jumpToJournalLine(app, plugin, r.path, r.line);
         top.createSpan({ cls: "naut-muted", text: `${r.day} · ${dur(r.est)}→${dur(r.actual)} (${signed(r.variance)})` });
         if (r.aiSessions > 0 || r.aiTurns > 0) {
           top.createSpan({
-            cls: "naut-rev-badge",
+            cls: "naut-pill naut-rev-badge",
             text: `🤖 ${[r.aiSessions ? t("review.s_tpl", { v0: r.aiSessions }) : "", r.aiTurns ? t("review.t_tpl", { v0: r.aiTurns }) : ""].filter(Boolean).join(" · ")}`,
           });
         }
@@ -439,7 +453,7 @@ export function renderReviewDrawers(root, { data, maturity, cfg, plugin, app, op
 
   const wrap = root.createDiv({ cls: "naut-rev-drawers" });
   const createDrawer = (id, title, badgeText = "") => {
-    const det = wrap.createEl("details", { cls: "naut-rev-drawer" });
+    const det = wrap.createEl("details", { cls: "naut-disclosure naut-rev-drawer" });
     const isOpen = openDrawers?.has?.(id) || (!touchedDrawers?.has?.(id) && defaultOpenIds?.has?.(id));
     let ignoreInitToggle = Boolean(isOpen);
     if (isOpen) {
@@ -456,9 +470,9 @@ export function renderReviewDrawers(root, { data, maturity, cfg, plugin, app, op
       if (det.open) openDrawers?.add?.(id);
       else openDrawers?.delete?.(id);
     };
-    const sum = det.createEl("summary", { cls: "naut-rev-drawer-sum" });
+    const sum = det.createEl("summary", { cls: "naut-disclosure-sum naut-rev-drawer-sum" });
     sum.createSpan({ cls: "naut-rev-drawer-title", text: title });
-    if (badgeText) sum.createSpan({ cls: "naut-rev-manual-badge", text: badgeText });
+    if (badgeText) sum.createSpan({ cls: "naut-pill naut-rev-manual-badge", text: badgeText });
     return det.createDiv({ cls: "naut-rev-drawer-body" });
   };
 
@@ -525,7 +539,7 @@ export function renderReviewDrawers(root, { data, maturity, cfg, plugin, app, op
     const body = createDrawer("rollovers", t("reviewView.cross_day_rollovers_stalled_tasks"));
     for (const r of (f.rollovers || []).slice(0, 10)) {
       const row = body.createDiv({ cls: `naut-rev-roll${!r.done && r.daysSeen >= 3 ? " is-stalled" : ""}` });
-      row.createSpan({ cls: "naut-rev-badge", text: t("reviewView.d_tpl", { v0: r.daysSeen }) });
+      row.createSpan({ cls: "naut-pill naut-rev-badge", text: t("reviewView.d_tpl", { v0: r.daysSeen }) });
       const lbl = row.createSpan({ cls: "naut-rev-dev-lbl", text: r.label });
       lbl.onclick = () => jumpToJournalLine(app, plugin, r.path, r.line);
       row.createSpan({ cls: "naut-muted", text: `${r.done ? t("reviewView.done") : t("reviewView.still_open")} · ${r.latestDay}` });

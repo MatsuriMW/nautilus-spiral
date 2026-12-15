@@ -29,6 +29,9 @@
 .naut-enter .naut-gap { animation: naut-fade .32s ease-out .2s backwards; }
 .naut-enter .naut-seg { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards; }
 .naut-enter .naut-seg.naut-live { animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }
+.naut-enter .naut-seg.is-ribbon { animation: naut-fade .26s var(--naut-ease) var(--naut-d, 0ms) backwards; }
+.naut-enter .naut-seg.is-ribbon.naut-live { animation: naut-fade .26s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite; }
+.naut-enter .naut-overflow-badge { animation: naut-fade .24s ease-out .18s backwards; }
 .naut-enter .naut-ai, .naut-enter .naut-game, .naut-enter .naut-rev { animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards; }
 .naut-enter .naut-hour, .naut-enter .naut-hour-tick, .naut-enter .naut-log { animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards; }
 .naut-enter .naut-now-g { transform-origin: 160px 160px; animation: naut-sweep .45s var(--naut-ease) .08s backwards; }
@@ -62,7 +65,7 @@
 
 /* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播（入场动画不停） */
 body:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),
-body:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before { animation-play-state: paused; }
+body:not(.is-focused) :is(.naut-row.is-doing, .naut-dayrev.is-live) .naut-time::before { animation-play-state: paused; }
 body:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }
 
 /* 截成 PNG 发 Telegram 的那份离屏副本：不动。系统设了「减弱动态效果」的也不动 */
@@ -73,6 +76,9 @@ body:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: ru
 .naut-snap .naut-enter .naut-gap,
 .naut-snap .naut-enter .naut-seg,
 .naut-snap .naut-enter .naut-seg.naut-live,
+.naut-snap .naut-enter .naut-seg.is-ribbon,
+.naut-snap .naut-enter .naut-seg.is-ribbon.naut-live,
+.naut-snap .naut-enter .naut-overflow-badge,
 .naut-snap .naut-enter .naut-ai,
 .naut-snap .naut-enter .naut-game,
 .naut-snap .naut-enter .naut-rev,
@@ -107,6 +113,9 @@ body:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: ru
   .naut-enter .naut-gap,
   .naut-enter .naut-seg,
   .naut-enter .naut-seg.naut-live,
+  .naut-enter .naut-seg.is-ribbon,
+  .naut-enter .naut-seg.is-ribbon.naut-live,
+  .naut-enter .naut-overflow-badge,
   .naut-enter .naut-ai,
   .naut-enter .naut-game,
   .naut-enter .naut-rev,
@@ -141,7 +150,6 @@ body:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: ru
   .naut-status-modal .modal-content > *,
   .naut-status-modal .naut-st-day-fill,
   .naut-status-modal .naut-st-day-now,
-  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before,
   .naut-main-slider,
   .naut-goal-input,
   .naut-goal-btns { animation: none; transition: none; }

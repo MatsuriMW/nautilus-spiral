@@ -33,8 +33,8 @@ export class SchedulePresetModal extends OB.Modal {
     contentEl.createEl("h3", { text: t("modals.custom_schedule_presets") });
     contentEl.createDiv({ cls: "naut-proj-note", text: t("modals.a_schedule_sets_defaults_and") });
     const makeRow = (label, val, placeholder, cls = "") => {
-      const r = contentEl.createDiv({ cls: "naut-bounds-row" });
-      r.createSpan({ cls: "naut-bounds-name", text: label });
+      const r = contentEl.createDiv({ cls: "naut-modal-row" });
+      r.createSpan({ cls: "naut-modal-label", text: label });
       const inp = r.createEl("input", { type: "text", cls, attr: { placeholder } });
       inp.value = val;
       return inp;
@@ -44,7 +44,7 @@ export class SchedulePresetModal extends OB.Modal {
     const startInp = makeRow(t("modals.start_1"), fmtScheduleHour(cfg.dayStart), "07:00 / 7.5");
     const endInp = makeRow(t("modals.end_1"), fmtScheduleHour(cfg.dayEnd), t("modals.24_00_1_04_00"));
     const cutInp = makeRow(t("modals.cutoff"), fmtHourClock(cfg.dayCutoff ?? 4), "00:00 / 04:00");
-    const hint = contentEl.createDiv({ cls: "naut-bounds-err" });
+    const hint = contentEl.createDiv({ cls: "naut-modal-err" });
 
     const parseFields = () => {
       const ds = parseScheduleHour(startInp.value, { min: 0, max: 23.99 });
@@ -95,7 +95,7 @@ export class SchedulePresetModal extends OB.Modal {
       inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); applyOnly(); } });
     }
 
-    const bar = contentEl.createDiv({ cls: "naut-ai-sess-btns" });
+    const bar = contentEl.createDiv({ cls: "naut-modal-actions" });
     bar.createEl("button", { cls: "mod-cta", text: t("modals.apply_now") }).onclick = applyOnly;
     bar.createEl("button", { text: t("modals.save_as_preset_apply") }).onclick = savePresetAndApply;
     bar.createEl("button", { text: t("modals.cancel") }).onclick = () => this.close();

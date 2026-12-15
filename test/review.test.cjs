@@ -1299,7 +1299,7 @@ const { DEFAULTS } = C;
         const resizeHits = [];
         walk(rView.contentEl, (n) => {
           if (n.hasClass?.('naut-rev-tl-card')) revTlCard.push(n);
-          if (n.hasClass?.('naut-ov-seg') && n.hasClass?.('naut-rev-range-seg')) {
+          if (n.hasClass?.('naut-seg-ctrl') && n.hasClass?.('naut-rev-range-seg')) {
             for (const ch of n.children || []) {
               if (ch.tag === 'button') rangeBtns.set(ch.text, ch);
             }
@@ -1322,7 +1322,7 @@ const { DEFAULTS } = C;
         let hasStreamJumpBtn = false;
         walk(rView.contentEl, (n) => {
           if (n.hasClass?.('naut-rev-stream-card')) hasDupStreamCard = true;
-          if (n.tag === 'button' && n.hasClass?.('naut-ov-mini-btn') && n.text === '流向图 →') hasStreamJumpBtn = true;
+          if (n.tag === 'button' && n.hasClass?.('naut-mini-btn') && n.text === '流向图 →') hasStreamJumpBtn = true;
         });
         assert.equal(hasDupStreamCard, false, 'duplicate compact stream preview card removed from Period Review');
         assert.equal(hasStreamJumpBtn, true, 'hero card keeps lightweight streamgraph shortcut button');

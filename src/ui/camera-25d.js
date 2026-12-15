@@ -352,7 +352,7 @@ export function createTurntable25dController({
           const totalDx = ev.clientX - drag.sx;
           const totalDy = ev.clientY - drag.sy;
           if (Math.hypot(totalDx, totalDy) <= 4) return;
-          drag.axis = (drag.btn === 1 || (cam.zoom > 1.02 && !ev.shiftKey))
+          drag.axis = (drag.btn === 1 || (cam.zoom > 1.02 && ev.shiftKey))
             ? "pan"
             : (Math.abs(totalDx) >= Math.abs(totalDy) ? "yaw" : "zoom");
           if (drag.axis === "pan") {

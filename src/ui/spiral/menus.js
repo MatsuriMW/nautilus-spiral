@@ -2,65 +2,23 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { KW_SOUND, UP_NEXT_MENU_GROUPS, UP_NEXT_PRIORITY_ITEMS } from "../../core/constants.js";
 import { canFocusItem } from "../../core/focus-now.js";
-import { appendJournalEntryLine, canonKw, cycleUpNextStatus, isReviewItem, kwLineChange, parseJournal, stepProgressLine, toKeyword } from "../../core/journal.js";
+import { canonKw, cycleUpNextStatus, isReviewItem, kwLineChange, parseJournal, stepProgressLine, toKeyword } from "../../core/journal.js";
 import { clearPinnedTasks, isTaskPinned, togglePinnedTask } from "../../core/pinned-tasks.js";
 import { pomoMinutes } from "../../core/pomodoro.js";
-import { taskPriority, toPriority } from "../../core/priority.js";
+import { toPriority } from "../../core/priority.js";
 import { isAutoTask, isUntimedDoneTask } from "../../core/schedule.js";
 import { truncText } from "../../core/spiral-math.js";
 import { resolveTaskOwner } from "../../core/task-semantics.js";
-import { allSchedulePresets, clock, clockDay, clockRange, dur, formatScheduleDesc, matchSchedulePreset, resolveDayBounds, workKey } from "../../core/time.js";
+import { clock, dur, workKey } from "../../core/time.js";
 import { upsertManualActualTimeLines } from "../../core/timing-rules.js";
 import { findBlockIdLine } from "../../core/tokens.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
 import { ActualTimeModal } from "../modals/actual-time-modal.js";
 import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
-import { BoundsModal } from "../modals/bounds-modal.js";
-import { SchedulePresetModal } from "../modals/schedule-preset-modal.js";
-import { SpiralSlotEntryModal } from "../modals/slot-entry-modal.js";
-import { bindContextMenu, showMenuAtEvent } from "../dom-helpers.js";
+import { createContextMenu, showMenuAtEvent } from "../dom-helpers.js";
 
 import { attachSubmenuSafeTriangle } from "./submenu-aim.js";
-
-export function handleItemActivateClick(e, { item, view, plugin, file, dayKey, autoKeys, pStep, playing = false }) {
-  if (!playing && e.shiftKey && item.kind === "task" && item.state === "open" && !item.container && !isAutoTask(item, autoKeys) && item.line != null) {
-    e.preventDefault();
-    e.stopPropagation();
-    view.advanceUpNextProgress(file, dayKey, item, e.altKey ? -pStep : pStep);
-    return;
-  }
-  plugin.openItem(file, item);
-}
-
-/**
- * Open the appropriate item context menu (open task, event, or done task) on right-click.
- */
-export function handleItemContextMenu(e, { item, header, view, file, dayKey, autoKeys, journalLines }) {
-  if (item.kind === "task" && item.state === "open" && !item.container && item.line != null) {
-    const prioLine = resolveTaskOwner(item).line;
-    const curPrio = item.inheritedFrom != null ? taskPriority(journalLines[prioLine]) : (item.priority || taskPriority(journalLines[prioLine]));
-    view.openUpNextMenu(e, file, dayKey, item, curPrio, { header });
-  } else if (item.kind === "event") {
-    view.openEventMenu(e, file, dayKey, item, { header });
-  } else if (item.kind === "task" && item.state === "done" && item.line != null) {
-    view.openDoneMenu(e, file, item, { header, dayKey, autoKeys });
-  }
-}
-
-/**
- * Shared click, Shift+Click progress stepping, and right-click context menu wiring
- * used uniformly across spiral segments and outer callout labels.
- */
-export function bindInteractiveItemEvents({ target, item, header, view, plugin, file, dayKey, autoKeys, pStep, journalLines }) {
-  target.addEventListener("click", (e) => {
-    handleItemActivateClick(e, { item, view, plugin, file, dayKey, autoKeys, pStep });
-  });
-  if ((item.kind === "task" && (item.state === "open" ? !item.container : item.state === "done") && item.line != null) || item.kind === "event") {
-    bindContextMenu(target, (e) => {
-      handleItemContextMenu(e, { item, header, view, file, dayKey, autoKeys, journalLines });
-    });
-  }
-}
+import { appendMultiSelectMenuItem } from "./multi-select.js";
 
 export async function mutateUpNextLine(view, file, dayKey, item, mutate) {
   const plugin = view.plugin;
@@ -173,21 +131,6 @@ export function advanceUpNextProgress(view, file, dayKey, item, delta = 25) {
       },
     };
   });
-}
-
-function createContextMenu(view, e, headerText = "") {
-  e?.preventDefault?.();
-  e?.stopPropagation?.();
-  view._hideDotTip?.();
-  const menu = new OB.Menu();
-  if (headerText) {
-    menu.addItem((mi) => {
-      mi.setTitle(headerText);
-      if (typeof mi.setDisabled === "function") mi.setDisabled(true);
-    });
-    menu.addSeparator();
-  }
-  return menu;
 }
 
 export function cycleUpNext(view, file, dayKey, item, rowIdx = 0) {
@@ -457,6 +400,7 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
   if (appendAgentSessionMenuItems(menu, view, item, { file, dayKey })) {
     menu.addSeparator();
   }
+  if (opts?.fromTaskList) appendMultiSelectMenuItem(menu, view, dayKey, item);
   menu.addItem((mi) => {
     mi.setTitle(item.mirror?.path ? t("spiral.show_in_source_note") : t("spiral.show_in_journal_1"));
     mi.onClick(() => plugin.openItem(file, item));
@@ -573,6 +517,7 @@ export function openDoneMenu(view, e, file, item, opts = {}) {
   if (appendAgentSessionMenuItems(menu, view, item, { file, dayKey: opts?.dayKey })) {
     menu.addSeparator();
   }
+  if (opts?.fromTaskList) appendMultiSelectMenuItem(menu, view, opts?.dayKey, item);
   menu.addItem((mi) => {
     mi.setTitle(item.mirror?.path ? t("spiral.show_in_source_note") : t("spiral.show_in_journal_1"));
     mi.onClick(() => view.plugin.openItem(file, item));
@@ -600,189 +545,6 @@ export function openActivePomoMenu(view, e, activePomo = view.plugin?.settings?.
     menu.addItem((mi) => {
       mi.setTitle(t("spiral.show_in_journal_1"));
       mi.onClick(() => plugin.openPomodoroTask(activePomo.task));
-    });
-  }
-  showMenuAtEvent(menu, e);
-}
-
-export function openScheduleMenu(view, e, date, dayKey, anchorEl = null) {
-  const menu = createContextMenu(view, e);
-  const plugin = view.plugin;
-  const cfg = plugin.settings;
-  const b = resolveDayBounds(cfg, dayKey).bounds;
-  const set = b.start != null || b.end != null;
-  const todayText = set
-    ? t("spiral.actual_edit_tpl", {
-      v0: b.start != null ? clockDay(b.start) : "--:--",
-      v1: b.end != null ? clockDay(b.end) : "--:--",
-    })
-    : t("spiral.set_this_day_s_start");
-  menu.addItem((mi) => {
-    mi.setTitle(todayText);
-    mi.onClick(() => new BoundsModal(view.app, plugin, date).open());
-  });
-  if (set) {
-    menu.addItem((mi) => {
-      mi.setTitle(t("spiral.reset_this_day_to_schedule"));
-      mi.onClick(async () => {
-        if (cfg.dayBounds) delete cfg.dayBounds[dayKey];
-        await plugin.saveData(cfg);
-        plugin.refresh();
-      });
-    });
-  }
-  menu.addSeparator();
-  const cur = matchSchedulePreset(cfg);
-  for (const p of allSchedulePresets(cfg)) {
-    menu.addItem((mi) => {
-      mi.setTitle(`${p.name}（${p.desc || formatScheduleDesc(p)}）`);
-      if (cur?.id === p.id && typeof mi.setChecked === "function") mi.setChecked(true);
-      mi.onClick(() => plugin.applySchedule(p, p.name));
-    });
-  }
-  menu.addItem((mi) => {
-    mi.setTitle(cur
-      ? t("spiral.custom_schedule_presets")
-      : t("spiral.custom_tpl", { v0: formatScheduleDesc(cfg) }));
-    if (!cur && typeof mi.setChecked === "function") mi.setChecked(true);
-    mi.onClick(() => new SchedulePresetModal(view.app, plugin).open());
-  });
-  if (anchorEl && typeof menu.showAtPosition === "function") {
-    const r = anchorEl.getBoundingClientRect();
-    menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
-  } else {
-    showMenuAtEvent(menu, e);
-  }
-}
-
-/**
- * Append a newly created task or event line to the daily journal file and refresh the spiral.
- */
-export async function appendSpiralSlotEntry(view, file, dayKey, line) {
-  const plugin = view?.plugin;
-  const cleanLine = String(line || "").trim();
-  if (!isVaultFile(file) || !cleanLine || view?._upNextBusy) return false;
-  view._upNextBusy = true;
-  try {
-    const changed = await plugin.editFile(file, (lines) => appendJournalEntryLine(lines, cleanLine));
-    if (!changed) return false;
-    plugin._review = null;
-    plugin._revFileCache?.delete(file.path);
-    if (dayKey) plugin.pastDayCache?.delete(dayKey);
-    plugin.sound?.("tick");
-    await view.render?.({ force: true });
-    return true;
-  } finally {
-    view._upNextBusy = false;
-  }
-}
-
-/**
- * Open a context menu on an uncolored spiral free slot (`.naut-slot`), unrecorded gap
- * (`.naut-gap`), or empty main track (`.naut-track`) to create tasks/events, backfill
- * unrecorded intervals, start a Pomodoro on the active slot, or adjust day start/end bounds.
- */
-export function openEmptyBlockMenu(view, e, file, dayKey, block) {
-  if (!block || !(block.end > block.start)) return;
-  const plugin = view.plugin;
-  const headerLabel = block.kind === "gap"
-    ? t("spiral.not_recorded")
-    : block.isNow
-      ? t("spiral.free_now")
-      : t("spiral.free_slot");
-  const headerText = t("spiral.empty_block_header_tpl", {
-    v0: headerLabel,
-    v1: clockRange(block.start, block.end),
-    v2: dur(block.end - block.start),
-  });
-  const menu = createContextMenu(view, e, headerText);
-  const openModal = (initialMode) => {
-    new SpiralSlotEntryModal(view.app, plugin, {
-      block,
-      initialMode,
-      onSaved: (line) => view.appendSpiralSlotEntry(file, dayKey, line),
-    }).open();
-  };
-  const snapMin = Number.isFinite(block.clickedMin) ? Math.round(block.clickedMin / 5) * 5 : null;
-  const dayRel = block.dayRel ?? (dayKey === plugin.today?.().format(plugin.settings.format) ? 0 : 1);
-  const hasFile = isVaultFile(file);
-  let hasTop = false;
-
-  if (block.kind === "slot") {
-    if (hasFile) {
-      hasTop = true;
-      menu.addItem((mi) => {
-        mi.setTitle(t("spiral.new_scheduled_task"));
-        mi.onClick(() => openModal("scheduled"));
-      });
-      menu.addItem((mi) => {
-        mi.setTitle(t("spiral.new_fixed_event"));
-        mi.onClick(() => openModal("event"));
-      });
-      menu.addItem((mi) => {
-        mi.setTitle(t("spiral.new_flexible_todo"));
-        mi.onClick(() => openModal("todo"));
-      });
-    }
-    if (dayRel === 0 && block.isNow) {
-      if (hasTop) menu.addSeparator();
-      hasTop = true;
-      if (plugin.settings.pomodoro?.active) {
-        menu.addItem((mi) => {
-          mi.setTitle(t("spiral.stop_current_pomodoro"));
-          mi.onClick(() => plugin.stopPomodoro(false, { ask: true }));
-        });
-      } else {
-        const pomoM = pomoMinutes(plugin.ensurePomodoro());
-        menu.addItem((mi) => {
-          mi.setTitle(t("spiral.standalone_pomodoro_won_t_edit_tpl", { v0: dur(pomoM) }));
-          mi.onClick(() => plugin.startPomodoro(pomoM, { independent: true }));
-        });
-        const remMin = Math.floor(block.end - (block.now ?? block.start));
-        if (remMin >= 5 && remMin < pomoM) {
-          menu.addItem((mi) => {
-            mi.setTitle(t("spiral.fill_current_slot_pomo_tpl", { v0: dur(remMin) }));
-            mi.onClick(() => plugin.startPomodoro(remMin, { independent: true }));
-          });
-        }
-      }
-    }
-    const S1 = block.bounds?.S1;
-    const canSetEnd = snapMin != null && S1 != null && snapMin >= S1 + 30 && (dayRel > 0 || (block.now != null && snapMin > block.now));
-    if (hasTop && (canSetEnd || hasFile)) menu.addSeparator();
-    if (canSetEnd) {
-      menu.addItem((mi) => {
-        mi.setTitle(t("spiral.set_day_end_at_tpl", { v0: clockDay(snapMin) }));
-        mi.onClick(() => plugin.setBounds(dayKey, "end", snapMin));
-      });
-    }
-  } else {
-    if (hasFile) {
-      hasTop = true;
-      menu.addItem((mi) => {
-        mi.setTitle(t("spiral.backfill_done_task"));
-        mi.onClick(() => openModal("done"));
-      });
-      menu.addItem((mi) => {
-        mi.setTitle(t("spiral.backfill_fixed_event"));
-        mi.onClick(() => openModal("event"));
-      });
-    }
-    const E1 = block.bounds?.E1;
-    const canSetStart = snapMin != null && E1 != null && snapMin <= E1 - 30;
-    if (hasTop && (canSetStart || hasFile)) menu.addSeparator();
-    if (canSetStart) {
-      menu.addItem((mi) => {
-        mi.setTitle(t("spiral.set_day_start_at_tpl", { v0: clockDay(snapMin) }));
-        mi.onClick(() => plugin.setBounds(dayKey, "start", snapMin));
-      });
-    }
-  }
-
-  if (hasFile) {
-    menu.addItem((mi) => {
-      mi.setTitle(t("spiral.show_in_journal_1"));
-      mi.onClick(() => plugin.openItem(file, { line: 0 }));
     });
   }
   showMenuAtEvent(menu, e);

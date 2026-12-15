@@ -1,17 +1,23 @@
+import { computeSliceLightK } from "../../core/projection-25d.js";
 import { computeConvexHull2d } from "../../core/spiral-math.js";
 import { projectHull25dPoints, projectRawPoint25d } from "../../core/spiral-25d.js";
 import {
   buildSpiral25dSegColors,
   clampCanvasDpr,
   compare25dSlices,
+  createOffscreenLayer,
   createProjectionBuffers,
   fillQuad,
-  markerScale25d,
   parseViewBox,
   resolveCanvasFontFamily,
   strokeLine,
 } from "../canvas-25d-primitives.js";
 import { readNautTheme } from "../theme-tokens.js";
+import {
+  drawSpiral25dBaseLayers,
+  drawSpiral25dOverlayLayers,
+  drawSpiral25dRuler,
+} from "./canvas-25d-layers.js";
 
 /**
  * Create a Canvas 2D motion proxy for the 2.5D daily spiral stage so turntable rotation
@@ -33,12 +39,15 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
 
   let active = false;
   let styles = null;
+  let stylesThemeKey = "";
   let layoutDirty = true;
   let hullDirty = true;
   let cachedHull = [];
   let lastHullParams = { pitch: mesh.pitch ?? 0.68, cosY: 1, sinY: 0, peakZ: mesh.peakZ || 0 };
   let cachedQueueYaw = NaN;
   let cachedQueueMorph = NaN;
+  let offLayer = null;
+  let offKey = "";
   const layout = { left: "", top: "", cssW: "", cssH: "", w: 0, h: 0, dpr: 0, pw: 0, ph: 0, dprX: 1, dprY: 1, scale: 1, ox: 0, oy: 0, vy: 0, vh: 320 };
   const buffers = createProjectionBuffers();
   const flatRibbonSeeds = [];
@@ -105,9 +114,11 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
       muted: theme.muted,
       faint: theme.faint,
       font,
-      shadowStroke: theme.border,
-      shadowOpacity: 0.48,
-      trackStroke: theme.border,
+      shadowStroke: theme.contactShadow || theme.border,
+      shadowOpacity: 0.85,
+      ridgeAlpha: theme.material?.ridgeAlpha ?? 0.85,
+      ridgeBackAlpha: theme.material?.ridgeBackAlpha ?? 0.44,
+      trackStroke: theme.track || theme.border,
       offStroke: theme.border,
       tickStroke: theme.bg,
       tickOpacity: 0.65,
@@ -193,189 +204,21 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
     return true;
   };
 
-  const drawRawPolyline = (pts, cosY, sinY, c, pitch) => {
-    if (!pts || pts.length < 2) return false;
-    const isId = sinY === 0 && cosY === 1;
-    ctx.beginPath();
-    for (let i = 0; i < pts.length; i += 2) {
-      const x = pts[i];
-      const y = pts[i + 1];
-      const px = isId ? x : c + (x - c) * cosY - (y - c) * sinY;
-      const py = isId ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    return true;
-  };
-
-  const render = (cam, opts = {}) => {
-    const isDarkNow = Boolean(doc?.body?.classList?.contains?.("theme-dark"));
-    if (!styles || styles.isDark !== isDarkNow) styles = captureStyles();
-    if (!styles || !syncSize(Boolean(opts?.moving))) return;
-
-    const morph = Number.isFinite(opts?.morph) ? Math.min(1, Math.max(0, opts.morph)) : 1;
-    const yaw = cam?.yaw || 0;
-    const zoom = cam?.zoom || 1;
-    const panX = cam?.panX || 0;
-    const panY = cam?.panY || 0;
+  const renderDialContent = (c2d, { yaw, zoom, panX, panY, morph, fitScale, shiftY, isMoving }) => {
     const cosY = Math.cos(yaw);
     const sinY = Math.sin(yaw);
     const { c } = mesh;
     const pitch = 1 + (mesh.pitch - 1) * morph;
     const proj = { c, pitch, cosY, sinY, zoom: 1 };
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, layout.pw, layout.ph);
-    ctx.setTransform(
-      layout.dprX * layout.scale,
-      0,
-      0,
-      layout.dprY * layout.scale,
-      layout.dprX * layout.ox,
-      layout.dprY * layout.oy,
-    );
-
-    let fitScale = 1, shiftY = 0;
-    if (morph < 0.999 && !mesh.showLabels && layout.vh > 0 && layout.vh < 320) {
-      const baseFit = Math.min(1, (layout.vh - 6) / 300);
-      fitScale = baseFit + (1 - baseFit) * morph;
-      shiftY = (layout.vy + layout.vh / 2 - c) * (1 - morph);
-    }
-    ctx.save();
+    c2d.save();
     if (zoom > 1.0001 || Math.abs(panX) > 0.01 || Math.abs(panY) > 0.01 || fitScale < 0.999 || Math.abs(shiftY) > 0.01) {
-      ctx.translate(c + panX, c + panY + shiftY);
-      ctx.scale(zoom * fitScale, zoom * fitScale);
-      ctx.translate(-c, -c);
+      c2d.translate(c + panX, c + panY + shiftY);
+      c2d.scale(zoom * fitScale, zoom * fitScale);
+      c2d.translate(-c, -c);
     }
 
-    // 1. Base shadow + main track + off-hours + hour ticks + gaps + hour numbers
-    if (mesh.tracks.main) {
-      if (morph > 0.03) {
-        ctx.save();
-        ctx.translate(0, 6 * morph);
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.lineWidth = 20;
-        ctx.strokeStyle = styles.shadowStroke;
-        ctx.globalAlpha = styles.shadowOpacity * morph;
-        if (drawRawPolyline(mesh.tracks.main, cosY, sinY, c, pitch)) ctx.stroke();
-        ctx.restore();
-      }
-
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.lineWidth = 17;
-      ctx.strokeStyle = styles.trackStroke;
-      if (drawRawPolyline(mesh.tracks.main, cosY, sinY, c, pitch)) ctx.stroke();
-    }
-
-    if (mesh.tracks.offBefore || mesh.tracks.offAfter) {
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = styles.offStroke;
-      ctx.setLineDash([2, 5]);
-      if (mesh.tracks.offBefore && drawRawPolyline(mesh.tracks.offBefore, cosY, sinY, c, pitch)) ctx.stroke();
-      if (mesh.tracks.offAfter && drawRawPolyline(mesh.tracks.offAfter, cosY, sinY, c, pitch)) ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.save();
-    ctx.lineCap = "butt";
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = styles.tickStroke;
-    ctx.globalAlpha = styles.tickOpacity;
-    ctx.beginPath();
-    for (const tk of mesh.ticks) {
-      if (!tk.rawNotch) continue;
-      const [x1, y1] = projectRawPoint25d(tk.rawNotch[0], tk.rawNotch[1], 0, proj);
-      const [x2, y2] = projectRawPoint25d(tk.rawNotch[2], tk.rawNotch[3], 0, proj);
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    if (mesh.gaps.length && styles.hatchPattern) {
-      ctx.save();
-      ctx.lineCap = "butt";
-      ctx.lineWidth = 17;
-      ctx.strokeStyle = styles.hatchPattern;
-      ctx.globalAlpha = styles.gapOpacity;
-      for (const g of mesh.gaps) {
-        if (drawRawPolyline(g.pts, cosY, sinY, c, pitch)) ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    ctx.save();
-    ctx.font = styles.hourFont;
-    ctx.fillStyle = styles.hourFill;
-    ctx.globalAlpha = styles.hourOpacity;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const tk of mesh.ticks) {
-      const [x, y] = projectRawPoint25d(tk.rawPt[0], tk.rawPt[1], 0, proj);
-      ctx.fillText(String(tk.displayHour), x, y);
-    }
-    ctx.restore();
-
-    if (mesh.center) {
-      const ct = mesh.center;
-      ctx.save();
-      ctx.translate(c, c);
-      ctx.scale(1, pitch);
-      ctx.translate(-c, -c);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = styles.centerFont;
-      ctx.fillStyle = styles.centerFill;
-      ctx.fillText(ct.text, ct.x, ct.y);
-      if (ct.subText) {
-        ctx.font = styles.centerSubFont;
-        ctx.fillStyle = styles.centerSubFill;
-        ctx.fillText(ct.subText, ct.x, ct.subY);
-      }
-      ctx.restore();
-    }
-
-    // 2. Inner tracks (AI agents, games, review)
-    const agGrad = styles.agGrad || null;
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineWidth = 3;
-    ctx.globalAlpha = styles.agentOpacity;
-    for (const a of mesh.agentArcs) {
-      const stroke = a.meta.useAntigravityGradient && agGrad
-        ? agGrad
-        : (styles.agentStrokes[a.meta.agentKey] || a.meta.agentColor);
-      ctx.strokeStyle = stroke;
-      if (drawRawPolyline(a.pts, cosY, sinY, c, pitch)) ctx.stroke();
-      if (a.meta.isLive && a.headRawPt) {
-        const [hx, hy] = projectRawPoint25d(a.headRawPt[0], a.headRawPt[1], 0, proj);
-        ctx.beginPath();
-        ctx.arc(hx, hy, 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = stroke;
-        ctx.fill();
-        ctx.lineWidth = 1.3;
-        ctx.strokeStyle = styles.bg;
-        ctx.stroke();
-        ctx.lineWidth = 3;
-      }
-    }
-    if (mesh.gameTrack.length) {
-      ctx.strokeStyle = styles.gameStroke;
-      for (const gm of mesh.gameTrack) {
-        if (drawRawPolyline(gm.pts, cosY, sinY, c, pitch)) ctx.stroke();
-      }
-    }
-    if (mesh.reviewTrack?.arcs?.length) {
-      ctx.strokeStyle = styles.revStroke;
-      for (const rv of mesh.reviewTrack.arcs) {
-        if (drawRawPolyline(rv.pts, cosY, sinY, c, pitch)) ctx.stroke();
-      }
-    }
-    ctx.restore();
+    drawSpiral25dBaseLayers(c2d, { mesh, styles, proj, cosY, sinY, c, pitch, morph });
 
     // 3. 2.5D extruded & flat segments (painter's order; projection + sort cached when yaw & morph unchanged)
     const { drawQueue } = buffers;
@@ -425,9 +268,12 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
             } else {
               const zb0 = zBot[i] * morph, zb1 = zBot[i + 1] * morph;
               const zt0m = zt0 * morph, zt1m = zt1 * morph;
+              const frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+              const lightK = computeSliceLightK(ogx0, ogy0, ogx1, ogy1, igx0, igy0, igx1, igy1, frontOuter);
               ent.flat = false;
               ent.sortY = (ogy0 + ogy1 + igy0 + igy1) / 4;
-              ent.frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+              ent.frontOuter = frontOuter;
+              ent.sunIdx = Math.min(4, Math.max(0, Math.round((lightK + 1) * 2)));
               ent.zb0 = zb0; ent.zb1 = zb1;
               ent.zt0 = zt0m; ent.zt1 = zt1m;
               ent.capStart = i === 0 && (hasStackMeta ? (zt0m - zb0) > 0.1 : zt0m > 0.2);
@@ -450,228 +296,185 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
       const alpha = st ? st.opacity : 1;
       for (const rb of fs.ribbons) {
         const nPts = rb.outX.length;
-        ctx.save();
-        ctx.beginPath();
+        c2d.save();
+        c2d.beginPath();
         for (let i = 0; i < nPts; i++) {
           const [px, py] = projectRawPoint25d(rb.outX[i], rb.outY[i], 0, proj);
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+          if (i === 0) c2d.moveTo(px, py);
+          else c2d.lineTo(px, py);
         }
         for (let i = nPts - 1; i >= 0; i--) {
           const [px, py] = projectRawPoint25d(rb.inX[i], rb.inY[i], 0, proj);
-          ctx.lineTo(px, py);
+          c2d.lineTo(px, py);
         }
-        ctx.closePath();
-        ctx.globalAlpha = alpha * (st?.flatFillAlpha ?? 0.24);
-        ctx.fillStyle = st?.flatFill || styles.text;
-        ctx.fill();
-        ctx.globalAlpha = alpha;
-        if (!fs.isGame && st?.flatDashed) ctx.setLineDash([2.8, 2.2]);
-        ctx.lineWidth = fs.isGame ? 0.6 : (st?.flatStrokeWidth ?? 0.9);
-        ctx.strokeStyle = st?.flatStroke || styles.text;
-        ctx.stroke();
-        ctx.restore();
+        c2d.closePath();
+        c2d.globalAlpha = alpha * (st?.flatFillAlpha ?? 0.24);
+        c2d.fillStyle = st?.flatFill || styles.text;
+        c2d.fill();
+        c2d.globalAlpha = alpha;
+        if (!fs.isGame && st?.flatDashed) c2d.setLineDash([2.8, 2.2]);
+        c2d.lineWidth = fs.isGame ? 0.6 : (st?.flatStrokeWidth ?? 0.9);
+        c2d.strokeStyle = st?.flatStroke || styles.text;
+        c2d.stroke();
+        c2d.restore();
       }
     }
 
     const liftMax = mesh.angle25d === "high" ? 34 : 44;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+    c2d.lineCap = "round";
+    c2d.lineJoin = "round";
+    let curAlpha = -1;
+    const setAlpha = (a) => {
+      if (Math.abs(a - curAlpha) > 1e-4) {
+        curAlpha = a;
+        c2d.globalAlpha = a;
+      }
+    };
+    const wallStrokeW = isMoving ? 0 : 0.35;
     for (let i = 0; i < drawQueue.length; i++) {
       const sl = drawQueue[i];
       const st = styles.segStyles[sl.sIdx];
       if (!st) continue;
       if (sl.flat) {
-        ctx.save();
-        ctx.globalAlpha = st.opacity * st.flatFillAlpha;
-        fillQuad(ctx, sl.ogx0, sl.ogy0, sl.ogx1, sl.ogy1, sl.igx1, sl.igy1, sl.igx0, sl.igy0, st.flatFill);
-        ctx.globalAlpha = st.opacity;
-        if (st.flatDashed) ctx.setLineDash([2.8, 2.2]);
-        ctx.strokeStyle = st.flatStroke;
-        ctx.lineWidth = st.flatStrokeWidth;
-        ctx.stroke();
-        ctx.restore();
+        c2d.save();
+        c2d.globalAlpha = st.opacity * st.flatFillAlpha;
+        fillQuad(c2d, sl.ogx0, sl.ogy0, sl.ogx1, sl.ogy1, sl.igx1, sl.igy1, sl.igx0, sl.igy0, st.flatFill);
+        c2d.globalAlpha = st.opacity;
+        if (st.flatDashed) c2d.setLineDash([2.8, 2.2]);
+        c2d.strokeStyle = st.flatStroke;
+        c2d.lineWidth = st.flatStrokeWidth;
+        c2d.stroke();
+        c2d.restore();
+        curAlpha = -1;
         continue;
       }
-      ctx.globalAlpha = st.opacity;
+      setAlpha(st.opacity);
       const oby0 = sl.ogy0 - sl.zb0, oby1 = sl.ogy1 - sl.zb1;
       const iby0 = sl.igy0 - sl.zb0, iby1 = sl.igy1 - sl.zb1;
       const oty0 = sl.ogy0 - sl.zt0, oty1 = sl.ogy1 - sl.zt1;
       const ity0 = sl.igy0 - sl.zt0, ity1 = sl.igy1 - sl.zt1;
       const hasWall = (sl.zt0 - sl.zb0) > 0.25 || (sl.zt1 - sl.zb1) > 0.25;
       if (hasWall) {
-        if (sl.capStart) fillQuad(ctx, sl.ogx0, oby0, sl.igx0, iby0, sl.igx0, ity0, sl.ogx0, oty0, st.wallCap);
-        if (sl.capEnd) fillQuad(ctx, sl.ogx1, oby1, sl.igx1, iby1, sl.igx1, ity1, sl.ogx1, oty1, st.wallCap);
-        if (sl.frontOuter) fillQuad(ctx, sl.ogx0, oby0, sl.ogx1, oby1, sl.ogx1, oty1, sl.ogx0, oty0, st.wallOut, st.wallOut, 0.35);
-        else fillQuad(ctx, sl.igx0, iby0, sl.igx1, iby1, sl.igx1, ity1, sl.igx0, ity0, st.wallIn, st.wallIn, 0.35);
-        if (sl.hasSeam) {
-          ctx.globalAlpha = st.opacity * 0.48;
-          if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oby0, sl.ogx1, oby1, st.ridgeBack, 0.45);
-          else strokeLine(ctx, sl.igx0, iby0, sl.igx1, iby1, st.ridgeBack, 0.45);
-          ctx.globalAlpha = st.opacity;
+        const wallOut = st.wallOutShades?.[sl.sunIdx] || st.wallOut;
+        const wallIn = st.wallInShades?.[sl.sunIdx] || st.wallIn;
+        if (sl.capStart) fillQuad(c2d, sl.ogx0, oby0, sl.igx0, iby0, sl.igx0, ity0, sl.ogx0, oty0, st.wallCap);
+        if (sl.capEnd) fillQuad(c2d, sl.ogx1, oby1, sl.igx1, iby1, sl.igx1, ity1, sl.ogx1, oty1, st.wallCap);
+        if (sl.frontOuter) fillQuad(c2d, sl.ogx0, oby0, sl.ogx1, oby1, sl.ogx1, oty1, sl.ogx0, oty0, wallOut, wallStrokeW ? wallOut : "", wallStrokeW);
+        else fillQuad(c2d, sl.igx0, iby0, sl.igx1, iby1, sl.igx1, ity1, sl.igx0, ity0, wallIn, wallStrokeW ? wallIn : "", wallStrokeW);
+        if (sl.hasSeam && !isMoving) {
+          setAlpha(st.opacity * (styles.ridgeBackAlpha ?? 0.44));
+          if (sl.frontOuter) strokeLine(c2d, sl.ogx0, oby0, sl.ogx1, oby1, st.ridgeBack, 0.45);
+          else strokeLine(c2d, sl.igx0, iby0, sl.igx1, iby1, st.ridgeBack, 0.45);
+          setAlpha(st.opacity);
         }
       }
       const shadeIdx = Math.min(4, Math.max(0, Math.round(Math.min(1, sl.zAvg / liftMax) * 4)));
       const topCol = st.topShades[shadeIdx];
-      fillQuad(ctx, sl.ogx0, oty0, sl.ogx1, oty1, sl.igx1, ity1, sl.igx0, ity0, topCol, topCol, 0.45);
+      fillQuad(c2d, sl.ogx0, oty0, sl.ogx1, oty1, sl.igx1, ity1, sl.igx0, ity0, topCol, topCol, 0.45);
       if (hasWall) {
-        ctx.globalAlpha = st.opacity * 0.48;
-        if (sl.frontOuter) strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, st.ridgeBack, 0.45);
-        else strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, st.ridgeBack, 0.45);
-        ctx.globalAlpha = st.opacity * 0.85;
-        if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, st.ridge, 0.72);
-        else strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, st.ridge, 0.72);
+        if (!isMoving) {
+          setAlpha(st.opacity * (styles.ridgeBackAlpha ?? 0.44));
+          if (sl.frontOuter) strokeLine(c2d, sl.igx0, ity0, sl.igx1, ity1, st.ridgeBack, 0.45);
+          else strokeLine(c2d, sl.ogx0, oty0, sl.ogx1, oty1, st.ridgeBack, 0.45);
+        }
+        setAlpha(st.opacity * (styles.ridgeAlpha ?? 0.85));
+        if (sl.frontOuter) strokeLine(c2d, sl.ogx0, oty0, sl.ogx1, oty1, st.ridge, 0.72);
+        else strokeLine(c2d, sl.igx0, ity0, sl.igx1, ity1, st.ridge, 0.72);
       }
     }
-    ctx.globalAlpha = 1;
+    setAlpha(1);
 
     // 4. Logs, Pomodoro track, handles & Now hand
-    if (mesh.logs.length) {
-      ctx.save();
-      ctx.fillStyle = styles.logFill;
-      ctx.globalAlpha = styles.logOpacity;
-      for (const lg of mesh.logs) {
-        const [lx, ly] = projectRawPoint25d(lg.rawPt[0], lg.rawPt[1], lg.z * morph, proj);
-        ctx.beginPath();
-        ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+    drawSpiral25dOverlayLayers(c2d, { mesh, styles, proj, cosY, sinY, c, pitch, zoom, morph });
+
+    c2d.restore();
+  };
+
+  const render = (cam, opts = {}) => {
+    const themeKeyNow = `${doc?.body?.dataset?.nautTheme || "paper"}|${doc?.body?.classList?.contains?.("theme-dark") ? 1 : 0}`;
+    if (!styles || stylesThemeKey !== themeKeyNow) {
+      styles = captureStyles();
+      stylesThemeKey = themeKeyNow;
+      offKey = "";
+    }
+    const isMoving = Boolean(opts?.moving);
+    if (!styles || !syncSize(isMoving)) return;
+
+    const morph = Number.isFinite(opts?.morph) ? Math.min(1, Math.max(0, opts.morph)) : 1;
+    const yaw = cam?.yaw || 0;
+    const zoom = cam?.zoom || 1;
+    const panX = cam?.panX || 0;
+    const panY = cam?.panY || 0;
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const { c } = mesh;
+    const pitch = 1 + (mesh.pitch - 1) * morph;
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, layout.pw, layout.ph);
+    ctx.setTransform(
+      layout.dprX * layout.scale,
+      0,
+      0,
+      layout.dprY * layout.scale,
+      layout.dprX * layout.ox,
+      layout.dprY * layout.oy,
+    );
+
+    let fitScale = 1, shiftY = 0;
+    if (morph < 0.999 && !mesh.showLabels && layout.vh > 0 && layout.vh < 320) {
+      const baseFit = Math.min(1, (layout.vh - 6) / 300);
+      fitScale = baseFit + (1 - baseFit) * morph;
+      shiftY = (layout.vy + layout.vh / 2 - c) * (1 - morph);
     }
 
-    if (mesh.pomoHistory.length) {
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = styles.pomoHistStroke;
-      ctx.globalAlpha = styles.pomoHistOpacity;
-      for (const ph of mesh.pomoHistory) {
-        if (drawRawPolyline(ph.pts, cosY, sinY, c, pitch)) ctx.stroke();
+    let drewFromCache = false;
+    if (isMoving && morph >= 0.999 && layout.scale > 0) {
+      if (!offLayer || offLayer.canvas.width !== layout.pw || offLayer.canvas.height !== layout.ph) {
+        offLayer = createOffscreenLayer(doc, canvas, ctx, layout.pw, layout.ph);
+        offKey = "";
       }
-      ctx.restore();
+      if (offLayer) {
+        const nextOffKey = `${themeKeyNow}|${yaw.toFixed(5)}|${layout.pw}x${layout.ph}`;
+        if (offKey !== nextOffKey) {
+          const octx = offLayer.ctx;
+          octx.setTransform(1, 0, 0, 1, 0, 0);
+          octx.clearRect(0, 0, layout.pw, layout.ph);
+          octx.setTransform(
+            layout.dprX * layout.scale,
+            0,
+            0,
+            layout.dprY * layout.scale,
+            layout.dprX * layout.ox,
+            layout.dprY * layout.oy,
+          );
+          renderDialContent(octx, { yaw, zoom: 1, panX: 0, panY: 0, morph, fitScale: 1, shiftY: 0, isMoving: true });
+          offKey = nextOffKey;
+        }
+        ctx.save();
+        if (zoom > 1.0001 || Math.abs(panX) > 0.01 || Math.abs(panY) > 0.01) {
+          ctx.translate(c + panX, c + panY);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-c, -c);
+        }
+        ctx.drawImage(
+          offLayer.canvas,
+          0, 0, layout.pw, layout.ph,
+          -layout.ox / layout.scale,
+          -layout.oy / layout.scale,
+          layout.w / layout.scale,
+          layout.h / layout.scale,
+        );
+        ctx.restore();
+        drewFromCache = true;
+      }
     }
-
-    if (mesh.pomoActive) {
-      const pa = mesh.pomoActive;
-      ctx.save();
-      ctx.lineCap = "round";
-      if (pa.elapsedPts && drawRawPolyline(pa.elapsedPts, cosY, sinY, c, pitch)) {
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = styles.pomoElapsedStroke;
-        ctx.globalAlpha = 0.92;
-        ctx.stroke();
-      }
-      if (pa.reservedPts && drawRawPolyline(pa.reservedPts, cosY, sinY, c, pitch)) {
-        ctx.lineWidth = 2.8;
-        ctx.strokeStyle = styles.pomoPlanStroke;
-        ctx.setLineDash([4, 3.5]);
-        ctx.globalAlpha = 0.62;
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      if (pa.nowRawPt) {
-        const [nx, ny] = projectRawPoint25d(pa.nowRawPt[0], pa.nowRawPt[1], 0, proj);
-        ctx.globalAlpha = 1;
-        ctx.beginPath();
-        ctx.arc(nx, ny, 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = styles.pomoNowDotFill;
-        ctx.fill();
-        ctx.lineWidth = 1.4;
-        ctx.strokeStyle = styles.bg;
-        ctx.stroke();
-      }
-      if (pa.endRawPt) {
-        const [ex, ey] = projectRawPoint25d(pa.endRawPt[0], pa.endRawPt[1], 0, proj);
-        ctx.globalAlpha = 1;
-        ctx.beginPath();
-        ctx.arc(ex, ey, 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = styles.bg;
-        ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = styles.pomoEndDotStroke;
-        ctx.stroke();
-      }
-      ctx.restore();
+    if (!drewFromCache) {
+      renderDialContent(ctx, { yaw, zoom, panX, panY, morph, fitScale, shiftY, isMoving });
     }
-
-    const invMarker = markerScale25d(zoom);
-    if (mesh.handles.length) {
-      ctx.save();
-      ctx.globalAlpha = styles.handleOpacity;
-      ctx.fillStyle = styles.handleFill;
-      ctx.strokeStyle = styles.handleStroke;
-      ctx.lineWidth = 1.6;
-      const hr = 4.5 * invMarker;
-      for (const hd of mesh.handles) {
-        const [hx, hy] = projectRawPoint25d(hd.rawPt[0], hd.rawPt[1], 0, proj);
-        ctx.beginPath();
-        ctx.arc(hx, hy, hr, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    if (mesh.nowHand) {
-      const nh = mesh.nowHand;
-      const [x1, y1] = projectRawPoint25d(nh.rawX1, nh.rawY1, 0, proj);
-      const [x2, y2] = projectRawPoint25d(nh.rawX2, nh.rawY2, 0, proj);
-      const [bx, by] = projectRawPoint25d(nh.rawBaseX, nh.rawBaseY, 0, proj);
-      const [tx, ty] = projectRawPoint25d(nh.rawBaseX, nh.rawBaseY, nh.topZ * morph, proj);
-      ctx.save();
-      ctx.lineCap = "round";
-      ctx.globalAlpha = styles.nowOpacity;
-      strokeLine(ctx, x1, y1, x2, y2, styles.nowStroke, 1.1);
-      if (morph > 0.03) {
-        ctx.globalAlpha = styles.nowStemOpacity * morph;
-        strokeLine(ctx, bx, by, tx, ty, styles.nowStemStroke, 1.3);
-      }
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
-      ctx.arc(tx, ty, 3.5 * invMarker, 0, Math.PI * 2);
-      ctx.fillStyle = styles.nowDotFill;
-      ctx.fill();
-      ctx.lineWidth = 1.75;
-      ctx.strokeStyle = styles.bg;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.restore();
 
     // 5. Unzoomed HUD: elevation ruler & center badge
-    if (morph > 0.08 && mesh.ruler25d && !mesh.showLabels) {
-      const rl = mesh.ruler25d;
-      const rlY0 = +(c + 125 * pitch).toFixed(2);
-      let minTopY = rlY0;
-      const visibleTicks = [];
-      for (const tk of rl.ticks) {
-        const rawY = rlY0 - (tk.baseZ ?? tk.z) * zoom * morph;
-        if (rawY < 8) continue;
-        if (rawY < minTopY) minTopY = rawY;
-        visibleTicks.push({ y: rawY, label: tk.label });
-      }
-      if (visibleTicks.length) {
-        ctx.save();
-        ctx.globalAlpha = 0.7 * morph;
-        ctx.strokeStyle = styles.rulerStroke;
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        ctx.moveTo(rl.x, rlY0);
-        ctx.lineTo(rl.x, minTopY);
-        for (const tk of visibleTicks) {
-          ctx.moveTo(rl.x - 2, tk.y);
-          ctx.lineTo(rl.x + 2.5, tk.y);
-        }
-        ctx.stroke();
-        ctx.font = styles.rulerFont;
-        ctx.fillStyle = styles.rulerFill;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        for (const tk of visibleTicks) ctx.fillText(tk.label, rl.x + 4.5, tk.y);
-        ctx.restore();
-      }
-    }
+    drawSpiral25dRuler(ctx, { mesh, styles, c, pitch, zoom, morph });
 
     lastHullParams = { pitch, cosY, sinY, peakZ: mesh.peakZ * morph };
     hullDirty = true;
@@ -687,8 +490,8 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
 
   return {
     isActive: () => active,
-    invalidateStyles: () => { styles = null; },
-    invalidateLayout: () => { layoutDirty = true; },
+    invalidateStyles: () => { styles = null; offKey = ""; },
+    invalidateLayout: () => { layoutDirty = true; offKey = ""; },
     getBaseHull,
     render,
     activate: (cam, opts) => {
@@ -704,6 +507,8 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
     destroy: () => {
       active = false;
       cachedHull = [];
+      offKey = "";
+      offLayer = null;
       stage.classList?.remove?.("is-25d-canvas-active");
       canvas.remove?.();
     },

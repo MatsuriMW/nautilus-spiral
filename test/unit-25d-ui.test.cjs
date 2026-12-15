@@ -105,6 +105,12 @@ function makeFakeDom() {
         el.children = [];
         for (const n of nodes) el.appendChild(n);
       },
+      remove() {
+        if (el.parentElement) {
+          el.parentElement.children = el.parentElement.children.filter((c) => c !== el);
+          el.parentElement = null;
+        }
+      },
       contains(target) {
         if (!target) return false;
         if (target === el) return true;
@@ -288,22 +294,26 @@ function makeInstrumentedCanvasCtx() {
     { setLocale },
     cameraMod,
     primitivesMod,
+    projection25dMod,
     popoverMod,
     overviewMod,
     overview3dMod,
     dial3dMod,
     dial3dRenderMod,
     streamMod,
+    themeTokensMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/camera-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/canvas-25d-primitives.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/projection-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/help-popover-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-3d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d-render.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/stream.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/theme-tokens.js")).href),
   ]);
   setLocale("zh");
 
@@ -345,22 +355,29 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(clickCalls, 0, "window.blur cleanup does not trigger onClick");
     win.flushRaf();
 
-    // When zoomed (>1.02), plain drag pans; Shift+drag rotates yaw
+    // When zoomed (>1.02), plain horizontal drag STILL rotates yaw; Shift+drag (or middle-button) pans
     camCtrl.setCam({ yaw: 0, zoom: 2.0, panX: 0, panY: 0 }, { notify: false });
     targetEl.dispatch("pointerdown", { button: 0, pointerId: 2, clientX: 200, clientY: 200 });
-    targetEl.dispatch("pointermove", { pointerId: 2, clientX: 230, clientY: 215, shiftKey: false });
-    assert.notEqual(camCtrl.getCam().panX, 0, "zoomed plain drag pans X");
-    assert.notEqual(camCtrl.getCam().panY, 0, "zoomed plain drag pans Y");
-    assert.equal(camCtrl.getCam().yaw, 0, "zoomed plain drag does not rotate yaw");
+    targetEl.dispatch("pointermove", { pointerId: 2, clientX: 240, clientY: 210, shiftKey: false });
+    assert.notEqual(camCtrl.getCam().yaw, 0, "zoomed plain horizontal drag rotates yaw");
+    assert.equal(camCtrl.getCam().panX, 0, "zoomed plain drag does not pan X");
+    assert.equal(camCtrl.getCam().panY, 0, "zoomed plain drag does not pan Y");
     targetEl.dispatch("pointerup", { pointerId: 2 });
 
-    const panBeforeShift = { x: camCtrl.getCam().panX, y: camCtrl.getCam().panY };
+    const yawBeforeShift = camCtrl.getCam().yaw;
     targetEl.dispatch("pointerdown", { button: 0, pointerId: 3, clientX: 200, clientY: 200 });
-    targetEl.dispatch("pointermove", { pointerId: 3, clientX: 240, clientY: 200, shiftKey: true });
-    assert.notEqual(camCtrl.getCam().yaw, 0, "zoomed Shift+drag rotates yaw");
-    assert.equal(camCtrl.getCam().panX, panBeforeShift.x, "Shift+drag does not alter panX");
-    assert.equal(camCtrl.getCam().panY, panBeforeShift.y, "Shift+drag does not alter panY");
+    targetEl.dispatch("pointermove", { pointerId: 3, clientX: 230, clientY: 215, shiftKey: true });
+    assert.notEqual(camCtrl.getCam().panX, 0, "zoomed Shift+drag pans X");
+    assert.notEqual(camCtrl.getCam().panY, 0, "zoomed Shift+drag pans Y");
+    assert.equal(camCtrl.getCam().yaw, yawBeforeShift, "Shift+drag does not alter yaw");
     targetEl.dispatch("pointerup", { pointerId: 3 });
+
+    const panBeforeMid = { x: camCtrl.getCam().panX, y: camCtrl.getCam().panY };
+    targetEl.dispatch("pointerdown", { button: 1, pointerId: 31, clientX: 200, clientY: 200, preventDefault() {} });
+    targetEl.dispatch("pointermove", { pointerId: 31, clientX: 225, clientY: 210, shiftKey: false });
+    assert.notEqual(camCtrl.getCam().panX, panBeforeMid.x, "middle-button drag still pans X");
+    assert.equal(camCtrl.getCam().yaw, yawBeforeShift, "middle-button drag does not rotate yaw");
+    targetEl.dispatch("pointerup", { pointerId: 31 });
     win.flushRaf();
 
     // dblclick resets camera
@@ -409,9 +426,9 @@ function makeInstrumentedCanvasCtx() {
       onChange: () => {},
     });
     targetEl.dispatch("pointerdown", { button: 0, pointerId: 9, clientX: 200, clientY: 200 });
-    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 215, clientY: 205, shiftKey: false });
-    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 230, clientY: 215, shiftKey: false });
-    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 245, clientY: 225, shiftKey: false });
+    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 215, clientY: 205, shiftKey: true });
+    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 230, clientY: 215, shiftKey: true });
+    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 245, clientY: 225, shiftKey: true });
     targetEl.dispatch("pointerup", { pointerId: 9 });
     assert.equal(scaleCalls, 1, "pan drag caches getViewportScale once across all pointermove frames");
     scaleCtrl.destroy();
@@ -442,6 +459,7 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(primitivesMod.resolveCanvasFontFamily({ fontFamily: "inherit" }), "system-ui, sans-serif");
 
     assert.equal(primitivesMod.clampCanvasDpr({ devicePixelRatio: 2 }, { moving: true, cssSize: 640 }), 1.5, "motion DPR caps large canvases at 1.5");
+    assert.equal(primitivesMod.clampCanvasDpr({ devicePixelRatio: 2 }, { moving: true, cssSize: 400 }), 1.5, "motion DPR caps sidebar-width canvases at 1.5");
     assert.equal(primitivesMod.clampCanvasDpr({ devicePixelRatio: 2 }, { moving: false, cssSize: 640 }), 2, "settle restores full 2x DPR");
     assert.equal(primitivesMod.clampCanvasDpr({ devicePixelRatio: 2 }, { moving: true, cssSize: 320 }), 2, "small canvases stay sharp at 2x DPR");
 
@@ -466,6 +484,51 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(cDoing.flatStroke, "#c8635f", "buildSpiral25dSegColors applies keyword status color precedence over base class");
     const cDoneEv = primitivesMod.buildSpiral25dSegColors({ cls: "naut-done-event" }, fakeTheme);
     assert.equal(cDoneEv.opacity, 0.42, "buildSpiral25dSegColors matches done-event SVG opacity");
+    const cWorked = primitivesMod.buildSpiral25dSegColors({ cls: "naut-task naut-worked" }, fakeTheme);
+    assert.equal(
+      cWorked.flatFill,
+      projection25dMod.mixCssColors(fakeTheme.task, fakeTheme.bg, 0.52),
+      "buildSpiral25dSegColors uses 52% face tint for worked segments",
+    );
+    const cExpiredTask = primitivesMod.buildSpiral25dSegColors({ cls: "naut-task naut-expired-event" }, fakeTheme);
+    assert.equal(cWorked.flatFill, cExpiredTask.flatFill, "buildSpiral25dSegColors matches expired-event 52% face tint");
+
+    const cDoneTask = primitivesMod.buildSpiral25dSegColors({ cls: "naut-done" }, fakeTheme);
+    assert.equal(
+      cDoneTask.flatFill,
+      projection25dMod.mixCssColors(fakeTheme.done, fakeTheme.bg, 0.66),
+      "buildSpiral25dSegColors softens DONE tasks to 66% matte-paper tint",
+    );
+
+    const prismRef = primitivesMod.makePrismShades(cWorked.flatFill, fakeTheme.bg, fakeTheme.shade, { flatStroke: fakeTheme.task });
+    assert.deepEqual(prismRef.topShades, cWorked.topShades, "makePrismShades topShades matches buildSpiral25dSegColors");
+    assert.equal(prismRef.wallOutShades.length, 5, "makePrismShades computes 5 directional wallOut shades");
+    assert.equal(prismRef.wallInShades.length, 5, "makePrismShades computes 5 directional wallIn shades");
+    assert.equal(prismRef.wallOutShades[2], prismRef.wallOut, "wallOutShades[2] matches neutral wallOut");
+    assert.equal(prismRef.wallInShades[2], prismRef.wallIn, "wallInShades[2] matches neutral wallIn");
+    assert.equal(prismRef.wallOut, cWorked.wallOut, "makePrismShades wallOut matches buildSpiral25dSegColors (72%)");
+    assert.equal(prismRef.wallIn, cWorked.wallIn, "makePrismShades wallIn matches buildSpiral25dSegColors (56%)");
+    assert.equal(prismRef.wallCap, cWorked.wallCap, "makePrismShades wallCap matches buildSpiral25dSegColors (64%)");
+    assert.equal(prismRef.flatStroke, fakeTheme.task, "makePrismShades preserves explicit flatStroke");
+
+    const darkPrism = primitivesMod.makePrismShades(
+      projection25dMod.mixCssColors("#6ca0d4", "#12161f", 0.72),
+      "#12161f",
+      "#05070c",
+      { light: "#e8effc", flatStroke: "#6ca0d4" },
+    );
+    const luma = (css) => {
+      const m = String(css).match(/\d+/g)?.map(Number) || [0, 0, 0];
+      return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
+    };
+    assert.ok(luma(darkPrism.topShades[4]) > luma(darkPrism.topShades[0]), "dark-mode topShades lift toward luminous light token");
+    assert.ok(luma(darkPrism.ridge) > luma(darkPrism.flatFill), "dark-mode ridge lifts above face color");
+
+    const dimFace = projection25dMod.mixCssColors(fakeTheme.task, fakeTheme.bg, 0.22);
+    const dimPrism = primitivesMod.makePrismShades(dimFace, fakeTheme.bg, fakeTheme.shade, { flatStroke: fakeTheme.task, dimmed: true });
+    assert.equal(dimPrism.wallOut, projection25dMod.mixCssColors(dimFace, fakeTheme.shade, 0.86), "makePrismShades dimmed wallOut uses 86%");
+    assert.equal(dimPrism.wallIn, projection25dMod.mixCssColors(dimFace, fakeTheme.shade, 0.80), "makePrismShades dimmed wallIn uses 80%");
+    assert.equal(dimPrism.wallCap, projection25dMod.mixCssColors(dimFace, fakeTheme.shade, 0.83), "makePrismShades dimmed wallCap uses 83%");
 
     const mainCanvas = doc.createElement("canvas");
     const mainCtx = { drawImage() {} };
@@ -532,6 +595,41 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(popCtrl.isOpen(), true);
     doc.dispatch("keydown", { key: "Escape" });
     assert.equal(popCtrl.isOpen(), false, "Escape closes help popover");
+
+    // open25dHelpPopover: mounts dialog with head + close button and removes on × / outside click / Escape
+    const standalone = popoverMod.open25dHelpPopover({
+      popParent,
+      popClass: "help-pop naut-head-help-pop",
+      getContent: () => ({
+        title: "Standalone Title",
+        rows: [["Path", "Row 1"]],
+        foot: "Gestures",
+      }),
+    });
+    assert.equal(standalone.isOpen(), true);
+    assert.ok(popParent.children.includes(standalone.pop));
+    const headNode = standalone.pop.children.find((c) => c.classList?.contains?.("naut-25d-help-head"));
+    const closeBtn = headNode?.children?.find((c) => c.classList?.contains?.("naut-25d-help-close"));
+    assert.ok(headNode && closeBtn, "open25dHelpPopover renders header with close button");
+    closeBtn.onclick({ stopPropagation() {} });
+    assert.equal(standalone.isOpen(), false);
+    assert.equal(popParent.children.includes(standalone.pop), false);
+
+    const standaloneEsc = popoverMod.open25dHelpPopover({
+      popParent,
+      getContent: () => ({ title: "Esc Title", rows: [], foot: "" }),
+    });
+    doc.dispatch("pointerdown", { target: standaloneEsc.pop });
+    assert.equal(standaloneEsc.isOpen(), true);
+    doc.dispatch("keydown", { key: "Escape" });
+    assert.equal(standaloneEsc.isOpen(), false);
+
+    const standaloneOut = popoverMod.open25dHelpPopover({
+      popParent,
+      getContent: () => ({ title: "Outside Title", rows: [], foot: "" }),
+    });
+    doc.dispatch("pointerdown", { target: doc.createElement("div") });
+    assert.equal(standaloneOut.isOpen(), false);
     ac.abort();
   }
 
@@ -800,6 +898,109 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(state.dial3d, false);
     assert.equal(dialWrap.classList.contains("is-3d"), false);
 
+    // Overview 2.5D palette lifts HSL saturation/lightness cleanly while preserving 3D depth luminance hierarchy
+    const ovLightPal = dial3dRenderMod.readOverviewDialPalette(win, dialWrap);
+    const rgbSat = (css) => {
+      const [r, g, b] = projection25dMod.parseCssColorToRgb(css).map((v) => v / 255);
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      const d = mx - mn;
+      const l = (mx + mn) / 2;
+      return d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    };
+    const rgbLuma = (css) => {
+      const m = String(css).match(/\d+/g)?.map(Number) || [0, 0, 0];
+      return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
+    };
+    const oldWorkedAi = primitivesMod.buildSpiral25dSegColors(
+      { cls: "naut-task naut-worked" },
+      { bg: "#ffffff", shade: "#1c212b", task: ovLightPal.ai },
+    );
+    const expectedVividAi = projection25dMod.liftCssColorHsl(ovLightPal.ai, 0.16, 0.11);
+    assert.equal(
+      ovLightPal.kindPrisms.ai.flatFill,
+      projection25dMod.mixCssColors(expectedVividAi, ovLightPal.bg, 0.88),
+      "Overview AI prism face uses HSL-lifted 88% overviewMix",
+    );
+    assert.equal(ovLightPal.kindPrisms.ai.flatStroke, expectedVividAi, "Overview flatStroke uses lifted vivid hue");
+    assert.ok(
+      rgbSat(ovLightPal.kindPrisms.ai.wallOut) > rgbSat(oldWorkedAi.wallOut) + 0.15,
+      "Overview AI outer wall stays lively instead of collapsing to muddy gray-brown",
+    );
+    assert.ok(
+      rgbLuma(ovLightPal.kindPrisms.ai.wallIn) < rgbLuma(ovLightPal.kindPrisms.ai.wallOut)
+        && rgbLuma(ovLightPal.kindPrisms.ai.wallOut) < rgbLuma(ovLightPal.kindPrisms.ai.topShades[0])
+        && rgbLuma(ovLightPal.kindPrisms.ai.topShades[0]) <= rgbLuma(ovLightPal.kindPrisms.ai.topShades[4]),
+      "Overview light prisms keep strict 3D depth luminance hierarchy",
+    );
+    assert.ok(
+      rgbSat(ovLightPal.projOtherPrism.flatStroke) < 0.12,
+      "achromatic projOther fallback stays neutral without spurious saturation boost",
+    );
+
+    // Dark mode dimmed prisms remain darker on walls than tops (no light-border inversion)
+    const { doc: darkDoc, win: darkWin } = makeFakeDom();
+    darkDoc.body = { classList: { contains: (c) => c === "theme-dark" } };
+    const darkWrap = darkDoc.createElement("div");
+    const ovDarkPal = dial3dRenderMod.readOverviewDialPalette(darkWin, darkWrap);
+    assert.equal(ovDarkPal.isDarkSurface, true, "dark host auto-matches Ink Night surface");
+    assert.equal(ovDarkPal.bg, "#12161f", "dark host auto-matches curated Ink Night background");
+    assert.equal(ovDarkPal.track, "#1e2636", "dark host auto-matches Ink Night track token");
+    assert.equal(
+      ovDarkPal.kindPrisms.ai.flatFill,
+      projection25dMod.mixCssColors(projection25dMod.liftCssColorHsl(ovDarkPal.ai, 0.12, 0.07), ovDarkPal.bg, 0.90),
+      "dark host auto-matches Ink Night 90% overviewMix",
+    );
+    assert.ok(
+      rgbLuma(ovDarkPal.dimKindPrisms.ai.wallOut) < rgbLuma(ovDarkPal.dimKindPrisms.ai.topShades[0]),
+      "dark-mode dimmed Overview wallOut stays darker than topShades[0]",
+    );
+
+    // applyVisualTheme / clearVisualTheme + ink-dark stage theme in light Obsidian
+    const propMap = new Map();
+    const themeDoc = {
+      body: {
+        dataset: {},
+        classList: { contains: () => false },
+        style: {
+          setProperty: (k, v) => propMap.set(k, v),
+          removeProperty: (k) => propMap.delete(k),
+        },
+      },
+    };
+    themeTokensMod.applyVisualTheme(themeDoc, { visualTheme: "ink-dark", colors: { task: "#557799" } });
+    assert.equal(themeDoc.body.dataset.nautTheme, "ink-dark");
+    assert.equal(propMap.get("--naut-c-task"), "#557799");
+    const inkWrap = { ownerDocument: themeDoc };
+    const ovInkPal = dial3dRenderMod.readOverviewDialPalette(darkWin, inkWrap);
+    assert.equal(ovInkPal.isDarkSurface, true, "ink-dark Overview palette reports dark stage surface");
+    assert.equal(ovInkPal.themeId, "ink-dark");
+    assert.equal(
+      ovInkPal.kindPrisms.ai.flatFill,
+      projection25dMod.mixCssColors(projection25dMod.liftCssColorHsl(ovInkPal.ai, 0.12, 0.07), ovInkPal.bg, 0.90),
+      "ink-dark Overview palette uses 90% overviewMix",
+    );
+    assert.ok(
+      rgbLuma(ovInkPal.kindPrisms.ai.topShades[4]) > rgbLuma(ovInkPal.kindPrisms.ai.topShades[0]),
+      "ink-dark Overview topShades lift toward luminous light token",
+    );
+    for (const stageTheme of ["parchment", "vivid"]) {
+      themeTokensMod.applyVisualTheme(themeDoc, { visualTheme: stageTheme, colors: {} });
+      const pal = dial3dRenderMod.readOverviewDialPalette(win, { ownerDocument: themeDoc });
+      for (const key of ["main", "plan", "unplan", "event", "game", "ai"]) {
+        const p = pal.kindPrisms[key];
+        assert.ok(
+          rgbLuma(p.wallIn) < rgbLuma(p.wallOut)
+            && rgbLuma(p.wallOut) < rgbLuma(p.topShades[0])
+            && rgbLuma(p.topShades[0]) <= rgbLuma(p.topShades[4]),
+          `${stageTheme} ${key} prism maintains strict 3D luminance hierarchy`,
+        );
+      }
+    }
+    themeTokensMod.clearVisualTheme(themeDoc);
+    assert.equal(themeDoc.body.dataset.nautTheme, undefined);
+    assert.equal(propMap.has("--naut-c-task"), false);
+
     ctrl.destroy();
     ac.abort();
   }
@@ -1023,6 +1224,53 @@ function makeInstrumentedCanvasCtx() {
       const theme = readNautTheme(target, mockWin);
       assert.equal(theme.bg, "#fafaf9");
       assert.equal(theme.isDark, false);
+      assert.equal(theme.material.planMix, 0.84);
+      assert.equal(theme.material.workedMix, 0.52);
+      assert.equal(theme.material.doneMix, 0.66);
+
+      const darkAutoTarget = { clientWidth: 400, ownerDocument: { defaultView: mockWin, body: { classList: { contains: (c) => c === "theme-dark" }, dataset: {} } } };
+      const darkWin = { getComputedStyle: () => ({ fontFamily: "Inter", getPropertyValue: () => "" }) };
+      const darkAutoTheme = readNautTheme(darkAutoTarget, darkWin);
+      assert.equal(darkAutoTheme.bg, "#12161f");
+      assert.equal(darkAutoTheme.track, "#1e2636");
+      assert.equal(darkAutoTheme.material.workedMix, 0.72);
+      assert.equal(darkAutoTheme.material.doneMix, 0.82);
+
+      // Collapsible > toggle inside bindSpiralOrbit25d
+      const { bindSpiralOrbit25d } = await import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/orbit-3d.js")).href);
+      const { doc: orbDoc, win: orbWin } = makeFakeDom();
+      const orbStage = orbDoc.createElement("div");
+      const orbSvg = orbDoc.createElement("svg");
+      const findByClsOrb = (n, cls) => [
+        ...(n.classList?.contains?.(cls) ? [n] : []),
+        ...(n.children || []).flatMap((ch) => findByClsOrb(ch, cls)),
+      ];
+      const fakeView = { render() {} };
+      const stopOrb = bindSpiralOrbit25d({
+        stage: orbStage,
+        svg: orbSvg,
+        win: orbWin,
+        view: fakeView,
+        plugin: { settings: { visualTheme: "paper" }, saveSoon() {} },
+        cfg: { spiral25dAngle: "iso", visualTheme: "paper" },
+        initialCam: { yaw: 0, zoom: 1, panX: 0, panY: 0 },
+        dialCenter: 160,
+        getHull: () => [],
+        onApplyCam() {},
+      });
+      const ctrlBar = findByClsOrb(orbStage, "naut-25d-controls")[0];
+      const ctrlTray = findByClsOrb(ctrlBar, "naut-25d-ctrl-tray")[0];
+      const toggleBtn = findByClsOrb(ctrlBar, "is-toggle")[0];
+      assert.equal(findByClsOrb(ctrlBar, "is-theme").length, 0, "2.5D pill no longer duplicates visual theme button");
+      assert.equal(findByClsOrb(ctrlBar, "is-help").length, 0, "2.5D pill no longer duplicates 2.5D help button");
+      assert.equal(ctrlTray.children.length, 4, "2.5D pill tray keeps strictly the 4 camera controls");
+      assert.equal(ctrlBar.classList.contains("is-collapsed"), true, "2.5D controls start collapsed to >");
+      assert.equal(toggleBtn.getAttribute("aria-expanded"), "false");
+      toggleBtn.onclick({ stopPropagation() {} });
+      assert.equal(ctrlBar.classList.contains("is-collapsed"), false, "clicking > expands tray");
+      assert.equal(toggleBtn.getAttribute("aria-expanded"), "true");
+      assert.equal(fakeView._controls25dOpen, true, "expanded state persists across view re-renders");
+      stopOrb();
       for (const k of Object.keys(NAUT_TONE_TOKENS)) {
         assert.ok(theme.toneColors[k], `theme.toneColors includes ${k}`);
       }
@@ -1064,7 +1312,7 @@ function makeInstrumentedCanvasCtx() {
       });
       assert.ok(fullDefs.defsEl && fullDefs.hatchId.startsWith("t-hatch-") && fullDefs.dotPatId.startsWith("t-dot-") && fullDefs.agGradId.startsWith("t-ag-"));
 
-      const tip = createFloatingTip(svgDoc, "naut-ov-tip");
+      const tip = createFloatingTip(svgDoc, "naut-float-tip");
       tip.show({ clientX: 980, clientY: 50 }, "hello");
       assert.equal(tip.el.style.display, "block");
       assert.equal(tip.el.textContent, "hello");
@@ -1105,6 +1353,102 @@ function makeInstrumentedCanvasCtx() {
     } finally {
       globalThis.setTimeout = origSet;
       globalThis.clearTimeout = origClr;
+    }
+  }
+
+  // Unified task-row helpers & shared 2D gap/slot + embed spiral E2E
+  {
+    const {
+      classifySectionTimeLayout,
+      resolveRowAutoGlyph,
+      sectionNeedsGlyphSlot,
+    } = await import(pathToFileURL(path.join(ROOT_DIR, "src/ui/task-row.js")).href);
+    const { renderSpiralGapsAndSlots } = await import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/svg-2d-layers.js")).href);
+    const { drawEmbeddedSpiral } = await import(pathToFileURL(path.join(ROOT_DIR, "src/editor/embed-spiral.js")).href);
+    const { DEFAULTS } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href);
+    const { parseJournal } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/journal.js")).href);
+    const { applyWork, schedule } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/schedule.js")).href);
+    const { settleDoneTasks } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/timing-rules.js")).href);
+    const { resolveDayBounds } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/time.js")).href);
+
+    assert.equal(classifySectionTimeLayout([{ time: "00:00–00:03" }, { time: "00:19" }]), "is-time-range");
+    assert.equal(classifySectionTimeLayout([{ time: "23:30–次日 00:30" }, { time: "09:00" }]), "is-time-nextday");
+    assert.equal(classifySectionTimeLayout([{ time: "" }, { time: "—" }]), "is-timeless");
+    assert.equal(resolveRowAutoGlyph({ item: { kw: "PAUSED", paused: true, state: "open" } }).glyph, "⏸");
+    assert.equal(resolveRowAutoGlyph({ item: { kw: "TOREVIEW", paused: true, state: "open" } }).glyph, "◎");
+    assert.equal(resolveRowAutoGlyph({ item: { kw: "PAUSED", paused: true, state: "done" } }), null);
+    assert.equal(resolveRowAutoGlyph({ upNext: true, item: { kw: "PAUSED", paused: true, state: "open" } }), null);
+    assert.equal(sectionNeedsGlyphSlot([{ item: { paused: false } }, { item: { paused: true, state: "open" } }]), true);
+    assert.equal(sectionNeedsGlyphSlot([{ upNext: true, item: { paused: true, state: "open" } }]), false);
+
+    const { doc: embDoc } = makeFakeDom();
+    embDoc.createElementNS = (_ns, tag) => embDoc.createElement(tag);
+    const wrapEl = (el) => {
+      el.classList = { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false };
+      el.createEl = (tag, opts = {}) => {
+        const c = embDoc.createElement(tag);
+        if (opts.cls) c.setAttribute("class", opts.cls);
+        if (opts.text != null) c.textContent = String(opts.text);
+        for (const [k, v] of Object.entries(opts.attr || {})) c.setAttribute(k, v);
+        el.appendChild(c);
+        return wrapEl(c);
+      };
+      el.createDiv = (opts = {}) => el.createEl("div", opts);
+      el.createSpan = (opts = {}) => el.createEl("span", opts);
+      el.setText = (t) => { el.textContent = String(t ?? ""); };
+      el.empty = () => { el.children.length = 0; };
+      return el;
+    };
+    const origDoc = globalThis.document;
+    globalThis.document = embDoc;
+    try {
+      const gsSvg = wrapEl(embDoc.createElementNS("http://www.w3.org/2000/svg", "svg"));
+      renderSpiralGapsAndSlots({
+        parent: gsSvg,
+        gaps: [{ d: "M 0 0 L 10 0", hoverTime: "08:00-08:30", hoverText: "gap" }],
+        slots: [{ d: "M 10 0 L 20 0", isNow: true, hoverTime: "10:00-11:00", hoverText: "slot" }],
+        hatchId: "h1",
+      });
+      const walk = (n) => [n, ...(n.children || []).flatMap(walk)];
+      const gsEls = walk(gsSvg);
+      assert.equal(gsEls.filter((n) => String(n.attrs?.class || "").includes("naut-gap")).length, 1);
+      assert.equal(gsEls.filter((n) => String(n.attrs?.class || "").includes("naut-slot")).length, 1);
+
+      const embCfg = { ...DEFAULTS, dayStart: 8, dayEnd: 28, dayCutoff: 0, showSpiralLabels: "off", spiralDepth25d: false, hideDoneOnSpiral: false };
+      const md = [
+        "- DONE 00:05-00:25 凌晨收尾",
+        "\t- ⏱ 00:05–00:25",
+        "- DONE 08:00-14:00 后台长流架构",
+        "\t- ⏱ 08:00–14:00",
+        "- 09:00-10:00 晨会",
+        "- DOING 09:15 [#A] 核心主线",
+      ].join("\n");
+      const items = parseJournal(md, embCfg);
+      const { bounds } = resolveDayBounds(embCfg, "2026-11-27");
+      const orphans = applyWork(items, embCfg, "2026-11-27", 11 * 60, 0, bounds);
+      settleDoneTasks(items, {}, { playing: false, cfg: embCfg });
+      const plan = schedule(items, embCfg, 11 * 60, 0, bounds);
+      const host = wrapEl(embDoc.createElement("div"));
+      const opened = [];
+      drawEmbeddedSpiral(host, {
+        settings: embCfg,
+        app: { workspace: { iterateAllLeaves: () => {} } },
+        openItem: (_f, item) => opened.push(item),
+      }, { path: "日记/2026-11-27.md" }, { format: (f) => (f === "M/D" ? "11/27" : f === "ddd" ? "Fri" : "2026-11-27") }, {
+        items, orphans, plan,
+      }, { now: 11 * 60, dayRel: 0, bounds });
+
+      const embNodes = walk(host);
+      assert.ok(embNodes.some((n) => String(n.attrs?.class || "").includes("naut-2d-streams")), "embed renders 2D stream sublayer");
+      assert.ok(embNodes.some((n) => String(n.attrs?.class || "").includes("naut-2d-contours")), "embed renders 2D contour sublayer");
+      assert.ok(embNodes.some((n) => String(n.attrs?.class || "").includes("naut-2d-main")), "embed renders 2D main-band sublayer");
+      const overflowBadge = embNodes.find((n) => String(n.attrs?.class || "").includes("naut-overflow-badge"));
+      assert.ok(overflowBadge, "embed renders folded overflow badge");
+      assert.equal(overflowBadge.attrs?.role, "link", "embed overflow badge uses shared bindEmbedOpenLink");
+      overflowBadge.onclick({ preventDefault() {}, stopPropagation() {} });
+      assert.equal(opened.length, 1, "clicking embed overflow badge opens its primary item");
+    } finally {
+      globalThis.document = origDoc;
     }
   }
 

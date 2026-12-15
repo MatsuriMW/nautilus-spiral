@@ -97,7 +97,7 @@ export const isSubMark = (s) => /^🤖\s*(?:子代理|side chat)/.test(s);
 export const isMarkText = (s) => /^(?:⏱|🔗|💬)/.test(s) || isSubMark(s) || isGoal(s);
 export const indW = (l) => /^\s*/.exec(l)[0].replace(/\t/g, "    ").length;
 
-export function inlineCodeRanges(line) {
+function inlineCodeRanges(line) {
   const ranges = [];
   const re = /(`+)([\s\S]*?)\1/g;
   let m;
@@ -111,6 +111,38 @@ export function inRanges(pos, end, ranges) {
 }
 
 export const stripInlineCode = (s) => String(s || "").replace(/(`+)[\s\S]*?\1/g, (m) => " ".repeat(m.length));
+
+export function ignoredPriorityRanges(line) {
+  const s = String(line || "");
+  const ranges = inlineCodeRanges(s);
+  const noCode = ranges.length ? stripInlineCode(s) : s;
+  for (const re of [
+    /!?\[[^\]\n]*\]\([^)\n]*\)/g,
+    /!?\[\[(?:(?!\]\]).)+\]\]/g,
+    /https?:\/\/\S+/gi,
+  ]) {
+    let m;
+    while ((m = re.exec(noCode))) ranges.push([m.index, m.index + m[0].length]);
+  }
+  return ranges;
+}
+
+export function stripPriorityIgnored(s) {
+  const str = String(s || "");
+  const ranges = ignoredPriorityRanges(str);
+  if (!ranges.length) return str;
+  ranges.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  let out = "", cur = 0;
+  for (const [a, b] of ranges) {
+    if (b <= cur) continue;
+    if (a > cur) out += str.slice(cur, a);
+    const start = Math.max(a, cur);
+    out += " ".repeat(b - start);
+    cur = b;
+  }
+  if (cur < str.length) out += str.slice(cur);
+  return out;
+}
 
 export const trimSlash = normVaultPath;
 export const inJournalDir = (path, folder, format = "") => {

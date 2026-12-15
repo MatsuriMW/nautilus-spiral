@@ -4,7 +4,7 @@ export const PRO_TRIAL_DAYS = 14;
 export const PRO_TRIAL_TRIGGER_OPENS = 2;
 export const PRO_ENFORCE_LOCK = true;
 export const PRO_GATE_START_DATE = "2026-12-04";
-export const PRO_BUILD_DATE = "2026-12-15";
+export const PRO_BUILD_DATE = "2026-12-16";
 export const PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
 export const PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
 export const ONLINE_PRO_CHECK_INTERVAL_MS = 30 * 60_000;
@@ -125,7 +125,7 @@ export function base64UrlEncode(bytes) {
 export function base64UrlDecode(str) {
   if (typeof str !== "string" || !str.length) return null;
   const s = str.replace(/=+$/, "");
-  if (s.length % 4 === 1) return null;
+  if (!s.length || s.length % 4 === 1) return null;
   const outLen = Math.floor((s.length * 3) / 4);
   const out = new Uint8Array(outLen);
   let oi = 0;
@@ -140,6 +140,8 @@ export function base64UrlDecode(str) {
     const v2 = c2 >= 0 ? B64U_LUT[c2] : 0;
     const v3 = c3 >= 0 ? B64U_LUT[c3] : 0;
     if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return null;
+    if (c2 < 0 && (v1 & 0x0f) !== 0) return null;
+    if (c2 >= 0 && c3 < 0 && (v2 & 0x03) !== 0) return null;
     const n = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3;
     out[oi++] = (n >>> 16) & 255;
     if (c2 >= 0 && oi < outLen) out[oi++] = (n >>> 8) & 255;

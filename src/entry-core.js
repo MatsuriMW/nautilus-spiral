@@ -3,11 +3,14 @@ import { setLocale as rawSetLocale } from "./i18n/index.js";
 import { mainOf as rawMainOf, markMain as rawMarkMain, parseJournal as rawParseJournal } from "./core/journal.js";
 import {
   appendJournalEntryLine as rawAppendJournalEntryLine,
+  appendSubstepLine as rawAppendSubstepLine,
   cycleUpNextStatus as rawCycleUpNextStatus,
   formatSpiralEntryLine as rawFormatSpiralEntryLine,
   kwLine as rawKwLine,
+  reorderTaskSubtree as rawReorderTaskSubtree,
   toDone as rawToDone,
   toKeyword as rawToKeyword,
+  updateTaskFields as rawUpdateTaskFields,
   withProgress as rawWithProgress,
 } from "./core/journal-edits.js";
 import { toPriority as rawToPriority } from "./core/priority.js";
@@ -287,8 +290,11 @@ export const toKeyword = wrapPure(rawToKeyword);
 export const toDone = wrapPure(rawToDone);
 export const toPriority = wrapPure(rawToPriority);
 export const withProgress = wrapPure(rawWithProgress);
+export const updateTaskFields = wrapPure(rawUpdateTaskFields);
 export const formatSpiralEntryLine = wrapPure(rawFormatSpiralEntryLine);
 export const appendJournalEntryLine = (lines, line) => rawAppendJournalEntryLine(lines, line);
+export const appendSubstepLine = wrapPure(rawAppendSubstepLine);
+export const reorderTaskSubtree = wrapPure(rawReorderTaskSubtree);
 export const kwLine = wrapPure(rawKwLine);
 export const upsertAutoClockLine = wrapPure(rawUpsertAutoClockLine);
 export const upsertManualActualTimeLine = wrapPure(rawUpsertManualActualTimeLine);

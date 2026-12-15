@@ -1,10 +1,10 @@
-import { t } from "../../i18n/index.js";
-import { AI_AGENTS } from "../../core/constants.js";
-import { aiAgentColor, aiAgentName, aiHoverSession, fmtTok, tokUsed } from "../../core/ai-core.js";
-import { parseLink, markOwner } from "../../core/journal.js";
-import { pathBase } from "../../core/path-utils.js";
-import { clock, cleanLabel, dur, workKey } from "../../core/time.js";
-import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
+import { t } from "../i18n/index.js";
+import { AI_AGENTS } from "../core/constants.js";
+import { aiAgentColor, aiAgentName, aiHoverSession, fmtTok, tokUsed } from "../core/ai-core.js";
+import { parseLink, markOwner } from "../core/journal.js";
+import { pathBase } from "../core/path-utils.js";
+import { clock, cleanLabel, dur, workKey } from "../core/time.js";
+import { AiSessionsModal } from "./modals/ai-sessions-modal.js";
 
 const cleanCardTitle = (v) => String(v || "").replace(/\s*\^[a-z0-9-]+\s*$/i, "").replace(/^🤖\s*/, "").trim();
 
@@ -281,7 +281,7 @@ export function bindAgentArcHover({
 
     hover.addClass("is-expanded");
     view._agentHoverExpanded = { agent: k, start: a, day: dayKey };
-    const card = hover.createDiv({ cls: "naut-ai-hover-card" });
+    const card = hover.createDiv({ cls: "naut-popover naut-ai-hover-card" });
     const current = dayRel === 0 && !playing;
     const deck = agentDeck;
     const viaDeck = Boolean(deck);
@@ -377,7 +377,7 @@ export function showTaskSessionsHoverCard({
   });
   unpin.onclick = (e) => { e.stopPropagation(); clearHover(true); };
 
-  const card = hover.createDiv({ cls: "naut-ai-hover-card" });
+  const card = hover.createDiv({ cls: "naut-popover naut-ai-hover-card" });
   const current = dayRel === 0 && !playing;
   const deck = agentDeck;
   const viaDeck = Boolean(deck);

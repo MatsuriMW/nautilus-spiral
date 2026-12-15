@@ -2,12 +2,57 @@ import { isZh } from "../i18n/index.js";
 import { normPath, normVaultPath } from "./path-utils.js";
 import { fmtDate, pad } from "./time.js";
 import { splitLines } from "./tokens.js";
-import { SPIRAL_AI_ANCHOR_COMMENT } from "./constants.js";
+import { DEFAULT_SCHEDULE, SPIRAL_AI_ANCHOR_COMMENT } from "./constants.js";
 
 export const WELCOME_GUIDE_FLOOR = "2.8.3";
 export const WELCOME_GUIDE_PATH = "Nautilus Spiral/螺旋日程示例 - Nautilus Spiral Guide.md";
 export const WELCOME_GUIDE_IMAGE_BASE = "https://matsuri.site/images/nautilus-spiral-guide";
 export const LEGACY_WELCOME_GUIDE_IMAGE_BASE = "https://cdn.jsdelivr.net/gh/MatsuriMW/images@main/nautilus-spiral-guide";
+export const SCHEDULE_CHECKIN_MIN_DAY_DIFF = 2;
+
+const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function normalizeScheduleCheckin(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const firstDay = typeof src.firstDay === "string" && YMD_RE.test(src.firstDay.trim()) ? src.firstDay.trim() : "";
+  return {
+    firstDay,
+    shown: src.shown === true,
+    dismissed: src.dismissed === true,
+  };
+}
+
+export function isDefaultLateSchedule(cfg) {
+  if (!cfg || typeof cfg !== "object") return false;
+  const ds = Number(cfg.dayStart);
+  const de = Number(cfg.dayEnd);
+  const cut = Number(cfg.dayCutoff ?? DEFAULT_SCHEDULE.dayCutoff);
+  return Math.abs(ds - DEFAULT_SCHEDULE.dayStart) < 1e-6
+    && Math.abs(de - DEFAULT_SCHEDULE.dayEnd) < 1e-6
+    && Math.abs(cut - DEFAULT_SCHEDULE.dayCutoff) < 1e-6;
+}
+
+export function calendarDayDiffYmd(startYmd, endYmd) {
+  const m1 = YMD_RE.exec(String(startYmd || "").trim());
+  const m2 = YMD_RE.exec(String(endYmd || "").trim());
+  if (!m1 || !m2) return null;
+  const t1 = Date.UTC(+m1[1], +m1[2] - 1, +m1[3]);
+  const t2 = Date.UTC(+m2[1], +m2[2] - 1, +m2[3]);
+  return Math.round((t2 - t1) / 86400000);
+}
+
+export function shouldActivateScheduleCheckin(cfg, todayYmd) {
+  const st = normalizeScheduleCheckin(cfg?.scheduleCheckin);
+  if (st.dismissed || st.shown || !st.firstDay) return false;
+  if (!isDefaultLateSchedule(cfg)) return false;
+  const diff = calendarDayDiffYmd(st.firstDay, todayYmd);
+  return diff != null && diff >= SCHEDULE_CHECKIN_MIN_DAY_DIFF;
+}
+
+export function isScheduleCheckinVisible(cfg) {
+  const st = normalizeScheduleCheckin(cfg?.scheduleCheckin);
+  return Boolean(st.shown && !st.dismissed && isDefaultLateSchedule(cfg));
+}
 
 export const normalizeSpiralPromptDay = (d) => String(d || "").trim().replace(/\D+/g, "");
 
@@ -189,7 +234,7 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "\t- **日记内嵌只读螺旋**：运行 **「在日记里插入螺旋图」** 或写入空 `nautilus-spiral` 代码块，即可在阅读视图与实时预览中交互预览当天螺旋、一键跳回原任务行。",
     "7. **⚖️ 精细预算与灵活作息：双笔预算、整块排程与自动扩框**",
     "\t- **预算更清晰**：容量区实时拆分 **`可排 / 事件`** 双笔预算与「排不下」总账；支持整块排程（不拆段）、父任务下无时长子步骤自动折叠预算，以及不区分大小写的 `todo` / `Todo` / `TODO` 识别。",
-    "\t- **作息随动不卡死**：顶栏日夜小图标一键切换内置作息（`常规 07–24` / `晚睡 08–次日04` / `夜猫 08–次日08`）或自定义预设；早起、熬夜或记录超出预设时圆盘自动外扩，支持 `早上 / 下午 / 次日` 与 AM/PM 跨午夜区间。",
+    "\t- **作息随动不卡死**：顶栏右侧「⋯」更多选项 →「自定义作息」一键切换内置作息（默认 **晚睡 `08–次日04`** / `常规 07–24` / `夜猫 08–次日08`）或自定义预设；早起、熬夜或记录超出预设时圆盘自动外扩，支持 `早上 / 下午 / 次日` 与 AM/PM 跨午夜区间。",
     "8. **⚙️ 七页设置导航、轻量预设与缺日记智能引导**",
     "\t- **七页设置导航**：重构为 **「作息与日记」「日历与提醒」「显示与外观」「复盘与计时」「Agent 与活动」「Pro」「关于」** 七页配固定「本页目录」，支持一键切换**「预估优先（轻量）」**与**「完整执行与复盘」**预设及 24h 自动/手动检查更新。",
     "\t- **缺日记智能引导**：当日记尚未创建时可任选 **「自动新建」**（支持 `{{title}}`、`{{date}}`、`{{time}}`、`{{ai}}` 模板）或 **「手动新建」**，启用 Agent Deck 时双方自动共享配置。",
@@ -203,7 +248,7 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "",
     "#### 1）确认日记目录与作息",
     "- 螺旋日程首次启用时会在 **左侧栏** 打开，并自动读取 Obsidian 核心「日记」或 Periodic Notes 的目录与日期格式（可在 **设置 → 作息与日记** 中手动覆盖）。",
-    "- 如果你的日常作息不是默认的 `07:00–24:00`（`00:00` 换日），点击螺旋顶栏的 **日夜图标** 选择合适作息或保存自定义预设。",
+    "- 默认预设为 **🌙 晚睡**（`08:00–次日04:00 · 04:00换日`）；如果你的日常作息不同，点击螺旋顶栏右侧 **「⋯」更多选项 →「自定义作息」** 选择合适作息或保存自定义预设。",
     "",
     "#### 2）把下面这段练手日程复制到「今天的日记」试试看",
     "",
@@ -409,7 +454,7 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "\t- **Embedded Daily Spirals**: Run **Insert spiral chart into daily note** (or write an empty `nautilus-spiral` fence) to embed a read-only interactive spiral inside Live Preview & Reading View with click-to-jump line navigation.",
     "7. **⚖️ Granular Budgets & Adaptive Schedule Dial**",
     "\t- **Live Budget Breakdown**: Capacity bar splits **Schedulable / Events** and overflow totals; optional whole-block scheduling, automatic budget folding for untimed checklist children, and case-insensitive `TODO` / `todo` / `Todo` parsing.",
-    "\t- **Adaptive Bounds & Presets**: Click the header sun/moon icon to pick built-in presets (**Regular** `07–24`, **Late night** `08–+1 04`, **Night owl** `08–+1 08`) or save custom presets; earlier wakes and late entries expand the spiral automatically across overnight spans and 12-hour AM/PM ranges.",
+    "\t- **Adaptive Bounds & Presets**: Click top-right **⋯ (More options) → Custom schedule** in the header to pick built-in presets (default **Late night** `08–+1 04`, **Regular** `07–24`, **Night owl** `08–+1 08`) or save custom presets; earlier wakes and late entries expand the spiral automatically across overnight spans and 12-hour AM/PM ranges.",
     "8. **⚙️ 7-Tab Settings, Lightweight Preset & Shared Missing-Note Wizard**",
     "\t- **7-tab settings**: Reorganized into **Schedule & daily notes**, **Calendars & reminders**, **Display & appearance**, **Review & timing**, **Agents & activity**, **Pro**, and **About** with a sticky **On this page** TOC, one-click **Estimate-first (lightweight)** vs **Full execution & review** presets, and 24h update checks.",
     "\t- **Shared Daily Note Setup**: Missing today's note triggers a clean **Auto-create** (`{{title}}`, `{{date}}`, `{{time}}`, `{{ai}}` templates) or **Create manually** choice—synced automatically with Agent Deck.",
@@ -423,7 +468,7 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "",
     "#### Step 1: Check your daily notes folder & schedule preset",
     "- On first enable, Nautilus Spiral opens in the **left sidebar** and auto-detects your Obsidian **Daily Notes** or **Periodic Notes** folder and date format (override anytime in **Settings → Schedule & daily notes**).",
-    "- Click the **sun/moon icon** in the spiral header to pick or customize your default wake/end hours and daily note cutoff.",
+    "- The default preset is **🌙 Late night** (`08:00–+1 04:00 · 04:00 cutoff`). Click **⋯ (More options) → Custom schedule** in the spiral header to pick or customize your default wake/end hours and daily note cutoff.",
     "",
     "#### Step 2: Copy this practice schedule into today's daily note",
     "",

@@ -41,7 +41,12 @@ function makeDomEl(tag = "div", opts = {}) {
     hasClass(c) { return classSet.has(c); },
     empty() { el.children = []; },
     replaceChildren(...kids) { el.children = kids; },
-    remove() {},
+    remove() {
+      if (el.parentElement) {
+        el.parentElement.children = el.parentElement.children.filter((c) => c !== el);
+        el.parentElement = null;
+      }
+    },
     setText(t) { el.text = String(t ?? ""); el.textContent = el.text; },
     appendText(t) { el.text += String(t ?? ""); el.textContent = el.text; },
     setAttribute(k, v) {
@@ -91,7 +96,7 @@ const collectText = (node) => {
 
 const findByCls = (node, cls) => {
   const hits = [];
-  if (String(node.cls || "").split(/\s+/).includes(cls)) hits.push(node);
+  if (String(node.className || node.cls || "").split(/\s+/).includes(cls)) hits.push(node);
   for (const c of node.children || []) hits.push(...findByCls(c, cls));
   return hits;
 };
@@ -107,7 +112,13 @@ function withStyleSheets(doc = {}) {
     getElementById: (id) => head.children.find((el) => el.id === id) || null,
     createElement(tag) {
       const node = createElement(tag);
-      node.remove = () => { head.children = head.children.filter((child) => child !== node); };
+      node.remove = () => {
+        if (node.parentElement) {
+          node.parentElement.children = node.parentElement.children.filter((child) => child !== node);
+          node.parentElement = null;
+        }
+        head.children = head.children.filter((child) => child !== node);
+      };
       return node;
     },
   });
@@ -900,6 +911,98 @@ function withStyleSheets(doc = {}) {
 
     await view.render({ force: true });
     assert.ok(findByCls(root, "naut-svg").length >= 1, "view renders cleanly via readEffectiveJournal");
+
+    const headEl = findByCls(root, "naut-head")[0];
+    assert.equal(findByCls(headEl, "naut-schedule-btn").length, 0, "schedule button consolidated into more dropdown");
+    const moreBtns = findByCls(headEl, "naut-more-btn");
+    assert.equal(moreBtns.length, 1, "top header has one rightmost more-options dropdown button");
+    const headButtons = headEl.children.filter((c) => c.tagName === "BUTTON");
+    assert.equal(headButtons.at(-1), moreBtns[0], "more-options button is the rightmost button in .naut-head");
+
+    builtMenus.length = 0;
+    moreBtns[0].onclick({ preventDefault() {}, stopPropagation() {} });
+    const moreMenu = builtMenus.at(-1);
+    const moreItems = moreMenu.items.filter((x) => !x.sep);
+    assert.equal(moreItems.length, 4, "header more menu exposes 4 items in order");
+    assert.ok(moreItems[0].title.startsWith("自定义作息"), "item 1 is custom schedule");
+    assert.ok(moreItems[0].submenu && moreItems[0].submenu.items.length >= 2, "custom schedule submenu populated");
+    assert.equal(moreItems[1].title, "切换视觉方案", "item 2 is visual theme");
+    assert.equal(moreItems[1].submenu.items.length, 4, "visual theme submenu lists all 4 themes");
+    assert.equal(moreItems[2].title, "回放一整天", "item 3 is playback");
+    assert.equal(moreItems[3].title, "2.5D 读图说明", "item 4 is 2.5D reading guide");
+
+    moreItems[3].cb();
+    const helpPopups = findByCls(headEl, "naut-head-help-pop");
+    assert.equal(helpPopups.length, 1, "clicking 2.5D guide menu item opens help popover under .naut-head");
+    view._headerHelpClose?.();
+    assert.equal(findByCls(headEl, "naut-head-help-pop").length, 0, "closing header help popover removes it cleanly");
+  }
+
+  // =========================================================================
+  // E2E 5b: Task Panel Right-Click Multi-Select & Batch Operations
+  // =========================================================================
+  {
+    const dailyPath = "日记/2026-12-02.md";
+    const { p, view, root, contents } = makeHarness(
+      {
+        [dailyPath]: [
+          "- TODO 批量任务A 20m",
+          "- TODO 批量任务B 25m",
+          "- DONE 10:00-10:30 批量已完成C 30m",
+        ].join("\n"),
+      },
+      { folder: "日记", format: "YYYY-MM-DD", dayStart: 8, dayEnd: 23, hideDoneOnSpiral: false, showAi: false, showReview: false },
+    );
+    await view.render({ force: true });
+    const mockEv = { preventDefault() {}, stopPropagation() {} };
+    const taskRows = () => findByCls(root, "naut-row").filter((r) => !r.cls.includes("naut-dayrev"));
+    const rowA = taskRows().find((r) => collectText(r).includes("批量任务A"));
+    assert.ok(rowA && typeof rowA.oncontextmenu === "function", "task panel row binds context menu");
+
+    builtMenus.length = 0;
+    rowA.oncontextmenu(mockEv);
+    const enterMenu = builtMenus.at(-1);
+    const multiItem = enterMenu.items.find((x) => !x.sep && x.title === "☑️ 多选任务");
+    assert.ok(multiItem, "task panel right-click menu includes ☑️ 多选任务 option");
+
+    await multiItem.cb();
+    let bulkBars = findByCls(root, "naut-bulk-bar");
+    assert.equal(bulkBars.length, 1, "entering multi-select mounts bulk action bar");
+    assert.ok(collectText(bulkBars[0]).includes("已选 1 项"), "initial task stays selected");
+    assert.equal(findByCls(root, "naut-sel-cb").length, 3, "checkboxes appear on selectable task rows");
+
+    // Clicking second task row selects it too
+    const rowB = taskRows().find((r) => collectText(r).includes("批量任务B"));
+    assert.ok(rowB, "second task row present in multi-select mode");
+    await rowB.onclick({ preventDefault() {}, stopPropagation() {}, shiftKey: false });
+    bulkBars = findByCls(root, "naut-bulk-bar");
+    assert.ok(collectText(bulkBars[0]).includes("已选 2 项"), "clicking second task row selects 2 items");
+
+    // Batch status change via right-click batch menu sets both to CANCELLED cleanly in one edit
+    builtMenus.length = 0;
+    const rowB2 = taskRows().find((r) => collectText(r).includes("批量任务B"));
+    rowB2.oncontextmenu(mockEv);
+    const batchMenu = builtMenus.at(-1);
+    const statusSubItem = batchMenu.items.find((x) => !x.sep && x.submenu && x.title.includes("任务状态"));
+    assert.ok(statusSubItem, "multi-select right-click menu exposes batch status submenu");
+    await statusSubItem.submenu.items.find((x) => x.title === "CANCELLED · 取消").cb();
+
+    const afterStatus = contents.get(dailyPath);
+    assert.ok(afterStatus.includes("- CANCELLED 批量任务A 20m"), `batch CANCELLED updates A: ${afterStatus}`);
+    assert.ok(afterStatus.includes("- CANCELLED 批量任务B 25m"), `batch CANCELLED updates B: ${afterStatus}`);
+    assert.equal(findByCls(root, "naut-bulk-bar").length, 0, "completing batch status action exits multi-select");
+    assert.equal(findByCls(root, "naut-sel-cb").length, 0, "exiting multi-select removes checkboxes");
+
+    // Re-enter multi-select on A, Select All, batch Priority [#A], and Escape exit
+    const rowADone = taskRows().find((r) => collectText(r).includes("批量已完成C"));
+    builtMenus.length = 0;
+    rowADone.oncontextmenu(mockEv);
+    await builtMenus.at(-1).items.find((x) => x.title === "☑️ 多选任务").cb();
+    const prioBtn = findByCls(findByCls(root, "naut-bulk-bar")[0], "naut-bulk-btn").find((b) => b.text === "重要程度 ▾");
+    builtMenus.length = 0;
+    prioBtn.onclick({ stopPropagation() {} });
+    await builtMenus.at(-1).items.find((x) => x.title === "[#A] 重要 · 主线").cb();
+    assert.ok(contents.get(dailyPath).includes("[#A]"), "batch priority updates selected task");
   }
 
   // =========================================================================

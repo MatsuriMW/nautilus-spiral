@@ -187,6 +187,20 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
   assert.equal(weekExplicit.config.reviewDefaultMode, "week", "explicit user choice of week preserved");
   assert.equal(weekExplicit.meta.needsSave, false);
 
+  const freshMig = settingsMod.migrateSettingsPayload(null, defaults);
+  assert.equal(freshMig.config.dayStart, 8);
+  assert.equal(freshMig.config.dayEnd, 28);
+  assert.equal(freshMig.config.dayCutoff, 4);
+  assert.deepEqual(freshMig.state.scheduleCheckin, { firstDay: "", shown: false, dismissed: false });
+  assert.equal(freshMig.meta.needsSave, false);
+
+  const legacyReg = settingsMod.migrateSettingsPayload({ dayStart: 7, dayEnd: 24 }, defaults);
+  assert.equal(legacyReg.config.dayStart, 7);
+  assert.equal(legacyReg.config.dayEnd, 24);
+  assert.equal(legacyReg.config.dayCutoff, 0, "legacy dayEnd<=24 without dayCutoff stays at 00:00");
+  assert.deepEqual(legacyReg.state.scheduleCheckin, { firstDay: "", shown: false, dismissed: true }, "pre-existing users skip Day-3 schedule check-in");
+  assert.equal(legacyReg.meta.needsSave, false);
+
   console.log("PASS SettingsStore v1->v2 lossless migration, config/state separation & disk compat verified");
 
   // 5. Protocol contracts & ReadOnlySnapshotAgentDeckAdapter (standalone non-Obsidian client)

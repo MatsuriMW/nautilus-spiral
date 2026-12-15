@@ -1,12 +1,24 @@
-import { nearestSpiralMinute, scaleHull2d, unprojectSpiral25d } from "../../core/spiral-math.js";
+import { nearestSpiralMinute, scaleHull2d, truncText, unprojectSpiral25d } from "../../core/spiral-math.js";
+import { isSliceOccludingTarget } from "../../core/spiral-25d.js";
 import { clockDay } from "../../core/time.js";
-import { compare25dSlices, markerScale25d } from "../canvas-25d-primitives.js";
+import { compare25dSlices, format25dMomentSub, markerScale25d } from "../canvas-25d-primitives.js";
 import { bindContextMenu, ensureSpiralDefs, svgEl } from "../dom-helpers.js";
-import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "./agent-hover-card.js";
+import { resolveToneAttr } from "../theme-tokens.js";
+import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "../agent-hover-card.js";
+import { bindInteractiveItemEvents, handleItemActivateClick, handleItemContextMenu } from "../item-interactions.js";
 import { createSpiral25dCanvasProxy } from "./canvas-25d.js";
 import { measureSpiralLabels, renderSpiralLabels } from "./labels-renderer.js";
-import { bindInteractiveItemEvents, handleItemActivateClick, handleItemContextMenu } from "./menus.js";
-import { bindSpiral25dSliceDelegation, bindSpiralOrbit25d, format25dMomentSub, mount25dRuler } from "./orbit-3d.js";
+import { bindSpiral25dSliceDelegation, bindSpiralOrbit25d, mount25dRuler } from "./orbit-3d.js";
+import {
+  renderSpiral2dSegments,
+  renderSpiralBaseTracks,
+  renderSpiralCenterBadge,
+  renderSpiralGapsAndSlots,
+  renderSpiralHourLabels,
+  renderSpiralInnerTracks,
+  renderSpiralLogsAndPomo,
+  renderSpiralOverflowBadges,
+} from "./svg-2d-layers.js";
 
 /**
  * Create the hover status bar and SVG root (mounted early so DOM label metrics match final styles).
@@ -88,10 +100,13 @@ export function renderSpiralSvg({
     if (!ctm) return fallback;
     const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse());
     const fg = liveFrame.geometry || scene.geometry;
+    const dialB = fg.dialBounds;
+    const cMin = dialB ? Math.max(min, dialB.S) : min;
+    const cMax = dialB ? Math.min(max, dialB.E) : max;
     const [ux, uy] = is25d
       ? unprojectSpiral25d(p.x, p.y, { c: fg.c, pitch: fg.pitch, yaw: liveCam.yaw, zoom: (is25d && zoomG) ? 1 : liveCam.zoom })
       : [p.x, p.y];
-    return nearestSpiralMinute(ux, uy, { pt: fg.rawPt || fg.pt, min, max, step: 5, fallback });
+    return nearestSpiralMinute(ux, uy, { pt: fg.rawPt || fg.pt, min: cMin, max: cMax, step: 5, fallback });
   };
 
   const { defsEl, hatchId, dotPatId, agGradId } = ensureSpiralDefs(svg, {
@@ -165,10 +180,14 @@ export function renderSpiralSvg({
     gapsG.replaceChildren();
     const { gaps, slots } = precomputed || scene.computeGapsAndSlots(curPlan, simNow);
     latestSlots = slots;
-    if (hatchId) {
-      for (const g of gaps) {
-        const el = svgEl("path", { d: g.d, class: "naut-gap", stroke: `url(#${hatchId})` }, gapsG);
-        if (!playing) {
+    renderSpiralGapsAndSlots({
+      parent: gapsG,
+      gaps,
+      slots,
+      hatchId,
+      onGap: playing
+        ? null
+        : (el, g) => {
           hov(el, g.hoverTime, g.hoverText);
           bindContextMenu(el, (e) => {
             view.openEmptyBlockMenu(e, file, dayKey, {
@@ -183,28 +202,26 @@ export function renderSpiralSvg({
               now,
             });
           });
-        }
-      }
-    }
-    for (const sl of slots) {
-      const el = svgEl("path", { d: sl.d, class: "naut-slot" + (sl.isNow ? " is-now" : "") }, gapsG);
-      if (!playing) {
-        hov(el, sl.hoverTime, sl.hoverText);
-        bindContextMenu(el, (e) => {
-          view.openEmptyBlockMenu(e, file, dayKey, {
-            kind: "slot",
-            start: sl.start,
-            end: sl.end,
-            isNow: sl.isNow,
-            clickedMin: pointerMinute(e, sl.start, sl.end, sl.start),
-            date,
-            dayRel,
-            bounds: scene.bounds,
-            now,
+        },
+      onSlot: playing
+        ? null
+        : (el, sl) => {
+          hov(el, sl.hoverTime, sl.hoverText);
+          bindContextMenu(el, (e) => {
+            view.openEmptyBlockMenu(e, file, dayKey, {
+              kind: "slot",
+              start: sl.start,
+              end: sl.end,
+              isNow: sl.isNow,
+              clickedMin: pointerMinute(e, sl.start, sl.end, sl.start),
+              date,
+              dayRel,
+              bounds: scene.bounds,
+              now,
+            });
           });
-        });
-      }
-    }
+        },
+    });
   };
 
   const segSessionsCache = new Map();
@@ -241,16 +258,16 @@ export function renderSpiralSvg({
       const liftMax = cfg?.spiral25dAngle === "high" ? 34 : 44;
       const allSlices = [];
       const segGroups = segments.map(() => []);
+      const segExtrudedSlices = segments.map(() => []);
       const extrudedEntries = [];
-      const segMinSortY = segments.map(() => Infinity);
       const setOccluding = (hoverIdx) => {
-        if (hoverIdx == null || !(segMinSortY[hoverIdx] < Infinity)) {
+        const targets = hoverIdx == null ? null : segExtrudedSlices[hoverIdx];
+        if (!targets || !targets.length) {
           for (const ent of extrudedEntries) ent.g.classList.remove("is-occluding");
           return;
         }
-        const threshold = segMinSortY[hoverIdx] + 12;
         for (const ent of extrudedEntries) {
-          ent.g.classList.toggle("is-occluding", ent.segIdx !== hoverIdx && ent.sortY > threshold);
+          ent.g.classList.toggle("is-occluding", ent.segIdx !== hoverIdx && isSliceOccludingTarget(ent.slice, targets));
         }
       };
       clearOccluding = () => setOccluding(null);
@@ -285,20 +302,21 @@ export function renderSpiralSvg({
       });
       allSlices.sort((a, b) => compare25dSlices(a.slice, b.slice));
       const sliceStates = allSlices.map(({ seg, segIdx, slice }, sliceIdx) => {
+        const tone3d = resolveToneAttr(`${seg.cls}${seg.kwCls}`, { allowDoneTone: true });
         const g = svgEl("g", {
           class: `naut-seg-3d ${seg.cls}${seg.kwCls}${slice.flat ? " is-flat" : " is-extruded"}`,
+          ...(tone3d ? { "data-naut-tone": tone3d } : {}),
           "data-seg-idx": String(segIdx),
           "data-slice-idx": String(sliceIdx),
         }, segsG);
         if (seg.calColor) g.style.setProperty("--naut-tone", seg.calColor);
-        if (!slice.flat) {
-          g.style.setProperty("--naut-3d-lift", Math.min(1, slice.zAvg / liftMax).toFixed(2));
-          extrudedEntries.push({ g, segIdx, sortY: slice.sortY });
-          if (slice.sortY < segMinSortY[segIdx]) segMinSortY[segIdx] = slice.sortY;
-        }
         if (slice.flat) {
           svgEl("path", { d: slice.topD, class: "naut-3d-flat" }, g);
         } else {
+          g.style.setProperty("--naut-3d-lift", Math.min(1, slice.zAvg / liftMax).toFixed(2));
+          g.style.setProperty("--naut-3d-sun", (slice.lightK ?? 0).toFixed(2));
+          extrudedEntries.push({ g, segIdx, slice });
+          segExtrudedSlices[segIdx].push(slice);
           const frontWall = slice.frontOuter ? slice.wallOutD : slice.wallInD;
           const frontCls = slice.frontOuter ? "naut-3d-wall-out" : "naut-3d-wall-in";
           if (slice.capStartD) svgEl("path", { d: slice.capStartD, class: "naut-3d-wall-cap" }, g);
@@ -342,22 +360,20 @@ export function renderSpiralSvg({
         });
       }
     } else {
-      for (const seg of segments) {
-        const p = late(svgEl("path", { d: seg.d, class: seg.fullClass, pathLength: 1 }, segsG), seg.start);
-        if (seg.calColor) p.style.stroke = seg.calColor;
-        if (seg.strokeWidth != null) {
-          p.style.setProperty("--naut-seg-w", `${seg.strokeWidth}px`);
-          if (seg.hoverStrokeWidth != null) p.style.setProperty("--naut-seg-hw", `${seg.hoverStrokeWidth}px`);
-        }
-        if (seg.hasProgressDots) {
-          const dots = svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, segsG);
-          if (seg.dotStrokeWidth != null) dots.style.setProperty("--naut-seg-dw", `${seg.dotStrokeWidth}px`);
-        }
-        if (playing) continue;
-        link(seg.item, p);
-        hov(p, seg.hoverTime, seg.hoverText, seg.hoverSub);
-        bindSegTarget(p, seg);
-      }
+      renderSpiral2dSegments({
+        parent: segsG,
+        segments,
+        dotPatId,
+        pathLength: true,
+        late,
+        onSegment: playing
+          ? null
+          : (p, seg) => {
+            link(seg.item, p);
+            hov(p, seg.hoverTime, seg.hoverText, seg.hoverSub);
+            bindSegTarget(p, seg);
+          },
+      });
     }
     if (labelsG) {
       if (is25d) for (const st of labelLinkProxies.values()) st.els.length = 0;
@@ -426,21 +442,13 @@ export function renderSpiralSvg({
     }
     const baseG = svgEl("g", { class: "naut-layer-base" }, layerRoot);
 
-    const mainTrackEl = frame.tracks.mainPath
-      ? svgEl("path", { d: frame.tracks.mainPath, class: "naut-track", pathLength: 1 }, baseG)
-      : null;
-    if (frame.tracks.offBeforePath) svgEl("path", { d: frame.tracks.offBeforePath, class: "naut-off" }, baseG);
-    if (frame.tracks.offAfterPath) svgEl("path", { d: frame.tracks.offAfterPath, class: "naut-off" }, baseG);
-    for (const tk of frame.ticks) {
-      if (!tk.notch) continue;
-      late(svgEl("line", {
-        x1: tk.notch.x1,
-        y1: tk.notch.y1,
-        x2: tk.notch.x2,
-        y2: tk.notch.y2,
-        class: "naut-hour-tick",
-      }, baseG), tk.minute);
-    }
+    const { mainTrackEl } = renderSpiralBaseTracks({
+      parent: baseG,
+      tracks: frame.tracks,
+      ticks: frame.ticks,
+      pathLength: true,
+      late,
+    });
 
     gapsG = svgEl("g", { class: "naut-gaps-g" }, baseG);
     paintGapsAndSlots(null, null, { gaps: frame.gaps, slots: frame.slots });
@@ -481,68 +489,35 @@ export function renderSpiralSvg({
       });
     }
 
-    for (const tk of frame.ticks) {
-      const tx = late(svgEl("text", { x: tk.x, y: tk.y, class: "naut-hour" }, baseG), tk.minute);
-      tx.textContent = String(tk.displayHour);
-    }
+    renderSpiralHourLabels({ parent: baseG, ticks: frame.ticks, late });
 
     const innerG = svgEl("g", { class: "naut-layer-inner" }, layerRoot);
-    for (const arcData of frame.agentTrack.arcs) {
-      const agentCls = arcData.knownAgent ? ` naut-by-${arcData.agentKey}` : "";
-      const vis = late(svgEl("path", {
-        d: arcData.d,
-        class: `naut-ai${agentCls}${arcData.isLive ? " is-live" : ""}`,
-        pathLength: 1,
-      }, innerG), arcData.start);
-      if (arcData.useAntigravityGradient && agGradId) vis.style.stroke = `url(#${agGradId})`;
-      else if (!arcData.knownAgent) vis.style.stroke = arcData.agentColor;
-      timedPaths.push([vis, arcData.start, arcData.end]);
-      if (arcData.isLive) {
-        const flow = svgEl("path", {
-          d: arcData.d,
-          class: `naut-ai-flow${agentCls}`,
-          pathLength: 1,
-        }, innerG);
-        if (arcData.useAntigravityGradient && agGradId) flow.style.stroke = `url(#${agGradId})`;
-        else if (!arcData.knownAgent) flow.style.stroke = arcData.agentColor;
-        if (arcData.headPt) {
-          const halo = svgEl("circle", {
-            cx: arcData.headPt.x,
-            cy: arcData.headPt.y,
-            r: 2.2,
-            class: `naut-ai-live-halo${agentCls}`,
-          }, innerG);
-          const dot = svgEl("circle", {
-            cx: arcData.headPt.x,
-            cy: arcData.headPt.y,
-            r: 2.1,
-            class: `naut-ai-live-dot${agentCls}`,
-          }, innerG);
-          if (!arcData.knownAgent) {
-            halo.style.fill = arcData.agentColor;
-            dot.style.fill = arcData.agentColor;
-          }
-        }
-      }
-      const hit = fat(arcData.d, vis, innerG);
-      hit.classList.add("is-clickable");
-      bindAgentArcHover({
-        hit, vis, arcData, view, plugin, hover, hoverController, file, items, journalLines,
-        dayKey, dayRel, playing, agentDeck, deckBindings, aiName,
-      });
-    }
-
-    for (const gm of frame.gameTrack) {
-      const vis = late(svgEl("path", { d: gm.d, class: "naut-game", pathLength: 1 }, innerG), gm.start);
-      timedPaths.push([vis, gm.start, gm.end]);
-      hov(fat(gm.d, vis, innerG), gm.hoverTime, gm.hoverText);
-    }
-
-    for (const rv of frame.reviewTrack.arcs || []) {
-      const vis = late(svgEl("path", { d: rv.d, class: "naut-rev", pathLength: 1 }, innerG), rv.start);
-      timedPaths.push([vis, rv.start, rv.end]);
-      hov(fat(rv.d, vis, innerG), rv.hoverTime, rv.hoverText);
-    }
+    renderSpiralInnerTracks({
+      parent: innerG,
+      agentTrack: frame.agentTrack,
+      gameTrack: frame.gameTrack,
+      reviewTrack: frame.reviewTrack,
+      agGradId,
+      pathLength: true,
+      late,
+      onAgentArc: ({ vis, arcData }) => {
+        timedPaths.push([vis, arcData.start, arcData.end]);
+        const hit = fat(arcData.d, vis, innerG);
+        hit.classList.add("is-clickable");
+        bindAgentArcHover({
+          hit, vis, arcData, view, plugin, hover, hoverController, file, items, journalLines,
+          dayKey, dayRel, playing, agentDeck, deckBindings, aiName,
+        });
+      },
+      onGame: (vis, gm) => {
+        timedPaths.push([vis, gm.start, gm.end]);
+        hov(fat(gm.d, vis, innerG), gm.hoverTime, gm.hoverText);
+      },
+      onReview: (vis, rv) => {
+        timedPaths.push([vis, rv.start, rv.end]);
+        hov(fat(rv.d, vis, innerG), rv.hoverTime, rv.hoverText);
+      },
+    });
 
     segsG = svgEl("g", { class: "naut-segs-g" }, layerRoot);
     if (labelsG) layerRoot.appendChild(labelsG);
@@ -560,54 +535,76 @@ export function renderSpiralSvg({
     }
 
     const pomoG = svgEl("g", { class: "naut-layer-pomo" }, layerRoot);
-    for (const l of frame.logs) {
-      const cir = late(svgEl("circle", { cx: l.x, cy: l.y, r: 2.6, class: "naut-log" }, pomoG), l.start);
-      timedDots.push([cir, l.start]);
-      hov(cir, l.hoverTime, l.hoverText);
-    }
-
-    for (const ph of frame.pomodoro.history) {
-      const vis = late(svgEl("path", { d: ph.d, class: "naut-pomo-hist", pathLength: 1 }, pomoG), ph.start);
-      timedPaths.push([vis, ph.start, ph.end]);
-      hov(fat(ph.d, vis, pomoG), ph.hoverTime, ph.hoverText);
-    }
-
-    const pa = frame.pomodoro.active;
-    if (pa) {
-      const bindActivePomo = (el, clickableHit = false) => {
-        if (clickableHit) el.classList.add("is-clickable");
-        bindContextMenu(el, (e) => view.openActivePomoMenu(e));
-        el.addEventListener("click", (e) => {
-          const cur = plugin.settings.pomodoro?.active;
-          if (!cur) return;
-          if (cur.task) plugin.openPomodoroTask(cur.task);
-          else view.openActivePomoMenu(e);
-        });
-      };
-      if (pa.elapsedD) {
-        const vis = svgEl("path", { d: pa.elapsedD, class: "naut-pomo-elapsed" }, pomoG);
-        bindActivePomo(hov(fat(pa.elapsedD, vis, pomoG), pa.hoverTime, pa.title, pa.sub), true);
-      }
-      if (pa.reservedD) {
-        const vis = svgEl("path", { d: pa.reservedD, class: "naut-pomo-plan" }, pomoG);
-        bindActivePomo(hov(fat(pa.reservedD, vis, pomoG), pa.hoverTime, pa.title, pa.sub), true);
-      }
-      if (pa.nowDot) {
-        svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.5, class: "naut-pomo-now-halo" }, pomoG);
-        svgEl("circle", { cx: pa.nowDot.cx, cy: pa.nowDot.cy, r: 2.2, class: "naut-pomo-now-dot" }, pomoG);
-      }
-      if (pa.endDot) {
-        const dot = svgEl("circle", { cx: pa.endDot.cx, cy: pa.endDot.cy, r: 2.8, class: "naut-pomo-end-dot" }, pomoG);
-        hov(dot, pa.hoverTime, pa.title, pa.sub);
-        bindActivePomo(dot, false);
-      }
-    }
+    const bindActivePomo = (el, clickableHit = false) => {
+      if (clickableHit) el.classList.add("is-clickable");
+      bindContextMenu(el, (e) => view.openActivePomoMenu(e));
+      el.addEventListener("click", (e) => {
+        const cur = plugin.settings.pomodoro?.active;
+        if (!cur) return;
+        if (cur.task) plugin.openPomodoroTask(cur.task);
+        else view.openActivePomoMenu(e);
+      });
+    };
+    renderSpiralLogsAndPomo({
+      parent: pomoG,
+      logs: frame.logs,
+      pomodoro: frame.pomodoro,
+      pathLength: true,
+      late,
+      onLog: (cir, l) => {
+        timedDots.push([cir, l.start]);
+        hov(cir, l.hoverTime, l.hoverText);
+      },
+      onPomoHist: (vis, ph) => {
+        timedPaths.push([vis, ph.start, ph.end]);
+        hov(fat(ph.d, vis, pomoG), ph.hoverTime, ph.hoverText);
+      },
+      onPomoActive: ({ kind, vis, el, pa }) => {
+        if (kind === "endDot") {
+          hov(el, pa.hoverTime, pa.title, pa.sub);
+          bindActivePomo(el, false);
+        } else {
+          const d = kind === "elapsed" ? pa.elapsedD : pa.reservedD;
+          bindActivePomo(hov(fat(d, vis, pomoG), pa.hoverTime, pa.title, pa.sub), true);
+        }
+      },
+    });
 
     topG = svgEl("g", { class: "naut-layer-top" }, layerRoot);
+    if (!is25d) {
+      renderSpiralOverflowBadges({
+        parent: topG,
+        tracks: frame.tracks,
+        late,
+        onBadge: playing
+          ? null
+          : (g, badge) => {
+            hov(g, badge.hoverTime, badge.hoverText);
+            for (const it of badge.items || []) link(it, g);
+            if (badge.primaryItem) {
+              const hdr = `${truncText(badge.primaryItem.label || "", 24)} · ${badge.hoverTime}`;
+              bindInteractiveItemEvents({
+                target: g,
+                item: badge.primaryItem,
+                header: hdr,
+                view,
+                plugin,
+                file,
+                dayKey,
+                autoKeys,
+                pStep,
+                journalLines,
+              });
+            }
+          },
+      });
+    }
     const framePt = (frame.geometry || scene.geometry).pt;
+    const dialS = (frame.geometry || scene.geometry).dialBounds?.S ?? S;
+    const dialE = (frame.geometry || scene.geometry).dialBounds?.E ?? E;
     for (const hd of frame.handles) {
       const hg = svgEl("g", { class: "naut-handle-g" }, topG);
-      const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: 4.5, class: `naut-handle naut-handle-${hd.kind}` }, hg);
+      const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: is25d ? 4.5 : 3.8, class: `naut-handle naut-handle-${hd.kind}` }, hg);
       const hit = svgEl("circle", { cx: hd.x, cy: hd.y, r: 14, class: "naut-handle-hit" }, hg);
       svgEl("title", {}, hit).textContent = hd.title;
       const label = svgEl("text", { x: hd.x, y: hd.y, class: "naut-handle-label" }, hg);
@@ -621,7 +618,7 @@ export function renderSpiralSvg({
       });
       hit.addEventListener("pointermove", (ev) => {
         if (!plugin.dragging || (typeof hit.hasPointerCapture === "function" && !hit.hasPointerCapture(ev.pointerId))) return;
-        const picked = pointerMinute(ev, S, E, hd.t0);
+        const picked = pointerMinute(ev, dialS, dialE, hd.t0);
         cur = hd.kind === "start" ? Math.min(picked, E1 - 30) : Math.max(picked, S1 + 30);
         const [nx, ny] = framePt(cur);
         h.setAttribute("cx", nx); h.setAttribute("cy", ny);
@@ -640,27 +637,11 @@ export function renderSpiralSvg({
       hit.addEventListener("dblclick", () => plugin.setBounds(dayKey, hd.kind, null));
     }
 
-    const renderCenter = (parentG, ct) => {
-      const el = svgEl("text", { x: ct.x, y: ct.y, class: "naut-center" }, parentG);
-      el.textContent = ct.text;
-      let subEl = null;
-      if (ct.isReview) {
-        subEl = hov(
-          svgEl("text", { x: ct.x, y: ct.subY, class: "naut-center-rev" }, parentG),
-          ct.reviewHoverTime,
-          ct.reviewHoverText,
-        );
-        subEl.textContent = ct.subText;
-      } else if (ct.subText) {
-        subEl = svgEl("text", {
-          x: ct.x,
-          y: ct.subY,
-          class: "naut-center-sub" + (ct.subOver ? " is-over" : ""),
-        }, parentG);
-        subEl.textContent = ct.subText;
-      }
-      return { centerEl: el, centerSubEl: subEl };
-    };
+    const renderCenter = (parentG, center) => renderSpiralCenterBadge({
+      parent: parentG,
+      center,
+      onReviewSub: (subEl, badge) => hov(subEl, badge.reviewHoverTime, badge.reviewHoverText),
+    });
 
     const ct = frame.center || scene.center;
     if (is25d) {

@@ -1,4 +1,7 @@
-import { mixCssColors } from "../core/projection-25d.js";
+import { t } from "../i18n/index.js";
+import { fmtTok } from "../core/ai-core.js";
+import { clamp, mixCssColors } from "../core/projection-25d.js";
+import { clockDay } from "../core/time.js";
 
 /** Cap 2.5D Canvas backing DPR at 2 so Windows fractional HiDPI & iGPU/RDP stay sharp and fast. */
 export const CANVAS_25D_MAX_DPR = 2;
@@ -6,7 +9,7 @@ const CANVAS_25D_MOTION_DPR = 1.5;
 
 /** Clamp backing Canvas DPR to `[1, maxDpr]`, tapering large canvases during active motion for 60 FPS smoothness. */
 export function clampCanvasDpr(win, { moving = false, cssSize = 0 } = {}) {
-  const cap = moving && cssSize >= 480 ? Math.min(CANVAS_25D_MAX_DPR, CANVAS_25D_MOTION_DPR) : CANVAS_25D_MAX_DPR;
+  const cap = moving && cssSize >= 360 ? Math.min(CANVAS_25D_MAX_DPR, CANVAS_25D_MOTION_DPR) : CANVAS_25D_MAX_DPR;
   return Math.min(cap, Math.max(1, Number(win?.devicePixelRatio) || 1));
 }
 
@@ -110,15 +113,17 @@ export function strokeLine(ctx, x0, y0, x1, y1, stroke, lineWidth) {
  * Draw legible Canvas text with a background halo outline over dense 2.5D relief geometry.
  */
 export function drawHaloText(ctx, text, x, y, fill, bg, alpha) {
-  ctx.save();
+  ctx.save?.();
   ctx.globalAlpha = alpha;
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 2.6;
-  ctx.strokeStyle = bg;
-  ctx.strokeText(text, x, y);
+  if (typeof ctx.strokeText === "function") {
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = bg;
+    ctx.strokeText(text, x, y);
+  }
   ctx.fillStyle = fill;
-  ctx.fillText(text, x, y);
-  ctx.restore();
+  ctx.fillText?.(text, x, y);
+  ctx.restore?.();
 }
 
 /**
@@ -159,31 +164,27 @@ export function buildSpiral25dSegColors(segMeta, theme) {
     || clsStr.includes("naut-done-event")
     || clsStr.includes("naut-expired-event");
   const isWorked = Boolean(segMeta?.worked) || clsStr.includes("naut-worked");
-  const face = isDoneEvent
-    ? mixCssColors(tone, theme.bg, 0.52)
-    : (isWorked ? mixCssColors(tone, theme.bg, 0.84) : tone);
+  const isDoneTask = /\bnaut-done\b/.test(clsStr) && !isDoneEvent;
+  const mat = theme.material || {};
+  const workedMix = mat.workedMix ?? 0.52;
+  const doneMix = mat.doneMix ?? 0.66;
+  const face = (isDoneEvent || isWorked)
+    ? mixCssColors(tone, theme.bg, workedMix)
+    : (isDoneTask ? mixCssColors(tone, theme.bg, doneMix) : tone);
 
-  const topShades = [0, 1, 2, 3, 4].map((step) => mixCssColors(face, theme.bg, 0.96 - (step / 4) * 0.10));
-  const wallOut = mixCssColors(face, theme.shade, 0.72);
-  const wallIn = mixCssColors(face, theme.shade, 0.56);
-  const wallCap = mixCssColors(face, theme.shade, 0.64);
-  const ridge = mixCssColors(face, theme.bg, 0.62);
-  const ridgeBack = mixCssColors(face, theme.shade, 0.74);
+  const prism = makePrismShades(face, theme.bg, theme.shade, {
+    light: theme.light || theme.bg,
+    flatStroke: tone,
+    material: theme.material,
+  });
   const isGame = clsStr.includes("naut-game-seg") || Boolean(segMeta?.item?.game);
   const opacity = clsStr.includes("naut-done-event")
     ? 0.42
     : ((clsStr.includes("naut-expired-event") || Boolean(segMeta?.done && segMeta?.kind === "event")) ? 0.62 : 1);
 
   return {
-    topShades,
-    top: topShades[1],
-    wallOut,
-    wallIn,
-    wallCap,
-    ridge,
-    ridgeBack,
-    flatFill: face,
-    flatStroke: tone,
+    ...prism,
+    top: prism.topShades[1],
     flatFillAlpha: isDoneEvent ? 0.20 : (isGame ? 0.34 : 0.24),
     flatStrokeWidth: isGame ? 0.6 : 0.9,
     flatDashed: !isGame,
@@ -208,20 +209,54 @@ export function createOffscreenLayer(doc, mainCanvas, mainCtx, pw, ph) {
 }
 
 /**
- * Precompute opaque 5-step matte-paper top shades + outer/inner/end-cap wall colors for 2.5D prisms.
+ * Precompute opaque 5-step matte-paper top shades + directional studio-lit outer/inner/end-cap wall colors
+ * for 2.5D prisms, matching `src/styles/views/spiral.css` normal and dimmed ramps.
+ * @param {string} face
+ * @param {string} bg
+ * @param {string} shade
+ * @param {{ light?: string, flatStroke?: string, dimmed?: boolean, material?: Record<string, number> | null }} [opts]
  */
-export function makePrismShades(baseColor, bg, shade) {
-  const topShades = [0, 1, 2, 3, 4].map((step) => mixCssColors(baseColor, bg, 0.96 - (step / 4) * 0.10));
+export function makePrismShades(face, bg, shade, { light = bg, flatStroke = face, dimmed = false, material = null } = {}) {
+  const lightBase = light || bg;
+  const topShades = [0, 1, 2, 3, 4].map((step) => mixCssColors(face, lightBase, 0.96 - (step / 4) * 0.10));
+  const rOut = dimmed ? (material?.dimWallOut ?? 0.86) : (material?.wallOut ?? 0.72);
+  const rIn = dimmed ? (material?.dimWallIn ?? 0.80) : (material?.wallIn ?? 0.56);
+  const rCap = dimmed ? (material?.dimWallCap ?? 0.83) : (material?.wallCap ?? 0.64);
+  const sunAmp = dimmed ? 0 : (material?.lightStrength ?? 0.09);
+  const wallOutShades = [-1, -0.5, 0, 0.5, 1].map((k) => mixCssColors(face, shade, clamp(rOut + k * sunAmp, 0.22, 0.96)));
+  const wallInShades = [-1, -0.5, 0, 0.5, 1].map((k) => mixCssColors(face, shade, clamp(rIn + k * sunAmp * 0.85, 0.18, 0.94)));
   return {
     topShades,
-    wallOut: mixCssColors(baseColor, shade, 0.82),
-    wallIn: mixCssColors(baseColor, shade, 0.70),
-    wallCap: mixCssColors(baseColor, shade, 0.76),
-    ridge: mixCssColors(baseColor, bg, 0.62),
-    ridgeBack: mixCssColors(baseColor, shade, 0.74),
-    flatFill: baseColor,
-    flatStroke: baseColor,
+    wallOutShades,
+    wallInShades,
+    wallOut: wallOutShades[2],
+    wallIn: wallInShades[2],
+    wallCap: mixCssColors(face, shade, rCap),
+    ridge: mixCssColors(face, lightBase, material?.ridgeMix ?? 0.62),
+    ridgeBack: mixCssColors(face, shade, 0.74),
+    flatFill: face,
+    flatStroke,
   };
+}
+
+/**
+ * Format 2.5D workload attribution sub-text for a hovered relief slice.
+ */
+export function format25dMomentSub(moment, baseSub = "") {
+  if (!moment) return baseSub || "";
+  const parts = [];
+  if (moment.human) parts.push(t("spiral.depth_25d_attr_human"));
+  if (moment.aiSessions > 0) {
+    const aiTag = t("spiral.depth_25d_attr_ai_tpl", { v0: moment.aiSessions });
+    parts.push(moment.aiTok > 0 ? `${aiTag}(${fmtTok(moment.aiTok)})` : aiTag);
+  }
+  if (moment.pomo) parts.push(t("spiral.depth_25d_attr_pomo"));
+  if (moment.review) parts.push(t("spiral.depth_25d_attr_review"));
+  if (moment.log) parts.push(t("spiral.depth_25d_attr_log"));
+  if (moment.notes > 0) parts.push(t("spiral.depth_25d_attr_notes_tpl", { v0: moment.notes }));
+  const detail = parts.length ? `${clockDay(moment.minute)} · ${parts.join(" + ")}` : "";
+  if (detail && baseSub) return `${detail} · ${baseSub}`;
+  return detail || baseSub || "";
 }
 
 /**

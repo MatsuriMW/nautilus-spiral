@@ -1,3 +1,5 @@
+import { crossDayRefCount } from "./deck-work.js";
+
 export function fastHash(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -55,6 +57,7 @@ export function pastDayRenderSig({ computeSig, cfg, aiDay, gameDay, deckCount, w
     !!cfg.spiralCollapsed,
     !!cfg.spiralDepth25d,
     cfg.spiral25dAngle || "iso",
+    cfg.visualTheme || "paper",
     cfg.showSpiralLabels || "auto",
     cfg.progressStep || 25,
     !!wideLabels,
@@ -94,10 +97,11 @@ export function spiralViewRenderSig({
   rvSig = null,
   holdCount = 0,
   debugLabels = false,
+  scheduleCheckinVisible = false,
   locale = "",
 } = {}) {
   if (!hasFile) {
-    return JSON.stringify(["missing", dayKey, realRel, filePath, locale, Boolean(cfg.spiralDepth25d), Boolean(cfg.spiralFocusNow)]);
+    return JSON.stringify(["missing", dayKey, realRel, filePath, locale, Boolean(cfg.spiralDepth25d), Boolean(cfg.spiralFocusNow), Boolean(scheduleCheckinVisible)]);
   }
   const baseSig = pastDayRenderSig({
     computeSig,
@@ -128,6 +132,7 @@ export function spiralViewRenderSig({
     rvSig,
     holdCount,
     Boolean(debugLabels),
+    Boolean(scheduleCheckinVisible),
     locale,
   ]);
 }
@@ -217,7 +222,7 @@ export function fingerprintAiDay(aiDay) {
   let agentSum = 0;
   const by = aiDay.by || {};
   for (const a of Object.keys(by)) agentSum += Number(by[a]?.wall) || 0;
-  const deckKeys = aiDay.deckBlockKeys ? Object.keys(aiDay.deckBlockKeys).length : 0;
+  const deckKeys = crossDayRefCount(aiDay);
   const list = Array.isArray(aiDay.list) ? aiDay.list : [];
   const sessStr = list.map((s) => `${s?.sid || ""}:${Math.round(Number(s?.min) || 0)}:${Number(s?.turns) || 0}:${s?.assignedProject?.name || ""}`).join(",");
   return [

@@ -5,7 +5,7 @@
 .naut-ms-row { display: flex; align-items: center; gap: 6px; line-height: 1.4; transition: color .2s ease; }
 .naut-ms-row + .naut-ms-row { margin-top: 2px; }
 .naut-ms-row:hover, .naut-ms-row:focus-within { color: var(--naut-text-muted); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted)); }
-.naut-ms-name { flex: 0 1 auto; max-width: 40%; }
+.naut-ms-name { flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .naut-main-slider input.naut-ms-range { flex: 1; min-width: 80px; height: 2px; margin: 0; padding: 4px 0; box-sizing: content-box; border-radius: 1px; -webkit-appearance: none; appearance: none; cursor: pointer; background: linear-gradient(to right, var(--naut-ms) var(--v, 0%), color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box; }
 .naut-main-slider input.naut-ms-range::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 7px; margin-top: 1.5px; border-radius: 50%; background: var(--naut-bg); border: 1.5px solid var(--naut-ms); box-shadow: 0 0 0 1.5px var(--naut-bg); transition: transform .15s ease; }
 .naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb { transform: scale(1.25); }
@@ -14,36 +14,32 @@
 .naut-ms-done { color: var(--naut-text-faint); }
 .cm-line > .naut-main-slider + br { display: none; }   /* 行尾是挂件时 CodeMirror 补的 <br> 会多出一行空白 */
 
-/* 优先级小方块（[#A] / [#B] / [#C] 及模糊简写）：配色令牌定义在 base/tokens.css */
-.naut-prio-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.45em;
-  height: 1.45em;
-  padding: 0 0.28em;
-  border-radius: 3.5px;
-  color: #fff;
-  font-size: 0.75em;
-  font-weight: 700;
-  line-height: 1;
-  vertical-align: 0.08em;
-  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);
-  user-select: none;
-}
-.naut-prio-badge.is-prio-a { background: var(--naut-prio-a); }
-.naut-prio-badge.is-prio-b { background: var(--naut-prio-b); }
-.naut-prio-badge.is-prio-c { background: var(--naut-prio-c); }
+/* 优先级小方块编辑器作用域（基础样式见 base/primitives.css，任务行覆盖见 base/task-rows.css） */
 .cm-line .naut-prio-badge { cursor: pointer; }
 .cm-line .naut-prio-badge.is-attached, .markdown-reading-view .naut-prio-badge.is-attached { margin-left: 0.22em; }
 .naut-prio-raw { font-family: var(--naut-font-mono); font-weight: 600; border-radius: 3px; padding: 0 1px; }
 .naut-prio-raw.is-prio-a { color: var(--naut-prio-a); background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent); }
 .naut-prio-raw.is-prio-b { color: var(--naut-prio-b); background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent); }
 .naut-prio-raw.is-prio-c { color: var(--naut-prio-c); background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent); }
-.naut-row .naut-prio-badge, .naut-st-row .naut-prio-badge { margin-right: 5px; border-radius: 3px; min-width: 1.38em; height: 1.38em; }
-.naut-row.is-done .naut-prio-badge { opacity: 0.65; }
 .markdown-reading-view .naut-block-id-hidden,
 .markdown-preview-view .naut-block-id-hidden,
 .cm-line .naut-block-id-hidden,
 span.naut-block-id-hidden { display: none; }
+
+/* 日记内嵌螺旋块 */
+.naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }
+.naut-embed-wrap { position: relative; display: inline-block; width: 100%; max-width: 340px; margin: 0 auto; background: var(--naut-embed-bg); border: 1px solid var(--naut-embed-border); border-radius: 12px; padding: var(--naut-embed-pad, 0px); }
+.naut-embed-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0.22; transition: opacity .2s ease; z-index: 2; }
+.naut-embed-wrap:hover .naut-embed-controls, .naut-embed-wrap:focus-within .naut-embed-controls { opacity: 1; }
+.naut-embed-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: background-color .15s ease, color .15s ease, transform .14s var(--naut-ease); }
+.naut-embed-btn:hover { background: var(--naut-hover-bg); color: var(--naut-text); transform: scale(1.08); }
+.naut-embed-btn:active { transform: scale(.92); }
+.naut-embed-btn.is-on { color: var(--naut-task); }
+.naut-embed-btn svg { width: 14px; height: 14px; }
+.naut-embed .naut-hour { pointer-events: none; }
+.naut-embed .naut-seg:not([role="link"]) { cursor: default; }
+.naut-embed [role="link"]:focus-visible { stroke-width: var(--naut-seg-hw, 21); filter: brightness(1.14); }
+.naut-embed .naut-seg.is-ribbon[role="link"]:focus-visible { fill: var(--naut-tone, var(--naut-task)); fill-opacity: 1; stroke-width: 1; filter: brightness(1.12); }
+@media (hover: none), (pointer: coarse) {
+  .naut-embed-controls { opacity: 0.92; }
+}

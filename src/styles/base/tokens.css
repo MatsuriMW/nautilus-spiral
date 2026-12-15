@@ -1,10 +1,16 @@
 /* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；
    内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。
    Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */
-:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+:where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-bg: var(--background-primary, #ffffff);
   --naut-bg-2: var(--background-secondary, #f5f6f8);
   --naut-border: var(--background-modifier-border, #e0e2e6);
+  --naut-track: color-mix(in srgb, var(--naut-border) 58%, var(--naut-bg));
+  --naut-panel-bg: transparent;
+  --naut-panel-bg-solid: var(--naut-bg-2);
+  --naut-embed-bg: transparent;
+  --naut-embed-border: transparent;
+  --naut-embed-pad: 0px;
   --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));
   --naut-text: var(--text-normal, #222222);
   --naut-text-muted: var(--text-muted, #5c6370);
@@ -20,8 +26,22 @@
   --naut-purple: var(--color-purple, #8f7fb6);
   --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));
   --naut-3d-shade: #1c212b;
-  --naut-svg-shadow: drop-shadow(0 3px 10px rgba(0, 0, 0, .05));
-  --naut-25d-shadow: drop-shadow(0 5px 6px rgba(0, 0, 0, .09));
+  --naut-3d-light: #ffffff;
+  --naut-seg-plan-mix: 84%;
+  --naut-3d-worked-mix: 52%;
+  --naut-3d-done-mix: 66%;
+  --naut-3d-wall-out: 72%;
+  --naut-3d-wall-in: 56%;
+  --naut-3d-wall-cap: 64%;
+  --naut-3d-ridge-mix: 62%;
+  --naut-3d-ridge-back-mix: 74%;
+  --naut-3d-ridge-op: 0.85;
+  --naut-3d-ridge-back-op: 0.44;
+  --naut-3d-sun-k: 9%;
+  --naut-3d-sun-in-k: 7.5%;
+  --naut-25d-contact: rgba(28, 33, 43, .12);
+  --naut-svg-shadow: drop-shadow(0 2px 6px rgba(28, 33, 43, .04));
+  --naut-25d-shadow: drop-shadow(0 2px 3px rgba(28, 33, 43, .05)) drop-shadow(0 5px 8px rgba(28, 33, 43, .07));
   --naut-ai-live-op: 0.94;
   --naut-ai-flow-op: 0.42;
   --naut-pomo-plan-op: 0.58;
@@ -32,32 +52,59 @@
   --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 @media (prefers-color-scheme: dark) {
-  body:not(.theme-light) :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
-    --naut-bg: var(--background-primary, #1e1e1e);
-    --naut-bg-2: var(--background-secondary, #262626);
-    --naut-border: var(--background-modifier-border, #363636);
-    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));
-    --naut-text: var(--text-normal, #dadada);
-    --naut-text-muted: var(--text-muted, #a0a6b0);
-    --naut-text-faint: var(--text-faint, #757b86);
+  body:not(.theme-light) :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+    --naut-bg: #12161f;
+    --naut-bg-2: #191f2c;
+    --naut-border: #273044;
+    --naut-track: #1e2636;
+    --naut-hover-bg: rgba(255, 255, 255, .08);
+    --naut-text: #e6ecf5;
+    --naut-text-muted: #9aa7bd;
+    --naut-text-faint: #67758f;
     --naut-pro-sage: #8da598;
     --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));
-    --naut-3d-shade: #07090d;
-    --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));
-    --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));
+    --naut-3d-shade: #05070c;
+    --naut-3d-light: #e8effc;
+    --naut-seg-plan-mix: 92%;
+    --naut-3d-worked-mix: 72%;
+    --naut-3d-done-mix: 82%;
+    --naut-3d-wall-out: 68%;
+    --naut-3d-wall-in: 50%;
+    --naut-3d-wall-cap: 58%;
+    --naut-3d-ridge-mix: 70%;
+    --naut-3d-ridge-op: 0.78;
+    --naut-3d-ridge-back-op: 0.38;
+    --naut-3d-sun-k: 11%;
+    --naut-3d-sun-in-k: 9%;
+    --naut-25d-contact: rgba(0, 0, 0, .48);
+    --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .32));
+    --naut-25d-shadow: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)) drop-shadow(0 7px 12px rgba(0, 0, 0, .42));
     --naut-ai-live-op: 1;
-    --naut-ai-flow-op: 0.56;
+    --naut-ai-flow-op: 0.58;
     --naut-pomo-plan-op: 0.68;
     --naut-ov-play-op: 0.58;
   }
 }
-.theme-dark :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+.theme-dark :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-pro-sage: #8da598;
-  --naut-3d-shade: #07090d;
-  --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));
-  --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));
+  --naut-3d-shade: #05070c;
+  --naut-3d-light: #e8effc;
+  --naut-seg-plan-mix: 92%;
+  --naut-3d-worked-mix: 72%;
+  --naut-3d-done-mix: 82%;
+  --naut-3d-wall-out: 68%;
+  --naut-3d-wall-in: 50%;
+  --naut-3d-wall-cap: 58%;
+  --naut-3d-ridge-mix: 70%;
+  --naut-3d-ridge-op: 0.78;
+  --naut-3d-ridge-back-op: 0.38;
+  --naut-3d-sun-k: 11%;
+  --naut-3d-sun-in-k: 9%;
+  --naut-25d-contact: rgba(0, 0, 0, .48);
+  --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .32));
+  --naut-25d-shadow: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)) drop-shadow(0 7px 12px rgba(0, 0, 0, .42));
   --naut-ai-live-op: 1;
-  --naut-ai-flow-op: 0.56;
+  --naut-ai-flow-op: 0.58;
   --naut-pomo-plan-op: 0.68;
   --naut-ov-play-op: 0.58;
 }
@@ -119,3 +166,297 @@
   --naut-prio-b: #cf9430;
   --naut-prio-c: #5c86b4;
 }
+
+/* 统一视觉主题层（整面板作用域：主螺旋叶/复盘叶/内嵌块/弹窗/浮层整面联动，不污染设置页和正文笔记，并保留 --naut-c-* 用户自定义色） */
+body[data-naut-theme="ink-dark"] :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup),
+body.theme-dark :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+  --naut-panel-bg: #12161f;
+  --naut-panel-bg-solid: #12161f;
+  --naut-embed-bg: #12161f;
+  --naut-embed-border: #252e42;
+  --naut-embed-pad: 6px 4px;
+  --naut-bg: #12161f;
+  --naut-bg-2: #191f2c;
+  --naut-border: #273044;
+  --naut-track: #1e2636;
+  --naut-hover-bg: rgba(255, 255, 255, .08);
+  --naut-text: #e6ecf5;
+  --naut-text-muted: #9aa7bd;
+  --naut-text-faint: #67758f;
+  --background-primary: #12161f;
+  --background-secondary: #191f2c;
+  --background-modifier-border: #273044;
+  --background-modifier-hover: rgba(255, 255, 255, .08);
+  --background-modifier-form-field: #191f2c;
+  --interactive-normal: #1d2434;
+  --interactive-hover: #252e42;
+  --text-normal: #e6ecf5;
+  --text-muted: #9aa7bd;
+  --text-faint: #67758f;
+  --naut-3d-light: #e8effc;
+  --naut-3d-shade: #05070c;
+  --naut-seg-plan-mix: 92%;
+  --naut-3d-worked-mix: 72%;
+  --naut-3d-done-mix: 82%;
+  --naut-3d-wall-out: 68%;
+  --naut-3d-wall-in: 50%;
+  --naut-3d-wall-cap: 58%;
+  --naut-3d-ridge-mix: 70%;
+  --naut-3d-ridge-op: 0.78;
+  --naut-3d-ridge-back-op: 0.38;
+  --naut-3d-sun-k: 11%;
+  --naut-3d-sun-in-k: 9%;
+  --naut-25d-contact: rgba(0, 0, 0, .48);
+  --naut-25d-shadow: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)) drop-shadow(0 7px 12px rgba(0, 0, 0, .42));
+  --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .32));
+  --naut-ai-live-op: 1;
+  --naut-ai-flow-op: 0.58;
+  --naut-pomo-plan-op: 0.68;
+  --naut-ov-play-op: 0.58;
+  --naut-event: var(--naut-c-event, #e5b34c);
+  --naut-task: var(--naut-c-task, #6ca0d4);
+  --naut-prio: var(--naut-c-prio, #dc726d);
+  --naut-main: var(--naut-c-main, #e0605d);
+  --naut-review: var(--naut-c-review, #58b8c9);
+  --naut-game: var(--naut-c-game, #b57bb0);
+  --naut-done: #8fd4ac;
+  --naut-kw-todo: var(--naut-task);
+  --naut-kw-doing: #dc726d;
+  --naut-kw-done: #65b58f;
+  --naut-kw-paused: #ccb24a;
+  --naut-kw-waiting: #9d8ec4;
+  --naut-kw-suspended: #b49076;
+  --naut-kw-toreview: #75bccb;
+  --naut-kw-needok: #d48952;
+  --naut-kw-errored: #ac717e;
+  --naut-kw-hitlimit: #a16ca3;
+  --naut-kw-queued: #7d96ba;
+  --naut-kw-delegated: #66aba4;
+  --naut-ai-claude: #e48362;
+  --naut-now: #9aa7bd;
+  --naut-pomo: #e06a56;
+}
+@media (prefers-color-scheme: dark) {
+  body:not(.theme-light) :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+    --naut-panel-bg: #12161f;
+    --naut-panel-bg-solid: #12161f;
+    --naut-embed-bg: #12161f;
+    --naut-embed-border: #252e42;
+    --naut-embed-pad: 6px 4px;
+    --naut-bg: #12161f;
+    --naut-bg-2: #191f2c;
+    --naut-border: #273044;
+    --naut-track: #1e2636;
+    --naut-hover-bg: rgba(255, 255, 255, .08);
+    --naut-text: #e6ecf5;
+    --naut-text-muted: #9aa7bd;
+    --naut-text-faint: #67758f;
+    --background-primary: #12161f;
+    --background-secondary: #191f2c;
+    --background-modifier-border: #273044;
+    --background-modifier-hover: rgba(255, 255, 255, .08);
+    --background-modifier-form-field: #191f2c;
+    --interactive-normal: #1d2434;
+    --interactive-hover: #252e42;
+    --text-normal: #e6ecf5;
+    --text-muted: #9aa7bd;
+    --text-faint: #67758f;
+    --naut-3d-light: #e8effc;
+    --naut-3d-shade: #05070c;
+    --naut-seg-plan-mix: 92%;
+    --naut-3d-worked-mix: 72%;
+    --naut-3d-done-mix: 82%;
+    --naut-3d-wall-out: 68%;
+    --naut-3d-wall-in: 50%;
+    --naut-3d-wall-cap: 58%;
+    --naut-3d-ridge-mix: 70%;
+    --naut-3d-ridge-op: 0.78;
+    --naut-3d-ridge-back-op: 0.38;
+    --naut-3d-sun-k: 11%;
+    --naut-3d-sun-in-k: 9%;
+    --naut-25d-contact: rgba(0, 0, 0, .48);
+    --naut-25d-shadow: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)) drop-shadow(0 7px 12px rgba(0, 0, 0, .42));
+    --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .32));
+    --naut-ai-live-op: 1;
+    --naut-ai-flow-op: 0.58;
+    --naut-pomo-plan-op: 0.68;
+    --naut-ov-play-op: 0.58;
+    --naut-event: var(--naut-c-event, #e5b34c);
+    --naut-task: var(--naut-c-task, #6ca0d4);
+    --naut-prio: var(--naut-c-prio, #dc726d);
+    --naut-main: var(--naut-c-main, #e0605d);
+    --naut-review: var(--naut-c-review, #58b8c9);
+    --naut-game: var(--naut-c-game, #b57bb0);
+    --naut-done: #8fd4ac;
+    --naut-kw-todo: var(--naut-task);
+    --naut-kw-doing: #dc726d;
+    --naut-kw-done: #65b58f;
+    --naut-kw-paused: #ccb24a;
+    --naut-kw-waiting: #9d8ec4;
+    --naut-kw-suspended: #b49076;
+    --naut-kw-toreview: #75bccb;
+    --naut-kw-needok: #d48952;
+    --naut-kw-errored: #ac717e;
+    --naut-kw-hitlimit: #a16ca3;
+    --naut-kw-queued: #7d96ba;
+    --naut-kw-delegated: #66aba4;
+    --naut-ai-claude: #e48362;
+    --naut-now: #9aa7bd;
+    --naut-pomo: #e06a56;
+  }
+}
+
+body[data-naut-theme="parchment"] :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+  --naut-panel-bg: #f7f3ea;
+  --naut-panel-bg-solid: #f7f3ea;
+  --naut-embed-bg: #f7f3ea;
+  --naut-embed-border: #dfd6c5;
+  --naut-embed-pad: 6px 4px;
+  --naut-bg: #f7f3ea;
+  --naut-bg-2: #efe9dc;
+  --naut-border: #ddd4c3;
+  --naut-track: #e8e0cf;
+  --naut-text: #2c241b;
+  --naut-text-muted: #665949;
+  --naut-text-faint: #968774;
+  --background-primary: #f7f3ea;
+  --background-secondary: #efe9dc;
+  --background-modifier-border: #ddd4c3;
+  --background-modifier-form-field: #fbf8f1;
+  --interactive-normal: #efe9dc;
+  --interactive-hover: #e6decb;
+  --text-normal: #2c241b;
+  --text-muted: #665949;
+  --text-faint: #968774;
+  --naut-3d-light: #fffdf7;
+  --naut-3d-shade: #33291f;
+  --naut-seg-plan-mix: 86%;
+  --naut-3d-worked-mix: 54%;
+  --naut-3d-done-mix: 68%;
+  --naut-3d-wall-out: 74%;
+  --naut-3d-wall-in: 58%;
+  --naut-3d-wall-cap: 66%;
+  --naut-25d-contact: rgba(51, 41, 31, .16);
+}
+@media (prefers-color-scheme: dark) {
+  body:not(.theme-light)[data-naut-theme="parchment"] :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+    --naut-panel-bg: #1b1713;
+    --naut-panel-bg-solid: #1b1713;
+    --naut-embed-bg: #1b1713;
+    --naut-embed-border: #352d25;
+    --naut-embed-pad: 6px 4px;
+    --naut-bg: #1b1713;
+    --naut-bg-2: #241f19;
+    --naut-border: #383028;
+    --naut-track: #2b241d;
+    --naut-text: #ebe3d5;
+    --naut-text-muted: #a99b88;
+    --naut-text-faint: #786b5b;
+    --background-primary: #1b1713;
+    --background-secondary: #241f19;
+    --background-modifier-border: #383028;
+    --background-modifier-form-field: #241f19;
+    --interactive-normal: #2b241d;
+    --interactive-hover: #352c23;
+    --text-normal: #ebe3d5;
+    --text-muted: #a99b88;
+    --text-faint: #786b5b;
+    --naut-3d-light: #f6ecda;
+    --naut-3d-shade: #0a0806;
+    --naut-seg-plan-mix: 90%;
+    --naut-3d-worked-mix: 66%;
+    --naut-3d-done-mix: 76%;
+    --naut-3d-wall-out: 70%;
+    --naut-3d-wall-in: 54%;
+    --naut-3d-wall-cap: 62%;
+    --naut-3d-ridge-mix: 72%;
+    --naut-3d-ridge-op: 0.74;
+    --naut-3d-ridge-back-op: 0.36;
+    --naut-3d-sun-k: 10%;
+    --naut-25d-contact: rgba(0, 0, 0, .42);
+  }
+}
+body.theme-dark[data-naut-theme="parchment"] :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+  --naut-panel-bg: #1b1713;
+  --naut-panel-bg-solid: #1b1713;
+  --naut-embed-bg: #1b1713;
+  --naut-embed-border: #352d25;
+  --naut-embed-pad: 6px 4px;
+  --naut-bg: #1b1713;
+  --naut-bg-2: #241f19;
+  --naut-border: #383028;
+  --naut-track: #2b241d;
+  --naut-text: #ebe3d5;
+  --naut-text-muted: #a99b88;
+  --naut-text-faint: #786b5b;
+  --background-primary: #1b1713;
+  --background-secondary: #241f19;
+  --background-modifier-border: #383028;
+  --background-modifier-form-field: #241f19;
+  --interactive-normal: #2b241d;
+  --interactive-hover: #352c23;
+  --text-normal: #ebe3d5;
+  --text-muted: #a99b88;
+  --text-faint: #786b5b;
+  --naut-3d-light: #f6ecda;
+  --naut-3d-shade: #0a0806;
+  --naut-seg-plan-mix: 90%;
+  --naut-3d-worked-mix: 66%;
+  --naut-3d-done-mix: 76%;
+  --naut-3d-wall-out: 70%;
+  --naut-3d-wall-in: 54%;
+  --naut-3d-wall-cap: 62%;
+  --naut-3d-ridge-mix: 72%;
+  --naut-3d-ridge-op: 0.74;
+  --naut-3d-ridge-back-op: 0.36;
+  --naut-3d-sun-k: 10%;
+  --naut-25d-contact: rgba(0, 0, 0, .42);
+}
+
+body[data-naut-theme="vivid"] :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+  --naut-seg-plan-mix: 94%;
+  --naut-3d-worked-mix: 76%;
+  --naut-3d-done-mix: 88%;
+  --naut-3d-wall-out: 74%;
+  --naut-3d-wall-in: 58%;
+  --naut-3d-wall-cap: 66%;
+  --naut-3d-ridge-mix: 60%;
+  --naut-3d-ridge-op: 0.90;
+  --naut-3d-sun-k: 10%;
+}
+@media (prefers-color-scheme: dark) {
+  body:not(.theme-light)[data-naut-theme="vivid"] :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+    --naut-3d-light: #eef3ff;
+    --naut-3d-shade: #06080d;
+    --naut-seg-plan-mix: 96%;
+    --naut-3d-worked-mix: 80%;
+    --naut-3d-done-mix: 90%;
+    --naut-3d-wall-out: 70%;
+    --naut-3d-wall-in: 54%;
+    --naut-3d-wall-cap: 62%;
+    --naut-3d-ridge-mix: 70%;
+    --naut-3d-ridge-op: 0.78;
+  }
+}
+body.theme-dark[data-naut-theme="vivid"] :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-rev-root, .naut-embed, .naut-float-tip, .naut-dot-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup) {
+  --naut-3d-light: #eef3ff;
+  --naut-3d-shade: #06080d;
+  --naut-seg-plan-mix: 96%;
+  --naut-3d-worked-mix: 80%;
+  --naut-3d-done-mix: 90%;
+  --naut-3d-wall-out: 70%;
+  --naut-3d-wall-in: 54%;
+  --naut-3d-wall-cap: 62%;
+  --naut-3d-ridge-mix: 70%;
+  --naut-3d-ridge-op: 0.78;
+}
+
+/* 设置页视觉主题色板预览点 */
+.naut-theme-card.is-theme-paper { --naut-sw-bg: #ffffff; --naut-sw-a: #b4d2da; --naut-sw-b: #d9cc9f; }
+@media (prefers-color-scheme: dark) {
+  body:not(.theme-light) .naut-theme-card.is-theme-paper { --naut-sw-bg: #12161f; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
+}
+body.theme-dark .naut-theme-card.is-theme-paper { --naut-sw-bg: #12161f; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
+.naut-theme-card.is-theme-ink-dark { --naut-sw-bg: #12161f; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
+.naut-theme-card.is-theme-parchment { --naut-sw-bg: #f7f3ea; --naut-sw-a: #b0cebf; --naut-sw-b: #d9c59a; }
+.naut-theme-card.is-theme-vivid { --naut-sw-bg: #f5f6f8; --naut-sw-a: #5c86b4; --naut-sw-b: #629c7f; }

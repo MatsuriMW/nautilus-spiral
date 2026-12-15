@@ -2,6 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import { aiPick } from "../core/ai-core.js";
 import { fastHash } from "../core/cache-sig.js";
+import { crossDayRefCount } from "../core/deck-work.js";
 import { OVERVIEW_CACHE_VERSION, buildOverviewModel, extractOverviewDay } from "../core/overview.js";
 import { normalizeOverviewMeta } from "../core/overview-analysis.js";
 import { addDaysYmd, journalDayCutoff, normalize, resolveDayBounds } from "../core/time.js";
@@ -70,7 +71,7 @@ function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
     }
     let agentWall = 0;
     for (const row of Object.values(aiDay.by || {})) agentWall += Number(row?.wall) || 0;
-    const deckKeyCount = Object.keys(aiDay.deckBlockKeys || {}).length;
+    const deckKeyCount = crossDayRefCount(aiDay);
     aiSnap = `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${(aiDay.list || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}:${Object.keys(aiDay.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay.by || {}).length}:${Math.round(agentWall)}${deckKeyCount ? `:${deckKeyCount}` : ""}`;
   }
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;

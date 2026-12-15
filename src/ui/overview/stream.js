@@ -257,7 +257,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
     const fallbackFacet = chooseDefaultStreamFacet(curDays);
     if (fallbackFacet !== state.streamFacet) {
       const btn = emptyEl.createEl("button", {
-        cls: "naut-ov-mini-btn",
+        cls: "naut-mini-btn",
         text: t("overview.stream_empty_switch_tpl", { v0: t(FACET_LABEL_KEYS[fallbackFacet]) }),
         attr: { type: "button" },
       });
@@ -425,7 +425,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
   };
 
   const mountSubbar = (subbar) => {
-    const facetSeg = subbar.createSpan({ cls: "naut-ov-seg" });
+    const facetSeg = subbar.createSpan({ cls: "naut-seg-ctrl" });
     for (const fc of STREAM_FACETS) {
       const b = facetSeg.createEl("button", {
         cls: state.streamFacet === fc ? "is-on" : "",
@@ -480,7 +480,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
     const actGroup = subbar.createSpan({ cls: "naut-ov-stream-actions" });
     expBtnEl = createChartExportButton(actGroup, {
       doc,
-      cls: "naut-ov-mini-btn naut-ov-export-btn",
+      cls: "naut-mini-btn naut-export-btn",
       title: t("chart.export_tip"),
       onClick: (ev, btn) => {
         if (!curGeom?.layers?.length || !curDays.length) return;
@@ -495,7 +495,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
     expBtnEl.disabled = Boolean(curGeom && !curGeom.layers.length);
 
     const fullBtn = actGroup.createEl("button", {
-      cls: `naut-ov-mini-btn${state.full ? " is-on" : ""}`,
+      cls: `naut-mini-btn${state.full ? " is-on" : ""}`,
       text: "⤢",
       attr: { type: "button", title: t("overview.stream_expand_tip") },
     });

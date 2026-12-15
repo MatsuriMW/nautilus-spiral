@@ -69,12 +69,18 @@ export function clampTurntable25dCam(cam = {}, { zoomMin = 1, zoomMax = 6, panSc
  * @returns {Array<{ x: number, y: number }>}
  */
 export function computeConvexHull2d(points = []) {
-  const pts = [];
+  const raw = [];
   for (const p of points) {
-    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pts.push({ x: p.x, y: p.y });
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) raw.push({ x: p.x, y: p.y });
+  }
+  if (raw.length <= 1) return raw;
+  raw.sort((a, b) => (a.x - b.x) || (a.y - b.y));
+  const pts = [raw[0]];
+  for (let i = 1; i < raw.length; i++) {
+    const prev = pts[pts.length - 1];
+    if (raw[i].x !== prev.x || raw[i].y !== prev.y) pts.push(raw[i]);
   }
   if (pts.length <= 2) return pts;
-  pts.sort((a, b) => (a.x - b.x) || (a.y - b.y));
   const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
   const lower = [];
   for (const p of pts) {
@@ -183,6 +189,61 @@ export function mixCssColors(c1, c2, w1 = 0.5) {
   const g = Math.round(a[1] * w + b[1] * (1 - w));
   const bl = Math.round(a[2] * w + b[2] * (1 - w));
   return `rgb(${r}, ${g}, ${bl})`;
+}
+
+function hueToRgb(p, q, t) {
+  let u = t;
+  if (u < 0) u += 1;
+  if (u > 1) u -= 1;
+  if (u < 1 / 6) return p + (q - p) * 6 * u;
+  if (u < 1 / 2) return q;
+  if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
+  return p;
+}
+
+/**
+ * Lift a CSS color's saturation and lightness in HSL space while preserving hue and leaving
+ * near-achromatic grays (`s < 0.12`) un-saturated.
+ * @param {string} css
+ * @param {number} [dS=0]
+ * @param {number} [dL=0]
+ * @param {{ maxS?: number, minL?: number, maxL?: number }} [opts]
+ * @returns {string}
+ */
+export function liftCssColorHsl(css, dS = 0, dL = 0, opts = {}) {
+  const rgb = parseCssColorToRgb(css);
+  if (!rgb) return css || "#000000";
+  const r = rgb[0] / 255;
+  const g = rgb[1] / 255;
+  const b = rgb[2] / 255;
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const d = mx - mn;
+  let l = (mx + mn) / 2;
+  let s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d > 0) {
+    if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (mx === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  const maxS = opts.maxS ?? 0.88;
+  const minL = opts.minL ?? 0.20;
+  const maxL = opts.maxL ?? 0.82;
+  if (s >= 0.12) {
+    s = clamp(s + (Number(dS) || 0), 0, maxS);
+  }
+  l = clamp(l + (Number(dL) || 0), minL, maxL);
+  if (s === 0) {
+    const v = Math.round(l * 255);
+    return `rgb(${v}, ${v}, ${v})`;
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const outR = clamp(Math.round(hueToRgb(p, q, h + 1 / 3) * 255), 0, 255);
+  const outG = clamp(Math.round(hueToRgb(p, q, h) * 255), 0, 255);
+  const outB = clamp(Math.round(hueToRgb(p, q, h - 1 / 3) * 255), 0, 255);
+  return `rgb(${outR}, ${outG}, ${outB})`;
 }
 
 /**
@@ -299,33 +360,37 @@ export function partitionStackedRuns(rawEntries = []) {
   /** @type {Map<number, any>} */
   const byIdx = new Map();
   if (!rawEntries.length) return { byIdx, ordered: [] };
+  const ENTRY_EPS = 1e-4;
+  const KNOT_EPS = 1e-9;
   const ordered = rawEntries.map((e) => ({ ...e, subRuns: /** @type {any[]} */ ([]), avgRank: 0 }));
   ordered.sort((x, y) => ((y.actB - y.sa) - (x.actB - x.sa))
     || (x.sa - y.sa)
     || ((x.item?.indent || 0) - (y.item?.indent || 0))
     || (x.idx - y.idx));
+  const validOrdered = ordered.filter((e) => e.actB > e.sa + ENTRY_EPS);
 
   const rawKnots = [];
-  for (const e of ordered) rawKnots.push(e.sa, e.actB);
+  for (const e of validOrdered) rawKnots.push(e.sa, e.actB);
   rawKnots.sort((a, b) => a - b);
   const allKnots = [];
   for (const kn of rawKnots) {
-    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > 1e-3) allKnots.push(kn);
+    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > KNOT_EPS) allKnots.push(kn);
   }
 
   for (const entry of ordered) {
     byIdx.set(entry.idx, entry);
+    if (!(entry.actB > entry.sa + ENTRY_EPS)) continue;
     const breaks = [entry.sa];
     for (const kn of allKnots) {
-      if (kn > entry.sa + 1e-3 && kn < entry.actB - 1e-3) breaks.push(kn);
+      if (kn > entry.sa + KNOT_EPS && kn < entry.actB - KNOT_EPS) breaks.push(kn);
     }
     breaks.push(entry.actB);
     let rankSum = 0;
     for (let r = 0; r < breaks.length - 1; r++) {
       const u0 = breaks[r], u1 = breaks[r + 1];
-      if (!(u1 > u0 + 1e-4)) continue;
+      if (!(u1 > u0 + KNOT_EPS)) continue;
       const uMid = (u0 + u1) / 2;
-      const active = ordered.filter((e) => e.sa <= uMid && uMid <= e.actB);
+      const active = validOrdered.filter((e) => e.sa <= uMid && uMid <= e.actB);
       const stackRank = Math.max(0, active.indexOf(entry));
       const stackCount = Math.max(1, active.length);
       rankSum += stackRank;
@@ -346,4 +411,30 @@ export function partitionStackedRuns(rawEntries = []) {
     entry.avgRank = entry.subRuns.length ? rankSum / entry.subRuns.length : 0;
   }
   return { byIdx, ordered };
+}
+
+/**
+ * Compute normalized directional studio-light factor `[-1, 1]` from a 2.5D slice's outward wall normal
+ * against a top-left key light `(-0.82, -0.57)` for subtle depth separation along curved walls.
+ * @param {number} ogx0
+ * @param {number} ogy0
+ * @param {number} ogx1
+ * @param {number} ogy1
+ * @param {number} igx0
+ * @param {number} igy0
+ * @param {number} igx1
+ * @param {number} igy1
+ * @param {boolean} frontOuter
+ * @returns {number}
+ */
+export function computeSliceLightK(ogx0, ogy0, ogx1, ogy1, igx0, igy0, igx1, igy1, frontOuter) {
+  const omx = (ogx0 + ogx1) * 0.5;
+  const omy = (ogy0 + ogy1) * 0.5;
+  const imx = (igx0 + igx1) * 0.5;
+  const imy = (igy0 + igy1) * 0.5;
+  const nx = frontOuter ? (omx - imx) : (imx - omx);
+  const ny = frontOuter ? (omy - imy) : (imy - omy);
+  const len = Math.hypot(nx, ny);
+  if (!(len > 1e-4)) return 0;
+  return clamp((nx * -0.82 + ny * -0.57) / len, -1, 1);
 }

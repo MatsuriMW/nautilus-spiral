@@ -76,7 +76,7 @@ export function renderCompareView(wrapEl, state, plugin, callbacks) {
   const phases = state.phases || [];
 
   const modesBar = wrapEl.createDiv({ cls: "naut-ov-subbar naut-ov-cmp-modes" });
-  const modeSeg = modesBar.createSpan({ cls: "naut-ov-seg" });
+  const modeSeg = modesBar.createSpan({ cls: "naut-seg-ctrl" });
   for (const m of CMP_MODES) {
     const disabled = (m.id === "exp" && !exps.length)
       || (m.id === "ctx" && !ctxs.length)
@@ -152,8 +152,8 @@ export function renderCompareView(wrapEl, state, plugin, callbacks) {
   const cmpSum = computeCompareSummary(sets.A, sets.B, state.meta, plugin.settings);
   drawDeltaPolar(svgD, cmpSum, sets.an, sets.bn);
 
-  const tblWrap = bottomGrid.createDiv({ cls: "naut-ov-cmp-tbl-wrap" });
-  const tbl = tblWrap.createEl("table", { cls: "naut-ov-cmp-table" });
+  const tblWrap = bottomGrid.createDiv({ cls: "naut-table-wrap" });
+  const tbl = tblWrap.createEl("table", { cls: "naut-table" });
   const theadRow = tbl.createEl("tr");
   theadRow.createEl("th", { text: "" });
   theadRow.createEl("th", { text: sets.an });

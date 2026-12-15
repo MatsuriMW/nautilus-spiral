@@ -30,12 +30,12 @@ export function mountStreamSettingsPopover({
 }) {
   const wrap = parent.createDiv({ cls: "naut-ov-stream-pop-wrap" });
   const triggerBtn = wrap.createEl("button", {
-    cls: "naut-ov-mini-btn naut-ov-stream-set-btn",
+    cls: "naut-mini-btn naut-ov-stream-set-btn",
     text: t("overview.stream_settings_btn"),
     attr: { type: "button", "aria-expanded": "false" },
   });
 
-  const pop = wrap.createDiv({ cls: "naut-ov-stream-pop is-hidden" });
+  const pop = wrap.createDiv({ cls: "naut-popover naut-ov-stream-pop is-hidden" });
   let isOpen = false;
   let skinBtns = [];
   let baseBtns = [];
@@ -74,7 +74,7 @@ export function mountStreamSettingsPopover({
   // Row 1: Style (Galaxy / Ink)
   const skinRow = pop.createDiv({ cls: "naut-ov-stream-pop-row" });
   skinRow.createSpan({ cls: "naut-ov-stream-pop-lbl", text: t("overview.stream_style_lbl") });
-  const skinSeg = skinRow.createSpan({ cls: "naut-ov-seg" });
+  const skinSeg = skinRow.createSpan({ cls: "naut-seg-ctrl" });
   skinBtns = STREAM_SKINS.map((sk) => {
     const [labelKey, tipKey] = SKIN_LABEL_KEYS[sk];
     const btn = skinSeg.createEl("button", {
@@ -93,7 +93,7 @@ export function mountStreamSettingsPopover({
   // Row 2: Baseline
   const baseRow = pop.createDiv({ cls: "naut-ov-stream-pop-row" });
   baseRow.createSpan({ cls: "naut-ov-stream-pop-lbl", text: t("overview.stream_baseline_lbl") });
-  const baseSeg = baseRow.createSpan({ cls: "naut-ov-seg" });
+  const baseSeg = baseRow.createSpan({ cls: "naut-seg-ctrl" });
   baseBtns = STREAM_BASELINES.map((bs) => {
     const [labelKey, tipKey] = BASELINE_LABEL_KEYS[bs];
     const btn = baseSeg.createEl("button", {

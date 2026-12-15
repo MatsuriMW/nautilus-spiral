@@ -1,7 +1,7 @@
 import { t } from "../../i18n/index.js";
 import { winLen } from "../../core/overview.js";
 import { CYCLE_25D_R0 } from "../../core/cycle-25d.js";
-import { clamp } from "../../core/projection-25d.js";
+import { clamp, computeSliceLightK, liftCssColorHsl } from "../../core/projection-25d.js";
 import {
   DIAL_3D_CENTER,
   DIAL_3D_R_IN_2D,
@@ -29,8 +29,8 @@ import { readNautTheme } from "../theme-tokens.js";
 /** Read CSS theme tokens and precompute 2.5D prism shade ramps for the Overview dial. */
 export function readOverviewDialPalette(win, dialWrap) {
   const {
-    cs, bg, border, text, muted, faint, shade, task, main, kwDone, done, event, game, ai, orange,
-    proj: projRaw, projOther,
+    cs, bg, border, track, text, muted, faint, light, shade, contactShadow, task, main, kwDone, done, event, game, ai, orange,
+    proj: projRaw, projOther, themeId, isDarkSurface, material,
   } = readNautTheme(dialWrap, win);
   const kindBase = {
     main: mixCssColors(main, kwDone, 0.45),
@@ -41,21 +41,38 @@ export function readOverviewDialPalette(win, dialWrap) {
     ai,
     orange,
   };
-  const makeDim = (col) => makePrismShades(mixCssColors(col, bg, 0.22), bg, mixCssColors(col, border, 0.35));
+  const faceMix = material?.overviewMix ?? 0.88;
+  const satBoost = material?.overviewSatBoost ?? 0.16;
+  const lightBoost = material?.overviewLightBoost ?? 0.11;
+  const ovMat = {
+    ...material,
+    wallOut: material?.overviewWallOut ?? 0.84,
+    wallIn: material?.overviewWallIn ?? 0.72,
+    wallCap: material?.overviewWallCap ?? 0.78,
+  };
+  const makeFace = (col) => {
+    const vivid = liftCssColorHsl(col, satBoost, lightBoost);
+    return makePrismShades(mixCssColors(vivid, bg, faceMix), bg, shade, { light, flatStroke: vivid, material: ovMat });
+  };
+  const makeDim = (col) => makePrismShades(mixCssColors(col, bg, 0.22), bg, shade, { light, flatStroke: col, dimmed: true, material });
   const kindEntries = Object.entries(kindBase);
-  const kindPrisms = Object.fromEntries(kindEntries.map(([k, col]) => [k, makePrismShades(col, bg, shade)]));
+  const kindPrisms = Object.fromEntries(kindEntries.map(([k, col]) => [k, makeFace(col)]));
   const dimKindPrisms = Object.fromEntries(kindEntries.map(([k, col]) => [k, makeDim(col)]));
-  const projPrisms = projRaw.map((col) => makePrismShades(col, bg, shade));
+  const projPrisms = projRaw.map((col) => makeFace(col));
   const dimProjPrisms = projRaw.map((col) => makeDim(col));
-  const projOtherPrism = makePrismShades(projOther, bg, shade);
+  const projOtherPrism = makeFace(projOther);
   const dimProjOtherPrism = makeDim(projOther);
   const dimKindColors = Object.fromEntries(kindEntries.map(([k, col]) => [k, mixCssColors(col, bg, 0.28)]));
   const dimProj = projRaw.map((col) => mixCssColors(col, bg, 0.28));
   const dimProjOther = mixCssColors(projOther, bg, 0.28);
   return {
-    bg, border, text, muted, faint, task, ...kindBase, proj: projRaw, projOther,
+    bg, border, track, contactShadow, text, muted, faint, task, ...kindBase, proj: projRaw, projOther,
     kindPrisms, dimKindPrisms, projPrisms, dimProjPrisms, projOtherPrism, dimProjOtherPrism,
     dimKindColors, dimProj, dimProjOther,
+    themeId,
+    isDarkSurface,
+    ridgeAlpha: material?.ridgeAlpha ?? 0.85,
+    ridgeBackAlpha: Math.min(0.36, material?.ridgeBackAlpha ?? 0.34),
     font: resolveCanvasFontFamily(cs),
   };
 }
@@ -204,15 +221,15 @@ export function renderOverview25dFrame({
       ctx.save();
       ctx.translate(0, 10 * morph * cam.zoom);
       traceRibbon(mesh.trackRibbon);
-      ctx.fillStyle = pal.border;
-      ctx.globalAlpha = 0.20 * morph;
+      ctx.fillStyle = pal.contactShadow || pal.border;
+      ctx.globalAlpha = 0.28 * morph;
       ctx.fill();
       ctx.restore();
     }
 
     traceRibbon(mesh.trackRibbon);
-    ctx.globalAlpha = 0.30;
-    ctx.fillStyle = pal.border;
+    ctx.globalAlpha = 0.36;
+    ctx.fillStyle = pal.track || pal.border;
     ctx.fill();
     ctx.globalAlpha = 0.78;
     ctx.strokeStyle = pal.border;
@@ -520,7 +537,10 @@ export function renderOverview25dFrame({
       ent.igx0 = igx0; ent.igy0 = igy0; ent.igx1 = igx1; ent.igy1 = igy1;
       ent.zb0 = zb0; ent.zb1 = zb1;
       ent.zt0 = zt0; ent.zt1 = zt1;
-      ent.frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+      const frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+      const lightK = computeSliceLightK(ogx0, ogy0, ogx1, ogy1, igx0, igy0, igx1, igy1, frontOuter);
+      ent.frontOuter = frontOuter;
+      ent.sunIdx = Math.min(4, Math.max(0, Math.round((lightK + 1) * 2)));
       ent.sortY = (ogy0 + ogy1 + igy0 + igy1) * 0.25;
       ent.zBotAvg = run.zBot ? (run.zBot[i] + run.zBot[i + 1]) * 0.5 * growAlpha : 0;
       ent.zAvg = (run.zTop[i] + run.zTop[i + 1]) * 0.5 * growAlpha;
@@ -602,12 +622,14 @@ export function renderOverview25dFrame({
 
     ctx.globalAlpha = sl.alpha;
     if (hasWall) {
+      const wallOut = pr.wallOutShades?.[sl.sunIdx] || pr.wallOut;
+      const wallIn = pr.wallInShades?.[sl.sunIdx] || pr.wallIn;
       if (sl.capStart) fillQuad(ctx, sl.ogx0, oby0, sl.igx0, iby0, sl.igx0, ity0, sl.ogx0, oty0, pr.wallCap);
       if (sl.capEnd) fillQuad(ctx, sl.ogx1, oby1, sl.igx1, iby1, sl.igx1, ity1, sl.ogx1, oty1, pr.wallCap);
       if (sl.frontOuter) {
-        fillQuad(ctx, sl.ogx0, oby0, sl.ogx1, oby1, sl.ogx1, oty1, sl.ogx0, oty0, pr.wallOut, pr.wallOut, swWall);
+        fillQuad(ctx, sl.ogx0, oby0, sl.ogx1, oby1, sl.ogx1, oty1, sl.ogx0, oty0, wallOut, wallOut, swWall);
       } else {
-        fillQuad(ctx, sl.igx0, iby0, sl.igx1, iby1, sl.igx1, ity1, sl.igx0, ity0, pr.wallIn, pr.wallIn, swWall);
+        fillQuad(ctx, sl.igx0, iby0, sl.igx1, iby1, sl.igx1, ity1, sl.igx0, ity0, wallIn, wallIn, swWall);
       }
     }
     const shadeIdx = Math.min(4, Math.max(0, Math.round(Math.min(1, sl.zAvg / maxZ) * 4)));
@@ -615,15 +637,15 @@ export function renderOverview25dFrame({
     fillQuad(ctx, sl.ogx0, oty0, sl.ogx1, oty1, sl.igx1, ity1, sl.igx0, ity0, topCol, topCol, swTop);
     if (hasWall) {
       if (!sl.isDim && !isMoving) {
-        ctx.globalAlpha = sl.alpha * 0.20;
+        ctx.globalAlpha = sl.alpha * (pal.ridgeBackAlpha ?? 0.34);
         if (sl.frontOuter) strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, pr.ridgeBack, swTop);
         else strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, pr.ridgeBack, swTop);
       }
-      ctx.globalAlpha = sl.alpha * (sl.isDim ? 0.35 : 0.62);
+      ctx.globalAlpha = sl.alpha * (sl.isDim ? 0.42 : (pal.ridgeAlpha ?? 0.85));
       if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, pr.ridge, swRidge);
       else strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, pr.ridge, swRidge);
       if (sl.hasSeam) {
-        ctx.globalAlpha = sl.alpha * (sl.isDim ? 0.22 : 0.42);
+        ctx.globalAlpha = sl.alpha * (sl.isDim ? 0.22 : 0.48);
         if (sl.frontOuter) strokeLine(ctx, sl.ogx0, oby0, sl.ogx1, oby1, pal.bg, 0.65 * cam.zoom);
         else strokeLine(ctx, sl.igx0, iby0, sl.igx1, iby1, pal.bg, 0.65 * cam.zoom);
       }

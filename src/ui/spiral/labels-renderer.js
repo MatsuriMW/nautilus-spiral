@@ -1,7 +1,8 @@
 import { fallbackSpiralMeasure, truncText } from "../../core/spiral-math.js";
 import { clockRange, dur } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
-import { bindInteractiveItemEvents } from "./menus.js";
+import { bindInteractiveItemEvents } from "../item-interactions.js";
+import { toneAttrFromClass } from "../theme-tokens.js";
 
 /**
  * Create a DOM-backed SVG text width measurer for outer spiral labels.
@@ -73,37 +74,27 @@ export function renderSpiralLabels({
       svgEl("rect", { x: lb.x, y: lb.y, width: lb.w, height: lb.h, class: "naut-label-box" }, labelsG);
     }
     const dirCls = lb.atVertex ? "is-vertex" : lb.onLeft ? "is-left" : "is-right";
+    const lblTone = toneAttrFromClass(lb.toneCls);
     const g = svgEl("g", {
-      class: `naut-label-group ${lb.toneCls}${lb.done ? " is-done" : ""}${lb.compact ? " is-compact" : ""} ${dirCls}`,
+      class: `naut-label-group naut-label-item ${lb.toneCls}${lb.done ? " is-done" : ""}${lb.compact ? " is-compact" : ""} ${dirCls}`,
+      ...(lblTone ? { "data-naut-tone": lblTone } : {}),
     }, labelsG);
     if (lb.color) g.style.setProperty("--naut-tone", lb.color);
+    svgEl("path", { d: lb.pathD, class: "naut-link-halo" }, g);
     svgEl("path", { d: lb.pathD, class: "naut-link-line" }, g);
     svgEl("circle", { cx: lb.anchorX.toFixed(1), cy: lb.anchorY.toFixed(1), r: 2.0, class: "naut-link-dot" }, g);
     const body = svgEl("g", { class: "naut-label-body" }, g);
-    if (lb.atVertex) {
-      svgEl("rect", {
-        x: (lb.x + lb.w / 2 - 8).toFixed(1),
-        y: (lb.sinA < 0 ? lb.y + lb.h - 2 : lb.y).toFixed(1),
-        width: "16",
-        height: "2",
-        rx: "1",
-        class: "naut-label-bar",
-      }, body);
-    } else {
-      svgEl("rect", {
-        x: (lb.onLeft ? lb.x + lb.w - 2.2 : lb.x).toFixed(1),
-        y: (lb.y + Math.round((lb.compact ? 2.5 : 3) * fontScale)).toFixed(1),
-        width: "2.2",
-        height: String(Math.round((lb.compact ? 11 : 21) * fontScale)),
-        rx: "1.1",
-        class: "naut-label-bar",
-      }, body);
-    }
-    const tx = lb.atVertex ? lb.x + lb.w / 2 : (lb.onLeft ? lb.x + lb.w - 6 : lb.x + 6);
-    const ta = lb.atVertex ? "middle" : (lb.onLeft ? "end" : "start");
-    const titleY = lb.atVertex
-      ? (lb.compact ? lb.y + lb.h / 2 : (lb.sinA < 0 ? lb.y + 6.5 * fontScale : lb.y + 9.5 * fontScale))
-      : (lb.compact ? lb.y + lb.h / 2 : lb.y + 7.5 * fontScale);
+    svgEl("rect", {
+      x: (!lb.atVertex && lb.onLeft ? lb.x + lb.w - 2.2 : lb.x).toFixed(1),
+      y: (lb.y + Math.round((lb.compact ? 2.5 : 3) * fontScale)).toFixed(1),
+      width: "2.2",
+      height: String(Math.round((lb.compact ? 11 : 21) * fontScale)),
+      rx: "1.1",
+      class: "naut-label-bar",
+    }, body);
+    const tx = !lb.atVertex && lb.onLeft ? lb.x + lb.w - 6 : lb.x + 6;
+    const ta = !lb.atVertex && lb.onLeft ? "end" : "start";
+    const titleY = lb.compact ? lb.y + lb.h / 2 : lb.y + 7.5 * fontScale;
     const txt = svgEl("text", {
       x: tx.toFixed(1),
       y: titleY.toFixed(1),

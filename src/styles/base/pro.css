@@ -1,0 +1,90 @@
+/* 跨视图共享 Pro 授权卡片、锁屏面板与状态胶囊 */
+
+.naut-rev-pro-pill {
+  font: inherit;
+  font-size: var(--naut-font-xs);
+  color: var(--naut-text-muted);
+  border: 1px solid var(--naut-border);
+  border-radius: 999px;
+  padding: 2px 9px;
+  background: var(--naut-bg-2);
+  box-shadow: none;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+.naut-rev-pro-pill:hover {
+  border-color: var(--naut-text-faint);
+  color: var(--naut-text);
+  background: var(--naut-hover-bg);
+}
+.naut-rev-pro-pill.is-active {
+  color: var(--naut-pro-sage);
+  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));
+  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));
+  font-weight: 600;
+}
+.naut-rev-pro-pill.is-locked {
+  color: var(--naut-text-muted);
+  border-color: var(--naut-border);
+  background: var(--naut-hover-bg);
+  font-weight: 500;
+}
+
+.naut-pro-lock {
+  max-width: 540px;
+  margin: 32px auto;
+  padding: 20px 22px;
+  border: 1px solid var(--naut-border);
+  border-radius: 12px;
+  background: var(--naut-bg-2);
+}
+.naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }
+.naut-pro-lock-desc { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; }
+.naut-pro-lock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.naut-pro-card {
+  padding: 12px 14px;
+  border: 1px solid var(--naut-border);
+  border-radius: 10px;
+  background: var(--naut-bg-2);
+  margin-bottom: 12px;
+}
+.naut-pro-badge {
+  display: inline-block;
+  font-size: var(--naut-font-xs);
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--naut-border);
+  color: var(--naut-text-muted);
+  background: var(--naut-bg);
+  margin-bottom: 6px;
+}
+.naut-pro-badge.is-active {
+  color: var(--naut-pro-sage);
+  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));
+  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));
+  font-weight: 600;
+}
+.naut-pro-badge.is-locked {
+  color: var(--naut-text-muted);
+  border-color: var(--naut-border);
+  background: var(--naut-hover-bg);
+  font-weight: 600;
+}
+.naut-pro-status { font-size: var(--naut-font-sm); color: var(--naut-text); line-height: 1.5; }
+.naut-pro-terms { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-top: 6px; line-height: 1.5; }
+.naut-pro-lbl { font-size: var(--naut-font-xs); font-weight: 600; color: var(--naut-text-muted); margin-bottom: 4px; }
+.naut-pro-input {
+  width: 100%;
+  font-family: var(--naut-font-mono);
+  font-size: var(--naut-font-xs);
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--naut-border);
+  background: var(--naut-bg);
+  color: var(--naut-text);
+  resize: vertical;
+}
+.naut-pro-msg { min-height: 18px; font-size: var(--naut-font-xs); color: var(--naut-orange); margin-bottom: 6px; }
+.naut-pro-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.naut-pro-spacer { flex: 1; }

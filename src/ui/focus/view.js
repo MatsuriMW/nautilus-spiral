@@ -1,10 +1,11 @@
 import { t } from "../../i18n/index.js";
 import { FOCUS_LEFT_X, FOCUS_RIGHT_X, FOCUS_SPAN_MIN } from "../../core/focus-now.js";
 import { fallbackSpiralMeasure, truncateSpiralText } from "../../core/spiral-math.js";
+import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "../agent-hover-card.js";
+import { format25dMomentSub } from "../canvas-25d-primitives.js";
 import { bindContextMenu, ensureSpiralDefs, svgEl } from "../dom-helpers.js";
-import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "../spiral/agent-hover-card.js";
-import { bindInteractiveItemEvents } from "../spiral/menus.js";
-import { format25dMomentSub } from "../spiral/orbit-3d.js";
+import { bindInteractiveItemEvents } from "../item-interactions.js";
+import { resolveToneAttr, toneAttrFromClass } from "../theme-tokens.js";
 
 function fitSvgTextFallback(el, text, maxPx, kind = "title") {
   const s = String(text ?? "");
@@ -70,7 +71,11 @@ export function renderFocusNowSection({
     backBtn.onclick = () => view.exitFocus?.();
   }
   const hl = focusModel.headline;
-  const hlDot = headlineEl.createSpan({ cls: `naut-focus-hl-dot ${hl.toneCls || "is-task"}` });
+  const hlTone = toneAttrFromClass(hl.toneCls || "is-task");
+  const hlDot = headlineEl.createSpan({
+    cls: `naut-focus-hl-dot ${hl.toneCls || "is-task"}`,
+    ...(hlTone ? { attr: { "data-naut-tone": hlTone } } : {}),
+  });
   if (hl.color) hlDot.style.setProperty("--naut-tone", hl.color);
   const hlText = headlineEl.createSpan({ cls: "naut-focus-hl-text", text: hl.text });
   if (hl.item) {
@@ -85,8 +90,12 @@ export function renderFocusNowSection({
   const vb = focusModel.viewBox;
   const svg = svgEl("svg", {
     viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}`,
+    "data-naut-export-pro": "1",
     class: "naut-svg naut-focus-svg" + (focusModel.depth25d ? " is-25d" : ""),
   }, stage);
+  stage.addEventListener("click", (e) => {
+    if (e.target?.closest?.(".naut-focus-slot, .naut-focus-bar, .naut-focus-card")) plugin?.sound?.("tick");
+  });
 
   const hoverController = createHoverController({ root, hover, getSvg: () => svg, view });
   const { hov } = hoverController;
@@ -175,9 +184,11 @@ export function renderFocusNowSection({
   }
   if (focusModel.spotlight) {
     const sp = focusModel.spotlight;
+    const spTone = toneAttrFromClass(sp.toneCls || "is-task");
     const spEl = svgEl("rect", {
       x: sp.x0, y: sp.y, width: Math.max(4, sp.x1 - sp.x0), height: 2.2, rx: 1.1,
       class: `naut-focus-spotlight ${sp.toneCls || "is-task"}`,
+      ...(spTone ? { "data-naut-tone": spTone } : {}),
     }, baseG);
     if (sp.color) spEl.style.setProperty("--naut-tone", sp.color);
   }
@@ -297,7 +308,11 @@ export function renderFocusNowSection({
         + (seg.worked ? " is-worked" : "")
         + (seg.done ? " is-done" : "")
         + (seg.isDim ? " is-focus-dim" : "");
-      const g = svgEl("g", { class: gCls }, segsG);
+      const gTone = toneAttrFromClass(seg.toneCls) || resolveToneAttr(seg.cls, { allowDoneTone: true });
+      const g = svgEl("g", {
+        class: gCls,
+        ...(gTone ? { "data-naut-tone": gTone } : {}),
+      }, segsG);
       if (seg.calColor) g.style.setProperty("--naut-tone", seg.calColor);
 
       if (seg.flatSlab) {
@@ -317,12 +332,14 @@ export function renderFocusNowSection({
       }
       bindSegActions(g, seg);
     } else {
+      const barTone = toneAttrFromClass(seg.toneCls) || resolveToneAttr(seg.cls, { allowDoneTone: false });
       const bar = svgEl("rect", {
         x: seg.x, y: seg.y, width: seg.w, height: seg.h, rx: 2.5,
         class: `naut-focus-bar ${seg.cls} ${seg.toneCls || ""}`
           + (seg.worked ? " is-worked" : "")
           + (seg.done ? " is-done" : "")
           + (seg.isDim ? " is-focus-dim" : ""),
+        ...(barTone ? { "data-naut-tone": barTone } : {}),
       }, segsG);
       if (seg.calColor) bar.style.fill = seg.calColor;
       hov(bar, seg.hoverTime, seg.hoverText, seg.hoverSub);
@@ -348,8 +365,10 @@ export function renderFocusNowSection({
     pendingTextFits.push([el, text, maxPx, kind]);
   };
   for (const card of focusModel.cards) {
+    const cardTone = toneAttrFromClass(card.toneCls);
     const cg = svgEl("g", {
-      class: `naut-focus-card ${card.toneCls}${card.isHero ? " is-hero" : ""}${card.isContext ? " is-context" : ""}${card.isCurrent ? " is-current" : ""}${card.isPast ? " is-past" : ""}${card.done ? " is-done" : ""}`,
+      class: `naut-focus-card naut-label-item ${card.toneCls}${card.isHero ? " is-hero" : ""}${card.isContext ? " is-context" : ""}${card.isCurrent ? " is-current" : ""}${card.isPast ? " is-past" : ""}${card.done ? " is-done" : ""}`,
+      ...(cardTone ? { "data-naut-tone": cardTone } : {}),
     }, cardsG);
     if (card.color) cg.style.setProperty("--naut-tone", card.color);
 
@@ -441,4 +460,14 @@ export function renderFocusNowSection({
   if (!deferTextMeasure) refineText();
 
   return { stage, svg, refineText };
+}
+
+export function renderFocusRestToggle({ root, open, restCount, onToggle }) {
+  const restBtn = root.createEl("button", {
+    cls: "naut-focus-more-btn" + (open ? " is-open" : ""),
+    text: open ? `${t("spiral.focus_hide_rest")} ▾` : `${t("spiral.focus_show_rest_tpl", { v0: restCount })} ▸`,
+    attr: { type: "button" },
+  });
+  restBtn.onclick = onToggle;
+  return restBtn;
 }

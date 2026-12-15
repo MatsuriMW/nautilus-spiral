@@ -12,6 +12,7 @@ import { assessAgentDeckReviewReadiness, extractDeckProjectRegistry, normalizePr
  * @property {string} [imported]
  * @property {boolean} [_fromDeck]
  * @property {Record<string, string>} [deckBlockKeys]
+ * @property {Record<string, string>} [crossDaySids]
  */
 
 /**
@@ -47,9 +48,10 @@ import { assessAgentDeckReviewReadiness, extractDeckProjectRegistry, normalizePr
  * @property {Record<string, Record<string, any>>} sessionMeta
  * @property {Record<string, any> | null} journalPolicy
  * @property {Record<string, any> | null} [projectRegistry]
+ * @property {Record<string, string>} [shortSids]
  */
 
-function attachCrossDayBlockKeys(days, autoLogState) {
+function attachCrossDayBlockKeys(days, autoLogState, shortSids = null) {
   const crossDay = new Map();
   const fallbackBlocks = new Map();
   for (const [, state] of Object.entries(autoLogState || {}).sort(([a], [b]) => a.localeCompare(b))) {
@@ -64,28 +66,31 @@ function attachCrossDayBlockKeys(days, autoLogState) {
       }
     }
   }
-  if (fallbackBlocks.size) {
-    const dayCounts = new Map();
-    for (const d of Object.values(days || {})) {
-      if (!d?.list?.length) continue;
-      const seenDay = new Set();
-      for (const { sid } of d.list) {
-        if (!sid || !fallbackBlocks.has(sid) || seenDay.has(sid)) continue;
-        seenDay.add(sid);
-        dayCounts.set(sid, (dayCounts.get(sid) || 0) + 1);
-      }
-    }
-    for (const [sid, blockId] of fallbackBlocks.entries()) {
-      if (!crossDay.has(sid) && (dayCounts.get(sid) || 0) >= 2) {
-        crossDay.set(sid, blockId);
-      }
+  const dayCounts = new Map();
+  for (const d of Object.values(days || {})) {
+    if (!d?.list?.length) continue;
+    const seenDay = new Set();
+    for (const { sid } of d.list) {
+      if (!sid || seenDay.has(sid)) continue;
+      seenDay.add(sid);
+      dayCounts.set(sid, (dayCounts.get(sid) || 0) + 1);
     }
   }
-  if (!crossDay.size) return;
+  for (const [sid, blockId] of fallbackBlocks.entries()) {
+    if (!crossDay.has(sid) && (dayCounts.get(sid) || 0) >= 2) {
+      crossDay.set(sid, blockId);
+    }
+  }
+  const crossSids = new Set(crossDay.keys());
+  for (const [sid, count] of dayCounts.entries()) {
+    if (count >= 2) crossSids.add(sid);
+  }
+  if (!crossSids.size) return;
   for (const d of Object.values(days || {})) {
     if (!d) continue;
     for (const { sid } of d.list || []) {
       if (crossDay.has(sid)) (d.deckBlockKeys ??= {})[sid] = crossDay.get(sid);
+      if (crossSids.has(sid)) (d.crossDaySids ??= {})[sid] = String(shortSids?.[sid] || "");
     }
   }
 }
@@ -164,7 +169,7 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     if (!snap || !snap.days) { this._snapMemo = { deck, fn, settings: deck.settings, format, at: now, value: null }; return null; }
     const days = {};
     for (const [k, d] of Object.entries(snap.days)) if (d) days[k] = { ...d, _fromDeck: true };
-    attachCrossDayBlockKeys(days, deck.settings?.autoLogState);
+    attachCrossDayBlockKeys(days, deck.settings?.autoLogState, snap.shortSids);
     const value = { days, _fromDeck: true, agents: snap.agents || {}, enabledAgents: snap.enabledAgents || [] };
     this._snapMemo = { deck, fn, settings: deck.settings, format, at: now, value };
     return value;
@@ -315,7 +320,7 @@ export class ReadOnlySnapshotAgentDeckAdapter extends AgentDeckAdapter {
     for (const [k, d] of Object.entries(this._snap.days)) {
       if (d) days[k] = { ...d, _fromDeck: true };
     }
-    attachCrossDayBlockKeys(days, this._snap.autoLogState);
+    attachCrossDayBlockKeys(days, this._snap.autoLogState, this._snap.shortSids);
     return {
       days,
       _fromDeck: true,

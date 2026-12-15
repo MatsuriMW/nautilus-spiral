@@ -20,16 +20,16 @@ export const NAUTILUS_SPIRAL_DESIGN_CONFIG = {
   importantCaps: {},
   edgeHighlightCaps: {},
   uppercaseCaps: {
-    "styles/views/spiral.css": 1, // .naut-sec
+    "styles/base/primitives.css": 1, // .naut-sec
     "styles.css": 1, // .naut-sec
   },
   gradientCaps: {
-    "styles/views/modals.css": 1, // .naut-st-day-fill
+    "styles/views/status-modal.css": 1, // .naut-st-day-fill
     "styles/views/editor.css": 1, // .naut-main-slider track (--naut-ai-antigravity-grad is a token in tokenFiles)
     "styles.css": 2,
   },
   chromaticColorCaps: {
-    "styles/views/settings.css": 2, // .naut-bad-input border & focus ring
+    "styles/base/primitives.css": 2, // .naut-bad-input border & focus ring
     "styles.css": 2,
   },
 };
@@ -129,10 +129,14 @@ export function extractCssDeclarations(source) {
     const prop = trimmed.slice(0, colon).trim();
     const value = trimmed.slice(colon + 1).trim();
     if (!/^(?:--[a-zA-Z0-9_-]+|-?[a-zA-Z][a-zA-Z0-9-]*)$/.test(prop)) return;
+    const selectorParts = blockStack.filter((b) => b.header && !b.header.startsWith("@")).map((b) => b.header);
+    const mediaParts = blockStack.filter((b) => b.mediaHeader).map((b) => b.mediaHeader);
     decls.push({
       prop: prop.toLowerCase(),
       value,
       line: stmtStartLine,
+      selector: selectorParts.join(" "),
+      media: mediaParts.join(" && "),
       inPrintMedia: blockStack.some((b) => b.isPrint),
       inReducedMotion: blockStack.some((b) => b.isReducedMotion),
     });
@@ -180,6 +184,8 @@ export function extractCssDeclarations(source) {
         const header = buf.trim();
         buf = "";
         blockStack.push({
+          header,
+          mediaHeader: /^@media\b/i.test(header) ? header : "",
           isPrint: /^@media\b/i.test(header) && /\bprint\b/i.test(header),
           isReducedMotion: /^@media\b/i.test(header) && /prefers-reduced-motion\s*:\s*reduce/i.test(header),
         });
@@ -443,8 +449,27 @@ export function checkCssDesignRules(cssFilesByRel, config = NAUTILUS_SPIRAL_DESI
         }
       }
     }
-    for (const { prop, value, line, inPrintMedia, inReducedMotion } of decls) {
+    for (const { prop, value, line, selector = "", inPrintMedia, inReducedMotion } of decls) {
       const loc = `${filePrefix}${rel}:${line}`;
+
+      // 0a. no-raw-surface-mix & selector-aware 3D highlight guard on view & stage stylesheets
+      if ((rel.startsWith("styles/views/") || rel === "styles/base/stage-timeline.css") && /\bcolor-mix\(/i.test(value)) {
+        const isSurfaceSel = /\.naut-(?:seg(?:-3d)?|3d-(?:wall-(?:out|in|cap)|ridge)|ov-seg|focus-bar)\b/.test(selector)
+          && !/:hover|\.is-hot|\.is-occluding/.test(selector);
+        if (isSurfaceSel && !isSuppressed(line, "no-raw-surface-mix")) {
+          const noVars = stripVarFallbacks(value);
+          if (/var\(\s*--naut-(?:tone|seg-face|seg-col)\b/i.test(noVars) && /\b\d+(?:\.\d+)?%/.test(noVars)) {
+            errors.push(`${loc} [no-raw-surface-mix] Use --naut-3d-* / --naut-seg-* mix tokens in ${selector || rel} instead of hardcoded "%".`);
+          }
+        }
+        const isHighlightSel = /\.naut-3d-(?:top|ridge)\b/.test(selector) && !/\.naut-3d-ridge-back\b/.test(selector);
+        if (isHighlightSel && !isSuppressed(line, "no-bg-as-3d-highlight")) {
+          const noVars = stripVarFallbacks(value);
+          if (!/var\(\s*--naut-3d-light\b/i.test(noVars) || /,\s*var\(\s*--naut-bg\s*\)\s*\)/i.test(noVars)) {
+            errors.push(`${loc} [no-bg-as-3d-highlight] ${selector || rel} must lift highlights toward var(--naut-3d-light), not var(--naut-bg) (breaks dark mode).`);
+          }
+        }
+      }
 
       // 1. no-literal-font-family
       if ((prop === "font-family" || prop === "font") && !config.fontFamilyAllowFiles?.has(rel)) {
@@ -712,6 +737,216 @@ export function checkJsInlineDesignSlop(jsFilesByRel, config = NAUTILUS_SPIRAL_D
   return errors;
 }
 
+const THEME_NUM_RE = /^\s*(-?\d+(?:\.\d+)?)(%?)\s*$/;
+const MATERIAL_KEYS = [
+  ["lightHex", "--naut-3d-light", "hex"],
+  ["shadeHex", "--naut-3d-shade", "hex"],
+  ["planMix", "--naut-seg-plan-mix", "pct"],
+  ["workedMix", "--naut-3d-worked-mix", "pct"],
+  ["doneMix", "--naut-3d-done-mix", "pct"],
+  ["wallOut", "--naut-3d-wall-out", "pct"],
+  ["wallIn", "--naut-3d-wall-in", "pct"],
+  ["wallCap", "--naut-3d-wall-cap", "pct"],
+];
+
+function evalStaticNode(node, env) {
+  if (!node) return undefined;
+  if (node.type === "Literal") return node.value;
+  if (node.type === "UnaryExpression" && node.operator === "-" && node.argument?.type === "Literal") {
+    return -Number(node.argument.value);
+  }
+  if (node.type === "Identifier" && env.has(node.name)) return env.get(node.name);
+  if (node.type === "CallExpression" && node.callee?.object?.name === "Object" && node.callee?.property?.name === "freeze") {
+    return evalStaticNode(node.arguments?.[0], env);
+  }
+  if (node.type === "ArrayExpression") return node.elements.map((el) => evalStaticNode(el, env));
+  if (node.type === "ObjectExpression") {
+    const out = {};
+    for (const p of node.properties || []) {
+      if (p.type !== "Property") continue;
+      const k = getPropertyKey(p.key, p.computed);
+      if (k != null) out[k] = evalStaticNode(p.value, env);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+function parseVisualThemesModule(source) {
+  const ast = espree.parse(source, { ecmaVersion: "latest", sourceType: "module" });
+  const env = new Map();
+  for (const stmt of ast.body || []) {
+    const decls = stmt.type === "ExportNamedDeclaration" ? stmt.declaration?.declarations : stmt.declarations;
+    for (const d of decls || []) {
+      if (d?.id?.type === "Identifier") env.set(d.id.name, evalStaticNode(d.init, env));
+    }
+  }
+  const ids = Array.isArray(env.get("VISUAL_THEME_IDS")) ? env.get("VISUAL_THEME_IDS") : [];
+  const defs = Array.isArray(env.get("VISUAL_THEMES")) ? env.get("VISUAL_THEMES") : [];
+  return { ids, byId: new Map(defs.map((d) => [d?.id, d])) };
+}
+
+function parseCssTokVal(raw, kind) {
+  if (raw == null) return null;
+  const s = String(raw).trim();
+  if (kind === "hex") return s.toLowerCase();
+  const m = THEME_NUM_RE.exec(s);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return m[2] === "%" ? n / 100 : n;
+}
+
+function collectTokenMap(decls, pred) {
+  const map = new Map();
+  for (const d of decls) {
+    if (pred(d)) map.set(d.prop, d.value);
+  }
+  return map;
+}
+
+/**
+ * Verify visual theme & 2D/2.5D continuity contracts across JS material presets, tokens.css, and view CSS/renderers.
+ */
+export function checkVisualThemeContracts({ cssFiles = {}, jsFiles = {} } = {}, { filePrefix = "src/" } = {}) {
+  const tokensCss = cssFiles["styles/base/tokens.css"];
+  const themesJs = jsFiles["core/visual-themes.js"];
+  if (!tokensCss || !themesJs) return [];
+  const errors = [];
+  const { ids, byId } = parseVisualThemesModule(themesJs);
+  const tokenDecls = extractCssDeclarations(tokensCss);
+
+  const paper = byId.get("paper");
+  const ink = byId.get("ink-dark");
+  const lightRoot = collectTokenMap(tokenDecls, (d) => !d.media && d.selector.includes(".naut-root") && !d.selector.includes("data-naut-theme") && !d.selector.includes(".theme-dark") && d.selector.startsWith(":where("));
+
+  // 1. Airy light paper bounds
+  if (!paper?.light || paper.light.workedMix < 0.44 || paper.light.workedMix > 0.58 || paper.light.doneMix < 0.58 || paper.light.doneMix > 0.72 || paper.light.planMix < 0.76 || paper.light.planMix > 0.92 || !(paper.light.wallOut > paper.light.wallCap && paper.light.wallCap > paper.light.wallIn)) {
+    errors.push(`${filePrefix}core/visual-themes.js [airy-paper-bounds] paper.light must preserve airy matte bounds (worked 0.44-0.58, done 0.58-0.72, plan 0.76-0.92, wallOut > wallCap > wallIn).`);
+  }
+  const lrWorked = parseCssTokVal(lightRoot.get("--naut-3d-worked-mix"), "pct");
+  const lrDone = parseCssTokVal(lightRoot.get("--naut-3d-done-mix"), "pct");
+  const lrPlan = parseCssTokVal(lightRoot.get("--naut-seg-plan-mix"), "pct");
+  if (lrWorked == null || lrWorked < 0.44 || lrWorked > 0.58 || lrDone == null || lrDone < 0.58 || lrDone > 0.72 || lrPlan == null || lrPlan < 0.76 || lrPlan > 0.92 || lightRoot.get("--naut-panel-bg")?.trim() !== "transparent") {
+    errors.push(`${filePrefix}styles/base/tokens.css [airy-paper-bounds] light root tokens must keep airy paper mix bounds and --naut-panel-bg: transparent.`);
+  }
+
+  // 2. Auto Dark/Light parity (`paper.dark === ink-dark.dark` + dark tokens across all 3 CSS paths)
+  const parityKeys = ["lightHex", "shadeHex", "planMix", "workedMix", "doneMix", "wallOut", "wallIn", "wallCap", "ridgeMix", "ridgeAlpha", "lightStrength"];
+  for (const k of parityKeys) {
+    if (!paper?.dark || !ink?.dark || paper.dark[k] !== ink.dark[k]) {
+      errors.push(`${filePrefix}core/visual-themes.js [auto-dark-parity] paper.dark.${k} must match ink-dark.dark.${k}.`);
+    }
+  }
+  const inkAttr = collectTokenMap(tokenDecls, (d) => !d.media && d.selector.includes('[data-naut-theme="ink-dark"]'));
+  const darkClass = collectTokenMap(tokenDecls, (d) => !d.media && /body\.theme-dark\s+:where\(/.test(d.selector));
+  const darkMedia = collectTokenMap(tokenDecls, (d) => d.media.includes("prefers-color-scheme") && d.selector.includes("body:not(.theme-light)") && !d.selector.includes("data-naut-theme") && !d.selector.includes("naut-theme-card") && d.selector.includes("data-type="));
+  for (const [label, map] of [["ink-dark", inkAttr], ["body.theme-dark", darkClass], ["@media dark", darkMedia]]) {
+    for (const req of ["--naut-panel-bg", "--naut-3d-light", "--naut-3d-worked-mix", "--naut-3d-done-mix", "--naut-track"]) {
+      if (!map.has(req)) errors.push(`${filePrefix}styles/base/tokens.css [auto-dark-parity] ${label} block must define ${req}.`);
+    }
+  }
+
+  // 3. Full-panel scope guard (themes must style entire panels, not just spiral boxes)
+  const scopeSelectors = new Set();
+  for (const d of tokenDecls) {
+    if ((/data-naut-theme="(?:ink-dark|parchment)"/.test(d.selector) || /body\.(?:theme-dark|:not\(\.theme-light\))\s+:where\(/.test(d.selector)) && !d.selector.includes("naut-theme-card")) {
+      scopeSelectors.add(d.selector);
+    }
+  }
+  for (const sel of scopeSelectors) {
+    if (!sel.includes(".naut-root") || !sel.includes(".naut-rev-root") || !sel.includes('data-type="nautilus-spiral"') || !sel.includes('data-type="nautilus-spiral-review"')) {
+      errors.push(`${filePrefix}styles/base/tokens.css [full-panel-theme-scope] theme selector "${sel.slice(0, 72)}..." must cover full panel roots (.naut-root, .naut-rev-root, and leaf data-types).`);
+    }
+  }
+  const primitivesCss = cssFiles["styles/base/primitives.css"];
+  if (primitivesCss && (!/\.naut-root[\s\S]*?var\(--naut-panel-bg\)/.test(primitivesCss) || !/\.naut-rev-root[\s\S]*?var\(--naut-panel-bg\)/.test(primitivesCss))) {
+    errors.push(`${filePrefix}styles/base/primitives.css [full-panel-theme-scope] primitives.css must bind .naut-root and .naut-rev-root to var(--naut-panel-bg).`);
+  }
+
+  // 4. Visual theme IDs + token sync with visual-themes.js
+  for (const id of ids) {
+    if (!tokensCss.includes(`.naut-theme-card.is-theme-${id}`)) {
+      errors.push(`${filePrefix}styles/base/tokens.css [theme-token-sync] missing swatch card token rule .naut-theme-card.is-theme-${id}.`);
+    }
+    if (id !== "paper" && !tokensCss.includes(`body[data-naut-theme="${id}"]`)) {
+      errors.push(`${filePrefix}styles/base/tokens.css [theme-token-sync] missing body[data-naut-theme="${id}"] token block.`);
+    }
+  }
+  const parchLight = collectTokenMap(tokenDecls, (d) => !d.media && d.selector.includes('body[data-naut-theme="parchment"]') && !d.selector.includes("theme-dark"));
+  const parchDark = collectTokenMap(tokenDecls, (d) => !d.media && d.selector.includes('body.theme-dark[data-naut-theme="parchment"]'));
+  const vividLight = collectTokenMap(tokenDecls, (d) => !d.media && d.selector.includes('body[data-naut-theme="vivid"]') && !d.selector.includes("theme-dark"));
+  const vividDark = collectTokenMap(tokenDecls, (d) => !d.media && d.selector.includes('body.theme-dark[data-naut-theme="vivid"]'));
+  const syncPairs = [
+    ["paper.light", paper?.light, lightRoot, MATERIAL_KEYS],
+    ["ink-dark", ink?.dark, inkAttr, MATERIAL_KEYS],
+    ["body.theme-dark", paper?.dark, darkClass, MATERIAL_KEYS],
+    ["parchment.light", byId.get("parchment")?.light, parchLight, MATERIAL_KEYS],
+    ["parchment.dark", byId.get("parchment")?.dark, parchDark, MATERIAL_KEYS],
+    ["vivid.light", byId.get("vivid")?.light, vividLight, MATERIAL_KEYS.slice(2)],
+    ["vivid.dark", byId.get("vivid")?.dark, vividDark, [...MATERIAL_KEYS, ["ridgeMix", "--naut-3d-ridge-mix", "pct"], ["ridgeAlpha", "--naut-3d-ridge-op", "num"]]],
+  ];
+  for (const [label, mat, tokMap, keys] of syncPairs) {
+    if (!mat) continue;
+    for (const [jsKey, cssVar, kind] of keys) {
+      const cssVal = parseCssTokVal(tokMap.get(cssVar), kind);
+      const jsVal = kind === "hex" ? String(mat[jsKey] || "").toLowerCase() : Number(mat[jsKey]);
+      if (cssVal == null || (kind === "hex" ? cssVal !== jsVal : Math.abs(cssVal - jsVal) > 1e-4)) {
+        errors.push(`${filePrefix}styles/base/tokens.css [theme-token-sync] ${label} ${cssVar} (${tokMap.get(cssVar) ?? "missing"}) out of sync with visual-themes.js (${mat[jsKey]}).`);
+      }
+    }
+  }
+
+  // 5. Seamless 2D <-> 2.5D CSS continuity
+  const stageCss = cssFiles["styles/base/stage-timeline.css"] || "";
+  const spiralCss = cssFiles["styles/views/spiral.css"] || "";
+  if (stageCss || spiralCss) {
+    const sDecls = extractCssDeclarations(`${stageCss}\n${spiralCss}`);
+    const has2dPlan = sDecls.some((d) => /\.naut-seg\b/.test(d.selector) && !d.selector.includes("-3d") && d.value.includes("--naut-seg-plan-mix"));
+    const has2dDone = sDecls.some((d) => /\.naut-seg\b/.test(d.selector) && d.selector.includes("naut-done") && d.value.includes("--naut-3d-done-mix"));
+    const has2dWorked = sDecls.some((d) => /\.naut-seg\b/.test(d.selector) && d.selector.includes("naut-worked") && d.value.includes("--naut-3d-worked-mix"));
+    const has3dWorked = sDecls.some((d) => d.selector.includes(".naut-seg-3d") && d.selector.includes("naut-worked") && d.value.includes("--naut-3d-worked-mix"));
+    const has3dDone = sDecls.some((d) => d.selector.includes(".naut-seg-3d") && d.selector.includes("naut-done") && d.value.includes("--naut-3d-done-mix"));
+    const hasMuddyWorked = sDecls.some((d) => /\.naut-seg\.naut-worked\b/.test(d.selector) && d.prop === "opacity");
+    const hasTrackTok = sDecls.some((d) => d.selector.trim() === ".naut-track" && d.prop === "stroke" && d.value.includes("var(--naut-track)"));
+    if (!has2dPlan || !has2dDone || !has2dWorked || !has3dWorked || !has3dDone || hasMuddyWorked || !hasTrackTok) {
+      errors.push(`${filePrefix}styles/base/stage-timeline.css [2d-25d-continuity] 2D and 2.5D segments/track must share --naut-track, --naut-seg-plan-mix, --naut-3d-worked-mix, and --naut-3d-done-mix without .naut-seg.naut-worked opacity muddying.`);
+    }
+  }
+  const ovCss = cssFiles["styles/views/overview-dial.css"];
+  if (ovCss) {
+    const oDecls = extractCssDeclarations(ovCss);
+    const hasOvSeg = oDecls.some((d) => d.selector.includes("naut-ov-seg") && d.prop === "stroke" && d.value.includes("--naut-3d-done-mix"));
+    const hasOvTrack = oDecls.some((d) => d.selector.includes(".naut-ov-cyc-track") && d.prop === "stroke" && d.value.includes("var(--naut-track)"));
+    if (!hasOvSeg || !hasOvTrack) {
+      errors.push(`${filePrefix}styles/views/overview-dial.css [2d-25d-continuity] overview-dial.css must style 2D segments via --naut-3d-done-mix and cycle tracks via var(--naut-track).`);
+    }
+  }
+  const focCss = cssFiles["styles/views/focus.css"];
+  if (focCss) {
+    const fDecls = extractCssDeclarations(focCss);
+    const hasFocTrack = fDecls.some((d) => d.selector.includes(".naut-focus-track") && d.prop === "fill" && d.value.includes("var(--naut-track)"));
+    const hasFocWorked = fDecls.some((d) => d.selector.includes(".naut-focus-bar.is-worked") && d.value.includes("--naut-3d-worked-mix"));
+    const hasFocDone = fDecls.some((d) => d.selector.includes(".naut-focus-bar.is-done") && d.value.includes("--naut-3d-done-mix"));
+    if (!hasFocTrack || !hasFocWorked || !hasFocDone) {
+      errors.push(`${filePrefix}styles/views/focus.css [2d-25d-continuity] focus.css must share --naut-track, --naut-3d-worked-mix, and --naut-3d-done-mix with 2.5D.`);
+    }
+  }
+
+  // 6. Shared 2.5D material/theme import & export preservation
+  for (const modRel of ["ui/overview/dial-3d-render.js", "ui/spiral/canvas-25d.js"]) {
+    const src = jsFiles[modRel];
+    if (src && (!src.includes("readNautTheme") || !src.includes("canvas-25d-primitives.js"))) {
+      errors.push(`${filePrefix}${modRel} [shared-25d-material-source] Canvas 2.5D renderer must consume readNautTheme and canvas-25d-primitives.js.`);
+    }
+  }
+  const expPrim = jsFiles["ui/export/primitives.js"];
+  if (expPrim && !expPrim.includes('"paint-order"')) {
+    errors.push(`${filePrefix}ui/export/primitives.js [shared-25d-material-source] SVG_INLINE_PROPS must preserve "paint-order" for 2.5D hour halos in PNG exports.`);
+  }
+
+  return errors;
+}
+
 export function runDesignLint(root = DEFAULT_ROOT, config = NAUTILUS_SPIRAL_DESIGN_CONFIG) {
   const cssFiles = {};
   const cssDirPath = config.cssDir ? path.join(root, config.cssDir) : "";
@@ -735,8 +970,9 @@ export function runDesignLint(root = DEFAULT_ROOT, config = NAUTILUS_SPIRAL_DESI
   const jsDir = path.join(root, config.jsDir || "src");
   const jsFiles = walkFiles(jsDir, ".js");
   const jsErrors = checkJsInlineDesignSlop(jsFiles, config);
+  const contractErrors = checkVisualThemeContracts({ cssFiles, jsFiles }, { filePrefix: "src/" });
 
-  const errors = [...cssErrors, ...jsErrors];
+  const errors = [...cssErrors, ...jsErrors, ...contractErrors];
   return {
     ok: errors.length === 0,
     cssCount: Object.keys(cssFiles).length,

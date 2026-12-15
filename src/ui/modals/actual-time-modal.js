@@ -36,8 +36,8 @@ export class ActualTimeModal extends OB.Modal {
       contentEl.createDiv({ cls: "naut-proj-note", text: this.item.label });
     }
 
-    const row = contentEl.createDiv({ cls: "naut-bounds-row" });
-    row.createSpan({ cls: "naut-bounds-name", text: t("modals.actual_time_label") });
+    const row = contentEl.createDiv({ cls: "naut-modal-row" });
+    row.createSpan({ cls: "naut-modal-label", text: t("modals.actual_time_label") });
     const inp = row.createEl("input", {
       type: "text",
       cls: "naut-preset-name-inp",
@@ -56,7 +56,7 @@ export class ActualTimeModal extends OB.Modal {
     }
 
     contentEl.createDiv({ cls: "naut-proj-note", text: t("modals.actual_time_hint") });
-    const err = contentEl.createDiv({ cls: "naut-bounds-err" });
+    const err = contentEl.createDiv({ cls: "naut-modal-err" });
 
     let saving = false;
     const save = async () => {
@@ -93,7 +93,7 @@ export class ActualTimeModal extends OB.Modal {
       }
     });
 
-    const bar = contentEl.createDiv({ cls: "naut-ai-sess-btns" });
+    const bar = contentEl.createDiv({ cls: "naut-modal-actions" });
     bar.createEl("button", { cls: "mod-cta", text: t("modals.save") }).onclick = save;
     bar.createEl("button", { text: t("modals.cancel") }).onclick = () => this.close();
     setTimeout(() => { inp.focus(); inp.select(); }, 0);

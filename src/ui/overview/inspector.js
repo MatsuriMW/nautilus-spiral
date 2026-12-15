@@ -31,26 +31,26 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
   const d = days[state.focus];
   if (!d) return;
 
-  const head = cardEl.createDiv({ cls: "naut-ov-card-h" });
+  const head = cardEl.createDiv({ cls: "naut-card-h naut-ov-card-h" });
   head.createSpan({ text: t("overview.selected_day") });
   const headActions = head.createDiv({ cls: "naut-ov-card-actions" });
   if (d.has) {
     const openNoteBtn = headActions.createEl("button", {
-      cls: "naut-ov-mini-btn",
+      cls: "naut-mini-btn",
       text: t("overview.open_journal"),
       attr: { type: "button" },
     });
     openNoteBtn.onclick = () => openNoteLine(plugin, d.path, 0);
   }
   const openSpiralBtn = headActions.createEl("button", {
-    cls: "naut-ov-mini-btn",
+    cls: "naut-mini-btn",
     text: t("overview.open_in_spiral"),
     attr: { type: "button" },
   });
   openSpiralBtn.onclick = () => plugin.openDayInSpiral?.(d.date);
 
   const toggleBtn = headActions.createEl("button", {
-    cls: "naut-ov-mini-btn naut-ov-collapse-btn",
+    cls: "naut-mini-btn naut-ov-collapse-btn",
     text: state.dayCollapsed ? t("overview.expand") : t("overview.collapse"),
     attr: { type: "button" },
   });
@@ -334,13 +334,13 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
 
   const rt = state.meta?.ratings?.[d.date] || 0;
   const savedNote = String(state.meta?.notes?.[d.date] || "");
-  const extraDet = cardEl.createEl("details", { cls: "naut-ov-day-extra" });
+  const extraDet = cardEl.createEl("details", { cls: "naut-disclosure naut-ov-day-extra" });
   if (state.dayExtraOpen) {
     extraDet.open = true;
     extraDet.setAttribute?.("open", "");
   }
   extraDet.ontoggle = () => callbacks.onToggleDayExtra?.(extraDet.open);
-  const extraSum = extraDet.createEl("summary", { cls: "naut-ov-day-extra-sum" });
+  const extraSum = extraDet.createEl("summary", { cls: "naut-disclosure-sum naut-ov-day-extra-sum" });
   extraSum.createSpan({ text: t("overview.day_extra_toggle") });
   if (rt > 0 || savedNote) {
     const metaTag = [rt > 0 ? `★${rt}/5` : "", savedNote ? "✎" : ""].filter(Boolean).join(" · ");
@@ -393,7 +393,7 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
   ta.value = savedNote;
   const noteAct = extraBody.createDiv({ cls: "naut-ov-note-act" });
   const saveNoteBtn = noteAct.createEl("button", {
-    cls: "naut-ov-mini-btn",
+    cls: "naut-mini-btn",
     text: t("overview.save"),
     attr: { type: "button" },
   });
@@ -403,7 +403,7 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
     new OB.Notice(val ? t("overview.note_saved") : t("overview.note_deleted"));
   };
   const writeNoteBtn = noteAct.createEl("button", {
-    cls: "naut-ov-mini-btn",
+    cls: "naut-mini-btn",
     text: d.has ? t("overview.note_write_journal") : t("overview.note_copy_journal"),
     attr: { type: "button" },
   });
@@ -431,7 +431,7 @@ export function renderWindowCard(cardEl, state) {
   const w = computeWindowStats(state.win, curDays);
   const p = prevDays.length === state.N ? computeWindowStats(state.win, prevDays) : null;
 
-  const head = cardEl.createDiv({ cls: "naut-ov-card-h" });
+  const head = cardEl.createDiv({ cls: "naut-card-h naut-ov-card-h" });
   head.createSpan({ text: t("overview.time_window") });
   head.createSpan({ cls: "naut-ov-win-tag", text: `${clock(state.win[0])}–${clock(state.win[1])}` });
 

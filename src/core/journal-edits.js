@@ -1,18 +1,19 @@
 import { KW_ALT, KW_RANK, KW_SOUND } from "./constants.js";
 import { getHooks } from "./hooks.js";
-import { prioShort, stripFuzzyPrioLead } from "./priority.js";
+import { prioShort, stripFuzzyPrioLead, toPriority } from "./priority.js";
 import { canonKw, checkboxToKw, classifyTaskKw } from "./task-semantics.js";
-import { clock, currentClockHHMM, durTag, pad, parseDuration, parseProgress, progMatch, stripProgress } from "./time.js";
+import { clock, currentClockHHMM, durTag, pad, parseDuration, parseProgress, progMatch, stripDuration, stripProgress } from "./time.js";
 import {
   CHECKBOX_RE,
   KEYWORD_RE,
   PRIO_TAG_RE,
   SHORT_KW_RE,
   STAMP_RE,
+  indW,
   isMarkText,
   splitLines,
   stripCr,
-  stripInlineCode,
+  stripPriorityIgnored,
   withLineCr,
 } from "./tokens.js";
 
@@ -60,7 +61,7 @@ export function splitTask(raw) {
   if (kw) rest = rest.slice(kw[0].length);
   const kwUpper = kw ? kw[1].toUpperCase() : null;
   const kwCanon = kwUpper ? canonKw(kwUpper) : null;
-  if ((kw || cb) && !PRIO_TAG_RE.test(stripInlineCode(rest))) {
+  if ((kw || cb) && !PRIO_TAG_RE.test(stripPriorityIgnored(rest))) {
     const fp = stripFuzzyPrioLead(rest);
     if (fp) rest = fp.rest;
   }
@@ -72,22 +73,24 @@ export function splitTask(raw) {
       rest = rest.slice(lm[0].length);
     }
   }
-  let since = null, range = null;
+  let since = null, range = null, doneAt = null;
   if (kw && kwCanon !== "TODO") {
-    const rg = /^(\d{1,2}[:：]\d{2}\s*[-–~～到至]\s*\d{1,2}[:：]\d{2})\s*/.exec(rest);
+    const rg = /^(\d{1,2}[:：]\d{2}\s*[-–~～到至]\s*(?:(?:次日|第二天|明日)\s*)?\d{1,2}[:：]\d{2})\s*/.exec(rest);
     if (rg) {
       range = rg[1];
       rest = rest.slice(rg[0].length);
     } else {
       const tm = /^(\d{1,2})[:：](\d{2})(?![\d:：]|\s*[-–~～到至])\s*/.exec(rest);
       if (tm) {
-        if (kwCanon !== "DONE") since = `${pad(+tm[1])}:${tm[2]}`;
+        const stamp = `${pad(+tm[1])}:${tm[2]}`;
+        if (kwCanon !== "DONE") since = stamp;
+        else doneAt = stamp;
         rest = rest.slice(tm[0].length);
       }
     }
   }
   if (leads.length) rest = `${leads.join(" ")} ${rest}`;
-  return { prefix, rest, since, range, kw: kwUpper, cb: cb ? cb[1] : null, cr };
+  return { prefix, rest, since, range, doneAt, kw: kwUpper, cb: cb ? cb[1] : null, cr };
 }
 
 export function toDoing(raw, nowStr = currentClockHHMM()) {
@@ -158,7 +161,7 @@ export function kwLine(raw) {
   if (ps) s = `${ps.kw} [#${ps.prio}] ${ps.rest}`;
   const m = KW_LINE_RE.exec(s);
   if (m) { kw = m[1].toUpperCase(); s = s.slice(m[0].length); }
-  if ((cb || m) && !PRIO_TAG_RE.test(stripInlineCode(s))) {
+  if ((cb || m) && !PRIO_TAG_RE.test(stripPriorityIgnored(s))) {
     const fp = stripFuzzyPrioLead(s);
     if (fp) s = fp.rest;
   }
@@ -307,4 +310,157 @@ export function appendJournalEntryLine(lines, line) {
   }
   lines.splice(insertAt, 0, line);
   return 1;
+}
+
+function subtreeSpanEnd(lines, startIdx) {
+  const baseW = indW(stripCr(lines[startIdx] || ""));
+  let end = startIdx + 1;
+  while (end < lines.length) {
+    const raw = stripCr(lines[end] || "");
+    if (!raw.trim()) {
+      let peek = end + 1;
+      while (peek < lines.length && !stripCr(lines[peek] || "").trim()) peek++;
+      if (peek < lines.length && indW(stripCr(lines[peek] || "")) > baseW) {
+        end = peek;
+        continue;
+      }
+      break;
+    }
+    if (indW(raw) <= baseW) break;
+    end++;
+  }
+  return end;
+}
+
+/**
+ * Losslessly update editable fields (`title`, `duration`, `start`/`end`, `clearRange`, `priority`)
+ * on a Markdown task line while preserving indentation, timestamps, `N%` progress, and trailing metadata.
+ */
+export function updateTaskFields(raw, fields = {}) {
+  const p = splitTask(raw);
+  if (!p) return String(raw ?? "");
+  let rest = p.rest;
+  let hasBot = false;
+  let prioTag = "";
+  let leadMatch;
+  while ((leadMatch = /^(🤖|\[#[ABC]\])\s*/i.exec(rest))) {
+    if (leadMatch[1] === "🤖") hasBot = true;
+    else prioTag = leadMatch[1].toUpperCase();
+    rest = rest.slice(leadMatch[0].length);
+  }
+  let timeTok = "";
+  if (p.range) timeTok = p.range;
+  else if (p.since) timeTok = p.since;
+  else if (p.doneAt) timeTok = p.doneAt;
+  else {
+    const rm = /^(\d{1,2}[:：]\d{2}\s*[-–~～到至]\s*(?:(?:次日|第二天|明日)\s*)?\d{1,2}[:：]\d{2})\s*/.exec(rest);
+    if (rm) {
+      timeTok = rm[1];
+      rest = rest.slice(rm[0].length);
+    } else {
+      const sm = /^(\d{1,2}[:：]\d{2})(?![\d:：]|\s*[-–~～到至])\s*/.exec(rest);
+      if (sm) {
+        timeTok = sm[1];
+        rest = rest.slice(sm[0].length);
+      }
+    }
+  }
+  const tailMatch = /(?:\s+(?:\^[\w-]+|%%[^%]*%%|←\s*\S+))+\s*$/.exec(rest);
+  const tailMeta = tailMatch ? tailMatch[0].trim() : "";
+  let bodyCore = tailMatch ? rest.slice(0, tailMatch.index) : rest;
+  const progHit = progMatch(bodyCore);
+  let progText = "";
+  if (progHit && typeof fields.title === "string") {
+    const pm = progHit.re.exec(bodyCore);
+    if (pm) progText = pm[0].trim();
+  }
+  if (typeof fields.title === "string") {
+    const cleanTitle = fields.title.replace(/[\r\n]+/g, " ").trim();
+    if (cleanTitle) {
+      const keptDur = fields.duration === undefined && fields.start === undefined ? parseDuration(bodyCore) : null;
+      const parts = [cleanTitle];
+      if (keptDur && parseDuration(cleanTitle) == null) parts.push(durTag(keptDur));
+      if (progText && progMatch(cleanTitle) == null) parts.push(progText);
+      bodyCore = parts.join(" ");
+    }
+  }
+  if (fields.duration !== undefined && fields.duration !== null && Number.isFinite(Number(fields.duration))) {
+    const d = Number(fields.duration);
+    bodyCore = stripDuration(bodyCore).replace(/ {2,}/g, " ").trim();
+    if (d > 0) bodyCore = bodyCore ? `${bodyCore} ${durTag(d)}` : durTag(d);
+  }
+  const hasStart = fields.start !== undefined && fields.start !== null && Number.isFinite(Number(fields.start));
+  const hasEnd = fields.end !== undefined && fields.end !== null && Number.isFinite(Number(fields.end));
+  if (fields.clearRange === true) {
+    timeTok = "";
+  } else if (hasStart && hasEnd && Number(fields.end) > Number(fields.start)) {
+    timeTok = formatEntryRange(Number(fields.start), Number(fields.end));
+    if (fields.duration === undefined) bodyCore = stripDuration(bodyCore).replace(/ {2,}/g, " ").trim();
+  }
+  const hasPrioField = Object.prototype.hasOwnProperty.call(fields, "priority");
+  if (hasPrioField) {
+    const pUp = String(fields.priority || "").trim().toUpperCase();
+    prioTag = pUp === "A" || pUp === "B" || pUp === "C" ? `[#${pUp}]` : "";
+  }
+  const statusPrefix = p.kw
+    ? (p.cb != null ? `[${p.cb}] ${p.kw}` : p.kw)
+    : (p.cb != null ? `[${p.cb}]` : "");
+  const chunks = [];
+  if (hasBot) chunks.push("🤖");
+  if (prioTag) chunks.push(prioTag);
+  if (timeTok) chunks.push(timeTok);
+  if (bodyCore) chunks.push(bodyCore);
+  if (tailMeta) chunks.push(tailMeta);
+  const body = chunks.join(" ").trim();
+  const rebuilt = statusPrefix
+    ? `${p.prefix}${statusPrefix}${body ? " " + body : ""}${p.cr}`
+    : `${p.prefix}${body}${p.cr}`;
+  if (hasPrioField && !prioTag) {
+    return toPriority(rebuilt, null, !p.kw);
+  }
+  return rebuilt;
+}
+
+/**
+ * Append an indented child `- TODO ...` substep at the end of `parentLine`'s subtree.
+ */
+export function appendSubstepLine(lines, parentLine, title, priority = "") {
+  if (!Array.isArray(lines)) return [];
+  const out = lines.slice();
+  const clean = String(title || "").replace(/[\r\n]+/g, " ").trim();
+  if (!clean || !Number.isInteger(parentLine) || parentLine < 0 || parentLine >= out.length) return out;
+  const parentRaw = String(out[parentLine] ?? "");
+  const cr = parentRaw.endsWith("\r") ? "\r" : "";
+  const parentClean = stripCr(parentRaw);
+  const indent = (/^\s*/.exec(parentClean) || [""])[0];
+  const childIndent = `${indent}${indent.includes("\t") ? "\t" : "  "}`;
+  const pUp = String(priority || "").trim().toUpperCase();
+  const prio = pUp === "A" || pUp === "B" || pUp === "C" ? `[#${pUp}] ` : "";
+  const insertAt = subtreeSpanEnd(out, parentLine);
+  out.splice(insertAt, 0, `${childIndent}- TODO ${prio}${clean}${cr}`);
+  return out;
+}
+
+/**
+ * Move the Markdown task subtree rooted at `fromLine` to sit before `beforeLine`
+ * (when moving up) or immediately after `beforeLine`'s subtree (when moving down).
+ */
+export function reorderTaskSubtree(lines, fromLine, beforeLine) {
+  if (!Array.isArray(lines)) return [];
+  const out = lines.slice();
+  if (!Number.isInteger(fromLine) || !Number.isInteger(beforeLine)
+      || fromLine < 0 || beforeLine < 0 || fromLine >= out.length || beforeLine >= out.length
+      || fromLine === beforeLine) {
+    return out;
+  }
+  if (indW(stripCr(out[fromLine])) !== indW(stripCr(out[beforeLine]))) return out;
+  const fromEnd = subtreeSpanEnd(out, fromLine);
+  if (beforeLine >= fromLine && beforeLine < fromEnd) return out;
+  const destEnd = subtreeSpanEnd(out, beforeLine);
+  const movingDown = fromLine < beforeLine;
+  const block = out.splice(fromLine, fromEnd - fromLine);
+  const rawInsertAt = movingDown ? destEnd : beforeLine;
+  const adjustedInsertAt = movingDown ? Math.max(0, rawInsertAt - block.length) : rawInsertAt;
+  out.splice(adjustedInsertAt, 0, ...block);
+  return out;
 }

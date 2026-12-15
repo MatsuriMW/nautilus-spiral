@@ -4,7 +4,6 @@ import { findPersonNameSpans } from "../../core/name-redact.js";
 import { splitList } from "../../core/path-utils.js";
 import { resolveDayBounds } from "../../core/time.js";
 import { setHostTimeout } from "../../host/capabilities.js";
-import { saveExportFile } from "../dom-helpers.js";
 import {
   drawCanvasMosaicPill,
   drawCenteredText,
@@ -16,6 +15,7 @@ import {
   resolveExportFontFamily,
   resolveExportRedactSetting,
   resolveOpaqueBaseBg,
+  saveExportFile,
 } from "./primitives.js";
 import { readNautTheme } from "../theme-tokens.js";
 import { exportSpiralViewImage } from "./spiral-image.js";
@@ -377,7 +377,7 @@ export async function exportSpiralPlayback({ view, plugin, redactNames } = {}) {
   const cfg = plugin?.settings || {};
   const shouldRedact = redactNames !== undefined ? Boolean(redactNames) : resolveExportRedactSetting(cfg);
   const root = view?.containerEl?.children?.[1] || view?.containerEl || null;
-  const svg = root?.querySelector?.("svg.naut-svg, svg.naut-focus-svg") || null;
+  const svg = root?.querySelector?.("svg.naut-svg") || null;
   if (!view || !svg || cfg.spiralCollapsed) {
     new OB.Notice(t("spiral.export_expand_first"));
     return false;

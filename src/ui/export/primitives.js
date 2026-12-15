@@ -8,7 +8,7 @@ const SVG_INLINE_PROPS = [
   "fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap",
   "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset", "opacity", "filter",
   "font-size", "font-weight", "font-family", "font-variant-numeric",
-  "text-anchor", "dominant-baseline", "text-decoration", "visibility", "display",
+  "text-anchor", "dominant-baseline", "text-decoration", "paint-order", "visibility", "display",
 ];
 
 const EXPORT_REMOVE_CLASSES = new Set([
@@ -585,4 +585,62 @@ export function drawExportBrandMark(ctx, {
   } finally {
     ctx.restore();
   }
+}
+
+/**
+ * Save an exported image/video Blob or byte buffer to the Obsidian vault attachment folder
+ * on mobile/tablet hosts (where `<a download>` is unreliable in WebViews), or trigger a browser download on desktop.
+ */
+export async function saveExportFile({ plugin = null, doc = null, blob = null, bytes = null, dataUrlFallback = null, filename = "nautilus-export.png" } = {}) {
+  const cleanName = sanitizeExportFilename(filename);
+  const vault = plugin?.app?.vault;
+  if (plugin?.host?.isDesktop?.() === false && typeof vault?.createBinary === "function") {
+    let buf = null;
+    if (ArrayBuffer.isView(bytes)) buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    else if (bytes instanceof ArrayBuffer) buf = bytes;
+    else if (blob && typeof blob.arrayBuffer === "function") buf = await blob.arrayBuffer();
+    if (buf) {
+      let savePath = cleanName;
+      if (typeof plugin.app?.fileManager?.getAvailablePathForAttachment === "function") {
+        savePath = String((await plugin.app.fileManager.getAvailablePathForAttachment(cleanName)) || cleanName).replace(/^\/+/, "");
+      }
+      const slash = savePath.lastIndexOf("/");
+      if (slash > 0) {
+        const dir = savePath.slice(0, slash);
+        if (!vault.getAbstractFileByPath?.(dir) && typeof vault.createFolder === "function") {
+          await vault.createFolder(dir).catch(() => {});
+        }
+      }
+      await vault.createBinary(savePath, buf);
+      return { ok: true, savedPath: savePath, via: "vault" };
+    }
+  }
+  const ok = triggerBlobDownload({ doc, blob, dataUrlFallback, filename: cleanName });
+  return { ok, savedPath: cleanName, via: "download" };
+}
+
+/**
+ * Copy an exported PNG to the system clipboard, falling back to native Web Share on mobile/tablet hosts.
+ */
+export async function shareOrCopyExportImage({ plugin = null, doc = null, blob = null, bytes = null, filename = "nautilus-spiral.png" } = {}) {
+  if (await plugin?.host?.writeClipboardImage?.(bytes)) {
+    return { ok: true, via: "clipboard" };
+  }
+  if (plugin?.host?.isDesktop?.() === false && blob) {
+    const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+    const nav = win?.navigator || (typeof navigator !== "undefined" ? navigator : null);
+    const FileCtor = win?.File || null;
+    if (nav && typeof nav.share === "function" && FileCtor) {
+      const fileObj = new FileCtor([blob], sanitizeExportFilename(filename), { type: blob.type || "image/png" });
+      if (typeof nav.canShare !== "function" || nav.canShare({ files: [fileObj] })) {
+        try {
+          await nav.share({ files: [fileObj], title: fileObj.name });
+          return { ok: true, via: "share" };
+        } catch (err) {
+          if (err?.name === "AbortError") return { ok: false, cancelled: true, via: "share" };
+        }
+      }
+    }
+  }
+  return { ok: false, via: "clipboard" };
 }

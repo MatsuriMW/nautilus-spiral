@@ -280,12 +280,80 @@ async function lintText(eslint, code, relPath) {
   const badToneErrs = arch.checkToneParity({
     kwStatus: { ...KW_STATUS, NEWKW: "newkw" },
     tokensCss: realTokensCss,
-    tonesCss: realTonesCss.replace(".naut-st-row).is-kw-doing", ").is-kw-doing"),
-    themeTokensSource: realThemeTokens.replace('"is-kw-doing"', '"is-kw-removed"'),
+    tonesCss: `${realTonesCss.replace('[data-naut-tone="kw-doing"]', '[data-naut-tone="kw-removed"]')}\n.naut-st-row.is-kw-doing { --naut-tone: var(--naut-kw-doing); }\n`,
+    themeTokensSource: realThemeTokens.replaceAll('"is-kw-doing"', '"is-kw-removed"'),
   });
   assert.ok(badToneErrs.some((e) => e.includes("--naut-kw-newkw")), "must flag missing CSS token for new keyword");
-  assert.ok(badToneErrs.some((e) => e.includes('missing ".naut-st-row"')), "must flag missing .naut-st-row in :is(...).is-kw-doing");
+  assert.ok(badToneErrs.some((e) => e.includes('[data-naut-tone="kw-doing"]')), "must flag missing [data-naut-tone=\"kw-doing\"] mapping");
+  assert.ok(badToneErrs.some((e) => e.includes("Tone decoupling violation") && e.includes(".naut-st-row")), "must reject view-class coupling inside tones.css");
   assert.ok(badToneErrs.some((e) => e.includes('theme-tokens.js missing "is-kw-doing"')), "must flag missing tone in theme-tokens.js");
+
+  // UI sub-layer boundary guard (positive + negative adversarial cases)
+  const validUiGraph = new Map([
+    ["ui/focus/view.js", new Set(["ui/item-interactions.js"])],
+    ["ui/spiral/view.js", new Set(["ui/focus/view.js", "ui/dom-helpers.js"])],
+    ["ui/overview/panel.js", new Set(["ui/export/chart-export.js"])],
+    ["ui/review/review-view.js", new Set(["ui/overview/panel.js", "ui/modals/pro-modal.js"])],
+    ["ui/agent-hover-card.js", new Set(["ui/modals/ai-sessions-modal.js"])],
+    ["ui/modals/status-modal.js", new Set(["ui/task-row.js"])],
+  ]);
+  assert.deepEqual(arch.checkUiSublayerBoundaries(validUiGraph), []);
+
+  const badUiGraph = new Map([
+    ["ui/focus/view.js", new Set(["ui/spiral/menus.js"])],
+    ["ui/dom-helpers.js", new Set(["ui/export/primitives.js"])],
+    ["ui/overview/panel.js", new Set(["ui/spiral/view.js"])],
+    ["ui/settings/tab.js", new Set(["ui/review/review-view.js"])],
+    ["ui/unknown/x.js", new Set(["ui/dom-helpers.js"])],
+  ]);
+  const badUiErrs = arch.checkUiSublayerBoundaries(badUiGraph);
+  assert.equal(badUiErrs.length, 5, `expected 5 UI sub-layer errors, got: ${badUiErrs.join("; ")}`);
+  assert.ok(badUiErrs.some((e) => e.includes("ui/focus/view.js (focus) must not import src/ui/spiral/menus.js (spiral)")));
+  assert.ok(badUiErrs.some((e) => e.includes("ui/dom-helpers.js (ui-shared) must not import src/ui/export/primitives.js (export)")));
+  assert.ok(badUiErrs.some((e) => e.includes("ui/overview/panel.js (overview) must not import src/ui/spiral/view.js (spiral)")));
+  assert.ok(badUiErrs.some((e) => e.includes("ui/settings/tab.js (settings) must not import src/ui/review/review-view.js (review)")));
+  assert.ok(badUiErrs.some((e) => e.includes('unregistered sub-layer "unknown"')));
+
+  // Cross-view CSS ownership guard (positive + negative adversarial cases)
+  const cleanCssRes = arch.checkCssViewOwnership(
+    {
+      "base/primitives.css": ".naut-sec { color: var(--naut-text); }\n",
+      "views/focus.css": "@media (hover: none) { .naut-focus-bar { opacity: 1; } }\n",
+      "views/spiral.css": ".naut-gap { opacity: 0.4; }\n",
+      "views/overview-shell.css": ".naut-ov-main { display: grid; }\n",
+      "views/overview-dial.css": ".naut-ov-main.is-full .naut-ov-dial-svg { max-width: 920px; }\n",
+    },
+    {
+      "ui/focus/view.js": 'export const cls = "naut-focus-bar naut-sec";\n',
+      "ui/spiral/view.js": '// comment mentioning .naut-focus-bar must be ignored\nexport const x = "--naut-focus-bar naut-gap naut-sec";\n',
+      "ui/overview/panel.js": 'export const g = "naut-ov-main";\n',
+    },
+  );
+  assert.deepEqual(cleanCssRes, []);
+
+  const badCssErrs = arch.checkCssViewOwnership(
+    {
+      "base/primitives.css": ".naut-sec { color: var(--naut-text); } .naut-ov-card { opacity: 1; } .naut-rev-badge { opacity: 1; }\n",
+      "base/tones.css": '[data-naut-tone="kw-doing"] { --naut-tone: var(--naut-kw-doing); }\n',
+      "base/tokens.css": ":where(.naut-root, .naut-focus-bar) { --naut-task: #3b82f6; }\n",
+      "base/motion.css": "@media (prefers-reduced-motion: reduce) { .naut-focus-bar { animation: none; } }\n",
+      "views/focus.css": ".naut-focus-bar { opacity: 1; } .naut-dup { opacity: 1; }\n",
+      "views/spiral.css": ".naut-dup { opacity: 0.5; }\n",
+      "views/modals.css": ".naut-st-shared { opacity: 1; }\n",
+      "views/status-modal.css": ".naut-st-shared { opacity: 0.5; }\n",
+      "views/extra.css": ".naut-extra { opacity: 1; }\n",
+    },
+    {
+      "ui/spiral/view.js": 'export const a = "naut-focus-bar";\nexport const b = `item ${1} naut-focus-bar`;\n',
+    },
+  );
+  assert.equal(badCssErrs.length, 6, `expected 6 CSS ownership errors, got: ${badCssErrs.join("; ")}`);
+  assert.ok(badCssErrs.some((e) => e.includes("purity violation: .naut-ov-card")));
+  assert.ok(badCssErrs.some((e) => e.includes("purity violation: .naut-rev-badge")));
+  assert.ok(badCssErrs.some((e) => e.includes("views/extra.css is not registered in CSS_VIEW_OWNERS")));
+  assert.ok(badCssErrs.some((e) => e.includes("ownership conflict: .naut-dup")));
+  assert.ok(badCssErrs.some((e) => e.includes("ownership conflict: .naut-st-shared")));
+  assert.ok(badCssErrs.some((e) => e.includes("Cross-view CSS leak: src/ui/spiral/view.js references view-private class .naut-focus-bar owned by views/focus.css")));
 
   // Real repo pass
   const realRes = await arch.runArchLint(ROOT_DIR);

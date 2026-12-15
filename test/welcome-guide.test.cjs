@@ -435,10 +435,11 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     inst.settings.trackGames = true;
     await inst.pollGames(); // isMacOS is false in obHook
 
-    // Clean public defaults check
-    assert.equal(C.DEFAULTS.dayStart, 7);
-    assert.equal(C.DEFAULTS.dayEnd, 24);
-    assert.equal(C.DEFAULTS.dayCutoff, 0);
+    // Clean public defaults check (default schedule is Late night: 08:00–+1 04:00, 04:00 cutoff)
+    assert.equal(C.DEFAULTS.dayStart, 8);
+    assert.equal(C.DEFAULTS.dayEnd, 28);
+    assert.equal(C.DEFAULTS.dayCutoff, 4);
+    assert.deepEqual({ ...C.DEFAULTS.scheduleCheckin }, { firstDay: '', shown: false, dismissed: false });
     assert.equal(C.DEFAULTS.format, 'YYYY-MM-DD');
     assert.equal(C.DEFAULTS.priorityMarkers, '⭐, ‼️');
     assert.equal(C.DEFAULTS.mainNudge, '15:00, 20:00');
@@ -1339,6 +1340,178 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     const foreignRes = await pSnap.widgetApply({ vault: 'OtherVault', kind: 'main', text: '交付核心层', done: true, day: liveSnap.today });
     assert.equal(foreignRes, false, 'widgetApply ignores commands from another vault');
     assert.ok((await app.vault.read(app._files.get('日记/2026-11-28.md').file)).includes('DOING 14:00 [#A] 交付核心层'), 'foreign vault command leaves task untouched');
+  }
+
+  // 9. Default late-night schedule & Day-3 left Spiral panel check-in
+  {
+    assert.equal(C.DEFAULT_SCHEDULE.id, 'late');
+    assert.equal(C.calendarDayDiffYmd('2026-12-01', '2026-12-01'), 0);
+    assert.equal(C.calendarDayDiffYmd('2026-12-01', '2026-12-02'), 1);
+    assert.equal(C.calendarDayDiffYmd('2026-12-01', '2026-12-03'), 2);
+    assert.equal(C.isDefaultLateSchedule(C.DEFAULTS), true);
+    assert.equal(C.isDefaultLateSchedule({ ...C.DEFAULTS, dayStart: 7, dayEnd: 24, dayCutoff: 0 }), false);
+    assert.equal(C.shouldActivateScheduleCheckin({ ...C.DEFAULTS, scheduleCheckin: { firstDay: '2026-12-01', shown: false, dismissed: false } }, '2026-12-02'), false);
+    assert.equal(C.shouldActivateScheduleCheckin({ ...C.DEFAULTS, scheduleCheckin: { firstDay: '2026-12-01', shown: false, dismissed: false } }, '2026-12-03'), true);
+    assert.equal(C.shouldActivateScheduleCheckin({ ...C.DEFAULTS, dayStart: 7, dayEnd: 24, dayCutoff: 0, scheduleCheckin: { firstDay: '2026-12-01', shown: false, dismissed: false } }, '2026-12-03'), false);
+    assert.equal(C.shouldActivateScheduleCheckin({ ...C.DEFAULTS, scheduleCheckin: { firstDay: '2026-12-01', shown: false, dismissed: true } }, '2026-12-03'), false);
+
+    assert.ok(mdZh.includes('08:00–次日04:00') && mdZh.includes('更多选项'), 'ZH welcome guide reflects default late-night schedule & More options menu');
+    assert.ok(mdEn.includes('08:00–+1 04:00') && mdEn.includes('More options'), 'EN welcome guide reflects default late-night schedule & More options menu');
+
+    const findByCls = (node, cls) => {
+      const out = [];
+      const walk = (n) => {
+        if (!n) return;
+        if (n.hasClass?.(cls)) out.push(n);
+        for (const c of n.children || []) walk(c);
+      };
+      walk(node);
+      return out;
+    };
+
+    for (const lang of ['zh', 'en']) {
+      let curDay = '2026-12-01';
+      const menuCalls = [];
+      const { Plugin: P, core: C2, OB } = loadBuiltBundle(source, {
+        lang,
+        defaultDate: new Date(2026, 11, 1, 15, 0, 0),
+        obOverrides: {
+          Plugin: class Plugin {
+            constructor() {
+              this.manifest = { id: 'nautilus-spiral', version: '2.13.4', dir: '.obsidian/plugins/nautilus-spiral' };
+              this.commands = [];
+            }
+            addCommand(cmd) { this.commands.push(cmd); return cmd; }
+            registerView() {}
+            registerMarkdownCodeBlockProcessor() {}
+            addRibbonIcon() {}
+            registerInterval() {}
+            registerObsidianProtocolHandler() {}
+            addSettingTab() {}
+            registerEvent(ev) { return ev; }
+            registerEditorExtension() {}
+            registerMarkdownPostProcessor() {}
+            register() {}
+            async loadData() { return null; }
+            async saveData() {}
+          },
+        },
+        extraGlobals: {
+          window: {
+            document: { body: { style: { setProperty() {}, removeProperty() {} }, querySelectorAll: () => [] } },
+            MutationObserver: class { observe() {} disconnect() {} },
+            setTimeout: () => 1,
+            clearTimeout: () => {},
+            setInterval: () => 1,
+            clearInterval: () => {},
+          },
+          document: { body: { style: { setProperty() {}, removeProperty() {} }, querySelectorAll: () => [] } },
+        },
+      });
+      const p = new P();
+      const leftSplit = { collapsed: false, expand() {} };
+      const app = makeFakeApp({ TFile: OB.TFile });
+      app.workspace.leftSplit = leftSplit;
+      app.workspace.trigger = () => {};
+      p.app = app;
+      p.settings = { ...C2.DEFAULTS, scheduleCheckin: { firstDay: '', shown: false, dismissed: false } };
+      p.today = () => makeMoment(curDay, 'YYYY-MM-DD');
+      p.saveSoon = () => {};
+      p.saveData = async () => {};
+      p.refresh = () => {};
+      p.refreshCapacity = () => {};
+
+      const containerEl = makeMockEl('div');
+      containerEl.createDiv();
+      const rootEl = containerEl.createDiv();
+      const pointerHandlers = [];
+      containerEl.addEventListener = (type, fn) => { if (type === 'pointerdown') pointerHandlers.push(fn); };
+      containerEl.removeEventListener = () => {};
+
+      const leftLeaf = {
+        getRoot: () => leftSplit,
+        view: null,
+      };
+      const fakeView = new C2.SpiralView(leftLeaf, p);
+      fakeView.app = app;
+      fakeView.leaf = leftLeaf;
+      fakeView.containerEl = containerEl;
+      p.aiUsage = async () => null;
+      fakeView.openScheduleMenu = (e, d, dk, anchorEl) => {
+        menuCalls.push({ d, dk, anchorEl, wasDismissed: p.settings.scheduleCheckin.dismissed });
+      };
+      leftLeaf.view = fakeView;
+      p.views = () => [fakeView];
+      app.workspace.getLeavesOfType = () => [leftLeaf];
+
+      await fakeView.onOpen();
+      assert.equal(pointerHandlers.length, 1, `${lang}: SpiralView binds pointerdown check-in listener`);
+      p._layoutReady = true;
+      p.onSpiralPanelVisit(leftLeaf); // Day 1: records firstDay, does NOT show card
+      assert.equal(p.settings.scheduleCheckin.firstDay, '2026-12-01');
+      assert.equal(p.settings.scheduleCheckin.shown, false);
+      assert.equal(findByCls(rootEl, 'naut-schedule-checkin').length, 0);
+
+      // Day 2: still must not show
+      curDay = '2026-12-02';
+      p.onSpiralPanelVisit(leftLeaf);
+      assert.equal(p.settings.scheduleCheckin.shown, false);
+
+      // Day 3: background activate(false, true) must NOT trigger check-in
+      curDay = '2026-12-03';
+      await p.activate(false, true);
+      assert.equal(p.settings.scheduleCheckin.shown, false, `${lang}: background activate(false) must not show check-in`);
+
+      // Day 3: non-left Spiral leaf must NOT trigger check-in
+      const rightLeaf = { getRoot: () => app.workspace.rootSplit, view: { getViewType: () => 'nautilus-spiral' } };
+      assert.equal(p.onSpiralPanelVisit(rightLeaf), false);
+      assert.equal(p.settings.scheduleCheckin.shown, false);
+
+      // Day 3: user actively clicks / opens left Spiral panel
+      await p.activate(true, true);
+      assert.equal(p.settings.scheduleCheckin.shown, true, `${lang}: active visit on Day 3 activates check-in`);
+      const cards = findByCls(rootEl, 'naut-schedule-checkin');
+      assert.equal(cards.length, 1, `${lang}: check-in card renders below header`);
+      const moreBtns = findByCls(rootEl, 'naut-more-btn');
+      assert.equal(moreBtns[0].hasClass('is-hint'), true, `${lang}: More options button receives hint highlight`);
+
+      const bodyText = findByCls(cards[0], 'naut-schedule-checkin-body')[0].text;
+      if (lang === 'zh') {
+        assert.ok(bodyText.includes('晚睡') && bodyText.includes('08:00–次日04:00') && bodyText.includes('更多选项') && bodyText.includes('自定义作息'));
+      } else {
+        assert.ok(bodyText.includes('Late night') && bodyText.includes('08:00–+1 04:00') && bodyText.includes('More options') && bodyText.includes('Custom schedule'));
+      }
+
+      // Clicking primary CTA opens schedule menu anchored to More button BEFORE dismissing
+      const actionWrap = findByCls(cards[0], 'naut-schedule-checkin-actions')[0];
+      const adjustBtn = actionWrap.children[0];
+      adjustBtn.onclick({});
+      assert.equal(menuCalls.length, 1);
+      assert.equal(menuCalls[0].anchorEl, moreBtns[0], `${lang}: schedule menu anchors to More options button`);
+      assert.equal(menuCalls[0].wasDismissed, false, `${lang}: openScheduleMenu runs before dismissing/removing anchor`);
+      assert.equal(moreBtns[0].hasClass('is-hint'), false, `${lang}: hint cleared after CTA`);
+      assert.equal(p.settings.scheduleCheckin.dismissed, true, `${lang}: check-in marked dismissed after CTA`);
+
+      // Pointerdown on left SpiralView also triggers check-in on Day 3
+      p.settings.scheduleCheckin = { firstDay: '2026-12-01', shown: false, dismissed: false };
+      pointerHandlers[0]();
+      assert.equal(p.settings.scheduleCheckin.shown, true, `${lang}: pointerdown inside left SpiralView activates check-in on Day 3`);
+
+      // Test "Keep current" & applySchedule dismissal paths on a fresh Day 3 session
+      await fakeView.render({ force: true });
+      const keepCard = findByCls(rootEl, 'naut-schedule-checkin')[0];
+      assert.ok(keepCard);
+      findByCls(keepCard, 'naut-schedule-checkin-actions')[0].children[1].onclick({});
+      await new Promise((r) => setImmediate(r));
+      assert.equal(p.settings.scheduleCheckin.dismissed, true);
+      assert.equal(findByCls(rootEl, 'naut-schedule-checkin').length, 0, `${lang}: card removed on dismiss`);
+
+      // applySchedule also permanently dismisses check-in before Day 3
+      p.settings.scheduleCheckin = { firstDay: '2026-12-01', shown: false, dismissed: false };
+      await p.applySchedule({ dayStart: 7, dayEnd: 24, dayCutoff: 0 });
+      assert.equal(p.settings.scheduleCheckin.dismissed, true);
+      assert.equal(p.onSpiralPanelVisit(leftLeaf), false);
+    }
   }
 
   console.log('PASS welcome-guide: version rules, bilingual content, code-block safety, upgrade & fresh-install triggers, manual reopen, and clean public defaults');
