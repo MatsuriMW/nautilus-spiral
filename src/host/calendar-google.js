@@ -31,7 +31,7 @@ export class GoogleCalendar {
   async connect(timeout = 300) {
     if (!this.host.clientId() || !this.host.get("secret")) throw new Error(t("ai.fill_in_the_client_id"));
     const crypto = this.runtimeHost.safeNode("crypto"), http = this.runtimeHost.safeNode("http");
-    if (!crypto || !http) throw new Error("Desktop OAuth requires Node crypto and http");
+    if (!crypto || !http) throw new Error(t("settings.google_calendar_desktop_oauth_only"));
     const b64 = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const verifier = b64(crypto.randomBytes(48)), state = b64(crypto.randomBytes(16));
     const challenge = b64(crypto.createHash("sha256").update(verifier).digest());

@@ -17,8 +17,8 @@ const EXPORT_REMOVE_CLASSES = new Set([
 ]);
 
 const EXPORT_LATIN_BRAND_FONT = '"Avenir Next", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", "Inter", sans-serif';
-const EXPORT_CJK_BRAND_FONT = '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
-const EXPORT_SANS_FALLBACK = '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+const EXPORT_CJK_BRAND_FONT = '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+const EXPORT_SANS_FALLBACK = '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
 const CJK_FONT_RE = /(?:PingFang|Hiragino|Microsoft YaHei|YaHei|Noto Sans CJK|Source Han|Songti|Heiti|SimHei|SimSun|WenKai|Meiryo|Yu Gothic)/i;
 const GENERIC_FAMILIES = new Set(["sans-serif", "serif", "monospace", "cursive", "fantasy", "system-ui", "ui-sans-serif"]);
 const BAD_COMPUTED_FONTS = new Set(["??", "ui-sans-serif", "system-ui", "none", "inherit", "initial", "unset"]);
@@ -108,10 +108,10 @@ function inlineSvgFontFamily(val) {
       const bare = token.replace(/^'|'$/g, "").trim().toLowerCase();
       return Boolean(bare) && bare !== "??";
     });
-  if (!cleaned.length) return "'SF Pro Display', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', sans-serif";
+  if (!cleaned.length) return "'SF Pro Display', 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', 'MiSans', 'Microsoft YaHei UI', sans-serif";
   if (!cleaned.some((t) => CJK_FONT_RE.test(t))) {
     const genIdx = cleaned.findIndex((t) => GENERIC_FAMILIES.has(t.replace(/^'|'$/g, "").trim().toLowerCase()));
-    const cjk = ["'PingFang SC'", "'Microsoft YaHei UI'", "'Microsoft YaHei'"];
+    const cjk = ["'PingFang SC'", "'Noto Sans CJK SC'", "'Noto Sans SC'", "'MiSans'", "'Microsoft YaHei UI'", "'Microsoft YaHei'"];
     if (genIdx >= 0) cleaned.splice(genIdx, 0, ...cjk);
     else cleaned.push(...cjk, "sans-serif");
   }

@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.13.3 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
+/* Nautilus Spiral 2.13.4 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
 /* src/styles/base/tokens.css */
 :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-bg: var(--background-primary, #ffffff);
@@ -513,6 +513,11 @@ button.naut-ov-mini-btn:disabled,
   opacity: 1;
   background: var(--naut-hover-bg);
   color: var(--naut-text);
+}
+@media (hover: none), (pointer: coarse) {
+  .naut-chart-exp-btn {
+    opacity: 0.85;
+  }
 }
 .naut-chart-exp-btn svg {
   width: 14px;
@@ -1137,6 +1142,23 @@ button.naut-ai-hover-more {
   .naut-25d-controls {
     opacity: 0.9;
   }
+  .naut-head .naut-playback {
+    opacity: 0.85;
+  }
+  .naut-embed-controls {
+    opacity: 0.92;
+  }
+  .naut-head button {
+    min-height: 28px;
+  }
+  .naut-row,
+  .naut-svg,
+  .naut-focus-svg,
+  .naut-head .naut-head-btn {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 .naut-25d-ctrl-btn {
   padding: 1px 6px;
@@ -1471,12 +1493,19 @@ button.naut-ai-hover-more {
   opacity: 0.85;
   cursor: grab;
   touch-action: none;
+  pointer-events: none;
   transition:
     stroke .15s,
     stroke-width .15s var(--naut-ease),
     opacity .15s;
 }
-.naut-handle:hover {
+.naut-handle-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: grab;
+  touch-action: none;
+}
+.naut-handle-g:hover .naut-handle {
   stroke: var(--naut-accent);
   stroke-width: 2.5;
   opacity: 1;
@@ -2879,6 +2908,11 @@ span.naut-block-id-hidden {
 .naut-rev-proj-board-btn:focus-visible {
   opacity: 1;
 }
+@media (hover: none), (pointer: coarse) {
+  .naut-rev-root button.naut-rev-proj-board-btn {
+    opacity: 0.92;
+  }
+}
 .naut-rev-section {
   margin-top: 12px;
   padding-top: 10px;
@@ -3359,6 +3393,7 @@ span.naut-block-id-hidden {
   width: 100%;
   height: 100%;
   cursor: ew-resize;
+  touch-action: none;
 }
 .naut-ov-tl-win {
   fill: var(--naut-task);
@@ -3546,12 +3581,18 @@ span.naut-block-id-hidden {
   text-align: center;
 }
 .naut-ov-dial-svg,
-.naut-ov-cyc-svg,
 .naut-ov-dial-3d {
   width: 100%;
   max-width: 600px;
   aspect-ratio: 1;
   touch-action: none;
+  user-select: none;
+}
+.naut-ov-cyc-svg {
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 1;
+  touch-action: pan-y;
   user-select: none;
 }
 .naut-ov-dial-3d {

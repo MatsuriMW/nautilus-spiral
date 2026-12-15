@@ -7,7 +7,7 @@ export function createKwLiveExtension(plugin) {
   if (!cmView?.EditorView) return [];
   const { EditorView } = cmView;
   return EditorView.updateListener.of((u) => {
-    if (!u.docChanged || plugin.settings.uiSound === false) return;
+    if (!u.docChanged || u.view.composing || plugin.settings.uiSound === false) return;
     if (u.transactions.length && u.transactions.every((tr) => tr.isUserEvent("input.naut-priority"))) return;
     const a = u.startState.doc, b = u.state.doc, changes = [];
     let lines = 0;

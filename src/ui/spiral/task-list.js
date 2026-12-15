@@ -9,6 +9,7 @@ import { formatDoneTaskTime, resolveTaskOwner } from "../../core/task-semantics.
 import { clockDay, clockRange, dur, signed, unionMin, workKey } from "../../core/time.js";
 import { appendPriorityBadge } from "../../editor/priority-dom.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
+import { bindTouchContextMenu } from "../dom-helpers.js";
 import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
 import { handleItemActivateClick } from "./menus.js";
 
@@ -64,8 +65,11 @@ export function renderTaskSectionsInto({
         cls: "naut-st-dot",
         text: curKw === "DONE" ? "✓" : curKw === "SUSPENDED" ? "⏸" : "●",
       });
-      dot.addEventListener("mouseenter", () => view._showDotTip(dot, dotTip));
-      dot.addEventListener("mouseleave", () => view._hideDotTip());
+      dot.addEventListener("pointerenter", (ev) => {
+        if (ev.pointerType && ev.pointerType !== "mouse") return;
+        view._showDotTip(dot, dotTip);
+      });
+      dot.addEventListener("pointerleave", () => view._hideDotTip());
       dot.onclick = (e) => {
         e.stopPropagation();
         view._hideDotTip();
@@ -136,16 +140,23 @@ export function renderTaskSectionsInto({
         };
       }
     }
+    const touchFilter = (ev) => !ev.target?.closest?.(".naut-st-dot, .naut-ai-badge, button, a");
     if (r.upNext || r.canMenu) {
       const prioLine = resolveTaskOwner(r.item).line;
       const curPrio = r.item.inheritedFrom != null
         ? r.taskPriority(journalLines[prioLine])
         : (r.item.priority || r.taskPriority(journalLines[prioLine]));
-      row.oncontextmenu = (e) => view.openUpNextMenu(e, file, dayKey, r.item, curPrio);
+      const h = (e) => view.openUpNextMenu(e, file, dayKey, r.item, curPrio);
+      row.oncontextmenu = h;
+      bindTouchContextMenu(row, h, { filter: touchFilter });
     } else if (r.canEventMenu) {
-      row.oncontextmenu = (e) => view.openEventMenu(e, file, dayKey, r.item);
+      const h = (e) => view.openEventMenu(e, file, dayKey, r.item);
+      row.oncontextmenu = h;
+      bindTouchContextMenu(row, h, { filter: touchFilter });
     } else if (r.canDoneMenu) {
-      row.oncontextmenu = (e) => view.openDoneMenu(e, file, r.item, { dayKey, autoKeys });
+      const h = (e) => view.openDoneMenu(e, file, r.item, { dayKey, autoKeys });
+      row.oncontextmenu = h;
+      bindTouchContextMenu(row, h, { filter: touchFilter });
     }
   };
   const section = (title, rows) => {
@@ -514,11 +525,15 @@ export function renderDayReviewSection({ list, view, plugin, items, file, dayKey
     row.onclick = () => plugin.openItem(file, x.item);
     if (x.item?.kind === "task" && x.item.line != null) {
       if (x.done) {
-        row.oncontextmenu = (e) => view.openDoneMenu(e, file, x.item, { dayKey, autoKeys });
+        const h = (e) => view.openDoneMenu(e, file, x.item, { dayKey, autoKeys });
+        row.oncontextmenu = h;
+        bindTouchContextMenu(row, h);
       } else if (!x.item.container) {
         const prioLine = resolveTaskOwner(x.item).line;
         const curPrio = x.item.priority || view._taskPriority?.(journalLines[prioLine]) || "";
-        row.oncontextmenu = (e) => view.openUpNextMenu(e, file, dayKey, x.item, curPrio);
+        const h = (e) => view.openUpNextMenu(e, file, dayKey, x.item, curPrio);
+        row.oncontextmenu = h;
+        bindTouchContextMenu(row, h);
       }
     }
   }

@@ -34,7 +34,10 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/capacity-bar.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/schedule.js")).href),
   ]);
-  const { Plugin, core: { HostAdapter } } = loadBuiltBundle(path.join(ROOT_DIR, "main.js"));
+  const { Plugin, core: { HostAdapter }, ctx: archCtx } = loadBuiltBundle(path.join(ROOT_DIR, "main.js"), {
+    appendCode: "module.exports.__archTest = { isPhoneHost, bindTouchContextMenu, bindContextMenu, showMenuAtEvent, saveExportFile, shareOrCopyExportImage, registerVisibilityLifecycle };",
+  });
+  const { isPhoneHost, bindTouchContextMenu, bindContextMenu, showMenuAtEvent, saveExportFile, shareOrCopyExportImage, registerVisibilityLifecycle } = archCtx.module.exports.__archTest;
 
   // 1. Runtime i18n locale switching (static key parity & missing-key checks live in scripts/lint-arch.mjs)
   i18n.setLocale("zh-CN");
@@ -784,6 +787,208 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
     assert.deepEqual(contOrphan.segs, [[500, 530]], "playback clips continuation orphan segments to simNow");
     assert.deepEqual(contOrphan._fullSegs, [[500, 560], [600, 640]], "playback preserves full segments for scrub");
     assert.ok(viewSource.includes("if (item.continuationSid) return !playing && dayRel === 0 ? stateOf(item.continuationSid) : null;"), "deckStateOf blocks live status leak on past days and playback");
+  }
+
+  // 16. Mobile platform detection, Buffer-less readFileTailBuffer, and touch long-press context menu
+  {
+    assert.equal(caps.resolvePlatformName({ isAndroidApp: true, isTablet: true }), "android");
+    assert.equal(caps.resolvePlatformName({ isIosApp: true, isTablet: true }), "ios");
+    assert.equal(isPhoneHost(new HostAdapter({ platform: { isDesktopApp: false, isAndroidApp: true, isPhone: true }, nodeRequire: null })), true);
+    assert.equal(isPhoneHost(new HostAdapter({ platform: { isDesktopApp: false, isAndroidApp: true, isTablet: true }, nodeRequire: null })), false);
+    assert.equal(isPhoneHost(new HostAdapter({ platform: { isDesktopApp: true, isMacOS: true }, nodeRequire: null })), false);
+    const emuCaps = caps.createHostCapabilities({
+      platform: { isDesktopApp: true, isMobile: true, isMacOS: true, isTablet: true, isIosApp: true },
+      nodeRequire: require,
+    });
+    assert.equal(emuCaps.desktop, false);
+    assert.equal(emuCaps.mobile, true);
+    assert.equal(emuCaps.macDesktop, false);
+    assert.equal(emuCaps.googleOAuthLoopback, false);
+    const emuPhoneHost = new HostAdapter({
+      platform: { isDesktopApp: true, isMobile: true, isPhone: true, isIosApp: true },
+      nodeRequire: require,
+    });
+    assert.equal(emuPhoneHost.isDesktop(), false);
+    assert.equal(emuPhoneHost.isMacDesktop(), false);
+    assert.equal(isPhoneHost(emuPhoneHost), true);
+
+    const attemptedNodeIds = [];
+    const spyingMobileHost = new HostAdapter({
+      platform: { isDesktopApp: true, isMobile: true, isAndroidApp: true, isTablet: true },
+      nodeRequire: (id) => { attemptedNodeIds.push(id); return { cm: id }; },
+    });
+    spyingMobileHost.homedir();
+    spyingMobileHost.appCacheDir();
+    spyingMobileHost.appDataDir();
+    spyingMobileHost.safeNode("fs");
+    spyingMobileHost.safeNode("crypto");
+    spyingMobileHost.safeNode("node:fs");
+    assert.deepEqual(attemptedNodeIds, []);
+    assert.deepEqual(spyingMobileHost.safeNode("@codemirror/view"), { cm: "@codemirror/view" });
+
+    const prevBuffer = globalThis.Buffer;
+    try {
+      globalThis.Buffer = undefined;
+      const tail = await mobileHost.readFileTailBuffer("x", 0, 16);
+      assert.equal(tail instanceof Uint8Array, true);
+      assert.equal(tail.byteLength, 0);
+    } finally {
+      globalThis.Buffer = prevBuffer;
+    }
+
+    const makeEventTarget = () => {
+      const listeners = new Map();
+      const target = {
+        isConnected: true,
+        ownerDocument: { defaultView: { addEventListener() {}, removeEventListener() {}, setTimeout, clearTimeout } },
+        addEventListener(type, fn, opts) {
+          const cap = typeof opts === "boolean" ? opts : Boolean(opts?.capture);
+          const list = listeners.get(type) || [];
+          list.push({ fn, cap });
+          listeners.set(type, list);
+        },
+        dispatch(type, ev = {}) {
+          const list = listeners.get(type) || [];
+          const event = {
+            type,
+            preventDefault() { this.defaultPrevented = true; },
+            stopPropagation() { this.propagationStopped = true; },
+            ...ev,
+          };
+          for (const { fn, cap } of list) if (cap) fn(event);
+          for (const { fn, cap } of list) if (!cap) fn(event);
+          return event;
+        },
+      };
+      return target;
+    };
+
+    const touchEl = makeEventTarget();
+    const touchCalls = [];
+    bindTouchContextMenu(touchEl, (e) => touchCalls.push(e), { delayMs: 25, moveSlop: 10 });
+    touchEl.dispatch("pointerdown", { pointerType: "touch", pointerId: 1, clientX: 120, clientY: 240, pageX: 120, pageY: 240, target: touchEl });
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(touchCalls.length, 1);
+    assert.equal(touchCalls[0]._nautTouch, true);
+    assert.equal(touchCalls[0].clientX, 120);
+    assert.equal(touchCalls[0].clientY, 240);
+
+    const shownPos = [];
+    const shownMouse = [];
+    showMenuAtEvent({ showAtPosition: (pos) => shownPos.push(pos), showAtMouseEvent: (ev) => shownMouse.push(ev) }, touchCalls[0]);
+    assert.equal(shownPos.length, 1);
+    assert.equal(shownPos[0].x, 120);
+    assert.equal(shownPos[0].y, 240);
+    assert.equal(shownMouse.length, 0);
+
+    const trailingCtx = touchEl.dispatch("contextmenu", { clientX: 120, clientY: 240 });
+    const trailingClick = touchEl.dispatch("click", { clientX: 120, clientY: 240 });
+    assert.equal(trailingCtx.defaultPrevented, true);
+    assert.equal(trailingCtx.propagationStopped, true);
+    assert.equal(trailingClick.defaultPrevented, true);
+    assert.equal(trailingClick.propagationStopped, true);
+
+    const movedEl = makeEventTarget();
+    let movedCount = 0;
+    bindTouchContextMenu(movedEl, () => { movedCount += 1; }, { delayMs: 25, moveSlop: 8 });
+    movedEl.dispatch("pointerdown", { pointerType: "touch", pointerId: 2, clientX: 10, clientY: 10 });
+    movedEl.dispatch("pointermove", { pointerType: "touch", pointerId: 2, clientX: 30, clientY: 10 });
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(movedCount, 0, "pointermove past slop cancels touch long-press");
+
+    const nativeFirstEl = makeEventTarget();
+    let nativeCount = 0;
+    bindContextMenu(nativeFirstEl, () => { nativeCount += 1; }, { delayMs: 30 });
+    nativeFirstEl.dispatch("pointerdown", { pointerType: "touch", pointerId: 3, clientX: 50, clientY: 60 });
+    nativeFirstEl.dispatch("contextmenu", { clientX: 50, clientY: 60 });
+    await new Promise((r) => setTimeout(r, 55));
+    assert.equal(nativeCount, 1, "native contextmenu before timer cancels synthetic timer");
+
+    const mouseEl = makeEventTarget();
+    let mouseLongCount = 0;
+    bindTouchContextMenu(mouseEl, () => { mouseLongCount += 1; }, { delayMs: 20 });
+    mouseEl.dispatch("pointerdown", { pointerType: "mouse", pointerId: 4, clientX: 10, clientY: 10 });
+    await new Promise((r) => setTimeout(r, 45));
+    assert.equal(mouseLongCount, 0, "mouse pointerdown must not trigger touch long-press");
+
+    // Long-hold past 750ms while finger stays down, then lift and click -> still suppressed
+    const longHoldEl = makeEventTarget();
+    let longHoldCount = 0;
+    bindTouchContextMenu(longHoldEl, () => { longHoldCount += 1; }, { delayMs: 15 });
+    longHoldEl.dispatch("pointerdown", { pointerType: "touch", pointerId: 5, clientX: 30, clientY: 40 });
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(longHoldCount, 1);
+    longHoldEl.dispatch("pointerup", { pointerType: "touch", pointerId: 5, clientX: 30, clientY: 40 });
+    const afterLongClick = longHoldEl.dispatch("click", { clientX: 30, clientY: 40 });
+    assert.equal(afterLongClick.defaultPrevented, true, "click right after lifting finger from long-hold must be suppressed");
+
+    // Mobile saveExportFile saves into vault attachments (not <a download>) & shareOrCopyExportImage falls back to navigator.share
+    const createdVaultFiles = [];
+    const createdFolders = [];
+    const mobExportPlugin = {
+      host: { isDesktop: () => false, writeClipboardImage: async () => false },
+      app: {
+        fileManager: { getAvailablePathForAttachment: async (name) => `Attachments/${name}` },
+        vault: {
+          getAbstractFileByPath: () => null,
+          createFolder: async (d) => createdFolders.push(d),
+          createBinary: async (p, buf) => createdVaultFiles.push({ p, len: buf.byteLength }),
+        },
+      },
+    };
+    const saveRes = await saveExportFile({ plugin: mobExportPlugin, bytes: new Uint8Array([1, 2, 3, 4]), filename: "spiral:test.png" });
+    assert.equal(saveRes.ok, true);
+    assert.equal(saveRes.via, "vault");
+    assert.equal(saveRes.savedPath, "Attachments/spiral-test.png");
+    assert.deepEqual(createdFolders, ["Attachments"]);
+    assert.equal(createdVaultFiles[0].len, 4);
+
+    const sharedFiles = [];
+    const fakeShareDoc = {
+      defaultView: {
+        File: class MockFile { constructor(parts, name, opts) { this.parts = parts; this.name = name; this.type = opts?.type; } },
+        navigator: {
+          canShare: () => true,
+          share: async (data) => { sharedFiles.push(data); },
+        },
+      },
+    };
+    const shareRes = await shareOrCopyExportImage({
+      plugin: mobExportPlugin,
+      doc: fakeShareDoc,
+      blob: { type: "image/png" },
+      bytes: new Uint8Array([9, 8]),
+      filename: "nautilus.png",
+    });
+    assert.equal(shareRes.ok, true);
+    assert.equal(shareRes.via, "share");
+    assert.equal(sharedFiles.length, 1);
+    assert.equal(sharedFiles[0].files[0].name, "nautilus.png");
+
+    // registerVisibilityLifecycle refreshes on wake and flushes dirty saveSoon on hidden
+    const visDoc = makeEventTarget();
+    visDoc.visibilityState = "visible";
+    const visWin = makeEventTarget();
+    let wakeCalls = 0;
+    let savedPayloads = 0;
+    let cancelCalls = 0;
+    const debounced = () => { savedPayloads += 1; };
+    debounced.cancel = () => { cancelCalls += 1; };
+    const visPlugin = {
+      _unloaded: false,
+      settings: { ok: true },
+      saveSoon: debounced,
+      saveData: async () => { savedPayloads += 1; },
+      registerDomEvent: (trg, type, fn) => trg.addEventListener(type, fn),
+    };
+    registerVisibilityLifecycle(visPlugin, () => { wakeCalls += 1; }, { doc: visDoc, win: visWin });
+    visDoc.dispatch("visibilitychange");
+    assert.equal(wakeCalls, 1, "visible state triggers wake callback");
+    visPlugin.saveSoon(); // sets dirty=true (savedPayloads=1)
+    visDoc.visibilityState = "hidden";
+    visDoc.dispatch("visibilitychange");
+    assert.equal(cancelCalls, 1, "hidden cancels debounce and flushes dirty saveData");
+    assert.equal(savedPayloads, 2);
   }
 })().catch((err) => {
   console.error(err);

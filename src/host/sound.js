@@ -18,7 +18,7 @@ export function blip(name, volume = SOUND_VOLUME, doc = typeof document !== "und
     const AC = typeof window !== "undefined" ? (window.AudioContext || window.webkitAudioContext) : null;
     if (!AC) return;
     audioCtx ||= new AC();
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state === "suspended") audioCtx.resume?.().catch?.(() => {});
     if (getHooks().soundSamplePlayer?.(name, audioCtx)) return;
     let tNow = audioCtx.currentTime;
     const vol = volume * (spec.vol ?? 1);

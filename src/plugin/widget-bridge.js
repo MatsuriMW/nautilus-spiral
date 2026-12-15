@@ -9,13 +9,15 @@ import { isVaultFile } from "../host/obsidian-guards.js";
 import { WIDGETS_JSON_SCHEMA, normalizeWidgetInboxCommand } from "../protocol/contracts.js";
 import { evaluateJournalDay } from "./journal-service.js";
 
+const wellFormed = (x) => { const s = String(x); return typeof s.toWellFormed === "function" ? s.toWellFormed() : s; };
+
 export async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive = false } = {}) {
   const cfg = plugin.settings;
   const vaultName = plugin.app.vault?.getName?.() || "";
   const vault = encodeURIComponent(vaultName);
   const today = plugin.today();
   const dayKey = today.format(cfg.format);
-  const enc = (x) => encodeURIComponent(String(x).toWellFormed());
+  const enc = (x) => encodeURIComponent(wellFormed(x));
   const scheme = plugin.host?.openUrlScheme?.() || WIDGETS_JSON_SCHEMA.urlScheme;
   const link = (path, kind, text, id, line) => `${scheme}?vault=${vault}&note=${enc(path)}`
     + (text ? `&kind=${kind}&text=${enc(text)}` : "")
@@ -184,7 +186,7 @@ export async function tickWidgetExport(plugin) {
   const dir = plugin.widgetDir();
   if (!dir) return;
   const data = await buildWidgetClientSnapshot(plugin, { writeIds: usage.needsBlockIds, includeLive: false });
-  const text = JSON.stringify(data, (k, v) => (typeof v === "string" ? v.toWellFormed() : v));
+  const text = JSON.stringify(data, (k, v) => (typeof v === "string" ? wellFormed(v) : v));
   const file = plugin.host.pathJoin(dir, "widgets.json");
   if (plugin._widgetText === undefined) {
     plugin._widgetText = await plugin.host.readTextFile(file).catch(() => "");
@@ -352,7 +354,7 @@ export async function applyWidgetCommand(plugin, rawCmd) {
     if (i < 0 || !isVaultFile(f) || !cmd.done) return false;
     await plugin.editFile(f, (lines) => {
       const base = lines.join("\n"), list = openTasks(base);
-      const same = (tk) => tk.label.toWellFormed() === cmd.text;
+      const same = (tk) => wellFormed(tk.label) === cmd.text;
       const hit = list.find((tk) => tk.line === +cmd.ref.slice(0, i) && same(tk)) || list.find(same);
       if (!hit) return 0;
       lines[hit.line] = todoDone(lines[hit.line]);

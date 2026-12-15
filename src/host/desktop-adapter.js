@@ -20,7 +20,15 @@ import {
   resolvePlatformName,
 } from "./capabilities.js";
 
+const isNodeBuiltinId = (id) => {
+  const s = String(id || "");
+  return s.startsWith("node:") || [
+    "fs", "path", "os", "child_process", "http", "https", "crypto", "zlib", "electron",
+  ].includes(s);
+};
+
 const safeNode = (id) => {
+  if (!isDesktop() && isNodeBuiltinId(id)) return null;
   try {
     return typeof require === "function" ? require(id) : null;
   } catch {
@@ -28,10 +36,14 @@ const safeNode = (id) => {
   }
 };
 
-export const isDesktop = () => !!OB.Platform?.isDesktopApp;
+export const isDesktop = () => Boolean(OB.Platform?.isDesktopApp && !OB.Platform?.isMobile);
+export const isPhoneHost = (host = defaultHost) => {
+  const p = host?._platform || OB.Platform;
+  return Boolean(p?.isPhone && !p?.isTablet && !(p?.isDesktopApp && !p?.isMobile));
+};
 export const hasSecretStorage = (app) => hasSecretStorageApi(app?.secretStorage);
 export const hasEncryptedSecretStore = (app) => supportsEncryptedSecretStore(app?.secretStorage, OB.apiVersion);
-export const isMacDesktop = () => !!(OB.Platform?.isMacOS && OB.Platform?.isDesktopApp);
+export const isMacDesktop = () => Boolean(OB.Platform?.isMacOS && OB.Platform?.isDesktopApp && !OB.Platform?.isMobile);
 
 export const homedir = () => safeNode("os")?.homedir?.() || "";
 export const expandHome = (p) => expandHomeWith(p, homedir());
@@ -69,7 +81,7 @@ export function openExternalUrl(url, onError) {
     run("/usr/bin/open", [target]).then((r) => { if (r.code !== 0) onError?.(new Error(r.stderr || `exit ${r.code}`)); });
     return;
   }
-  try { window.open?.(target); } catch (e) { onError?.(e); }
+  try { window.open?.(target, "_blank", "noopener"); } catch (e) { onError?.(e); }
 }
 
 export function openInMacTerminal(cmd) {
@@ -106,12 +118,12 @@ export class HostAdapter {
   }
 
   safeNode(id) {
-    if (!this._require) return null;
+    if (!this._require || (!this.isDesktop() && isNodeBuiltinId(id))) return null;
     try { return this._require(id); } catch { return null; }
   }
 
-  isDesktop() { return !!(this._platform?.isDesktopApp); }
-  isMacDesktop() { return !!(this._platform?.isMacOS && this._platform?.isDesktopApp); }
+  isDesktop() { return Boolean(this._platform?.isDesktopApp && !this._platform?.isMobile); }
+  isMacDesktop() { return Boolean(this._platform?.isMacOS && this._platform?.isDesktopApp && !this._platform?.isMobile); }
   env(name, fallback = "") { return (typeof process !== "undefined" && process.env?.[name]) || fallback; }
   platform() { return this._explicitPlatformStr || resolvePlatformName(this._platform); }
   homedir() { return this.safeNode("os")?.homedir?.() || this.capabilities.homedir || ""; }
@@ -217,7 +229,7 @@ export class HostAdapter {
 
   async readFileTailBuffer(p, startOffset, length) {
     const fs = this.safeNode("fs");
-    if (!fs) return Buffer.alloc(0);
+    if (!fs) return typeof Buffer !== "undefined" ? Buffer.alloc(0) : new Uint8Array(0);
     const fh = await fs.promises.open(p, "r");
     try {
       const buf = Buffer.alloc(length);
@@ -369,7 +381,7 @@ export class HostAdapter {
       this.run("/usr/bin/open", [target]).then((r) => { if (r.code !== 0) onError?.(new Error(r.stderr || `exit ${r.code}`)); });
       return;
     }
-    try { window.open?.(target); } catch (e) { onError?.(e); }
+    try { window.open?.(target, "_blank", "noopener"); } catch (e) { onError?.(e); }
   }
 
   openUrlScheme(fallback = WIDGETS_JSON_SCHEMA.urlScheme) {

@@ -436,7 +436,7 @@ export class SpiralReviewView extends OB.ItemView {
 
     menu.addItem((mi) => {
       mi.setTitle(t("reviewView.copy_ai_plan"));
-      if (typeof mi.setSubmenu === "function") {
+      if (typeof mi.setSubmenu === "function" && this.plugin.host?.isDesktop?.() !== false) {
         const sub = mi.setSubmenu();
         sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 0 })));
         sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 1 })));
@@ -458,7 +458,7 @@ export class SpiralReviewView extends OB.ItemView {
     menu.addSeparator();
     menu.addItem((mi) => {
       mi.setTitle(t("reviewView.export_summary_card"));
-      if (typeof mi.setSubmenu === "function") {
+      if (typeof mi.setSubmenu === "function" && this.plugin.host?.isDesktop?.() !== false) {
         const sub = mi.setSubmenu();
         sub.addItem((si) => si.setTitle(t("spiral.export_copy_image")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "copy" })));
         sub.addItem((si) => si.setTitle(t("spiral.export_save_png")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "save" })));

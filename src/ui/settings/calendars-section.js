@@ -45,11 +45,19 @@ export function renderCalendarsSettings(tab, containerEl) {
 
   containerEl.createEl("h3", { text: t("settings.google_calendar") });
   const secureStore = hasEncryptedSecretStore(tab.plugin.app);
+  const canOAuth = Boolean(host.capabilities.googleOAuthLoopback);
+  const g = tab.plugin.gcal;
+  const gConnected = Boolean(g?.connected?.());
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
   if (!secureStore) {
     new OB.Setting(containerEl)
       .setName(t("settings.read_google_calendar"))
       .setDesc(t("settings.google_calendar_needs_encrypted_storage"))
+      .setDisabled(true);
+  } else if (!canOAuth && !gConnected) {
+    new OB.Setting(containerEl)
+      .setName(t("settings.read_google_calendar"))
+      .setDesc(t("settings.google_calendar_desktop_oauth_only"))
       .setDisabled(true);
   } else {
     new OB.Setting(containerEl)
@@ -64,8 +72,7 @@ export function renderCalendarsSettings(tab, containerEl) {
       }));
   }
 
-  if (secureStore && s.googleCal) {
-    const g = tab.plugin.gcal;
+  if (secureStore && s.googleCal && (canOAuth || gConnected)) {
     new OB.Setting(containerEl)
       .setName(t("settings.client_id"))
       .setDesc(t("settings.looks_like_1234567890_xxxx_apps"))
@@ -84,7 +91,9 @@ export function renderCalendarsSettings(tab, containerEl) {
       });
     const conn = new OB.Setting(containerEl)
       .setName(g.connected() ? t("settings.connected") : t("settings.not_connected"))
-      .setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
+      .setDesc(g.connected()
+        ? t("settings.the_authorization_is_kept_in")
+        : (canOAuth ? t("settings.click_connect_to_open_the") : t("settings.google_calendar_desktop_oauth_only")));
     if (g.connected()) {
       conn.addButton((b) => b.setButtonText(t("settings.list_calendars")).onClick(async () => {
         try {
@@ -102,7 +111,7 @@ export function renderCalendarsSettings(tab, containerEl) {
         tab.plugin.refresh();
         tab.display();
       }));
-    } else {
+    } else if (canOAuth) {
       conn.addButton((b) => b.setCta().setButtonText(t("settings.connect")).onClick(async () => {
         b.setDisabled(true).setButtonText(t("settings.waiting_for_authorization_in_the"));
         try {

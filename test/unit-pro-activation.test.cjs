@@ -823,4 +823,50 @@ const assert = require("node:assert/strict");
   }
 
   console.log("PASS creem-webhook: signature check, product filter, idempotent allocation, pending->sent lease, Idempotency-Key, transient rollback & failure record");
+
+  // Mobile localStorage fallback for Pro online activation (no Node fs / os)
+  {
+    const path = require("node:path");
+    const { loadBuiltBundle } = require("./helpers.cjs");
+    const mem = new Map();
+    const mockStorage = {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => mem.set(k, String(v)),
+      removeItem: (k) => mem.delete(k),
+    };
+    const posted = [];
+    const mobBundle = loadBuiltBundle(path.join(__dirname, "..", "main.js"), {
+      obOverrides: {
+        Platform: { isDesktopApp: false, isAndroidApp: true, isTablet: true },
+        requestUrl: async (req) => {
+          const body = JSON.parse(req.body);
+          posted.push(body);
+          if (body.action === "bind") {
+            return { status: 200, json: { license: "L".repeat(43), device: body.device, token: "T".repeat(43), updatesUntil: "2027-07-01" } };
+          }
+          return { status: 200, json: {} };
+        },
+      },
+      extraGlobals: { crypto: webcrypto },
+      appendCode: "module.exports.__proMobTest = { createProActivationClient };",
+    });
+    const { createProActivationClient } = mobBundle.ctx.module.exports.__proMobTest;
+    const mobHost = new mobBundle.core.HostAdapter({
+      platform: { isDesktopApp: false, isAndroidApp: true, isTablet: true },
+      nodeRequire: null,
+    });
+    const mobClient = createProActivationClient(mobHost, { storage: mockStorage });
+    assert.equal(await mobClient.deviceId(), "", "mobile deviceId() returns empty before bind without creating storage");
+    assert.equal(mem.size, 0);
+    const bound = await mobClient.bind("S".repeat(43), "NSR-" + "C".repeat(43), "tablet@example.test");
+    assert.equal(posted.length, 1);
+    assert.equal(posted[0].name, "Android Tablet");
+    assert.match(posted[0].device, /^[A-Za-z0-9_-]{32,64}$/);
+    assert.equal((await mobClient.read()).device, bound.device);
+    assert.equal(await mobClient.deviceId(), bound.device);
+    assert.equal(await mobClient.clear(), true);
+    assert.equal(await mobClient.read(), null);
+    assert.equal(await mobClient.deviceId(), bound.device, "clearing binding retains generated device id");
+    console.log("PASS mobile localStorage Pro activation fallback");
+  }
 })().catch(error => { console.error(error); process.exitCode = 1; });

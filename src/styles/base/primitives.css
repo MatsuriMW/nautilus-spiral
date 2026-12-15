@@ -197,6 +197,9 @@ button.naut-ov-mini-btn:disabled,
 .naut-ov-subbar:hover .naut-chart-exp-btn,
 .naut-chart-exp-btn:focus-visible { opacity: 1; }
 .naut-chart-exp-btn:hover { opacity: 1; background: var(--naut-hover-bg); color: var(--naut-text); }
+@media (hover: none), (pointer: coarse) {
+  .naut-chart-exp-btn { opacity: 0.85; }
+}
 .naut-chart-exp-btn svg { width: 14px; height: 14px; }
 
 /* 共享徽章 / 来源标签 / 变化胶囊 */

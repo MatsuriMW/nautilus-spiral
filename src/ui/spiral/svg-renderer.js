@@ -1,7 +1,7 @@
 import { nearestSpiralMinute, scaleHull2d, unprojectSpiral25d } from "../../core/spiral-math.js";
 import { clockDay } from "../../core/time.js";
 import { compare25dSlices, markerScale25d } from "../canvas-25d-primitives.js";
-import { ensureSpiralDefs, svgEl } from "../dom-helpers.js";
+import { bindContextMenu, ensureSpiralDefs, svgEl } from "../dom-helpers.js";
 import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "./agent-hover-card.js";
 import { createSpiral25dCanvasProxy } from "./canvas-25d.js";
 import { measureSpiralLabels, renderSpiralLabels } from "./labels-renderer.js";
@@ -170,7 +170,7 @@ export function renderSpiralSvg({
         const el = svgEl("path", { d: g.d, class: "naut-gap", stroke: `url(#${hatchId})` }, gapsG);
         if (!playing) {
           hov(el, g.hoverTime, g.hoverText);
-          el.addEventListener("contextmenu", (e) => {
+          bindContextMenu(el, (e) => {
             view.openEmptyBlockMenu(e, file, dayKey, {
               kind: "gap",
               start: g.start,
@@ -190,7 +190,7 @@ export function renderSpiralSvg({
       const el = svgEl("path", { d: sl.d, class: "naut-slot" + (sl.isNow ? " is-now" : "") }, gapsG);
       if (!playing) {
         hov(el, sl.hoverTime, sl.hoverText);
-        el.addEventListener("contextmenu", (e) => {
+        bindContextMenu(el, (e) => {
           view.openEmptyBlockMenu(e, file, dayKey, {
             kind: "slot",
             start: sl.start,
@@ -446,7 +446,7 @@ export function renderSpiralSvg({
     paintGapsAndSlots(null, null, { gaps: frame.gaps, slots: frame.slots });
 
     if (mainTrackEl && !playing) {
-      mainTrackEl.addEventListener("contextmenu", (e) => {
+      bindContextMenu(mainTrackEl, (e) => {
         const fallback = dayRel === 0 ? Math.max(S1, Math.min(E1, Math.round(now / 5) * 5)) : S1;
         const clickedMin = pointerMinute(e, S1, E1, fallback);
         const hitSlot = (latestSlots || []).find((sl) => sl.start <= clickedMin && clickedMin <= sl.end);
@@ -576,7 +576,7 @@ export function renderSpiralSvg({
     if (pa) {
       const bindActivePomo = (el, clickableHit = false) => {
         if (clickableHit) el.classList.add("is-clickable");
-        el.addEventListener("contextmenu", (e) => view.openActivePomoMenu(e));
+        bindContextMenu(el, (e) => view.openActivePomoMenu(e));
         el.addEventListener("click", (e) => {
           const cur = plugin.settings.pomodoro?.active;
           if (!cur) return;
@@ -606,26 +606,27 @@ export function renderSpiralSvg({
     topG = svgEl("g", { class: "naut-layer-top" }, layerRoot);
     const framePt = (frame.geometry || scene.geometry).pt;
     for (const hd of frame.handles) {
-      const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: 4.5, class: `naut-handle naut-handle-${hd.kind}` }, topG);
-      svgEl("title", {}, h).textContent = hd.title;
-      const label = svgEl("text", { x: hd.x, y: hd.y, class: "naut-handle-label" }, topG);
-      handleEls.push({ h, label });
+      const hg = svgEl("g", { class: "naut-handle-g" }, topG);
+      const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: 4.5, class: `naut-handle naut-handle-${hd.kind}` }, hg);
+      const hit = svgEl("circle", { cx: hd.x, cy: hd.y, r: 14, class: "naut-handle-hit" }, hg);
+      svgEl("title", {}, hit).textContent = hd.title;
+      const label = svgEl("text", { x: hd.x, y: hd.y, class: "naut-handle-label" }, hg);
+      handleEls.push({ h, hit, label });
       let cur = hd.t0;
-      h.addEventListener("pointerdown", (ev) => {
+      hit.addEventListener("pointerdown", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         plugin.dragging = true;
-        h.setPointerCapture(ev.pointerId);
+        hit.setPointerCapture?.(ev.pointerId);
       });
-      h.addEventListener("pointermove", (ev) => {
-        if (!plugin.dragging || !h.hasPointerCapture(ev.pointerId)) return;
+      hit.addEventListener("pointermove", (ev) => {
+        if (!plugin.dragging || (typeof hit.hasPointerCapture === "function" && !hit.hasPointerCapture(ev.pointerId))) return;
         const picked = pointerMinute(ev, S, E, hd.t0);
         cur = hd.kind === "start" ? Math.min(picked, E1 - 30) : Math.max(picked, S1 + 30);
         const [nx, ny] = framePt(cur);
-        h.setAttribute("cx", nx);
-        h.setAttribute("cy", ny);
-        label.setAttribute("x", nx);
-        label.setAttribute("y", ny - 11);
+        h.setAttribute("cx", nx); h.setAttribute("cy", ny);
+        hit.setAttribute("cx", nx); hit.setAttribute("cy", ny);
+        label.setAttribute("x", nx); label.setAttribute("y", ny - 11);
         label.textContent = clockDay(cur);
       });
       const endDrag = () => {
@@ -633,10 +634,10 @@ export function renderSpiralSvg({
         plugin.dragging = false;
         if (cur !== hd.t0) plugin.setBounds(dayKey, hd.kind, cur);
       };
-      h.addEventListener("pointerup", endDrag);
-      h.addEventListener("pointercancel", endDrag);
-      h.addEventListener("lostpointercapture", endDrag);
-      h.addEventListener("dblclick", () => plugin.setBounds(dayKey, hd.kind, null));
+      hit.addEventListener("pointerup", endDrag);
+      hit.addEventListener("pointercancel", endDrag);
+      hit.addEventListener("lostpointercapture", endDrag);
+      hit.addEventListener("dblclick", () => plugin.setBounds(dayKey, hd.kind, null));
     }
 
     const renderCenter = (parentG, ct) => {
@@ -694,9 +695,11 @@ export function renderSpiralSvg({
     nowHalo?.setAttribute("r", dotR);
     nowDot?.setAttribute("r", dotR);
     const handleR = (4.5 * invMarker).toFixed(2);
+    const hitR = (14 * invMarker).toFixed(2);
     const handleFs = z <= 1.01 ? "" : `${(9.5 * invMarker).toFixed(2)}px`;
-    for (const { h, label } of handleEls) {
+    for (const { h, hit, label } of handleEls) {
       h.setAttribute("r", handleR);
+      hit?.setAttribute("r", hitR);
       if (label.style) label.style.fontSize = handleFs;
     }
     syncRulerZoom(z);

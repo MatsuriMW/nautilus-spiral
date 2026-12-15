@@ -1,7 +1,7 @@
 import { t } from "../../i18n/index.js";
 import { FOCUS_LEFT_X, FOCUS_RIGHT_X, FOCUS_SPAN_MIN } from "../../core/focus-now.js";
 import { fallbackSpiralMeasure, truncateSpiralText } from "../../core/spiral-math.js";
-import { ensureSpiralDefs, svgEl } from "../dom-helpers.js";
+import { bindContextMenu, ensureSpiralDefs, svgEl } from "../dom-helpers.js";
 import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "../spiral/agent-hover-card.js";
 import { bindInteractiveItemEvents } from "../spiral/menus.js";
 import { format25dMomentSub } from "../spiral/orbit-3d.js";
@@ -154,7 +154,7 @@ export function renderFocusNowSection({
   for (const g of focusModel.gaps) {
     const el = shapeEl(g, { class: "naut-focus-gap", fill: `url(#${hatchId})` });
     hov(el, g.hoverTime, g.hoverText);
-    el.addEventListener("contextmenu", (e) => {
+    bindContextMenu(el, (e) => {
       view.openEmptyBlockMenu(e, file, dayKey, {
         kind: "gap", start: g.start, end: g.end, isNow: false,
         clickedMin: pointerMinute(e, g.start, g.end, g.start),
@@ -165,7 +165,7 @@ export function renderFocusNowSection({
   for (const sl of focusModel.slots) {
     const el = shapeEl(sl, { class: "naut-focus-slot" + (sl.isNow ? " is-now" : "") });
     hov(el, sl.hoverTime, sl.hoverText);
-    el.addEventListener("contextmenu", (e) => {
+    bindContextMenu(el, (e) => {
       view.openEmptyBlockMenu(e, file, dayKey, {
         kind: "slot", start: sl.start, end: sl.end, isNow: sl.isNow,
         clickedMin: pointerMinute(e, sl.start, sl.end, sl.start),
@@ -208,7 +208,7 @@ export function renderFocusNowSection({
   if (pa) {
     const bindPomo = (el, clickable = false) => {
       if (clickable) el.classList.add("is-clickable");
-      el.addEventListener("contextmenu", (e) => view.openActivePomoMenu(e));
+      bindContextMenu(el, (e) => view.openActivePomoMenu(e));
       el.addEventListener("click", (e) => {
         const cur = plugin.settings.pomodoro?.active;
         if (!cur) return;

@@ -193,6 +193,8 @@ function renderStatusSection(tab, containerEl, host) {
         msgEl.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
       } else if (res?.status === "storage_error") {
         msgEl.setText(t("pro.err_save"));
+      } else if (res?.reason === "crypto_unavailable") {
+        msgEl.setText(t("pro.err_crypto_unavailable"));
       } else {
         input.addClass("naut-bad-input");
         msgEl.setText(t("pro.err_invalid_key"));

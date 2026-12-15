@@ -627,8 +627,10 @@ export function bindDialInteractions(svg, state, callbacks, signal) {
         c: [state.zoom.cx, state.zoom.cy],
       };
     }
-    try { svg.setPointerCapture?.(e.pointerId); } catch { /* synthetic pointers may not be capturable */ }
-    e.preventDefault();
+    if (drag.kind !== "maybe" || state.zoom.k > 1 || e.pointerType !== "touch") {
+      try { svg.setPointerCapture?.(e.pointerId); } catch { /* synthetic pointers may not be capturable */ }
+      e.preventDefault();
+    }
   }, { signal });
 
   svg.addEventListener("pointermove", (e) => {

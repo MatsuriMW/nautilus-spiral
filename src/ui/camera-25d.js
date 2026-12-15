@@ -41,6 +41,8 @@ export function createTurntable25dController({
   let yawRaf = 0;
   let velYaw = 0;
   let drag = null;
+  const touchPoints = new Map();
+  let pinch = null;
   let suppressClickUntil = 0;
   let destroyed = false;
 
@@ -49,7 +51,7 @@ export function createTurntable25dController({
   const cancelFrame = (id) => {
     if (id && typeof win?.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
   };
-  const isMotionActive = () => Boolean(drag?.moved || animRaf || inertiaRaf || zoomRaf || yawRaf);
+  const isMotionActive = () => Boolean(drag?.moved || pinch || animRaf || inertiaRaf || zoomRaf || yawRaf);
 
   const cancelMotions = () => {
     cancelFrame(animRaf);
@@ -284,8 +286,38 @@ export function createTurntable25dController({
         ev.stopPropagation();
       }
     }, captureOpts);
+    targetEl.addEventListener("contextmenu", () => {
+      if (drag && !drag.moved) drag = null;
+    }, listenOpts);
     targetEl.addEventListener("pointerdown", (ev) => {
       if (!isEnabled() || (ev.button !== 0 && ev.button !== 1) || !canStartDrag(ev)) return;
+      if (ev.pointerType === "touch") {
+        touchPoints.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (touchPoints.size === 2) {
+          drag = null;
+          cancelMotions();
+          const pts = [...touchPoints.values()];
+          const dist = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const rawSc = Number(getViewportScale());
+          pinch = {
+            dist,
+            zoom: cam.zoom,
+            panX: cam.panX,
+            panY: cam.panY,
+            midX,
+            midY,
+            anchorScene: toSceneCoords({ clientX: midX, clientY: midY }),
+            scale: Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 1,
+          };
+          targetEl.classList?.add?.("is-dragging");
+          onInteractStart?.();
+          onDragStart?.();
+          return;
+        }
+        if (touchPoints.size > 2) return;
+      }
       if (ev.button === 1) ev.preventDefault();
       cancelMotions();
       drag = { id: ev.pointerId, btn: ev.button, sx: ev.clientX, sy: ev.clientY, lx: ev.clientX, ly: ev.clientY, moved: false, axis: null };
@@ -293,6 +325,24 @@ export function createTurntable25dController({
     }, listenOpts);
     targetEl.addEventListener("pointermove", (ev) => {
       if (!isEnabled()) return;
+      if (ev.pointerType === "touch" && touchPoints.has(ev.pointerId)) {
+        touchPoints.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (pinch && touchPoints.size >= 2) {
+          const pts = [...touchPoints.values()];
+          const dist = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const zoomed = clampCam({ ...cam, zoom: pinch.zoom * (dist / pinch.dist), panX: pinch.panX, panY: pinch.panY });
+          const ratio = pinch.zoom > 1e-4 ? zoomed.zoom / pinch.zoom : 1;
+          const ax = pinch.anchorScene[0];
+          const ay = pinch.anchorScene[1];
+          const nextPanX = ax - center - (ax - center - pinch.panX) * ratio + (midX - pinch.midX) * pinch.scale;
+          const nextPanY = ay - center - (ay - center - pinch.panY) * ratio + (midY - pinch.midY) * pinch.scale;
+          velYaw = 0;
+          setCam({ ...cam, zoom: zoomed.zoom, panX: nextPanX, panY: nextPanY }, { notify: true, moving: true, final: false });
+          return;
+        }
+      }
       if (drag && ev.pointerId === drag.id) {
         const dx = ev.clientX - drag.lx;
         const dy = ev.clientY - drag.ly;
@@ -331,9 +381,22 @@ export function createTurntable25dController({
       }
       onHover?.(ev);
     }, listenOpts);
-    targetEl.addEventListener("pointerup", (ev) => endDrag(ev, true), listenOpts);
-    targetEl.addEventListener("pointercancel", (ev) => endDrag(ev, false), listenOpts);
-    targetEl.addEventListener("lostpointercapture", (ev) => endDrag(ev, false), listenOpts);
+    const onTouchUp = (ev, isPointerUp) => {
+      if (ev?.pointerId != null) touchPoints.delete(ev.pointerId);
+      if (pinch && touchPoints.size < 2) {
+        pinch = null;
+        drag = null;
+        targetEl?.classList?.remove?.("is-dragging");
+        suppressClickUntil = nowMs() + 200;
+        onDragEnd?.({ wasMoved: true, wasAxis: "zoom", ev });
+        onChange?.(cam, { moving: false, final: true });
+        return;
+      }
+      endDrag(ev, isPointerUp);
+    };
+    targetEl.addEventListener("pointerup", (ev) => onTouchUp(ev, true), listenOpts);
+    targetEl.addEventListener("pointercancel", (ev) => onTouchUp(ev, false), listenOpts);
+    targetEl.addEventListener("lostpointercapture", (ev) => onTouchUp(ev, false), listenOpts);
     targetEl.addEventListener("pointerleave", () => {
       if (!drag) onLeave?.();
     }, listenOpts);
@@ -353,13 +416,13 @@ export function createTurntable25dController({
     }, listenOpts);
   }
 
-  win?.addEventListener?.("blur", () => endDrag(null), listenOpts);
+  win?.addEventListener?.("blur", () => { touchPoints.clear(); pinch = null; endDrag(null); }, listenOpts);
 
   return {
     getCam: () => cam,
     setCam,
     isMotionActive,
-    isDragging: () => Boolean(drag?.moved),
+    isDragging: () => Boolean(drag?.moved || pinch),
     cancelMotions,
     steerZoom,
     steerYaw,
@@ -367,6 +430,8 @@ export function createTurntable25dController({
     destroy: () => {
       destroyed = true;
       drag = null;
+      pinch = null;
+      touchPoints.clear();
       cancelMotions();
       targetEl?.classList?.remove?.("is-dragging");
     },

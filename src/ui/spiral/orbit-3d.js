@@ -8,7 +8,7 @@ import {
 import { clockDay } from "../../core/time.js";
 import { createTurntable25dController } from "../camera-25d.js";
 import { observeDprChange } from "../canvas-25d-primitives.js";
-import { observeStableWidth, svgEl } from "../dom-helpers.js";
+import { bindContextMenu, observeStableWidth, svgEl } from "../dom-helpers.js";
 import { mount25dHelpPopover } from "../help-popover-25d.js";
 
 /**
@@ -128,7 +128,7 @@ export function bindSpiral25dSliceDelegation(segsG, state) {
     const seg = st ? segFromEv(e, st) : null;
     if (seg) st.onClickSeg?.(e, seg);
   });
-  segsG.addEventListener("contextmenu", (e) => {
+  bindContextMenu(segsG, (e) => {
     const st = segsG._naut25dState;
     const seg = st ? segFromEv(e, st) : null;
     if (seg) st.onContextMenuSeg?.(e, seg);
@@ -280,8 +280,8 @@ export function bindSpiralOrbit25d({
     getViewportScale,
     getHull,
     isEnabled: () => !plugin?.dragging,
-    canStartDrag: (ev) => !ev.target?.closest?.(".naut-handle, button, .naut-25d-controls, .naut-25d-help-pop"),
-    canDblClick: (ev) => !ev.target?.closest?.(".naut-seg-3d, .naut-handle, .naut-ai, .naut-hit, .naut-label-group, button, .naut-25d-controls, .naut-25d-help-pop"),
+    canStartDrag: (ev) => !ev.target?.closest?.(".naut-handle, .naut-handle-hit, button, .naut-25d-controls, .naut-25d-help-pop"),
+    canDblClick: (ev) => !ev.target?.closest?.(".naut-seg-3d, .naut-handle, .naut-handle-hit, .naut-ai, .naut-hit, .naut-label-group, button, .naut-25d-controls, .naut-25d-help-pop"),
     onInteractStart: clearSettleTimer,
     onDragStart: () => {
       markMoving();

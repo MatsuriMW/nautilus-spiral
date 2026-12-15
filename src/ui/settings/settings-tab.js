@@ -283,18 +283,20 @@ export class SpiralSettings extends OB.PluginSettingTab {
     }
 
     containerEl.createEl("h3", { text: t("settings.status_sound_startup") });
-    const statusDesc = macOS
-      ? t("settings.a_permanent_item_at_the")
-      : t("settings.a_permanent_item_at_the").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
-    this.toggleSetting(containerEl, t("settings.status_bar"), statusDesc, "statusBar", {
-      defaultOn: true,
-      redraw: true,
-      after: () => this.plugin.refreshCapacity(),
-    });
-    if (s.statusBar !== false) {
-      const options = this.advancedSettings(containerEl, t("settings.status_bar_timer_alerts"));
-      this.numberSetting(options, t("settings.highlight_continuous_work_after_minutes"), t("settings.after_working_on_one_thing"), "pomoMinutes", 0, 600);
-      this.numberSetting(options, t("settings.forgotten_timer_reminder_minutes"), t("settings.after_a_timer_has_run"), "forgottenMinutes", 0, 1440);
+    if (desktop) {
+      const statusDesc = macOS
+        ? t("settings.a_permanent_item_at_the")
+        : t("settings.a_permanent_item_at_the").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+      this.toggleSetting(containerEl, t("settings.status_bar"), statusDesc, "statusBar", {
+        defaultOn: true,
+        redraw: true,
+        after: () => this.plugin.refreshCapacity(),
+      });
+      if (s.statusBar !== false) {
+        const options = this.advancedSettings(containerEl, t("settings.status_bar_timer_alerts"));
+        this.numberSetting(options, t("settings.highlight_continuous_work_after_minutes"), t("settings.after_working_on_one_thing"), "pomoMinutes", 0, 600);
+        this.numberSetting(options, t("settings.forgotten_timer_reminder_minutes"), t("settings.after_a_timer_has_run"), "forgottenMinutes", 0, 1440);
+      }
     }
     this.toggleSetting(containerEl, t("settings.ui_sounds"), t("settings.a_very_soft_synthesized_sound"), "uiSound", {
       defaultOn: true,

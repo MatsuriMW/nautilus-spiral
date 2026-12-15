@@ -4,6 +4,7 @@ import { findPersonNameSpans } from "../../core/name-redact.js";
 import { splitList } from "../../core/path-utils.js";
 import { resolveDayBounds } from "../../core/time.js";
 import { setHostTimeout } from "../../host/capabilities.js";
+import { saveExportFile } from "../dom-helpers.js";
 import {
   drawCanvasMosaicPill,
   drawCenteredText,
@@ -15,7 +16,6 @@ import {
   resolveExportFontFamily,
   resolveExportRedactSetting,
   resolveOpaqueBaseBg,
-  triggerBlobDownload,
 } from "./primitives.js";
 import { readNautTheme } from "../theme-tokens.js";
 import { exportSpiralViewImage } from "./spiral-image.js";
@@ -434,8 +434,8 @@ export async function exportSpiralPlayback({ view, plugin, redactNames } = {}) {
     if (!blob || !chosenCand) throw lastErr || new Error(t("spiral.export_failed"));
 
     const filename = `nautilus-spiral-${safeDay}-playback.${chosenCand.ext}`;
-    triggerBlobDownload({ doc: captured.doc, blob, filename });
-    new OB.Notice(t("spiral.export_video_saved_tpl", { v0: filename }));
+    const saved = await saveExportFile({ plugin, doc: captured.doc, blob, filename });
+    new OB.Notice(t("spiral.export_video_saved_tpl", { v0: saved.savedPath || filename }));
     return true;
   } catch (err) {
     console.error("[nautilus-spiral] playback export failed", err);

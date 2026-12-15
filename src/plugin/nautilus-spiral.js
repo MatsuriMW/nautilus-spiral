@@ -46,7 +46,7 @@ import {
 import { GoogleCalendar } from "../host/calendar-google.js";
 import { IcalCalendar, feedLinesFromSecret } from "../host/calendar-ical.js";
 import { MacCalendar } from "../host/calendar-mac.js";
-import { defaultHost } from "../host/desktop-adapter.js";
+import { defaultHost, isPhoneHost } from "../host/desktop-adapter.js";
 import { buildTerminalResumeCommand, clearHostTimeout, hostManagesPluginUpdates, setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { registerPluginStyles } from "../host/plugin-styles.js";
@@ -157,6 +157,7 @@ import {
   openProSettings,
   openWelcomeGuideNote,
   pruneStoredLogs,
+  registerVisibilityLifecycle,
   shouldAutoOpenGuide,
   showUpdatePrompt,
 } from "./lifecycle-tools.js";
@@ -435,7 +436,7 @@ export default class NautilusSpiral extends OB.Plugin {
       if (!isVaultFile(f)) return;
       markWidgetUsed(this);
       const text = p.text ? await this.app.vault.cachedRead(f) : "";
-      const W = (x) => String(x).toWellFormed();
+      const W = (x) => { const s = String(x); return typeof s.toWellFormed === "function" ? s.toWellFormed() : s; };
       const same = (x) => (p.kind === "doing" ? workKey(W(x.label)) === workKey(p.text) : W(x.label) === p.text);
       const cleanId = p.id ? String(p.id).replace(/[^\w-]/g, "") : "";
       const byId = cleanId && text ? findBlockIdLine(splitLines(text), cleanId) : -1;
@@ -497,7 +498,7 @@ export default class NautilusSpiral extends OB.Plugin {
         scheduleMinuteRefresh();
       }, msToNextMinute());
     };
-    scheduleMinuteRefresh();
+    scheduleMinuteRefresh(); registerVisibilityLifecycle(this, () => { clearHostTimeout(this._minuteTimer); scheduleMinuteRefresh(); this.tickPomodoro(); this.refresh(); this.refreshCapacity(); });
     this.registerInterval(window.setInterval(() => this.tickPomodoro(), 5 * 1000));
 
     this.app.workspace.onLayoutReady(async () => {
@@ -513,7 +514,7 @@ export default class NautilusSpiral extends OB.Plugin {
       if (firstOpen) {
         this.settings.autoOpened = true;
         this.saveSoon();
-        await this.activate(true, true);
+        if (!isPhoneHost(this.host)) await this.activate(true, true);
       }
       this._startupTimer = setHostTimeout(async () => {
         this._startupTimer = null;
@@ -526,7 +527,7 @@ export default class NautilusSpiral extends OB.Plugin {
             await this.openToday(true);
           }
           if (needGuide) await this.maybeOpenWelcomeGuide();
-          if (firstOpen || this.settings.revealOnStartup) await this.activate(false, true);
+          if ((firstOpen || this.settings.revealOnStartup) && !isPhoneHost(this.host)) await this.activate(false, true);
         } catch (e) { console.error("[螺旋日程] 启动页失败", e); }
       }, 600);
       if (this.settings.trackGames) {
@@ -891,11 +892,11 @@ export default class NautilusSpiral extends OB.Plugin {
       leaf = null;
     }
     if (!leaf) {
-      leaf = this.app.workspace.getLeftLeaf(false) || this.app.workspace.getLeftLeaf(true);
+      leaf = this.app.workspace.getLeftLeaf(false) || this.app.workspace.getLeftLeaf(true) || this.app.workspace.getLeaf("tab");
       if (!leaf) return null;
       await leaf.setViewState({ type: VIEW_TYPE, active: focus });
     }
-    if (leftSplit?.collapsed) leftSplit.expand();
+    if (leftSplit?.collapsed && (!leaf.getRoot || leaf.getRoot() === leftSplit)) leftSplit.expand();
     if (focus) {
       this.app.workspace.revealLeaf(leaf);
     } else {

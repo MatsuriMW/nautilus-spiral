@@ -15,24 +15,30 @@ import { evaluateJournalDay, resolveJournalDayKey } from "./journal-service.js";
  * Initialize the Obsidian status bar item, refresh intervals, and initial widget/capacity boot tick.
  */
 export function setupStatusBarItem(plugin) {
-  if (typeof plugin.addStatusBarItem !== "function") return;
-  const el = (plugin.statusEl = plugin.addStatusBarItem());
-  el.addClass("naut-status", "mod-clickable");
-  const mac = plugin.host?.capabilities?.platform === "darwin";
-  const tip = mac
-    ? t("plugin.click_open_nautilus_spiral_click")
-    : t("plugin.click_open_nautilus_spiral_click").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
-  el.setAttr("aria-label", tip);
-  el.setAttr("data-tooltip-position", "top");
-  el.addEventListener("click", (ev) => plugin.statusClick(ev).catch((e) => console.error("[螺旋日程] 状态栏", e)));
-  plugin.registerInterval(window.setInterval(() => plugin.tickStatus(), 1000));
+  const canStatusBar = plugin.host?.isDesktop?.() !== false && typeof plugin.addStatusBarItem === "function";
+  if (canStatusBar) {
+    const el = (plugin.statusEl = plugin.addStatusBarItem());
+    if (el) {
+      el.addClass("naut-status", "mod-clickable");
+      const mac = plugin.host?.capabilities?.platform === "darwin";
+      const tip = mac
+        ? t("plugin.click_open_nautilus_spiral_click")
+        : t("plugin.click_open_nautilus_spiral_click").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+      el.setAttr("aria-label", tip);
+      el.setAttr("data-tooltip-position", "top");
+      el.addEventListener("click", (ev) => plugin.statusClick(ev).catch((e) => console.error("[螺旋日程] 状态栏", e)));
+      plugin.registerInterval(window.setInterval(() => plugin.tickStatus(), 1000));
+    }
+  }
   plugin.registerInterval(window.setInterval(() => plugin.refreshCapacity(), 60 * 1000));
   plugin.app.workspace.onLayoutReady(() => {
     plugin.refreshCapacity({ deferWidget: true });
-    plugin._widgetBootT = setHostTimeout(() => {
-      plugin._widgetBootT = null;
-      plugin.widgetTick().catch((e) => console.error("[螺旋日程] 小组件", e));
-    }, 1500);
+    if (plugin.host?.capabilities?.widgets) {
+      plugin._widgetBootT = setHostTimeout(() => {
+        plugin._widgetBootT = null;
+        plugin.widgetTick().catch((e) => console.error("[螺旋日程] 小组件", e));
+      }, 1500);
+    }
   });
 }
 
@@ -91,7 +97,7 @@ export async function refreshStatusCapacity(plugin, opts = {}) {
   }
   try {
     const cfg = plugin.settings;
-    if (cfg.statusBar === false) { plugin._capText = ""; plugin._capWarn = false; return; }
+    if (cfg.statusBar === false || plugin.host?.isDesktop?.() === false) { plugin._capText = ""; plugin._capWarn = false; return; }
     const day = await evaluateJournalDay(plugin, { live: true, includeMirrors: true, includeCapacity: true });
     if (!day.file || !day.C) { plugin._capText = ""; plugin._capWarn = false; return; }
     plugin._capText = capSummary(day.C);

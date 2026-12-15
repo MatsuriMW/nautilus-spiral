@@ -587,4 +587,14 @@ const { ROOT_DIR } = require("./helpers.cjs");
   }
 
   console.log("PASS unit-license: Ed25519 sign/verify, 2nd-open trial, PRO_GATE_START_DATE grandfathering, CLI ledger/backup & scoped access verified");
+
+  // formatProStatusText surfaces crypto_unavailable guidance cleanly
+  const { loadBuiltBundle } = require("./helpers.cjs");
+  const pathMod = require("node:path");
+  const { ctx: licCtx } = loadBuiltBundle(pathMod.join(__dirname, "..", "main.js"), {
+    appendCode: "module.exports.__licUiTest = { formatProStatusText };",
+  });
+  const { formatProStatusText } = licCtx.module.exports.__licUiTest;
+  const cryptoMsg = formatProStatusText({ mode: "trial", trialDaysLeft: 14 }, { grant: { status: "invalid", reason: "crypto_unavailable" } });
+  assert.ok(cryptoMsg.includes("Ed25519"), "crypto_unavailable points users to WebView update or NSR online activation");
 })();

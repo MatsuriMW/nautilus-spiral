@@ -1,5 +1,6 @@
 import * as OB from "obsidian";
 import { clearHostTimeout, setHostTimeout } from "../host/capabilities.js";
+import { sanitizeExportFilename, triggerBlobDownload } from "./export/primitives.js";
 
 export const svgEl = (tag, attrs, parent, doc) => {
   const targetDoc = doc || parent?.ownerDocument || document;
@@ -233,4 +234,193 @@ export function createFloatingTip(doc, cls = "naut-ov-tip") {
   const hide = () => { el.style.display = "none"; };
   const destroy = () => { el.remove?.(); };
   return { el, show, hide, destroy };
+}
+
+/**
+ * Show an Obsidian Menu at a synthetic touch long-press position or native mouse/contextmenu event.
+ */
+export function showMenuAtEvent(menu, e) {
+  if (!menu) return;
+  if (e?._nautTouch && typeof menu.showAtPosition === "function" && Number.isFinite(e.clientX) && Number.isFinite(e.clientY)) {
+    menu.showAtPosition({ x: e.clientX, y: e.clientY });
+    return;
+  }
+  if (typeof menu.showAtMouseEvent === "function") {
+    menu.showAtMouseEvent(e);
+    return;
+  }
+  if (typeof menu.showAtPosition === "function" && Number.isFinite(e?.clientX) && Number.isFinite(e?.clientY)) {
+    menu.showAtPosition({ x: e.clientX, y: e.clientY });
+  }
+}
+
+/**
+ * Bind cross-platform touch/pen long-press context menu triggering (covers iPadOS/iOS where
+ * `contextmenu` does not fire on touch, while deduplicating Android Chromium's native `contextmenu`
+ * and suppressing the trailing finger-lift `click`).
+ */
+export function bindTouchContextMenu(target, handler, { delayMs = 480, moveSlop = 10, filter = null } = {}) {
+  if (!target || typeof handler !== "function" || typeof target.addEventListener !== "function") return;
+  const win = target.ownerDocument?.defaultView || (typeof window !== "undefined" ? window : null);
+  let state = null;
+  let awaitingRelease = false;
+  let suppressContextUntil = 0;
+  let suppressClickUntil = 0;
+
+  const cancel = () => {
+    if (!state) return;
+    clearHostTimeout(state.timer);
+    if (state.win && typeof state.win.removeEventListener === "function") {
+      state.win.removeEventListener("scroll", cancel, true);
+    }
+    state = null;
+  };
+  const finishRelease = () => {
+    if (awaitingRelease) {
+      awaitingRelease = false;
+      suppressClickUntil = Date.now() + 450;
+    }
+    cancel();
+  };
+
+  target.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType !== "touch" && ev.pointerType !== "pen") return;
+    if (ev.isPrimary === false || ev.button > 0) return;
+    if (typeof filter === "function" && !filter(ev)) return;
+    cancel();
+    awaitingRelease = false;
+    const snapshot = {
+      id: ev.pointerId,
+      x: Number(ev.clientX) || 0,
+      y: Number(ev.clientY) || 0,
+      pageX: Number(ev.pageX ?? ev.clientX) || 0,
+      pageY: Number(ev.pageY ?? ev.clientY) || 0,
+      target: ev.target,
+      win,
+      timer: null,
+    };
+    if (win && typeof win.addEventListener === "function") {
+      win.addEventListener("scroll", cancel, { capture: true, passive: true });
+    }
+    snapshot.timer = setHostTimeout(() => {
+      const active = state === snapshot;
+      cancel();
+      if (!active || target.isConnected === false) return;
+      const now = Date.now();
+      awaitingRelease = true;
+      suppressContextUntil = now + 1200;
+      suppressClickUntil = now + 5000;
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(12);
+      } catch { /* vibrate blocked or unsupported */ }
+      handler({
+        type: "contextmenu",
+        _nautTouch: true,
+        clientX: snapshot.x,
+        clientY: snapshot.y,
+        pageX: snapshot.pageX,
+        pageY: snapshot.pageY,
+        target: snapshot.target,
+        currentTarget: target,
+        preventDefault() {},
+        stopPropagation() {},
+      });
+    }, delayMs);
+    state = snapshot;
+  }, { passive: true });
+
+  target.addEventListener("pointermove", (ev) => {
+    if (!state || (ev.pointerId != null && state.id != null && ev.pointerId !== state.id)) return;
+    if (Math.hypot((Number(ev.clientX) || 0) - state.x, (Number(ev.clientY) || 0) - state.y) > moveSlop) cancel();
+  }, { passive: true });
+  target.addEventListener("pointerup", finishRelease, { passive: true });
+  target.addEventListener("pointercancel", finishRelease, { passive: true });
+  target.addEventListener("lostpointercapture", finishRelease, { passive: true });
+
+  target.addEventListener("contextmenu", (ev) => {
+    if (Date.now() < suppressContextUntil) {
+      ev.preventDefault?.();
+      ev.stopPropagation?.();
+      return;
+    }
+    if (state) {
+      cancel();
+      awaitingRelease = true;
+      suppressClickUntil = Date.now() + 5000;
+    }
+  }, true);
+
+  target.addEventListener("click", (ev) => {
+    if (awaitingRelease || Date.now() < suppressClickUntil) {
+      ev.preventDefault?.();
+      ev.stopPropagation?.();
+    }
+  }, true);
+}
+
+/**
+ * Bind both desktop `contextmenu` and touch/pen long-press context menu to a DOM/SVG element.
+ */
+export function bindContextMenu(target, handler, opts) {
+  if (!target || typeof handler !== "function" || typeof target.addEventListener !== "function") return;
+  target.addEventListener("contextmenu", handler);
+  bindTouchContextMenu(target, handler, opts);
+}
+
+/**
+ * Save an exported image/video Blob or byte buffer to the Obsidian vault attachment folder
+ * on mobile/tablet hosts (where `<a download>` is unreliable in WebViews), or trigger a browser download on desktop.
+ */
+export async function saveExportFile({ plugin = null, doc = null, blob = null, bytes = null, dataUrlFallback = null, filename = "nautilus-export.png" } = {}) {
+  const cleanName = sanitizeExportFilename(filename);
+  const vault = plugin?.app?.vault;
+  if (plugin?.host?.isDesktop?.() === false && typeof vault?.createBinary === "function") {
+    let buf = null;
+    if (ArrayBuffer.isView(bytes)) buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    else if (bytes instanceof ArrayBuffer) buf = bytes;
+    else if (blob && typeof blob.arrayBuffer === "function") buf = await blob.arrayBuffer();
+    if (buf) {
+      let savePath = cleanName;
+      if (typeof plugin.app?.fileManager?.getAvailablePathForAttachment === "function") {
+        savePath = String((await plugin.app.fileManager.getAvailablePathForAttachment(cleanName)) || cleanName).replace(/^\/+/, "");
+      }
+      const slash = savePath.lastIndexOf("/");
+      if (slash > 0) {
+        const dir = savePath.slice(0, slash);
+        if (!vault.getAbstractFileByPath?.(dir) && typeof vault.createFolder === "function") {
+          await vault.createFolder(dir).catch(() => {});
+        }
+      }
+      await vault.createBinary(savePath, buf);
+      return { ok: true, savedPath: savePath, via: "vault" };
+    }
+  }
+  const ok = triggerBlobDownload({ doc, blob, dataUrlFallback, filename: cleanName });
+  return { ok, savedPath: cleanName, via: "download" };
+}
+
+/**
+ * Copy an exported PNG to the system clipboard, falling back to native Web Share on mobile/tablet hosts.
+ */
+export async function shareOrCopyExportImage({ plugin = null, doc = null, blob = null, bytes = null, filename = "nautilus-spiral.png" } = {}) {
+  if (await plugin?.host?.writeClipboardImage?.(bytes)) {
+    return { ok: true, via: "clipboard" };
+  }
+  if (plugin?.host?.isDesktop?.() === false && blob) {
+    const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+    const nav = win?.navigator || (typeof navigator !== "undefined" ? navigator : null);
+    const FileCtor = win?.File || null;
+    if (nav && typeof nav.share === "function" && FileCtor) {
+      const fileObj = new FileCtor([blob], sanitizeExportFilename(filename), { type: blob.type || "image/png" });
+      if (typeof nav.canShare !== "function" || nav.canShare({ files: [fileObj] })) {
+        try {
+          await nav.share({ files: [fileObj], title: fileObj.name });
+          return { ok: true, via: "share" };
+        } catch (err) {
+          if (err?.name === "AbortError") return { ok: false, cancelled: true, via: "share" };
+        }
+      }
+    }
+  }
+  return { ok: false, via: "clipboard" };
 }

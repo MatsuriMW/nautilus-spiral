@@ -1071,6 +1071,37 @@ function makeInstrumentedCanvasCtx() {
       tip.hide();
       assert.equal(tip.el.style.display, "none");
       tip.destroy();
+
+      // 2-finger touch pinch-to-zoom & unmoved contextmenu drag cleanup in createTurntable25dController
+      const { createTurntable25dController } = await import(pathToFileURL(path.join(ROOT_DIR, "src/ui/camera-25d.js")).href);
+      const { doc: camDoc, win: camWin } = makeFakeDom();
+      const stageEl = camDoc.createElement("div");
+      const dragEnds = [];
+      const camCtrl = createTurntable25dController({
+        targetEl: stageEl,
+        win: camWin,
+        clampCam: (c) => ({
+          yaw: Number(c.yaw) || 0,
+          zoom: Math.max(0.6, Math.min(3.0, Number(c.zoom) || 1)),
+          panX: Number(c.panX) || 0,
+          panY: Number(c.panY) || 0,
+        }),
+        toSceneCoords: (ev) => [ev.clientX, ev.clientY],
+        onDragEnd: (info) => dragEnds.push(info),
+      });
+      stageEl.dispatch("pointerdown", { pointerType: "touch", pointerId: 11, button: 0, clientX: 100, clientY: 160 });
+      stageEl.dispatch("pointerdown", { pointerType: "touch", pointerId: 12, button: 0, clientX: 200, clientY: 160 });
+      assert.equal(camCtrl.isDragging(), true, "two-finger touch starts pinch drag");
+      stageEl.dispatch("pointermove", { pointerType: "touch", pointerId: 12, clientX: 300, clientY: 160 });
+      assert.equal(Math.round(camCtrl.getCam().zoom * 100), 200, "pinch spreading doubles zoom");
+      stageEl.dispatch("pointerup", { pointerType: "touch", pointerId: 12, clientX: 300, clientY: 160 });
+      assert.equal(dragEnds.at(-1)?.wasAxis, "zoom", "pinch settle reports zoom drag end");
+      stageEl.dispatch("pointerup", { pointerType: "touch", pointerId: 11, clientX: 100, clientY: 160 });
+      stageEl.dispatch("pointerdown", { pointerType: "touch", pointerId: 13, button: 0, clientX: 140, clientY: 140 });
+      stageEl.dispatch("contextmenu", { clientX: 140, clientY: 140 });
+      stageEl.dispatch("pointermove", { pointerType: "touch", pointerId: 13, clientX: 180, clientY: 140 });
+      assert.equal(camCtrl.isDragging(), false, "contextmenu cancels unmoved single-finger drag");
+      camCtrl.destroy();
     } finally {
       globalThis.setTimeout = origSet;
       globalThis.clearTimeout = origClr;

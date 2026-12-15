@@ -327,3 +327,58 @@ export function openProSettings(plugin, { scope = "review", onChanged = null } =
   if (alreadyActive) tab.openProPage?.();
   return true;
 }
+
+/**
+ * Refresh live timers/views when returning from mobile/desktop sleep and flush pending `saveSoon`
+ * settings before the WebView or OS suspends the page.
+ */
+export function registerVisibilityLifecycle(plugin, onWake, {
+  doc = typeof document !== "undefined" ? document : null,
+  win = typeof window !== "undefined" ? window : null,
+} = {}) {
+  if (!plugin) return () => {};
+  let dirty = false;
+  const origSaveSoon = typeof plugin.saveSoon === "function" ? plugin.saveSoon : null;
+  if (origSaveSoon) {
+    const wrapped = () => {
+      dirty = true;
+      return origSaveSoon();
+    };
+    wrapped.cancel = () => origSaveSoon.cancel?.();
+    plugin.saveSoon = wrapped;
+  }
+  const origSaveData = typeof plugin.saveData === "function" ? plugin.saveData.bind(plugin) : null;
+  if (origSaveData) {
+    plugin.saveData = (data) => {
+      dirty = false;
+      return origSaveData(data);
+    };
+  }
+  const flushIfDirty = () => {
+    if (!dirty || plugin._unloaded) return;
+    dirty = false;
+    plugin.saveSoon?.cancel?.();
+    try {
+      Promise.resolve(plugin.saveData?.(plugin.settings)).catch(() => {});
+    } catch { /* ignore unload save error */ }
+  };
+  const onVis = () => {
+    if (plugin._unloaded) return;
+    if (doc?.visibilityState === "visible") onWake?.();
+    else if (doc?.visibilityState === "hidden") flushIfDirty();
+  };
+  const listen = (target, type, fn) => {
+    if (!target || typeof target.addEventListener !== "function") return null;
+    if (typeof plugin.registerDomEvent === "function") {
+      plugin.registerDomEvent(target, type, fn);
+      return null;
+    }
+    target.addEventListener(type, fn);
+    return () => target.removeEventListener?.(type, fn);
+  };
+  const cleanVis = listen(doc, "visibilitychange", onVis);
+  const cleanHide = listen(win, "pagehide", flushIfDirty);
+  const cleanup = () => { cleanVis?.(); cleanHide?.(); };
+  if (typeof plugin.register === "function") plugin.register(cleanup);
+  return cleanup;
+}

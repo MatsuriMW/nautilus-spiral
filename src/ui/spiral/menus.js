@@ -18,6 +18,8 @@ import { AiSessionsModal } from "../modals/ai-sessions-modal.js";
 import { BoundsModal } from "../modals/bounds-modal.js";
 import { SchedulePresetModal } from "../modals/schedule-preset-modal.js";
 import { SpiralSlotEntryModal } from "../modals/slot-entry-modal.js";
+import { bindContextMenu, showMenuAtEvent } from "../dom-helpers.js";
+
 import { attachSubmenuSafeTriangle } from "./submenu-aim.js";
 
 export function handleItemActivateClick(e, { item, view, plugin, file, dayKey, autoKeys, pStep, playing = false }) {
@@ -54,7 +56,7 @@ export function bindInteractiveItemEvents({ target, item, header, view, plugin, 
     handleItemActivateClick(e, { item, view, plugin, file, dayKey, autoKeys, pStep });
   });
   if ((item.kind === "task" && (item.state === "open" ? !item.container : item.state === "done") && item.line != null) || item.kind === "event") {
-    target.addEventListener("contextmenu", (e) => {
+    bindContextMenu(target, (e) => {
       handleItemContextMenu(e, { item, header, view, file, dayKey, autoKeys, journalLines });
     });
   }
@@ -308,11 +310,11 @@ function appendAgentSessionMenuItems(menu, view, item, { file, dayKey } = {}) {
   return true;
 }
 
-function addSubmenuSection(menu, title, populate, submenuEntries) {
+function addSubmenuSection(menu, title, populate, submenuEntries, allowSubmenu = true) {
   let usedSubmenu = false;
   menu.addItem((mi) => {
     mi.setTitle(title);
-    if (typeof mi.setSubmenu === "function") {
+    if (allowSubmenu && typeof mi.setSubmenu === "function") {
       const subMenu = mi.setSubmenu();
       populate(subMenu);
       submenuEntries.push({ parentItem: mi, subMenu });
@@ -324,7 +326,7 @@ function addSubmenuSection(menu, title, populate, submenuEntries) {
   if (!usedSubmenu) populate(menu);
 }
 
-function appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries) {
+function appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries, allowSubmenu = true) {
   const title = curKw ? t("spiral.task_status_tpl", { v0: curKw }) : t("spiral.task_status");
   addSubmenuSection(menu, title, (targetMenu) => {
     UP_NEXT_MENU_GROUPS.forEach((group, gi) => {
@@ -337,10 +339,10 @@ function appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntri
         });
       }
     });
-  }, submenuEntries);
+  }, submenuEntries, allowSubmenu);
 }
 
-function appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries) {
+function appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries, allowSubmenu = true) {
   const title = curPrio ? t("spiral.task_priority_tpl", { v0: curPrio }) : t("spiral.task_priority");
   addSubmenuSection(menu, title, (targetMenu) => {
     for (const [prio, label] of UP_NEXT_PRIORITY_ITEMS) {
@@ -350,12 +352,12 @@ function appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuE
         mi.onClick(() => view.setUpNextPriority(file, dayKey, item, prio));
       });
     }
-  }, submenuEntries);
+  }, submenuEntries, allowSubmenu);
 }
 
 function showContextMenu(menu, e, submenuEntries = []) {
-  menu.showAtMouseEvent(e);
-  if (submenuEntries.length > 0) attachSubmenuSafeTriangle(menu, submenuEntries);
+  showMenuAtEvent(menu, e);
+  if (submenuEntries.length > 0 && !e?._nautTouch) attachSubmenuSafeTriangle(menu, submenuEntries);
 }
 
 function appendFocusAndPinItems(menu, view, dayKey, item, { allowPin = false, pinOnlyIfPinned = false } = {}) {
@@ -448,8 +450,9 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
     }
     menu.addSeparator();
   }
-  appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries);
-  appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries);
+  const allowSubmenu = plugin?.host?.isDesktop?.() !== false && !e?._nautTouch;
+  appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries, allowSubmenu);
+  appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries, allowSubmenu);
   menu.addSeparator();
   if (appendAgentSessionMenuItems(menu, view, item, { file, dayKey })) {
     menu.addSeparator();
@@ -495,7 +498,7 @@ export function openEventMenu(view, e, file, dayKey, item, opts = {}) {
     mi.setTitle(item.cal ? t("spiral.open_in_calendar") : t("spiral.show_in_journal_1"));
     mi.onClick(() => plugin.openItem(file, item));
   });
-  menu.showAtMouseEvent(e);
+  showMenuAtEvent(menu, e);
 }
 
 /**
@@ -599,7 +602,7 @@ export function openActivePomoMenu(view, e, activePomo = view.plugin?.settings?.
       mi.onClick(() => plugin.openPomodoroTask(activePomo.task));
     });
   }
-  menu.showAtMouseEvent(e);
+  showMenuAtEvent(menu, e);
 }
 
 export function openScheduleMenu(view, e, date, dayKey, anchorEl = null) {
@@ -648,7 +651,7 @@ export function openScheduleMenu(view, e, date, dayKey, anchorEl = null) {
     const r = anchorEl.getBoundingClientRect();
     menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
   } else {
-    menu.showAtMouseEvent(e);
+    showMenuAtEvent(menu, e);
   }
 }
 
@@ -782,5 +785,5 @@ export function openEmptyBlockMenu(view, e, file, dayKey, block) {
       mi.onClick(() => plugin.openItem(file, { line: 0 }));
     });
   }
-  menu.showAtMouseEvent(e);
+  showMenuAtEvent(menu, e);
 }

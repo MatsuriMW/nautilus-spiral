@@ -29,8 +29,10 @@ export function registerPluginStyles(plugin, mainDocument = globalThis.document)
 
   const watchStyles = (doc) => {
     if (!doc?.head || documents.has(doc)) return;
+    const MO = doc.defaultView?.MutationObserver;
+    if (!MO) return;
     // Obsidian can append its stylesheet after the plugin's onload completes.
-    const observer = new doc.defaultView.MutationObserver(() => syncStyles(doc));
+    const observer = new MO(() => syncStyles(doc));
     observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
     documents.set(doc, observer);
     syncStyles(doc);

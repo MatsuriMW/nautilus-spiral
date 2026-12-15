@@ -2,6 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { splitList } from "../../core/path-utils.js";
 import { readNautTheme } from "../theme-tokens.js";
+import { saveExportFile, shareOrCopyExportImage } from "../dom-helpers.js";
 import {
   drawCenteredText,
   drawExportBrandMark,
@@ -11,7 +12,6 @@ import {
   resolveExportFontFamily,
   resolveExportRedactSetting,
   resolveOpaqueBaseBg,
-  triggerBlobDownload,
 } from "./primitives.js";
 
 /**
@@ -143,20 +143,21 @@ export async function exportSpiralViewImage({ view, plugin, mode = "copy", redac
       return false;
     }
 
+    const doc = svg.ownerDocument || document;
+    const filename = `nautilus-spiral-${safeDay || "today"}.png`;
     if (mode === "copy") {
-      const ok = await plugin.host?.writeClipboardImage?.(res.bytes);
-      if (ok) {
-        new OB.Notice(shouldRedact ? t("spiral.export_copied_redacted") : t("spiral.export_copied"));
+      const resCopy = await shareOrCopyExportImage({ plugin, doc, blob: res.blob, bytes: res.bytes, filename });
+      if (resCopy.ok) {
+        if (resCopy.via === "clipboard") new OB.Notice(shouldRedact ? t("spiral.export_copied_redacted") : t("spiral.export_copied"));
         return true;
       }
+      if (resCopy.cancelled) return false;
       new OB.Notice(t("spiral.export_copy_failed"));
       return false;
     }
 
-    const doc = svg.ownerDocument || document;
-    const filename = `nautilus-spiral-${safeDay || "today"}.png`;
-    triggerBlobDownload({ doc, blob: res.blob, dataUrlFallback: res.dataUrlFallback, filename });
-    new OB.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+    const saved = await saveExportFile({ plugin, doc, blob: res.blob, bytes: res.bytes, dataUrlFallback: res.dataUrlFallback, filename });
+    new OB.Notice(t("spiral.export_saved_tpl", { v0: saved.savedPath || filename }));
     return true;
   } catch (err) {
     console.error("[nautilus-spiral] spiral image export failed", err);

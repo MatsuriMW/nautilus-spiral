@@ -2,6 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { clockDay, formatScheduleDesc, matchSchedulePreset, resolveDayBounds } from "../../core/time.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
+import { bindTouchContextMenu, showMenuAtEvent } from "../dom-helpers.js";
 import { openSpiralExportMenu } from "../export/spiral-playback.js";
 
 /**
@@ -92,7 +93,7 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
     new OB.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
     view.render({ force: true });
   };
-  labelBtn.oncontextmenu = (e) => {
+  const onLabelContext = (e) => {
     e.preventDefault();
     e.stopPropagation();
     const menu = new OB.Menu();
@@ -112,8 +113,10 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
         });
       });
     }
-    menu.showAtMouseEvent(e);
+    showMenuAtEvent(menu, e);
   };
+  labelBtn.oncontextmenu = onLabelContext;
+  bindTouchContextMenu(labelBtn, onLabelContext);
 
   const depthBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn" + (depth25dActive ? " is-on" : ""),
@@ -127,7 +130,7 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
   if (OB.setIcon) OB.setIcon(depthBtn, "layers");
   else depthBtn.setText("2.5D");
   depthBtn.onclick = () => view.toggleDepth25d();
-  depthBtn.oncontextmenu = (e) => {
+  const onDepthContext = (e) => {
     e.preventDefault();
     cfg.spiral25dAngle = cfg.spiral25dAngle === "high" ? "iso" : "high";
     if (!depth25dActive) {
@@ -136,6 +139,8 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
     plugin.saveSoon();
     view.render({ force: true });
   };
+  depthBtn.oncontextmenu = onDepthContext;
+  bindTouchContextMenu(depthBtn, onDepthContext);
 
   const focusBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn" + (focusNowActive ? " is-on" : ""),

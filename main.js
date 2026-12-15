@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.13.3 (public) — built from src/ by `npm run build` */
+/* Nautilus Spiral 2.13.4 (public) — built from src/ by `npm run build` */
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -1162,6 +1162,7 @@ var ZH_MESSAGES = {
   "pro.badge_trial_tpl": "14 天试用中 · 剩 {v0} 天",
   "pro.buy_early_bird": "获取早鸟 License Key（¥48（国内）/$9（国外））",
   "pro.err_empty": "请输入 License Key（NSPRO-…）",
+  "pro.err_crypto_unavailable": "当前设备的系统 WebView 不支持离线 Key 的 Ed25519 验签，请更新 Android System WebView / 系统版本，或改用「在线兑换码激活」（NSR-...）。",
   "pro.err_invalid_key": "License Key 无效或签名校验未通过，请检查是否完整复制。",
   "pro.err_save": "无法保存授权变更。请检查当前库的插件目录是否可写，然后重试。",
   "pro.online_bind": "激活当前设备",
@@ -1589,6 +1590,7 @@ var ZH_MESSAGES = {
   "settings.google_antigravity_session_logs": "Google Antigravity 会话日志",
   "settings.google_calendar": "Google 日历",
   "settings.google_calendar_connected": "Google 日历连上了",
+  "settings.google_calendar_desktop_oauth_only": "Google 日历 OAuth 授权需要桌面端本地回调；平板与移动端请使用下方「iCal 订阅」读取日历。",
   "settings.google_calendar_needs_encrypted_storage": "Google 日历需要 Obsidian 1.11.5 或更高版本的加密存储。请升级 Obsidian 后再连接。",
   "settings.hard_rules_today_s_note": "硬规则（只管今天的日记）",
   "settings.heading_from_your_template_e": "输入模板中的标题（如 ## AI 记录），找不到时自动落到日记末尾",
@@ -2754,6 +2756,7 @@ var EN_MESSAGES = {
   "pro.badge_trial_tpl": "14-day trial · {v0}d left",
   "pro.buy_early_bird": "Get Early-Bird Key ($9)",
   "pro.err_empty": "Please paste your License Key (NSPRO-…).",
+  "pro.err_crypto_unavailable": "This device's WebView does not support Ed25519 verification for offline keys. Update Android System WebView / OS, or use Online Activation (NSR-...) instead.",
   "pro.err_invalid_key": "Invalid License Key or signature check failed. Make sure the full key was copied.",
   "pro.err_save": "Could not save the license change. Check that the plugin folder in this vault is writable and try again.",
   "pro.online_bind": "Activate this device",
@@ -3181,6 +3184,7 @@ var EN_MESSAGES = {
   "settings.google_antigravity_session_logs": "Google Antigravity session logs",
   "settings.google_calendar": "Google Calendar",
   "settings.google_calendar_connected": "Google Calendar connected",
+  "settings.google_calendar_desktop_oauth_only": "Google Calendar OAuth sign-in requires desktop loopback authorization; on tablets and mobile, use iCal subscriptions below instead.",
   "settings.google_calendar_needs_encrypted_storage": "Google Calendar requires encrypted secret storage in Obsidian 1.11.5 or later. Update Obsidian to connect.",
   "settings.hard_rules_today_s_note": "Hard rules (today's note only)",
   "settings.heading_from_your_template_e": "Heading from your template (e.g. ## AI Log); falls back to bottom if missing",
@@ -13970,6 +13974,8 @@ function clearHostTimeout(id) {
   return typeof window !== "undefined" && typeof window.clearTimeout === "function" ? window.clearTimeout(id) : clearTimeout(id);
 }
 function resolvePlatformName(platform = null, fallback = typeof process !== "undefined" ? process.platform : "web") {
+  if (platform?.isAndroidApp) return "android";
+  if (platform?.isIosApp) return "ios";
   if (platform?.isWin) return "win32";
   if (platform?.isMacOS) return "darwin";
   if (platform?.isLinux) return "linux";
@@ -13985,7 +13991,7 @@ function createHostCapabilities({
   platformStr = null
 } = {}) {
   const plat = platformStr || resolvePlatformName(platform);
-  const desktop = !!platform?.isDesktopApp;
+  const desktop = Boolean(platform?.isDesktopApp && !platform?.isMobile);
   const macOS = !!(platform?.isMacOS || !platform && plat === "darwin");
   const windows = !!(platform?.isWin || plat === "win32");
   const hasNode = Boolean(nodeRequire);
@@ -14146,17 +14152,36 @@ function resolveAppDataDir({ pathMod, home, platformStr = typeof process !== "un
 }
 
 // src/host/desktop-adapter.js
+var isNodeBuiltinId = (id) => {
+  const s = String(id || "");
+  return s.startsWith("node:") || [
+    "fs",
+    "path",
+    "os",
+    "child_process",
+    "http",
+    "https",
+    "crypto",
+    "zlib",
+    "electron"
+  ].includes(s);
+};
 var safeNode = (id) => {
+  if (!isDesktop() && isNodeBuiltinId(id)) return null;
   try {
     return typeof require === "function" ? require(id) : null;
   } catch {
     return null;
   }
 };
-var isDesktop = () => !!OB2.Platform?.isDesktopApp;
+var isDesktop = () => Boolean(OB2.Platform?.isDesktopApp && !OB2.Platform?.isMobile);
+var isPhoneHost = (host = defaultHost) => {
+  const p = host?._platform || OB2.Platform;
+  return Boolean(p?.isPhone && !p?.isTablet && !(p?.isDesktopApp && !p?.isMobile));
+};
 var hasSecretStorage2 = (app) => hasSecretStorage(app?.secretStorage);
 var hasEncryptedSecretStore = (app) => supportsEncryptedSecretStore(app?.secretStorage, OB2.apiVersion);
-var isMacDesktop = () => !!(OB2.Platform?.isMacOS && OB2.Platform?.isDesktopApp);
+var isMacDesktop = () => Boolean(OB2.Platform?.isMacOS && OB2.Platform?.isDesktopApp && !OB2.Platform?.isMobile);
 var homedir = () => safeNode("os")?.homedir?.() || "";
 var appCacheDir = () => {
   const path = safeNode("path"), home = homedir();
@@ -14195,7 +14220,7 @@ function openExternalUrl(url, onError) {
     return;
   }
   try {
-    window.open?.(target);
+    window.open?.(target, "_blank", "noopener");
   } catch (e) {
     onError?.(e);
   }
@@ -14222,7 +14247,7 @@ var HostAdapter = class {
     this._signedApps = /* @__PURE__ */ new Map();
   }
   safeNode(id) {
-    if (!this._require) return null;
+    if (!this._require || !this.isDesktop() && isNodeBuiltinId(id)) return null;
     try {
       return this._require(id);
     } catch {
@@ -14230,10 +14255,10 @@ var HostAdapter = class {
     }
   }
   isDesktop() {
-    return !!this._platform?.isDesktopApp;
+    return Boolean(this._platform?.isDesktopApp && !this._platform?.isMobile);
   }
   isMacDesktop() {
-    return !!(this._platform?.isMacOS && this._platform?.isDesktopApp);
+    return Boolean(this._platform?.isMacOS && this._platform?.isDesktopApp && !this._platform?.isMobile);
   }
   env(name, fallback = "") {
     return typeof process !== "undefined" && process.env?.[name] || fallback;
@@ -14341,7 +14366,7 @@ var HostAdapter = class {
   }
   async readFileTailBuffer(p, startOffset, length) {
     const fs = this.safeNode("fs");
-    if (!fs) return Buffer.alloc(0);
+    if (!fs) return typeof Buffer !== "undefined" ? Buffer.alloc(0) : new Uint8Array(0);
     const fh = await fs.promises.open(p, "r");
     try {
       const buf = Buffer.alloc(length);
@@ -14514,7 +14539,7 @@ var HostAdapter = class {
       return;
     }
     try {
-      window.open?.(target);
+      window.open?.(target, "_blank", "noopener");
     } catch (e) {
       onError?.(e);
     }
@@ -14816,7 +14841,7 @@ var GoogleCalendar = class _GoogleCalendar {
   async connect(timeout = 300) {
     if (!this.host.clientId() || !this.host.get("secret")) throw new Error(t("ai.fill_in_the_client_id"));
     const crypto2 = this.runtimeHost.safeNode("crypto"), http = this.runtimeHost.safeNode("http");
-    if (!crypto2 || !http) throw new Error("Desktop OAuth requires Node crypto and http");
+    if (!crypto2 || !http) throw new Error(t("settings.google_calendar_desktop_oauth_only"));
     const b64 = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const verifier = b64(crypto2.randomBytes(48)), state = b64(crypto2.randomBytes(16));
     const challenge = b64(crypto2.createHash("sha256").update(verifier).digest());
@@ -15473,7 +15498,7 @@ function isMarkdownView(view) {
 }
 
 // naut-css:nautilus-styles.css
-var nautilus_styles_default = '/* Nautilus Spiral 2.13.3 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */\n/* src/styles/base/tokens.css */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-3d-shade: #1c212b;\n  --naut-svg-shadow: drop-shadow(0 3px 10px rgba(0, 0, 0, .05));\n  --naut-25d-shadow: drop-shadow(0 5px 6px rgba(0, 0, 0, .09));\n  --naut-ai-live-op: 0.94;\n  --naut-ai-flow-op: 0.42;\n  --naut-pomo-plan-op: 0.58;\n  --naut-ov-play-op: 0.42;\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  body:not(.theme-light) :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n    --naut-3d-shade: #07090d;\n    --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));\n    --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));\n    --naut-ai-live-op: 1;\n    --naut-ai-flow-op: 0.56;\n    --naut-pomo-plan-op: 0.68;\n    --naut-ov-play-op: 0.58;\n  }\n}\n.theme-dark :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-pro-sage: #8da598;\n  --naut-3d-shade: #07090d;\n  --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));\n  --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));\n  --naut-ai-live-op: 1;\n  --naut-ai-flow-op: 0.56;\n  --naut-pomo-plan-op: 0.68;\n  --naut-ov-play-op: 0.58;\n}\n.naut-root,\n.naut-embed,\n.naut-rev-root,\n.naut-ai-modal,\n.naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad:\n    linear-gradient(\n      90deg,\n      #558ce6 0%,\n      #4bb5a2 54%,\n      #6cc48c 76%,\n      #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-proj-0: #c76f52;\n  --naut-proj-1: #4f8a8b;\n  --naut-proj-2: #7b6ea8;\n  --naut-proj-3: #b88a44;\n  --naut-proj-4: #567ea8;\n  --naut-proj-5: #a8647c;\n  --naut-proj-other: var(--naut-text-faint);\n  --naut-stream-space: #050608;\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-by-claude {\n  --naut-ai: var(--naut-ai-claude);\n}\n.naut-by-codex {\n  --naut-ai: var(--naut-ai-codex);\n}\n.naut-by-workbuddy {\n  --naut-ai: var(--naut-ai-workbuddy);\n}\n.naut-by-dsh {\n  --naut-ai: var(--naut-ai-dsh);\n}\n.naut-by-antigravity {\n  --naut-ai: var(--naut-ai-antigravity);\n}\n.naut-bg-claude {\n  background: var(--naut-ai-claude);\n}\n.naut-bg-codex {\n  background: var(--naut-ai-codex);\n}\n.naut-bg-workbuddy {\n  background: var(--naut-ai-workbuddy);\n}\n.naut-bg-dsh {\n  background: var(--naut-ai-dsh);\n}\n.naut-bg-antigravity {\n  background: var(--naut-ai-antigravity-grad);\n}\n.naut-prio-badge,\n.naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n\n/* src/styles/base/tones.css */\n.naut-seg.naut-event,\n.naut-seg-3d.naut-event,\n.naut-row.is-event,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-event {\n  --naut-tone: var(--naut-event);\n}\n.naut-seg.naut-task,\n.naut-seg-3d.naut-task,\n.naut-row.is-task,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-task {\n  --naut-tone: var(--naut-task);\n}\n.naut-seg.naut-prio,\n.naut-seg-3d.naut-prio,\n.naut-row.is-prio,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-prio {\n  --naut-tone: var(--naut-prio);\n}\n.naut-seg.naut-main,\n.naut-seg-3d.naut-main,\n.naut-row.is-main,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-main {\n  --naut-tone: var(--naut-main);\n}\n.naut-seg.naut-review,\n.naut-seg-3d.naut-review,\n.naut-row.is-review,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-review {\n  --naut-tone: var(--naut-review);\n}\n.naut-seg.naut-game-seg,\n.naut-seg-3d.naut-game-seg,\n.naut-row.is-game,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-game {\n  --naut-tone: var(--naut-game);\n}\n.naut-seg.naut-done,\n.naut-seg-3d.naut-done,\n.naut-row.is-done {\n  --naut-tone: var(--naut-done);\n}\n.naut-seg.naut-kw-todo,\n.naut-seg-3d.naut-kw-todo,\n.naut-row.is-kw-todo,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-todo {\n  --naut-tone: var(--naut-kw-todo);\n}\n.naut-seg.naut-kw-doing,\n.naut-seg-3d.naut-kw-doing,\n.naut-row.is-kw-doing,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-doing {\n  --naut-tone: var(--naut-kw-doing);\n}\n.naut-seg.naut-kw-done,\n.naut-seg-3d.naut-kw-done,\n.naut-row.is-kw-done,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-done {\n  --naut-tone: var(--naut-kw-done);\n}\n.naut-seg.naut-kw-paused,\n.naut-seg-3d.naut-kw-paused,\n.naut-row.is-kw-paused,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-paused {\n  --naut-tone: var(--naut-kw-paused);\n}\n.naut-seg.naut-kw-waiting,\n.naut-seg-3d.naut-kw-waiting,\n.naut-row.is-kw-waiting,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-waiting {\n  --naut-tone: var(--naut-kw-waiting);\n}\n.naut-seg.naut-kw-suspended,\n.naut-seg-3d.naut-kw-suspended,\n.naut-row.is-kw-suspended,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-suspended {\n  --naut-tone: var(--naut-kw-suspended);\n}\n.naut-seg.naut-kw-toreview,\n.naut-seg-3d.naut-kw-toreview,\n.naut-row.is-kw-toreview,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-toreview {\n  --naut-tone: var(--naut-kw-toreview);\n}\n.naut-seg.naut-kw-needok,\n.naut-seg-3d.naut-kw-needok,\n.naut-row.is-kw-needok,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-needok {\n  --naut-tone: var(--naut-kw-needok);\n}\n.naut-seg.naut-kw-errored,\n.naut-seg-3d.naut-kw-errored,\n.naut-row.is-kw-errored,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-errored {\n  --naut-tone: var(--naut-kw-errored);\n}\n.naut-seg.naut-kw-hitlimit,\n.naut-seg-3d.naut-kw-hitlimit,\n.naut-row.is-kw-hitlimit,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-hitlimit {\n  --naut-tone: var(--naut-kw-hitlimit);\n}\n.naut-seg.naut-kw-queued,\n.naut-seg-3d.naut-kw-queued,\n.naut-row.is-kw-queued,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-queued {\n  --naut-tone: var(--naut-kw-queued);\n}\n.naut-seg.naut-kw-delegated,\n.naut-seg-3d.naut-kw-delegated,\n.naut-row.is-kw-delegated,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-delegated {\n  --naut-tone: var(--naut-kw-delegated);\n}\n.naut-seg.naut-main-done,\n.naut-seg-3d.naut-main-done,\n.naut-row.is-main.is-done,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-main-done {\n  --naut-tone: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n\n/* src/styles/base/primitives.css */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-root) {\n  background-color: var(--naut-bg-2);\n}\n.naut-root,\n.naut-rev-root,\n.vertical-tab-content.naut-settings {\n  scrollbar-gutter: stable;\n}\n.naut-root,\n.naut-status-modal,\n.naut-root svg text {\n  font-variant-numeric: tabular-nums;\n}\n.naut-cap-val,\n.naut-ai-hover-context,\n.naut-label,\n.naut-pomo-task,\n.naut-focus-hl-text,\n.naut-st-label,\n.naut-ov-item-lbl,\n.naut-ov-find-preview,\n.naut-ov-li .is-txt,\n.naut-ov-stream-readout-hint,\n.naut-rev-proj-name,\n.naut-rev-thread-ex,\n.naut-rev-sig-t,\n.naut-rev-ai-item .naut-rev-dev-lbl,\n.naut-ms-name {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-over-text {\n  color: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-muted {\n  color: var(--naut-text-faint);\n}\n.naut-ico {\n  display: inline-flex;\n  vertical-align: -0.14em;\n  margin: 0 0.12em;\n  color: var(--naut-text-muted);\n}\n.naut-ico svg {\n  width: 1em;\n  height: 1em;\n  stroke-width: 2;\n}\n.naut-ico[data-tone=red] {\n  color: var(--naut-red);\n}\n.naut-ico[data-tone=green] {\n  color: var(--naut-green);\n}\n.naut-ico[data-tone=orange] {\n  color: var(--naut-orange);\n}\n.naut-ico[data-tone] svg {\n  fill: currentColor;\n}\n.naut-ico[data-emoji=🗄] {\n  color: var(--naut-purple);\n}\n.naut-dot-tip,\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  box-shadow: var(--naut-shadow-s);\n  white-space: pre-line;\n}\n.naut-dot-tip {\n  z-index: 9999;\n  max-width: 240px;\n  padding: 5px 9px;\n  border-radius: 7px;\n  font-size: 12px;\n  line-height: 1.45;\n  background: var(--naut-bg-2);\n}\n.naut-ov-tip {\n  z-index: 99;\n  max-width: 320px;\n  padding: 6px 10px;\n  border-radius: 8px;\n  font-size: var(--naut-font-xs);\n  background: var(--naut-bg);\n}\n.naut-25d-help-pop,\n.naut-ov-3d-help-pop,\n.naut-ov-stream-pop,\n.naut-ai-hover-card {\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n}\n.naut-25d-help-title {\n  font-weight: 700;\n  font-size: 12px;\n  color: var(--naut-text);\n  margin-bottom: 6px;\n}\n.naut-25d-help-row {\n  display: grid;\n  grid-template-columns: 44px 1fr;\n  gap: 6px;\n  padding: 2px 0;\n  align-items: baseline;\n}\n.naut-25d-help-k {\n  color: var(--naut-task);\n  font-weight: 600;\n  font-size: 11px;\n}\n.naut-25d-help-v {\n  color: var(--naut-text-muted);\n  font-size: 11px;\n}\n.naut-25d-help-foot {\n  margin-top: 6px;\n  padding-top: 6px;\n  border-top: 1px solid var(--naut-border);\n  color: var(--naut-text-faint);\n  font-size: 10.5px;\n}\n.naut-rev-card,\n.naut-ov-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n  min-width: 0;\n}\n.naut-rev-card-h,\n.naut-ov-card-h {\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n  margin-bottom: 10px;\n}\n.naut-rev-card-h-row,\n.naut-rev-subh-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-rev-subh-row {\n  margin: 8px 0 4px;\n}\n.naut-rev-card-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n.naut-rev-seg {\n  display: inline-flex;\n  padding: 2px;\n  border-radius: 7px;\n  background: var(--naut-border);\n  gap: 2px;\n}\n.naut-rev-seg button {\n  height: 24px;\n  padding: 0 10px;\n  border: 0;\n  border-radius: 5px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-rev-seg button.is-on {\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-weight: 600;\n}\nbutton.naut-ov-mini-btn,\n.naut-rev-root button.naut-ov-mini-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: auto;\n  min-height: 22px;\n  padding: 2px 9px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  line-height: 1.35;\n  white-space: nowrap;\n  cursor: pointer;\n  transition:\n    border-color .15s,\n    color .15s,\n    background-color .15s,\n    opacity .15s;\n}\nbutton.naut-ov-mini-btn:hover,\n.naut-rev-root button.naut-ov-mini-btn:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n  background: var(--naut-hover-bg);\n}\nbutton.naut-ov-mini-btn:disabled,\n.naut-rev-root button.naut-ov-mini-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.naut-chart-exp-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  opacity: 0.48;\n  cursor: pointer;\n  transition:\n    opacity .15s,\n    background-color .15s,\n    color .15s;\n}\n.naut-rev-card:hover .naut-chart-exp-btn,\n.naut-rev-drawer:hover .naut-chart-exp-btn,\n.naut-ov-subbar:hover .naut-chart-exp-btn,\n.naut-chart-exp-btn:focus-visible {\n  opacity: 1;\n}\n.naut-chart-exp-btn:hover {\n  opacity: 1;\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-chart-exp-btn svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-rev-badge,\n.naut-rev-delta,\n.naut-rev-src-tag,\n.naut-rev-manual-badge,\n.naut-ov-tag {\n  display: inline-flex;\n  align-items: center;\n  border-radius: 999px;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n  line-height: 1.35;\n}\n.naut-rev-badge {\n  font-size: var(--naut-font-xs);\n  padding: 1px 6px;\n  background: var(--naut-border);\n}\n.naut-rev-badge.is-over {\n  background: color-mix(in srgb, var(--naut-main) 18%, transparent);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-badge.is-under {\n  background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent);\n  color: var(--naut-kw-done);\n  font-weight: 600;\n}\n.naut-rev-delta {\n  padding: 1px 6px;\n  font-size: 10.5px;\n  font-weight: 600;\n}\n.naut-rev-delta.is-up {\n  background: color-mix(in srgb, var(--naut-kw-done) 14%, transparent);\n  color: var(--naut-kw-done);\n}\n.naut-rev-delta.is-down {\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n}\n.naut-rev-delta.is-new {\n  background: color-mix(in srgb, var(--naut-task) 14%, transparent);\n  color: var(--naut-task);\n}\n.naut-rev-src-tag {\n  font-size: 10px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-faint);\n  background: var(--naut-bg);\n}\n.naut-rev-src-tag.is-ai {\n  color: var(--naut-ai-claude);\n  border-color: color-mix(in srgb, var(--naut-ai-claude) 35%, var(--naut-border));\n}\n.naut-rev-src-tag.is-hybrid {\n  color: var(--naut-task);\n  border-color: color-mix(in srgb, var(--naut-task) 35%, var(--naut-border));\n}\n.naut-rev-manual-badge {\n  margin-left: auto;\n  font-size: 10.5px;\n  font-weight: 500;\n  padding: 1px 7px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n}\n.naut-ov-tag {\n  font-size: 10px;\n  padding: 1px 6px;\n  background: var(--naut-border);\n  color: var(--naut-text-muted);\n  margin-left: 6px;\n}\n.naut-rev-drawer-sum,\n.naut-ov-day-extra-sum {\n  display: flex;\n  align-items: center;\n  cursor: pointer;\n  list-style: none;\n}\n.naut-rev-drawer-sum::-webkit-details-marker,\n.naut-ov-day-extra-sum::-webkit-details-marker {\n  display: none;\n}\n.naut-rev-drawer-sum::before,\n.naut-ov-day-extra-sum::before {\n  content: "▸";\n  color: var(--naut-text-faint);\n  transition: transform .15s;\n}\n.naut-rev-drawer-sum::before {\n  font-size: 11px;\n}\n.naut-ov-day-extra-sum::before {\n  font-size: 10px;\n}\n.naut-rev-drawer[open] > .naut-rev-drawer-sum::before,\n.naut-ov-day-extra[open] > .naut-ov-day-extra-sum::before {\n  transform: rotate(90deg);\n}\n.naut-rev-table-wrap,\n.naut-ov-cmp-tbl-wrap {\n  width: 100%;\n  overflow-x: auto;\n}\n.naut-rev-table,\n.naut-ov-cmp-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: var(--naut-font-xs);\n}\n.naut-rev-table th,\n.naut-rev-table td,\n.naut-ov-cmp-table th,\n.naut-ov-cmp-table td {\n  text-align: left;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--naut-border);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-table th,\n.naut-ov-cmp-table th {\n  color: var(--naut-text-muted);\n  font-weight: 600;\n}\n.naut-rev-table tbody tr:last-child td,\n.naut-ov-cmp-table tbody tr:last-child td {\n  border-bottom: 0;\n}\n.naut-rev-table td.is-over {\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-table td.is-under {\n  color: var(--naut-kw-done);\n  font-weight: 600;\n}\n\n/* src/styles/views/spiral.css */\n.naut-root {\n  padding: 10px 12px 24px;\n}\n.naut-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n.naut-head button {\n  padding: 2px 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-date {\n  flex: 1;\n  text-align: center;\n  font-weight: 600;\n}\n.naut-head .naut-playback {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 6px;\n  color: var(--naut-text-muted);\n  opacity: 0.42;\n  transition:\n    opacity .18s ease-out,\n    color .16s ease-out,\n    transform .14s var(--naut-ease);\n}\n.naut-head:hover .naut-playback,\n.naut-head .naut-playback:focus-visible {\n  opacity: 0.85;\n}\n.naut-head .naut-playback:hover:not(:disabled) {\n  opacity: 1;\n  color: var(--naut-task);\n  transform: scale(1.08);\n}\n.naut-head .naut-playback:active:not(:disabled) {\n  transform: scale(.9);\n}\n.naut-head .naut-playback:disabled,\n.naut-head .naut-playback.is-playing,\n.naut-head .naut-head-btn.is-on {\n  color: var(--naut-task);\n  opacity: 1;\n}\n.naut-head .naut-playback svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-empty {\n  color: var(--naut-text-muted);\n  text-align: center;\n  margin-top: 40px;\n}\n.naut-cap {\n  margin-bottom: 6px;\n}\n.naut-bar {\n  display: flex;\n  gap: 2px;\n  height: 6px;\n  border-radius: 3px;\n  overflow: hidden;\n}\n.naut-bar > div {\n  border-radius: 1px;\n  transition: width .24s var(--naut-ease);\n}\n.naut-bar-task {\n  background: var(--naut-task);\n}\n.naut-bar-free {\n  background: var(--naut-border);\n}\n.naut-bar-over {\n  background: var(--naut-prio);\n}\n.naut-left.is-positive {\n  color: var(--naut-green);\n}\n.naut-left.is-warning {\n  color: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-burn {\n  display: inline-block;\n  margin-right: 2px;\n  font-size: .9em;\n  transform-origin: 50% 90%;\n  animation: naut-flicker 1.9s ease-in-out infinite;\n  cursor: help;\n}\n.naut-sw {\n  content: "";\n  display: inline-block;\n  width: 10px;\n  height: 3px;\n  border-radius: 2px;\n  margin-right: 6px;\n  vertical-align: middle;\n}\n.naut-sw + .naut-sw {\n  margin-left: -3px;\n}\n.naut-cap-row {\n  display: grid;\n  grid-template-columns: 1.6em minmax(0, 1fr);\n  align-items: baseline;\n  margin-top: 3px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  cursor: help;\n}\n.naut-cap-row.naut-cap-plan {\n  margin-top: 6px;\n  color: var(--naut-text);\n}\n.naut-cap-row.naut-cap-budget {\n  margin-top: 2px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-cap-row.naut-cap-budget .naut-cap-val {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 0 3px;\n  white-space: normal;\n}\n.naut-cap-budget-events {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 3px;\n}\n.naut-cap-row.naut-cap-budget .naut-burn {\n  margin-right: 0;\n  font-size: .88em;\n}\n.naut-cap-ico {\n  justify-self: center;\n  font-size: .95em;\n  line-height: 1;\n}\n.naut-cap-ico.naut-burn {\n  margin-right: 0;\n}\n.naut-cap-val {\n  min-width: 0;\n}\n.naut-cap-val > span {\n  transition: color .3s ease;\n}\n.naut-cap-val .naut-sw {\n  margin: 0 0 0 6px;\n}\n.naut-cap-val .naut-sw + .naut-sw {\n  margin-left: 3px;\n}\n.naut-cap-row.naut-cap-main.mod-clickable {\n  color: var(--naut-text);\n  cursor: pointer;\n}\n.naut-main-pips {\n  color: var(--naut-main);\n  letter-spacing: 1px;\n}\n.naut-cap-row.is-error .naut-cap-val {\n  white-space: normal;\n  color: var(--naut-error);\n}\n.naut-hover {\n  display: flex;\n  justify-content: center;\n  align-items: baseline;\n  gap: 8px;\n  height: 1.6em;\n  line-height: 1.6em;\n  margin: 6px 0 -4px;\n  padding: 0 4px;\n  white-space: nowrap;\n  overflow: hidden;\n  font-size: var(--naut-font-sm);\n}\n.naut-hover-time {\n  flex: none;\n  color: var(--naut-text-muted);\n}\n.naut-hover-text {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-hover-sub {\n  flex: 0 20 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n}\n.naut-hover.is-agent {\n  position: relative;\n  overflow: visible;\n  z-index: 8;\n}\n.naut-hover.is-agent.is-pinned {\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent);\n}\n.naut-hover.is-agent .naut-hover-text {\n  color: var(--naut-hover-agent);\n  flex: none;\n}\n.naut-ai-hover-card {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  max-height: min(420px, 60vh);\n  overflow: auto;\n  padding: 10px 12px;\n  border-top: 2px solid var(--naut-hover-agent);\n  border-radius: 8px;\n  text-align: left;\n  white-space: normal;\n  line-height: 1.5;\n  font-size: var(--naut-font-sm);\n}\n.naut-ai-hover-caption {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n}\n.naut-ai-hover-session {\n  padding: 8px 0;\n}\n.naut-ai-hover-session + .naut-ai-hover-session {\n  border-top: 1px solid var(--naut-border);\n}\n.naut-ai-hover-title {\n  font-weight: 600;\n  color: var(--naut-text);\n  overflow-wrap: anywhere;\n}\n.naut-ai-hover-progress {\n  color: var(--naut-hover-agent);\n}\n.naut-ai-hover-stats,\n.naut-ai-hover-context,\n.naut-ai-hover-reply {\n  color: var(--naut-text-muted);\n  overflow-wrap: anywhere;\n}\n.naut-ai-hover-context {\n  font-size: var(--naut-font-xs);\n}\n.naut-ai-hover-reply {\n  margin-top: 4px;\n}\n.naut-ai-hover-actions {\n  display: flex;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-ai-hover-actions button,\nbutton.naut-ai-hover-more {\n  height: 24px;\n  padding: 2px 7px;\n  font-size: var(--naut-font-xs);\n  box-shadow: none;\n}\n.naut-hover button.naut-ai-hover-toggle {\n  flex: none;\n  height: 20px;\n  padding: 0 5px;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-hover button.naut-ai-hover-toggle:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-svg-stage {\n  position: relative;\n  width: 100%;\n}\n.naut-svg-stage.is-25d {\n  cursor: grab;\n  touch-action: none;\n}\n.naut-svg-stage.is-25d.is-dragging {\n  cursor: grabbing;\n}\n.naut-25d-canvas {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 1;\n  pointer-events: none;\n  opacity: 0;\n  border-radius: 8px;\n}\n.naut-svg-stage.is-25d-canvas-active .naut-25d-canvas {\n  opacity: 1;\n}\n.naut-svg-stage.is-25d-canvas-active .naut-svg {\n  visibility: hidden;\n}\n.naut-svg {\n  width: 100%;\n  max-width: 340px;\n  display: block;\n  margin: 0 auto;\n  overflow: visible;\n  filter: var(--naut-svg-shadow);\n}\n.naut-svg.is-25d {\n  filter: none;\n  overflow: hidden;\n  border-radius: 8px;\n}\n.naut-25d-shadow {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 20;\n  stroke-linecap: round;\n  opacity: 0.48;\n  pointer-events: none;\n  transform: translateY(6px);\n  filter: var(--naut-25d-shadow);\n}\n.naut-snap .naut-svg {\n  filter: none;\n}\n.naut-snap .naut-25d-shadow {\n  display: none;\n}\n.naut-seg-3d {\n  --naut-seg-face: var(--naut-tone, var(--naut-task));\n  cursor: pointer;\n}\n.naut-seg-3d.naut-worked {\n  --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 84%, var(--naut-bg));\n}\n.naut-seg-3d.naut-done-event,\n.naut-seg-3d.naut-expired-event {\n  --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 52%, var(--naut-bg));\n}\n.naut-seg-3d.naut-alt {\n  filter: saturate(0.88) brightness(1.06);\n}\n.naut-seg-3d.is-flat .naut-3d-flat {\n  fill: var(--naut-seg-face);\n  fill-opacity: 0.24;\n  stroke: var(--naut-tone, var(--naut-task));\n  stroke-width: 0.9;\n  stroke-dasharray: 2.8 2.2;\n}\n.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat {\n  fill-opacity: 0.34;\n  stroke-dasharray: none;\n  stroke-width: 0.6;\n}\n.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat,\n.naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat {\n  fill-opacity: 0.20;\n  opacity: 0.62;\n}\n.naut-3d-top {\n  --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg));\n  fill: var(--naut-top-fill);\n  stroke: var(--naut-top-fill);\n  stroke-width: 0.45;\n}\n.naut-3d-wall-out {\n  --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade));\n  fill: var(--naut-wout);\n  stroke: var(--naut-wout);\n  stroke-width: 0.35;\n}\n.naut-3d-wall-in {\n  --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade));\n  fill: var(--naut-win);\n  stroke: var(--naut-win);\n  stroke-width: 0.35;\n}\n.naut-3d-wall-cap {\n  fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade));\n  stroke: none;\n}\n.naut-3d-ridge-back {\n  fill: none;\n  stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade));\n  stroke-width: 0.45;\n  stroke-linecap: round;\n  opacity: 0.48;\n  pointer-events: none;\n}\n.naut-3d-ridge {\n  fill: none;\n  stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg));\n  stroke-width: 0.72;\n  stroke-linecap: round;\n  opacity: 0.85;\n  pointer-events: none;\n}\n.naut-seg-3d.is-extruded {\n  transition: opacity .16s ease;\n}\n.naut-seg-3d.is-occluding {\n  opacity: 0.22;\n}\n.naut-seg-3d.is-hot .naut-3d-top,\n.naut-seg-3d.is-hot .naut-3d-flat {\n  filter: brightness(1.09);\n}\n.naut-seg-3d.is-hot .naut-3d-ridge {\n  stroke: var(--naut-bg);\n  stroke-width: 1.05;\n  opacity: 0.95;\n}\n.naut-now-stem {\n  stroke: var(--naut-now);\n  stroke-width: 1.3;\n  stroke-linecap: round;\n  opacity: 0.7;\n  pointer-events: none;\n}\n.naut-25d-ruler {\n  pointer-events: none;\n  opacity: 0.7;\n}\n.naut-25d-center-g,\n.naut-svg.is-25d .naut-center,\n.naut-svg.is-25d .naut-center-sub {\n  pointer-events: none;\n}\n.naut-25d-ruler-axis,\n.naut-25d-ruler-tick {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.85;\n}\n.naut-25d-ruler-lbl {\n  font-size: 7.5px;\n  fill: var(--naut-text-faint);\n  dominant-baseline: central;\n}\n.naut-25d-controls {\n  position: absolute;\n  top: 2px;\n  right: 4px;\n  z-index: 2;\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  padding: 1px;\n  border-radius: 99px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  opacity: 0.3;\n  transition: opacity .18s ease, border-color .15s ease;\n}\n.naut-svg-stage:hover .naut-25d-controls,\n.naut-svg-stage:focus-within .naut-25d-controls {\n  opacity: 0.96;\n}\n@media (hover: none), (pointer: coarse) {\n  .naut-25d-controls {\n    opacity: 0.9;\n  }\n}\n.naut-25d-ctrl-btn {\n  padding: 1px 6px;\n  border: 0;\n  border-radius: 99px;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 10px;\n  line-height: 1.45;\n  cursor: pointer;\n  transition: background-color .14s ease, color .14s ease;\n}\n.naut-25d-ctrl-btn.is-step {\n  padding: 1px 5px;\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn.is-zoom-pct {\n  min-width: 34px;\n  text-align: center;\n}\n.naut-25d-ctrl-btn.is-transformed {\n  color: var(--naut-task);\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn.is-help {\n  width: 17px;\n  padding: 1px 0;\n  text-align: center;\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn:hover,\n.naut-25d-ctrl-btn.is-active {\n  background: var(--naut-hover-bg);\n  color: var(--naut-task);\n}\n.naut-25d-ctrl-btn:disabled {\n  opacity: 0.32;\n  cursor: default;\n  pointer-events: none;\n}\n.naut-25d-help-pop {\n  position: absolute;\n  top: 28px;\n  right: 4px;\n  z-index: 4;\n  width: min(296px, calc(100% - 8px));\n  max-height: 260px;\n  overflow-y: auto;\n  padding: 10px 12px;\n  border-radius: 9px;\n  color: var(--naut-text);\n  font-size: 11.5px;\n  line-height: 1.5;\n  text-align: left;\n}\n.naut-embed {\n  margin-block: 12px;\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-embed-wrap {\n  position: relative;\n  display: inline-block;\n  width: 100%;\n  max-width: 340px;\n  margin: 0 auto;\n}\n.naut-embed-controls {\n  position: absolute;\n  top: 4px;\n  right: 4px;\n  display: flex;\n  gap: 4px;\n  opacity: 0.22;\n  transition: opacity .2s ease;\n  z-index: 2;\n}\n.naut-embed-wrap:hover .naut-embed-controls,\n.naut-embed-wrap:focus-within .naut-embed-controls {\n  opacity: 1;\n}\n.naut-embed-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  transition:\n    background-color .15s ease,\n    color .15s ease,\n    transform .14s var(--naut-ease);\n}\n.naut-embed-btn:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n  transform: scale(1.08);\n}\n.naut-embed-btn:active {\n  transform: scale(.92);\n}\n.naut-embed-btn.is-on {\n  color: var(--naut-task);\n}\n.naut-embed-btn svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-embed .naut-hour {\n  pointer-events: none;\n}\n.naut-embed .naut-seg:not([role=link]) {\n  cursor: default;\n}\n.naut-embed [role=link]:focus-visible {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.14);\n}\n.naut-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 17;\n  stroke-linecap: round;\n}\n.naut-hour-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  stroke-linecap: butt;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-gap {\n  fill: none;\n  stroke-width: 17;\n  stroke-linecap: butt;\n  opacity: .42;\n  transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease);\n}\n.naut-gap:hover {\n  opacity: .85;\n  stroke-width: 21;\n}\n.naut-hatch-stripe {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.4;\n}\n.naut-slot {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-opacity: 0;\n  stroke-width: 17;\n  stroke-linecap: butt;\n  pointer-events: stroke;\n  transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease);\n}\n.naut-slot:hover {\n  stroke-opacity: .14;\n  stroke-width: 21;\n}\n.naut-slot.is-now:hover {\n  stroke-opacity: .24;\n}\n.naut-seg {\n  fill: none;\n  stroke: var(--naut-tone, var(--naut-task));\n  stroke-width: var(--naut-seg-w, 17);\n  stroke-linecap: butt;\n  cursor: pointer;\n  transition:\n    stroke-width .16s var(--naut-ease),\n    opacity .16s ease-out,\n    filter .16s ease-out;\n}\n.naut-done-event,\n.naut-seg.naut-expired-event {\n  opacity: 0.42;\n}\n.naut-seg.naut-alt {\n  filter: saturate(0.84) brightness(1.12);\n}\n.naut-seg.naut-worked {\n  opacity: 0.45;\n}\n.naut-hour {\n  font-size: 8px;\n  fill: var(--naut-text-muted);\n  opacity: 0.75;\n  text-anchor: middle;\n  dominant-baseline: middle;\n}\n.naut-log {\n  fill: var(--naut-text);\n  opacity: 0.7;\n}\n.naut-center {\n  font-size: 16px;\n  font-weight: 600;\n  fill: var(--naut-text);\n  text-anchor: middle;\n  dominant-baseline: central;\n}\n.naut-center-sub {\n  font-size: 9.5px;\n  font-weight: 500;\n  fill: var(--naut-text-muted);\n  text-anchor: middle;\n  dominant-baseline: central;\n}\n.naut-center-sub.is-over {\n  fill: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-center-rev {\n  font-size: 9.5px;\n  font-weight: 600;\n  fill: var(--naut-review);\n  text-anchor: middle;\n  dominant-baseline: central;\n  cursor: help;\n}\n.naut-now {\n  stroke: var(--naut-now);\n  stroke-width: 1.1;\n  stroke-linecap: round;\n  opacity: 0.42;\n  pointer-events: none;\n}\n.naut-now-dot {\n  fill: var(--naut-now);\n  stroke: var(--naut-bg);\n  stroke-width: 1.75;\n  pointer-events: none;\n}\n.naut-now-halo {\n  fill: var(--naut-now);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.6s ease-out infinite;\n}\n.naut-ai,\n.naut-game,\n.naut-rev {\n  fill: none;\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.82;\n  transition: stroke-width .16s var(--naut-ease);\n}\n.naut-ai {\n  stroke: var(--naut-ai);\n}\n.naut-ai.is-live {\n  opacity: var(--naut-ai-live-op);\n  animation: naut-pomo-breathe 2.6s ease-in-out infinite;\n}\n.naut-ai-flow {\n  fill: none;\n  stroke: var(--naut-ai);\n  stroke-width: 4.1;\n  stroke-linecap: round;\n  stroke-dasharray: 0.16 0.84;\n  opacity: var(--naut-ai-flow-op);\n  pointer-events: none;\n  animation: naut-ai-flow 2.8s linear infinite;\n}\n.naut-ai-live-dot {\n  fill: var(--naut-ai);\n  stroke: var(--naut-bg);\n  stroke-width: 1.3;\n  pointer-events: none;\n}\n.naut-ai-live-halo {\n  fill: var(--naut-ai);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.4s ease-out infinite;\n}\n.naut-ai.is-live.is-hot,\n.naut-ai.is-live.is-pinned {\n  animation: none;\n  opacity: 1;\n}\n.naut-ai.is-hot ~ .naut-ai-flow,\n.naut-ai.is-pinned ~ .naut-ai-flow {\n  animation-play-state: paused;\n}\n.naut-game {\n  stroke: var(--naut-game);\n}\n.naut-rev {\n  stroke: var(--naut-review);\n}\n.naut-ai.is-hot,\n.naut-ai.is-pinned,\n.naut-game.is-hot,\n.naut-rev.is-hot {\n  stroke-width: 5;\n  opacity: 1;\n}\n.naut-hit {\n  fill: none;\n  stroke: transparent;\n  stroke-width: 9;\n  stroke-linecap: round;\n  pointer-events: stroke;\n}\n.naut-hit.is-clickable {\n  cursor: pointer;\n}\n.naut-off {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 3;\n  stroke-dasharray: 2 5;\n  stroke-linecap: round;\n}\n.naut-handle {\n  fill: var(--naut-bg);\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.6;\n  opacity: 0.85;\n  cursor: grab;\n  touch-action: none;\n  transition:\n    stroke .15s,\n    stroke-width .15s var(--naut-ease),\n    opacity .15s;\n}\n.naut-handle:hover {\n  stroke: var(--naut-accent);\n  stroke-width: 2.5;\n  opacity: 1;\n}\n.naut-handle-label {\n  font-size: 10px;\n  font-weight: 600;\n  fill: var(--naut-text);\n  text-anchor: middle;\n  pointer-events: none;\n}\n.naut-seg:hover,\n.naut-seg.is-hot {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18));\n}\n.naut-seg.is-hot {\n  opacity: 1;\n}\n.naut-row.is-hot {\n  background: var(--naut-hover-bg);\n}\n.naut-list {\n  margin-top: 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-sec {\n  margin: 10px 0 4px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n}\n.naut-sec-ai {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n}\n.naut-row {\n  display: flex;\n  gap: 8px;\n  padding: 3px 6px;\n  border-radius: 0 4px 4px 0;\n  border-left: 3px solid var(--naut-tone, transparent);\n  cursor: pointer;\n  transition: background-color .12s ease-out;\n}\n.naut-row.is-upnext {\n  cursor: default;\n}\n.naut-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-st-dot {\n  flex: none;\n  width: 1.1em;\n  text-align: center;\n  font-size: .85em;\n  line-height: 1.4;\n  color: var(--naut-tone, var(--naut-task));\n  opacity: .85;\n  user-select: none;\n  cursor: pointer;\n  transition: transform .12s ease-out, opacity .12s ease-out;\n}\n.naut-st-dot:hover {\n  opacity: 1;\n  transform: scale(1.18);\n}\n.naut-time {\n  min-width: 3.6em;\n  flex: none;\n  white-space: nowrap;\n  color: var(--naut-text-muted);\n}\n.naut-label {\n  flex: 1;\n}\n.naut-dur {\n  flex: none;\n  color: var(--naut-text-faint);\n}\n.naut-row.is-over {\n  border-left-color: var(--naut-prio);\n  color: var(--naut-prio);\n}\n.naut-row.is-done {\n  color: var(--naut-text-muted);\n}\n.naut-row.is-untimed .naut-dur {\n  color: var(--naut-text-faint);\n  font-style: italic;\n}\n.naut-row.is-susp {\n  border-left-color: var(--naut-tone, var(--naut-text-faint));\n  color: var(--naut-text-muted);\n}\n.naut-row.is-continuation {\n  border-left-color: var(--naut-ai);\n}\n.naut-cont-progress {\n  color: var(--naut-text-muted);\n}\n.naut-row.naut-ai-row {\n  border-left-color: var(--naut-ai);\n  cursor: pointer;\n}\n.naut-row.naut-ai-row .naut-dur {\n  color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text));\n  font-weight: 600;\n}\n.naut-row.is-doing .naut-time::before {\n  content: "";\n  display: inline-block;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  margin-right: 4px;\n  vertical-align: 1px;\n  background: var(--naut-tone, var(--naut-task));\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-row.is-upnext {\n  border-left: 0;\n  border-radius: 4px;\n  padding-left: 4px;\n}\n.naut-row.is-upnext.is-doing .naut-time::before {\n  display: none;\n}\n.naut-row.is-upnext.is-doing .naut-st-dot {\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-sec-pinned {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-pin-clear {\n  padding: 0 5px;\n  height: auto;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  text-transform: none;\n  letter-spacing: normal;\n  color: var(--naut-text-faint);\n  cursor: pointer;\n  opacity: 0.75;\n  transition:\n    opacity .15s ease,\n    color .15s ease,\n    background-color .15s ease;\n}\n.naut-pin-clear:hover {\n  opacity: 1;\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-pin-group {\n  margin: 2px 0 8px;\n  padding: 3px 4px;\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent);\n  border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent);\n}\n.naut-proj-head {\n  cursor: pointer;\n  user-select: none;\n}\n.naut-proj-note {\n  font-size: .78em;\n  color: var(--naut-text-muted);\n  padding: 2px 4px 4px;\n}\n.naut-ai-week {\n  display: flex;\n  gap: 4px;\n  height: 44px;\n  margin: 6px 4px 2px;\n}\n.naut-ai-col {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  align-items: stretch;\n}\n.naut-ai-bar {\n  display: flex;\n  flex-direction: column-reverse;\n  gap: 1px;\n  overflow: hidden;\n  opacity: 0.45;\n  border-radius: 3px 3px 0 0;\n  transform-origin: bottom;\n  transition: opacity .15s;\n}\n.naut-ai-part {\n  flex: 1 0 0;\n  min-height: 1px;\n}\n.naut-ai-col.is-cur .naut-ai-bar,\n.naut-ai-col:hover .naut-ai-bar {\n  opacity: 1;\n}\n.naut-ai-day {\n  font-size: 9px;\n  text-align: center;\n  color: var(--naut-text-faint);\n  margin-top: 2px;\n}\n.naut-ai-badge {\n  flex: none;\n  font-size: .8em;\n  color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text));\n  margin-left: 4px;\n  cursor: pointer;\n}\n.naut-ai-badge:hover {\n  text-decoration: underline;\n}\n.naut-ai-badge.is-weak {\n  opacity: .45;\n}\n.naut-review-row {\n  border-left-color: var(--naut-text-faint);\n}\n.naut-dayrev {\n  border-left-color: var(--naut-border);\n}\n.naut-dayrev .naut-time {\n  min-width: 4.2em;\n}\n.naut-dayrev.is-compared {\n  border-left-color: var(--naut-task);\n}\n.naut-dayrev.is-compared .naut-time {\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-dayrev.is-over-est .naut-time {\n  color: var(--naut-orange);\n}\n.naut-dayrev.is-live {\n  border-left-color: var(--naut-task);\n}\n.naut-dayrev.is-live .naut-time::before {\n  content: "";\n  display: inline-block;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  margin-right: 4px;\n  vertical-align: 1px;\n  background: var(--naut-task);\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-dayrev.is-paused {\n  border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent);\n}\n.naut-dayrev.is-no-estimate {\n  border-left-color: var(--naut-ai);\n}\n.naut-dayrev.is-not-started .naut-label,\n.naut-dayrev.is-not-tracked .naut-label {\n  color: var(--naut-text-muted);\n}\n.status-bar-item.naut-status {\n  font-variant-numeric: tabular-nums;\n  transition: color .3s ease;\n}\n.status-bar-item.naut-status.is-warning {\n  color: var(--naut-orange);\n}\n.status-bar-item.naut-status.is-overdue {\n  color: var(--naut-error);\n}\n.status-bar-item.naut-status.is-forgotten {\n  color: var(--naut-error);\n  font-weight: 600;\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-pomo {\n  margin: 6px 0 4px;\n  padding: 5px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--naut-border);\n  background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent);\n}\n.naut-pomo.is-active {\n  border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pomo) 7%, transparent);\n}\n.naut-pomo-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--naut-font-sm);\n}\n.naut-pomo-ico {\n  flex: none;\n  line-height: 1;\n}\n.naut-pomo-presets {\n  display: inline-flex;\n  gap: 2px;\n  padding: 1px;\n  border-radius: 6px;\n  background: var(--naut-border);\n}\n.naut-pomo-presets button.naut-pomo-pill {\n  height: 21px;\n  padding: 0 7px;\n  border: 0;\n  border-radius: 5px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-pomo-presets button.naut-pomo-pill:hover {\n  color: var(--naut-text);\n}\n.naut-pomo-presets button.naut-pomo-pill.is-on {\n  background: var(--naut-bg);\n  color: var(--naut-pomo);\n  font-weight: 600;\n}\n.naut-pomo-custom {\n  width: 4.2em;\n  height: 22px;\n  padding: 0 5px;\n  font-size: var(--naut-font-xs);\n  text-align: center;\n}\n.naut-pomo-row button.naut-pomo-btn {\n  height: 22px;\n  padding: 0 8px;\n  font-size: var(--naut-font-xs);\n  box-shadow: none;\n  cursor: pointer;\n}\n.naut-pomo-row button.naut-pomo-btn.is-start {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 22px;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--naut-text);\n  opacity: 0.82;\n  transition:\n    opacity .12s ease-out,\n    transform .12s var(--naut-ease),\n    background-color .12s ease-out;\n}\n.naut-pomo-row button.naut-pomo-btn.is-start:hover {\n  opacity: 1;\n  background: var(--naut-hover-bg);\n}\n.naut-pomo-row button.naut-pomo-btn.is-start:active {\n  transform: scale(.9);\n}\n.naut-pomo-row button.naut-pomo-btn.is-start svg {\n  width: 12px;\n  height: 12px;\n  fill: currentColor;\n  stroke: currentColor;\n  stroke-width: 1.5;\n}\n.naut-pomo-count {\n  margin-left: auto;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-pomo);\n  opacity: 0.85;\n  cursor: help;\n}\n.naut-pomo-cd {\n  font-weight: 700;\n  color: var(--naut-pomo);\n}\n.naut-pomo-end {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n}\n.naut-pomo-task {\n  flex: 1;\n  min-width: 0;\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n}\n.naut-pomo-task:hover {\n  text-decoration: underline;\n}\n.naut-pomo-task.is-static {\n  cursor: default;\n}\n.naut-pomo-task.is-static:hover {\n  text-decoration: none;\n}\n.naut-pomo.is-active .naut-pomo-btn {\n  margin-left: auto;\n}\n.naut-pomo-prog {\n  height: 3px;\n  margin-top: 5px;\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--naut-pomo) 16%, transparent);\n  overflow: hidden;\n}\n.naut-pomo-fill {\n  height: 100%;\n  border-radius: 2px;\n  background: var(--naut-pomo);\n  transition: width .4s linear;\n}\n.naut-pomo-hist {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 2.5;\n  stroke-linecap: round;\n  opacity: 0.42;\n  transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out;\n}\n.naut-pomo-hist.is-hot {\n  stroke-width: 4;\n  opacity: 0.92;\n}\n.naut-pomo-elapsed {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 3.5;\n  stroke-linecap: round;\n  opacity: 0.92;\n  transition: stroke-width .16s var(--naut-ease);\n  animation: naut-pomo-breathe 2.8s ease-in-out infinite;\n}\n.naut-pomo-elapsed.is-hot {\n  stroke-width: 4.5;\n  animation: none;\n  opacity: 1;\n}\n.naut-pomo-plan {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 2.8;\n  stroke-dasharray: 4 3.5;\n  stroke-linecap: round;\n  opacity: var(--naut-pomo-plan-op);\n  transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out;\n  animation: naut-dash-flow 2.4s linear infinite;\n}\n.naut-pomo-plan.is-hot {\n  stroke-width: 4;\n  opacity: 0.9;\n  animation: none;\n}\n.naut-pomo-now-dot {\n  fill: var(--naut-pomo);\n  stroke: var(--naut-bg);\n  stroke-width: 1.4;\n  pointer-events: none;\n}\n.naut-pomo-now-halo {\n  fill: var(--naut-pomo);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.4s ease-out infinite;\n}\n.naut-pomo-end-dot {\n  fill: var(--naut-bg);\n  stroke: var(--naut-pomo);\n  stroke-width: 1.6;\n  cursor: pointer;\n}\n.naut-head .naut-head-btn.is-on {\n  color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 14%, transparent);\n}\n.naut-head .naut-head-btn[data-mode=active].is-on {\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent);\n}\n.naut-head .naut-head-btn[data-mode=on].is-on {\n  background: color-mix(in srgb, var(--naut-task) 24%, transparent);\n  font-weight: 600;\n}\n.naut-svg.has-labels {\n  max-width: 680px;\n}\n.naut-seg.naut-alt:hover,\n.naut-seg.naut-alt.is-hot {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18));\n  opacity: 1;\n}\n.naut-seg-dots {\n  fill: none;\n  stroke-width: var(--naut-seg-dw, 14);\n  stroke-linecap: butt;\n  pointer-events: none;\n}\n.naut-prog-dot {\n  fill: var(--naut-bg);\n  opacity: 0.72;\n}\n.naut-label-group {\n  cursor: pointer;\n}\n.naut-link-line {\n  fill: none;\n  stroke: var(--naut-tone, var(--naut-task));\n  stroke-width: 0.9;\n  stroke-dasharray: 2.5 2.5;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  opacity: 0.30;\n  transition:\n    opacity .18s,\n    stroke-width .15s,\n    stroke-dasharray .18s;\n}\n.naut-label-box {\n  fill: none;\n  stroke: var(--naut-interactive);\n  stroke-width: 1;\n  stroke-dasharray: 2 2;\n  pointer-events: none;\n}\n.naut-link-dot {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.48;\n  transition: opacity .18s, transform .18s;\n}\n.naut-label-body {\n  transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s;\n}\n.naut-label-bar {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.72;\n  transition: opacity .15s;\n}\n.naut-label-text {\n  font-size: var(--naut-lbl-fs, 10.5px);\n  font-weight: 500;\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 40%, var(--naut-text));\n  transition: fill .15s, opacity .15s;\n  user-select: none;\n}\n.naut-label-dur {\n  font-size: var(--naut-lbl-dur-fs, 9px);\n  font-weight: 400;\n  fill: var(--naut-text-muted);\n}\n.naut-label-meta {\n  font-size: var(--naut-lbl-meta-fs, 8.6px);\n  fill: var(--naut-text-muted);\n  opacity: 0.88;\n  transition: fill .15s, opacity .15s;\n  user-select: none;\n}\n.naut-label-group.is-done .naut-label-body {\n  opacity: 0.62;\n}\n.naut-label-group.is-done .naut-label-bar {\n  opacity: 0.45;\n}\n.naut-label-group.is-done .naut-label-text {\n  text-decoration: line-through;\n}\n.naut-label-group.is-done .naut-link-line,\n.naut-label-group.is-done .naut-link-dot {\n  opacity: 0.22;\n}\n.naut-label-group.is-done:hover .naut-label-text,\n.naut-label-group.is-done.is-hot .naut-label-text {\n  text-decoration: none;\n}\n.naut-label-group:hover .naut-link-line,\n.naut-label-group.is-hot .naut-link-line {\n  stroke-dasharray: none;\n  stroke-width: 1.5;\n  opacity: 0.92;\n}\n.naut-label-group:hover .naut-link-dot,\n.naut-label-group.is-hot .naut-link-dot {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-bar,\n.naut-label-group.is-hot .naut-label-bar {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-body,\n.naut-label-group.is-hot .naut-label-body {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-text,\n.naut-label-group.is-hot .naut-label-text {\n  fill: var(--naut-tone, var(--naut-task));\n  font-weight: 600;\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-meta,\n.naut-label-group.is-hot .naut-label-meta {\n  opacity: 1;\n}\n.naut-label-group.is-right:hover .naut-label-body,\n.naut-label-group.is-right.is-hot .naut-label-body {\n  transform: translateX(3px);\n}\n.naut-label-group.is-left:hover .naut-label-body,\n.naut-label-group.is-left.is-hot .naut-label-body {\n  transform: translateX(-3px);\n}\n.naut-svg.is-25d.is-25d-moving .naut-label-text,\n.naut-svg.is-25d.is-25d-moving .naut-label-meta {\n  opacity: 0;\n  pointer-events: none;\n}\n.naut-collapsed-bar {\n  margin: 6px 0 4px;\n  padding: 6px 10px;\n  border: 1px dashed var(--naut-border);\n  border-radius: 6px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  text-align: center;\n  cursor: pointer;\n}\n.naut-collapsed-bar:hover {\n  color: var(--naut-text);\n  border-color: var(--naut-text-faint);\n}\n.naut-mirror-tag {\n  display: inline-block;\n  margin-left: 4px;\n  font-size: 0.8em;\n  color: var(--naut-text-faint);\n  vertical-align: baseline;\n}\n\n/* src/styles/views/focus.css */\n.naut-focus-headline {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 6px 0 2px;\n  padding: 5px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n  background: color-mix(in srgb, var(--naut-bg-2) 60%, transparent);\n  font-size: var(--naut-font-xs);\n}\n.naut-focus-hl-dot {\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--naut-tone, var(--naut-task));\n}\n.naut-focus-hl-text {\n  flex: 1;\n  min-width: 0;\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-focus-hl-text.is-clickable {\n  cursor: pointer;\n}\n.naut-focus-hl-text.is-clickable:hover {\n  text-decoration: underline;\n}\n.naut-focus-hl-badge {\n  flex: none;\n  color: var(--naut-text-muted);\n  font-weight: 600;\n}\n.naut-focus-hl-win {\n  flex: none;\n  color: var(--naut-text-faint);\n}\n.naut-focus-back-btn {\n  flex: none;\n  padding: 1px 6px;\n  border-radius: 4px;\n  border: 1px solid var(--naut-border);\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n  transition:\n    color .15s ease,\n    border-color .15s ease,\n    background-color .15s ease;\n}\n.naut-focus-back-btn:hover {\n  color: var(--naut-text);\n  border-color: var(--naut-text-faint);\n  background: var(--naut-hover-bg);\n}\n.naut-focus-stage {\n  position: relative;\n  width: 100%;\n}\n.naut-hover + .naut-focus-stage {\n  margin-top: 4px;\n}\n.naut-focus-morph-canvas {\n  position: absolute;\n  top: 0;\n  left: 50%;\n  transform: translateX(-50%);\n  pointer-events: none;\n  z-index: 3;\n}\n.naut-focus-svg {\n  max-width: 100%;\n  width: 100%;\n}\n.naut-focus-axis-base {\n  stroke: var(--naut-border);\n  stroke-width: 0.9;\n  pointer-events: none;\n}\n.naut-focus-grid-line {\n  stroke: var(--naut-border);\n  stroke-width: 0.7;\n  opacity: 0.55;\n  pointer-events: none;\n}\n.naut-focus-grid-line.is-hour {\n  stroke-width: 0.9;\n  opacity: 0.85;\n}\n.naut-focus-tick {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.8;\n  opacity: 0.45;\n  pointer-events: none;\n}\n.naut-focus-axis-lbl {\n  font-size: 9.5px;\n  fill: var(--naut-text-faint);\n  text-anchor: middle;\n  dominant-baseline: central;\n  pointer-events: none;\n}\n.naut-focus-axis-lbl.is-hour {\n  fill: var(--naut-text-muted);\n  font-weight: 600;\n}\n.naut-focus-track {\n  fill: color-mix(in srgb, var(--naut-bg-2) 72%, var(--naut-border));\n  stroke: var(--naut-border);\n  stroke-width: 0.75;\n}\n.naut-focus-spotlight {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.78;\n  pointer-events: none;\n}\n.naut-seg-3d.is-focus-dim,\n.naut-focus-bar.is-focus-dim,\n.naut-ai.is-focus-dim {\n  opacity: 0.3;\n  transition: opacity .15s ease;\n}\n.naut-seg-3d.is-focus-dim:hover,\n.naut-focus-bar.is-focus-dim:hover,\n.naut-ai.is-focus-dim:hover {\n  opacity: 0.85;\n}\n.naut-focus-off {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1.5;\n  stroke-dasharray: 2 4;\n  opacity: 0.7;\n  pointer-events: none;\n}\n.naut-focus-gap {\n  opacity: 0.46;\n  transition: opacity .15s ease;\n}\n.naut-focus-gap:hover {\n  opacity: 0.85;\n}\n.naut-focus-slot {\n  fill: var(--naut-task);\n  fill-opacity: 0;\n  cursor: pointer;\n  transition: fill-opacity .15s ease;\n}\n.naut-focus-slot:hover {\n  fill-opacity: 0.14;\n}\n.naut-focus-slot.is-now:hover {\n  fill-opacity: 0.24;\n}\n.naut-focus-bar {\n  fill: var(--naut-tone, var(--naut-task));\n  cursor: pointer;\n  transition: opacity .15s ease, filter .15s ease;\n}\n.naut-focus-bar.is-worked {\n  opacity: 0.45;\n}\n.naut-focus-bar.is-done {\n  opacity: 0.56;\n}\n.naut-focus-bar:hover,\n.naut-focus-bar.is-hot {\n  opacity: 1;\n  filter: brightness(1.08);\n}\n.naut-focus-now-line {\n  stroke: var(--naut-now);\n  stroke-width: 1.1;\n  stroke-dasharray: 2.5 2.5;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-focus-now-pill {\n  fill: var(--naut-now);\n  pointer-events: none;\n}\n.naut-focus-now-text {\n  font-size: 9.5px;\n  font-weight: 600;\n  fill: var(--naut-bg);\n  text-anchor: middle;\n  dominant-baseline: central;\n  pointer-events: none;\n}\n.naut-focus-card {\n  cursor: pointer;\n}\n.naut-focus-card-bg {\n  fill: color-mix(in srgb, var(--naut-bg-2) 78%, var(--naut-bg));\n  stroke: var(--naut-border);\n  stroke-width: 0.7;\n  transition: stroke .15s ease, fill .15s ease;\n}\n.naut-focus-card-span {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.55;\n  pointer-events: none;\n  transition: opacity .15s ease;\n}\n.naut-focus-card.is-current .naut-focus-card-bg {\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 9%, var(--naut-bg));\n  stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 45%, var(--naut-border));\n}\n.naut-focus-card.is-hero .naut-focus-card-bg {\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 11%, var(--naut-bg));\n  stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 48%, var(--naut-border));\n}\n.naut-focus-card.is-context .naut-focus-card-body {\n  opacity: 0.72;\n}\n.naut-focus-card.is-past .naut-focus-card-body {\n  opacity: 0.62;\n}\n.naut-focus-card.is-done .naut-label-text {\n  text-decoration: line-through;\n}\n.naut-focus-card:hover .naut-focus-card-body,\n.naut-focus-card.is-hot .naut-focus-card-body {\n  opacity: 1;\n}\n.naut-focus-card:hover .naut-focus-card-bg,\n.naut-focus-card.is-hot .naut-focus-card-bg {\n  stroke: var(--naut-tone, var(--naut-task));\n}\n.naut-focus-card:hover .naut-focus-card-span,\n.naut-focus-card.is-hot .naut-focus-card-span {\n  opacity: 0.9;\n}\n.naut-focus-card:hover .naut-link-line,\n.naut-focus-card.is-hot .naut-link-line {\n  stroke-dasharray: none;\n  stroke-width: 1.4;\n  opacity: 0.92;\n}\n.naut-focus-card:hover .naut-label-text,\n.naut-focus-card.is-hot .naut-label-text {\n  fill: var(--naut-tone, var(--naut-task));\n  font-weight: 600;\n}\n.naut-focus-card .naut-label-text {\n  font-size: 11.5px;\n}\n.naut-focus-card-badge {\n  font-size: 10.5px;\n  font-weight: 600;\n  fill: var(--naut-tone, var(--naut-task));\n  user-select: none;\n}\n.naut-focus-card-meta {\n  font-size: 9.8px;\n  fill: var(--naut-text-muted);\n  user-select: none;\n}\n.naut-focus-card-goal {\n  font-size: 9.5px;\n  fill: var(--naut-text-muted);\n  user-select: none;\n}\n.naut-focus-prog-track {\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 18%, transparent);\n}\n.naut-focus-prog-fill {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.88;\n}\n.naut-focus-more-btn {\n  display: block;\n  width: 100%;\n  margin: 6px 0 4px;\n  padding: 5px 8px;\n  border-radius: 6px;\n  border: 1px dashed var(--naut-border);\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  text-align: center;\n  cursor: pointer;\n  transition:\n    color .15s ease,\n    border-color .15s ease,\n    background-color .15s ease;\n}\n.naut-focus-more-btn:hover {\n  color: var(--naut-text);\n  border-color: var(--naut-text-faint);\n  background: var(--naut-hover-bg);\n}\n\n/* src/styles/views/editor.css */\n.naut-main-slider {\n  display: block;\n  max-width: 240px;\n  margin: 0 0 3px;\n  text-indent: 0;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint));\n  --slider-thumb-width: 7px;\n  --slider-thumb-height: 7px;\n  --slider-thumb-radius: 50%;\n  --slider-thumb-y: 1.5px;\n  --slider-track-height: 2px;\n  --slider-thumb-border-width: 1.5px;\n  --slider-thumb-border-color: var(--naut-ms);\n  animation: naut-prog-in .3s ease-out both;\n}\n.naut-ms-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  line-height: 1.4;\n  transition: color .2s ease;\n}\n.naut-ms-row + .naut-ms-row {\n  margin-top: 2px;\n}\n.naut-ms-row:hover,\n.naut-ms-row:focus-within {\n  color: var(--naut-text-muted);\n  --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted));\n}\n.naut-ms-name {\n  flex: 0 1 auto;\n  max-width: 40%;\n}\n.naut-main-slider input.naut-ms-range {\n  flex: 1;\n  min-width: 80px;\n  height: 2px;\n  margin: 0;\n  padding: 4px 0;\n  box-sizing: content-box;\n  border-radius: 1px;\n  -webkit-appearance: none;\n  appearance: none;\n  cursor: pointer;\n  background:\n    linear-gradient(\n      to right,\n      var(--naut-ms) var(--v, 0%),\n      color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box;\n}\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb {\n  -webkit-appearance: none;\n  width: 7px;\n  height: 7px;\n  margin-top: 1.5px;\n  border-radius: 50%;\n  background: var(--naut-bg);\n  border: 1.5px solid var(--naut-ms);\n  box-shadow: 0 0 0 1.5px var(--naut-bg);\n  transition: transform .15s ease;\n}\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb {\n  transform: scale(1.25);\n}\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb {\n  transform: scale(1.45);\n}\n.naut-ms-val {\n  flex: none;\n  width: 2.6em;\n  text-align: right;\n  font-size: .92em;\n  font-variant-numeric: tabular-nums;\n}\n.naut-ms-done {\n  color: var(--naut-text-faint);\n}\n.cm-line > .naut-main-slider + br {\n  display: none;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a {\n  background: var(--naut-prio-a);\n}\n.naut-prio-badge.is-prio-b {\n  background: var(--naut-prio-b);\n}\n.naut-prio-badge.is-prio-c {\n  background: var(--naut-prio-c);\n}\n.cm-line .naut-prio-badge {\n  cursor: pointer;\n}\n.cm-line .naut-prio-badge.is-attached,\n.markdown-reading-view .naut-prio-badge.is-attached {\n  margin-left: 0.22em;\n}\n.naut-prio-raw {\n  font-family: var(--naut-font-mono);\n  font-weight: 600;\n  border-radius: 3px;\n  padding: 0 1px;\n}\n.naut-prio-raw.is-prio-a {\n  color: var(--naut-prio-a);\n  background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent);\n}\n.naut-prio-raw.is-prio-b {\n  color: var(--naut-prio-b);\n  background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent);\n}\n.naut-prio-raw.is-prio-c {\n  color: var(--naut-prio-c);\n  background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent);\n}\n.naut-row .naut-prio-badge,\n.naut-st-row .naut-prio-badge {\n  margin-right: 5px;\n  border-radius: 3px;\n  min-width: 1.38em;\n  height: 1.38em;\n}\n.naut-row.is-done .naut-prio-badge {\n  opacity: 0.65;\n}\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden {\n  display: none;\n}\n\n/* src/styles/views/review.css */\n.naut-rev-linkbtn {\n  margin-top: 6px;\n  padding: 3px 9px;\n  font-size: var(--naut-font-xs);\n}\n.naut-rev-root {\n  width: 100%;\n  box-sizing: border-box;\n  container-type: inline-size;\n  container-name: naut-rev;\n  padding: 14px 20px 32px;\n  overflow: auto;\n  max-width: 1240px;\n  margin: 0 auto;\n}\n.naut-rev-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding-bottom: 12px;\n  border-bottom: 1px solid var(--naut-border);\n  margin-bottom: 16px;\n}\n.naut-rev-title {\n  font-size: 16px;\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition:\n    border-color .15s,\n    color .15s,\n    background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-rev-nav {\n  display: inline-flex;\n  gap: 4px;\n}\n.naut-rev-nav button,\n.naut-rev-actions button {\n  height: 26px;\n  padding: 0 9px;\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n}\n.naut-rev-range {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-left: auto;\n  align-items: center;\n}\n.naut-rev-icon-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  min-width: 28px;\n  padding: 0;\n}\n.naut-rev-icon-btn svg {\n  width: 13px;\n  height: 13px;\n}\n.naut-rev-more-btn {\n  min-width: 28px;\n  font-weight: 700;\n}\n.naut-rev-range-seg {\n  flex-wrap: wrap;\n}\n.naut-rev-tl-card {\n  margin-bottom: 14px;\n  padding: 8px 12px 6px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-rev-tl-card.is-hidden {\n  display: none;\n}\n.naut-rev-tl-card .naut-ov-tl-foot {\n  margin-bottom: 0;\n  margin-top: 2px;\n}\n.naut-rev-kpis {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 10px;\n  margin-bottom: 14px;\n}\n.naut-rev-kpis.is-cols-2 {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.naut-rev-kpis.is-cols-3 {\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n}\n.naut-rev-kpi {\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 9px;\n  background: var(--naut-bg-2);\n}\n.naut-rev-kpi.is-warn {\n  border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border));\n}\n.naut-rev-kpi.is-ok {\n  border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border));\n}\n.naut-rev-kpi-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.naut-rev-kpi-k {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-rev-kpi-v {\n  font-size: 20px;\n  font-weight: 700;\n  color: var(--naut-text);\n  font-variant-numeric: tabular-nums;\n  margin: 2px 0;\n}\n.naut-rev-kpi-s {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  line-height: 1.4;\n}\n.naut-rev-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);\n  gap: 12px;\n  align-items: start;\n}\n.naut-rev-side-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.naut-rev-card.is-wide {\n  grid-column: 1 / -1;\n}\n.naut-rev-subh-row .naut-rev-subh {\n  margin: 0;\n}\n.naut-rev-proj-list {\n  display: grid;\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content;\n  row-gap: 4px;\n  column-gap: 10px;\n  margin-bottom: 10px;\n}\n.naut-rev-proj-list.has-delta,\n.naut-rev-proj-list.has-board {\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content max-content;\n}\n.naut-rev-proj-list.has-delta.has-board {\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content max-content max-content;\n}\n.naut-rev-proj-row {\n  grid-column: 1 / -1;\n  display: grid;\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content;\n  grid-template-columns: subgrid;\n  align-items: center;\n  padding: 5px 8px;\n  margin: 0 -8px;\n  border-radius: 6px;\n  font-size: var(--naut-font-xs);\n  transition: background-color .12s ease;\n}\n.naut-rev-proj-row.is-link {\n  cursor: pointer;\n}\n.naut-rev-proj-row.is-link:hover {\n  background: var(--naut-bg-2);\n}\n.naut-rev-proj-row.is-link:hover .naut-rev-proj-name {\n  color: var(--naut-task);\n}\n.naut-rev-proj-name-wrap {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n.naut-rev-proj-name {\n  font-weight: 600;\n  color: var(--naut-text);\n  min-width: 0;\n}\n.naut-rev-proj-prio {\n  flex: none;\n  font-size: 9.5px;\n  font-weight: 700;\n  line-height: 1.3;\n  padding: 0 4px;\n  border-radius: 4px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n}\n.naut-rev-proj-prio.is-a {\n  color: var(--naut-main);\n  border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-main) 10%, var(--naut-bg));\n}\n.naut-rev-proj-prio.is-b {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg));\n}\n.naut-rev-proj-prio.is-c {\n  color: var(--naut-task);\n  border-color: color-mix(in srgb, var(--naut-task) 45%, var(--naut-border));\n}\n.naut-rev-proj-pin {\n  flex: none;\n  font-size: 10px;\n  color: var(--naut-orange);\n}\n.naut-rev-proj-track {\n  min-width: 0;\n  height: 10px;\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  overflow: hidden;\n}\n.naut-rev-proj-fill {\n  height: 100%;\n  display: flex;\n  gap: 1px;\n  border-radius: 999px;\n  overflow: hidden;\n}\n.naut-rev-proj-seg {\n  height: 100%;\n  min-width: 2px;\n}\n.naut-rev-proj-stat {\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n  text-align: right;\n  justify-self: end;\n}\n.naut-rev-proj-delta-cell {\n  display: inline-flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n.naut-rev-root button.naut-rev-proj-board-btn {\n  min-height: 22px;\n  height: 22px;\n  padding: 0 8px;\n  font-size: 11px;\n  opacity: 0.78;\n  justify-self: end;\n}\n.naut-rev-proj-row:hover .naut-rev-proj-board-btn,\n.naut-rev-proj-board-btn:focus-visible {\n  opacity: 1;\n}\n.naut-rev-section {\n  margin-top: 12px;\n  padding-top: 10px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-rev-thread-ex {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n}\n.naut-rev-svg-rhythm {\n  width: 100%;\n  max-width: 720px;\n  height: auto;\n  display: block;\n}\n.naut-rev-sig-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 7px 10px;\n  border: 1px solid var(--naut-border);\n  border-left: 3px solid var(--naut-task);\n  border-radius: 7px;\n  background: var(--naut-bg-2);\n}\n.naut-rev-sig-row + .naut-rev-sig-row {\n  margin-top: 6px;\n}\n.naut-rev-sig-row.is-warn {\n  border-left-color: var(--naut-main);\n}\n.naut-rev-sig-main {\n  min-width: 0;\n  flex: 1;\n}\n.naut-rev-sig-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-shrink: 0;\n}\n.naut-rev-sig-t {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-rev-sig-m {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n}\n.naut-rev-sig-calm {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n}\n.naut-rev-drawers {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  margin-top: 12px;\n}\n.naut-rev-drawer {\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-rev-drawer-sum {\n  gap: 8px;\n  padding: 10px 14px;\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-rev-drawer-body {\n  padding: 4px 14px 14px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-rev-partial-note {\n  color: var(--naut-orange);\n}\n.naut-rev-unlock {\n  margin-top: 12px;\n  padding: 8px 12px;\n  border: 1px dashed var(--naut-border);\n  border-radius: 8px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-rev-svg-bar {\n  width: 100%;\n  height: 18px;\n  display: block;\n  margin-bottom: 8px;\n}\n.naut-rev-svg-trend {\n  width: 100%;\n  max-width: 560px;\n  height: auto;\n  display: block;\n}\n.naut-rev-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px 12px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-rev-leg-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n}\n.naut-rev-dot {\n  display: inline-block;\n  width: 8px;\n  height: 8px;\n  border-radius: 2px;\n}\n.naut-rev-daily {\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 64px;\n  margin-top: 10px;\n  padding-top: 6px;\n  border-top: 1px dashed var(--naut-border);\n}\n.naut-rev-dcol {\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  align-items: center;\n  gap: 3px;\n}\n.naut-rev-dstack {\n  width: 100%;\n  max-width: 18px;\n  flex: 1;\n  display: flex;\n  flex-direction: column-reverse;\n  overflow: hidden;\n  border-radius: 3px 3px 0 0;\n}\n.naut-rev-dseg {\n  width: 100%;\n}\n.naut-rev-dlbl {\n  font-size: 9px;\n  color: var(--naut-text-faint);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-heat {\n  display: grid;\n  grid-template-columns: repeat(24, minmax(0, 1fr));\n  gap: 3px;\n  margin-bottom: 8px;\n}\n.naut-rev-hcell {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 2px;\n}\n.naut-rev-hwork {\n  width: 100%;\n  height: 18px;\n  border-radius: 3px;\n  background: var(--naut-task);\n}\n.naut-rev-hai {\n  width: 100%;\n  height: 8px;\n  border-radius: 2px;\n  background: var(--naut-ai-claude);\n}\n.naut-rev-hai.is-conc {\n  background: var(--naut-main);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent);\n}\n.naut-rev-hgap {\n  width: 100%;\n  height: 10px;\n  border-radius: 2px;\n  background: var(--naut-text-faint);\n}\n.naut-rev-hlbl {\n  font-size: 9px;\n  color: var(--naut-text-faint);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-meta-row {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 4px;\n  line-height: 1.5;\n}\n.naut-rev-ai-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 14px;\n}\n.naut-rev-ai-col {\n  min-width: 0;\n}\n.naut-rev-align-bar {\n  display: flex;\n  height: 10px;\n  border-radius: 5px;\n  overflow: hidden;\n  background: var(--naut-border);\n  margin-bottom: 8px;\n}\n.naut-rev-ai-item {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-sm);\n}\n.naut-rev-ai-item.is-multiline {\n  align-items: center;\n  gap: 10px;\n  padding: 6px 0;\n}\n.naut-rev-ai-item:last-child {\n  border-bottom: 0;\n}\n.naut-rev-ai-item .naut-rev-dev-lbl {\n  flex: 1;\n  min-width: 0;\n}\n.naut-rev-ai-item .naut-rev-sig-main > .naut-rev-dev-lbl {\n  display: block;\n}\n.naut-rev-ai-item .naut-rev-badge {\n  flex-shrink: 0;\n}\n.naut-rev-subh {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  margin: 8px 0 4px;\n}\n.naut-rev-dev {\n  padding: 6px 0;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-rev-dev:last-child {\n  border-bottom: 0;\n}\n.naut-rev-dev-top {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--naut-font-sm);\n  flex-wrap: wrap;\n}\n.naut-rev-dev-lbl {\n  font-weight: 600;\n  cursor: pointer;\n  color: var(--naut-text);\n}\n.naut-rev-dev-lbl:hover {\n  text-decoration: underline;\n}\n.naut-rev-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 5px;\n}\n.naut-rev-pill {\n  height: 20px;\n  padding: 0 7px;\n  border-radius: 99px;\n  border: 1px solid var(--naut-border);\n  background: transparent;\n  box-shadow: none;\n  font-size: 10px;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-rev-pill:hover {\n  border-color: var(--naut-text-muted);\n  color: var(--naut-text);\n}\n.naut-rev-pill.is-on {\n  background: color-mix(in srgb, var(--naut-main) 16%, transparent);\n  border-color: var(--naut-main);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-roll {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px solid var(--naut-border);\n  font-size: var(--naut-font-sm);\n}\n.naut-rev-roll.is-stalled .naut-rev-badge {\n  background: color-mix(in srgb, var(--naut-main) 18%, transparent);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n@container naut-rev (max-width: 880px) {\n  .naut-rev-grid,\n  .naut-rev-ai-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n@container naut-rev (max-width: 720px) {\n  .naut-rev-kpis,\n  .naut-rev-kpis.is-cols-3 {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n@container naut-rev (max-width: 560px) {\n  .naut-rev-proj-list {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n  }\n  .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n    gap: 4px 8px;\n  }\n  .naut-rev-proj-list.has-delta .naut-rev-proj-row,\n  .naut-rev-proj-list.has-board .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto auto;\n  }\n  .naut-rev-proj-list.has-delta.has-board .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto auto auto;\n  }\n  .naut-rev-proj-track {\n    grid-column: 1 / -1;\n    grid-row: 2;\n  }\n  .naut-rev-proj-delta-cell:empty {\n    display: none;\n  }\n}\n@container naut-rev (max-width: 420px) {\n  .naut-rev-sig-row {\n    flex-wrap: wrap;\n  }\n}\n\n/* src/styles/views/overview.css */\n.naut-rev-root.is-overview {\n  max-width: 1240px;\n}\n.naut-ov-root {\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-root svg text {\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-root .hit {\n  cursor: pointer;\n}\n.naut-ov-ring-hit,\n.naut-ov-cyc-hit {\n  pointer-events: stroke;\n}\n.naut-ov-bar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 10px;\n}\n.naut-ov-range-lbl {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n}\n.naut-ov-load-badge {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-task);\n}\n.naut-ov-spacer {\n  flex: 1;\n}\n.naut-ov-seg {\n  display: inline-flex;\n  gap: 2px;\n  align-items: center;\n}\n.naut-ov-seg-lab {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n  margin-right: 4px;\n}\n.naut-ov-seg button,\n.naut-ov-toggle,\n.naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on,\n.naut-ov-toggle.is-on,\n.naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover,\n.naut-ov-toggle:hover,\n.naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled {\n  opacity: 0.35;\n  cursor: default;\n}\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden,\n.naut-ov-seg button.is-hidden {\n  display: none;\n}\n.naut-ov-period-lbl {\n  padding: 2px 6px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n}\n.naut-ov-tl-wrap {\n  position: relative;\n  height: 108px;\n  user-select: none;\n  margin-top: 2px;\n}\n.naut-ov-tl-wrap.is-compact {\n  height: 74px;\n  margin-top: 0;\n}\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 38px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  cursor: ew-resize;\n}\n.naut-ov-tl-win {\n  fill: var(--naut-task);\n  fill-opacity: 0.08;\n}\n.naut-ov-tl-base {\n  stroke: var(--naut-border);\n}\n.naut-ov-tl-bar {\n  fill: var(--naut-task);\n}\n.naut-ov-tl-bar.is-focus {\n  fill: var(--naut-text);\n}\n.naut-ov-tl-bar.is-ghost {\n  opacity: 0.3;\n}\n.naut-ov-tl-ai {\n  fill: var(--naut-ai);\n  opacity: 0.75;\n}\n.naut-ov-tl-ai.is-focus {\n  fill: var(--naut-text);\n}\n.naut-ov-tl-maindot {\n  fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-ov-tl-cov.is-seg {\n  fill: var(--naut-text-muted);\n  opacity: 0.75;\n}\n.naut-ov-tl-cov.is-pt {\n  fill: var(--naut-text-faint);\n  opacity: 0.35;\n}\n.naut-ov-tl-mon text {\n  font-size: 9px;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-tl-mon.is-on text {\n  fill: var(--naut-task);\n  font-weight: 700;\n  text-decoration: underline;\n}\n.naut-ov-tl-tick {\n  stroke: var(--naut-text-faint);\n}\n.naut-ov-tl-cursor {\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 2;\n  pointer-events: none;\n}\n.naut-ov-tl-edge {\n  stroke: var(--naut-task);\n  stroke-width: 2;\n  stroke-opacity: 0.42;\n  pointer-events: none;\n  transition: stroke-opacity .12s;\n}\n.naut-ov-tl-edge-hit {\n  fill: transparent;\n  cursor: col-resize;\n}\n.naut-ov-tl-edge-hit:hover + .naut-ov-tl-edge,\n.naut-ov-tl-svg.is-resizing .naut-ov-tl-edge {\n  stroke-opacity: 0.92;\n}\n.naut-ov-tl-foot {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  justify-content: space-between;\n  color: var(--naut-text-faint);\n  font-size: 11px;\n  margin-bottom: 8px;\n}\n.naut-ov-tl-hint {\n  text-align: center;\n}\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n.naut-ov-main {\n  display: grid;\n  grid-template-columns: minmax(420px, 1.35fr) minmax(300px, 1fr);\n  gap: 14px;\n}\n.naut-ov-main.is-full,\n.naut-ov-main.is-macro-wide {\n  grid-template-columns: 1fr;\n}\n.naut-ov-main.is-macro-wide .naut-ov-aside {\n  display: none;\n}\n.naut-ov-main.is-full .naut-ov-dial-svg,\n.naut-ov-main.is-full .naut-ov-cyc-svg,\n.naut-ov-main.is-full .naut-ov-dial-3d {\n  max-width: 920px;\n}\n.naut-ov-card.is-hidden {\n  display: none;\n}\n.naut-ov-aside {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.naut-ov-stage {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n}\n.naut-ov-card-h {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n}\n.naut-ov-card-actions {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.naut-ov-subbar {\n  display: flex;\n  gap: 10px;\n  flex-wrap: wrap;\n  justify-content: center;\n  margin-bottom: 6px;\n  min-height: 26px;\n}\n.naut-ov-dial-wrap {\n  position: relative;\n  width: 100%;\n  display: flex;\n  justify-content: center;\n}\n.naut-ov-zoombar {\n  position: absolute;\n  top: 0;\n  right: 0;\n  display: flex;\n  gap: 2px;\n  align-items: center;\n  background: var(--naut-bg);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  padding: 2px;\n  z-index: 2;\n}\n.naut-ov-zoombar button {\n  font: inherit;\n  border: 0;\n  box-shadow: none;\n  background: none;\n  color: var(--naut-text-muted);\n  width: 26px;\n  height: 24px;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.naut-ov-zoombar button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-zoombar button.is-on {\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-task);\n}\n.naut-ov-zoombar span {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  min-width: 36px;\n  text-align: center;\n}\n.naut-ov-dial-svg,\n.naut-ov-cyc-svg,\n.naut-ov-dial-3d {\n  width: 100%;\n  max-width: 600px;\n  aspect-ratio: 1;\n  touch-action: none;\n  user-select: none;\n}\n.naut-ov-dial-3d {\n  cursor: grab;\n  display: block;\n}\n.naut-ov-dial-3d.is-dragging {\n  cursor: grabbing;\n}\n.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,\n.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg {\n  display: none;\n}\n.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar > :not(.naut-ov-export-btn) {\n  display: none;\n}\n.naut-ov-export-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}\n.naut-ov-export-btn svg {\n  width: 13px;\n  height: 13px;\n}\n.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn {\n  display: none;\n}\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop {\n  display: none;\n}\n.naut-ov-3d-presets {\n  position: absolute;\n  top: 0;\n  left: 0;\n  display: flex;\n  gap: 2px;\n  align-items: center;\n  background: var(--naut-bg);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  padding: 2px;\n  z-index: 2;\n}\n.naut-ov-3d-presets button {\n  font: inherit;\n  font-size: 11px;\n  border: 0;\n  box-shadow: none;\n  background: none;\n  color: var(--naut-text-muted);\n  padding: 0 7px;\n  height: 24px;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.naut-ov-3d-presets button.naut-ov-3d-help-btn {\n  width: 22px;\n  padding: 0;\n  font-weight: 600;\n}\n.naut-ov-3d-presets button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-3d-presets button.is-on {\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-task);\n}\n.naut-ov-3d-help-pop {\n  position: absolute;\n  top: 34px;\n  left: 0;\n  z-index: 4;\n  width: min(330px, calc(100% - 8px));\n  max-height: 260px;\n  overflow-y: auto;\n  padding: 11px 13px;\n  border-radius: 10px;\n  color: var(--naut-text);\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: left;\n}\n.naut-ov-play-front {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 1.5;\n  stroke-opacity: var(--naut-ov-play-op);\n  pointer-events: none;\n}\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl {\n  transition: none;\n}\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track {\n  stroke: var(--naut-task);\n  stroke-width: 0.9;\n  opacity: 0.72;\n}\n.naut-ov-bezel-outer {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1.4;\n}\n.naut-ov-bezel-inner {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1;\n}\n.naut-ov-bezel-core {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.6;\n}\n.naut-ov-tick {\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.6;\n}\n.naut-ov-tick.is-major {\n  stroke-width: 1.2;\n}\n.naut-ov-grid {\n  stroke: var(--naut-border);\n  stroke-width: 0.4;\n}\n.naut-ov-grid.is-major {\n  stroke-width: 0.8;\n}\n.naut-ov-hour-lbl {\n  font-size: 11px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-ds-line {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 3;\n  opacity: 0.7;\n}\n.naut-ov-nudge-tri {\n  fill: var(--naut-text-faint);\n}\n.naut-ov-ring-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 0.45;\n}\n.naut-ov-ring-track.is-empty {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.5;\n  stroke-dasharray: 1 4;\n}\n.naut-ov-week-sep {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n}\n.naut-ov-rest-arc {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-opacity: 0.04;\n}\n.naut-ov-frag-arc {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.9;\n  stroke-dasharray: 1.5 1.8;\n}\n.naut-ov-pt {\n  stroke: var(--naut-bg);\n  stroke-width: 0.8;\n}\n.naut-ov-ring-date {\n  font-size: 7.5px;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-ring-g {\n  transition: opacity .18s;\n}\n.naut-ov-ring-g.is-dim {\n  opacity: 0.22;\n}\n.naut-ov-ring-g.is-focus {\n  opacity: 1;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve {\n  opacity: 0.26;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick {\n  opacity: 0.24;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band {\n  stroke-opacity: 0.1;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus {\n  stroke-opacity: 0.82;\n  stroke-width: 1.1;\n}\n.naut-ov-ring-focus-band {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-opacity: 0.07;\n  pointer-events: none;\n}\n.naut-ov-ring-focus {\n  fill: none;\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.9;\n  stroke-opacity: 0.6;\n  pointer-events: none;\n}\n.naut-ov-dial-hov {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-width: 0.7;\n}\n.naut-ov-curve {\n  fill: none;\n  stroke: var(--naut-text-muted);\n  stroke-width: 1.2;\n  opacity: 0.75;\n}\n.naut-ov-curve.is-end {\n  stroke-dasharray: 5 3;\n}\n.naut-ov-curve-tick {\n  stroke: var(--naut-text);\n  stroke-linecap: round;\n  opacity: 0.8;\n}\n.naut-ov-curve-tick.is-end {\n  opacity: 0.45;\n}\n.naut-ov-curve-tick.is-inferred {\n  stroke-dasharray: 1 2;\n  opacity: 0.4;\n}\n.naut-ov-petal {\n  stroke: var(--naut-task);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.45;\n  transition:\n    opacity .15s,\n    stroke-width .15s,\n    stroke .15s;\n}\n.naut-ov-petal.is-in-win {\n  stroke: var(--naut-task);\n  opacity: 0.95;\n}\n.naut-ov-petal:hover {\n  opacity: 1;\n  stroke-width: 4;\n}\n.naut-ov-petal.is-grav-lit {\n  opacity: 0.96;\n  stroke-width: 3.8;\n}\n.naut-ov-petal.is-grav-lit.is-grav-ai {\n  stroke: var(--naut-ai);\n}\n.naut-ov-petal.is-grav-dim {\n  opacity: 0.15;\n}\n.naut-ov-gravity-ref {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 3;\n  stroke-opacity: 0.35;\n  pointer-events: none;\n  transition: stroke-opacity .15s;\n}\n.naut-ov-gravity-ref.is-lit {\n  stroke-opacity: 0.62;\n}\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition:\n    stroke-width .15s,\n    stroke-opacity .15s,\n    fill-opacity .15s;\n}\n.naut-ov-gravity-hit {\n  fill: none;\n  stroke: transparent;\n  stroke-width: 10;\n  pointer-events: stroke;\n}\n.naut-ov-gravity-needle {\n  stroke: var(--naut-task);\n  stroke-width: 1.3;\n  stroke-linecap: round;\n  opacity: 0.65;\n  transition: stroke-width .15s, opacity .15s;\n}\n.naut-ov-gravity-dot {\n  fill: var(--naut-task);\n  opacity: 0.78;\n  transition: opacity .15s;\n}\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring {\n  stroke-dasharray: 4 3;\n  fill-opacity: 0.025;\n  stroke-opacity: 0.34;\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring {\n  fill: var(--naut-ai);\n  stroke: var(--naut-ai);\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle {\n  stroke: var(--naut-ai);\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot {\n  fill: var(--naut-ai);\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring {\n  stroke-width: 2.2;\n  stroke-opacity: 0.92;\n  fill-opacity: 0.1;\n  stroke-dasharray: none;\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle {\n  stroke-width: 2.1;\n  opacity: 1;\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot {\n  opacity: 1;\n}\n.naut-ov-gravity-lbl {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n  opacity: 0.82;\n  transition: opacity .15s, fill .15s;\n}\n.naut-ov-gravity-lbl.is-ai {\n  fill: var(--naut-ai);\n}\n.naut-ov-gravity-lbl.is-lit {\n  opacity: 1;\n  fill: var(--naut-task);\n  font-weight: 600;\n}\n.naut-ov-gravity-lbl.is-lit.is-ai {\n  fill: var(--naut-ai);\n}\n.naut-ov-dial-center {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-win-sector {\n  fill: var(--naut-task);\n  fill-opacity: 0.08;\n  stroke: var(--naut-task);\n  stroke-width: 0.8;\n  pointer-events: none;\n}\n.naut-ov-win-center {\n  font-size: 11px;\n  font-weight: 600;\n  text-anchor: middle;\n  fill: var(--naut-task);\n}\n.naut-ov-win-body {\n  fill: var(--naut-task);\n  fill-opacity: 0.22;\n  stroke: var(--naut-task);\n  stroke-width: 0.8;\n  cursor: grab;\n}\n.naut-ov-win-handle {\n  fill: var(--naut-bg);\n  stroke: var(--naut-task);\n  stroke-width: 1.6;\n  cursor: ew-resize;\n}\n.naut-ov-cyc-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-linecap: round;\n}\n.naut-ov-cyc-hatch-line {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.4;\n}\n.naut-ov-cyc-missing {\n  fill: none;\n  opacity: 0.42;\n}\n.naut-ov-cyc-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  opacity: 0.65;\n}\n.naut-ov-cyc-tick.is-strong {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1;\n  opacity: 1;\n}\n.naut-ov-cyc-lbl {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-cyc-lbl.is-wkend {\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cyc-lbl.is-sm {\n  font-size: 9px;\n}\n.naut-ov-cyc-lbl.is-xs {\n  font-size: 8px;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cyc-lbl.is-month {\n  font-size: 11px;\n  fill: var(--naut-text);\n}\n.naut-ov-cyc-focus {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-width: 1.5;\n  stroke-opacity: 0.7;\n}\n.naut-ov-cyc-knob {\n  fill: var(--naut-bg);\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.6;\n  opacity: 0.85;\n}\n.naut-ov-cyc-title {\n  font-size: 30px;\n  font-weight: 700;\n  text-anchor: middle;\n  fill: var(--naut-text);\n}\n.naut-ov-cyc-sub {\n  font-size: 12px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-bigcount {\n  font-size: var(--naut-font-md);\n  font-weight: 600;\n  margin-top: 4px;\n  text-align: center;\n}\n.naut-ov-caption {\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n  text-align: center;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-filters {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 4px;\n  margin: 10px 0 6px;\n  max-width: 620px;\n}\n.naut-ov-filters sup {\n  font-size: 10px;\n  margin-left: 2px;\n  color: var(--naut-text-faint);\n  font-weight: 400;\n}\n.naut-ov-proj-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  margin: 2px 0 6px;\n  max-width: 620px;\n}\n.naut-ov-proj-lbl {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  margin-right: 2px;\n}\n.naut-ov-proj-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font: inherit;\n  font-size: 11px;\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-proj-chip:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-proj-chip.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 12%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-proj-dot {\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--naut-proj-chip-col, var(--naut-proj-other));\n}\n.naut-ov-proj-dur {\n  color: var(--naut-text-faint);\n  font-size: 10px;\n}\n.naut-ov-glyph {\n  vertical-align: middle;\n  margin-right: 3px;\n}\n.naut-ov-legend {\n  position: relative;\n  display: flex;\n  justify-content: center;\n  margin-top: 6px;\n}\n.naut-ov-legend-btn.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  border-color: var(--naut-task);\n}\n.naut-ov-legend-pop {\n  position: absolute;\n  bottom: calc(100% + 6px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 10;\n  width: min(560px, 92vw);\n  padding: 8px 12px;\n  border-radius: 9px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n  color: var(--naut-text-muted);\n  font-size: 11px;\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 6px 12px;\n}\n.naut-ov-leg-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n}\n.naut-ov-daynav {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.naut-ov-navbtn {\n  border: 1px solid var(--naut-border);\n  border-radius: 50%;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  cursor: pointer;\n  flex: none;\n}\n.naut-ov-dayinfo {\n  flex: 1;\n  min-width: 0;\n}\n.naut-ov-dayhead {\n  font-size: var(--naut-font-md);\n  font-weight: 600;\n}\n.naut-ov-daymeta {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n  margin-top: 2px;\n  line-height: 1.45;\n}\n.naut-ov-daymeta.is-faint {\n  color: var(--naut-text-faint);\n}\n.naut-ov-dayspiral {\n  width: 100%;\n  max-width: 204px;\n  display: block;\n  margin: 6px auto;\n}\n.naut-ov-dsp-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 17;\n  stroke-linecap: round;\n}\n.naut-ov-dsp-typical {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 4;\n}\n.naut-ov-dsp-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  opacity: 0.65;\n}\n.naut-ov-dsp-hour {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-dsp-ai {\n  fill: none;\n  stroke: var(--naut-ai);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.82;\n}\n.naut-ov-dsp-center {\n  font-size: 11px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-items {\n  max-height: 175px;\n  overflow: auto;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-ov-item-row {\n  display: grid;\n  grid-template-columns: 92px 14px 1fr;\n  gap: 6px;\n  padding: 4px 2px;\n  border-bottom: 1px solid var(--naut-border);\n  border-radius: 4px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-item-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-ov-item-row.is-link {\n  cursor: pointer;\n}\n.naut-ov-item-row.is-ai {\n  color: var(--naut-text-faint);\n}\n.naut-ov-item-t {\n  color: var(--naut-text-muted);\n}\n.naut-ov-item-lbl.is-muted {\n  color: var(--naut-text-faint);\n}\n.naut-ov-sym.is-main {\n  color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-ov-sym.is-plan,\n.naut-ov-sym.is-done {\n  color: var(--naut-kw-done);\n}\n.naut-ov-sym.is-unplan {\n  color: var(--naut-done);\n}\n.naut-ov-sym.is-event {\n  color: var(--naut-event);\n}\n.naut-ov-sym.is-game {\n  color: var(--naut-game);\n}\n.naut-ov-sym.is-ai {\n  color: var(--naut-ai);\n}\n.naut-ov-sub-h {\n  font-size: var(--naut-font-xs);\n  font-weight: 700;\n  color: var(--naut-text);\n  margin: 12px 0 4px;\n}\n.naut-ov-plan-list {\n  margin-top: 4px;\n}\n.naut-ov-plan-row {\n  display: grid;\n  grid-template-columns: 74px 1fr;\n  gap: 6px;\n  padding: 2px 0;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-plan-row.is-link {\n  cursor: pointer;\n}\n.naut-ov-plan-row.is-link:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-ov-age {\n  color: var(--naut-text-faint);\n  font-size: 11px;\n}\n.naut-ov-age.is-old {\n  color: var(--naut-orange);\n  font-weight: 600;\n}\n.naut-ov-collapse-btn {\n  display: none;\n}\n.naut-ov-win-tag {\n  color: var(--naut-task);\n}\n.naut-ov-stats {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 10px 16px;\n}\n.naut-ov-stat-top b {\n  font-weight: 700;\n  font-size: 16px;\n}\n.naut-ov-stat-top i {\n  font-style: normal;\n  font-size: 11px;\n  margin-left: 6px;\n}\n.naut-ov-stat-top i.is-up {\n  color: var(--naut-kw-done);\n}\n.naut-ov-stat-top i.is-down {\n  color: var(--naut-orange);\n}\n.naut-ov-stat-top i.is-flat {\n  color: var(--naut-text-faint);\n}\n.naut-ov-stat-cell span {\n  color: var(--naut-text-muted);\n  font-size: 11px;\n  display: block;\n}\n.naut-ov-cmpnote {\n  color: var(--naut-text-faint);\n  font-size: 11px;\n  margin-top: 8px;\n}\n.naut-ov-root.is-lite .naut-ov-adv {\n  display: none;\n}\n.naut-ov-toggle {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  border-radius: 7px;\n  padding: 3px 10px;\n  cursor: pointer;\n}\n.naut-ov-toggle.is-hidden {\n  display: none;\n}\n.naut-ov-toggle:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n}\n.naut-ov-day-extra {\n  margin-top: 8px;\n  padding-top: 6px;\n  border-top: 1px dashed var(--naut-border);\n}\n.naut-ov-day-extra-sum {\n  gap: 6px;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n}\n.naut-ov-day-extra-tag {\n  margin-left: auto;\n  font-weight: 500;\n  color: var(--naut-task);\n}\n.naut-ov-day-extra-body {\n  padding-top: 4px;\n}\n.naut-ov-tl-ctx {\n  fill: var(--naut-task);\n  fill-opacity: 0.10;\n}\n.naut-ov-tl-ctx-lbl {\n  font-size: 10px;\n  fill: var(--naut-task);\n}\n.naut-ov-tl-phase {\n  cursor: pointer;\n}\n.naut-ov-tl-ph-rect {\n  fill: var(--naut-bg-2);\n  stroke: var(--naut-border);\n  stroke-width: 0.8;\n  rx: 2;\n}\n.naut-ov-tl-ph-rect.is-alt {\n  fill: var(--naut-border);\n}\n.naut-ov-tl-ph-rect.is-gap {\n  fill: transparent;\n  stroke-dasharray: 2 2;\n}\n.naut-ov-tl-ph-txt {\n  font-size: 9px;\n  fill: var(--naut-text-muted);\n  pointer-events: none;\n}\n.naut-ov-tl-hl {\n  fill: var(--naut-orange);\n  fill-opacity: 0.18;\n  pointer-events: none;\n}\n.naut-ov-tl-anom {\n  fill: var(--naut-orange);\n  stroke: var(--naut-bg);\n  stroke-width: 0.9;\n}\n.naut-ov-tl-note {\n  fill: var(--naut-purple);\n}\n.naut-ov-tl-rate {\n  fill: var(--naut-kw-done);\n}\n.naut-ov-tl-exp-line {\n  stroke: var(--naut-main);\n  stroke-width: 1.2;\n  stroke-dasharray: 3 2;\n  opacity: 0.75;\n}\n.naut-ov-tl-exp {\n  fill: var(--naut-main);\n  cursor: pointer;\n}\n.naut-ov-hour-lbl.is-mini {\n  font-size: 8px;\n}\n.naut-ov-dial-center.is-mini {\n  font-size: 9px;\n}\n.naut-ov-goal-line {\n  stroke: var(--naut-kw-done);\n  stroke-width: 1;\n  stroke-dasharray: 3 3;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-ov-goal-line.is-end {\n  stroke: var(--naut-orange);\n}\n.naut-ov-goal-lbl {\n  font-size: 9px;\n  fill: var(--naut-kw-done);\n  font-weight: 600;\n  pointer-events: none;\n}\n.naut-ov-goal-lbl.is-end {\n  fill: var(--naut-orange);\n}\n.naut-ov-goal-main {\n  fill: none;\n  stroke: var(--naut-main);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.72;\n}\n.naut-ov-ring-hl {\n  fill: none;\n  stroke: var(--naut-task);\n  opacity: 0.2;\n  pointer-events: none;\n}\n.naut-ov-ring-anom-dot {\n  fill: var(--naut-orange);\n  opacity: 0.78;\n  cursor: pointer;\n}\n.naut-ov-ring-note {\n  fill: var(--naut-purple);\n  stroke: var(--naut-bg);\n  stroke-width: 0.7;\n  cursor: pointer;\n}\n.naut-ov-ring-rate {\n  fill: var(--naut-kw-done);\n  stroke: var(--naut-bg);\n  stroke-width: 0.7;\n}\n.naut-ov-cyc-anom {\n  fill: none;\n  stroke: var(--naut-orange);\n  stroke-width: 1.1;\n  stroke-dasharray: 2.5 2;\n  opacity: 0.6;\n  pointer-events: none;\n}\n.naut-ov-daymeta.is-warn {\n  color: var(--naut-orange);\n}\n.naut-ov-rate {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 4px;\n}\n.naut-ov-rate button {\n  height: 24px;\n  min-width: 26px;\n  padding: 0 7px;\n  font-size: var(--naut-font-xs);\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-rate button.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-rate button.clear {\n  min-width: auto;\n  color: var(--naut-text-faint);\n}\n.naut-ov-note-ta {\n  width: 100%;\n  box-sizing: border-box;\n  resize: vertical;\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 6px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  margin-top: 4px;\n}\n.naut-ov-note-act {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-ov-findings {\n  margin: 6px 0 8px;\n  padding: 7px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n}\n.naut-ov-find-h {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-ov-find-preview {\n  flex: 1;\n  min-width: 0;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-find-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-shrink: 0;\n}\n.naut-ov-find-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));\n  gap: 8px;\n  margin-top: 8px;\n}\n.naut-ov-find {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg);\n  border-left: 2.5px solid var(--naut-task);\n}\n.naut-ov-find.is-warn {\n  border-left-color: var(--naut-orange);\n}\n.naut-ov-find.is-ok {\n  border-left-color: var(--naut-kw-done);\n}\n.naut-ov-find-t {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-find-d {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.4;\n  margin-top: 2px;\n}\n.naut-ov-spark {\n  display: block;\n  margin-top: 5px;\n  width: 100%;\n  max-width: 140px;\n  height: 22px;\n}\n.naut-ov-spark-line {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 1.4;\n}\n.naut-ov-spark-dot {\n  fill: var(--naut-orange);\n}\n.naut-ov-hl-bar {\n  display: none;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding: 6px 10px;\n  margin-bottom: 8px;\n  border-radius: 7px;\n  border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-hl-bar:not(:empty) {\n  display: flex;\n}\n.naut-ov-cmp-wrap {\n  width: 100%;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n}\n.naut-ov-cmp-modes {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 5px;\n}\n.naut-ov-cmp-modes button {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 3px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 99px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-cmp-modes button.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-cmp-modes button:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.naut-ov-cmp-sels {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-select {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  max-width: 240px;\n}\n.naut-ov-cmp-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  width: 100%;\n  align-items: start;\n}\n.naut-ov-cmp-name {\n  text-align: center;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n  margin-bottom: 4px;\n}\n.naut-ov-cmp-svg {\n  width: 100%;\n  max-width: 290px;\n  display: block;\n  margin: 0 auto;\n}\n.naut-ov-cmp-ring {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1;\n}\n.naut-ov-cmp-ring.is-dashed {\n  stroke-dasharray: 2 3;\n  stroke: var(--naut-text-faint);\n}\n.naut-ov-cmp-hour {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cmp-bar {\n  stroke-width: 3.4;\n  stroke-linecap: round;\n}\n.naut-ov-cmp-bar.is-more {\n  stroke: var(--naut-kw-done);\n}\n.naut-ov-cmp-bar.is-less {\n  stroke: var(--naut-orange);\n}\n.naut-ov-cmp-center-title {\n  font-size: 12px;\n  font-weight: 700;\n  text-anchor: middle;\n  fill: var(--naut-text);\n}\n.naut-ov-cmp-center-sub {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-cmp-delta {\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-sugg {\n  padding: 8px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg-2);\n  margin-bottom: 8px;\n}\n.naut-ov-sugg.is-mark {\n  border-left: 3px solid var(--naut-orange);\n}\n.naut-ov-sugg-t {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-sugg-why {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.45;\n  margin-top: 3px;\n}\n.naut-ov-sugg-warn {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-orange);\n  margin-top: 3px;\n}\n.naut-ov-sugg-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n  margin-top: 6px;\n}\n.naut-ov-sugg-actions button {\n  font: inherit;\n  font-size: 11px;\n  padding: 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-sugg-actions button:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n}\n.naut-ov-corr {\n  padding: 7px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-corr:last-of-type {\n  border-bottom: 0;\n}\n.naut-ov-corr.is-weak {\n  opacity: 0.72;\n}\n.naut-ov-li {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-li .is-txt {\n  flex: 1;\n  min-width: 0;\n}\n.naut-ov-addrow {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 8px;\n  align-items: center;\n}\n.naut-ov-addrow input {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 4px 7px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  min-width: 0;\n}\n.naut-ov-addrow input.is-grow {\n  flex: 1 1 120px;\n}\n.naut-ov-goal-form {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n}\n.naut-ov-goal-form label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-goal-form input {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 4px 6px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  width: 100%;\n  box-sizing: border-box;\n}\n.naut-ov-note {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  margin-top: 8px;\n  line-height: 1.45;\n  grid-column: 1 / -1;\n}\n.naut-ov-modal-input {\n  width: 100%;\n  box-sizing: border-box;\n  margin: 10px 0 12px;\n}\n.naut-ov-modal-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.naut-ov-stream-wrap {\n  width: 100%;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n.naut-ov-stream-readout {\n  display: flex;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 6px 12px;\n  min-height: 24px;\n  padding: 4px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  overflow: hidden;\n}\n.naut-ov-stream-readout-date {\n  font-weight: 600;\n  color: var(--naut-text);\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-total {\n  color: var(--naut-text);\n  font-weight: 600;\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-hint {\n  color: var(--naut-text-faint);\n}\n.naut-ov-stream-readout-items {\n  display: flex;\n  flex-wrap: nowrap;\n  flex: 1 1 auto;\n  min-width: 0;\n  gap: 4px 10px;\n  color: var(--naut-text-muted);\n  overflow: hidden;\n}\n.naut-ov-stream-readout-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-item.is-hit {\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-stream-box {\n  position: relative;\n  width: 100%;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  overflow: hidden;\n  background: var(--naut-bg);\n}\n.naut-ov-stream-box.is-galaxy {\n  background: var(--naut-stream-space);\n}\n.naut-ov-stream-canvas {\n  display: block;\n  width: 100%;\n  height: 100%;\n  cursor: crosshair;\n  touch-action: pan-y;\n}\n.naut-ov-stream-empty {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  padding: 16px;\n  text-align: center;\n  background: color-mix(in srgb, var(--naut-bg) 82%, transparent);\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-stream-box.is-galaxy .naut-ov-stream-empty {\n  background: color-mix(in srgb, var(--naut-stream-space) 82%, transparent);\n}\n.naut-ov-stream-empty.is-hidden {\n  display: none;\n}\n.naut-ov-stream-legend {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 5px;\n}\n.naut-ov-stream-legend .naut-ov-proj-chip.is-dim {\n  opacity: 0.36;\n}\n.naut-ov-stream-smooth {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-stream-smooth input {\n  width: 72px;\n  accent-color: var(--naut-interactive);\n  cursor: pointer;\n}\n.naut-ov-stream-smooth-val {\n  font-family: var(--naut-font-mono);\n  font-variant-numeric: tabular-nums;\n  min-width: 24px;\n  color: var(--naut-text);\n}\n.naut-ov-stream-actions {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n}\n.naut-ov-stream-actions .naut-ov-export-btn {\n  width: 26px;\n  height: 24px;\n  padding: 0;\n}\n.naut-ov-stream-pop-wrap {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n}\n.naut-ov-stream-pop {\n  position: absolute;\n  top: calc(100% + 6px);\n  left: 0;\n  z-index: 20;\n  min-width: 256px;\n  padding: 10px 12px;\n  border-radius: 9px;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.naut-ov-stream-pop.is-hidden {\n  display: none;\n}\n.naut-ov-stream-pop-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-stream-pop-row.is-hidden {\n  display: none;\n}\n.naut-ov-stream-pop-lbl {\n  color: var(--naut-text-muted);\n  white-space: nowrap;\n}\n.naut-ov-stream-pop-hint {\n  font-size: 11px;\n  color: var(--naut-orange);\n  line-height: 1.4;\n}\n.naut-ov-stream-pop-hint.is-hidden {\n  display: none;\n}\n@container naut-rev (max-width: 880px) {\n  .naut-ov-main {\n    grid-template-columns: 1fr;\n  }\n  .naut-ov-tl-ghost {\n    font-size: 34px;\n  }\n  .naut-ov-tl-hint {\n    display: none;\n  }\n  .naut-ov-collapse-btn {\n    display: inline-flex;\n  }\n  .naut-ov-goal-form {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* src/styles/views/modals.css */\n.naut-bounds-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 8px 0;\n}\n.naut-bounds-name {\n  width: 5em;\n}\n.naut-bounds-row input {\n  width: 7em;\n  font-variant-numeric: tabular-nums;\n}\n.naut-bounds-row input.naut-preset-name-inp {\n  flex: 1;\n  min-width: 10em;\n  font-variant-numeric: normal;\n}\n.naut-actual-presets {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 6px 0 8px 5.5em;\n}\n.naut-actual-presets button {\n  font-size: var(--naut-font-sm);\n  padding: 2px 10px;\n}\n.naut-slot-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 8px 0 10px;\n}\n.naut-slot-pills button {\n  font-size: var(--naut-font-sm);\n  padding: 3px 10px;\n}\n.naut-slot-pills button.is-active {\n  background: var(--naut-interactive);\n  color: var(--naut-on-accent);\n  border-color: transparent;\n}\n.naut-slot-prio {\n  margin: 0;\n}\n.naut-slot-preview {\n  font-family: var(--font-monospace, monospace);\n  opacity: .78;\n  min-height: 1.2em;\n}\n.naut-bounds-row.is-hidden {\n  display: none;\n}\n.naut-bounds-err {\n  color: var(--naut-error);\n  font-size: var(--naut-font-sm);\n  min-height: 1.2em;\n  margin: 4px 0;\n  line-height: 1.4;\n}\n.naut-bounds-err.is-warn {\n  color: var(--naut-orange);\n}\n.naut-preset-list {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-preset-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 6px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n}\n.naut-preset-info {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.naut-preset-title {\n  font-weight: 600;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n}\n.naut-preset-meta {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-preset-actions {\n  display: flex;\n  gap: 6px;\n  flex: none;\n}\n.naut-ai-modal .naut-ai-sess {\n  border-left: 3px solid var(--naut-ai);\n  padding: 6px 10px;\n  margin: 10px 0;\n}\n.naut-ai-sess.is-weak {\n  opacity: .65;\n  border-left-color: var(--naut-border);\n}\n.naut-ai-sess-title {\n  font-weight: 600;\n}\n.naut-ai-sess-text {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  margin-top: 2px;\n}\n.naut-ai-sess-meta {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n  margin-top: 4px;\n  word-break: break-all;\n}\n.naut-ai-sess-btns {\n  display: flex;\n  gap: 8px;\n  margin-top: 6px;\n}\n.naut-ai-group {\n  font-weight: 600;\n  margin-top: 14px;\n  padding-top: 8px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-quick-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.naut-kbd {\n  flex: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ai-more {\n  margin-top: 8px;\n}\n.naut-ai-more > summary {\n  cursor: pointer;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n}\n.naut-goal-modal {\n  --naut-ease: cubic-bezier(.2, .7, .2, 1);\n  width: min(460px, 92vw);\n}\n.naut-fm-title {\n  font-size: 1.25em;\n  font-weight: 700;\n}\n.naut-fm-sub {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  margin: 4px 0 14px;\n  line-height: 1.5;\n}\n.naut-goal-input {\n  width: 100%;\n  resize: vertical;\n  min-height: 4.5em;\n  font-size: var(--naut-font-md);\n  line-height: 1.5;\n  animation: naut-rise .32s ease-out .05s backwards;\n}\n.naut-goal-btns {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 12px;\n  animation: naut-rise .32s ease-out .12s backwards;\n}\n.modal.naut-status-modal {\n  width: min(480px, 92vw);\n  padding: 22px 22px 18px;\n  border-radius: 16px;\n}\n.naut-status-modal .modal-content > * {\n  animation: naut-rise .34s var(--naut-ease) backwards;\n  animation-delay: calc(var(--naut-i, 0) * 26ms);\n}\n.naut-st-head {\n  display: flex;\n  align-items: flex-end;\n  gap: 14px;\n}\n.naut-st-clock {\n  font-size: 44px;\n  line-height: 1;\n  font-weight: 700;\n  letter-spacing: -.02em;\n  color: var(--naut-text);\n}\n.naut-st-headright {\n  padding-bottom: 3px;\n  min-width: 0;\n}\n.naut-st-date {\n  font-weight: 600;\n}\n.naut-st-sub {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-st-day {\n  position: relative;\n  height: 4px;\n  margin: 14px 0 16px;\n  border-radius: 2px;\n  background: var(--naut-border);\n}\n.naut-st-day-fill {\n  height: 100%;\n  border-radius: 2px;\n  background:\n    linear-gradient(\n      90deg,\n      color-mix(in srgb, var(--naut-task) 35%, transparent),\n      var(--naut-task));\n  transform-origin: left;\n  animation: naut-st-grow .7s var(--naut-ease) .12s backwards;\n}\n.naut-st-day-now {\n  position: absolute;\n  top: 50%;\n  width: 10px;\n  height: 10px;\n  margin: -5px 0 0 -5px;\n  border-radius: 50%;\n  background: var(--naut-bg);\n  border: 2.5px solid var(--naut-task);\n  box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent);\n  animation: naut-st-ping 2.6s ease-out infinite;\n}\n.naut-st-tiles {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 8px;\n}\n.naut-st-tile {\n  padding: 10px 12px 9px;\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n  border: 1px solid var(--naut-border);\n  transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease);\n}\n.naut-st-tile:hover {\n  transform: translateY(-1px);\n  box-shadow: 0 4px 12px rgba(0, 0, 0, .06);\n}\n.naut-st-tile-v {\n  font-size: 20px;\n  font-weight: 700;\n  line-height: 1.2;\n}\n.naut-st-tile-l {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 1px;\n}\n.naut-st-tile.is-positive {\n  background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg));\n  border-color: color-mix(in srgb, var(--naut-green) 30%, transparent);\n}\n.naut-st-tile.is-positive .naut-st-tile-v {\n  color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text));\n}\n.naut-st-tile.is-warning {\n  background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg));\n  border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent);\n}\n.naut-st-tile.is-warning .naut-st-tile-v {\n  color: var(--naut-prio);\n}\n.naut-st-budget {\n  margin-top: 8px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-st-sec {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 16px 0 6px;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  letter-spacing: .04em;\n}\n.naut-st-sec::after {\n  content: "";\n  flex: 1;\n  height: 1px;\n  background: var(--naut-border);\n}\n.naut-st-row {\n  display: flex;\n  align-items: baseline;\n  gap: 10px;\n  padding: 5px 8px 5px 10px;\n  margin: 2px 0;\n  border-radius: 8px;\n  border-left: 3px solid var(--naut-tone, var(--naut-border));\n  cursor: default;\n  transition: background-color .12s ease, transform .12s var(--naut-ease);\n}\n.naut-st-row.is-doing,\n.naut-st-row.is-task,\n.naut-st-row.is-prio,\n.naut-st-row.is-event,\n.naut-st-row.is-paused,\n.naut-st-row.is-over {\n  cursor: pointer;\n}\n.naut-st-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-st-row:active {\n  transform: scale(.985);\n}\n.naut-st-left {\n  flex: none;\n  min-width: 3.4em;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n}\n.naut-st-label {\n  flex: 1;\n  min-width: 0;\n}\n.naut-st-right {\n  flex: none;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n}\n.naut-st-row.is-doing {\n  border-left-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 6%, transparent);\n}\n.naut-st-row.is-doing .naut-st-label {\n  font-weight: 600;\n}\n.naut-st-row.is-doing .naut-st-right {\n  color: var(--naut-task);\n  font-weight: 600;\n}\n.naut-st-row.is-doing .naut-st-left {\n  min-width: 0;\n}\n.naut-st-row.is-doing .naut-st-left::before {\n  content: "";\n  display: inline-block;\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  background: var(--naut-task);\n  vertical-align: 1px;\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-st-row.is-doing.is-auto {\n  border-left-color: var(--naut-ai);\n  background: color-mix(in srgb, var(--naut-ai) 7%, transparent);\n}\n.naut-st-row.is-doing.is-auto .naut-st-left::before {\n  background: var(--naut-ai);\n}\n.naut-st-row.is-doing.is-auto .naut-st-right {\n  color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text));\n}\n.naut-st-row.is-paused .naut-st-left {\n  min-width: 0;\n}\n.naut-st-row.is-paused .naut-st-label {\n  color: var(--naut-text-muted);\n}\n.naut-st-row.is-over {\n  border-left-color: var(--naut-prio);\n  color: var(--naut-prio);\n}\n.naut-st-empty {\n  padding: 14px 0 4px;\n  text-align: center;\n  color: var(--naut-text-muted);\n}\n.naut-st-chips {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.naut-st-chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 3px 10px;\n  border-radius: 999px;\n  font-size: var(--naut-font-sm);\n  background: var(--naut-bg-2);\n  border: 1px solid var(--naut-border);\n}\n.naut-st-chip.is-over {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent);\n}\n.naut-st-btns {\n  display: grid;\n  grid-template-columns: repeat(2, 1fr);\n  gap: 8px;\n  margin-top: 18px;\n}\n.naut-st-btns button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: transform .12s var(--naut-ease), filter .15s;\n}\n.naut-st-btns button:active {\n  transform: scale(.96);\n}\n.naut-st-btns button .naut-kbd {\n  opacity: .65;\n  font-size: var(--naut-font-xs);\n}\n.naut-st-btns button.mod-cta .naut-kbd {\n  color: inherit;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title {\n  font-size: var(--naut-font-md);\n  font-weight: 700;\n  color: var(--naut-text-muted);\n  margin: 4px 0 8px;\n}\n.naut-pro-lock-desc {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.6;\n}\n.naut-pro-lock-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin-top: 14px;\n}\n.naut-pro-modal {\n  width: min(500px, 92vw);\n}\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n  line-height: 1.5;\n}\n.naut-pro-terms {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 6px;\n  line-height: 1.5;\n}\n.naut-pro-lbl {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  margin-bottom: 4px;\n}\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg {\n  min-height: 18px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-orange);\n  margin-bottom: 6px;\n}\n.naut-pro-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 10px;\n}\n.naut-pro-spacer {\n  flex: 1;\n}\n.naut-jsetup-why {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.6;\n  margin: 6px 0 8px;\n}\n.naut-jsetup-path {\n  display: inline-block;\n  padding: 3px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n}\n.naut-jsetup-sec {\n  margin-top: 14px;\n  padding-top: 12px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-jsetup-lbl {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  margin-bottom: 8px;\n}\n.naut-jsetup-choices {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n.naut-jsetup-choice {\n  text-align: left;\n  padding: 10px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg-2);\n  cursor: pointer;\n  height: auto;\n  white-space: normal;\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 4px;\n}\n.naut-jsetup-choice.is-on {\n  border-color: var(--naut-interactive);\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2));\n}\n.naut-jsetup-choice-t {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n}\n.naut-jsetup-choice-d {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.5;\n}\n.naut-jsetup-seg {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-bottom: 8px;\n}\n.naut-jsetup-segbtn.is-on {\n  background: var(--naut-interactive);\n  color: var(--naut-on-accent);\n  border-color: var(--naut-interactive);\n}\n.naut-jsetup-filerow {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n}\n.naut-jsetup-filerow input {\n  flex: 1;\n  min-width: 0;\n}\n.naut-jsetup-ta,\n.naut-jpolicy-ta {\n  width: 100%;\n  min-height: 92px;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.5;\n}\n.naut-jsetup-select,\n.naut-jsetup-input {\n  width: 100%;\n  margin-top: 4px;\n}\n.naut-jsetup-hint {\n  margin-top: 6px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.55;\n}\n.naut-jsetup-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 16px;\n  padding-top: 12px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-update-notice {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  color: var(--naut-text);\n}\n.naut-update-notice-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.naut-update-notice-actions button {\n  cursor: pointer;\n}\n.naut-deck-modal {\n  width: min(520px, 92vw);\n}\n.naut-deck-sec-h {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n  margin-bottom: 6px;\n}\n.naut-deck-list {\n  margin: 0;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.5;\n}\n.naut-deck-install {\n  margin-top: 12px;\n}\n.naut-deck-link-box {\n  padding: 9px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg-2);\n}\n.naut-deck-link-lbl {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-bottom: 4px;\n}\n.naut-deck-link-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px 12px;\n}\n.naut-deck-link {\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  color: var(--naut-interactive);\n  word-break: break-all;\n}\n.naut-deck-link.is-sub {\n  font-family: inherit;\n  color: var(--naut-text-muted);\n}\n\n/* src/styles/views/settings.css */\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input {\n  border-color: #c8635f;\n  box-shadow: 0 0 0 1px rgba(200, 99, 95, .25);\n}\n.naut-setting-warn {\n  color: var(--naut-orange);\n  margin: -6px 0 12px;\n  font-size: 12px;\n  line-height: 1.5;\n}\n.vertical-tab-content.naut-settings {\n  padding-block-start: 0;\n}\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs,\n.naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover,\n.naut-settings-toc button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-settings-tabs button[aria-current=page] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span {\n  color: var(--naut-text-muted);\n  margin-inline-end: 2px;\n}\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current=location] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible {\n  outline: 2px solid var(--naut-interactive);\n  outline-offset: -2px;\n}\n.naut-settings-body {\n  padding-block-start: 12px;\n}\n.naut-settings-body > p.setting-item-description {\n  margin: 2px 0 10px;\n}\n.naut-settings-advanced {\n  margin-block: 10px;\n}\n.naut-settings-advanced summary {\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding-block: 4px;\n}\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list {\n  display: contents;\n}\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset {\n  flex: none;\n}\n.naut-about-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n}\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n}\n.naut-about-card-title {\n  font-size: 16px;\n  font-weight: 650;\n  line-height: 1.45;\n  color: var(--naut-text);\n}\n.naut-about-intro {\n  overflow: visible;\n}\n.naut-about-intro .naut-about-card-title {\n  font-size: 22px;\n  letter-spacing: -0.04em;\n}\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub {\n  margin-top: 6px;\n  font-size: var(--naut-font-sm);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-about-intro .naut-about-sub {\n  font-size: var(--naut-font-xs);\n  line-height: 1.7;\n}\n.naut-about-author {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin-top: 10px;\n  margin-bottom: 6px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-about-author.naut-about-community {\n  margin-top: 0;\n  margin-bottom: 10px;\n}\n.naut-about-author-label {\n  color: var(--naut-text-muted);\n  font-weight: 500;\n}\n.naut-about-author-links {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n.naut-settings .naut-about-intro button.naut-about-social-btn,\n.naut-about-intro button.naut-about-social-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 26px;\n  height: 26px;\n  min-height: 0;\n  padding: 0;\n  border: 1px solid var(--naut-border);\n  border-radius: 7px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n  box-shadow: none;\n  cursor: pointer;\n  transition:\n    color .15s ease,\n    border-color .15s ease,\n    background .15s ease;\n}\n.naut-settings .naut-about-intro button.naut-about-social-btn:hover,\n.naut-about-intro button.naut-about-social-btn:hover {\n  color: var(--naut-accent);\n  border-color: color-mix(in srgb, var(--naut-interactive) 48%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2));\n}\n.naut-settings .naut-about-intro button.naut-about-social-btn:focus-visible,\n.naut-about-intro button.naut-about-social-btn:focus-visible {\n  outline: 2px solid var(--naut-interactive);\n  outline-offset: 2px;\n}\n.naut-about-intro button.naut-about-social-btn svg {\n  width: 14px;\n  height: 14px;\n  display: block;\n}\n.naut-about-qr-wrap {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n}\n.naut-about-qr-pop {\n  position: absolute;\n  left: 50%;\n  bottom: calc(100% + 8px);\n  transform: translateX(-50%) translateY(4px);\n  z-index: 20;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);\n  opacity: 0;\n  visibility: hidden;\n  pointer-events: none;\n  transition:\n    opacity .15s ease,\n    transform .15s ease,\n    visibility .15s ease;\n}\n.naut-about-qr-wrap:hover .naut-about-qr-pop,\n.naut-about-qr-wrap:focus-within .naut-about-qr-pop {\n  opacity: 1;\n  visibility: visible;\n  transform: translateX(-50%) translateY(0);\n}\n.naut-about-qr-pop-img {\n  display: block;\n  width: 148px;\n  height: 148px;\n  padding: 4px;\n  border-radius: 6px;\n  background: #fff;\n  image-rendering: pixelated;\n}\n.naut-about-qr-pop-cap {\n  font-size: 11px;\n  line-height: 1.3;\n  color: var(--naut-text-muted);\n  white-space: nowrap;\n}\n.naut-about-intro .naut-about-actions {\n  margin-top: 12px;\n}\n.naut-about-meta {\n  display: grid;\n  gap: 5px;\n  margin: 10px 0 6px;\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-about-pro-note {\n  color: var(--naut-text-muted);\n}\n.naut-about-pro-note.is-active {\n  color: var(--naut-green);\n  font-weight: 600;\n}\n.naut-about-pro-note.is-locked {\n  color: var(--naut-text-muted);\n  font-weight: 500;\n}\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover {\n  background: transparent;\n}\n.naut-about-divider {\n  height: 1px;\n  background: var(--naut-border);\n  margin: 4px 0 14px;\n}\n.naut-about-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n.naut-about-actions button {\n  cursor: pointer;\n}\n.naut-pro-page > h3:not(:first-child) {\n  margin-top: 24px;\n}\n.naut-pro-page-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-pro-page-eyebrow {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n}\n.naut-pro-page-title {\n  margin-top: 4px;\n  font-size: 16px;\n  font-weight: 700;\n  line-height: 1.4;\n  color: var(--naut-text);\n}\n.naut-pro-page-lead {\n  margin: 8px 0 0;\n  font-size: var(--naut-font-sm);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-pro-tier-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n  margin-top: 12px;\n}\n.naut-pro-tier {\n  padding: 14px 16px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-tier.is-pro {\n  border-color: color-mix(in srgb, var(--naut-orange) 48%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 7%, var(--naut-bg));\n}\n.naut-pro-tier-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 8px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-pro-tier-tag {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  white-space: nowrap;\n}\n.naut-pro-tier.is-pro .naut-pro-tier-tag {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 42%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 12%, var(--naut-bg));\n}\n.naut-pro-pts {\n  margin: 0;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  font-size: var(--naut-font-xs);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-pro-pts strong {\n  color: var(--naut-text);\n}\n.naut-pro-link-row {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin-top: 12px;\n}\n.naut-pro-link-row button {\n  cursor: pointer;\n}\n.naut-pro-gallery-group {\n  margin-top: 12px;\n  padding: 14px 16px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-pro-gallery-h {\n  margin: 0 0 10px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-pro-gallery-item + .naut-pro-gallery-item {\n  margin-top: 14px;\n  padding-top: 14px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-pro-gallery-title {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-pro-gallery-desc {\n  margin: 4px 0 8px;\n  font-size: var(--naut-font-xs);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-pro-shot-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 10px;\n}\n.naut-pro-shot-grid.is-multi {\n  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));\n}\n.naut-pro-page button.naut-pro-shot {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  gap: 6px;\n  width: 100%;\n  height: auto;\n  padding: 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  white-space: normal;\n  text-align: left;\n  cursor: pointer;\n  transition: border-color .15s ease, background .15s ease;\n}\n.naut-pro-page button.naut-pro-shot:hover {\n  border-color: var(--naut-interactive);\n  background: var(--naut-hover-bg);\n}\n.naut-pro-shot-img {\n  display: block;\n  width: 100%;\n  max-height: 260px;\n  object-fit: contain;\n  border-radius: 6px;\n  background: var(--naut-bg);\n}\n.naut-pro-shot-cap {\n  font-size: 11px;\n  line-height: 1.45;\n  color: var(--naut-text-muted);\n}\n.naut-pro-buy-card {\n  border-top: 3px solid var(--naut-orange);\n}\n.naut-pro-buy-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-pro-early-badge {\n  padding: 2px 9px;\n  border-radius: 999px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--naut-orange);\n  background: color-mix(in srgb, var(--naut-orange) 13%, var(--naut-bg));\n  border: 1px solid color-mix(in srgb, var(--naut-orange) 40%, var(--naut-border));\n}\n.naut-pro-price-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 8px 12px;\n  margin-top: 8px;\n}\n.naut-pro-price {\n  font-size: 22px;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text);\n}\n.naut-pro-orig {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-faint);\n  text-decoration: line-through;\n}\n.naut-pro-qr-box {\n  display: grid;\n  grid-template-columns: 160px minmax(0, 1fr);\n  gap: 16px;\n  align-items: center;\n  margin-top: 14px;\n  padding: 14px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n}\n.naut-pro-qr-figure {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n}\n.naut-pro-qr-img {\n  display: block;\n  width: 156px;\n  height: auto;\n  padding: 6px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: #fff;\n}\n.naut-pro-qr-cap {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  font-size: 11px;\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-pro-qr-cap button {\n  height: auto;\n  padding: 2px 8px;\n  font-size: 11px;\n  cursor: pointer;\n}\n.naut-pro-qr-info h4 {\n  margin: 0 0 6px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-pro-qr-info p {\n  margin: 0;\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-pro-steps {\n  margin: 14px 0 0;\n  padding: 12px 14px 12px 30px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-pro-steps li + li {\n  margin-top: 6px;\n}\n.naut-pro-steps strong {\n  color: var(--naut-text);\n}\n.naut-pro-buy-foot {\n  margin: 12px 0 0;\n  font-size: var(--naut-font-xs);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-pro-faq-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n}\n.naut-pro-faq-item {\n  padding: 14px 16px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n}\n.naut-pro-faq-item h4 {\n  margin: 0 0 6px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  line-height: 1.45;\n  color: var(--naut-text);\n}\n.naut-pro-faq-item p {\n  margin: 0;\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n@media (max-width: 680px) {\n  .naut-pro-tier-grid,\n  .naut-pro-qr-box,\n  .naut-pro-faq-grid {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* src/styles/base/motion.css */\n@keyframes naut-pulse {\n  from {\n    transform: scale(1);\n    opacity: 0.32;\n  }\n  to {\n    transform: scale(3.4);\n    opacity: 0;\n  }\n}\n@keyframes naut-breathe {\n  50% {\n    opacity: 0.5;\n  }\n}\n@keyframes naut-pomo-breathe {\n  50% {\n    opacity: 0.72;\n  }\n}\n@keyframes naut-dash-flow {\n  from {\n    stroke-dashoffset: 0;\n  }\n  to {\n    stroke-dashoffset: -15;\n  }\n}\n@keyframes naut-ai-flow {\n  from {\n    stroke-dashoffset: 1;\n  }\n  to {\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-flicker {\n  30% {\n    transform: scale(1.1, 1.16) rotate(-3deg);\n  }\n  60% {\n    transform: scale(.96, 1.04) rotate(3deg);\n    opacity: .82;\n  }\n}\n@keyframes naut-prog-in {\n  from {\n    opacity: 0;\n    transform: translateY(-3px);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes naut-st-grow {\n  from {\n    transform: scaleX(0);\n  }\n}\n@keyframes naut-st-ping {\n  0% {\n    box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent);\n  }\n  70%, 100% {\n    box-shadow: 0 0 0 9px transparent;\n  }\n}\n.naut-seg.naut-live {\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-seg.naut-live:hover,\n.naut-seg.naut-live.is-hot {\n  animation: none;\n  opacity: 1;\n}\n@keyframes naut-draw {\n  from {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 1;\n    opacity: 0;\n  }\n  10% {\n    opacity: 1;\n  }\n  to {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-draw-soft {\n  from {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 1;\n    opacity: 0;\n  }\n  18% {\n    opacity: 1;\n  }\n  to {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-fade {\n  from {\n    opacity: 0;\n  }\n}\n@keyframes naut-rise {\n  from {\n    opacity: 0;\n    transform: translateY(6px) scale(.992);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0) scale(1);\n  }\n}\n@keyframes naut-sweep {\n  from {\n    opacity: 0;\n    transform: rotate(-38deg);\n  }\n  to {\n    opacity: 1;\n    transform: rotate(0deg);\n  }\n}\n@keyframes naut-wipe {\n  from {\n    transform: scaleX(0);\n  }\n  to {\n    transform: scaleX(1);\n  }\n}\n@keyframes naut-grow {\n  from {\n    transform: scaleY(0);\n  }\n}\n.naut-enter .naut-track {\n  animation: naut-draw .48s var(--naut-ease) backwards;\n}\n.naut-enter .naut-off {\n  animation: naut-fade .28s ease-out .18s backwards;\n}\n.naut-enter .naut-gap {\n  animation: naut-fade .32s ease-out .2s backwards;\n}\n.naut-enter .naut-seg {\n  animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards;\n}\n.naut-enter .naut-seg.naut-live {\n  animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite;\n}\n.naut-enter .naut-ai,\n.naut-enter .naut-game,\n.naut-enter .naut-rev {\n  animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards;\n}\n.naut-enter .naut-hour,\n.naut-enter .naut-hour-tick,\n.naut-enter .naut-log {\n  animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards;\n}\n.naut-enter .naut-now-g {\n  transform-origin: 160px 160px;\n  animation: naut-sweep .45s var(--naut-ease) .08s backwards;\n}\n.naut-enter .naut-handle,\n.naut-enter .naut-center,\n.naut-enter .naut-center-rev {\n  animation: naut-fade .25s ease-out .2s backwards;\n}\n.naut-enter .naut-bar {\n  transform-origin: left center;\n  animation: naut-wipe .36s var(--naut-ease) backwards;\n}\n.naut-enter .naut-cap > :not(.naut-bar) {\n  animation: naut-fade .24s ease-out .06s backwards;\n}\n.naut-enter .naut-list > * {\n  animation: naut-rise .24s var(--naut-ease) backwards;\n  animation-delay: calc(80ms + var(--naut-i, 0) * 12ms);\n}\n.naut-enter .naut-ai-bar {\n  animation: naut-grow .32s var(--naut-ease) backwards;\n}\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar {\n  animation-delay: 22ms;\n}\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar {\n  animation-delay: 44ms;\n}\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar {\n  animation-delay: 66ms;\n}\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar {\n  animation-delay: 88ms;\n}\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar {\n  animation-delay: 110ms;\n}\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar {\n  animation-delay: 132ms;\n}\n.naut-play-trail {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 15;\n  stroke-linecap: round;\n  opacity: 0.16;\n  pointer-events: none;\n}\n.naut-playing .naut-bar > div {\n  transition: none;\n}\n.naut-playing .naut-center {\n  fill: var(--naut-task);\n  font-weight: 700;\n}\n.naut-playing .naut-hover-time {\n  color: var(--naut-task);\n}\n.naut-playing .naut-now {\n  stroke: var(--naut-task);\n  stroke-width: 1.45;\n  opacity: 0.72;\n}\n.naut-playing .naut-now-dot {\n  fill: var(--naut-task);\n}\n.naut-playing .naut-now-halo {\n  fill: var(--naut-task);\n  animation-duration: 1.05s;\n}\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo {\n  animation: none;\n}\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before {\n  animation-play-state: paused;\n}\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live {\n  animation-play-state: running, paused;\n}\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before {\n  animation: none;\n  transition: none;\n}\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before,\n  .status-bar-item.naut-status.is-forgotten,\n  .status-bar-item.naut-status,\n  .modal.naut-goal-modal *,\n  .modal.naut-goal-modal,\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before,\n  .naut-main-slider,\n  .naut-goal-input,\n  .naut-goal-btns {\n    animation: none;\n    transition: none;\n  }\n  .naut-main-slider input.naut-ms-range::-webkit-slider-thumb {\n    transition: none;\n  }\n}\n\n/* src/styles/index.css */\n';
+var nautilus_styles_default = '/* Nautilus Spiral 2.13.4 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */\n/* src/styles/base/tokens.css */\n:where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-bg: var(--background-primary, #ffffff);\n  --naut-bg-2: var(--background-secondary, #f5f6f8);\n  --naut-border: var(--background-modifier-border, #e0e2e6);\n  --naut-hover-bg: var(--background-modifier-hover, rgba(0, 0, 0, .05));\n  --naut-text: var(--text-normal, #222222);\n  --naut-text-muted: var(--text-muted, #5c6370);\n  --naut-text-faint: var(--text-faint, #8b919d);\n  --naut-accent: var(--text-accent, #5c86b4);\n  --naut-interactive: var(--interactive-accent, #5c86b4);\n  --naut-on-accent: var(--text-on-accent, #ffffff);\n  --naut-error: var(--text-error, #cf4d4a);\n  --naut-green: var(--color-green, #629c7f);\n  --naut-pro-sage: #60786c;\n  --naut-orange: var(--color-orange, #bf7a45);\n  --naut-red: var(--color-red, #cf4d4a);\n  --naut-purple: var(--color-purple, #8f7fb6);\n  --naut-shadow-s: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, .14));\n  --naut-3d-shade: #1c212b;\n  --naut-svg-shadow: drop-shadow(0 3px 10px rgba(0, 0, 0, .05));\n  --naut-25d-shadow: drop-shadow(0 5px 6px rgba(0, 0, 0, .09));\n  --naut-ai-live-op: 0.94;\n  --naut-ai-flow-op: 0.42;\n  --naut-pomo-plan-op: 0.58;\n  --naut-ov-play-op: 0.42;\n  --naut-font-sm: var(--font-ui-small, 13px);\n  --naut-font-xs: var(--font-ui-smaller, 12px);\n  --naut-font-md: var(--font-ui-medium, 15px);\n  --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);\n}\n@media (prefers-color-scheme: dark) {\n  body:not(.theme-light) :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n    --naut-bg: var(--background-primary, #1e1e1e);\n    --naut-bg-2: var(--background-secondary, #262626);\n    --naut-border: var(--background-modifier-border, #363636);\n    --naut-hover-bg: var(--background-modifier-hover, rgba(255, 255, 255, .07));\n    --naut-text: var(--text-normal, #dadada);\n    --naut-text-muted: var(--text-muted, #a0a6b0);\n    --naut-text-faint: var(--text-faint, #757b86);\n    --naut-pro-sage: #8da598;\n    --naut-shadow-s: var(--shadow-s, 0 2px 10px rgba(0, 0, 0, .42));\n    --naut-3d-shade: #07090d;\n    --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));\n    --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));\n    --naut-ai-live-op: 1;\n    --naut-ai-flow-op: 0.56;\n    --naut-pomo-plan-op: 0.68;\n    --naut-ov-play-op: 0.58;\n  }\n}\n.theme-dark :where(.naut-root, .naut-embed, .naut-rev-root, .naut-ov-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {\n  --naut-pro-sage: #8da598;\n  --naut-3d-shade: #07090d;\n  --naut-svg-shadow: drop-shadow(0 4px 12px rgba(0, 0, 0, .28));\n  --naut-25d-shadow: drop-shadow(0 6px 8px rgba(0, 0, 0, .35));\n  --naut-ai-live-op: 1;\n  --naut-ai-flow-op: 0.56;\n  --naut-pomo-plan-op: 0.68;\n  --naut-ov-play-op: 0.58;\n}\n.naut-root,\n.naut-embed,\n.naut-rev-root,\n.naut-ai-modal,\n.naut-status-modal {\n  --naut-event: var(--naut-c-event, #d9a441);\n  --naut-task: var(--naut-c-task, #5c86b4);\n  --naut-prio: var(--naut-c-prio, #c8635f);\n  --naut-main: var(--naut-c-main, #cf4d4a);\n  --naut-review: var(--naut-c-review, #4ca3b3);\n  --naut-ai-claude: #d97757;\n  --naut-ai-codex: #525663;\n  --naut-ai-workbuddy: #17a57f;\n  --naut-ai-dsh: #4d6bfe;\n  --naut-ai-antigravity: #558ce6;\n  --naut-ai-antigravity-grad:\n    linear-gradient(\n      90deg,\n      #558ce6 0%,\n      #4bb5a2 54%,\n      #6cc48c 76%,\n      #e3ba64 100%);\n  --naut-ai: var(--naut-ai-claude);\n  --naut-proj-0: #c76f52;\n  --naut-proj-1: #4f8a8b;\n  --naut-proj-2: #7b6ea8;\n  --naut-proj-3: #b88a44;\n  --naut-proj-4: #567ea8;\n  --naut-proj-5: #a8647c;\n  --naut-proj-other: var(--naut-text-faint);\n  --naut-stream-space: #050608;\n  --naut-game: var(--naut-c-game, #9c6496);\n  --naut-done: #9ed6b4;\n  --naut-kw-todo: var(--naut-task);\n  --naut-kw-doing: #c8635f;\n  --naut-kw-done: #629c7f;\n  --naut-kw-paused: #b39a3e;\n  --naut-kw-waiting: #8f7fb6;\n  --naut-kw-suspended: #a17f66;\n  --naut-kw-toreview: #6fa9b8;\n  --naut-kw-needok: #bf7a45;\n  --naut-kw-errored: #93606b;\n  --naut-kw-hitlimit: #8a5a8c;\n  --naut-kw-queued: #6f86a8;\n  --naut-kw-delegated: #5b9690;\n  --naut-now: #5c6370;\n  --naut-pomo: #d45d4a;\n  --naut-ease: cubic-bezier(.22, 1, .36, 1);\n}\n.naut-by-claude {\n  --naut-ai: var(--naut-ai-claude);\n}\n.naut-by-codex {\n  --naut-ai: var(--naut-ai-codex);\n}\n.naut-by-workbuddy {\n  --naut-ai: var(--naut-ai-workbuddy);\n}\n.naut-by-dsh {\n  --naut-ai: var(--naut-ai-dsh);\n}\n.naut-by-antigravity {\n  --naut-ai: var(--naut-ai-antigravity);\n}\n.naut-bg-claude {\n  background: var(--naut-ai-claude);\n}\n.naut-bg-codex {\n  background: var(--naut-ai-codex);\n}\n.naut-bg-workbuddy {\n  background: var(--naut-ai-workbuddy);\n}\n.naut-bg-dsh {\n  background: var(--naut-ai-dsh);\n}\n.naut-bg-antigravity {\n  background: var(--naut-ai-antigravity-grad);\n}\n.naut-prio-badge,\n.naut-prio-raw {\n  --naut-prio-a: var(--naut-c-main, #cf4d4a);\n  --naut-prio-b: #cf9430;\n  --naut-prio-c: #5c86b4;\n}\n\n/* src/styles/base/tones.css */\n.naut-seg.naut-event,\n.naut-seg-3d.naut-event,\n.naut-row.is-event,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-event {\n  --naut-tone: var(--naut-event);\n}\n.naut-seg.naut-task,\n.naut-seg-3d.naut-task,\n.naut-row.is-task,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-task {\n  --naut-tone: var(--naut-task);\n}\n.naut-seg.naut-prio,\n.naut-seg-3d.naut-prio,\n.naut-row.is-prio,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-prio {\n  --naut-tone: var(--naut-prio);\n}\n.naut-seg.naut-main,\n.naut-seg-3d.naut-main,\n.naut-row.is-main,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-main {\n  --naut-tone: var(--naut-main);\n}\n.naut-seg.naut-review,\n.naut-seg-3d.naut-review,\n.naut-row.is-review,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-review {\n  --naut-tone: var(--naut-review);\n}\n.naut-seg.naut-game-seg,\n.naut-seg-3d.naut-game-seg,\n.naut-row.is-game,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-game {\n  --naut-tone: var(--naut-game);\n}\n.naut-seg.naut-done,\n.naut-seg-3d.naut-done,\n.naut-row.is-done {\n  --naut-tone: var(--naut-done);\n}\n.naut-seg.naut-kw-todo,\n.naut-seg-3d.naut-kw-todo,\n.naut-row.is-kw-todo,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-todo {\n  --naut-tone: var(--naut-kw-todo);\n}\n.naut-seg.naut-kw-doing,\n.naut-seg-3d.naut-kw-doing,\n.naut-row.is-kw-doing,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-doing {\n  --naut-tone: var(--naut-kw-doing);\n}\n.naut-seg.naut-kw-done,\n.naut-seg-3d.naut-kw-done,\n.naut-row.is-kw-done,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-done {\n  --naut-tone: var(--naut-kw-done);\n}\n.naut-seg.naut-kw-paused,\n.naut-seg-3d.naut-kw-paused,\n.naut-row.is-kw-paused,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-paused {\n  --naut-tone: var(--naut-kw-paused);\n}\n.naut-seg.naut-kw-waiting,\n.naut-seg-3d.naut-kw-waiting,\n.naut-row.is-kw-waiting,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-waiting {\n  --naut-tone: var(--naut-kw-waiting);\n}\n.naut-seg.naut-kw-suspended,\n.naut-seg-3d.naut-kw-suspended,\n.naut-row.is-kw-suspended,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-suspended {\n  --naut-tone: var(--naut-kw-suspended);\n}\n.naut-seg.naut-kw-toreview,\n.naut-seg-3d.naut-kw-toreview,\n.naut-row.is-kw-toreview,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-toreview {\n  --naut-tone: var(--naut-kw-toreview);\n}\n.naut-seg.naut-kw-needok,\n.naut-seg-3d.naut-kw-needok,\n.naut-row.is-kw-needok,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-needok {\n  --naut-tone: var(--naut-kw-needok);\n}\n.naut-seg.naut-kw-errored,\n.naut-seg-3d.naut-kw-errored,\n.naut-row.is-kw-errored,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-errored {\n  --naut-tone: var(--naut-kw-errored);\n}\n.naut-seg.naut-kw-hitlimit,\n.naut-seg-3d.naut-kw-hitlimit,\n.naut-row.is-kw-hitlimit,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-hitlimit {\n  --naut-tone: var(--naut-kw-hitlimit);\n}\n.naut-seg.naut-kw-queued,\n.naut-seg-3d.naut-kw-queued,\n.naut-row.is-kw-queued,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-queued {\n  --naut-tone: var(--naut-kw-queued);\n}\n.naut-seg.naut-kw-delegated,\n.naut-seg-3d.naut-kw-delegated,\n.naut-row.is-kw-delegated,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-kw-delegated {\n  --naut-tone: var(--naut-kw-delegated);\n}\n.naut-seg.naut-main-done,\n.naut-seg-3d.naut-main-done,\n.naut-row.is-main.is-done,\n:is(.naut-seg-3d, .naut-label-group, .naut-focus-bar, .naut-focus-card, .naut-focus-spotlight, .naut-focus-hl-dot, .naut-st-row).is-main-done {\n  --naut-tone: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n\n/* src/styles/base/primitives.css */\nbody.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-root) {\n  background-color: var(--naut-bg-2);\n}\n.naut-root,\n.naut-rev-root,\n.vertical-tab-content.naut-settings {\n  scrollbar-gutter: stable;\n}\n.naut-root,\n.naut-status-modal,\n.naut-root svg text {\n  font-variant-numeric: tabular-nums;\n}\n.naut-cap-val,\n.naut-ai-hover-context,\n.naut-label,\n.naut-pomo-task,\n.naut-focus-hl-text,\n.naut-st-label,\n.naut-ov-item-lbl,\n.naut-ov-find-preview,\n.naut-ov-li .is-txt,\n.naut-ov-stream-readout-hint,\n.naut-rev-proj-name,\n.naut-rev-thread-ex,\n.naut-rev-sig-t,\n.naut-rev-ai-item .naut-rev-dev-lbl,\n.naut-ms-name {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-over-text {\n  color: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-muted {\n  color: var(--naut-text-faint);\n}\n.naut-ico {\n  display: inline-flex;\n  vertical-align: -0.14em;\n  margin: 0 0.12em;\n  color: var(--naut-text-muted);\n}\n.naut-ico svg {\n  width: 1em;\n  height: 1em;\n  stroke-width: 2;\n}\n.naut-ico[data-tone=red] {\n  color: var(--naut-red);\n}\n.naut-ico[data-tone=green] {\n  color: var(--naut-green);\n}\n.naut-ico[data-tone=orange] {\n  color: var(--naut-orange);\n}\n.naut-ico[data-tone] svg {\n  fill: currentColor;\n}\n.naut-ico[data-emoji=🗄] {\n  color: var(--naut-purple);\n}\n.naut-dot-tip,\n.naut-ov-tip {\n  position: fixed;\n  pointer-events: none;\n  color: var(--naut-text);\n  border: 1px solid var(--naut-border);\n  box-shadow: var(--naut-shadow-s);\n  white-space: pre-line;\n}\n.naut-dot-tip {\n  z-index: 9999;\n  max-width: 240px;\n  padding: 5px 9px;\n  border-radius: 7px;\n  font-size: 12px;\n  line-height: 1.45;\n  background: var(--naut-bg-2);\n}\n.naut-ov-tip {\n  z-index: 99;\n  max-width: 320px;\n  padding: 6px 10px;\n  border-radius: 8px;\n  font-size: var(--naut-font-xs);\n  background: var(--naut-bg);\n}\n.naut-25d-help-pop,\n.naut-ov-3d-help-pop,\n.naut-ov-stream-pop,\n.naut-ai-hover-card {\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n}\n.naut-25d-help-title {\n  font-weight: 700;\n  font-size: 12px;\n  color: var(--naut-text);\n  margin-bottom: 6px;\n}\n.naut-25d-help-row {\n  display: grid;\n  grid-template-columns: 44px 1fr;\n  gap: 6px;\n  padding: 2px 0;\n  align-items: baseline;\n}\n.naut-25d-help-k {\n  color: var(--naut-task);\n  font-weight: 600;\n  font-size: 11px;\n}\n.naut-25d-help-v {\n  color: var(--naut-text-muted);\n  font-size: 11px;\n}\n.naut-25d-help-foot {\n  margin-top: 6px;\n  padding-top: 6px;\n  border-top: 1px solid var(--naut-border);\n  color: var(--naut-text-faint);\n  font-size: 10.5px;\n}\n.naut-rev-card,\n.naut-ov-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n  min-width: 0;\n}\n.naut-rev-card-h,\n.naut-ov-card-h {\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n  margin-bottom: 10px;\n}\n.naut-rev-card-h-row,\n.naut-rev-subh-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-rev-subh-row {\n  margin: 8px 0 4px;\n}\n.naut-rev-card-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n.naut-rev-seg {\n  display: inline-flex;\n  padding: 2px;\n  border-radius: 7px;\n  background: var(--naut-border);\n  gap: 2px;\n}\n.naut-rev-seg button {\n  height: 24px;\n  padding: 0 10px;\n  border: 0;\n  border-radius: 5px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-rev-seg button.is-on {\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-weight: 600;\n}\nbutton.naut-ov-mini-btn,\n.naut-rev-root button.naut-ov-mini-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: auto;\n  min-height: 22px;\n  padding: 2px 9px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  line-height: 1.35;\n  white-space: nowrap;\n  cursor: pointer;\n  transition:\n    border-color .15s,\n    color .15s,\n    background-color .15s,\n    opacity .15s;\n}\nbutton.naut-ov-mini-btn:hover,\n.naut-rev-root button.naut-ov-mini-btn:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n  background: var(--naut-hover-bg);\n}\nbutton.naut-ov-mini-btn:disabled,\n.naut-rev-root button.naut-ov-mini-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.naut-chart-exp-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  opacity: 0.48;\n  cursor: pointer;\n  transition:\n    opacity .15s,\n    background-color .15s,\n    color .15s;\n}\n.naut-rev-card:hover .naut-chart-exp-btn,\n.naut-rev-drawer:hover .naut-chart-exp-btn,\n.naut-ov-subbar:hover .naut-chart-exp-btn,\n.naut-chart-exp-btn:focus-visible {\n  opacity: 1;\n}\n.naut-chart-exp-btn:hover {\n  opacity: 1;\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n@media (hover: none), (pointer: coarse) {\n  .naut-chart-exp-btn {\n    opacity: 0.85;\n  }\n}\n.naut-chart-exp-btn svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-rev-badge,\n.naut-rev-delta,\n.naut-rev-src-tag,\n.naut-rev-manual-badge,\n.naut-ov-tag {\n  display: inline-flex;\n  align-items: center;\n  border-radius: 999px;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n  line-height: 1.35;\n}\n.naut-rev-badge {\n  font-size: var(--naut-font-xs);\n  padding: 1px 6px;\n  background: var(--naut-border);\n}\n.naut-rev-badge.is-over {\n  background: color-mix(in srgb, var(--naut-main) 18%, transparent);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-badge.is-under {\n  background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent);\n  color: var(--naut-kw-done);\n  font-weight: 600;\n}\n.naut-rev-delta {\n  padding: 1px 6px;\n  font-size: 10.5px;\n  font-weight: 600;\n}\n.naut-rev-delta.is-up {\n  background: color-mix(in srgb, var(--naut-kw-done) 14%, transparent);\n  color: var(--naut-kw-done);\n}\n.naut-rev-delta.is-down {\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n}\n.naut-rev-delta.is-new {\n  background: color-mix(in srgb, var(--naut-task) 14%, transparent);\n  color: var(--naut-task);\n}\n.naut-rev-src-tag {\n  font-size: 10px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-faint);\n  background: var(--naut-bg);\n}\n.naut-rev-src-tag.is-ai {\n  color: var(--naut-ai-claude);\n  border-color: color-mix(in srgb, var(--naut-ai-claude) 35%, var(--naut-border));\n}\n.naut-rev-src-tag.is-hybrid {\n  color: var(--naut-task);\n  border-color: color-mix(in srgb, var(--naut-task) 35%, var(--naut-border));\n}\n.naut-rev-manual-badge {\n  margin-left: auto;\n  font-size: 10.5px;\n  font-weight: 500;\n  padding: 1px 7px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n}\n.naut-ov-tag {\n  font-size: 10px;\n  padding: 1px 6px;\n  background: var(--naut-border);\n  color: var(--naut-text-muted);\n  margin-left: 6px;\n}\n.naut-rev-drawer-sum,\n.naut-ov-day-extra-sum {\n  display: flex;\n  align-items: center;\n  cursor: pointer;\n  list-style: none;\n}\n.naut-rev-drawer-sum::-webkit-details-marker,\n.naut-ov-day-extra-sum::-webkit-details-marker {\n  display: none;\n}\n.naut-rev-drawer-sum::before,\n.naut-ov-day-extra-sum::before {\n  content: "▸";\n  color: var(--naut-text-faint);\n  transition: transform .15s;\n}\n.naut-rev-drawer-sum::before {\n  font-size: 11px;\n}\n.naut-ov-day-extra-sum::before {\n  font-size: 10px;\n}\n.naut-rev-drawer[open] > .naut-rev-drawer-sum::before,\n.naut-ov-day-extra[open] > .naut-ov-day-extra-sum::before {\n  transform: rotate(90deg);\n}\n.naut-rev-table-wrap,\n.naut-ov-cmp-tbl-wrap {\n  width: 100%;\n  overflow-x: auto;\n}\n.naut-rev-table,\n.naut-ov-cmp-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: var(--naut-font-xs);\n}\n.naut-rev-table th,\n.naut-rev-table td,\n.naut-ov-cmp-table th,\n.naut-ov-cmp-table td {\n  text-align: left;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--naut-border);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-table th,\n.naut-ov-cmp-table th {\n  color: var(--naut-text-muted);\n  font-weight: 600;\n}\n.naut-rev-table tbody tr:last-child td,\n.naut-ov-cmp-table tbody tr:last-child td {\n  border-bottom: 0;\n}\n.naut-rev-table td.is-over {\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-table td.is-under {\n  color: var(--naut-kw-done);\n  font-weight: 600;\n}\n\n/* src/styles/views/spiral.css */\n.naut-root {\n  padding: 10px 12px 24px;\n}\n.naut-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  margin-bottom: 10px;\n}\n.naut-head button {\n  padding: 2px 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-date {\n  flex: 1;\n  text-align: center;\n  font-weight: 600;\n}\n.naut-head .naut-playback {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 6px;\n  color: var(--naut-text-muted);\n  opacity: 0.42;\n  transition:\n    opacity .18s ease-out,\n    color .16s ease-out,\n    transform .14s var(--naut-ease);\n}\n.naut-head:hover .naut-playback,\n.naut-head .naut-playback:focus-visible {\n  opacity: 0.85;\n}\n.naut-head .naut-playback:hover:not(:disabled) {\n  opacity: 1;\n  color: var(--naut-task);\n  transform: scale(1.08);\n}\n.naut-head .naut-playback:active:not(:disabled) {\n  transform: scale(.9);\n}\n.naut-head .naut-playback:disabled,\n.naut-head .naut-playback.is-playing,\n.naut-head .naut-head-btn.is-on {\n  color: var(--naut-task);\n  opacity: 1;\n}\n.naut-head .naut-playback svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-empty {\n  color: var(--naut-text-muted);\n  text-align: center;\n  margin-top: 40px;\n}\n.naut-cap {\n  margin-bottom: 6px;\n}\n.naut-bar {\n  display: flex;\n  gap: 2px;\n  height: 6px;\n  border-radius: 3px;\n  overflow: hidden;\n}\n.naut-bar > div {\n  border-radius: 1px;\n  transition: width .24s var(--naut-ease);\n}\n.naut-bar-task {\n  background: var(--naut-task);\n}\n.naut-bar-free {\n  background: var(--naut-border);\n}\n.naut-bar-over {\n  background: var(--naut-prio);\n}\n.naut-left.is-positive {\n  color: var(--naut-green);\n}\n.naut-left.is-warning {\n  color: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-burn {\n  display: inline-block;\n  margin-right: 2px;\n  font-size: .9em;\n  transform-origin: 50% 90%;\n  animation: naut-flicker 1.9s ease-in-out infinite;\n  cursor: help;\n}\n.naut-sw {\n  content: "";\n  display: inline-block;\n  width: 10px;\n  height: 3px;\n  border-radius: 2px;\n  margin-right: 6px;\n  vertical-align: middle;\n}\n.naut-sw + .naut-sw {\n  margin-left: -3px;\n}\n.naut-cap-row {\n  display: grid;\n  grid-template-columns: 1.6em minmax(0, 1fr);\n  align-items: baseline;\n  margin-top: 3px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  cursor: help;\n}\n.naut-cap-row.naut-cap-plan {\n  margin-top: 6px;\n  color: var(--naut-text);\n}\n.naut-cap-row.naut-cap-budget {\n  margin-top: 2px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-cap-row.naut-cap-budget .naut-cap-val {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 0 3px;\n  white-space: normal;\n}\n.naut-cap-budget-events {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 3px;\n}\n.naut-cap-row.naut-cap-budget .naut-burn {\n  margin-right: 0;\n  font-size: .88em;\n}\n.naut-cap-ico {\n  justify-self: center;\n  font-size: .95em;\n  line-height: 1;\n}\n.naut-cap-ico.naut-burn {\n  margin-right: 0;\n}\n.naut-cap-val {\n  min-width: 0;\n}\n.naut-cap-val > span {\n  transition: color .3s ease;\n}\n.naut-cap-val .naut-sw {\n  margin: 0 0 0 6px;\n}\n.naut-cap-val .naut-sw + .naut-sw {\n  margin-left: 3px;\n}\n.naut-cap-row.naut-cap-main.mod-clickable {\n  color: var(--naut-text);\n  cursor: pointer;\n}\n.naut-main-pips {\n  color: var(--naut-main);\n  letter-spacing: 1px;\n}\n.naut-cap-row.is-error .naut-cap-val {\n  white-space: normal;\n  color: var(--naut-error);\n}\n.naut-hover {\n  display: flex;\n  justify-content: center;\n  align-items: baseline;\n  gap: 8px;\n  height: 1.6em;\n  line-height: 1.6em;\n  margin: 6px 0 -4px;\n  padding: 0 4px;\n  white-space: nowrap;\n  overflow: hidden;\n  font-size: var(--naut-font-sm);\n}\n.naut-hover-time {\n  flex: none;\n  color: var(--naut-text-muted);\n}\n.naut-hover-text {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-hover-sub {\n  flex: 0 20 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n}\n.naut-hover.is-agent {\n  position: relative;\n  overflow: visible;\n  z-index: 8;\n}\n.naut-hover.is-agent.is-pinned {\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--naut-hover-agent) 9%, transparent);\n}\n.naut-hover.is-agent .naut-hover-text {\n  color: var(--naut-hover-agent);\n  flex: none;\n}\n.naut-ai-hover-card {\n  position: absolute;\n  top: calc(100% + 5px);\n  left: 0;\n  right: 0;\n  max-height: min(420px, 60vh);\n  overflow: auto;\n  padding: 10px 12px;\n  border-top: 2px solid var(--naut-hover-agent);\n  border-radius: 8px;\n  text-align: left;\n  white-space: normal;\n  line-height: 1.5;\n  font-size: var(--naut-font-sm);\n}\n.naut-ai-hover-caption {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n}\n.naut-ai-hover-session {\n  padding: 8px 0;\n}\n.naut-ai-hover-session + .naut-ai-hover-session {\n  border-top: 1px solid var(--naut-border);\n}\n.naut-ai-hover-title {\n  font-weight: 600;\n  color: var(--naut-text);\n  overflow-wrap: anywhere;\n}\n.naut-ai-hover-progress {\n  color: var(--naut-hover-agent);\n}\n.naut-ai-hover-stats,\n.naut-ai-hover-context,\n.naut-ai-hover-reply {\n  color: var(--naut-text-muted);\n  overflow-wrap: anywhere;\n}\n.naut-ai-hover-context {\n  font-size: var(--naut-font-xs);\n}\n.naut-ai-hover-reply {\n  margin-top: 4px;\n}\n.naut-ai-hover-actions {\n  display: flex;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-ai-hover-actions button,\nbutton.naut-ai-hover-more {\n  height: 24px;\n  padding: 2px 7px;\n  font-size: var(--naut-font-xs);\n  box-shadow: none;\n}\n.naut-hover button.naut-ai-hover-toggle {\n  flex: none;\n  height: 20px;\n  padding: 0 5px;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-hover button.naut-ai-hover-toggle:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-svg-stage {\n  position: relative;\n  width: 100%;\n}\n.naut-svg-stage.is-25d {\n  cursor: grab;\n  touch-action: none;\n}\n.naut-svg-stage.is-25d.is-dragging {\n  cursor: grabbing;\n}\n.naut-25d-canvas {\n  position: absolute;\n  top: 0;\n  left: 0;\n  z-index: 1;\n  pointer-events: none;\n  opacity: 0;\n  border-radius: 8px;\n}\n.naut-svg-stage.is-25d-canvas-active .naut-25d-canvas {\n  opacity: 1;\n}\n.naut-svg-stage.is-25d-canvas-active .naut-svg {\n  visibility: hidden;\n}\n.naut-svg {\n  width: 100%;\n  max-width: 340px;\n  display: block;\n  margin: 0 auto;\n  overflow: visible;\n  filter: var(--naut-svg-shadow);\n}\n.naut-svg.is-25d {\n  filter: none;\n  overflow: hidden;\n  border-radius: 8px;\n}\n.naut-25d-shadow {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 20;\n  stroke-linecap: round;\n  opacity: 0.48;\n  pointer-events: none;\n  transform: translateY(6px);\n  filter: var(--naut-25d-shadow);\n}\n.naut-snap .naut-svg {\n  filter: none;\n}\n.naut-snap .naut-25d-shadow {\n  display: none;\n}\n.naut-seg-3d {\n  --naut-seg-face: var(--naut-tone, var(--naut-task));\n  cursor: pointer;\n}\n.naut-seg-3d.naut-worked {\n  --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 84%, var(--naut-bg));\n}\n.naut-seg-3d.naut-done-event,\n.naut-seg-3d.naut-expired-event {\n  --naut-seg-face: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 52%, var(--naut-bg));\n}\n.naut-seg-3d.naut-alt {\n  filter: saturate(0.88) brightness(1.06);\n}\n.naut-seg-3d.is-flat .naut-3d-flat {\n  fill: var(--naut-seg-face);\n  fill-opacity: 0.24;\n  stroke: var(--naut-tone, var(--naut-task));\n  stroke-width: 0.9;\n  stroke-dasharray: 2.8 2.2;\n}\n.naut-seg-3d.is-flat.naut-game-seg .naut-3d-flat {\n  fill-opacity: 0.34;\n  stroke-dasharray: none;\n  stroke-width: 0.6;\n}\n.naut-seg-3d.is-flat.naut-done-event .naut-3d-flat,\n.naut-seg-3d.is-flat.naut-expired-event .naut-3d-flat {\n  fill-opacity: 0.20;\n  opacity: 0.62;\n}\n.naut-3d-top {\n  --naut-top-fill: color-mix(in srgb, var(--naut-seg-face) calc(96% - var(--naut-3d-lift, 0) * 10%), var(--naut-bg));\n  fill: var(--naut-top-fill);\n  stroke: var(--naut-top-fill);\n  stroke-width: 0.45;\n}\n.naut-3d-wall-out {\n  --naut-wout: color-mix(in srgb, var(--naut-seg-face) 72%, var(--naut-3d-shade));\n  fill: var(--naut-wout);\n  stroke: var(--naut-wout);\n  stroke-width: 0.35;\n}\n.naut-3d-wall-in {\n  --naut-win: color-mix(in srgb, var(--naut-seg-face) 56%, var(--naut-3d-shade));\n  fill: var(--naut-win);\n  stroke: var(--naut-win);\n  stroke-width: 0.35;\n}\n.naut-3d-wall-cap {\n  fill: color-mix(in srgb, var(--naut-seg-face) 64%, var(--naut-3d-shade));\n  stroke: none;\n}\n.naut-3d-ridge-back {\n  fill: none;\n  stroke: color-mix(in srgb, var(--naut-seg-face) 74%, var(--naut-3d-shade));\n  stroke-width: 0.45;\n  stroke-linecap: round;\n  opacity: 0.48;\n  pointer-events: none;\n}\n.naut-3d-ridge {\n  fill: none;\n  stroke: color-mix(in srgb, var(--naut-seg-face) 62%, var(--naut-bg));\n  stroke-width: 0.72;\n  stroke-linecap: round;\n  opacity: 0.85;\n  pointer-events: none;\n}\n.naut-seg-3d.is-extruded {\n  transition: opacity .16s ease;\n}\n.naut-seg-3d.is-occluding {\n  opacity: 0.22;\n}\n.naut-seg-3d.is-hot .naut-3d-top,\n.naut-seg-3d.is-hot .naut-3d-flat {\n  filter: brightness(1.09);\n}\n.naut-seg-3d.is-hot .naut-3d-ridge {\n  stroke: var(--naut-bg);\n  stroke-width: 1.05;\n  opacity: 0.95;\n}\n.naut-now-stem {\n  stroke: var(--naut-now);\n  stroke-width: 1.3;\n  stroke-linecap: round;\n  opacity: 0.7;\n  pointer-events: none;\n}\n.naut-25d-ruler {\n  pointer-events: none;\n  opacity: 0.7;\n}\n.naut-25d-center-g,\n.naut-svg.is-25d .naut-center,\n.naut-svg.is-25d .naut-center-sub {\n  pointer-events: none;\n}\n.naut-25d-ruler-axis,\n.naut-25d-ruler-tick {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.85;\n}\n.naut-25d-ruler-lbl {\n  font-size: 7.5px;\n  fill: var(--naut-text-faint);\n  dominant-baseline: central;\n}\n.naut-25d-controls {\n  position: absolute;\n  top: 2px;\n  right: 4px;\n  z-index: 2;\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  padding: 1px;\n  border-radius: 99px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  opacity: 0.3;\n  transition: opacity .18s ease, border-color .15s ease;\n}\n.naut-svg-stage:hover .naut-25d-controls,\n.naut-svg-stage:focus-within .naut-25d-controls {\n  opacity: 0.96;\n}\n@media (hover: none), (pointer: coarse) {\n  .naut-25d-controls {\n    opacity: 0.9;\n  }\n  .naut-head .naut-playback {\n    opacity: 0.85;\n  }\n  .naut-embed-controls {\n    opacity: 0.92;\n  }\n  .naut-head button {\n    min-height: 28px;\n  }\n  .naut-row,\n  .naut-svg,\n  .naut-focus-svg,\n  .naut-head .naut-head-btn {\n    -webkit-touch-callout: none;\n    -webkit-user-select: none;\n    user-select: none;\n  }\n}\n.naut-25d-ctrl-btn {\n  padding: 1px 6px;\n  border: 0;\n  border-radius: 99px;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 10px;\n  line-height: 1.45;\n  cursor: pointer;\n  transition: background-color .14s ease, color .14s ease;\n}\n.naut-25d-ctrl-btn.is-step {\n  padding: 1px 5px;\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn.is-zoom-pct {\n  min-width: 34px;\n  text-align: center;\n}\n.naut-25d-ctrl-btn.is-transformed {\n  color: var(--naut-task);\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn.is-help {\n  width: 17px;\n  padding: 1px 0;\n  text-align: center;\n  font-weight: 600;\n}\n.naut-25d-ctrl-btn:hover,\n.naut-25d-ctrl-btn.is-active {\n  background: var(--naut-hover-bg);\n  color: var(--naut-task);\n}\n.naut-25d-ctrl-btn:disabled {\n  opacity: 0.32;\n  cursor: default;\n  pointer-events: none;\n}\n.naut-25d-help-pop {\n  position: absolute;\n  top: 28px;\n  right: 4px;\n  z-index: 4;\n  width: min(296px, calc(100% - 8px));\n  max-height: 260px;\n  overflow-y: auto;\n  padding: 10px 12px;\n  border-radius: 9px;\n  color: var(--naut-text);\n  font-size: 11.5px;\n  line-height: 1.5;\n  text-align: left;\n}\n.naut-embed {\n  margin-block: 12px;\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-embed-wrap {\n  position: relative;\n  display: inline-block;\n  width: 100%;\n  max-width: 340px;\n  margin: 0 auto;\n}\n.naut-embed-controls {\n  position: absolute;\n  top: 4px;\n  right: 4px;\n  display: flex;\n  gap: 4px;\n  opacity: 0.22;\n  transition: opacity .2s ease;\n  z-index: 2;\n}\n.naut-embed-wrap:hover .naut-embed-controls,\n.naut-embed-wrap:focus-within .naut-embed-controls {\n  opacity: 1;\n}\n.naut-embed-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  transition:\n    background-color .15s ease,\n    color .15s ease,\n    transform .14s var(--naut-ease);\n}\n.naut-embed-btn:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n  transform: scale(1.08);\n}\n.naut-embed-btn:active {\n  transform: scale(.92);\n}\n.naut-embed-btn.is-on {\n  color: var(--naut-task);\n}\n.naut-embed-btn svg {\n  width: 14px;\n  height: 14px;\n}\n.naut-embed .naut-hour {\n  pointer-events: none;\n}\n.naut-embed .naut-seg:not([role=link]) {\n  cursor: default;\n}\n.naut-embed [role=link]:focus-visible {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.14);\n}\n.naut-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 17;\n  stroke-linecap: round;\n}\n.naut-hour-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  stroke-linecap: butt;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-gap {\n  fill: none;\n  stroke-width: 17;\n  stroke-linecap: butt;\n  opacity: .42;\n  transition: opacity .16s ease-out, stroke-width .16s var(--naut-ease);\n}\n.naut-gap:hover {\n  opacity: .85;\n  stroke-width: 21;\n}\n.naut-hatch-stripe {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.4;\n}\n.naut-slot {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-opacity: 0;\n  stroke-width: 17;\n  stroke-linecap: butt;\n  pointer-events: stroke;\n  transition: stroke-opacity .16s ease-out, stroke-width .16s var(--naut-ease);\n}\n.naut-slot:hover {\n  stroke-opacity: .14;\n  stroke-width: 21;\n}\n.naut-slot.is-now:hover {\n  stroke-opacity: .24;\n}\n.naut-seg {\n  fill: none;\n  stroke: var(--naut-tone, var(--naut-task));\n  stroke-width: var(--naut-seg-w, 17);\n  stroke-linecap: butt;\n  cursor: pointer;\n  transition:\n    stroke-width .16s var(--naut-ease),\n    opacity .16s ease-out,\n    filter .16s ease-out;\n}\n.naut-done-event,\n.naut-seg.naut-expired-event {\n  opacity: 0.42;\n}\n.naut-seg.naut-alt {\n  filter: saturate(0.84) brightness(1.12);\n}\n.naut-seg.naut-worked {\n  opacity: 0.45;\n}\n.naut-hour {\n  font-size: 8px;\n  fill: var(--naut-text-muted);\n  opacity: 0.75;\n  text-anchor: middle;\n  dominant-baseline: middle;\n}\n.naut-log {\n  fill: var(--naut-text);\n  opacity: 0.7;\n}\n.naut-center {\n  font-size: 16px;\n  font-weight: 600;\n  fill: var(--naut-text);\n  text-anchor: middle;\n  dominant-baseline: central;\n}\n.naut-center-sub {\n  font-size: 9.5px;\n  font-weight: 500;\n  fill: var(--naut-text-muted);\n  text-anchor: middle;\n  dominant-baseline: central;\n}\n.naut-center-sub.is-over {\n  fill: var(--naut-prio);\n  font-weight: 600;\n}\n.naut-center-rev {\n  font-size: 9.5px;\n  font-weight: 600;\n  fill: var(--naut-review);\n  text-anchor: middle;\n  dominant-baseline: central;\n  cursor: help;\n}\n.naut-now {\n  stroke: var(--naut-now);\n  stroke-width: 1.1;\n  stroke-linecap: round;\n  opacity: 0.42;\n  pointer-events: none;\n}\n.naut-now-dot {\n  fill: var(--naut-now);\n  stroke: var(--naut-bg);\n  stroke-width: 1.75;\n  pointer-events: none;\n}\n.naut-now-halo {\n  fill: var(--naut-now);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.6s ease-out infinite;\n}\n.naut-ai,\n.naut-game,\n.naut-rev {\n  fill: none;\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.82;\n  transition: stroke-width .16s var(--naut-ease);\n}\n.naut-ai {\n  stroke: var(--naut-ai);\n}\n.naut-ai.is-live {\n  opacity: var(--naut-ai-live-op);\n  animation: naut-pomo-breathe 2.6s ease-in-out infinite;\n}\n.naut-ai-flow {\n  fill: none;\n  stroke: var(--naut-ai);\n  stroke-width: 4.1;\n  stroke-linecap: round;\n  stroke-dasharray: 0.16 0.84;\n  opacity: var(--naut-ai-flow-op);\n  pointer-events: none;\n  animation: naut-ai-flow 2.8s linear infinite;\n}\n.naut-ai-live-dot {\n  fill: var(--naut-ai);\n  stroke: var(--naut-bg);\n  stroke-width: 1.3;\n  pointer-events: none;\n}\n.naut-ai-live-halo {\n  fill: var(--naut-ai);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.4s ease-out infinite;\n}\n.naut-ai.is-live.is-hot,\n.naut-ai.is-live.is-pinned {\n  animation: none;\n  opacity: 1;\n}\n.naut-ai.is-hot ~ .naut-ai-flow,\n.naut-ai.is-pinned ~ .naut-ai-flow {\n  animation-play-state: paused;\n}\n.naut-game {\n  stroke: var(--naut-game);\n}\n.naut-rev {\n  stroke: var(--naut-review);\n}\n.naut-ai.is-hot,\n.naut-ai.is-pinned,\n.naut-game.is-hot,\n.naut-rev.is-hot {\n  stroke-width: 5;\n  opacity: 1;\n}\n.naut-hit {\n  fill: none;\n  stroke: transparent;\n  stroke-width: 9;\n  stroke-linecap: round;\n  pointer-events: stroke;\n}\n.naut-hit.is-clickable {\n  cursor: pointer;\n}\n.naut-off {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 3;\n  stroke-dasharray: 2 5;\n  stroke-linecap: round;\n}\n.naut-handle {\n  fill: var(--naut-bg);\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.6;\n  opacity: 0.85;\n  cursor: grab;\n  touch-action: none;\n  pointer-events: none;\n  transition:\n    stroke .15s,\n    stroke-width .15s var(--naut-ease),\n    opacity .15s;\n}\n.naut-handle-hit {\n  fill: transparent;\n  stroke: none;\n  cursor: grab;\n  touch-action: none;\n}\n.naut-handle-g:hover .naut-handle {\n  stroke: var(--naut-accent);\n  stroke-width: 2.5;\n  opacity: 1;\n}\n.naut-handle-label {\n  font-size: 10px;\n  font-weight: 600;\n  fill: var(--naut-text);\n  text-anchor: middle;\n  pointer-events: none;\n}\n.naut-seg:hover,\n.naut-seg.is-hot {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.08) drop-shadow(0 1px 4px rgba(0, 0, 0, .18));\n}\n.naut-seg.is-hot {\n  opacity: 1;\n}\n.naut-row.is-hot {\n  background: var(--naut-hover-bg);\n}\n.naut-list {\n  margin-top: 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-sec {\n  margin: 10px 0 4px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  text-transform: uppercase;\n  letter-spacing: 0.05em;\n}\n.naut-sec-ai {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n}\n.naut-row {\n  display: flex;\n  gap: 8px;\n  padding: 3px 6px;\n  border-radius: 0 4px 4px 0;\n  border-left: 3px solid var(--naut-tone, transparent);\n  cursor: pointer;\n  transition: background-color .12s ease-out;\n}\n.naut-row.is-upnext {\n  cursor: default;\n}\n.naut-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-st-dot {\n  flex: none;\n  width: 1.1em;\n  text-align: center;\n  font-size: .85em;\n  line-height: 1.4;\n  color: var(--naut-tone, var(--naut-task));\n  opacity: .85;\n  user-select: none;\n  cursor: pointer;\n  transition: transform .12s ease-out, opacity .12s ease-out;\n}\n.naut-st-dot:hover {\n  opacity: 1;\n  transform: scale(1.18);\n}\n.naut-time {\n  min-width: 3.6em;\n  flex: none;\n  white-space: nowrap;\n  color: var(--naut-text-muted);\n}\n.naut-label {\n  flex: 1;\n}\n.naut-dur {\n  flex: none;\n  color: var(--naut-text-faint);\n}\n.naut-row.is-over {\n  border-left-color: var(--naut-prio);\n  color: var(--naut-prio);\n}\n.naut-row.is-done {\n  color: var(--naut-text-muted);\n}\n.naut-row.is-untimed .naut-dur {\n  color: var(--naut-text-faint);\n  font-style: italic;\n}\n.naut-row.is-susp {\n  border-left-color: var(--naut-tone, var(--naut-text-faint));\n  color: var(--naut-text-muted);\n}\n.naut-row.is-continuation {\n  border-left-color: var(--naut-ai);\n}\n.naut-cont-progress {\n  color: var(--naut-text-muted);\n}\n.naut-row.naut-ai-row {\n  border-left-color: var(--naut-ai);\n  cursor: pointer;\n}\n.naut-row.naut-ai-row .naut-dur {\n  color: color-mix(in srgb, var(--naut-ai) 78%, var(--naut-text));\n  font-weight: 600;\n}\n.naut-row.is-doing .naut-time::before {\n  content: "";\n  display: inline-block;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  margin-right: 4px;\n  vertical-align: 1px;\n  background: var(--naut-tone, var(--naut-task));\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-row.is-upnext {\n  border-left: 0;\n  border-radius: 4px;\n  padding-left: 4px;\n}\n.naut-row.is-upnext.is-doing .naut-time::before {\n  display: none;\n}\n.naut-row.is-upnext.is-doing .naut-st-dot {\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-sec-pinned {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-pin-clear {\n  padding: 0 5px;\n  height: auto;\n  border: 0;\n  border-radius: 4px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  text-transform: none;\n  letter-spacing: normal;\n  color: var(--naut-text-faint);\n  cursor: pointer;\n  opacity: 0.75;\n  transition:\n    opacity .15s ease,\n    color .15s ease,\n    background-color .15s ease;\n}\n.naut-pin-clear:hover {\n  opacity: 1;\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-pin-group {\n  margin: 2px 0 8px;\n  padding: 3px 4px;\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--naut-bg-2) 65%, transparent);\n  border: 1px solid color-mix(in srgb, var(--naut-border) 75%, transparent);\n}\n.naut-proj-head {\n  cursor: pointer;\n  user-select: none;\n}\n.naut-proj-note {\n  font-size: .78em;\n  color: var(--naut-text-muted);\n  padding: 2px 4px 4px;\n}\n.naut-ai-week {\n  display: flex;\n  gap: 4px;\n  height: 44px;\n  margin: 6px 4px 2px;\n}\n.naut-ai-col {\n  flex: 1;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  align-items: stretch;\n}\n.naut-ai-bar {\n  display: flex;\n  flex-direction: column-reverse;\n  gap: 1px;\n  overflow: hidden;\n  opacity: 0.45;\n  border-radius: 3px 3px 0 0;\n  transform-origin: bottom;\n  transition: opacity .15s;\n}\n.naut-ai-part {\n  flex: 1 0 0;\n  min-height: 1px;\n}\n.naut-ai-col.is-cur .naut-ai-bar,\n.naut-ai-col:hover .naut-ai-bar {\n  opacity: 1;\n}\n.naut-ai-day {\n  font-size: 9px;\n  text-align: center;\n  color: var(--naut-text-faint);\n  margin-top: 2px;\n}\n.naut-ai-badge {\n  flex: none;\n  font-size: .8em;\n  color: color-mix(in srgb, var(--naut-ai) 70%, var(--naut-text));\n  margin-left: 4px;\n  cursor: pointer;\n}\n.naut-ai-badge:hover {\n  text-decoration: underline;\n}\n.naut-ai-badge.is-weak {\n  opacity: .45;\n}\n.naut-review-row {\n  border-left-color: var(--naut-text-faint);\n}\n.naut-dayrev {\n  border-left-color: var(--naut-border);\n}\n.naut-dayrev .naut-time {\n  min-width: 4.2em;\n}\n.naut-dayrev.is-compared {\n  border-left-color: var(--naut-task);\n}\n.naut-dayrev.is-compared .naut-time {\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-dayrev.is-over-est .naut-time {\n  color: var(--naut-orange);\n}\n.naut-dayrev.is-live {\n  border-left-color: var(--naut-task);\n}\n.naut-dayrev.is-live .naut-time::before {\n  content: "";\n  display: inline-block;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  margin-right: 4px;\n  vertical-align: 1px;\n  background: var(--naut-task);\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-dayrev.is-paused {\n  border-left-color: color-mix(in srgb, var(--naut-task) 45%, transparent);\n}\n.naut-dayrev.is-no-estimate {\n  border-left-color: var(--naut-ai);\n}\n.naut-dayrev.is-not-started .naut-label,\n.naut-dayrev.is-not-tracked .naut-label {\n  color: var(--naut-text-muted);\n}\n.status-bar-item.naut-status {\n  font-variant-numeric: tabular-nums;\n  transition: color .3s ease;\n}\n.status-bar-item.naut-status.is-warning {\n  color: var(--naut-orange);\n}\n.status-bar-item.naut-status.is-overdue {\n  color: var(--naut-error);\n}\n.status-bar-item.naut-status.is-forgotten {\n  color: var(--naut-error);\n  font-weight: 600;\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-pomo {\n  margin: 6px 0 4px;\n  padding: 5px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--naut-border);\n  background: color-mix(in srgb, var(--naut-bg-2) 55%, transparent);\n}\n.naut-pomo.is-active {\n  border-color: color-mix(in srgb, var(--naut-pomo) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pomo) 7%, transparent);\n}\n.naut-pomo-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--naut-font-sm);\n}\n.naut-pomo-ico {\n  flex: none;\n  line-height: 1;\n}\n.naut-pomo-presets {\n  display: inline-flex;\n  gap: 2px;\n  padding: 1px;\n  border-radius: 6px;\n  background: var(--naut-border);\n}\n.naut-pomo-presets button.naut-pomo-pill {\n  height: 21px;\n  padding: 0 7px;\n  border: 0;\n  border-radius: 5px;\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-pomo-presets button.naut-pomo-pill:hover {\n  color: var(--naut-text);\n}\n.naut-pomo-presets button.naut-pomo-pill.is-on {\n  background: var(--naut-bg);\n  color: var(--naut-pomo);\n  font-weight: 600;\n}\n.naut-pomo-custom {\n  width: 4.2em;\n  height: 22px;\n  padding: 0 5px;\n  font-size: var(--naut-font-xs);\n  text-align: center;\n}\n.naut-pomo-row button.naut-pomo-btn {\n  height: 22px;\n  padding: 0 8px;\n  font-size: var(--naut-font-xs);\n  box-shadow: none;\n  cursor: pointer;\n}\n.naut-pomo-row button.naut-pomo-btn.is-start {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 22px;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--naut-text);\n  opacity: 0.82;\n  transition:\n    opacity .12s ease-out,\n    transform .12s var(--naut-ease),\n    background-color .12s ease-out;\n}\n.naut-pomo-row button.naut-pomo-btn.is-start:hover {\n  opacity: 1;\n  background: var(--naut-hover-bg);\n}\n.naut-pomo-row button.naut-pomo-btn.is-start:active {\n  transform: scale(.9);\n}\n.naut-pomo-row button.naut-pomo-btn.is-start svg {\n  width: 12px;\n  height: 12px;\n  fill: currentColor;\n  stroke: currentColor;\n  stroke-width: 1.5;\n}\n.naut-pomo-count {\n  margin-left: auto;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-pomo);\n  opacity: 0.85;\n  cursor: help;\n}\n.naut-pomo-cd {\n  font-weight: 700;\n  color: var(--naut-pomo);\n}\n.naut-pomo-end {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n}\n.naut-pomo-task {\n  flex: 1;\n  min-width: 0;\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n}\n.naut-pomo-task:hover {\n  text-decoration: underline;\n}\n.naut-pomo-task.is-static {\n  cursor: default;\n}\n.naut-pomo-task.is-static:hover {\n  text-decoration: none;\n}\n.naut-pomo.is-active .naut-pomo-btn {\n  margin-left: auto;\n}\n.naut-pomo-prog {\n  height: 3px;\n  margin-top: 5px;\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--naut-pomo) 16%, transparent);\n  overflow: hidden;\n}\n.naut-pomo-fill {\n  height: 100%;\n  border-radius: 2px;\n  background: var(--naut-pomo);\n  transition: width .4s linear;\n}\n.naut-pomo-hist {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 2.5;\n  stroke-linecap: round;\n  opacity: 0.42;\n  transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out;\n}\n.naut-pomo-hist.is-hot {\n  stroke-width: 4;\n  opacity: 0.92;\n}\n.naut-pomo-elapsed {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 3.5;\n  stroke-linecap: round;\n  opacity: 0.92;\n  transition: stroke-width .16s var(--naut-ease);\n  animation: naut-pomo-breathe 2.8s ease-in-out infinite;\n}\n.naut-pomo-elapsed.is-hot {\n  stroke-width: 4.5;\n  animation: none;\n  opacity: 1;\n}\n.naut-pomo-plan {\n  fill: none;\n  stroke: var(--naut-pomo);\n  stroke-width: 2.8;\n  stroke-dasharray: 4 3.5;\n  stroke-linecap: round;\n  opacity: var(--naut-pomo-plan-op);\n  transition: stroke-width .16s var(--naut-ease), opacity .16s ease-out;\n  animation: naut-dash-flow 2.4s linear infinite;\n}\n.naut-pomo-plan.is-hot {\n  stroke-width: 4;\n  opacity: 0.9;\n  animation: none;\n}\n.naut-pomo-now-dot {\n  fill: var(--naut-pomo);\n  stroke: var(--naut-bg);\n  stroke-width: 1.4;\n  pointer-events: none;\n}\n.naut-pomo-now-halo {\n  fill: var(--naut-pomo);\n  opacity: 0;\n  pointer-events: none;\n  transform-box: fill-box;\n  transform-origin: center;\n  animation: naut-pulse 2.4s ease-out infinite;\n}\n.naut-pomo-end-dot {\n  fill: var(--naut-bg);\n  stroke: var(--naut-pomo);\n  stroke-width: 1.6;\n  cursor: pointer;\n}\n.naut-head .naut-head-btn.is-on {\n  color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 14%, transparent);\n}\n.naut-head .naut-head-btn[data-mode=active].is-on {\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-task) 45%, transparent);\n}\n.naut-head .naut-head-btn[data-mode=on].is-on {\n  background: color-mix(in srgb, var(--naut-task) 24%, transparent);\n  font-weight: 600;\n}\n.naut-svg.has-labels {\n  max-width: 680px;\n}\n.naut-seg.naut-alt:hover,\n.naut-seg.naut-alt.is-hot {\n  stroke-width: var(--naut-seg-hw, 21);\n  filter: brightness(1.1) drop-shadow(0 1px 4px rgba(0, 0, 0, .18));\n  opacity: 1;\n}\n.naut-seg-dots {\n  fill: none;\n  stroke-width: var(--naut-seg-dw, 14);\n  stroke-linecap: butt;\n  pointer-events: none;\n}\n.naut-prog-dot {\n  fill: var(--naut-bg);\n  opacity: 0.72;\n}\n.naut-label-group {\n  cursor: pointer;\n}\n.naut-link-line {\n  fill: none;\n  stroke: var(--naut-tone, var(--naut-task));\n  stroke-width: 0.9;\n  stroke-dasharray: 2.5 2.5;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  opacity: 0.30;\n  transition:\n    opacity .18s,\n    stroke-width .15s,\n    stroke-dasharray .18s;\n}\n.naut-label-box {\n  fill: none;\n  stroke: var(--naut-interactive);\n  stroke-width: 1;\n  stroke-dasharray: 2 2;\n  pointer-events: none;\n}\n.naut-link-dot {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.48;\n  transition: opacity .18s, transform .18s;\n}\n.naut-label-body {\n  transition: transform .18s cubic-bezier(.175, .885, .32, 1.275), opacity .15s;\n}\n.naut-label-bar {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.72;\n  transition: opacity .15s;\n}\n.naut-label-text {\n  font-size: var(--naut-lbl-fs, 10.5px);\n  font-weight: 500;\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 40%, var(--naut-text));\n  transition: fill .15s, opacity .15s;\n  user-select: none;\n}\n.naut-label-dur {\n  font-size: var(--naut-lbl-dur-fs, 9px);\n  font-weight: 400;\n  fill: var(--naut-text-muted);\n}\n.naut-label-meta {\n  font-size: var(--naut-lbl-meta-fs, 8.6px);\n  fill: var(--naut-text-muted);\n  opacity: 0.88;\n  transition: fill .15s, opacity .15s;\n  user-select: none;\n}\n.naut-label-group.is-done .naut-label-body {\n  opacity: 0.62;\n}\n.naut-label-group.is-done .naut-label-bar {\n  opacity: 0.45;\n}\n.naut-label-group.is-done .naut-label-text {\n  text-decoration: line-through;\n}\n.naut-label-group.is-done .naut-link-line,\n.naut-label-group.is-done .naut-link-dot {\n  opacity: 0.22;\n}\n.naut-label-group.is-done:hover .naut-label-text,\n.naut-label-group.is-done.is-hot .naut-label-text {\n  text-decoration: none;\n}\n.naut-label-group:hover .naut-link-line,\n.naut-label-group.is-hot .naut-link-line {\n  stroke-dasharray: none;\n  stroke-width: 1.5;\n  opacity: 0.92;\n}\n.naut-label-group:hover .naut-link-dot,\n.naut-label-group.is-hot .naut-link-dot {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-bar,\n.naut-label-group.is-hot .naut-label-bar {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-body,\n.naut-label-group.is-hot .naut-label-body {\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-text,\n.naut-label-group.is-hot .naut-label-text {\n  fill: var(--naut-tone, var(--naut-task));\n  font-weight: 600;\n  opacity: 1;\n}\n.naut-label-group:hover .naut-label-meta,\n.naut-label-group.is-hot .naut-label-meta {\n  opacity: 1;\n}\n.naut-label-group.is-right:hover .naut-label-body,\n.naut-label-group.is-right.is-hot .naut-label-body {\n  transform: translateX(3px);\n}\n.naut-label-group.is-left:hover .naut-label-body,\n.naut-label-group.is-left.is-hot .naut-label-body {\n  transform: translateX(-3px);\n}\n.naut-svg.is-25d.is-25d-moving .naut-label-text,\n.naut-svg.is-25d.is-25d-moving .naut-label-meta {\n  opacity: 0;\n  pointer-events: none;\n}\n.naut-collapsed-bar {\n  margin: 6px 0 4px;\n  padding: 6px 10px;\n  border: 1px dashed var(--naut-border);\n  border-radius: 6px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  text-align: center;\n  cursor: pointer;\n}\n.naut-collapsed-bar:hover {\n  color: var(--naut-text);\n  border-color: var(--naut-text-faint);\n}\n.naut-mirror-tag {\n  display: inline-block;\n  margin-left: 4px;\n  font-size: 0.8em;\n  color: var(--naut-text-faint);\n  vertical-align: baseline;\n}\n\n/* src/styles/views/focus.css */\n.naut-focus-headline {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 6px 0 2px;\n  padding: 5px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n  background: color-mix(in srgb, var(--naut-bg-2) 60%, transparent);\n  font-size: var(--naut-font-xs);\n}\n.naut-focus-hl-dot {\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--naut-tone, var(--naut-task));\n}\n.naut-focus-hl-text {\n  flex: 1;\n  min-width: 0;\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-focus-hl-text.is-clickable {\n  cursor: pointer;\n}\n.naut-focus-hl-text.is-clickable:hover {\n  text-decoration: underline;\n}\n.naut-focus-hl-badge {\n  flex: none;\n  color: var(--naut-text-muted);\n  font-weight: 600;\n}\n.naut-focus-hl-win {\n  flex: none;\n  color: var(--naut-text-faint);\n}\n.naut-focus-back-btn {\n  flex: none;\n  padding: 1px 6px;\n  border-radius: 4px;\n  border: 1px solid var(--naut-border);\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n  transition:\n    color .15s ease,\n    border-color .15s ease,\n    background-color .15s ease;\n}\n.naut-focus-back-btn:hover {\n  color: var(--naut-text);\n  border-color: var(--naut-text-faint);\n  background: var(--naut-hover-bg);\n}\n.naut-focus-stage {\n  position: relative;\n  width: 100%;\n}\n.naut-hover + .naut-focus-stage {\n  margin-top: 4px;\n}\n.naut-focus-morph-canvas {\n  position: absolute;\n  top: 0;\n  left: 50%;\n  transform: translateX(-50%);\n  pointer-events: none;\n  z-index: 3;\n}\n.naut-focus-svg {\n  max-width: 100%;\n  width: 100%;\n}\n.naut-focus-axis-base {\n  stroke: var(--naut-border);\n  stroke-width: 0.9;\n  pointer-events: none;\n}\n.naut-focus-grid-line {\n  stroke: var(--naut-border);\n  stroke-width: 0.7;\n  opacity: 0.55;\n  pointer-events: none;\n}\n.naut-focus-grid-line.is-hour {\n  stroke-width: 0.9;\n  opacity: 0.85;\n}\n.naut-focus-tick {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.8;\n  opacity: 0.45;\n  pointer-events: none;\n}\n.naut-focus-axis-lbl {\n  font-size: 9.5px;\n  fill: var(--naut-text-faint);\n  text-anchor: middle;\n  dominant-baseline: central;\n  pointer-events: none;\n}\n.naut-focus-axis-lbl.is-hour {\n  fill: var(--naut-text-muted);\n  font-weight: 600;\n}\n.naut-focus-track {\n  fill: color-mix(in srgb, var(--naut-bg-2) 72%, var(--naut-border));\n  stroke: var(--naut-border);\n  stroke-width: 0.75;\n}\n.naut-focus-spotlight {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.78;\n  pointer-events: none;\n}\n.naut-seg-3d.is-focus-dim,\n.naut-focus-bar.is-focus-dim,\n.naut-ai.is-focus-dim {\n  opacity: 0.3;\n  transition: opacity .15s ease;\n}\n.naut-seg-3d.is-focus-dim:hover,\n.naut-focus-bar.is-focus-dim:hover,\n.naut-ai.is-focus-dim:hover {\n  opacity: 0.85;\n}\n.naut-focus-off {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1.5;\n  stroke-dasharray: 2 4;\n  opacity: 0.7;\n  pointer-events: none;\n}\n.naut-focus-gap {\n  opacity: 0.46;\n  transition: opacity .15s ease;\n}\n.naut-focus-gap:hover {\n  opacity: 0.85;\n}\n.naut-focus-slot {\n  fill: var(--naut-task);\n  fill-opacity: 0;\n  cursor: pointer;\n  transition: fill-opacity .15s ease;\n}\n.naut-focus-slot:hover {\n  fill-opacity: 0.14;\n}\n.naut-focus-slot.is-now:hover {\n  fill-opacity: 0.24;\n}\n.naut-focus-bar {\n  fill: var(--naut-tone, var(--naut-task));\n  cursor: pointer;\n  transition: opacity .15s ease, filter .15s ease;\n}\n.naut-focus-bar.is-worked {\n  opacity: 0.45;\n}\n.naut-focus-bar.is-done {\n  opacity: 0.56;\n}\n.naut-focus-bar:hover,\n.naut-focus-bar.is-hot {\n  opacity: 1;\n  filter: brightness(1.08);\n}\n.naut-focus-now-line {\n  stroke: var(--naut-now);\n  stroke-width: 1.1;\n  stroke-dasharray: 2.5 2.5;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-focus-now-pill {\n  fill: var(--naut-now);\n  pointer-events: none;\n}\n.naut-focus-now-text {\n  font-size: 9.5px;\n  font-weight: 600;\n  fill: var(--naut-bg);\n  text-anchor: middle;\n  dominant-baseline: central;\n  pointer-events: none;\n}\n.naut-focus-card {\n  cursor: pointer;\n}\n.naut-focus-card-bg {\n  fill: color-mix(in srgb, var(--naut-bg-2) 78%, var(--naut-bg));\n  stroke: var(--naut-border);\n  stroke-width: 0.7;\n  transition: stroke .15s ease, fill .15s ease;\n}\n.naut-focus-card-span {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.55;\n  pointer-events: none;\n  transition: opacity .15s ease;\n}\n.naut-focus-card.is-current .naut-focus-card-bg {\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 9%, var(--naut-bg));\n  stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 45%, var(--naut-border));\n}\n.naut-focus-card.is-hero .naut-focus-card-bg {\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 11%, var(--naut-bg));\n  stroke: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 48%, var(--naut-border));\n}\n.naut-focus-card.is-context .naut-focus-card-body {\n  opacity: 0.72;\n}\n.naut-focus-card.is-past .naut-focus-card-body {\n  opacity: 0.62;\n}\n.naut-focus-card.is-done .naut-label-text {\n  text-decoration: line-through;\n}\n.naut-focus-card:hover .naut-focus-card-body,\n.naut-focus-card.is-hot .naut-focus-card-body {\n  opacity: 1;\n}\n.naut-focus-card:hover .naut-focus-card-bg,\n.naut-focus-card.is-hot .naut-focus-card-bg {\n  stroke: var(--naut-tone, var(--naut-task));\n}\n.naut-focus-card:hover .naut-focus-card-span,\n.naut-focus-card.is-hot .naut-focus-card-span {\n  opacity: 0.9;\n}\n.naut-focus-card:hover .naut-link-line,\n.naut-focus-card.is-hot .naut-link-line {\n  stroke-dasharray: none;\n  stroke-width: 1.4;\n  opacity: 0.92;\n}\n.naut-focus-card:hover .naut-label-text,\n.naut-focus-card.is-hot .naut-label-text {\n  fill: var(--naut-tone, var(--naut-task));\n  font-weight: 600;\n}\n.naut-focus-card .naut-label-text {\n  font-size: 11.5px;\n}\n.naut-focus-card-badge {\n  font-size: 10.5px;\n  font-weight: 600;\n  fill: var(--naut-tone, var(--naut-task));\n  user-select: none;\n}\n.naut-focus-card-meta {\n  font-size: 9.8px;\n  fill: var(--naut-text-muted);\n  user-select: none;\n}\n.naut-focus-card-goal {\n  font-size: 9.5px;\n  fill: var(--naut-text-muted);\n  user-select: none;\n}\n.naut-focus-prog-track {\n  fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 18%, transparent);\n}\n.naut-focus-prog-fill {\n  fill: var(--naut-tone, var(--naut-task));\n  opacity: 0.88;\n}\n.naut-focus-more-btn {\n  display: block;\n  width: 100%;\n  margin: 6px 0 4px;\n  padding: 5px 8px;\n  border-radius: 6px;\n  border: 1px dashed var(--naut-border);\n  background: transparent;\n  box-shadow: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  text-align: center;\n  cursor: pointer;\n  transition:\n    color .15s ease,\n    border-color .15s ease,\n    background-color .15s ease;\n}\n.naut-focus-more-btn:hover {\n  color: var(--naut-text);\n  border-color: var(--naut-text-faint);\n  background: var(--naut-hover-bg);\n}\n\n/* src/styles/views/editor.css */\n.naut-main-slider {\n  display: block;\n  max-width: 240px;\n  margin: 0 0 3px;\n  text-indent: 0;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint));\n  --slider-thumb-width: 7px;\n  --slider-thumb-height: 7px;\n  --slider-thumb-radius: 50%;\n  --slider-thumb-y: 1.5px;\n  --slider-track-height: 2px;\n  --slider-thumb-border-width: 1.5px;\n  --slider-thumb-border-color: var(--naut-ms);\n  animation: naut-prog-in .3s ease-out both;\n}\n.naut-ms-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  line-height: 1.4;\n  transition: color .2s ease;\n}\n.naut-ms-row + .naut-ms-row {\n  margin-top: 2px;\n}\n.naut-ms-row:hover,\n.naut-ms-row:focus-within {\n  color: var(--naut-text-muted);\n  --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 45%, var(--naut-text-muted));\n}\n.naut-ms-name {\n  flex: 0 1 auto;\n  max-width: 40%;\n}\n.naut-main-slider input.naut-ms-range {\n  flex: 1;\n  min-width: 80px;\n  height: 2px;\n  margin: 0;\n  padding: 4px 0;\n  box-sizing: content-box;\n  border-radius: 1px;\n  -webkit-appearance: none;\n  appearance: none;\n  cursor: pointer;\n  background:\n    linear-gradient(\n      to right,\n      var(--naut-ms) var(--v, 0%),\n      color-mix(in srgb, var(--naut-text-faint) 30%, transparent) var(--v, 0%)) content-box;\n}\n.naut-main-slider input.naut-ms-range::-webkit-slider-thumb {\n  -webkit-appearance: none;\n  width: 7px;\n  height: 7px;\n  margin-top: 1.5px;\n  border-radius: 50%;\n  background: var(--naut-bg);\n  border: 1.5px solid var(--naut-ms);\n  box-shadow: 0 0 0 1.5px var(--naut-bg);\n  transition: transform .15s ease;\n}\n.naut-main-slider input.naut-ms-range:hover::-webkit-slider-thumb {\n  transform: scale(1.25);\n}\n.naut-main-slider input.naut-ms-range:active::-webkit-slider-thumb {\n  transform: scale(1.45);\n}\n.naut-ms-val {\n  flex: none;\n  width: 2.6em;\n  text-align: right;\n  font-size: .92em;\n  font-variant-numeric: tabular-nums;\n}\n.naut-ms-done {\n  color: var(--naut-text-faint);\n}\n.cm-line > .naut-main-slider + br {\n  display: none;\n}\n.naut-prio-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 1.45em;\n  height: 1.45em;\n  padding: 0 0.28em;\n  border-radius: 3.5px;\n  color: #fff;\n  font-size: 0.75em;\n  font-weight: 700;\n  line-height: 1;\n  vertical-align: 0.08em;\n  text-shadow: 0 0.5px 0 rgba(0, 0, 0, .14);\n  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .12);\n  user-select: none;\n}\n.naut-prio-badge.is-prio-a {\n  background: var(--naut-prio-a);\n}\n.naut-prio-badge.is-prio-b {\n  background: var(--naut-prio-b);\n}\n.naut-prio-badge.is-prio-c {\n  background: var(--naut-prio-c);\n}\n.cm-line .naut-prio-badge {\n  cursor: pointer;\n}\n.cm-line .naut-prio-badge.is-attached,\n.markdown-reading-view .naut-prio-badge.is-attached {\n  margin-left: 0.22em;\n}\n.naut-prio-raw {\n  font-family: var(--naut-font-mono);\n  font-weight: 600;\n  border-radius: 3px;\n  padding: 0 1px;\n}\n.naut-prio-raw.is-prio-a {\n  color: var(--naut-prio-a);\n  background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent);\n}\n.naut-prio-raw.is-prio-b {\n  color: var(--naut-prio-b);\n  background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent);\n}\n.naut-prio-raw.is-prio-c {\n  color: var(--naut-prio-c);\n  background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent);\n}\n.naut-row .naut-prio-badge,\n.naut-st-row .naut-prio-badge {\n  margin-right: 5px;\n  border-radius: 3px;\n  min-width: 1.38em;\n  height: 1.38em;\n}\n.naut-row.is-done .naut-prio-badge {\n  opacity: 0.65;\n}\n.markdown-reading-view .naut-block-id-hidden,\n.markdown-preview-view .naut-block-id-hidden,\n.cm-line .naut-block-id-hidden,\nspan.naut-block-id-hidden {\n  display: none;\n}\n\n/* src/styles/views/review.css */\n.naut-rev-linkbtn {\n  margin-top: 6px;\n  padding: 3px 9px;\n  font-size: var(--naut-font-xs);\n}\n.naut-rev-root {\n  width: 100%;\n  box-sizing: border-box;\n  container-type: inline-size;\n  container-name: naut-rev;\n  padding: 14px 20px 32px;\n  overflow: auto;\n  max-width: 1240px;\n  margin: 0 auto;\n}\n.naut-rev-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 10px;\n  padding-bottom: 12px;\n  border-bottom: 1px solid var(--naut-border);\n  margin-bottom: 16px;\n}\n.naut-rev-title {\n  font-size: 16px;\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-rev-pro-pill {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  padding: 2px 9px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  cursor: pointer;\n  transition:\n    border-color .15s,\n    color .15s,\n    background-color .15s;\n}\n.naut-rev-pro-pill:hover {\n  border-color: var(--naut-text-faint);\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-rev-pro-pill.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 44%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg-2));\n  font-weight: 600;\n}\n.naut-rev-pro-pill.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 500;\n}\n.naut-rev-nav {\n  display: inline-flex;\n  gap: 4px;\n}\n.naut-rev-nav button,\n.naut-rev-actions button {\n  height: 26px;\n  padding: 0 9px;\n  font-size: var(--naut-font-xs);\n  cursor: pointer;\n}\n.naut-rev-range {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-left: auto;\n  align-items: center;\n}\n.naut-rev-icon-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  min-width: 28px;\n  padding: 0;\n}\n.naut-rev-icon-btn svg {\n  width: 13px;\n  height: 13px;\n}\n.naut-rev-more-btn {\n  min-width: 28px;\n  font-weight: 700;\n}\n.naut-rev-range-seg {\n  flex-wrap: wrap;\n}\n.naut-rev-tl-card {\n  margin-bottom: 14px;\n  padding: 8px 12px 6px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-rev-tl-card.is-hidden {\n  display: none;\n}\n.naut-rev-tl-card .naut-ov-tl-foot {\n  margin-bottom: 0;\n  margin-top: 2px;\n}\n.naut-rev-kpis {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 10px;\n  margin-bottom: 14px;\n}\n.naut-rev-kpis.is-cols-2 {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n.naut-rev-kpis.is-cols-3 {\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n}\n.naut-rev-kpi {\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 9px;\n  background: var(--naut-bg-2);\n}\n.naut-rev-kpi.is-warn {\n  border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border));\n}\n.naut-rev-kpi.is-ok {\n  border-color: color-mix(in srgb, var(--naut-kw-done) 45%, var(--naut-border));\n}\n.naut-rev-kpi-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.naut-rev-kpi-k {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-rev-kpi-v {\n  font-size: 20px;\n  font-weight: 700;\n  color: var(--naut-text);\n  font-variant-numeric: tabular-nums;\n  margin: 2px 0;\n}\n.naut-rev-kpi-s {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-faint);\n  line-height: 1.4;\n}\n.naut-rev-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);\n  gap: 12px;\n  align-items: start;\n}\n.naut-rev-side-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.naut-rev-card.is-wide {\n  grid-column: 1 / -1;\n}\n.naut-rev-subh-row .naut-rev-subh {\n  margin: 0;\n}\n.naut-rev-proj-list {\n  display: grid;\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content;\n  row-gap: 4px;\n  column-gap: 10px;\n  margin-bottom: 10px;\n}\n.naut-rev-proj-list.has-delta,\n.naut-rev-proj-list.has-board {\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content max-content;\n}\n.naut-rev-proj-list.has-delta.has-board {\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content max-content max-content;\n}\n.naut-rev-proj-row {\n  grid-column: 1 / -1;\n  display: grid;\n  grid-template-columns: minmax(104px, 148px) minmax(72px, 1fr) max-content;\n  grid-template-columns: subgrid;\n  align-items: center;\n  padding: 5px 8px;\n  margin: 0 -8px;\n  border-radius: 6px;\n  font-size: var(--naut-font-xs);\n  transition: background-color .12s ease;\n}\n.naut-rev-proj-row.is-link {\n  cursor: pointer;\n}\n.naut-rev-proj-row.is-link:hover {\n  background: var(--naut-bg-2);\n}\n.naut-rev-proj-row.is-link:hover .naut-rev-proj-name {\n  color: var(--naut-task);\n}\n.naut-rev-proj-name-wrap {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n.naut-rev-proj-name {\n  font-weight: 600;\n  color: var(--naut-text);\n  min-width: 0;\n}\n.naut-rev-proj-prio {\n  flex: none;\n  font-size: 9.5px;\n  font-weight: 700;\n  line-height: 1.3;\n  padding: 0 4px;\n  border-radius: 4px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n}\n.naut-rev-proj-prio.is-a {\n  color: var(--naut-main);\n  border-color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-main) 10%, var(--naut-bg));\n}\n.naut-rev-proj-prio.is-b {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg));\n}\n.naut-rev-proj-prio.is-c {\n  color: var(--naut-task);\n  border-color: color-mix(in srgb, var(--naut-task) 45%, var(--naut-border));\n}\n.naut-rev-proj-pin {\n  flex: none;\n  font-size: 10px;\n  color: var(--naut-orange);\n}\n.naut-rev-proj-track {\n  min-width: 0;\n  height: 10px;\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  overflow: hidden;\n}\n.naut-rev-proj-fill {\n  height: 100%;\n  display: flex;\n  gap: 1px;\n  border-radius: 999px;\n  overflow: hidden;\n}\n.naut-rev-proj-seg {\n  height: 100%;\n  min-width: 2px;\n}\n.naut-rev-proj-stat {\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n  text-align: right;\n  justify-self: end;\n}\n.naut-rev-proj-delta-cell {\n  display: inline-flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n.naut-rev-root button.naut-rev-proj-board-btn {\n  min-height: 22px;\n  height: 22px;\n  padding: 0 8px;\n  font-size: 11px;\n  opacity: 0.78;\n  justify-self: end;\n}\n.naut-rev-proj-row:hover .naut-rev-proj-board-btn,\n.naut-rev-proj-board-btn:focus-visible {\n  opacity: 1;\n}\n@media (hover: none), (pointer: coarse) {\n  .naut-rev-root button.naut-rev-proj-board-btn {\n    opacity: 0.92;\n  }\n}\n.naut-rev-section {\n  margin-top: 12px;\n  padding-top: 10px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-rev-thread-ex {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n}\n.naut-rev-svg-rhythm {\n  width: 100%;\n  max-width: 720px;\n  height: auto;\n  display: block;\n}\n.naut-rev-sig-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 7px 10px;\n  border: 1px solid var(--naut-border);\n  border-left: 3px solid var(--naut-task);\n  border-radius: 7px;\n  background: var(--naut-bg-2);\n}\n.naut-rev-sig-row + .naut-rev-sig-row {\n  margin-top: 6px;\n}\n.naut-rev-sig-row.is-warn {\n  border-left-color: var(--naut-main);\n}\n.naut-rev-sig-main {\n  min-width: 0;\n  flex: 1;\n}\n.naut-rev-sig-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-shrink: 0;\n}\n.naut-rev-sig-t {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-rev-sig-m {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n}\n.naut-rev-sig-calm {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n}\n.naut-rev-drawers {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  margin-top: 12px;\n}\n.naut-rev-drawer {\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-rev-drawer-sum {\n  gap: 8px;\n  padding: 10px 14px;\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-rev-drawer-body {\n  padding: 4px 14px 14px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-rev-partial-note {\n  color: var(--naut-orange);\n}\n.naut-rev-unlock {\n  margin-top: 12px;\n  padding: 8px 12px;\n  border: 1px dashed var(--naut-border);\n  border-radius: 8px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-rev-svg-bar {\n  width: 100%;\n  height: 18px;\n  display: block;\n  margin-bottom: 8px;\n}\n.naut-rev-svg-trend {\n  width: 100%;\n  max-width: 560px;\n  height: auto;\n  display: block;\n}\n.naut-rev-legend {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px 12px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-rev-leg-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n}\n.naut-rev-dot {\n  display: inline-block;\n  width: 8px;\n  height: 8px;\n  border-radius: 2px;\n}\n.naut-rev-daily {\n  display: flex;\n  align-items: flex-end;\n  gap: 4px;\n  height: 64px;\n  margin-top: 10px;\n  padding-top: 6px;\n  border-top: 1px dashed var(--naut-border);\n}\n.naut-rev-dcol {\n  flex: 1;\n  min-width: 0;\n  height: 100%;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  align-items: center;\n  gap: 3px;\n}\n.naut-rev-dstack {\n  width: 100%;\n  max-width: 18px;\n  flex: 1;\n  display: flex;\n  flex-direction: column-reverse;\n  overflow: hidden;\n  border-radius: 3px 3px 0 0;\n}\n.naut-rev-dseg {\n  width: 100%;\n}\n.naut-rev-dlbl {\n  font-size: 9px;\n  color: var(--naut-text-faint);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-heat {\n  display: grid;\n  grid-template-columns: repeat(24, minmax(0, 1fr));\n  gap: 3px;\n  margin-bottom: 8px;\n}\n.naut-rev-hcell {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 2px;\n}\n.naut-rev-hwork {\n  width: 100%;\n  height: 18px;\n  border-radius: 3px;\n  background: var(--naut-task);\n}\n.naut-rev-hai {\n  width: 100%;\n  height: 8px;\n  border-radius: 2px;\n  background: var(--naut-ai-claude);\n}\n.naut-rev-hai.is-conc {\n  background: var(--naut-main);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--naut-bg) 45%, transparent);\n}\n.naut-rev-hgap {\n  width: 100%;\n  height: 10px;\n  border-radius: 2px;\n  background: var(--naut-text-faint);\n}\n.naut-rev-hlbl {\n  font-size: 9px;\n  color: var(--naut-text-faint);\n  font-variant-numeric: tabular-nums;\n}\n.naut-rev-meta-row {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 4px;\n  line-height: 1.5;\n}\n.naut-rev-ai-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 14px;\n}\n.naut-rev-ai-col {\n  min-width: 0;\n}\n.naut-rev-align-bar {\n  display: flex;\n  height: 10px;\n  border-radius: 5px;\n  overflow: hidden;\n  background: var(--naut-border);\n  margin-bottom: 8px;\n}\n.naut-rev-ai-item {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-sm);\n}\n.naut-rev-ai-item.is-multiline {\n  align-items: center;\n  gap: 10px;\n  padding: 6px 0;\n}\n.naut-rev-ai-item:last-child {\n  border-bottom: 0;\n}\n.naut-rev-ai-item .naut-rev-dev-lbl {\n  flex: 1;\n  min-width: 0;\n}\n.naut-rev-ai-item .naut-rev-sig-main > .naut-rev-dev-lbl {\n  display: block;\n}\n.naut-rev-ai-item .naut-rev-badge {\n  flex-shrink: 0;\n}\n.naut-rev-subh {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  margin: 8px 0 4px;\n}\n.naut-rev-dev {\n  padding: 6px 0;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-rev-dev:last-child {\n  border-bottom: 0;\n}\n.naut-rev-dev-top {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--naut-font-sm);\n  flex-wrap: wrap;\n}\n.naut-rev-dev-lbl {\n  font-weight: 600;\n  cursor: pointer;\n  color: var(--naut-text);\n}\n.naut-rev-dev-lbl:hover {\n  text-decoration: underline;\n}\n.naut-rev-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 5px;\n}\n.naut-rev-pill {\n  height: 20px;\n  padding: 0 7px;\n  border-radius: 99px;\n  border: 1px solid var(--naut-border);\n  background: transparent;\n  box-shadow: none;\n  font-size: 10px;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-rev-pill:hover {\n  border-color: var(--naut-text-muted);\n  color: var(--naut-text);\n}\n.naut-rev-pill.is-on {\n  background: color-mix(in srgb, var(--naut-main) 16%, transparent);\n  border-color: var(--naut-main);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n.naut-rev-roll {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px solid var(--naut-border);\n  font-size: var(--naut-font-sm);\n}\n.naut-rev-roll.is-stalled .naut-rev-badge {\n  background: color-mix(in srgb, var(--naut-main) 18%, transparent);\n  color: var(--naut-main);\n  font-weight: 600;\n}\n@container naut-rev (max-width: 880px) {\n  .naut-rev-grid,\n  .naut-rev-ai-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n@container naut-rev (max-width: 720px) {\n  .naut-rev-kpis,\n  .naut-rev-kpis.is-cols-3 {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n@container naut-rev (max-width: 560px) {\n  .naut-rev-proj-list {\n    display: flex;\n    flex-direction: column;\n    gap: 6px;\n  }\n  .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n    gap: 4px 8px;\n  }\n  .naut-rev-proj-list.has-delta .naut-rev-proj-row,\n  .naut-rev-proj-list.has-board .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto auto;\n  }\n  .naut-rev-proj-list.has-delta.has-board .naut-rev-proj-row {\n    grid-template-columns: minmax(0, 1fr) auto auto auto;\n  }\n  .naut-rev-proj-track {\n    grid-column: 1 / -1;\n    grid-row: 2;\n  }\n  .naut-rev-proj-delta-cell:empty {\n    display: none;\n  }\n}\n@container naut-rev (max-width: 420px) {\n  .naut-rev-sig-row {\n    flex-wrap: wrap;\n  }\n}\n\n/* src/styles/views/overview.css */\n.naut-rev-root.is-overview {\n  max-width: 1240px;\n}\n.naut-ov-root {\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-root svg text {\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-root .hit {\n  cursor: pointer;\n}\n.naut-ov-ring-hit,\n.naut-ov-cyc-hit {\n  pointer-events: stroke;\n}\n.naut-ov-bar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 10px;\n}\n.naut-ov-range-lbl {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n}\n.naut-ov-load-badge {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-task);\n}\n.naut-ov-spacer {\n  flex: 1;\n}\n.naut-ov-seg {\n  display: inline-flex;\n  gap: 2px;\n  align-items: center;\n}\n.naut-ov-seg-lab {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n  margin-right: 4px;\n}\n.naut-ov-seg button,\n.naut-ov-toggle,\n.naut-ov-filters button {\n  font: inherit;\n  font-size: var(--naut-font-sm);\n  background: none;\n  border: 0;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding: 3px 8px;\n  border-radius: 6px;\n  transition: background .15s, color .15s;\n}\n.naut-ov-seg button.is-on,\n.naut-ov-toggle.is-on,\n.naut-ov-filters button.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-ov-seg button:hover,\n.naut-ov-toggle:hover,\n.naut-ov-filters button:hover {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n}\n.naut-ov-seg button:disabled {\n  opacity: 0.35;\n  cursor: default;\n}\n.naut-ov-range-input {\n  width: 58px;\n  height: 24px;\n  padding: 0 6px;\n  border: 1px solid var(--naut-accent);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n  font-variant-numeric: tabular-nums;\n}\n.naut-ov-range-input.is-hidden,\n.naut-ov-seg button.is-hidden {\n  display: none;\n}\n.naut-ov-period-lbl {\n  padding: 2px 6px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n}\n.naut-ov-tl-wrap {\n  position: relative;\n  height: 108px;\n  user-select: none;\n  margin-top: 2px;\n}\n.naut-ov-tl-wrap.is-compact {\n  height: 74px;\n  margin-top: 0;\n}\n.naut-ov-tl-ghost {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 38px;\n  font-weight: 700;\n  color: var(--naut-text);\n  opacity: 0.05;\n  pointer-events: none;\n}\n.naut-ov-tl-svg {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  cursor: ew-resize;\n  touch-action: none;\n}\n.naut-ov-tl-win {\n  fill: var(--naut-task);\n  fill-opacity: 0.08;\n}\n.naut-ov-tl-base {\n  stroke: var(--naut-border);\n}\n.naut-ov-tl-bar {\n  fill: var(--naut-task);\n}\n.naut-ov-tl-bar.is-focus {\n  fill: var(--naut-text);\n}\n.naut-ov-tl-bar.is-ghost {\n  opacity: 0.3;\n}\n.naut-ov-tl-ai {\n  fill: var(--naut-ai);\n  opacity: 0.75;\n}\n.naut-ov-tl-ai.is-focus {\n  fill: var(--naut-text);\n}\n.naut-ov-tl-maindot {\n  fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-ov-tl-cov.is-seg {\n  fill: var(--naut-text-muted);\n  opacity: 0.75;\n}\n.naut-ov-tl-cov.is-pt {\n  fill: var(--naut-text-faint);\n  opacity: 0.35;\n}\n.naut-ov-tl-mon text {\n  font-size: 9px;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-tl-mon.is-on text {\n  fill: var(--naut-task);\n  font-weight: 700;\n  text-decoration: underline;\n}\n.naut-ov-tl-tick {\n  stroke: var(--naut-text-faint);\n}\n.naut-ov-tl-cursor {\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 2;\n  pointer-events: none;\n}\n.naut-ov-tl-edge {\n  stroke: var(--naut-task);\n  stroke-width: 2;\n  stroke-opacity: 0.42;\n  pointer-events: none;\n  transition: stroke-opacity .12s;\n}\n.naut-ov-tl-edge-hit {\n  fill: transparent;\n  cursor: col-resize;\n}\n.naut-ov-tl-edge-hit:hover + .naut-ov-tl-edge,\n.naut-ov-tl-svg.is-resizing .naut-ov-tl-edge {\n  stroke-opacity: 0.92;\n}\n.naut-ov-tl-foot {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  justify-content: space-between;\n  color: var(--naut-text-faint);\n  font-size: 11px;\n  margin-bottom: 8px;\n}\n.naut-ov-tl-hint {\n  text-align: center;\n}\n.naut-ov-tl-help {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  border: 1px solid var(--naut-border);\n  font-size: 10px;\n  color: var(--naut-text-muted);\n}\n.naut-ov-main {\n  display: grid;\n  grid-template-columns: minmax(420px, 1.35fr) minmax(300px, 1fr);\n  gap: 14px;\n}\n.naut-ov-main.is-full,\n.naut-ov-main.is-macro-wide {\n  grid-template-columns: 1fr;\n}\n.naut-ov-main.is-macro-wide .naut-ov-aside {\n  display: none;\n}\n.naut-ov-main.is-full .naut-ov-dial-svg,\n.naut-ov-main.is-full .naut-ov-cyc-svg,\n.naut-ov-main.is-full .naut-ov-dial-3d {\n  max-width: 920px;\n}\n.naut-ov-card.is-hidden {\n  display: none;\n}\n.naut-ov-aside {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n.naut-ov-stage {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n}\n.naut-ov-card-h {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n}\n.naut-ov-card-actions {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.naut-ov-subbar {\n  display: flex;\n  gap: 10px;\n  flex-wrap: wrap;\n  justify-content: center;\n  margin-bottom: 6px;\n  min-height: 26px;\n}\n.naut-ov-dial-wrap {\n  position: relative;\n  width: 100%;\n  display: flex;\n  justify-content: center;\n}\n.naut-ov-zoombar {\n  position: absolute;\n  top: 0;\n  right: 0;\n  display: flex;\n  gap: 2px;\n  align-items: center;\n  background: var(--naut-bg);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  padding: 2px;\n  z-index: 2;\n}\n.naut-ov-zoombar button {\n  font: inherit;\n  border: 0;\n  box-shadow: none;\n  background: none;\n  color: var(--naut-text-muted);\n  width: 26px;\n  height: 24px;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.naut-ov-zoombar button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-zoombar button.is-on {\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-task);\n}\n.naut-ov-zoombar span {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  min-width: 36px;\n  text-align: center;\n}\n.naut-ov-dial-svg,\n.naut-ov-dial-3d {\n  width: 100%;\n  max-width: 600px;\n  aspect-ratio: 1;\n  touch-action: none;\n  user-select: none;\n}\n.naut-ov-cyc-svg {\n  width: 100%;\n  max-width: 600px;\n  aspect-ratio: 1;\n  touch-action: pan-y;\n  user-select: none;\n}\n.naut-ov-dial-3d {\n  cursor: grab;\n  display: block;\n}\n.naut-ov-dial-3d.is-dragging {\n  cursor: grabbing;\n}\n.naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,\n.naut-ov-dial-wrap.is-3d .naut-ov-cyc-svg {\n  display: none;\n}\n.naut-ov-dial-wrap.is-cyc:not(.is-3d) .naut-ov-zoombar > :not(.naut-ov-export-btn) {\n  display: none;\n}\n.naut-ov-export-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n}\n.naut-ov-export-btn svg {\n  width: 13px;\n  height: 13px;\n}\n.naut-ov-dial-wrap.is-cyc .naut-ov-play-btn {\n  display: none;\n}\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-dial-3d,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-presets,\n.naut-ov-dial-wrap:not(.is-3d) .naut-ov-3d-help-pop {\n  display: none;\n}\n.naut-ov-3d-presets {\n  position: absolute;\n  top: 0;\n  left: 0;\n  display: flex;\n  gap: 2px;\n  align-items: center;\n  background: var(--naut-bg);\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  padding: 2px;\n  z-index: 2;\n}\n.naut-ov-3d-presets button {\n  font: inherit;\n  font-size: 11px;\n  border: 0;\n  box-shadow: none;\n  background: none;\n  color: var(--naut-text-muted);\n  padding: 0 7px;\n  height: 24px;\n  border-radius: 6px;\n  cursor: pointer;\n}\n.naut-ov-3d-presets button.naut-ov-3d-help-btn {\n  width: 22px;\n  padding: 0;\n  font-weight: 600;\n}\n.naut-ov-3d-presets button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-3d-presets button.is-on {\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-task);\n}\n.naut-ov-3d-help-pop {\n  position: absolute;\n  top: 34px;\n  left: 0;\n  z-index: 4;\n  width: min(330px, calc(100% - 8px));\n  max-height: 260px;\n  overflow-y: auto;\n  padding: 11px 13px;\n  border-radius: 10px;\n  color: var(--naut-text);\n  font-size: 12px;\n  line-height: 1.5;\n  text-align: left;\n}\n.naut-ov-play-front {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 1.5;\n  stroke-opacity: var(--naut-ov-play-op);\n  pointer-events: none;\n}\n.naut-ov-dial-svg.is-playing .naut-ov-ring-g,\n.naut-ov-dial-svg.is-playing .naut-ov-petal,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-ring,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-needle,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-dot,\n.naut-ov-dial-svg.is-playing .naut-ov-gravity-lbl {\n  transition: none;\n}\n.naut-ov-ring-g.is-play-head .naut-ov-ring-track {\n  stroke: var(--naut-task);\n  stroke-width: 0.9;\n  opacity: 0.72;\n}\n.naut-ov-bezel-outer {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1.4;\n}\n.naut-ov-bezel-inner {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1;\n}\n.naut-ov-bezel-core {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.6;\n}\n.naut-ov-tick {\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.6;\n}\n.naut-ov-tick.is-major {\n  stroke-width: 1.2;\n}\n.naut-ov-grid {\n  stroke: var(--naut-border);\n  stroke-width: 0.4;\n}\n.naut-ov-grid.is-major {\n  stroke-width: 0.8;\n}\n.naut-ov-hour-lbl {\n  font-size: 11px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-ds-line {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 3;\n  opacity: 0.7;\n}\n.naut-ov-nudge-tri {\n  fill: var(--naut-text-faint);\n}\n.naut-ov-ring-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 0.45;\n}\n.naut-ov-ring-track.is-empty {\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.5;\n  stroke-dasharray: 1 4;\n}\n.naut-ov-week-sep {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n}\n.naut-ov-rest-arc {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-opacity: 0.04;\n}\n.naut-ov-frag-arc {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.9;\n  stroke-dasharray: 1.5 1.8;\n}\n.naut-ov-pt {\n  stroke: var(--naut-bg);\n  stroke-width: 0.8;\n}\n.naut-ov-ring-date {\n  font-size: 7.5px;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-ring-g {\n  transition: opacity .18s;\n}\n.naut-ov-ring-g.is-dim {\n  opacity: 0.22;\n}\n.naut-ov-ring-g.is-focus {\n  opacity: 1;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve {\n  opacity: 0.26;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-curve-tick {\n  opacity: 0.24;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus-band {\n  stroke-opacity: 0.1;\n}\n.naut-ov-dial-svg.has-ring-focus .naut-ov-ring-focus {\n  stroke-opacity: 0.82;\n  stroke-width: 1.1;\n}\n.naut-ov-ring-focus-band {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-opacity: 0.07;\n  pointer-events: none;\n}\n.naut-ov-ring-focus {\n  fill: none;\n  stroke: var(--naut-text-muted);\n  stroke-width: 0.9;\n  stroke-opacity: 0.6;\n  pointer-events: none;\n}\n.naut-ov-dial-hov {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-width: 0.7;\n}\n.naut-ov-curve {\n  fill: none;\n  stroke: var(--naut-text-muted);\n  stroke-width: 1.2;\n  opacity: 0.75;\n}\n.naut-ov-curve.is-end {\n  stroke-dasharray: 5 3;\n}\n.naut-ov-curve-tick {\n  stroke: var(--naut-text);\n  stroke-linecap: round;\n  opacity: 0.8;\n}\n.naut-ov-curve-tick.is-end {\n  opacity: 0.45;\n}\n.naut-ov-curve-tick.is-inferred {\n  stroke-dasharray: 1 2;\n  opacity: 0.4;\n}\n.naut-ov-petal {\n  stroke: var(--naut-task);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.45;\n  transition:\n    opacity .15s,\n    stroke-width .15s,\n    stroke .15s;\n}\n.naut-ov-petal.is-in-win {\n  stroke: var(--naut-task);\n  opacity: 0.95;\n}\n.naut-ov-petal:hover {\n  opacity: 1;\n  stroke-width: 4;\n}\n.naut-ov-petal.is-grav-lit {\n  opacity: 0.96;\n  stroke-width: 3.8;\n}\n.naut-ov-petal.is-grav-lit.is-grav-ai {\n  stroke: var(--naut-ai);\n}\n.naut-ov-petal.is-grav-dim {\n  opacity: 0.15;\n}\n.naut-ov-gravity-ref {\n  fill: none;\n  stroke: var(--naut-text-faint);\n  stroke-width: 0.7;\n  stroke-dasharray: 2 3;\n  stroke-opacity: 0.35;\n  pointer-events: none;\n  transition: stroke-opacity .15s;\n}\n.naut-ov-gravity-ref.is-lit {\n  stroke-opacity: 0.62;\n}\n.naut-ov-gravity-ring {\n  fill: var(--naut-task);\n  fill-opacity: 0.04;\n  stroke: var(--naut-task);\n  stroke-width: 1.15;\n  stroke-opacity: 0.38;\n  pointer-events: none;\n  transition:\n    stroke-width .15s,\n    stroke-opacity .15s,\n    fill-opacity .15s;\n}\n.naut-ov-gravity-hit {\n  fill: none;\n  stroke: transparent;\n  stroke-width: 10;\n  pointer-events: stroke;\n}\n.naut-ov-gravity-needle {\n  stroke: var(--naut-task);\n  stroke-width: 1.3;\n  stroke-linecap: round;\n  opacity: 0.65;\n  transition: stroke-width .15s, opacity .15s;\n}\n.naut-ov-gravity-dot {\n  fill: var(--naut-task);\n  opacity: 0.78;\n  transition: opacity .15s;\n}\n.naut-ov-gravity-g.is-secondary .naut-ov-gravity-ring {\n  stroke-dasharray: 4 3;\n  fill-opacity: 0.025;\n  stroke-opacity: 0.34;\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-ring {\n  fill: var(--naut-ai);\n  stroke: var(--naut-ai);\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-needle {\n  stroke: var(--naut-ai);\n}\n.naut-ov-gravity-g.is-ai .naut-ov-gravity-dot {\n  fill: var(--naut-ai);\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-ring,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-ring {\n  stroke-width: 2.2;\n  stroke-opacity: 0.92;\n  fill-opacity: 0.1;\n  stroke-dasharray: none;\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-needle,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-needle {\n  stroke-width: 2.1;\n  opacity: 1;\n}\n.naut-ov-gravity-g:hover .naut-ov-gravity-dot,\n.naut-ov-gravity-g.is-active .naut-ov-gravity-dot {\n  opacity: 1;\n}\n.naut-ov-gravity-lbl {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n  opacity: 0.82;\n  transition: opacity .15s, fill .15s;\n}\n.naut-ov-gravity-lbl.is-ai {\n  fill: var(--naut-ai);\n}\n.naut-ov-gravity-lbl.is-lit {\n  opacity: 1;\n  fill: var(--naut-task);\n  font-weight: 600;\n}\n.naut-ov-gravity-lbl.is-lit.is-ai {\n  fill: var(--naut-ai);\n}\n.naut-ov-dial-center {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-win-sector {\n  fill: var(--naut-task);\n  fill-opacity: 0.08;\n  stroke: var(--naut-task);\n  stroke-width: 0.8;\n  pointer-events: none;\n}\n.naut-ov-win-center {\n  font-size: 11px;\n  font-weight: 600;\n  text-anchor: middle;\n  fill: var(--naut-task);\n}\n.naut-ov-win-body {\n  fill: var(--naut-task);\n  fill-opacity: 0.22;\n  stroke: var(--naut-task);\n  stroke-width: 0.8;\n  cursor: grab;\n}\n.naut-ov-win-handle {\n  fill: var(--naut-bg);\n  stroke: var(--naut-task);\n  stroke-width: 1.6;\n  cursor: ew-resize;\n}\n.naut-ov-cyc-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-linecap: round;\n}\n.naut-ov-cyc-hatch-line {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.4;\n}\n.naut-ov-cyc-missing {\n  fill: none;\n  opacity: 0.42;\n}\n.naut-ov-cyc-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  opacity: 0.65;\n}\n.naut-ov-cyc-tick.is-strong {\n  stroke: var(--naut-text-faint);\n  stroke-width: 1;\n  opacity: 1;\n}\n.naut-ov-cyc-lbl {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-cyc-lbl.is-wkend {\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cyc-lbl.is-sm {\n  font-size: 9px;\n}\n.naut-ov-cyc-lbl.is-xs {\n  font-size: 8px;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cyc-lbl.is-month {\n  font-size: 11px;\n  fill: var(--naut-text);\n}\n.naut-ov-cyc-focus {\n  fill: none;\n  stroke: var(--naut-text);\n  stroke-width: 1.5;\n  stroke-opacity: 0.7;\n}\n.naut-ov-cyc-knob {\n  fill: var(--naut-bg);\n  stroke: var(--naut-text-faint);\n  stroke-width: 1.6;\n  opacity: 0.85;\n}\n.naut-ov-cyc-title {\n  font-size: 30px;\n  font-weight: 700;\n  text-anchor: middle;\n  fill: var(--naut-text);\n}\n.naut-ov-cyc-sub {\n  font-size: 12px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-bigcount {\n  font-size: var(--naut-font-md);\n  font-weight: 600;\n  margin-top: 4px;\n  text-align: center;\n}\n.naut-ov-caption {\n  color: var(--naut-text-muted);\n  margin-top: 2px;\n  text-align: center;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-filters {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 4px;\n  margin: 10px 0 6px;\n  max-width: 620px;\n}\n.naut-ov-filters sup {\n  font-size: 10px;\n  margin-left: 2px;\n  color: var(--naut-text-faint);\n  font-weight: 400;\n}\n.naut-ov-proj-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  margin: 2px 0 6px;\n  max-width: 620px;\n}\n.naut-ov-proj-lbl {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  margin-right: 2px;\n}\n.naut-ov-proj-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font: inherit;\n  font-size: 11px;\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-proj-chip:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-ov-proj-chip.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 12%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-proj-dot {\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  flex: none;\n  background: var(--naut-proj-chip-col, var(--naut-proj-other));\n}\n.naut-ov-proj-dur {\n  color: var(--naut-text-faint);\n  font-size: 10px;\n}\n.naut-ov-glyph {\n  vertical-align: middle;\n  margin-right: 3px;\n}\n.naut-ov-legend {\n  position: relative;\n  display: flex;\n  justify-content: center;\n  margin-top: 6px;\n}\n.naut-ov-legend-btn.is-on {\n  color: var(--naut-text);\n  background: var(--naut-hover-bg);\n  border-color: var(--naut-task);\n}\n.naut-ov-legend-pop {\n  position: absolute;\n  bottom: calc(100% + 6px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 10;\n  width: min(560px, 92vw);\n  padding: 8px 12px;\n  border-radius: 9px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  box-shadow: var(--naut-shadow-s);\n  color: var(--naut-text-muted);\n  font-size: 11px;\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 6px 12px;\n}\n.naut-ov-leg-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n}\n.naut-ov-daynav {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.naut-ov-navbtn {\n  border: 1px solid var(--naut-border);\n  border-radius: 50%;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  cursor: pointer;\n  flex: none;\n}\n.naut-ov-dayinfo {\n  flex: 1;\n  min-width: 0;\n}\n.naut-ov-dayhead {\n  font-size: var(--naut-font-md);\n  font-weight: 600;\n}\n.naut-ov-daymeta {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n  margin-top: 2px;\n  line-height: 1.45;\n}\n.naut-ov-daymeta.is-faint {\n  color: var(--naut-text-faint);\n}\n.naut-ov-dayspiral {\n  width: 100%;\n  max-width: 204px;\n  display: block;\n  margin: 6px auto;\n}\n.naut-ov-dsp-track {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 17;\n  stroke-linecap: round;\n}\n.naut-ov-dsp-typical {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 4;\n}\n.naut-ov-dsp-tick {\n  stroke: var(--naut-bg);\n  stroke-width: 1.1;\n  opacity: 0.65;\n}\n.naut-ov-dsp-hour {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-dsp-ai {\n  fill: none;\n  stroke: var(--naut-ai);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.82;\n}\n.naut-ov-dsp-center {\n  font-size: 11px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-items {\n  max-height: 175px;\n  overflow: auto;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-ov-item-row {\n  display: grid;\n  grid-template-columns: 92px 14px 1fr;\n  gap: 6px;\n  padding: 4px 2px;\n  border-bottom: 1px solid var(--naut-border);\n  border-radius: 4px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-item-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-ov-item-row.is-link {\n  cursor: pointer;\n}\n.naut-ov-item-row.is-ai {\n  color: var(--naut-text-faint);\n}\n.naut-ov-item-t {\n  color: var(--naut-text-muted);\n}\n.naut-ov-item-lbl.is-muted {\n  color: var(--naut-text-faint);\n}\n.naut-ov-sym.is-main {\n  color: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));\n}\n.naut-ov-sym.is-plan,\n.naut-ov-sym.is-done {\n  color: var(--naut-kw-done);\n}\n.naut-ov-sym.is-unplan {\n  color: var(--naut-done);\n}\n.naut-ov-sym.is-event {\n  color: var(--naut-event);\n}\n.naut-ov-sym.is-game {\n  color: var(--naut-game);\n}\n.naut-ov-sym.is-ai {\n  color: var(--naut-ai);\n}\n.naut-ov-sub-h {\n  font-size: var(--naut-font-xs);\n  font-weight: 700;\n  color: var(--naut-text);\n  margin: 12px 0 4px;\n}\n.naut-ov-plan-list {\n  margin-top: 4px;\n}\n.naut-ov-plan-row {\n  display: grid;\n  grid-template-columns: 74px 1fr;\n  gap: 6px;\n  padding: 2px 0;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-plan-row.is-link {\n  cursor: pointer;\n}\n.naut-ov-plan-row.is-link:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-ov-age {\n  color: var(--naut-text-faint);\n  font-size: 11px;\n}\n.naut-ov-age.is-old {\n  color: var(--naut-orange);\n  font-weight: 600;\n}\n.naut-ov-collapse-btn {\n  display: none;\n}\n.naut-ov-win-tag {\n  color: var(--naut-task);\n}\n.naut-ov-stats {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 10px 16px;\n}\n.naut-ov-stat-top b {\n  font-weight: 700;\n  font-size: 16px;\n}\n.naut-ov-stat-top i {\n  font-style: normal;\n  font-size: 11px;\n  margin-left: 6px;\n}\n.naut-ov-stat-top i.is-up {\n  color: var(--naut-kw-done);\n}\n.naut-ov-stat-top i.is-down {\n  color: var(--naut-orange);\n}\n.naut-ov-stat-top i.is-flat {\n  color: var(--naut-text-faint);\n}\n.naut-ov-stat-cell span {\n  color: var(--naut-text-muted);\n  font-size: 11px;\n  display: block;\n}\n.naut-ov-cmpnote {\n  color: var(--naut-text-faint);\n  font-size: 11px;\n  margin-top: 8px;\n}\n.naut-ov-root.is-lite .naut-ov-adv {\n  display: none;\n}\n.naut-ov-toggle {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  border-radius: 7px;\n  padding: 3px 10px;\n  cursor: pointer;\n}\n.naut-ov-toggle.is-hidden {\n  display: none;\n}\n.naut-ov-toggle:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n}\n.naut-ov-day-extra {\n  margin-top: 8px;\n  padding-top: 6px;\n  border-top: 1px dashed var(--naut-border);\n}\n.naut-ov-day-extra-sum {\n  gap: 6px;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n}\n.naut-ov-day-extra-tag {\n  margin-left: auto;\n  font-weight: 500;\n  color: var(--naut-task);\n}\n.naut-ov-day-extra-body {\n  padding-top: 4px;\n}\n.naut-ov-tl-ctx {\n  fill: var(--naut-task);\n  fill-opacity: 0.10;\n}\n.naut-ov-tl-ctx-lbl {\n  font-size: 10px;\n  fill: var(--naut-task);\n}\n.naut-ov-tl-phase {\n  cursor: pointer;\n}\n.naut-ov-tl-ph-rect {\n  fill: var(--naut-bg-2);\n  stroke: var(--naut-border);\n  stroke-width: 0.8;\n  rx: 2;\n}\n.naut-ov-tl-ph-rect.is-alt {\n  fill: var(--naut-border);\n}\n.naut-ov-tl-ph-rect.is-gap {\n  fill: transparent;\n  stroke-dasharray: 2 2;\n}\n.naut-ov-tl-ph-txt {\n  font-size: 9px;\n  fill: var(--naut-text-muted);\n  pointer-events: none;\n}\n.naut-ov-tl-hl {\n  fill: var(--naut-orange);\n  fill-opacity: 0.18;\n  pointer-events: none;\n}\n.naut-ov-tl-anom {\n  fill: var(--naut-orange);\n  stroke: var(--naut-bg);\n  stroke-width: 0.9;\n}\n.naut-ov-tl-note {\n  fill: var(--naut-purple);\n}\n.naut-ov-tl-rate {\n  fill: var(--naut-kw-done);\n}\n.naut-ov-tl-exp-line {\n  stroke: var(--naut-main);\n  stroke-width: 1.2;\n  stroke-dasharray: 3 2;\n  opacity: 0.75;\n}\n.naut-ov-tl-exp {\n  fill: var(--naut-main);\n  cursor: pointer;\n}\n.naut-ov-hour-lbl.is-mini {\n  font-size: 8px;\n}\n.naut-ov-dial-center.is-mini {\n  font-size: 9px;\n}\n.naut-ov-goal-line {\n  stroke: var(--naut-kw-done);\n  stroke-width: 1;\n  stroke-dasharray: 3 3;\n  opacity: 0.65;\n  pointer-events: none;\n}\n.naut-ov-goal-line.is-end {\n  stroke: var(--naut-orange);\n}\n.naut-ov-goal-lbl {\n  font-size: 9px;\n  fill: var(--naut-kw-done);\n  font-weight: 600;\n  pointer-events: none;\n}\n.naut-ov-goal-lbl.is-end {\n  fill: var(--naut-orange);\n}\n.naut-ov-goal-main {\n  fill: none;\n  stroke: var(--naut-main);\n  stroke-width: 3;\n  stroke-linecap: round;\n  opacity: 0.72;\n}\n.naut-ov-ring-hl {\n  fill: none;\n  stroke: var(--naut-task);\n  opacity: 0.2;\n  pointer-events: none;\n}\n.naut-ov-ring-anom-dot {\n  fill: var(--naut-orange);\n  opacity: 0.78;\n  cursor: pointer;\n}\n.naut-ov-ring-note {\n  fill: var(--naut-purple);\n  stroke: var(--naut-bg);\n  stroke-width: 0.7;\n  cursor: pointer;\n}\n.naut-ov-ring-rate {\n  fill: var(--naut-kw-done);\n  stroke: var(--naut-bg);\n  stroke-width: 0.7;\n}\n.naut-ov-cyc-anom {\n  fill: none;\n  stroke: var(--naut-orange);\n  stroke-width: 1.1;\n  stroke-dasharray: 2.5 2;\n  opacity: 0.6;\n  pointer-events: none;\n}\n.naut-ov-daymeta.is-warn {\n  color: var(--naut-orange);\n}\n.naut-ov-rate {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 4px;\n}\n.naut-ov-rate button {\n  height: 24px;\n  min-width: 26px;\n  padding: 0 7px;\n  font-size: var(--naut-font-xs);\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-rate button.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 16%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-rate button.clear {\n  min-width: auto;\n  color: var(--naut-text-faint);\n}\n.naut-ov-note-ta {\n  width: 100%;\n  box-sizing: border-box;\n  resize: vertical;\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 6px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  margin-top: 4px;\n}\n.naut-ov-note-act {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-ov-findings {\n  margin: 6px 0 8px;\n  padding: 7px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n}\n.naut-ov-find-h {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  font-size: var(--naut-font-sm);\n}\n.naut-ov-find-preview {\n  flex: 1;\n  min-width: 0;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-find-acts {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-shrink: 0;\n}\n.naut-ov-find-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));\n  gap: 8px;\n  margin-top: 8px;\n}\n.naut-ov-find {\n  display: flex;\n  flex-direction: column;\n  justify-content: space-between;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg);\n  border-left: 2.5px solid var(--naut-task);\n}\n.naut-ov-find.is-warn {\n  border-left-color: var(--naut-orange);\n}\n.naut-ov-find.is-ok {\n  border-left-color: var(--naut-kw-done);\n}\n.naut-ov-find-t {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-find-d {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.4;\n  margin-top: 2px;\n}\n.naut-ov-spark {\n  display: block;\n  margin-top: 5px;\n  width: 100%;\n  max-width: 140px;\n  height: 22px;\n}\n.naut-ov-spark-line {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 1.4;\n}\n.naut-ov-spark-dot {\n  fill: var(--naut-orange);\n}\n.naut-ov-hl-bar {\n  display: none;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding: 6px 10px;\n  margin-bottom: 8px;\n  border-radius: 7px;\n  border: 1px solid color-mix(in srgb, var(--naut-orange) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-hl-bar:not(:empty) {\n  display: flex;\n}\n.naut-ov-cmp-wrap {\n  width: 100%;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n}\n.naut-ov-cmp-modes {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 5px;\n}\n.naut-ov-cmp-modes button {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 3px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 99px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-cmp-modes button.is-on {\n  border-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg));\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-cmp-modes button:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.naut-ov-cmp-sels {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-select {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  max-width: 240px;\n}\n.naut-ov-cmp-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));\n  gap: 12px;\n  width: 100%;\n  align-items: start;\n}\n.naut-ov-cmp-name {\n  text-align: center;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n  margin-bottom: 4px;\n}\n.naut-ov-cmp-svg {\n  width: 100%;\n  max-width: 290px;\n  display: block;\n  margin: 0 auto;\n}\n.naut-ov-cmp-ring {\n  fill: none;\n  stroke: var(--naut-border);\n  stroke-width: 1;\n}\n.naut-ov-cmp-ring.is-dashed {\n  stroke-dasharray: 2 3;\n  stroke: var(--naut-text-faint);\n}\n.naut-ov-cmp-hour {\n  font-size: 9px;\n  text-anchor: middle;\n  fill: var(--naut-text-faint);\n}\n.naut-ov-cmp-bar {\n  stroke-width: 3.4;\n  stroke-linecap: round;\n}\n.naut-ov-cmp-bar.is-more {\n  stroke: var(--naut-kw-done);\n}\n.naut-ov-cmp-bar.is-less {\n  stroke: var(--naut-orange);\n}\n.naut-ov-cmp-center-title {\n  font-size: 12px;\n  font-weight: 700;\n  text-anchor: middle;\n  fill: var(--naut-text);\n}\n.naut-ov-cmp-center-sub {\n  font-size: 10px;\n  text-anchor: middle;\n  fill: var(--naut-text-muted);\n}\n.naut-ov-cmp-delta {\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-sugg {\n  padding: 8px 10px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg-2);\n  margin-bottom: 8px;\n}\n.naut-ov-sugg.is-mark {\n  border-left: 3px solid var(--naut-orange);\n}\n.naut-ov-sugg-t {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-ov-sugg-why {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.45;\n  margin-top: 3px;\n}\n.naut-ov-sugg-warn {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-orange);\n  margin-top: 3px;\n}\n.naut-ov-sugg-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n  margin-top: 6px;\n}\n.naut-ov-sugg-actions button {\n  font: inherit;\n  font-size: 11px;\n  padding: 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-ov-sugg-actions button:hover {\n  border-color: var(--naut-accent);\n  color: var(--naut-accent);\n}\n.naut-ov-corr {\n  padding: 7px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-corr:last-of-type {\n  border-bottom: 0;\n}\n.naut-ov-corr.is-weak {\n  opacity: 0.72;\n}\n.naut-ov-li {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 5px 0;\n  border-bottom: 1px dashed var(--naut-border);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-li .is-txt {\n  flex: 1;\n  min-width: 0;\n}\n.naut-ov-addrow {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-top: 8px;\n  align-items: center;\n}\n.naut-ov-addrow input {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 4px 7px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  min-width: 0;\n}\n.naut-ov-addrow input.is-grow {\n  flex: 1 1 120px;\n}\n.naut-ov-goal-form {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n}\n.naut-ov-goal-form label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-goal-form input {\n  font: inherit;\n  font-size: var(--naut-font-xs);\n  padding: 4px 6px;\n  border: 1px solid var(--naut-border);\n  border-radius: 5px;\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  width: 100%;\n  box-sizing: border-box;\n}\n.naut-ov-note {\n  font-size: 11px;\n  color: var(--naut-text-faint);\n  margin-top: 8px;\n  line-height: 1.45;\n  grid-column: 1 / -1;\n}\n.naut-ov-modal-input {\n  width: 100%;\n  box-sizing: border-box;\n  margin: 10px 0 12px;\n}\n.naut-ov-modal-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n}\n.naut-ov-stream-wrap {\n  width: 100%;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n.naut-ov-stream-readout {\n  display: flex;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 6px 12px;\n  min-height: 24px;\n  padding: 4px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  overflow: hidden;\n}\n.naut-ov-stream-readout-date {\n  font-weight: 600;\n  color: var(--naut-text);\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-total {\n  color: var(--naut-text);\n  font-weight: 600;\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-hint {\n  color: var(--naut-text-faint);\n}\n.naut-ov-stream-readout-items {\n  display: flex;\n  flex-wrap: nowrap;\n  flex: 1 1 auto;\n  min-width: 0;\n  gap: 4px 10px;\n  color: var(--naut-text-muted);\n  overflow: hidden;\n}\n.naut-ov-stream-readout-item {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n.naut-ov-stream-readout-item.is-hit {\n  color: var(--naut-text);\n  font-weight: 600;\n}\n.naut-ov-stream-box {\n  position: relative;\n  width: 100%;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  overflow: hidden;\n  background: var(--naut-bg);\n}\n.naut-ov-stream-box.is-galaxy {\n  background: var(--naut-stream-space);\n}\n.naut-ov-stream-canvas {\n  display: block;\n  width: 100%;\n  height: 100%;\n  cursor: crosshair;\n  touch-action: pan-y;\n}\n.naut-ov-stream-empty {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  padding: 16px;\n  text-align: center;\n  background: color-mix(in srgb, var(--naut-bg) 82%, transparent);\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-stream-box.is-galaxy .naut-ov-stream-empty {\n  background: color-mix(in srgb, var(--naut-stream-space) 82%, transparent);\n}\n.naut-ov-stream-empty.is-hidden {\n  display: none;\n}\n.naut-ov-stream-legend {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 5px;\n}\n.naut-ov-stream-legend .naut-ov-proj-chip.is-dim {\n  opacity: 0.36;\n}\n.naut-ov-stream-smooth {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ov-stream-smooth input {\n  width: 72px;\n  accent-color: var(--naut-interactive);\n  cursor: pointer;\n}\n.naut-ov-stream-smooth-val {\n  font-family: var(--naut-font-mono);\n  font-variant-numeric: tabular-nums;\n  min-width: 24px;\n  color: var(--naut-text);\n}\n.naut-ov-stream-actions {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n}\n.naut-ov-stream-actions .naut-ov-export-btn {\n  width: 26px;\n  height: 24px;\n  padding: 0;\n}\n.naut-ov-stream-pop-wrap {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n}\n.naut-ov-stream-pop {\n  position: absolute;\n  top: calc(100% + 6px);\n  left: 0;\n  z-index: 20;\n  min-width: 256px;\n  padding: 10px 12px;\n  border-radius: 9px;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.naut-ov-stream-pop.is-hidden {\n  display: none;\n}\n.naut-ov-stream-pop-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: var(--naut-font-xs);\n}\n.naut-ov-stream-pop-row.is-hidden {\n  display: none;\n}\n.naut-ov-stream-pop-lbl {\n  color: var(--naut-text-muted);\n  white-space: nowrap;\n}\n.naut-ov-stream-pop-hint {\n  font-size: 11px;\n  color: var(--naut-orange);\n  line-height: 1.4;\n}\n.naut-ov-stream-pop-hint.is-hidden {\n  display: none;\n}\n@container naut-rev (max-width: 880px) {\n  .naut-ov-main {\n    grid-template-columns: 1fr;\n  }\n  .naut-ov-tl-ghost {\n    font-size: 34px;\n  }\n  .naut-ov-tl-hint {\n    display: none;\n  }\n  .naut-ov-collapse-btn {\n    display: inline-flex;\n  }\n  .naut-ov-goal-form {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* src/styles/views/modals.css */\n.naut-bounds-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 8px 0;\n}\n.naut-bounds-name {\n  width: 5em;\n}\n.naut-bounds-row input {\n  width: 7em;\n  font-variant-numeric: tabular-nums;\n}\n.naut-bounds-row input.naut-preset-name-inp {\n  flex: 1;\n  min-width: 10em;\n  font-variant-numeric: normal;\n}\n.naut-actual-presets {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 6px 0 8px 5.5em;\n}\n.naut-actual-presets button {\n  font-size: var(--naut-font-sm);\n  padding: 2px 10px;\n}\n.naut-slot-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 8px 0 10px;\n}\n.naut-slot-pills button {\n  font-size: var(--naut-font-sm);\n  padding: 3px 10px;\n}\n.naut-slot-pills button.is-active {\n  background: var(--naut-interactive);\n  color: var(--naut-on-accent);\n  border-color: transparent;\n}\n.naut-slot-prio {\n  margin: 0;\n}\n.naut-slot-preview {\n  font-family: var(--font-monospace, monospace);\n  opacity: .78;\n  min-height: 1.2em;\n}\n.naut-bounds-row.is-hidden {\n  display: none;\n}\n.naut-bounds-err {\n  color: var(--naut-error);\n  font-size: var(--naut-font-sm);\n  min-height: 1.2em;\n  margin: 4px 0;\n  line-height: 1.4;\n}\n.naut-bounds-err.is-warn {\n  color: var(--naut-orange);\n}\n.naut-preset-list {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  margin-top: 6px;\n}\n.naut-preset-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 6px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n}\n.naut-preset-info {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.naut-preset-title {\n  font-weight: 600;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n}\n.naut-preset-meta {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  font-variant-numeric: tabular-nums;\n}\n.naut-preset-actions {\n  display: flex;\n  gap: 6px;\n  flex: none;\n}\n.naut-ai-modal .naut-ai-sess {\n  border-left: 3px solid var(--naut-ai);\n  padding: 6px 10px;\n  margin: 10px 0;\n}\n.naut-ai-sess.is-weak {\n  opacity: .65;\n  border-left-color: var(--naut-border);\n}\n.naut-ai-sess-title {\n  font-weight: 600;\n}\n.naut-ai-sess-text {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  margin-top: 2px;\n}\n.naut-ai-sess-meta {\n  color: var(--naut-text-faint);\n  font-size: var(--naut-font-xs);\n  margin-top: 4px;\n  word-break: break-all;\n}\n.naut-ai-sess-btns {\n  display: flex;\n  gap: 8px;\n  margin-top: 6px;\n}\n.naut-ai-group {\n  font-weight: 600;\n  margin-top: 14px;\n  padding-top: 8px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-quick-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n}\n.naut-kbd {\n  flex: none;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-ai-more {\n  margin-top: 8px;\n}\n.naut-ai-more > summary {\n  cursor: pointer;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n}\n.naut-goal-modal {\n  --naut-ease: cubic-bezier(.2, .7, .2, 1);\n  width: min(460px, 92vw);\n}\n.naut-fm-title {\n  font-size: 1.25em;\n  font-weight: 700;\n}\n.naut-fm-sub {\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n  margin: 4px 0 14px;\n  line-height: 1.5;\n}\n.naut-goal-input {\n  width: 100%;\n  resize: vertical;\n  min-height: 4.5em;\n  font-size: var(--naut-font-md);\n  line-height: 1.5;\n  animation: naut-rise .32s ease-out .05s backwards;\n}\n.naut-goal-btns {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 12px;\n  animation: naut-rise .32s ease-out .12s backwards;\n}\n.modal.naut-status-modal {\n  width: min(480px, 92vw);\n  padding: 22px 22px 18px;\n  border-radius: 16px;\n}\n.naut-status-modal .modal-content > * {\n  animation: naut-rise .34s var(--naut-ease) backwards;\n  animation-delay: calc(var(--naut-i, 0) * 26ms);\n}\n.naut-st-head {\n  display: flex;\n  align-items: flex-end;\n  gap: 14px;\n}\n.naut-st-clock {\n  font-size: 44px;\n  line-height: 1;\n  font-weight: 700;\n  letter-spacing: -.02em;\n  color: var(--naut-text);\n}\n.naut-st-headright {\n  padding-bottom: 3px;\n  min-width: 0;\n}\n.naut-st-date {\n  font-weight: 600;\n}\n.naut-st-sub {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-st-day {\n  position: relative;\n  height: 4px;\n  margin: 14px 0 16px;\n  border-radius: 2px;\n  background: var(--naut-border);\n}\n.naut-st-day-fill {\n  height: 100%;\n  border-radius: 2px;\n  background:\n    linear-gradient(\n      90deg,\n      color-mix(in srgb, var(--naut-task) 35%, transparent),\n      var(--naut-task));\n  transform-origin: left;\n  animation: naut-st-grow .7s var(--naut-ease) .12s backwards;\n}\n.naut-st-day-now {\n  position: absolute;\n  top: 50%;\n  width: 10px;\n  height: 10px;\n  margin: -5px 0 0 -5px;\n  border-radius: 50%;\n  background: var(--naut-bg);\n  border: 2.5px solid var(--naut-task);\n  box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 40%, transparent);\n  animation: naut-st-ping 2.6s ease-out infinite;\n}\n.naut-st-tiles {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 8px;\n}\n.naut-st-tile {\n  padding: 10px 12px 9px;\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n  border: 1px solid var(--naut-border);\n  transition: transform .16s var(--naut-ease), box-shadow .16s var(--naut-ease);\n}\n.naut-st-tile:hover {\n  transform: translateY(-1px);\n  box-shadow: 0 4px 12px rgba(0, 0, 0, .06);\n}\n.naut-st-tile-v {\n  font-size: 20px;\n  font-weight: 700;\n  line-height: 1.2;\n}\n.naut-st-tile-l {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 1px;\n}\n.naut-st-tile.is-positive {\n  background: color-mix(in srgb, var(--naut-green) 9%, var(--naut-bg));\n  border-color: color-mix(in srgb, var(--naut-green) 30%, transparent);\n}\n.naut-st-tile.is-positive .naut-st-tile-v {\n  color: color-mix(in srgb, var(--naut-green) 78%, var(--naut-text));\n}\n.naut-st-tile.is-warning {\n  background: color-mix(in srgb, var(--naut-prio) 8%, var(--naut-bg));\n  border-color: color-mix(in srgb, var(--naut-prio) 32%, transparent);\n}\n.naut-st-tile.is-warning .naut-st-tile-v {\n  color: var(--naut-prio);\n}\n.naut-st-budget {\n  margin-top: 8px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-st-sec {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 16px 0 6px;\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  letter-spacing: .04em;\n}\n.naut-st-sec::after {\n  content: "";\n  flex: 1;\n  height: 1px;\n  background: var(--naut-border);\n}\n.naut-st-row {\n  display: flex;\n  align-items: baseline;\n  gap: 10px;\n  padding: 5px 8px 5px 10px;\n  margin: 2px 0;\n  border-radius: 8px;\n  border-left: 3px solid var(--naut-tone, var(--naut-border));\n  cursor: default;\n  transition: background-color .12s ease, transform .12s var(--naut-ease);\n}\n.naut-st-row.is-doing,\n.naut-st-row.is-task,\n.naut-st-row.is-prio,\n.naut-st-row.is-event,\n.naut-st-row.is-paused,\n.naut-st-row.is-over {\n  cursor: pointer;\n}\n.naut-st-row:hover {\n  background: var(--naut-hover-bg);\n}\n.naut-st-row:active {\n  transform: scale(.985);\n}\n.naut-st-left {\n  flex: none;\n  min-width: 3.4em;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n}\n.naut-st-label {\n  flex: 1;\n  min-width: 0;\n}\n.naut-st-right {\n  flex: none;\n  color: var(--naut-text-muted);\n  font-size: var(--naut-font-sm);\n}\n.naut-st-row.is-doing {\n  border-left-color: var(--naut-task);\n  background: color-mix(in srgb, var(--naut-task) 6%, transparent);\n}\n.naut-st-row.is-doing .naut-st-label {\n  font-weight: 600;\n}\n.naut-st-row.is-doing .naut-st-right {\n  color: var(--naut-task);\n  font-weight: 600;\n}\n.naut-st-row.is-doing .naut-st-left {\n  min-width: 0;\n}\n.naut-st-row.is-doing .naut-st-left::before {\n  content: "";\n  display: inline-block;\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  background: var(--naut-task);\n  vertical-align: 1px;\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-st-row.is-doing.is-auto {\n  border-left-color: var(--naut-ai);\n  background: color-mix(in srgb, var(--naut-ai) 7%, transparent);\n}\n.naut-st-row.is-doing.is-auto .naut-st-left::before {\n  background: var(--naut-ai);\n}\n.naut-st-row.is-doing.is-auto .naut-st-right {\n  color: color-mix(in srgb, var(--naut-ai) 80%, var(--naut-text));\n}\n.naut-st-row.is-paused .naut-st-left {\n  min-width: 0;\n}\n.naut-st-row.is-paused .naut-st-label {\n  color: var(--naut-text-muted);\n}\n.naut-st-row.is-over {\n  border-left-color: var(--naut-prio);\n  color: var(--naut-prio);\n}\n.naut-st-empty {\n  padding: 14px 0 4px;\n  text-align: center;\n  color: var(--naut-text-muted);\n}\n.naut-st-chips {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.naut-st-chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 3px 10px;\n  border-radius: 999px;\n  font-size: var(--naut-font-sm);\n  background: var(--naut-bg-2);\n  border: 1px solid var(--naut-border);\n}\n.naut-st-chip.is-over {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 35%, transparent);\n}\n.naut-st-btns {\n  display: grid;\n  grid-template-columns: repeat(2, 1fr);\n  gap: 8px;\n  margin-top: 18px;\n}\n.naut-st-btns button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: transform .12s var(--naut-ease), filter .15s;\n}\n.naut-st-btns button:active {\n  transform: scale(.96);\n}\n.naut-st-btns button .naut-kbd {\n  opacity: .65;\n  font-size: var(--naut-font-xs);\n}\n.naut-st-btns button.mod-cta .naut-kbd {\n  color: inherit;\n}\n.naut-pro-lock {\n  max-width: 540px;\n  margin: 32px auto;\n  padding: 20px 22px;\n  border: 1px solid var(--naut-border);\n  border-radius: 12px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-lock-title {\n  font-size: var(--naut-font-md);\n  font-weight: 700;\n  color: var(--naut-text-muted);\n  margin: 4px 0 8px;\n}\n.naut-pro-lock-desc {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.6;\n}\n.naut-pro-lock-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n  margin-top: 14px;\n}\n.naut-pro-modal {\n  width: min(500px, 92vw);\n}\n.naut-pro-card {\n  padding: 12px 14px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n  margin-bottom: 12px;\n}\n.naut-pro-badge {\n  display: inline-block;\n  font-size: var(--naut-font-xs);\n  padding: 1px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  color: var(--naut-text-muted);\n  background: var(--naut-bg);\n  margin-bottom: 6px;\n}\n.naut-pro-badge.is-active {\n  color: var(--naut-pro-sage);\n  border-color: color-mix(in srgb, var(--naut-pro-sage) 45%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-pro-sage) 13%, var(--naut-bg));\n  font-weight: 600;\n}\n.naut-pro-badge.is-locked {\n  color: var(--naut-text-muted);\n  border-color: var(--naut-border);\n  background: var(--naut-hover-bg);\n  font-weight: 600;\n}\n.naut-pro-status {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text);\n  line-height: 1.5;\n}\n.naut-pro-terms {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-top: 6px;\n  line-height: 1.5;\n}\n.naut-pro-lbl {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  margin-bottom: 4px;\n}\n.naut-pro-input {\n  width: 100%;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n  padding: 8px 10px;\n  border-radius: 8px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  color: var(--naut-text);\n  resize: vertical;\n}\n.naut-pro-msg {\n  min-height: 18px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-orange);\n  margin-bottom: 6px;\n}\n.naut-pro-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 10px;\n}\n.naut-pro-spacer {\n  flex: 1;\n}\n.naut-jsetup-why {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.6;\n  margin: 6px 0 8px;\n}\n.naut-jsetup-path {\n  display: inline-block;\n  padding: 3px 8px;\n  border-radius: 6px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n}\n.naut-jsetup-sec {\n  margin-top: 14px;\n  padding-top: 12px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-jsetup-lbl {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  margin-bottom: 8px;\n}\n.naut-jsetup-choices {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n.naut-jsetup-choice {\n  text-align: left;\n  padding: 10px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg-2);\n  cursor: pointer;\n  height: auto;\n  white-space: normal;\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 4px;\n}\n.naut-jsetup-choice.is-on {\n  border-color: var(--naut-interactive);\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2));\n}\n.naut-jsetup-choice-t {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n}\n.naut-jsetup-choice-d {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.5;\n}\n.naut-jsetup-seg {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-bottom: 8px;\n}\n.naut-jsetup-segbtn.is-on {\n  background: var(--naut-interactive);\n  color: var(--naut-on-accent);\n  border-color: var(--naut-interactive);\n}\n.naut-jsetup-filerow {\n  display: flex;\n  gap: 8px;\n  align-items: center;\n}\n.naut-jsetup-filerow input {\n  flex: 1;\n  min-width: 0;\n}\n.naut-jsetup-ta,\n.naut-jpolicy-ta {\n  width: 100%;\n  min-height: 92px;\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  line-height: 1.5;\n}\n.naut-jsetup-select,\n.naut-jsetup-input {\n  width: 100%;\n  margin-top: 4px;\n}\n.naut-jsetup-hint {\n  margin-top: 6px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  line-height: 1.55;\n}\n.naut-jsetup-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 16px;\n  padding-top: 12px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-update-notice {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  color: var(--naut-text);\n}\n.naut-update-notice-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n.naut-update-notice-actions button {\n  cursor: pointer;\n}\n.naut-deck-modal {\n  width: min(520px, 92vw);\n}\n.naut-deck-sec-h {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n  margin-bottom: 6px;\n}\n.naut-deck-list {\n  margin: 0;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-muted);\n  line-height: 1.5;\n}\n.naut-deck-install {\n  margin-top: 12px;\n}\n.naut-deck-link-box {\n  padding: 9px 12px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg-2);\n}\n.naut-deck-link-lbl {\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n  margin-bottom: 4px;\n}\n.naut-deck-link-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px 12px;\n}\n.naut-deck-link {\n  font-family: var(--naut-font-mono);\n  font-size: var(--naut-font-xs);\n  color: var(--naut-interactive);\n  word-break: break-all;\n}\n.naut-deck-link.is-sub {\n  font-family: inherit;\n  color: var(--naut-text-muted);\n}\n\n/* src/styles/views/settings.css */\n.vertical-tab-content.naut-settings :is(input, textarea, .naut-chips-box).naut-bad-input,\n.modal :is(input, textarea).naut-bad-input,\n:is(input, textarea, .naut-chips-box).naut-bad-input {\n  border-color: #c8635f;\n  box-shadow: 0 0 0 1px rgba(200, 99, 95, .25);\n}\n.naut-setting-warn {\n  color: var(--naut-orange);\n  margin: -6px 0 12px;\n  font-size: 12px;\n  line-height: 1.5;\n}\n.vertical-tab-content.naut-settings {\n  padding-block-start: 0;\n}\n.naut-settings-header {\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  padding-block-start: 10px;\n  background: var(--naut-bg);\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-tabs,\n.naut-settings-toc {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n}\n.naut-settings-tabs {\n  gap: 0 12px;\n  border-bottom: 1px solid var(--naut-border);\n}\n.naut-settings-header button {\n  height: auto;\n  box-shadow: none;\n  background: transparent;\n  color: var(--naut-text-muted);\n  cursor: pointer;\n}\n.naut-settings-tabs button {\n  min-height: 34px;\n  padding: 4px 6px;\n  border-radius: 0;\n  border-bottom: 2px solid transparent;\n}\n.naut-settings-tabs button:hover,\n.naut-settings-toc button:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.naut-settings-tabs button[aria-current=page] {\n  color: var(--naut-text);\n  border-bottom-color: var(--naut-interactive);\n  font-weight: 600;\n}\n.naut-settings-toc {\n  gap: 6px;\n  padding-block: 8px;\n  font-size: var(--naut-font-xs);\n}\n.naut-settings-toc > span {\n  color: var(--naut-text-muted);\n  margin-inline-end: 2px;\n}\n.naut-settings-toc button {\n  min-height: 28px;\n  padding: 3px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  font-size: inherit;\n}\n.naut-settings-toc button[aria-current=location] {\n  color: var(--naut-accent);\n  background: color-mix(in srgb, var(--naut-interactive) 12%, var(--naut-bg));\n  border-color: var(--naut-interactive);\n}\n.naut-settings-header button:focus-visible {\n  outline: 2px solid var(--naut-interactive);\n  outline-offset: -2px;\n}\n.naut-settings-body {\n  padding-block-start: 12px;\n}\n.naut-settings-body > p.setting-item-description {\n  margin: 2px 0 10px;\n}\n.naut-settings-advanced {\n  margin-block: 10px;\n}\n.naut-settings-advanced summary {\n  color: var(--naut-text-muted);\n  cursor: pointer;\n  padding-block: 4px;\n}\n.setting-item.naut-setting-chips {\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n}\n.setting-item.naut-setting-chips .setting-item-info {\n  width: 100%;\n  margin-inline-end: 0;\n  padding-inline-end: 0;\n}\n.setting-item.naut-setting-chips .setting-item-control {\n  width: 100%;\n  justify-content: flex-start;\n  align-items: center;\n  gap: 6px;\n}\n.naut-chips-box {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  padding: 5px 8px;\n  min-height: 34px;\n  border: 1px solid var(--naut-border);\n  border-radius: 6px;\n  background: var(--naut-bg);\n  cursor: text;\n  transition: border-color .15s, box-shadow .15s;\n}\n.naut-chips-box:focus-within {\n  border-color: var(--naut-interactive);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-interactive) 35%, transparent);\n}\n.naut-chips-list {\n  display: contents;\n}\n.naut-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  max-width: 100%;\n  padding: 2px 6px 2px 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 999px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text);\n  font-size: var(--naut-font-xs);\n  line-height: 1.45;\n}\n.naut-chip.is-prio {\n  border-color: color-mix(in srgb, var(--naut-c-prio, #c8635f) 38%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-c-prio, #c8635f) 10%, var(--naut-bg-2));\n}\n.naut-chip-dot {\n  width: 7px;\n  height: 7px;\n  flex: none;\n  border-radius: 50%;\n  background: var(--naut-c-prio, #c8635f);\n}\n.naut-chip-text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.naut-chip-x {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text-muted);\n  font-size: 13px;\n  line-height: 1;\n  cursor: pointer;\n}\n.naut-chip-x:hover {\n  background: var(--naut-hover-bg);\n  color: var(--naut-text);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input,\n.naut-chips-box input.naut-chips-input {\n  flex: 1 1 130px;\n  min-width: 90px;\n  height: 22px;\n  padding: 0 2px;\n  margin: 0;\n  border: none;\n  background: transparent;\n  box-shadow: none;\n  color: var(--naut-text);\n  font-size: var(--naut-font-sm);\n}\n.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,\n.naut-chips-box input.naut-chips-input:focus {\n  outline: none;\n  box-shadow: none;\n}\n.naut-chips-reset {\n  flex: none;\n}\n.naut-about-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n}\n.naut-about-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-about-card-head {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n}\n.naut-about-card-title {\n  font-size: 16px;\n  font-weight: 650;\n  line-height: 1.45;\n  color: var(--naut-text);\n}\n.naut-about-intro {\n  overflow: visible;\n}\n.naut-about-intro .naut-about-card-title {\n  font-size: 22px;\n  letter-spacing: -0.04em;\n}\n.naut-about-version-pill {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text-muted);\n}\n.naut-about-sub {\n  margin-top: 6px;\n  font-size: var(--naut-font-sm);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-about-intro .naut-about-sub {\n  font-size: var(--naut-font-xs);\n  line-height: 1.7;\n}\n.naut-about-author {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin-top: 10px;\n  margin-bottom: 6px;\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text-muted);\n}\n.naut-about-author.naut-about-community {\n  margin-top: 0;\n  margin-bottom: 10px;\n}\n.naut-about-author-label {\n  color: var(--naut-text-muted);\n  font-weight: 500;\n}\n.naut-about-author-links {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n.naut-settings .naut-about-intro button.naut-about-social-btn,\n.naut-about-intro button.naut-about-social-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 26px;\n  height: 26px;\n  min-height: 0;\n  padding: 0;\n  border: 1px solid var(--naut-border);\n  border-radius: 7px;\n  background: var(--naut-bg-2);\n  color: var(--naut-text-muted);\n  box-shadow: none;\n  cursor: pointer;\n  transition:\n    color .15s ease,\n    border-color .15s ease,\n    background .15s ease;\n}\n.naut-settings .naut-about-intro button.naut-about-social-btn:hover,\n.naut-about-intro button.naut-about-social-btn:hover {\n  color: var(--naut-accent);\n  border-color: color-mix(in srgb, var(--naut-interactive) 48%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2));\n}\n.naut-settings .naut-about-intro button.naut-about-social-btn:focus-visible,\n.naut-about-intro button.naut-about-social-btn:focus-visible {\n  outline: 2px solid var(--naut-interactive);\n  outline-offset: 2px;\n}\n.naut-about-intro button.naut-about-social-btn svg {\n  width: 14px;\n  height: 14px;\n  display: block;\n}\n.naut-about-qr-wrap {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n}\n.naut-about-qr-pop {\n  position: absolute;\n  left: 50%;\n  bottom: calc(100% + 8px);\n  transform: translateX(-50%) translateY(4px);\n  z-index: 20;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);\n  opacity: 0;\n  visibility: hidden;\n  pointer-events: none;\n  transition:\n    opacity .15s ease,\n    transform .15s ease,\n    visibility .15s ease;\n}\n.naut-about-qr-wrap:hover .naut-about-qr-pop,\n.naut-about-qr-wrap:focus-within .naut-about-qr-pop {\n  opacity: 1;\n  visibility: visible;\n  transform: translateX(-50%) translateY(0);\n}\n.naut-about-qr-pop-img {\n  display: block;\n  width: 148px;\n  height: 148px;\n  padding: 4px;\n  border-radius: 6px;\n  background: #fff;\n  image-rendering: pixelated;\n}\n.naut-about-qr-pop-cap {\n  font-size: 11px;\n  line-height: 1.3;\n  color: var(--naut-text-muted);\n  white-space: nowrap;\n}\n.naut-about-intro .naut-about-actions {\n  margin-top: 12px;\n}\n.naut-about-meta {\n  display: grid;\n  gap: 5px;\n  margin: 10px 0 6px;\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-about-pro-note {\n  color: var(--naut-text-muted);\n}\n.naut-about-pro-note.is-active {\n  color: var(--naut-green);\n  font-weight: 600;\n}\n.naut-about-pro-note.is-locked {\n  color: var(--naut-text-muted);\n  font-weight: 500;\n}\n.naut-about-update-banner {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin: 10px 0 4px;\n  padding: 8px 12px;\n  border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));\n  font-size: var(--naut-font-xs);\n  color: var(--naut-text);\n}\n.naut-about-card .setting-item {\n  border: none;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  padding: 12px 0;\n  margin: 0;\n}\n.naut-about-card .setting-item:hover {\n  background: transparent;\n}\n.naut-about-divider {\n  height: 1px;\n  background: var(--naut-border);\n  margin: 4px 0 14px;\n}\n.naut-about-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n.naut-about-actions button {\n  cursor: pointer;\n}\n.naut-pro-page > h3:not(:first-child) {\n  margin-top: 24px;\n}\n.naut-pro-page-card {\n  padding: 16px 18px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-pro-page-eyebrow {\n  font-size: var(--naut-font-xs);\n  font-weight: 600;\n  color: var(--naut-text-muted);\n}\n.naut-pro-page-title {\n  margin-top: 4px;\n  font-size: 16px;\n  font-weight: 700;\n  line-height: 1.4;\n  color: var(--naut-text);\n}\n.naut-pro-page-lead {\n  margin: 8px 0 0;\n  font-size: var(--naut-font-sm);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-pro-tier-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n  margin-top: 12px;\n}\n.naut-pro-tier {\n  padding: 14px 16px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg-2);\n}\n.naut-pro-tier.is-pro {\n  border-color: color-mix(in srgb, var(--naut-orange) 48%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 7%, var(--naut-bg));\n}\n.naut-pro-tier-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 8px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-pro-tier-tag {\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--naut-text-muted);\n  white-space: nowrap;\n}\n.naut-pro-tier.is-pro .naut-pro-tier-tag {\n  color: var(--naut-orange);\n  border-color: color-mix(in srgb, var(--naut-orange) 42%, var(--naut-border));\n  background: color-mix(in srgb, var(--naut-orange) 12%, var(--naut-bg));\n}\n.naut-pro-pts {\n  margin: 0;\n  padding-left: 18px;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  font-size: var(--naut-font-xs);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-pro-pts strong {\n  color: var(--naut-text);\n}\n.naut-pro-link-row {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin-top: 12px;\n}\n.naut-pro-link-row button {\n  cursor: pointer;\n}\n.naut-pro-gallery-group {\n  margin-top: 12px;\n  padding: 14px 16px;\n  border: 1px solid var(--naut-border);\n  border-radius: 10px;\n  background: var(--naut-bg);\n}\n.naut-pro-gallery-h {\n  margin: 0 0 10px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-pro-gallery-item + .naut-pro-gallery-item {\n  margin-top: 14px;\n  padding-top: 14px;\n  border-top: 1px solid var(--naut-border);\n}\n.naut-pro-gallery-title {\n  font-size: var(--naut-font-sm);\n  font-weight: 600;\n  color: var(--naut-text);\n}\n.naut-pro-gallery-desc {\n  margin: 4px 0 8px;\n  font-size: var(--naut-font-xs);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-pro-shot-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 10px;\n}\n.naut-pro-shot-grid.is-multi {\n  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));\n}\n.naut-pro-page button.naut-pro-shot {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  gap: 6px;\n  width: 100%;\n  height: auto;\n  padding: 8px;\n  border: 1px solid var(--naut-border);\n  border-radius: 8px;\n  background: var(--naut-bg-2);\n  box-shadow: none;\n  white-space: normal;\n  text-align: left;\n  cursor: pointer;\n  transition: border-color .15s ease, background .15s ease;\n}\n.naut-pro-page button.naut-pro-shot:hover {\n  border-color: var(--naut-interactive);\n  background: var(--naut-hover-bg);\n}\n.naut-pro-shot-img {\n  display: block;\n  width: 100%;\n  max-height: 260px;\n  object-fit: contain;\n  border-radius: 6px;\n  background: var(--naut-bg);\n}\n.naut-pro-shot-cap {\n  font-size: 11px;\n  line-height: 1.45;\n  color: var(--naut-text-muted);\n}\n.naut-pro-buy-card {\n  border-top: 3px solid var(--naut-orange);\n}\n.naut-pro-buy-head {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n.naut-pro-early-badge {\n  padding: 2px 9px;\n  border-radius: 999px;\n  font-size: 11px;\n  font-weight: 600;\n  color: var(--naut-orange);\n  background: color-mix(in srgb, var(--naut-orange) 13%, var(--naut-bg));\n  border: 1px solid color-mix(in srgb, var(--naut-orange) 40%, var(--naut-border));\n}\n.naut-pro-price-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 8px 12px;\n  margin-top: 8px;\n}\n.naut-pro-price {\n  font-size: 22px;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  color: var(--naut-text);\n}\n.naut-pro-orig {\n  font-size: var(--naut-font-sm);\n  color: var(--naut-text-faint);\n  text-decoration: line-through;\n}\n.naut-pro-qr-box {\n  display: grid;\n  grid-template-columns: 160px minmax(0, 1fr);\n  gap: 16px;\n  align-items: center;\n  margin-top: 14px;\n  padding: 14px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n}\n.naut-pro-qr-figure {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n}\n.naut-pro-qr-img {\n  display: block;\n  width: 156px;\n  height: auto;\n  padding: 6px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: #fff;\n}\n.naut-pro-qr-cap {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 4px;\n  font-size: 11px;\n  color: var(--naut-text-muted);\n  text-align: center;\n}\n.naut-pro-qr-cap button {\n  height: auto;\n  padding: 2px 8px;\n  font-size: 11px;\n  cursor: pointer;\n}\n.naut-pro-qr-info h4 {\n  margin: 0 0 6px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  color: var(--naut-text);\n}\n.naut-pro-qr-info p {\n  margin: 0;\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-pro-steps {\n  margin: 14px 0 0;\n  padding: 12px 14px 12px 30px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg-2);\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n.naut-pro-steps li + li {\n  margin-top: 6px;\n}\n.naut-pro-steps strong {\n  color: var(--naut-text);\n}\n.naut-pro-buy-foot {\n  margin: 12px 0 0;\n  font-size: var(--naut-font-xs);\n  line-height: 1.6;\n  color: var(--naut-text-muted);\n}\n.naut-pro-faq-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n}\n.naut-pro-faq-item {\n  padding: 14px 16px;\n  border-radius: 10px;\n  border: 1px solid var(--naut-border);\n  background: var(--naut-bg);\n}\n.naut-pro-faq-item h4 {\n  margin: 0 0 6px;\n  font-size: var(--naut-font-sm);\n  font-weight: 700;\n  line-height: 1.45;\n  color: var(--naut-text);\n}\n.naut-pro-faq-item p {\n  margin: 0;\n  font-size: var(--naut-font-xs);\n  line-height: 1.65;\n  color: var(--naut-text-muted);\n}\n@media (max-width: 680px) {\n  .naut-pro-tier-grid,\n  .naut-pro-qr-box,\n  .naut-pro-faq-grid {\n    grid-template-columns: 1fr;\n  }\n}\n\n/* src/styles/base/motion.css */\n@keyframes naut-pulse {\n  from {\n    transform: scale(1);\n    opacity: 0.32;\n  }\n  to {\n    transform: scale(3.4);\n    opacity: 0;\n  }\n}\n@keyframes naut-breathe {\n  50% {\n    opacity: 0.5;\n  }\n}\n@keyframes naut-pomo-breathe {\n  50% {\n    opacity: 0.72;\n  }\n}\n@keyframes naut-dash-flow {\n  from {\n    stroke-dashoffset: 0;\n  }\n  to {\n    stroke-dashoffset: -15;\n  }\n}\n@keyframes naut-ai-flow {\n  from {\n    stroke-dashoffset: 1;\n  }\n  to {\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-flicker {\n  30% {\n    transform: scale(1.1, 1.16) rotate(-3deg);\n  }\n  60% {\n    transform: scale(.96, 1.04) rotate(3deg);\n    opacity: .82;\n  }\n}\n@keyframes naut-prog-in {\n  from {\n    opacity: 0;\n    transform: translateY(-3px);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n@keyframes naut-st-grow {\n  from {\n    transform: scaleX(0);\n  }\n}\n@keyframes naut-st-ping {\n  0% {\n    box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent);\n  }\n  70%, 100% {\n    box-shadow: 0 0 0 9px transparent;\n  }\n}\n.naut-seg.naut-live {\n  animation: naut-breathe 2.8s ease-in-out infinite;\n}\n.naut-seg.naut-live:hover,\n.naut-seg.naut-live.is-hot {\n  animation: none;\n  opacity: 1;\n}\n@keyframes naut-draw {\n  from {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 1;\n    opacity: 0;\n  }\n  10% {\n    opacity: 1;\n  }\n  to {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-draw-soft {\n  from {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 1;\n    opacity: 0;\n  }\n  18% {\n    opacity: 1;\n  }\n  to {\n    stroke-dasharray: 1;\n    stroke-dashoffset: 0;\n  }\n}\n@keyframes naut-fade {\n  from {\n    opacity: 0;\n  }\n}\n@keyframes naut-rise {\n  from {\n    opacity: 0;\n    transform: translateY(6px) scale(.992);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0) scale(1);\n  }\n}\n@keyframes naut-sweep {\n  from {\n    opacity: 0;\n    transform: rotate(-38deg);\n  }\n  to {\n    opacity: 1;\n    transform: rotate(0deg);\n  }\n}\n@keyframes naut-wipe {\n  from {\n    transform: scaleX(0);\n  }\n  to {\n    transform: scaleX(1);\n  }\n}\n@keyframes naut-grow {\n  from {\n    transform: scaleY(0);\n  }\n}\n.naut-enter .naut-track {\n  animation: naut-draw .48s var(--naut-ease) backwards;\n}\n.naut-enter .naut-off {\n  animation: naut-fade .28s ease-out .18s backwards;\n}\n.naut-enter .naut-gap {\n  animation: naut-fade .32s ease-out .2s backwards;\n}\n.naut-enter .naut-seg {\n  animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards;\n}\n.naut-enter .naut-seg.naut-live {\n  animation: naut-draw-soft .32s var(--naut-ease) var(--naut-d, 0ms) backwards, naut-breathe 2.8s ease-in-out .8s infinite;\n}\n.naut-enter .naut-ai,\n.naut-enter .naut-game,\n.naut-enter .naut-rev {\n  animation: naut-draw-soft .32s var(--naut-ease) calc(var(--naut-d, 0ms) + 50ms) backwards;\n}\n.naut-enter .naut-hour,\n.naut-enter .naut-hour-tick,\n.naut-enter .naut-log {\n  animation: naut-fade .24s ease-out var(--naut-d, 0ms) backwards;\n}\n.naut-enter .naut-now-g {\n  transform-origin: 160px 160px;\n  animation: naut-sweep .45s var(--naut-ease) .08s backwards;\n}\n.naut-enter .naut-handle,\n.naut-enter .naut-center,\n.naut-enter .naut-center-rev {\n  animation: naut-fade .25s ease-out .2s backwards;\n}\n.naut-enter .naut-bar {\n  transform-origin: left center;\n  animation: naut-wipe .36s var(--naut-ease) backwards;\n}\n.naut-enter .naut-cap > :not(.naut-bar) {\n  animation: naut-fade .24s ease-out .06s backwards;\n}\n.naut-enter .naut-list > * {\n  animation: naut-rise .24s var(--naut-ease) backwards;\n  animation-delay: calc(80ms + var(--naut-i, 0) * 12ms);\n}\n.naut-enter .naut-ai-bar {\n  animation: naut-grow .32s var(--naut-ease) backwards;\n}\n.naut-enter .naut-ai-col:nth-child(2) .naut-ai-bar {\n  animation-delay: 22ms;\n}\n.naut-enter .naut-ai-col:nth-child(3) .naut-ai-bar {\n  animation-delay: 44ms;\n}\n.naut-enter .naut-ai-col:nth-child(4) .naut-ai-bar {\n  animation-delay: 66ms;\n}\n.naut-enter .naut-ai-col:nth-child(5) .naut-ai-bar {\n  animation-delay: 88ms;\n}\n.naut-enter .naut-ai-col:nth-child(6) .naut-ai-bar {\n  animation-delay: 110ms;\n}\n.naut-enter .naut-ai-col:nth-child(7) .naut-ai-bar {\n  animation-delay: 132ms;\n}\n.naut-play-trail {\n  fill: none;\n  stroke: var(--naut-task);\n  stroke-width: 15;\n  stroke-linecap: round;\n  opacity: 0.16;\n  pointer-events: none;\n}\n.naut-playing .naut-bar > div {\n  transition: none;\n}\n.naut-playing .naut-center {\n  fill: var(--naut-task);\n  font-weight: 700;\n}\n.naut-playing .naut-hover-time {\n  color: var(--naut-task);\n}\n.naut-playing .naut-now {\n  stroke: var(--naut-task);\n  stroke-width: 1.45;\n  opacity: 0.72;\n}\n.naut-playing .naut-now-dot {\n  fill: var(--naut-task);\n}\n.naut-playing .naut-now-halo {\n  fill: var(--naut-task);\n  animation-duration: 1.05s;\n}\n.naut-playing .naut-seg.naut-live,\n.naut-playing .naut-ai.is-live,\n.naut-playing .naut-ai-flow,\n.naut-playing .naut-ai-live-halo,\n.naut-playing .naut-pomo-elapsed,\n.naut-playing .naut-pomo-plan,\n.naut-playing .naut-pomo-now-halo {\n  animation: none;\n}\nbody:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),\nbody:not(.is-focused) :is(.naut-row.is-doing .naut-time, .naut-dayrev.is-live .naut-time, .naut-st-row.is-doing .naut-st-left)::before {\n  animation-play-state: paused;\n}\nbody:not(.is-focused) .naut-enter .naut-seg.naut-live {\n  animation-play-state: running, paused;\n}\n.naut-snap *,\n.naut-snap *::before,\n.naut-snap .naut-enter .naut-track,\n.naut-snap .naut-enter .naut-off,\n.naut-snap .naut-enter .naut-gap,\n.naut-snap .naut-enter .naut-seg,\n.naut-snap .naut-enter .naut-seg.naut-live,\n.naut-snap .naut-enter .naut-ai,\n.naut-snap .naut-enter .naut-game,\n.naut-snap .naut-enter .naut-rev,\n.naut-snap .naut-enter .naut-hour,\n.naut-snap .naut-enter .naut-hour-tick,\n.naut-snap .naut-enter .naut-log,\n.naut-snap .naut-enter .naut-now-g,\n.naut-snap .naut-enter .naut-handle,\n.naut-snap .naut-enter .naut-center,\n.naut-snap .naut-enter .naut-center-rev,\n.naut-snap .naut-enter .naut-bar,\n.naut-snap .naut-enter .naut-cap > :not(.naut-bar),\n.naut-snap .naut-enter .naut-list > *,\n.naut-snap .naut-enter .naut-ai-bar,\n.naut-snap .naut-seg.naut-live,\n.naut-snap .naut-ai.is-live,\n.naut-snap .naut-ai-flow,\n.naut-snap .naut-ai-live-halo,\n.naut-snap .naut-pomo-elapsed,\n.naut-snap .naut-pomo-plan,\n.naut-snap .naut-pomo-now-halo,\n.naut-snap .naut-now-halo,\n.naut-snap .naut-row.is-doing .naut-time::before,\n.naut-snap .naut-row.is-upnext.is-doing .naut-st-dot,\n.naut-snap .naut-dayrev.is-live .naut-time::before {\n  animation: none;\n  transition: none;\n}\n@media (prefers-reduced-motion: reduce) {\n  .naut-root *,\n  .naut-root *::before,\n  .naut-enter .naut-track,\n  .naut-enter .naut-off,\n  .naut-enter .naut-gap,\n  .naut-enter .naut-seg,\n  .naut-enter .naut-seg.naut-live,\n  .naut-enter .naut-ai,\n  .naut-enter .naut-game,\n  .naut-enter .naut-rev,\n  .naut-enter .naut-hour,\n  .naut-enter .naut-hour-tick,\n  .naut-enter .naut-log,\n  .naut-enter .naut-now-g,\n  .naut-enter .naut-handle,\n  .naut-enter .naut-center,\n  .naut-enter .naut-center-rev,\n  .naut-enter .naut-bar,\n  .naut-enter .naut-cap > :not(.naut-bar),\n  .naut-enter .naut-list > *,\n  .naut-enter .naut-ai-bar,\n  .naut-seg.naut-live,\n  .naut-ai.is-live,\n  .naut-ai-flow,\n  .naut-ai-live-halo,\n  .naut-pomo-elapsed,\n  .naut-pomo-plan,\n  .naut-pomo-now-halo,\n  .naut-now-halo,\n  .naut-row.is-doing .naut-time::before,\n  .naut-row.is-upnext.is-doing .naut-st-dot,\n  .naut-dayrev.is-live .naut-time::before,\n  .status-bar-item.naut-status.is-forgotten,\n  .status-bar-item.naut-status,\n  .modal.naut-goal-modal *,\n  .modal.naut-goal-modal,\n  .modal.naut-status-modal *,\n  .modal.naut-status-modal *::before,\n  .naut-status-modal .modal-content > *,\n  .naut-status-modal .naut-st-day-fill,\n  .naut-status-modal .naut-st-day-now,\n  .naut-status-modal .naut-st-row.is-doing .naut-st-left::before,\n  .naut-main-slider,\n  .naut-goal-input,\n  .naut-goal-btns {\n    animation: none;\n    transition: none;\n  }\n  .naut-main-slider input.naut-ms-range::-webkit-slider-thumb {\n    transition: none;\n  }\n}\n\n/* src/styles/index.css */\n';
 
 // src/host/plugin-styles.js
 var FALLBACK_STYLE_ID = "nautilus-spiral-fallback-styles";
@@ -15498,7 +15523,9 @@ function registerPluginStyles(plugin, mainDocument = globalThis.document) {
   };
   const watchStyles = (doc) => {
     if (!doc?.head || documents.has(doc)) return;
-    const observer = new doc.defaultView.MutationObserver(() => syncStyles(doc));
+    const MO = doc.defaultView?.MutationObserver;
+    if (!MO) return;
+    const observer = new MO(() => syncStyles(doc));
     observer.observe(doc.head, { childList: true, subtree: true, characterData: true });
     documents.set(doc, observer);
     syncStyles(doc);
@@ -15607,6 +15634,23 @@ var B64U_LUT = (() => {
 })();
 var YMD_RE = /^\d{4}-\d{2}-\d{2}$/;
 var DAY_MS2 = 864e5;
+function base64UrlEncode(bytes) {
+  let out = "";
+  const len = bytes.length;
+  for (let i = 0; i < len; i += 3) {
+    const b0 = bytes[i];
+    const has1 = i + 1 < len;
+    const has2 = i + 2 < len;
+    const b1 = has1 ? bytes[i + 1] : 0;
+    const b2 = has2 ? bytes[i + 2] : 0;
+    const n = b0 << 16 | b1 << 8 | b2;
+    out += B64U_CHARS[n >>> 18 & 63];
+    out += B64U_CHARS[n >>> 12 & 63];
+    if (has1) out += B64U_CHARS[n >>> 6 & 63];
+    if (has2) out += B64U_CHARS[n & 63];
+  }
+  return out;
+}
 function base64UrlDecode(str) {
   if (typeof str !== "string" || !str.length) return null;
   const s = str.replace(/=+$/, "");
@@ -15826,6 +15870,37 @@ function evaluateProAccess(grant, trial, { scope = "review", buildDate = PRO_BUI
 // src/host/pro-activation.js
 var ONLINE_PRO_KEY = /^NSR-[A-Za-z0-9_-]{43}$/;
 var DEVICE_ID_RE = /^[A-Za-z0-9_-]{32,64}$/;
+var STORAGE_BINDING_KEY = "nautilus-spiral:pro-activation-v1";
+var STORAGE_DEVICE_KEY = "nautilus-spiral:pro-device-v1";
+function defaultWebStorage() {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+function randomDeviceId(host) {
+  const nodeBytes = host?.safeNode?.("crypto")?.randomBytes?.(24);
+  if (nodeBytes) return nodeBytes.toString("base64url");
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    return base64UrlEncode(bytes);
+  }
+  return "";
+}
+function resolveDeviceName(host) {
+  const hostname = host?.safeNode?.("os")?.hostname?.() || "";
+  if (hostname) return hostname;
+  const p = host?._platform || import_obsidian.Platform;
+  if (p?.isAndroidApp) return p?.isTablet ? "Android Tablet" : "Android";
+  if (p?.isIosApp) return p?.isTablet ? "iPad" : "iPhone";
+  const plat = host?.platform?.();
+  if (plat === "android") return "Android";
+  if (plat === "ios") return "iOS";
+  if (host?.capabilities?.mobile) return "Mobile";
+  return "";
+}
 async function send(action, fields, token) {
   const r = await (0, import_obsidian.requestUrl)({
     url: PRO_ACTIVATION_URL,
@@ -15853,7 +15928,7 @@ async function send(action, fields, token) {
   }
   return data;
 }
-function createProActivationClient(host) {
+function createProActivationClient(host, { storage = null } = {}) {
   const cacheDir = host.appCacheDir?.() || "";
   const dataDir = host.appDataDir?.() || cacheDir;
   const legacyDir = cacheDir && cacheDir !== dataDir ? cacheDir : "";
@@ -15861,6 +15936,8 @@ function createProActivationClient(host) {
   const devicePath = dataDir && host.pathJoin(dataDir, "pro-device-v1.id");
   const legacyBindingPath = legacyDir && host.pathJoin(legacyDir, "pro-activation-v1.json");
   const legacyDevicePath = legacyDir && host.pathJoin(legacyDir, "pro-device-v1.id");
+  const webStorage = () => storage || defaultWebStorage();
+  const useFs = () => Boolean(bindingPath && host.safeNode("fs")?.promises);
   async function readValidId(fsPromises, filePath) {
     if (!filePath) return "";
     try {
@@ -15871,10 +15948,19 @@ function createProActivationClient(host) {
     }
   }
   async function localDevice() {
+    if (!useFs()) {
+      const store = webStorage();
+      if (!store) throw new Error("storage_error");
+      const existing2 = String(store.getItem(STORAGE_DEVICE_KEY) || "").trim();
+      if (DEVICE_ID_RE.test(existing2)) return existing2;
+      const candidate2 = randomDeviceId(host);
+      if (!DEVICE_ID_RE.test(candidate2)) throw new Error("storage_error");
+      store.setItem(STORAGE_DEVICE_KEY, candidate2);
+      return candidate2;
+    }
     if (!devicePath) throw new Error("storage_error");
     const fs = host.safeNode("fs")?.promises;
-    const crypto2 = host.safeNode("crypto");
-    if (!fs || !crypto2?.randomBytes) throw new Error("storage_error");
+    if (!fs) throw new Error("storage_error");
     await fs.mkdir(dataDir, { recursive: true, mode: 448 });
     const existing = await readValidId(fs, devicePath);
     if (existing) return existing;
@@ -15884,7 +15970,8 @@ function createProActivationClient(host) {
       });
       return legacy;
     }
-    const candidate = crypto2.randomBytes(24).toString("base64url");
+    const candidate = randomDeviceId(host);
+    if (!DEVICE_ID_RE.test(candidate)) throw new Error("storage_error");
     try {
       await fs.writeFile(devicePath, candidate, { encoding: "utf8", mode: 384, flag: "wx" });
       return candidate;
@@ -15897,6 +15984,17 @@ function createProActivationClient(host) {
     }
   }
   async function read() {
+    if (!useFs()) {
+      const store = webStorage();
+      if (!store) return null;
+      try {
+        const raw = store.getItem(STORAGE_BINDING_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
     if (!bindingPath) return null;
     const cur = await host.readJsonFile(bindingPath, null);
     if (cur) return cur;
@@ -15914,7 +16012,18 @@ function createProActivationClient(host) {
     return legacy;
   }
   async function save(binding) {
-    if (!bindingPath || !binding) return false;
+    if (!binding) return false;
+    if (!useFs()) {
+      const store = webStorage();
+      if (!store) return false;
+      try {
+        store.setItem(STORAGE_BINDING_KEY, typeof binding === "string" ? binding : JSON.stringify(binding));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    if (!bindingPath) return false;
     try {
       await host.safeNode("fs")?.promises?.mkdir?.(dataDir, { recursive: true, mode: 448 });
       return await host.writeJsonFileAtomic(bindingPath, binding, { mode: 384 });
@@ -15923,6 +16032,16 @@ function createProActivationClient(host) {
     }
   }
   async function clear() {
+    if (!useFs()) {
+      const store = webStorage();
+      if (!store) return false;
+      try {
+        store.removeItem(STORAGE_BINDING_KEY);
+        return true;
+      } catch {
+        return false;
+      }
+    }
     const fs = host.safeNode("fs")?.promises;
     if (!fs?.unlink) return false;
     let ok = true;
@@ -15937,6 +16056,16 @@ function createProActivationClient(host) {
     return ok;
   }
   async function deviceId() {
+    if (!useFs()) {
+      const store = webStorage();
+      if (!store) return "";
+      try {
+        const raw = String(store.getItem(STORAGE_DEVICE_KEY) || "").trim();
+        return DEVICE_ID_RE.test(raw) ? raw : "";
+      } catch {
+        return "";
+      }
+    }
     const fs = host.safeNode("fs")?.promises;
     if (!fs) return "";
     return await readValidId(fs, devicePath) || await readValidId(fs, legacyDevicePath) || "";
@@ -15958,7 +16087,7 @@ function createProActivationClient(host) {
       } catch {
         throw Object.assign(new Error("storage_error"), { code: "storage_error" });
       }
-      const name = host.safeNode("os")?.hostname() || "";
+      const name = resolveDeviceName(host);
       const issued = await send("bind", { device, name }, login);
       const binding = { ...issued, email, code, lastCheckedAt: Date.now() };
       if (!await save(binding)) {
@@ -15983,7 +16112,8 @@ function blip(name, volume = SOUND_VOLUME, doc = typeof document !== "undefined"
     const AC = typeof window !== "undefined" ? window.AudioContext || window.webkitAudioContext : null;
     if (!AC) return;
     audioCtx || (audioCtx = new AC());
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state === "suspended") audioCtx.resume?.().catch?.(() => {
+    });
     if (getHooks().soundSamplePlayer?.(name, audioCtx)) return;
     let tNow = audioCtx.currentTime;
     const vol = volume * (spec.vol ?? 1);
@@ -16268,2959 +16398,6 @@ function buildReviewDayFingerprint({
 
 // src/ui/dom-helpers.js
 var OB4 = __toESM(require("obsidian"), 1);
-var svgEl = (tag, attrs, parent, doc) => {
-  const targetDoc = doc || parent?.ownerDocument || document;
-  const el = targetDoc.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const k in attrs) el.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(el);
-  return el;
-};
-var LUCIDE = {
-  "🔗": "link",
-  "⏱": "timer",
-  "🤖": "bot",
-  "💬": "message-square",
-  "🎯": "target",
-  "⏸": "pause",
-  "📋": "clipboard-list",
-  "🧭": "compass",
-  "✅": "circle-check",
-  "📅": "calendar",
-  "🔥": "flame",
-  "⭐": "star",
-  "💤": "moon-star",
-  "🎮": "gamepad-2",
-  "📏": "ruler",
-  "☀": "sun",
-  "🌙": "moon",
-  "✓": "check",
-  "⚠": "triangle-alert",
-  "🌀": "shell",
-  "🧩": "puzzle",
-  "⏳": "hourglass",
-  "🍚": "utensils",
-  "😴": "bed",
-  "📝": "notebook-pen",
-  "👍": "thumbs-up",
-  "🔁": "repeat",
-  "🌊": "waves",
-  "📈": "trending-up",
-  "⚡": "zap",
-  "🔴": "circle",
-  "🟢": "circle",
-  "🟠": "circle",
-  "🎬": "clapperboard",
-  "💼": "briefcase",
-  "🛫": "send",
-  "🏃": "footprints",
-  "☕": "coffee",
-  "⏵": "play",
-  "📭": "inbox",
-  "🕐": "clock",
-  "🕛": "clock",
-  "🕜": "clock",
-  "🕧": "clock",
-  "🕰": "clock",
-  "🔔": "bell",
-  "🚫": "ban",
-  "🎉": "party-popper",
-  "➕": "plus",
-  "✋": "hand",
-  "📦": "package",
-  "📌": "pin",
-  "💡": "lightbulb",
-  "🗄": "database",
-  "➡": "arrow-right"
-};
-var LUCIDE_TONE = { "🔴": "red", "🟢": "green", "🟠": "orange" };
-var LUCIDE_RE = new RegExp(`(${Object.keys(LUCIDE).sort((a, b) => b.length - a.length).join("|")})\\uFE0F?`, "gu");
-var LUCIDE_ANY = new RegExp(LUCIDE_RE.source, "u");
-var LUCIDE_SCOPE = '[class*="naut-"]';
-var lucideIcon = (doc, emoji) => {
-  const span = doc.createElement("span");
-  span.className = "naut-ico";
-  span.dataset.emoji = emoji;
-  if (LUCIDE_TONE[emoji]) span.dataset.tone = LUCIDE_TONE[emoji];
-  OB4.setIcon(span, LUCIDE[emoji]);
-  return span;
-};
-var lucidifyText = (node) => {
-  const s = node.nodeValue;
-  if (!s || !LUCIDE_ANY.test(s)) return;
-  const p = node.parentElement;
-  if (!p || p.namespaceURI !== "http://www.w3.org/1999/xhtml" || p.closest("textarea, input, [contenteditable='true'], svg, .naut-ico")) return;
-  if (p.closest(".cm-content") && !p.closest("[contenteditable='false']")) return;
-  const doc = node.ownerDocument, frag = doc.createDocumentFragment();
-  let last = 0;
-  for (const m of s.matchAll(LUCIDE_RE)) {
-    if (m.index > last) frag.appendChild(doc.createTextNode(s.slice(last, m.index)));
-    frag.appendChild(lucideIcon(doc, m[1]));
-    last = m.index + m[0].length;
-  }
-  if (last < s.length) frag.appendChild(doc.createTextNode(s.slice(last)));
-  node.replaceWith(frag);
-};
-var lucidify = (root) => {
-  if (!root) return;
-  if (root.nodeType === 3) return lucidifyText(root);
-  if (root.nodeType !== 1) return;
-  const walk = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (LUCIDE_ANY.test(n.nodeValue)) hits.push(n);
-  hits.forEach(lucidifyText);
-};
-function lucideWatch(plugin, win) {
-  if (!OB4.setIcon || !win || win.__nautLucide) return;
-  const obs = new win.MutationObserver((recs) => {
-    const added = /* @__PURE__ */ new Set(), scope = /* @__PURE__ */ new Map();
-    const inScope = (el) => {
-      if (!el) return false;
-      let v = scope.get(el);
-      if (v === void 0) scope.set(el, v = !!el.closest(LUCIDE_SCOPE));
-      return v;
-    };
-    for (const r of recs) {
-      if (r.type === "characterData") {
-        if (!r.target.nodeValue || !LUCIDE_ANY.test(r.target.nodeValue)) continue;
-        if (inScope(r.target.parentElement)) lucidifyText(r.target);
-        continue;
-      }
-      if (!r.addedNodes.length) continue;
-      const trg = r.target.nodeType === 1 ? r.target : r.target.parentElement;
-      if (inScope(trg)) r.addedNodes.forEach((n) => added.add(n));
-      else {
-        for (const n of r.addedNodes) {
-          if (n.nodeType === 1 && (typeof n.className === "string" && n.className.includes("naut-") || n.querySelector?.(LUCIDE_SCOPE))) added.add(n);
-        }
-      }
-    }
-    for (const n of added) {
-      let p = n.parentNode;
-      while (p && !added.has(p)) p = p.parentNode;
-      if (!p && n.isConnected) lucidify(n);
-    }
-  });
-  obs.observe(win.document.body, { childList: true, subtree: true, characterData: true });
-  win.__nautLucide = obs;
-  win.document.body.querySelectorAll(LUCIDE_SCOPE).forEach(lucidify);
-  plugin.register(() => {
-    obs.disconnect();
-    delete win.__nautLucide;
-  });
-}
-function observeStableWidth(el, onWidthChange, {
-  win = el?.ownerDocument?.defaultView || (typeof window !== "undefined" ? window : null),
-  signal = null,
-  debounceMs = 60,
-  threshold = 2,
-  isActive = null,
-  shouldFire = null
-} = {}) {
-  const RO = win?.ResizeObserver || (typeof ResizeObserver === "function" ? ResizeObserver : null);
-  if (!el || !RO || typeof onWidthChange !== "function" || signal?.aborted) return () => {
-  };
-  let committedW = Math.round(el.clientWidth || 0);
-  let timer = null;
-  let disposed = false;
-  const cleanup = () => {
-    if (disposed) return;
-    disposed = true;
-    ro.disconnect();
-    if (timer) {
-      clearHostTimeout(timer);
-      timer = null;
-    }
-  };
-  const ro = new RO((entries) => {
-    if (disposed || signal?.aborted || isActive && !isActive()) return;
-    const raw = entries?.[0]?.contentRect?.width ?? el.clientWidth ?? 0;
-    const w = Math.round(raw);
-    if (!(w > 0)) return;
-    const fire = typeof shouldFire === "function" ? shouldFire(w, committedW) : Math.abs(w - committedW) >= threshold;
-    if (!fire) {
-      if (timer) {
-        clearHostTimeout(timer);
-        timer = null;
-      }
-      return;
-    }
-    if (debounceMs > 0) {
-      if (timer) clearHostTimeout(timer);
-      timer = setHostTimeout(() => {
-        timer = null;
-        if (disposed || signal?.aborted || isActive && !isActive()) return;
-        const prevW = committedW;
-        committedW = w;
-        onWidthChange(w, prevW);
-      }, debounceMs);
-    } else {
-      const prevW = committedW;
-      committedW = w;
-      onWidthChange(w, prevW);
-    }
-  });
-  ro.observe(el);
-  signal?.addEventListener?.("abort", cleanup, { once: true });
-  return cleanup;
-}
-var ANTIGRAVITY_GRADIENT_STOPS = [
-  ["0%", "#558ce6"],
-  ["54%", "#4bb5a2"],
-  ["76%", "#6cc48c"],
-  ["100%", "#e3ba64"]
-];
-var svgDefsSeq = 0;
-function ensureSpiralDefs(svg, { prefix = "naut", hatch = false, dots = false, antigravity = null, doc = null } = {}) {
-  const targetDoc = doc || svg?.ownerDocument;
-  let defsEl = null;
-  const ensureDefs = () => defsEl || (defsEl = svgEl("defs", {}, svg, targetDoc));
-  let hatchId = null;
-  if (hatch) {
-    const size = typeof hatch === "object" && Number.isFinite(hatch.size) ? hatch.size : 7;
-    const cls = typeof hatch === "object" && hatch.cls ? hatch.cls : "naut-hatch-stripe";
-    hatchId = `${prefix}-hatch-${++svgDefsSeq}`;
-    const pat = svgEl("pattern", {
-      id: hatchId,
-      width: size,
-      height: size,
-      patternUnits: "userSpaceOnUse",
-      patternTransform: "rotate(45)"
-    }, ensureDefs(), targetDoc);
-    svgEl("line", { x1: 0, y1: 0, x2: 0, y2: size, class: cls }, pat, targetDoc);
-  }
-  let dotPatId = null;
-  if (dots) {
-    dotPatId = `${prefix}-dot-${++svgDefsSeq}`;
-    const dotPat = svgEl("pattern", { id: dotPatId, width: 6, height: 6, patternUnits: "userSpaceOnUse" }, ensureDefs(), targetDoc);
-    svgEl("circle", { cx: 3, cy: 3, r: 1.35, class: "naut-prog-dot" }, dotPat, targetDoc);
-  }
-  let agGradId = null;
-  if (antigravity) {
-    agGradId = `${prefix}-ag-${++svgDefsSeq}`;
-    const g = svgEl("linearGradient", {
-      id: agGradId,
-      gradientUnits: "userSpaceOnUse",
-      x1: antigravity.x1,
-      y1: antigravity.y1,
-      x2: antigravity.x2,
-      y2: antigravity.y2
-    }, ensureDefs(), targetDoc);
-    for (const [offset, color] of ANTIGRAVITY_GRADIENT_STOPS) {
-      svgEl("stop", { offset, "stop-color": color }, g, targetDoc);
-    }
-  }
-  return { defsEl, hatchId, dotPatId, agGradId };
-}
-function createFloatingTip(doc, cls = "naut-ov-tip") {
-  const el = doc.createElement("div");
-  el.className = cls;
-  el.style.display = "none";
-  doc.body?.appendChild?.(el);
-  const show = (ev, text) => {
-    if (!text) return;
-    el.textContent = text;
-    el.style.display = "block";
-    const winW = doc.defaultView?.innerWidth || 1e3;
-    const x = Math.min((ev?.clientX || 0) + 14, Math.max(8, winW - 330));
-    el.style.left = `${x}px`;
-    el.style.top = `${(ev?.clientY || 0) + 12}px`;
-  };
-  const hide = () => {
-    el.style.display = "none";
-  };
-  const destroy = () => {
-    el.remove?.();
-  };
-  return { el, show, hide, destroy };
-}
-
-// src/editor/embed-spiral.js
-function addEmbedIconBtn(parent, icon, fallbackText, label, active, onClick) {
-  const btn = parent.createEl("button", {
-    cls: "naut-embed-btn" + (active ? " is-on" : ""),
-    attr: { type: "button", "aria-label": label, title: label }
-  });
-  if (OB5.setIcon) OB5.setIcon(btn, icon);
-  else btn.setText(fallbackText);
-  btn.onclick = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onClick();
-  };
-  return btn;
-}
-function drawEmbeddedSpiral(host, plugin, file, date, data, {
-  now,
-  dayRel,
-  bounds,
-  hideDone = plugin.settings.hideDoneOnSpiral,
-  onToggleDone = null,
-  onOpenSidebar = null
-}) {
-  const cfg = plugin.settings;
-  const dayKey = date.format(cfg.format);
-  const scene = buildSpiralScene({
-    dayKey,
-    dateShortLabel: date.format("M/D"),
-    weekdayLabel: date.format("ddd"),
-    items: data.items,
-    orphans: data.orphans,
-    plan: data.plan,
-    cfg: { ...cfg, showSpiralLabels: "off", hideDoneOnSpiral: Boolean(hideDone), spiralDepth25d: false },
-    bounds,
-    now,
-    dayRel,
-    playing: false
-  });
-  host.empty();
-  const wrap = host.createDiv({ cls: "naut-embed-wrap" });
-  if (onToggleDone || onOpenSidebar) {
-    const controls = wrap.createDiv({ cls: "naut-embed-controls" });
-    if (onToggleDone) {
-      addEmbedIconBtn(
-        controls,
-        hideDone ? "eye-off" : "eye",
-        hideDone ? "🙈" : "👁",
-        hideDone ? t("spiral.show_completed_segments_on_spiral") : t("spiral.hide_completed_segments_on_spiral"),
-        Boolean(hideDone),
-        onToggleDone
-      );
-    }
-    if (onOpenSidebar) {
-      addEmbedIconBtn(
-        controls,
-        "orbit",
-        "🌀",
-        t("spiral.open_in_sidebar"),
-        false,
-        onOpenSidebar
-      );
-    }
-  }
-  const svg = svgEl("svg", {
-    class: "naut-svg",
-    viewBox: scene.defaultViewBox,
-    role: "group",
-    "aria-label": t("ai.nautilus_spiral")
-  }, wrap);
-  if (scene.tracks.mainPath) svgEl("path", { d: scene.tracks.mainPath, class: "naut-track" }, svg);
-  if (scene.tracks.offBeforePath) svgEl("path", { d: scene.tracks.offBeforePath, class: "naut-off" }, svg);
-  if (scene.tracks.offAfterPath) svgEl("path", { d: scene.tracks.offAfterPath, class: "naut-off" }, svg);
-  for (const tk of scene.ticks) {
-    if (tk.notch) {
-      svgEl("line", {
-        x1: tk.notch.x1,
-        y1: tk.notch.y1,
-        x2: tk.notch.x2,
-        y2: tk.notch.y2,
-        class: "naut-hour-tick"
-      }, svg);
-    }
-  }
-  const { hatchId, dotPatId } = ensureSpiralDefs(svg, {
-    prefix: "naut-embed",
-    hatch: cfg.showUnrecorded !== false && scene.gaps.length > 0,
-    dots: scene.segments.some((seg) => seg.hasProgressDots)
-  });
-  if (hatchId) {
-    for (const g of scene.gaps) {
-      const el = svgEl("path", { d: g.d, class: "naut-gap", stroke: `url(#${hatchId})` }, svg);
-      svgEl("title", {}, el).textContent = `${g.hoverTime} · ${g.hoverText}`;
-    }
-  }
-  for (const sl of scene.slots) {
-    const el = svgEl("path", { d: sl.d, class: "naut-slot" + (sl.isNow ? " is-now" : "") }, svg);
-    svgEl("title", {}, el).textContent = `${sl.hoverTime} · ${sl.hoverText}`;
-  }
-  for (const tk of scene.ticks) {
-    svgEl("text", { x: tk.x, y: tk.y, class: "naut-hour" }, svg).textContent = String(tk.displayHour);
-  }
-  for (const seg of scene.segments) {
-    const label = `${seg.hoverTime} · ${seg.hoverText}`;
-    const segment = svgEl("path", { d: seg.d, class: seg.fullClass }, svg);
-    svgEl("title", {}, segment).textContent = label;
-    if (seg.calColor) segment.style.stroke = seg.calColor;
-    if (seg.strokeWidth != null) {
-      segment.style.setProperty("--naut-seg-w", `${seg.strokeWidth}px`);
-      if (seg.hoverStrokeWidth != null) segment.style.setProperty("--naut-seg-hw", `${seg.hoverStrokeWidth}px`);
-    }
-    if (seg.hasProgressDots && dotPatId) {
-      const dots = svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, svg);
-      if (seg.dotStrokeWidth != null) dots.style.setProperty("--naut-seg-dw", `${seg.dotStrokeWidth}px`);
-    }
-    const item = seg.item;
-    if (!item?.kind || (item.line == null || item.line < 0) && !item.cal) continue;
-    segment.setAttribute("role", "link");
-    segment.setAttribute("tabindex", "0");
-    segment.setAttribute("aria-label", label);
-    const open = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      let leaf;
-      plugin.app.workspace.iterateAllLeaves((candidate) => {
-        if (candidate.view?.containerEl?.contains(host)) leaf = candidate;
-      });
-      plugin.openItem(file, item, leaf);
-    };
-    segment.onclick = open;
-    segment.onkeydown = (e) => {
-      if (e.key === "Enter") open(e);
-    };
-  }
-  for (const l of scene.logs) {
-    const cir = svgEl("circle", { cx: l.x, cy: l.y, r: 2.6, class: "naut-log" }, svg);
-    svgEl("title", {}, cir).textContent = `${l.hoverTime} · ${l.hoverText}`;
-  }
-  for (const ph of scene.pomodoro.history) {
-    const el = svgEl("path", { d: ph.d, class: "naut-pomo-hist" }, svg);
-    svgEl("title", {}, el).textContent = `${ph.hoverTime} · ${ph.hoverText}`;
-  }
-  const pa = scene.pomodoro.active;
-  if (pa) {
-    if (pa.elapsedD) svgEl("path", { d: pa.elapsedD, class: "naut-pomo-elapsed" }, svg);
-    if (pa.reservedD) svgEl("path", { d: pa.reservedD, class: "naut-pomo-plan" }, svg);
-    if (pa.endDot) svgEl("circle", { cx: pa.endDot.cx, cy: pa.endDot.cy, r: 2.8, class: "naut-pomo-end-dot" }, svg);
-  }
-  if (scene.nowHand) {
-    const h = scene.nowHand;
-    svgEl("line", { x1: h.x1, y1: h.y1, x2: h.x2, y2: h.y2, class: "naut-now" }, svg);
-    svgEl("circle", { cx: h.px, cy: h.py, r: 3.5, class: "naut-now-halo" }, svg);
-    svgEl("circle", { cx: h.px, cy: h.py, r: 3.5, class: "naut-now-dot" }, svg);
-  }
-  const ct = scene.center;
-  svgEl("text", { x: ct.x, y: ct.y, class: "naut-center" }, svg).textContent = ct.text;
-  if (ct.subText) {
-    svgEl("text", {
-      x: ct.x,
-      y: ct.subY,
-      class: ct.isReview ? "naut-center-rev" : "naut-center-sub" + (ct.subOver ? " is-over" : "")
-    }, svg).textContent = ct.subText;
-  }
-}
-function registerSpiralEmbedsPlugin(plugin) {
-  plugin.spiralEmbeds = /* @__PURE__ */ new Set();
-  class SpiralEmbed extends OB5.MarkdownRenderChild {
-    constructor(container, sourcePath) {
-      super(container);
-      this.sourcePath = sourcePath;
-      this.seq = 0;
-      this.hideDone = null;
-    }
-    onload() {
-      this.containerEl.addClass("naut-embed");
-      plugin.spiralEmbeds.add(this);
-      this.render();
-    }
-    onunload() {
-      this.seq++;
-      plugin.spiralEmbeds.delete(this);
-      this.containerEl.empty();
-    }
-    async render() {
-      const seq = ++this.seq;
-      try {
-        const cfg = plugin.settings;
-        const file = plugin.app.vault.getAbstractFileByPath(this.sourcePath);
-        const date = plugin.spiralEmbedDate(file);
-        if (!date) {
-          this.key = null;
-          this.containerEl.setText(t("plugin.use_this_spiral_chart_in"));
-          return;
-        }
-        const eff = typeof plugin.readEffectiveJournal === "function" ? await plugin.readEffectiveJournal(file, { live: true }) : await plugin.resolveJournalMirrors(await plugin.readLiveContent(file), file.path);
-        const { content, mirrorMap, sig } = eff;
-        if (seq !== this.seq || plugin._unloaded) return;
-        const today = plugin.today();
-        const dayRel = Math.sign(date.diff(today, "days"));
-        const clockNow = OB5.moment();
-        const now = normalize(clockNow.hours() * 60 + clockNow.minutes(), cfg);
-        const dayKey = date.format(cfg.format);
-        const cal = plugin.calendarFor(date);
-        const effectiveHideDone = this.hideDone ?? cfg.hideDoneOnSpiral;
-        const pomoSig = dayRel === 0 && cfg.pomodoro?.active?.dayKey === dayKey ? [cfg.pomodoro.active.id, cfg.pomodoro.active.start] : null;
-        const aiDayRaw = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
-        const aiDay2 = aiDayRaw?._fromDeck ? projectAiDay(aiDayRaw, cfg) : null;
-        const deckSig = aiDay2?.deckBlockKeys ? JSON.stringify([aiDay2.deckBlockKeys, (aiDay2.list || []).filter((x) => aiDay2.deckBlockKeys[x.sid]).map((x) => [x.sid, x.segs])]) : "";
-        const key = JSON.stringify([
-          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig + deckSig }),
-          dayRel,
-          dayRel === 0 ? now : null,
-          cfg.parallelDoing,
-          cfg.splitTasks !== false,
-          cfg.minChunk,
-          !!cfg.topLevelBudgetOnly,
-          effectiveHideDone,
-          cfg.showUnrecorded !== false,
-          pomoSig
-        ]);
-        if (key === this.key) return;
-        const bounds = resolveDayBounds(cfg, dayKey).bounds;
-        const data = plugin.prepareSpiralDay(file, date, { aiDay: aiDay2, content, mirrorMap, dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
-        drawEmbeddedSpiral(this.containerEl, plugin, file, date, data, {
-          now,
-          dayRel,
-          bounds,
-          hideDone: effectiveHideDone,
-          onToggleDone: () => {
-            this.hideDone = !effectiveHideDone;
-            this.render();
-          },
-          onOpenSidebar: async () => {
-            const leaf = await plugin.activate(true);
-            const offset = Math.round(date.diff(plugin.today().startOf("day"), "days"));
-            if (leaf?.view && typeof leaf.view.go === "function" && leaf.view.offset !== offset) {
-              await leaf.view.go(offset);
-            }
-          }
-        });
-        this.key = key;
-      } catch (e) {
-        if (seq !== this.seq || plugin._unloaded) return;
-        this.key = null;
-        this.containerEl.setText(t("plugin.could_not_read_the_daily"));
-        console.error("[Nautilus Spiral] Embed render failed", e);
-      }
-    }
-  }
-  plugin.registerMarkdownCodeBlockProcessor(VIEW_TYPE, (_source, el, ctx) => ctx.addChild(new SpiralEmbed(el, ctx.sourcePath)));
-}
-
-// src/editor/kw-live.js
-var OB6 = __toESM(require("obsidian"), 1);
-function createKwLiveExtension(plugin) {
-  const cmView = (plugin?.host || defaultHost).safeNode("@codemirror/view");
-  if (!cmView?.EditorView) return [];
-  const { EditorView } = cmView;
-  return EditorView.updateListener.of((u) => {
-    if (!u.docChanged || plugin.settings.uiSound === false) return;
-    if (u.transactions.length && u.transactions.every((tr) => tr.isUserEvent("input.naut-priority"))) return;
-    const a = u.startState.doc, b = u.state.doc, changes = [];
-    let lines = 0;
-    u.changes.iterChangedRanges((fa, ta, fb, tb) => {
-      if (++lines > 3) return;
-      const la = a.lineAt(fa), lb = b.lineAt(fb);
-      if (ta > la.to || tb > lb.to) {
-        lines = 99;
-        return;
-      }
-      const c = kwLineChange(la.text, lb.text);
-      if (c) changes.push(c);
-    });
-    if (!changes.length || lines > 3) return;
-    const info = u.state.field(OB6.editorInfoField, false);
-    const fresh = plugin.kwFresh(info && info.file ? info.file.path : "", changes);
-    if (fresh.length) plugin.kwSound(kwCue(fresh));
-  });
-}
-
-// src/editor/main-slider.js
-var OB7 = __toESM(require("obsidian"), 1);
-function createMainSliderExtension(plugin) {
-  const host = plugin?.host || defaultHost;
-  const cmView = host.safeNode("@codemirror/view");
-  const cmState = host.safeNode("@codemirror/state");
-  if (!cmView?.ViewPlugin || !cmState?.RangeSetBuilder) return [];
-  const { Decoration, ViewPlugin, WidgetType } = cmView;
-  const { RangeSetBuilder } = cmState;
-  const isJournal = (view) => {
-    const info = view.state.field(OB7.editorInfoField, false), f = info && info.file, cfg = plugin.settings;
-    const key = f ? plugin.journalKey?.(f) || f.basename : "";
-    return !!f && inJournalDir(f.path, cfg.folder, cfg.format) && OB7.moment(key, cfg.format, true).isValid();
-  };
-  const commit = (view, label, pct) => {
-    const doc = view.state.doc, tk = mainOf(doc.toString()).tasks.find((x) => x.label === label);
-    if (!tk) return;
-    const line = doc.line(tk.line + 1), next = withProgress(line.text, pct);
-    if (next === line.text) return;
-    view.dispatch({ changes: { from: line.from, to: line.to, insert: next } });
-    plugin.sound("tick");
-  };
-  class SliderWidget extends WidgetType {
-    constructor(rows) {
-      super();
-      this.rows = rows;
-      this.sig = JSON.stringify(rows);
-    }
-    eq(other) {
-      return other.sig === this.sig;
-    }
-    toDOM(view) {
-      const doc = view.dom.ownerDocument, el = doc.createElement("div");
-      el.className = "naut-main-slider";
-      for (const r of this.rows) {
-        const row = el.appendChild(doc.createElement("div"));
-        row.className = "naut-ms-row" + (r.done ? " is-done" : "");
-        if (this.rows.length > 1) {
-          const n = row.appendChild(doc.createElement("span"));
-          n.className = "naut-ms-name";
-          n.textContent = r.label;
-        }
-        if (r.done) {
-          const d = row.appendChild(doc.createElement("span"));
-          d.className = "naut-ms-done";
-          d.textContent = t("plugin.done");
-          continue;
-        }
-        const input = row.appendChild(doc.createElement("input"));
-        Object.assign(input, { type: "range", min: "0", max: "100", step: "5", value: String(r.pct), className: "naut-ms-range" });
-        input.setAttribute("aria-label", t("plugin.progress_of_tpl", { v0: r.label }));
-        const out = row.appendChild(doc.createElement("span"));
-        out.className = "naut-ms-val";
-        const show = () => {
-          out.textContent = `${input.value}%`;
-          input.style.setProperty("--v", `${input.value}%`);
-        };
-        show();
-        input.addEventListener("input", show);
-        input.addEventListener("change", () => commit(view, r.label, +input.value));
-      }
-      return el;
-    }
-    ignoreEvent() {
-      return true;
-    }
-  }
-  const mainDocCache = /* @__PURE__ */ new WeakMap();
-  const build = (view) => {
-    const b = new RangeSetBuilder();
-    if (plugin.settings.showMain === false || !isJournal(view)) return b.finish();
-    const doc = view.state.doc;
-    let parsed = mainDocCache.get(doc);
-    if (!parsed) {
-      const text = doc.toString();
-      parsed = /\[#[aA]\]/.test(text) || /(?:^|\n)\s*(?:[-*+]|\d+[.)])\s+[^\n]*(?:\b(?:TODO|DOING|DONE|LATER|NOW|WAITING|WAIT|SUSPENDED|PAUSED|TODOFORAI|TODO4AI|TODO2AI|TODOTOAI|\[ \]|\[\/\]|\[[xX]\])\s*(?:\d{1,2}[:：]\d{2}(?:\s*[-–~～到至]\s*\d{1,2}[:：]\d{2})?\s+|🤖\s+)*a\b|\b(?:TODO|DOING|DONE|LATER|NOW|WAITING|WAIT|SUSPENDED|PAUSED|TODOFORAI|TODO4AI|TODO2AI|TODOTOAI)a|\btodos?\s*[:：])/i.test(text) ? mainOf(text) : { blocks: [] };
-      mainDocCache.set(doc, parsed);
-    }
-    for (const blk of parsed.blocks) {
-      const rows = blk.tasks.map((tk) => ({ label: tk.label, done: tk.state === "done", pct: Math.round((parseProgress(doc.line(tk.line + 1).text) ?? 0) * 20) * 5 }));
-      const top = doc.line(blk.line + 1);
-      b.add(top.to, top.to, Decoration.widget({ widget: new SliderWidget(rows), side: 1 }));
-    }
-    return b.finish();
-  };
-  return ViewPlugin.fromClass(class {
-    constructor(view) {
-      this.decorations = build(view);
-    }
-    update(u) {
-      if (u.docChanged) this.decorations = build(u.view);
-    }
-  }, { decorations: (v) => v.decorations });
-}
-
-// src/editor/priority-dom.js
-var OB8 = __toESM(require("obsidian"), 1);
-function createPriorityBadgeEl(doc, prio, attached = false) {
-  const p = String(prio || "").toUpperCase();
-  const el = doc.createElement("span");
-  el.className = `naut-prio-badge is-prio-${p.toLowerCase()}${attached ? " is-attached" : ""}`;
-  el.setAttribute("data-priority", p);
-  el.setAttribute("aria-label", t("journal.priority_tpl", { v0: p }));
-  el.textContent = p;
-  return el;
-}
-function appendPriorityBadge(parent, prio) {
-  if (!prio || !parent) return;
-  parent.appendChild(createPriorityBadgeEl(parent.ownerDocument || document, prio, false));
-}
-function createPriorityAutoExtension(plugin = null) {
-  const cmView = (plugin?.host || defaultHost).safeNode("@codemirror/view");
-  if (!cmView?.EditorView) return [];
-  const { EditorView } = cmView;
-  return EditorView.updateListener.of((u) => {
-    if (!u.selectionSet && !u.docChanged) return;
-    if (u.view.composing) return;
-    if (u.transactions.some((tr) => tr.isUserEvent("undo") || tr.isUserEvent("redo") || tr.isUserEvent("input.paste") || tr.isUserEvent("input.naut-priority"))) return;
-    const doc = u.state.doc;
-    const curLine = doc.lineAt(u.state.selection.main.head);
-    const prevHead = u.docChanged ? u.changes.mapPos(u.startState.selection.main.head, -1) : u.startState.selection.main.head;
-    if (prevHead < 0 || prevHead > doc.length) return;
-    const prevLine = doc.lineAt(prevHead);
-    if (prevLine.number === curLine.number) return;
-    if (!TODOS_KID_RE.test(prevLine.text) || expandPriorityLine(prevLine.text, true) == null) return;
-    let inFrontmatter = false, fenceChar = "", fenceLen = 0, inTodos = false;
-    const todoStack = [];
-    for (let ln = 1; ln <= prevLine.number; ln++) {
-      const lineText = doc.line(ln).text;
-      if (ln === 1 && /^---\s*$/.test(lineText)) {
-        let hasClose = false;
-        for (let k = 2; k <= doc.lines; k++) {
-          if (/^(?:---|\.\.\.)\s*$/.test(doc.line(k).text)) {
-            hasClose = true;
-            break;
-          }
-        }
-        if (hasClose) {
-          inFrontmatter = true;
-          continue;
-        }
-      }
-      if (inFrontmatter) {
-        if (/^(?:---|\.\.\.)\s*$/.test(lineText)) inFrontmatter = false;
-        if (ln === prevLine.number) return;
-        continue;
-      }
-      const fm = /^\s*(`{3,}|~{3,})/.exec(lineText);
-      if (!fenceChar && fm && !(fm[1][0] === "`" && lineText.slice(fm[0].length).includes("`"))) {
-        fenceChar = fm[1][0];
-        fenceLen = fm[1].length;
-        if (ln === prevLine.number) return;
-        continue;
-      }
-      if (fenceChar) {
-        if (new RegExp(`^\\s*${fenceChar}{${fenceLen},}\\s*$`).test(lineText)) {
-          fenceChar = "";
-          fenceLen = 0;
-        }
-        if (ln === prevLine.number) return;
-        continue;
-      }
-      const lm = TODOS_KID_RE.exec(lineText);
-      if (lm) {
-        const w = indW(lineText);
-        while (todoStack.length && todoStack[todoStack.length - 1].w >= w) todoStack.pop();
-        inTodos = !!(todoStack.length && todoStack[todoStack.length - 1].head);
-        todoStack.push({ w, head: TODOS_HEAD_RE.test(lineText) });
-      } else if (lineText.trim() && !BLOCK_ID_RE.test(lineText)) {
-        todoStack.length = 0;
-        inTodos = false;
-      }
-    }
-    const next = expandPriorityLine(prevLine.text, inTodos);
-    if (!next || next === prevLine.text) return;
-    const { from, text } = prevLine, view = u.view;
-    window.setTimeout(() => {
-      if (from + text.length > view.state.doc.length) return;
-      if (view.state.doc.sliceString(from, from + text.length) !== text) return;
-      view.dispatch({ changes: { from, to: from + text.length, insert: next }, userEvent: "input.naut-priority" });
-    }, 0);
-  });
-}
-function createPriorityBadgeExtension(plugin) {
-  const host = plugin?.host || defaultHost;
-  const cmView = host.safeNode("@codemirror/view");
-  const cmState = host.safeNode("@codemirror/state");
-  if (!cmView?.ViewPlugin || !cmState?.RangeSetBuilder) return [];
-  const { Decoration, ViewPlugin, WidgetType } = cmView;
-  const { RangeSetBuilder } = cmState;
-  class PriorityBadgeWidget extends WidgetType {
-    constructor(prio, attached = false) {
-      super();
-      this.prio = prio;
-      this.attached = attached;
-    }
-    eq(other) {
-      return other.prio === this.prio && other.attached === this.attached;
-    }
-    toDOM(view) {
-      return createPriorityBadgeEl(view.dom.ownerDocument, this.prio, this.attached);
-    }
-    ignoreEvent() {
-      return false;
-    }
-  }
-  const tokenDocCache = /* @__PURE__ */ new WeakMap();
-  const isLiveMode = (view) => {
-    if (OB8.editorLivePreviewField) {
-      const v = view.state.field(OB8.editorLivePreviewField, false);
-      if (typeof v === "boolean") return v;
-    }
-    return !!view.dom.parentElement?.classList.contains("is-live-preview");
-  };
-  const build = (view) => {
-    if (plugin.hasExternalPriorityRender()) return Decoration.none;
-    const b = new RangeSetBuilder();
-    const doc = view.state.doc;
-    let tokens = tokenDocCache.get(doc);
-    if (!tokens) {
-      tokens = findPriorityTokens(doc.toString());
-      tokenDocCache.set(doc, tokens);
-    }
-    if (!tokens.length) return b.finish();
-    const live = isLiveMode(view);
-    const ranges = view.state.selection.ranges;
-    const curLines = /* @__PURE__ */ new Set();
-    for (const r of ranges) {
-      const l1 = doc.lineAt(r.from).number - 1, l2 = doc.lineAt(r.to).number - 1;
-      for (let ln = l1; ln <= l2; ln++) curLines.add(ln);
-    }
-    const vis = view.visibleRanges;
-    let vi = 0;
-    for (const tk of tokens) {
-      while (vi < vis.length && vis[vi].to < tk.from) vi++;
-      if (vi >= vis.length) break;
-      if (tk.to < vis[vi].from) continue;
-      if (!live) {
-        if (!tk.fuzzy) b.add(tk.from, tk.to, Decoration.mark({ class: `naut-prio-raw is-prio-${tk.prio.toLowerCase()}` }));
-        continue;
-      }
-      if (tk.fuzzy) {
-        if (!curLines.has(tk.line)) b.add(tk.from, tk.to, Decoration.replace({ widget: new PriorityBadgeWidget(tk.prio, tk.attached) }));
-        continue;
-      }
-      const touched = ranges.some((r) => r.from <= tk.to && r.to >= tk.from);
-      if (touched) b.add(tk.from, tk.to, Decoration.mark({ class: `naut-prio-raw is-prio-${tk.prio.toLowerCase()}` }));
-      else b.add(tk.from, tk.to, Decoration.replace({ widget: new PriorityBadgeWidget(tk.prio, false) }));
-    }
-    return b.finish();
-  };
-  return ViewPlugin.fromClass(class {
-    constructor(view) {
-      this.wasLive = isLiveMode(view);
-      this.wasExt = plugin.hasExternalPriorityRender();
-      this.decorations = build(view);
-    }
-    update(u) {
-      const live = isLiveMode(u.view), ext = plugin.hasExternalPriorityRender();
-      const modeChanged = live !== this.wasLive || ext !== this.wasExt;
-      if (modeChanged) {
-        this.wasLive = live;
-        this.wasExt = ext;
-      }
-      if (u.docChanged || u.selectionSet || u.viewportChanged || modeChanged) this.decorations = build(u.view);
-    }
-  }, { decorations: (v) => v.decorations });
-}
-function registerPriorityMarkdownPostProcessor(plugin) {
-  plugin.registerMarkdownPostProcessor((el) => {
-    if (plugin.hasExternalPriorityRender()) return;
-    const doc = el.ownerDocument;
-    const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const textNodes = [];
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      if (!n.nodeValue || !PRIO_TAG_RE.test(n.nodeValue)) continue;
-      const p = n.parentElement;
-      if (!p || p.closest("code, pre, script, style, textarea, input, .naut-prio-badge, .todoseq-priority-badge")) continue;
-      textNodes.push(n);
-    }
-    for (const node of textNodes) {
-      const val = node.nodeValue;
-      const frag = doc.createDocumentFragment();
-      let last = 0, m;
-      PRIO_TAG_G_RE.lastIndex = 0;
-      while (m = PRIO_TAG_G_RE.exec(val)) {
-        if (m.index > last) frag.appendChild(doc.createTextNode(val.slice(last, m.index)));
-        frag.appendChild(createPriorityBadgeEl(doc, m[1].toUpperCase(), false));
-        last = m.index + m[0].length;
-      }
-      if (last) {
-        if (last < val.length) frag.appendChild(doc.createTextNode(val.slice(last)));
-        node.replaceWith(frag);
-      }
-    }
-    for (const li of el.querySelectorAll("li")) {
-      const ownHasBadge = [...li.querySelectorAll(".naut-prio-badge, .todoseq-priority-badge")].some((b) => b.closest("li") === li);
-      if (ownHasBadge) continue;
-      const parentLi = li.parentElement?.closest("li");
-      let inTodos = false;
-      if (parentLi) {
-        let headTxt = "";
-        for (const ch of parentLi.childNodes) {
-          if (ch.nodeType === 1 && (ch.tagName === "UL" || ch.tagName === "OL")) break;
-          headTxt += ch.textContent || "";
-        }
-        inTodos = /^(?:\*\*)?todos(?:\*\*)?\s*(?:[:：]|$)/i.test(headTxt.trim());
-      }
-      const container = li.firstElementChild?.tagName === "P" ? li.firstElementChild : li;
-      let hasCb = li.classList.contains("task-list-item") || !!container.querySelector(":scope > input.task-list-item-checkbox");
-      let firstText = null;
-      for (const ch of container.childNodes) {
-        if (ch.nodeType === 1) {
-          if (ch.tagName === "UL" || ch.tagName === "OL") break;
-          if (ch.tagName === "INPUT" && ch.type === "checkbox") {
-            hasCb = true;
-            continue;
-          }
-          if (ch.tagName === "STRONG" && /^\d{1,2}[:：]\d{2}$/.test(ch.textContent.trim())) continue;
-          break;
-        }
-        if (ch.nodeType === 3) {
-          if (!ch.nodeValue.trim()) continue;
-          firstText = ch;
-          break;
-        }
-      }
-      if (!firstText) continue;
-      const val = firstText.nodeValue;
-      const leadWs = /^\s*/.exec(val)[0];
-      const trimmed = val.slice(leadWs.length);
-      const synth = (hasCb ? "- [ ] " : "- ") + trimmed;
-      const fz = findFuzzyPrioInLine(synth, inTodos);
-      if (!fz) continue;
-      const off = leadWs.length + fz.start - (hasCb ? 6 : 2);
-      if (off < 0 || off >= val.length) continue;
-      const frag = doc.createDocumentFragment();
-      if (off > 0) frag.appendChild(doc.createTextNode(val.slice(0, off)));
-      frag.appendChild(createPriorityBadgeEl(doc, fz.prio, !!fz.attached));
-      if (off + 1 < val.length) frag.appendChild(doc.createTextNode(val.slice(off + 1)));
-      firstText.replaceWith(frag);
-    }
-  });
-}
-
-// src/editor/widget-id-dom.js
-function createWidgetIdHideExtension(plugin = null) {
-  const host = plugin?.host || defaultHost;
-  const cmView = host.safeNode("@codemirror/view");
-  const cmState = host.safeNode("@codemirror/state");
-  if (!cmView?.Decoration || !cmView?.EditorView || !cmState?.EditorState || !cmState?.StateField) return [];
-  const { Decoration, EditorView } = cmView;
-  const { EditorState, StateField } = cmState;
-  const build = (doc) => {
-    const ranges = widgetBlockIdRanges(doc.toString()).map(
-      (r) => Decoration.replace({ inclusive: false }).range(r.from, r.to)
-    );
-    return Decoration.set(ranges, true);
-  };
-  const field = StateField.define({
-    create(state) {
-      return build(state.doc);
-    },
-    update(deco, tr) {
-      return tr.docChanged ? build(tr.state.doc) : deco;
-    },
-    provide: (f) => [
-      EditorView.decorations.from(f),
-      EditorView.atomicRanges.of((view) => view.state.field(f))
-    ]
-  });
-  const guardHiddenTail = EditorState.transactionFilter.of((tr) => {
-    const startDoc = tr.startState.doc;
-    const prevSel = tr.startState.selection.main;
-    const redirectAt = (pos, options) => {
-      const line = startDoc.lineAt(pos);
-      const text = line.text + (line.to < startDoc.length ? "\n" : "");
-      const local = options.change ? { change: { ...options.change, from: options.change.from - line.from, to: options.change.to - line.from } } : { ...options, prevHead: options.prevHead - line.from, nextHead: options.nextHead - line.from };
-      const result = redirectHiddenWidgetIdTransaction(text, local);
-      if (!result) return null;
-      return {
-        ...result,
-        head: result.head + line.from,
-        ...result.change ? { change: { ...result.change, from: result.change.from + line.from, to: result.change.to + line.from } } : {}
-      };
-    };
-    if (tr.docChanged) {
-      if (typeof tr.isUserEvent === "function" && (tr.isUserEvent("undo") || tr.isUserEvent("redo") || tr.isUserEvent("delete"))) {
-        return tr;
-      }
-      let count = 0;
-      let single = null;
-      tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
-        count++;
-        single = { from: fromA, to: toA, insert: inserted.toString() };
-      });
-      if (count !== 1 || !single || single.from !== single.to || !single.insert) return tr;
-      const redirected = redirectAt(single.from, { change: single });
-      if (!redirected?.change) return tr;
-      return [{ changes: redirected.change, selection: { anchor: redirected.head } }];
-    }
-    if (tr.selection && tr.newSelection.ranges.length === 1 && tr.newSelection.main.empty) {
-      const redirected = redirectAt(tr.newSelection.main.head, {
-        prevHead: prevSel.empty ? prevSel.head : -1,
-        nextHead: tr.newSelection.main.head,
-        selectionEmpty: true
-      });
-      if (redirected?.head != null) return [tr, { selection: { anchor: redirected.head } }];
-    }
-    return tr;
-  });
-  return [field, guardHiddenTail];
-}
-function registerWidgetIdMarkdownPostProcessor(plugin) {
-  plugin.registerMarkdownPostProcessor((el) => {
-    const doc = el.ownerDocument;
-    if (!doc) return;
-    for (const span of el.querySelectorAll(".cm-blockid")) {
-      if (/^\s*\^nw-[a-z0-9]{4,}\s*$/i.test(span.textContent || "")) {
-        span.classList.add("naut-block-id-hidden");
-      }
-    }
-    const walk = doc.createTreeWalker(el, 4);
-    const nodes = [];
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n);
-    for (const node of nodes) {
-      if (node.parentElement?.closest("pre, code, script, style, textarea, input, .naut-block-id-hidden")) continue;
-      const m = /(?:[ \t]+|^)\^nw-[a-z0-9]{4,}[ \t]*$/i.exec(node.nodeValue || "");
-      if (!m) continue;
-      const tail = node.splitText(m.index);
-      const hidden = doc.createElement("span");
-      hidden.className = "naut-block-id-hidden";
-      tail.replaceWith(hidden);
-      hidden.appendChild(tail);
-    }
-  });
-}
-
-// src/ui/modals/bounds-modal.js
-var OB9 = __toESM(require("obsidian"), 1);
-var BoundsModal = class extends OB9.Modal {
-  constructor(app, plugin, date) {
-    super(app);
-    this.plugin = plugin;
-    this.date = date;
-  }
-  onOpen() {
-    const { contentEl } = this;
-    const cfg = this.plugin.settings;
-    const dayKey = this.date.format(cfg.format);
-    const { bounds: b, start: S, end: E } = resolveDayBounds(cfg, dayKey);
-    const isToday = this.date.isSame(this.plugin.today(), "day");
-    contentEl.addClass("naut-bounds-modal");
-    contentEl.createEl("h3", { text: t("modals.start_and_end_of_day_tpl", { v0: this.date.format(t("spiral.ddd_mmm_d")) }) });
-    const inputs = {};
-    const fmtVal = (tm) => tm === 1440 ? "24:00" : clockDay(tm);
-    const save = async () => {
-      const st = resolveBoundInput("start", inputs.start.value, S, cfg);
-      if (st.bad) {
-        err.setText(st.bad);
-        return;
-      }
-      const s1 = st.t ?? S;
-      const en = resolveBoundInput("end", inputs.end.value, s1, cfg);
-      if (en.bad) {
-        err.setText(en.bad);
-        return;
-      }
-      const e1 = en.t ?? E;
-      if (e1 - s1 < 30) {
-        err.setText(t("modals.end_must_be_at_least_tpl", { v0: clockDay(e1), v1: clockDay(s1) }));
-        return;
-      }
-      const all = cfg.dayBounds || (cfg.dayBounds = {});
-      const nb = {};
-      if (st.t != null) nb.start = st.t;
-      if (en.t != null) nb.end = en.t;
-      if (Object.keys(nb).length) all[dayKey] = nb;
-      else delete all[dayKey];
-      await this.plugin.saveData(cfg);
-      this.plugin.refresh();
-      new OB9.Notice(`${this.date.format("M/D")} ☀️ ${clockDay(s1)} → 🌙 ${clockDay(e1)}`);
-      this.close();
-    };
-    const row = (kind, name, def) => {
-      const r = contentEl.createDiv({ cls: "naut-bounds-row" });
-      r.createSpan({ cls: "naut-bounds-name", text: name });
-      const inp = r.createEl("input", { type: "text", placeholder: kind === "end" ? t("modals.leave_empty_until_you_stop") : t("modals.default_tpl", { v0: fmtVal(def) }) });
-      inp.value = b[kind] != null ? fmtVal(b[kind]) : "";
-      inputs[kind] = inp;
-      if (isToday) r.createEl("button", { text: t("modals.now_1") }).onclick = () => {
-        inp.value = OB9.moment().format("HH:mm");
-        inp.focus();
-      };
-      r.createEl("button", { text: t("journal.default") }).onclick = () => {
-        inp.value = "";
-        inp.focus();
-      };
-      inp.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" && !ev.isComposing) {
-          ev.preventDefault();
-          save();
-        }
-      });
-    };
-    row("start", t("modals.start"), S);
-    row("end", t("modals.end"), E);
-    contentEl.createDiv({ cls: "naut-proj-note", text: t("modals.schedule_presets_are_only_defaults") });
-    const err = contentEl.createDiv({ cls: "naut-bounds-err" });
-    const bar = contentEl.createDiv({ cls: "naut-ai-sess-btns" });
-    bar.createEl("button", { cls: "mod-cta", text: t("modals.save") }).onclick = save;
-    bar.createEl("button", { text: t("modals.cancel") }).onclick = () => this.close();
-    setTimeout(() => inputs.start.focus(), 0);
-  }
-  onClose() {
-    this.contentEl.empty();
-  }
-};
-
-// src/ui/modals/pro-modal.js
-var OB11 = __toESM(require("obsidian"), 1);
-
-// src/ui/modals/online-pro-modal.js
-var OB10 = __toESM(require("obsidian"), 1);
-var EMAIL_STRICT_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-var ERROR_MESSAGES = {
-  license_not_found: "pro.online_err_owner",
-  invalid_email: "pro.online_err_input",
-  invalid_redemption_code: "pro.online_err_input",
-  invalid_verification_code: "pro.online_err_code",
-  resend_wait: "pro.online_err_wait",
-  rate_limited: "pro.online_err_wait",
-  device_limit: "pro.online_err_limit",
-  email_verification_required: "pro.online_err_expired",
-  storage_error: "pro.err_save"
-};
-var OnlineProModal = class extends OB10.Modal {
-  constructor(plugin, { code = "", onChanged = null } = {}) {
-    super(plugin.app);
-    this.plugin = plugin;
-    this.client = plugin.proActivation;
-    this.code = code;
-    this.onChanged = onChanged;
-    this.email = "";
-    this.challenge = "";
-    this.otp = "";
-    this.token = "";
-    this.devices = [];
-    this.closed = false;
-  }
-  async onOpen() {
-    const binding = await this.client.read();
-    this.email = binding?.email || "";
-    this.code || (this.code = binding?.code || "");
-    this.currentDevice = binding?.device || await this.client.deviceId?.() || "";
-    if (!this.closed) this.render();
-  }
-  onClose() {
-    this.closed = true;
-    this.contentEl.empty();
-  }
-  field(label, field, attrs = {}) {
-    const row = this.contentEl.createEl("label", { cls: "naut-pro-lbl", text: t(label) });
-    const input = row.createEl("input", { cls: "naut-pro-input", attr: attrs });
-    input.value = this[field];
-    input.addEventListener("input", () => {
-      this[field] = input.value;
-    });
-    return input;
-  }
-  action(parent, key, action, cta = false) {
-    const button = parent.createEl("button", { cls: cta ? "mod-cta" : void 0, text: t(key), attr: { type: "button" } });
-    button.onclick = async () => {
-      if (this.busy) return;
-      this.busy = true;
-      button.disabled = true;
-      this.message.setText("");
-      try {
-        await action();
-      } catch (error) {
-        if (error?.code === "email_verification_required") {
-          this.token = "";
-          this.challenge = "";
-          this.otp = "";
-          if (!this.closed) this.render();
-        }
-        this.message?.setText(t(ERROR_MESSAGES[error.code] || "pro.online_unavailable"));
-      } finally {
-        this.busy = false;
-        button.disabled = false;
-      }
-    };
-  }
-  async updateDevices() {
-    const result = await this.client.devices(this.token);
-    this.devices = Array.isArray(result?.devices) ? result.devices : [];
-    if (!this.closed) this.render();
-  }
-  async changed() {
-    const access = await this.plugin.refreshOnlinePro();
-    this.plugin.refreshReviewViews?.();
-    this.onChanged?.();
-    return access;
-  }
-  render() {
-    this.contentEl.empty();
-    this.modalEl.addClass("naut-pro-modal");
-    this.contentEl.createDiv({ cls: "naut-fm-title", text: t("pro.online_title") });
-    this.message = this.contentEl.createDiv({ cls: "naut-pro-msg", attr: { role: "status" } });
-    if (this.token) {
-      const list = this.contentEl.createDiv({ cls: "naut-pro-card" });
-      list.createDiv({ text: t("pro.online_devices") });
-      for (const device of this.devices) {
-        const row = list.createDiv({ cls: "naut-pro-actions" });
-        const name = device.name || t("pro.online_device");
-        row.createSpan({ text: device.id === this.currentDevice ? t("pro.online_current_device_tpl", { v0: name }) : name });
-        this.action(row, "pro.online_unbind", async () => {
-          await this.client.unbind(this.token, device.id);
-          if (device.id === this.currentDevice) await this.client.clear?.();
-          await this.updateDevices();
-          await this.changed();
-        });
-      }
-      const actions2 = this.contentEl.createDiv({ cls: "naut-pro-actions" });
-      this.action(actions2, "pro.online_bind", async () => {
-        const binding = await this.client.bind(this.token, this.code, this.email);
-        this.currentDevice = binding?.device || this.currentDevice;
-        const access = await this.changed();
-        const resolved = access || (binding?.updatesUntil ? { mode: PRO_BUILD_DATE <= binding.updatesUntil ? "licensed" : "update_expired", updatesUntil: binding.updatesUntil } : null);
-        if (resolved?.mode === "update_expired") {
-          new OB10.Notice(t("pro.status_update_expired_tpl", { v0: resolved.updatesUntil, v1: PRO_BUILD_DATE }));
-        } else if (resolved?.mode === "licensed") {
-          new OB10.Notice(t("pro.activated_notice_tpl", { v0: resolved.updatesUntil }));
-        }
-        this.close();
-      }, true);
-      return;
-    }
-    const codeInput = this.field("pro.online_key", "code", { spellcheck: "false", autocomplete: "off" });
-    const emailInput = this.field("pro.online_email", "email", { type: "email", autocomplete: "email" });
-    if (this.challenge) {
-      codeInput.readOnly = true;
-      emailInput.readOnly = true;
-      this.field("pro.online_otp", "otp", { autocomplete: "one-time-code", inputmode: "numeric", maxlength: "6" });
-    }
-    const actions = this.contentEl.createDiv({ cls: "naut-pro-actions" });
-    if (this.challenge) {
-      const editBtn = actions.createEl("button", { text: t("pro.online_edit_input"), attr: { type: "button" } });
-      editBtn.onclick = () => {
-        this.challenge = "";
-        this.otp = "";
-        this.render();
-      };
-    }
-    this.action(actions, this.challenge ? "pro.online_resend" : "pro.online_send", async () => {
-      this.code = this.code.replace(/\s+/g, "");
-      this.email = this.email.trim();
-      if (!ONLINE_PRO_KEY.test(this.code) || !EMAIL_STRICT_RE.test(this.email) || !emailInput.validity.valid) {
-        this.message.setText(t("pro.online_err_input"));
-        return;
-      }
-      const result = await this.client.request(this.code, this.email);
-      this.challenge = result.challenge;
-      this.otp = "";
-      this.render();
-      this.message.setText(t("pro.online_sent"));
-    }, !this.challenge);
-    if (this.challenge) this.action(actions, "pro.online_verify", async () => {
-      const otp = this.otp.trim();
-      if (!/^\d{6}$/.test(otp)) {
-        this.message.setText(t("pro.online_err_code"));
-        return;
-      }
-      const result = await this.client.verify(this.challenge, otp);
-      this.token = result.token;
-      await this.updateDevices();
-    }, true);
-  }
-};
-
-// src/ui/modals/pro-modal.js
-function formatProPillMeta(pro) {
-  const mode = pro?.mode || "preview";
-  if (pro?.reason) {
-    const title = t(pro.reason === "device_unbound" ? "pro.online_unbound" : "pro.online_unavailable");
-    return { text: t("pro.online_pending"), cls: "naut-rev-pro-pill is-locked", title };
-  }
-  if (mode === "licensed") {
-    return {
-      text: t("pro.pill_active"),
-      cls: "naut-rev-pro-pill is-active",
-      title: t("pro.status_licensed_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
-    };
-  }
-  if (mode === "update_expired") {
-    return {
-      text: t("pro.pill_expired"),
-      cls: "naut-rev-pro-pill is-locked",
-      title: t("pro.status_update_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
-    };
-  }
-  if (mode === "locked") {
-    return {
-      text: t("pro.pill_locked"),
-      cls: "naut-rev-pro-pill is-locked",
-      title: t("pro.status_locked")
-    };
-  }
-  if (mode === "trial") {
-    if (!pro?.trialStarted) {
-      return {
-        text: t("pro.pill_trial_first"),
-        cls: "naut-rev-pro-pill",
-        title: t("pro.status_trial_first")
-      };
-    }
-    return {
-      text: t("pro.pill_trial_tpl", { v0: pro.trialDaysLeft ?? 14 }),
-      cls: "naut-rev-pro-pill",
-      title: t("pro.status_trial_tpl", { v0: pro.trialDaysLeft ?? 14 })
-    };
-  }
-  return {
-    text: t("reviewView.pro_preview_pill"),
-    cls: "naut-rev-pro-pill",
-    title: t("reviewView.pro_preview_tip")
-  };
-}
-function formatProStatusText(pro, st) {
-  if (pro?.reason === "device_unbound") return t("pro.online_unbound");
-  if (pro?.reason === "service_unavailable") return t("pro.online_unavailable");
-  if (pro?.mode === "licensed") {
-    return t("pro.status_licensed_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
-  }
-  if (pro?.mode === "update_expired") {
-    return t("pro.status_update_expired_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
-  }
-  if (st?.grant?.status === "invalid") {
-    return t("pro.status_invalid");
-  }
-  if (pro?.mode === "locked") {
-    return t("pro.status_locked");
-  }
-  if (pro?.mode === "trial") {
-    return pro.trialStarted ? t("pro.status_trial_tpl", { v0: pro.trialDaysLeft }) : t("pro.status_trial_first");
-  }
-  return t("pro.status_preview_tpl", { v0: pro?.trialDaysLeft });
-}
-function formatProBadgeMeta(pro) {
-  if (pro?.reason) return { cls: "naut-pro-badge is-locked", text: t("pro.online_pending") };
-  if (pro?.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
-  if (pro?.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
-  if (pro?.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
-  if (pro?.mode === "trial") {
-    return {
-      cls: "naut-pro-badge",
-      text: pro.trialStarted ? t("pro.badge_trial_tpl", { v0: pro.trialDaysLeft }) : t("pro.badge_trial_first")
-    };
-  }
-  return { cls: "naut-pro-badge", text: t("pro.badge_preview") };
-}
-var ProModal = class extends OB11.Modal {
-  constructor(app, plugin, { scope = "review", onChanged = null } = {}) {
-    super(app);
-    this.plugin = plugin;
-    this.proScope = scope;
-    this.onChanged = onChanged;
-    this._draftKey = "";
-    this._draftDirty = false;
-  }
-  _statusSig() {
-    const pro = this.plugin.checkProScope?.(this.proScope);
-    const st = this.plugin._proState;
-    return JSON.stringify([pro?.mode, pro?.reason, pro?.updatesUntil, pro?.trialDaysLeft, pro?.trialStarted, Boolean(this.plugin._onlinePro), st?.key, st?.grant?.status]);
-  }
-  onOpen() {
-    this._closed = false;
-    this._draftKey = "";
-    this._draftDirty = false;
-    const beforeSig = this._statusSig();
-    this._render();
-    this.plugin.refreshOnlinePro?.().then(() => {
-      if (!this._closed && this._statusSig() !== beforeSig) this._render();
-    }).catch(() => {
-    });
-  }
-  _statusText(pro, st) {
-    return formatProStatusText(pro, st);
-  }
-  _badgeMeta(pro) {
-    return formatProBadgeMeta(pro);
-  }
-  _render() {
-    const { contentEl } = this;
-    contentEl.empty();
-    this.modalEl.addClass("naut-pro-modal");
-    const pro = this.plugin.checkProScope?.(this.proScope) || { mode: "preview", trialDaysLeft: 14, updatesUntil: "" };
-    const st = this.plugin._proState || {};
-    contentEl.createDiv({ cls: "naut-fm-title", text: t("pro.modal_title") });
-    contentEl.createDiv({ cls: "naut-fm-sub", text: t("pro.modal_sub") });
-    const card = contentEl.createDiv({ cls: "naut-pro-card" });
-    const badge = this._badgeMeta(pro);
-    card.createSpan({ cls: badge.cls, text: badge.text });
-    card.createDiv({ cls: "naut-pro-status", text: this._statusText(pro, st) });
-    card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
-    const msgEl = this._msgEl = contentEl.createDiv({ cls: "naut-pro-msg" });
-    contentEl.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
-    const input = contentEl.createEl("textarea", {
-      cls: "naut-pro-input",
-      attr: { rows: "3", spellcheck: "false", placeholder: "NSR-... / NSPRO-..." }
-    });
-    input.value = this._draftDirty ? this._draftKey : st.key || "";
-    const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
-    const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
-    buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
-    if (typeof this.plugin.openProSettings === "function") {
-      const settingsBtn = actions.createEl("button", { text: t("proPage.open_pro_settings_btn"), attr: { type: "button" } });
-      settingsBtn.onclick = () => {
-        this.close();
-        this.plugin.openProSettings(this.proScope, this.onChanged);
-      };
-    }
-    const openOnline = (code = "") => {
-      this.close();
-      new OnlineProModal(this.plugin, { code, onChanged: this.onChanged }).open();
-    };
-    if (this.plugin.proActivation) {
-      const onlineBtn = actions.createEl("button", { text: t("pro.online_title"), attr: { type: "button" } });
-      onlineBtn.onclick = () => openOnline();
-    }
-    if (st.key) {
-      const clearBtn = actions.createEl("button", { text: t("pro.remove_key"), attr: { type: "button" } });
-      clearBtn.onclick = async () => {
-        if (!await this.plugin.clearProLicense?.()) {
-          msgEl.setText(t("pro.err_save"));
-          return;
-        }
-        this._draftDirty = false;
-        this._draftKey = "";
-        await this.plugin.refreshOnlinePro?.().catch(() => {
-        });
-        this.onChanged?.();
-        this._render();
-        new OB11.Notice(t("pro.key_removed"));
-      };
-    }
-    if (this.plugin._onlinePro) {
-      const clearOnlineBtn = actions.createEl("button", { text: t("pro.online_clear_binding"), attr: { type: "button" } });
-      clearOnlineBtn.onclick = async () => {
-        if (!await this.plugin.clearOnlineProBinding?.()) {
-          msgEl.setText(t("pro.err_save"));
-          return;
-        }
-        this.onChanged?.();
-        this._render();
-        new OB11.Notice(t("pro.online_binding_removed"));
-      };
-    }
-    const spacer = actions.createDiv({ cls: "naut-pro-spacer" });
-    spacer.setAttr("aria-hidden", "true");
-    const activateBtn = actions.createEl("button", { cls: "mod-cta", text: t("pro.activate_btn"), attr: { type: "button" } });
-    const runActivate = async () => {
-      const raw = input.value.trim();
-      if (!raw) {
-        input.addClass("naut-bad-input");
-        msgEl.setText(t("pro.err_empty"));
-        input.focus();
-        return;
-      }
-      const compact = raw.replace(/\s+/g, "");
-      if (ONLINE_PRO_KEY.test(compact) && this.plugin.proActivation) {
-        openOnline(compact);
-        return;
-      }
-      activateBtn.disabled = true;
-      try {
-        const res = await this.plugin.activateProLicense?.(raw);
-        if (res?.status === "active") {
-          this._draftDirty = false;
-          this._draftKey = "";
-          this.onChanged?.();
-          new OB11.Notice(t("pro.activated_notice_tpl", { v0: res.updatesUntil }));
-          this._render();
-        } else if (res?.status === "update_expired") {
-          this._draftDirty = false;
-          this._draftKey = "";
-          this.onChanged?.();
-          this._render();
-          this._msgEl?.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
-        } else if (res?.status === "storage_error") {
-          msgEl.setText(t("pro.err_save"));
-        } else {
-          input.addClass("naut-bad-input");
-          msgEl.setText(t("pro.err_invalid_key"));
-        }
-      } finally {
-        activateBtn.disabled = false;
-      }
-    };
-    activateBtn.onclick = runActivate;
-    input.addEventListener("input", () => {
-      this._draftKey = input.value;
-      this._draftDirty = true;
-      input.removeClass("naut-bad-input");
-      msgEl.setText("");
-    });
-    input.addEventListener("keydown", (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-        e.preventDefault();
-        runActivate();
-      }
-    });
-  }
-  onClose() {
-    this._closed = true;
-    this.contentEl.empty();
-  }
-};
-
-// src/ui/modals/quick-panel.js
-var OB12 = __toESM(require("obsidian"), 1);
-var QuickPanel = class extends OB12.FuzzySuggestModal {
-  constructor(app, plugin) {
-    super(app);
-    this.plugin = plugin;
-    this.setPlaceholder(t("modals.nautilus_spiral_what_to_do"));
-    this.view = app.workspace.getActiveViewOfType(OB12.MarkdownView);
-  }
-  getItems() {
-    return this.plugin.actions().filter((a) => !a.hidden && (!a.when || a.when()) && (!a.editor || this.view));
-  }
-  getItemText(a) {
-    return a.name;
-  }
-  renderSuggestion(m, el) {
-    el.addClass("naut-quick-item");
-    el.createSpan({ text: m.item.name });
-    const k = this.plugin.hotkeyText(m.item.id);
-    if (k) el.createEl("kbd", { cls: "naut-kbd", text: k });
-  }
-  onChooseItem(a) {
-    if (a.editor) a.run(this.view.editor, this.view);
-    else a.run();
-  }
-};
-
-// src/ui/modals/status-modal.js
-var OB13 = __toESM(require("obsidian"), 1);
-var StatusModal = class extends OB13.Modal {
-  constructor(app, plugin, data) {
-    super(app);
-    this.plugin = plugin;
-    this.d = data;
-  }
-  onOpen() {
-    const { contentEl, d, plugin } = this;
-    this.modalEl.addClass("naut-status-modal");
-    contentEl.empty();
-    let i = 0;
-    const rise = (el) => {
-      el.style.setProperty("--naut-i", String(i++));
-      return el;
-    };
-    const go = (item) => {
-      plugin.sound("tick");
-      this.close();
-      if (d.file) plugin.openItem(d.file, item);
-    };
-    const short = (label) => label.replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1").replace(/\s*←\s*\S+\s*$/, "");
-    const head = rise(contentEl.createDiv({ cls: "naut-st-head" }));
-    this.clockEl = head.createDiv({ cls: "naut-st-clock", text: OB13.moment().format("HH:mm") });
-    const hr = head.createDiv({ cls: "naut-st-headright" });
-    hr.createDiv({ cls: "naut-st-date", text: d.date.format(t("modals.dddd_mmm_d")) });
-    const frac = Math.max(0, Math.min(1, (d.now - d.S) / (d.E - d.S)));
-    hr.createDiv({
-      cls: "naut-st-sub",
-      text: t("modals.gone_tpl", {
-        v0: clock(d.S),
-        v1: d.E >= 1440 ? t("modals.next_day_space") : "",
-        v2: clock(d.E),
-        v3: Math.round(frac * 100)
-      })
-    });
-    const day = rise(contentEl.createDiv({ cls: "naut-st-day" }));
-    day.createDiv({ cls: "naut-st-day-fill", attr: { style: `width:${(frac * 100).toFixed(1)}%` } });
-    day.createDiv({ cls: "naut-st-day-now", attr: { style: `left:${(frac * 100).toFixed(1)}%` } });
-    if (!d.file) {
-      rise(contentEl.createDiv({ cls: "naut-st-empty", text: t("modals.no_daily_note_for_today_tpl", { v0: d.dayKey }) }));
-    } else {
-      const C = d.C;
-      const tiles = rise(contentEl.createDiv({ cls: "naut-st-tiles" }));
-      const tile = (label, value, tone, tip) => {
-        const tl = tiles.createDiv({ cls: `naut-st-tile is-${tone}`, attr: tip ? { "aria-label": tip } : {} });
-        tl.createDiv({ cls: "naut-st-tile-v", text: value });
-        tl.createDiv({ cls: "naut-st-tile-l", text: label });
-      };
-      tile(t("modals.planned"), dur(C.demand), "neutral", t("modals.time_still_needed_for_unfinished"));
-      tile(
-        C.status.label,
-        dur(C.status.value),
-        C.status.key === "remaining" ? C.free > 0 ? "positive" : "neutral" : "warning",
-        C.status.key === "overload" ? t("modals.how_far_planned_work_exceeds") : C.status.key === "fragmented" ? t("modals.enough_time_in_total_but") : t("modals.time_still_free_after_everything")
-      );
-      tile(t("modals.free"), `${C.left}%`, C.tone, t("modals.spare_schedulable_time_for_the"));
-      rise(contentEl.createDiv({
-        cls: "naut-st-budget",
-        text: t("modals.schedulable_events_tpl", {
-          v0: C.burning === "available" ? "🔥 " : "",
-          v1: dur(C.available),
-          v2: dur(C.totalAvailable),
-          v3: C.burning === "events" ? "🔥 " : "",
-          v4: dur(C.fixed),
-          v5: dur(C.totalFixed)
-        })
-      }));
-      const sec = (title, n) => rise(contentEl.createDiv({ cls: "naut-st-sec" })).createSpan({ text: n != null ? `${title} ${n}` : title });
-      const row = (cls, left, label, right, item, prio = null) => {
-        const r = rise(contentEl.createDiv({ cls: `naut-st-row ${cls}` }));
-        r.createSpan({ cls: "naut-st-left", text: left });
-        const lb = r.createSpan({ cls: "naut-st-label" });
-        if (prio) appendPriorityBadge(lb, prio);
-        lb.appendText(label);
-        const rt = r.createSpan({ cls: "naut-st-right", text: right });
-        if (item) r.onclick = () => go(item);
-        return rt;
-      };
-      this.timers = [];
-      if (d.doing.length) sec(t("modals.doing"), d.doing.length);
-      for (const x of d.doing) {
-        const el = row("is-doing" + (x.auto ? " is-auto" : ""), "", short(x.item.label), "", x.item, x.item.priority);
-        if (x.since) this.timers.push(() => el.setText(elapsedText(Date.now() - x.since)));
-        else el.setText(x.spent >= 1 ? t("review.done_tpl", { v0: dur(x.spent) }) : t("modals.in_progress"));
-      }
-      const upcoming = [
-        ...d.events.map((e) => ({ at: Math.max(e.start, d.now), kind: "event", item: e, right: clockRange(e.start, e.end) })),
-        ...d.next.map((tk) => ({ at: tk.segments[tk.workedN][0], kind: tk.prio ? "prio" : "task", item: tk, right: tk.remaining < tk.dur - 1 ? t("modals.left_tpl", { v0: dur(tk.remaining) }) : dur(tk.dur) }))
-      ].sort((a, b) => a.at - b.at).slice(0, 6);
-      if (upcoming.length) sec(t("modals.up_next"));
-      for (const u of upcoming) {
-        const tone = resolveToneClass(u.item);
-        const cls = tone && tone !== `is-${u.kind}` ? `is-${u.kind} ${tone}` : `is-${u.kind}`;
-        row(cls, u.kind === "event" && u.item.start <= d.now ? t("modals.now") : clockDay(u.kind === "event" ? u.item.start : u.at), (u.item.paused ? "⏸ " : "") + short(u.item.label), u.right, u.item, u.item.priority);
-      }
-      if (d.over.length) row("is-over", "—", t("modals.won_t_fit_tpl", { v0: d.over.length, v1: d.over.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.over.length > 3 ? "…" : "" }), "", d.over[0]);
-      if (d.suspended.length) row("is-paused", "💤", t("modals.parked_tpl", { v0: d.suspended.length, v1: d.suspended.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.suspended.length > 3 ? "…" : "" }), "", d.suspended[0]);
-      if (!d.doing.length && !upcoming.length && !d.over.length) rise(contentEl.createDiv({ cls: "naut-st-empty", text: t("modals.nothing_else_scheduled_today") }));
-      sec(t("modals.today"));
-      const chips = rise(contentEl.createDiv({ cls: "naut-st-chips" }));
-      const chip = (text, cls = "") => chips.createSpan({ cls: `naut-st-chip ${cls}`, text });
-      chip(t("modals.done_open_tpl", { v0: d.done, v1: d.open }));
-      const hasDeck = Boolean(plugin.agentDeck?.());
-      if (d.review && d.review.comparedCount) chip(t("modals.off_by_tpl", { v0: signed(d.review.varianceMinutes) }), d.review.varianceMinutes > 0 ? "is-over" : "");
-      if (d.ai && !hasDeck) {
-        const c = chip(""), catalog = plugin._deckAgentCatalog || null;
-        for (const k of dayAgentKeys(d.ai)) if (d.ai.by?.[k]?.wall || !d.ai.by) {
-          const sw = c.createSpan({ cls: `naut-sw ${AI_AGENTS[k] ? `naut-bg-${k}` : ""}` });
-          if (!AI_AGENTS[k]) sw.style.background = aiAgentColor(k, catalog);
-        }
-        c.appendText(t("modals.agents_tok_tpl", { v0: dur(d.ai.wall), v1: fmtTok(d.ai.out) }));
-      }
-      if (d.games) chip(`🎮 ${dur(d.games)}`);
-    }
-    const bar = rise(contentEl.createDiv({ cls: "naut-st-btns" }));
-    const btn = (text, key, fn, cta) => {
-      const b = bar.createEl("button", { cls: cta ? "mod-cta" : "", text });
-      if (key) b.createSpan({ cls: "naut-kbd", text: key });
-      b.onclick = () => {
-        plugin.sound("tick");
-        this.close();
-        fn();
-      };
-    };
-    btn(t("modals.open_spiral"), plugin.hotkeyText("open"), () => plugin.activate(), true);
-    if (!plugin.agentDeck?.()) btn(t("modals.agent_sessions"), plugin.hotkeyText("doing-ai"), () => plugin.showDoingAi());
-    const tick = () => {
-      this.clockEl.setText(OB13.moment().format("HH:mm"));
-      for (const f of this.timers || []) f();
-    };
-    tick();
-    this.timer = window.setInterval(tick, 1e3);
-  }
-  onClose() {
-    window.clearInterval(this.timer);
-    this.contentEl.empty();
-  }
-};
-
-// src/ui/review/review-view.js
-var OB19 = __toESM(require("obsidian"), 1);
-
-// src/core/review-maturity.js
-function deriveHistoryStats(periodReview, historyStats) {
-  if (historyStats && Number.isFinite(Number(historyStats.activeDays))) {
-    const activeDays2 = Math.max(0, Number(historyStats.activeDays) || 0);
-    const aiActiveDays2 = Math.max(0, Number(historyStats.aiActiveDays) || 0);
-    const humanActiveDays2 = Math.max(0, Number(historyStats.humanActiveDays) || 0);
-    const spanDays = Math.max(activeDays2, Number(historyStats.spanDays) || 0);
-    return { activeDays: activeDays2, aiActiveDays: aiActiveDays2, humanActiveDays: humanActiveDays2, spanDays };
-  }
-  const daily = periodReview?.timeBudget?.daily || [];
-  let activeDays = 0;
-  let aiActiveDays = 0;
-  let humanActiveDays = 0;
-  for (const d of daily) {
-    const h = (d.mainline || 0) + (d.tasks || 0) + (d.events || 0) + (d.reviewCards || 0) + (d.games || 0);
-    const a = d.aiWall || 0;
-    if (h > 0) humanActiveDays++;
-    if (a > 0) aiActiveDays++;
-    if (h > 0 || a > 0) activeDays++;
-  }
-  if (!activeDays && (periodReview?.activeDays || 0) > 0) {
-    activeDays = periodReview.activeDays;
-  }
-  return { activeDays, aiActiveDays, humanActiveDays, spanDays: daily.length || periodReview?.daysCount || 0 };
-}
-function buildGates(review, hist, opts) {
-  const e = review?.estimate || {};
-  const tb = review?.timeBudget || {};
-  const ha = review?.humanAi || {};
-  const fr = review?.rhythm?.fragmentation || {};
-  const ai = review?.agentInsights || {};
-  const al = ai.alignment || {};
-  const hourly = review?.rhythm?.hourly || [];
-  const weeklyTrend = review?.weeklyTrend || [];
-  const totalSessions = Number(al.totalSessions) || 0;
-  const aiWall = Number(tb.aiWall) || 0;
-  const estN = Number(e.n) || 0;
-  const trendN = weeklyTrend.length;
-  const maxCatN = (e.byCat || []).reduce((mx, c) => Math.max(mx, Number(c.n) || 0), 0);
-  const focusEvents = Math.max(Number(fr.totalSegs) || 0, (Number(fr.pomoDoneCount) || 0) + (Number(fr.pomoInterruptedCount) || 0));
-  const periodActiveDays = Math.max(0, Number(review?.activeDays) || 0);
-  const recordedTotal = Number(tb.recordedTotal) || 0;
-  const recordedPerDay = periodActiveDays > 0 ? recordedTotal / periodActiveDays : 0;
-  const humanMin = Number(ha.humanMin) || 0;
-  const aiWallTotal = Number(ha.aiWallTotal) || 0;
-  const activeHours = hourly.filter((h) => (h.workMin || 0) > 0 || (h.aiMin || 0) > 0).length;
-  const streamAllowed = opts.streamAllowed !== false;
-  const streamReady = streamAllowed && hist.activeDays >= 7 && (hist.aiActiveDays >= 3 || hist.humanActiveDays >= 7);
-  return {
-    ai: {
-      ready: totalSessions >= 2 || aiWall >= 15,
-      reason: totalSessions >= 2 || aiWall >= 15 ? "ok" : "low_ai",
-      current: Math.max(totalSessions, aiWall >= 15 ? 2 : 0),
-      target: 2
-    },
-    estimate: {
-      ready: estN >= 3,
-      partial: estN >= 1 && estN <= 2,
-      reason: estN >= 3 ? "ok" : estN > 0 ? "partial" : "none",
-      current: estN,
-      target: 3
-    },
-    estimateTrend: {
-      ready: trendN >= 2,
-      reason: trendN >= 2 ? "ok" : "few_weeks",
-      current: trendN,
-      target: 2
-    },
-    categoryCal: {
-      ready: maxCatN >= 2,
-      reason: maxCatN >= 2 ? "ok" : "few_cat_samples",
-      current: maxCatN,
-      target: 2
-    },
-    focus: {
-      ready: focusEvents >= 2,
-      reason: focusEvents >= 2 ? "ok" : "few_focus_segs",
-      current: focusEvents,
-      target: 2
-    },
-    unrecordedGap: {
-      ready: periodActiveDays > 0 && recordedPerDay >= 120,
-      reason: periodActiveDays > 0 && recordedPerDay >= 120 ? "ok" : "sparse_daily",
-      current: Math.round(recordedPerDay),
-      target: 120
-    },
-    leverage: {
-      ready: humanMin >= 30 && aiWallTotal >= 15,
-      reason: humanMin >= 30 && aiWallTotal >= 15 ? "ok" : "single_track",
-      current: Math.min(humanMin, aiWallTotal * 2),
-      target: 30
-    },
-    rhythm24h: {
-      ready: activeHours >= 3 && recordedTotal >= 30,
-      reason: activeHours >= 3 && recordedTotal >= 30 ? "ok" : "few_hours",
-      current: activeHours,
-      target: 3
-    },
-    streamHero: {
-      ready: streamReady,
-      reason: !streamAllowed ? "locked" : streamReady ? "ok" : "few_days",
-      current: hist.activeDays,
-      target: 7
-    }
-  };
-}
-function buildHeadlineMetrics(review, hist, gates) {
-  const e = review?.estimate || {};
-  const tb = review?.timeBudget || {};
-  const f = review?.fulfillment || {};
-  const ha = review?.humanAi || {};
-  const fr = review?.rhythm?.fragmentation || {};
-  const ai = review?.agentInsights || {};
-  const al = ai.alignment || {};
-  const totalDone = (f.plannedDone || 0) + (f.unplannedDone || 0);
-  const metrics = [];
-  if (gates.ai.ready) {
-    const namedProjs = (ai.projects || []).filter((p) => p.key !== AI_PROJ_OTHER_KEY);
-    const projCount = namedProjs.length || (ai.projects || []).length;
-    if (projCount > 0) {
-      metrics.push({
-        id: "ai_projects",
-        kind: "ai",
-        labelKey: "reviewView.kpi_ai_projects",
-        valueText: String(projCount),
-        subText: namedProjs[0]?.name || t("reviewView.kpi_sessions_tpl", { v0: al.totalSessions || 0 }),
-        source: "ai"
-      });
-    }
-    const aiOutMin = (ha.aiAgentTotal || 0) > 0 ? ha.aiAgentTotal : ha.aiWallTotal || 0;
-    if (aiOutMin > 0) {
-      metrics.push({
-        id: "ai_output",
-        kind: "ai",
-        labelKey: "reviewView.kpi_ai_output",
-        valueText: dur(aiOutMin),
-        subText: t("reviewView.kpi_ai_output_sub_tpl", {
-          v0: dur(ha.aiWallTotal || 0),
-          v1: fmtTok(ha.aiTokensTotal || 0)
-        }),
-        source: "ai"
-      });
-    }
-    if ((al.totalAgentMin || 0) > 0) {
-      const alignedMin = (al.mainline?.agentMin || 0) + (al.planned?.agentMin || 0);
-      const hasManualPlan = alignedMin > 0 || (al.alignedMin || 0) > 0;
-      const journaledPct = Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100);
-      const unlinkedPct = Math.max(0, 100 - journaledPct);
-      const alignedPct = Math.round((al.alignedRate || 0) * 100);
-      const shownPct = hasManualPlan ? alignedPct : journaledPct;
-      metrics.push({
-        id: "ai_alignment",
-        kind: "alignment",
-        labelKey: hasManualPlan ? "reviewView.kpi_plan_alignment" : "reviewView.kpi_journal_coverage",
-        valueText: `${shownPct}%`,
-        subText: hasManualPlan ? t("reviewView.kpi_alignment_sub_tpl", { v0: Math.round((al.mainlineRate || 0) * 100), v1: unlinkedPct }) : t("reviewView.kpi_journal_cov_sub_tpl", { v0: journaledPct, v1: unlinkedPct }),
-        tone: shownPct < 45 ? "is-warn" : shownPct >= 75 ? "is-ok" : "",
-        source: "hybrid"
-      });
-    }
-    if (gates.leverage.ready) {
-      metrics.push({
-        id: "leverage",
-        kind: "leverage",
-        labelKey: "reviewView.kpi_human_ai_leverage",
-        valueText: `×${(ha.leverageRatio || 0).toFixed(1)}`,
-        subText: t("reviewView.kpi_leverage_sub_tpl", { v0: dur(ha.humanMin || 0), v1: dur(ha.aiWallTotal || 0) }),
-        source: "hybrid"
-      });
-    } else if ((ai.concurrency?.maxConcurrent || 0) >= 2) {
-      metrics.push({
-        id: "peak_concurrency",
-        kind: "concurrency",
-        labelKey: "reviewView.kpi_peak_concurrency",
-        valueText: t("reviewView.kpi_peak_val_tpl", { v0: ai.concurrency.maxConcurrent }),
-        subText: t("reviewView.kpi_concurrent_sub_tpl", { v0: dur(ai.concurrency.concurrentMin || 0) }),
-        source: "ai"
-      });
-    } else if ((f.mainTotal || 0) > 0 || (f.plannedTotal || 0) > 0) {
-      const rate = f.mainTotal ? f.mainRate : f.plannedRate;
-      metrics.push({
-        id: "fulfillment",
-        kind: "fulfillment",
-        labelKey: "reviewView.mainline_fulfillment",
-        valueText: `${Math.round((rate || 0) * 100)}%`,
-        subText: t("reviewView.kpi_fulfillment_sub_tpl", { v0: f.mainDone || 0, v1: f.mainTotal || 0, v2: f.plannedDone || 0, v3: f.plannedTotal || 0 }),
-        tone: (f.stalledCount || 0) > 0 ? "is-warn" : "",
-        source: "human"
-      });
-    }
-  } else {
-    if ((f.mainTotal || 0) > 0 || (f.plannedTotal || 0) > 0) {
-      const rate = f.mainTotal ? f.mainRate : f.plannedRate;
-      metrics.push({
-        id: "fulfillment",
-        kind: "fulfillment",
-        labelKey: "reviewView.mainline_fulfillment",
-        valueText: `${Math.round((rate || 0) * 100)}%`,
-        subText: t("reviewView.kpi_fulfillment_sub_tpl", { v0: f.mainDone || 0, v1: f.mainTotal || 0, v2: f.plannedDone || 0, v3: f.plannedTotal || 0 }),
-        tone: (f.stalledCount || 0) > 0 ? "is-warn" : "",
-        source: "human"
-      });
-    } else if (totalDone > 0) {
-      metrics.push({
-        id: "done_count",
-        kind: "fulfillment",
-        labelKey: "reviewView.kpi_done_tasks",
-        valueText: t("reviewView.kpi_done_val_tpl", { v0: totalDone }),
-        subText: t("reviewView.kpi_active_days_sub_tpl", { v0: Math.max(1, review?.activeDays || hist.activeDays) }),
-        source: "human"
-      });
-    }
-    const investedMin = (ha.humanMin || 0) > 0 ? ha.humanMin : tb.recordedTotal || 0;
-    if (investedMin > 0) {
-      metrics.push({
-        id: "human_invested",
-        kind: "focus",
-        labelKey: "reviewView.kpi_recorded_focus",
-        valueText: dur(investedMin),
-        subText: t("reviewView.kpi_recorded_sub_tpl", { v0: dur(tb.mainline || 0), v1: dur(tb.events || 0) }),
-        source: "human"
-      });
-    }
-    if (gates.focus.ready && (fr.avgSegMin || 0) > 0) {
-      metrics.push({
-        id: "focus_block",
-        kind: "focus",
-        labelKey: "reviewView.kpi_avg_focus_block",
-        valueText: dur(fr.avgSegMin),
-        subText: t("reviewView.avg_block_pomo_events_d_tpl", {
-          v0: fr.pomoDoneCount || 0,
-          v1: fr.pomoInterruptedCount || 0,
-          v2: (fr.avgEventsPerDay || 0).toFixed(1)
-        }),
-        tone: (fr.pomoInterruptRate || 0) > 0.35 ? "is-warn" : "",
-        source: "human"
-      });
-    }
-    if (gates.estimate.ready) {
-      metrics.push({
-        id: "estimate_ratio",
-        kind: "estimate",
-        labelKey: "review.estimate_accuracy",
-        valueText: `×${(e.ratio || 1).toFixed(2)}`,
-        subText: t("reviewView.tasks_close_med_tpl", { v0: e.n || 0, v1: e.close || 0, v2: (e.median || 1).toFixed(1) }),
-        tone: e.ratio > 1.2 ? "is-warn" : e.ratio <= 1.1 ? "is-ok" : "",
-        source: "human"
-      });
-    }
-  }
-  if (metrics.length < 2) {
-    if (!metrics.some((m) => m.id === "done_count") && totalDone > 0) {
-      metrics.push({
-        id: "done_count",
-        kind: "fulfillment",
-        labelKey: "reviewView.kpi_done_tasks",
-        valueText: t("reviewView.kpi_done_val_tpl", { v0: totalDone }),
-        subText: t("reviewView.kpi_active_days_sub_tpl", { v0: Math.max(1, review?.activeDays || hist.activeDays) }),
-        source: "human"
-      });
-    }
-  }
-  if (metrics.length < 2) {
-    metrics.push({
-      id: "active_days",
-      kind: "activity",
-      labelKey: "reviewView.kpi_active_days",
-      valueText: t("reviewView.d_tpl", { v0: Math.max(hist.activeDays, review?.activeDays || 0) }),
-      subText: t("reviewView.kpi_period_days_sub_tpl", { v0: review?.daysCount || 1 }),
-      source: gates.ai.ready ? "hybrid" : "human"
-    });
-  }
-  return metrics.slice(0, 4);
-}
-function buildActionSignals(review, gates) {
-  const f = review?.fulfillment || {};
-  const ai = review?.agentInsights || {};
-  const al = ai.alignment || {};
-  const e = review?.estimate || {};
-  const signals = [];
-  const mainRoll = (f.rollovers || []).find((r) => !r.done && r.isMain) || (f.rollovers || []).find((r) => !r.done && r.daysSeen >= 3);
-  if (mainRoll) {
-    signals.push({
-      id: `rollover:${mainRoll.key}`,
-      kind: "rollover",
-      severity: mainRoll.isMain ? "warn" : "info",
-      title: mainRoll.label,
-      meta: t("reviewView.sig_rollover_tpl", { v0: mainRoll.daysSeen, v1: mainRoll.latestDay || "" }),
-      jump: mainRoll.path ? { type: "file", path: mainRoll.path, line: mainRoll.line ?? 0 } : null
-    });
-  }
-  if (gates.ai.ready) {
-    const mismatch = findPriorityInvestmentMismatch(ai.projects || [], ai.deckProjects || []);
-    if (mismatch) {
-      const ng = mismatch.neglected;
-      signals.push({
-        id: `priority_gap:${ng.name}`,
-        kind: "priority_gap",
-        severity: "warn",
-        title: t("reviewView.sig_priority_gap_title_tpl", { v0: ng.name }),
-        meta: t("reviewView.sig_priority_gap_meta_tpl", {
-          v0: ng.priority || t("reviewView.pinned_lbl"),
-          v1: dur(ng.agentMin),
-          v2: Math.round(mismatch.unprioritizedShare * 100),
-          v3: dur(mismatch.unprioritizedMin)
-        }),
-        jump: {
-          type: "project_board",
-          project: ng.name,
-          cwd: ng.cwd || "",
-          notePath: ng.notePath || "",
-          viewMode: ng.hasLiveBlocker ? "decision" : "board"
-        }
-      });
-    } else if (review?.mode !== "day" && ai.cooledProjects?.length) {
-      const cp = ai.cooledProjects[0];
-      signals.push({
-        id: `cooled:${cp.name}`,
-        kind: "cooled_project",
-        severity: "info",
-        title: t("reviewView.sig_cooled_title_tpl", { v0: cp.name }),
-        meta: t("reviewView.sig_cooled_meta_tpl", { v0: dur(cp.prevMin), v1: dur(cp.agentMin || 0) }),
-        jump: {
-          type: "overview_stream",
-          project: cp.name,
-          cwd: cp.cwd || "",
-          notePath: cp.notePath || "",
-          viewMode: cp.hasLiveBlocker ? "decision" : "board"
-        }
-      });
-    }
-    const crossTh = (ai.crossDayThreads || []).find((th) => th && (th.daysCount >= 2 || th.totalTurns >= 20 && th.totalMin >= 45));
-    if (crossTh) {
-      signals.push({
-        id: `crossday:${crossTh.sid}`,
-        kind: "cross_day_thread",
-        severity: crossTh.err || crossTh.limit ? "warn" : "info",
-        title: crossTh.title || crossTh.project,
-        meta: t("reviewView.sig_crossday_meta_tpl", {
-          v0: crossTh.daysCount,
-          v1: crossTh.totalTurns,
-          v2: dur(crossTh.totalMin),
-          v3: crossTh.project || "—"
-        }),
-        jump: crossTh.sid ? { type: "session", sid: crossTh.sid, agent: crossTh.agent } : null
-      });
-    }
-    const drift = (al.topDriftDirs || []).find((d) => d.dir && d.dir !== "?" && d.dir !== "~" && (d.agentMin || 0) >= 15);
-    if (drift) {
-      const dProj = (ai.deckProjects || []).find((p) => looseProjKey(p.name) === looseProjKey(drift.dir));
-      signals.push({
-        id: `drift:${drift.dir}`,
-        kind: "drift",
-        severity: "warn",
-        title: drift.dir,
-        meta: t("reviewView.sig_drift_tpl", { v0: dur(drift.agentMin), v1: drift.sessions || 1 }),
-        jump: {
-          type: "overview_stream",
-          project: drift.dir,
-          cwd: dProj?.cwd || "",
-          notePath: dProj?.notePath || "",
-          viewMode: dProj?.hasLiveBlocker ? "decision" : "board"
-        }
-      });
-    }
-    const fTask = ai.friction?.tasks?.[0];
-    const fSess = (ai.friction?.highTurnUnlinked || []).find((s) => s && s.sid !== crossTh?.sid) || null;
-    if (fTask) {
-      signals.push({
-        id: `friction:${fTask.day}:${fTask.label}`,
-        kind: "friction",
-        severity: "warn",
-        title: cleanLabel(fTask.label).replace(/^🤖\s*/, "") || fTask.label,
-        meta: t("reviewView.sig_friction_task_tpl", {
-          v0: fTask.aiTurns || 0,
-          v1: fTask.aiSessions || 1,
-          v2: dur(fTask.actual || 0)
-        }),
-        jump: fTask.path ? { type: "file", path: fTask.path, line: fTask.line ?? 0 } : null
-      });
-    } else if (fSess) {
-      signals.push({
-        id: `friction_sess:${fSess.sid}`,
-        kind: "friction",
-        severity: "info",
-        title: fSess.title || fSess.dir,
-        meta: t("reviewView.t_tpl", { v0: fSess.turns || 0, v1: dur(fSess.agentMin || 0) }),
-        jump: fSess.sid ? { type: "session", sid: fSess.sid, agent: fSess.agent } : null
-      });
-    }
-    if (signals.length < 3 && (ai.switching?.maxProjectsDay?.count || 0) >= 4 && (ai.switching?.avgProjectsPerDay || 0) >= 3) {
-      signals.push({
-        id: "switching",
-        kind: "project_switching",
-        severity: "info",
-        title: t("reviewView.sig_switching_title"),
-        meta: t("reviewView.sig_switching_meta_tpl", {
-          v0: ai.switching.avgProjectsPerDay,
-          v1: ai.switching.maxProjectsDay.count,
-          v2: String(ai.switching.maxProjectsDay.dateStr || "").slice(5)
-        }),
-        jump: { type: "overview_stream" }
-      });
-    }
-  }
-  if (signals.length < 2 && gates.estimate.ready && e.worstOver?.length) {
-    const topOver = e.worstOver[0];
-    signals.push({
-      id: `over:${topOver.reasonKey || topOver.label}`,
-      kind: "estimate",
-      severity: "info",
-      title: topOver.label,
-      meta: t("reviewView.sig_overrun_tpl", { v0: dur(topOver.est), v1: dur(topOver.actual) }),
-      jump: topOver.path ? { type: "file", path: topOver.path, line: topOver.line ?? 0 } : null
-    });
-  }
-  return signals.slice(0, 3);
-}
-function buildUnlockHints(gates, stage, hist, opts) {
-  const hints = [];
-  if (!gates.streamHero.ready && opts.streamAllowed !== false) {
-    const remDays = Math.max(0, 7 - hist.activeDays);
-    const remTrack = hist.activeDays >= 7 ? Math.max(1, Math.min(Math.max(0, 3 - hist.aiActiveDays), Math.max(0, 7 - hist.humanActiveDays))) : remDays;
-    const rem = Math.max(1, remTrack);
-    hints.push({
-      id: "streamHero",
-      textKey: "reviewView.unlock_stream_tpl",
-      params: { v0: rem },
-      remaining: rem,
-      target: 7
-    });
-  }
-  if (!gates.estimate.ready) {
-    const rem = Math.max(1, 3 - gates.estimate.current);
-    hints.push({
-      id: "estimate",
-      textKey: "reviewView.unlock_estimate_tpl",
-      params: { v0: rem },
-      remaining: rem,
-      target: 3
-    });
-  } else if (!gates.estimateTrend.ready) {
-    const rem = Math.max(1, 2 - gates.estimateTrend.current);
-    hints.push({
-      id: "estimateTrend",
-      textKey: "reviewView.unlock_trend_tpl",
-      params: { v0: rem },
-      remaining: rem,
-      target: 2
-    });
-  }
-  if (!gates.rhythm24h.ready && stage === "seed") {
-    const rem = Math.max(1, 3 - gates.rhythm24h.current);
-    hints.push({
-      id: "rhythm24h",
-      textKey: "reviewView.unlock_rhythm_tpl",
-      params: { v0: rem },
-      remaining: rem,
-      target: 3
-    });
-  }
-  hints.sort((a, b) => a.remaining / a.target - b.remaining / b.target);
-  return hints.slice(0, 3);
-}
-function assessReviewMaturity(periodReview, historyStats = null, opts = {}) {
-  const hist = deriveHistoryStats(periodReview, historyStats);
-  const isFullOverride = opts.displayMode === "full";
-  const stage = hist.activeDays <= 3 ? "seed" : hist.activeDays <= 13 ? "sprout" : "mature";
-  const gates = buildGates(periodReview, hist, opts);
-  const f = periodReview?.fulfillment || {};
-  const ha = periodReview?.humanAi || {};
-  const tb = periodReview?.timeBudget || {};
-  const ai = periodReview?.agentInsights || {};
-  const e = periodReview?.estimate || {};
-  let profile = "minimal";
-  if (stage === "seed") {
-    if (gates.ai.ready && gates.leverage.ready) profile = "hybrid";
-    else if (gates.ai.ready) profile = "ai";
-    else if (gates.estimate.ready) profile = "human";
-  } else if (gates.ai.ready && (gates.leverage.ready || gates.estimate.ready || (ha.humanMin || 0) >= 30)) {
-    profile = "hybrid";
-  } else if (gates.ai.ready) {
-    profile = "ai";
-  } else if (gates.estimate.ready || gates.focus.ready || (ha.humanMin || 0) >= 30 || (tb.recordedTotal || 0) > 0 || (f.plannedDone || 0) > 0 || (f.unplannedDone || 0) > 0) {
-    profile = "human";
-  }
-  const allowTrend = opts.showTrend !== false;
-  const allowRhythm = opts.showRhythm !== false;
-  const allowAiSynergy = opts.showAiSynergy !== false;
-  const hasAiHeroData = (ai.projects || []).length > 0 || (ai.alignment?.totalAgentMin || 0) > 0;
-  const hasHumanHeroData = (tb.recordedTotal || 0) > 0 || isFullOverride && (tb.spanTotal || 0) > 0;
-  const projectAlignment = gates.ai.ready && hasAiHeroData || !gates.ai.ready && hasHumanHeroData ? "hero" : isFullOverride && ai.hasData ? "hero" : "hidden";
-  const hasEstData = (e.n || 0) > 0 || (e.worstOver || []).length > 0 || (e.worstUnder || []).length > 0 || allowTrend && (periodReview?.weeklyTrend || []).length >= 2 || (e.byCat || []).length > 0;
-  const manualEstimate = gates.estimate.ready || gates.estimate.partial || isFullOverride && hasEstData ? "drawer" : "hidden";
-  const unlockHints = buildUnlockHints(gates, stage, hist, opts);
-  const defaultOverviewView = gates.streamHero.ready && (stage === "mature" || hist.aiActiveDays >= 3) ? "stream" : "dial";
-  return {
-    stage,
-    profile,
-    isFullOverride,
-    gates,
-    modules: {
-      headline: "hero",
-      projectAlignment,
-      actionSignals: "primary",
-      aiSynergy: allowAiSynergy && (gates.ai.ready || isFullOverride && Boolean(ai.hasData)) ? "drawer" : "hidden",
-      rhythm24h: allowRhythm && (gates.rhythm24h.ready || gates.focus.ready || isFullOverride && ((tb.recordedTotal || 0) > 0 || (tb.unrecorded || 0) > 0)) ? "drawer" : "hidden",
-      manualEstimate,
-      rollovers: (f.rollovers || []).length > 0 ? "drawer" : "hidden",
-      unlockStrip: !isFullOverride && unlockHints.length > 0 ? "visible" : "hidden"
-    },
-    headlineMetrics: buildHeadlineMetrics(periodReview, hist, gates),
-    actionSignals: buildActionSignals(periodReview, gates),
-    unlockHints,
-    defaultOverviewView
-  };
-}
-function assessOverviewDefaultView(days = [], { streamAllowed = true } = {}) {
-  let activeDays = 0;
-  let aiActiveDays = 0;
-  let humanActiveDays = 0;
-  let hasStreamData = false;
-  for (const d of days || []) {
-    if (!d) continue;
-    const hasHuman = (d.humanMin || 0) > 0 || (d.doneN || 0) > 0 || (d.segs || []).some((s) => s.k !== "ai");
-    const hasAi = (d.aiMin || 0) > 0 || (d.ai || []).length > 0 || (d.aiProj || []).length > 0 || Object.values(d.aiModels || {}).some((v) => Number(v) > 0) || Object.values(d.aiAgents || {}).some((v) => Number(v) > 0);
-    if (hasHuman) humanActiveDays++;
-    if (hasAi) aiActiveDays++;
-    if (hasHuman || hasAi || d.has) activeDays++;
-    if (hasAi || (d.segs || []).some((s) => s.b > s.a)) hasStreamData = true;
-  }
-  const stage = activeDays <= 3 ? "seed" : activeDays <= 13 ? "sprout" : "mature";
-  const streamReady = streamAllowed !== false && activeDays >= 7 && (aiActiveDays >= 3 || humanActiveDays >= 7) && hasStreamData;
-  const defaultView = streamReady && (stage === "mature" || aiActiveDays >= 3) ? "stream" : "dial";
-  return {
-    stage,
-    defaultView,
-    historyStats: { activeDays, aiActiveDays, humanActiveDays, spanDays: (days || []).length }
-  };
-}
-
-// src/ui/modals/agent-deck-modal.js
-var OB14 = __toESM(require("obsidian"), 1);
-function formatCopy(status, projectName = "") {
-  const minV = status?.minVersion || AGENT_DECK_MIN_REVIEW_VERSION;
-  const verSuffix = status?.version ? ` v${status.version}` : "";
-  if (status?.status === "disabled") {
-    return {
-      badge: t("deckPrompt.badge_disabled"),
-      title: t("deckPrompt.title_disabled"),
-      sub: t("deckPrompt.sub_disabled_tpl", { v0: verSuffix, v1: minV }),
-      installHeading: t("deckPrompt.install_heading_enable"),
-      installStep: t("deckPrompt.install_step_enable_tpl", { v0: minV }),
-      primaryLabel: t("deckPrompt.btn_open_market_update")
-    };
-  }
-  if (status?.status === "outdated") {
-    return {
-      badge: status.version ? t("deckPrompt.badge_outdated_tpl", { v0: status.version, v1: minV }) : t("deckPrompt.badge_outdated_generic_tpl", { v0: minV }),
-      title: t("deckPrompt.title_outdated_tpl", { v0: minV }),
-      sub: projectName ? t("deckPrompt.sub_outdated_proj_tpl", { v0: verSuffix, v1: minV, v2: projectName }) : t("deckPrompt.sub_outdated_tpl", { v0: verSuffix, v1: minV }),
-      installHeading: t("deckPrompt.install_heading_update"),
-      installStep: t("deckPrompt.install_step_update_tpl", { v0: minV }),
-      primaryLabel: t("deckPrompt.btn_open_market_update")
-    };
-  }
-  return {
-    badge: t("deckPrompt.badge_not_installed"),
-    title: t("deckPrompt.title_not_installed"),
-    sub: projectName ? t("deckPrompt.sub_not_installed_proj_tpl", { v0: projectName }) : t("deckPrompt.sub_not_installed"),
-    installHeading: t("deckPrompt.install_heading_install"),
-    installStep: t("deckPrompt.install_step_install"),
-    primaryLabel: t("deckPrompt.btn_open_market_install")
-  };
-}
-var BaseModal = OB14.Modal || class {
-};
-var AgentDeckCompanionModal = class extends BaseModal {
-  constructor(app, plugin, { status = null, feature = "project_board", projectName = "", onFallbackOpen = null } = {}) {
-    super(app);
-    this.plugin = plugin;
-    this.deckStatus = status || resolveReviewDeckStatus(plugin, feature);
-    this.feature = feature;
-    this.projectName = String(projectName || "").trim();
-    this.onFallbackOpen = typeof onFallbackOpen === "function" ? onFallbackOpen : null;
-  }
-  onOpen() {
-    const { contentEl } = this;
-    contentEl.empty();
-    this.modalEl?.addClass?.("naut-deck-modal");
-    const openUrl = (url) => (this.plugin?.host || defaultHost).openExternalUrl(url);
-    const copy = formatCopy(this.deckStatus, this.projectName);
-    const st = this.deckStatus?.status || "not_installed";
-    contentEl.createSpan({ cls: "naut-pro-badge is-locked", text: copy.badge });
-    contentEl.createDiv({ cls: "naut-fm-title", text: copy.title });
-    contentEl.createDiv({ cls: "naut-fm-sub", text: copy.sub });
-    const featCard = contentEl.createDiv({ cls: "naut-pro-card naut-deck-card" });
-    featCard.createDiv({ cls: "naut-deck-sec-h", text: t("deckPrompt.features_heading") });
-    const list = featCard.createEl("ul", { cls: "naut-deck-list" });
-    for (const k of ["deckPrompt.feat_board", "deckPrompt.feat_snapshot", "deckPrompt.feat_tracking"]) {
-      list.createEl("li", { text: t(k) });
-    }
-    const guide = contentEl.createDiv({ cls: "naut-deck-install" });
-    guide.createDiv({ cls: "naut-deck-sec-h", text: copy.installHeading });
-    guide.createDiv({ cls: "naut-jsetup-why", text: copy.installStep });
-    const linkBox = guide.createDiv({ cls: "naut-deck-link-box" });
-    linkBox.createDiv({ cls: "naut-deck-link-lbl", text: t("deckPrompt.community_link_label") });
-    const linkRow = linkBox.createDiv({ cls: "naut-deck-link-row" });
-    const commLink = linkRow.createEl("a", {
-      cls: "naut-deck-link",
-      text: AGENT_DECK_COMMUNITY_URL,
-      attr: { href: AGENT_DECK_COMMUNITY_URL, target: "_blank", rel: "noopener" }
-    });
-    commLink.onclick = (e) => {
-      e?.preventDefault?.();
-      openUrl(AGENT_DECK_COMMUNITY_URL);
-    };
-    const ghLink = linkRow.createEl("a", {
-      cls: "naut-deck-link is-sub",
-      text: t("deckPrompt.github_releases_link"),
-      attr: { href: AGENT_DECK_RELEASES_URL, target: "_blank", rel: "noopener" }
-    });
-    ghLink.onclick = (e) => {
-      e?.preventDefault?.();
-      openUrl(AGENT_DECK_RELEASES_URL);
-    };
-    const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
-    const hasSettingsTab = typeof this.app?.setting?.openTabById === "function";
-    const openCommunitySettings = () => {
-      this.app?.setting?.open?.();
-      this.app?.setting?.openTabById?.("community-plugins");
-      this.close();
-    };
-    if (st === "disabled" && hasSettingsTab) {
-      const enBtn = actions.createEl("button", {
-        cls: "mod-cta",
-        text: t("deckPrompt.btn_open_community_settings"),
-        attr: { type: "button" }
-      });
-      enBtn.onclick = openCommunitySettings;
-    } else {
-      const marketBtn = actions.createEl("button", {
-        cls: "mod-cta",
-        text: copy.primaryLabel,
-        attr: { type: "button" }
-      });
-      marketBtn.onclick = () => openUrl(AGENT_DECK_OBSIDIAN_URI);
-      if (hasSettingsTab) {
-        const cfgBtn = actions.createEl("button", {
-          text: t("deckPrompt.btn_open_community_settings"),
-          attr: { type: "button" }
-        });
-        cfgBtn.onclick = openCommunitySettings;
-      }
-    }
-    if (st === "outdated" && this.onFallbackOpen) {
-      const fbBtn = actions.createEl("button", {
-        text: t("deckPrompt.btn_open_anyway"),
-        attr: { type: "button" }
-      });
-      fbBtn.onclick = () => {
-        this.close();
-        this.onFallbackOpen();
-      };
-    }
-    const spacer = actions.createDiv({ cls: "naut-pro-spacer" });
-    spacer.setAttr("aria-hidden", "true");
-    const closeBtn = actions.createEl("button", { text: t("deckPrompt.btn_later"), attr: { type: "button" } });
-    closeBtn.onclick = () => this.close();
-  }
-};
-function resolveReviewDeckStatus(plugin, feature = "project_board") {
-  if (typeof plugin?.agentDeckBridge?.getCompanionStatus === "function") {
-    return plugin.agentDeckBridge.getCompanionStatus(feature);
-  }
-  const rawPlugin = plugin?.agentDeck?.() || null;
-  const manifest = plugin?.app?.plugins?.manifests?.[AGENT_DECK_PLUGIN_ID] || null;
-  return assessAgentDeckReviewReadiness({ rawPlugin, manifest, requiredFeature: feature });
-}
-function openAgentDeckBoardOrPrompt(plugin, opts = {}) {
-  const status = resolveReviewDeckStatus(plugin, "project_board");
-  const runOpen = () => plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts) || plugin?.agentDeck?.()?.openProjectTaskBoard?.(opts) || false;
-  if (status.ready) return Boolean(runOpen());
-  new AgentDeckCompanionModal(plugin?.app, plugin, {
-    status,
-    feature: "project_board",
-    projectName: opts?.project || "",
-    onFallbackOpen: status.canFallbackOpen ? runOpen : null
-  }).open();
-  return false;
-}
-function openAgentDeckDashboardOrPrompt(plugin) {
-  const status = resolveReviewDeckStatus(plugin, "dashboard");
-  const runOpen = () => {
-    const fn = plugin?.agentDeck?.()?.activateDashboard;
-    if (typeof fn !== "function") return false;
-    fn.call(plugin.agentDeck());
-    return true;
-  };
-  if (status.ready) return runOpen();
-  new AgentDeckCompanionModal(plugin?.app, plugin, {
-    status,
-    feature: "dashboard",
-    onFallbackOpen: status.canFallbackOpen ? runOpen : null
-  }).open();
-  return false;
-}
-
-// src/ui/overview/panel.js
-var OB18 = __toESM(require("obsidian"), 1);
-
-// src/core/overview-analysis.js
-var OVERVIEW_META_VERSION = 1;
-var DEFAULT_OVERVIEW_META = {
-  v: OVERVIEW_META_VERSION,
-  notes: {},
-  ratings: {},
-  phases: {},
-  ctx: [],
-  exps: [],
-  goals: {}
-};
-var mad = (xs, med) => median(xs.map((x) => Math.abs(x - med)));
-function normalizeOverviewMeta(raw) {
-  const s = raw && typeof raw === "object" ? raw : {};
-  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
-  const ctx = Array.isArray(s.ctx) ? s.ctx.filter((c) => c && typeof c.from === "string" && typeof c.to === "string" && typeof c.label === "string").map((c) => ({ from: c.from, to: c.to, label: c.label })) : [];
-  const exps = Array.isArray(s.exps) ? s.exps.filter((e) => e && typeof e.date === "string" && typeof e.text === "string").map((e) => ({ date: e.date, text: e.text })).sort((a, b) => a.date.localeCompare(b.date)) : [];
-  const ratings = {};
-  for (const [k, v] of Object.entries(obj(s.ratings))) {
-    const n = Math.round(Number(v));
-    if (n >= 1 && n <= 5) ratings[k] = n;
-  }
-  const notes = {};
-  for (const [k, v] of Object.entries(obj(s.notes))) {
-    if (typeof v === "string" && v.trim()) notes[k] = v.trim();
-  }
-  const phases = {};
-  for (const [k, v] of Object.entries(obj(s.phases))) {
-    if (typeof v === "string" && v.trim()) phases[k] = v.trim();
-  }
-  const goals = {};
-  for (const k of ["start", "end", "mainFrom", "mainTo"]) {
-    const v = s.goals?.[k];
-    if (typeof v === "string" && /^\d{1,2}:\d{2}$/.test(v.trim())) goals[k] = v.trim();
-  }
-  return { v: OVERVIEW_META_VERSION, notes, ratings, phases, ctx, exps, goals };
-}
-function parseGoalMin(val, cfg = DEFAULTS) {
-  if (!val) return null;
-  const m = /^(\d{1,2}):(\d{2})$/.exec(String(val).trim());
-  if (!m) return null;
-  const h = +m[1], min = +m[2];
-  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
-  return normalize(h * 60 + min, cfg);
-}
-function anomaliesOf(days = [], todayStr = "") {
-  const out = /* @__PURE__ */ new Map();
-  const base = days.filter((d) => d.first != null);
-  if (base.length < 6) return out;
-  const stat = (key) => {
-    const xs = base.map((d) => d[key]);
-    const m = median(xs);
-    return { m, s: Math.max(1, (mad(xs, m) ?? 0) * 1.4826) };
-  };
-  const volBase = days.filter((d) => d.cover === "seg");
-  const F = stat("first");
-  const L = stat("last");
-  const V = volBase.length >= 6 ? { m: median(volBase.map((d) => d.vol)) } : null;
-  for (const d of days) {
-    if (d.date === todayStr) continue;
-    const why = [];
-    if (d.first != null && Math.abs(d.first - F.m) > Math.max(150, 2.5 * F.s)) {
-      why.push(t(d.first > F.m ? "overview.anom_start_late_tpl" : "overview.anom_start_early_tpl", {
-        v0: clock(d.first),
-        v1: dur(Math.abs(d.first - F.m))
-      }));
-    }
-    if (d.last != null && Math.abs(d.last - L.m) > Math.max(150, 2.5 * L.s)) {
-      why.push(t(d.last > L.m ? "overview.anom_end_late_tpl" : "overview.anom_end_early_tpl", {
-        v0: clock(d.last),
-        v1: dur(Math.abs(d.last - L.m))
-      }));
-    }
-    if (d.cover === "seg" && V && V.m >= 60 && (d.vol < V.m * 0.25 || d.vol > V.m * 2.8)) {
-      why.push(t("overview.anom_vol_tpl", { v0: dur(d.vol), v1: dur(V.m) }));
-    }
-    if (why.length) out.set(d.i, why);
-  }
-  return out;
-}
-function computePhases(days = [], phaseNames = {}) {
-  const n = days.length;
-  if (!n) return [];
-  const gaps = [];
-  let run2 = 0;
-  for (let i = 0; i <= n; i++) {
-    const has = i < n && days[i].first != null;
-    if (i < n && !has) {
-      run2++;
-    } else {
-      if (run2 >= 10) gaps.push([i - run2, i - 1]);
-      run2 = 0;
-    }
-  }
-  const phases = [];
-  const split = (a, b, pts, depth) => {
-    let best = null;
-    if (depth < 3 && pts.length >= 12) {
-      for (let k = 6; k <= pts.length - 6; k++) {
-        const d = Math.abs(median(pts.slice(0, k).map((x) => x.first)) - median(pts.slice(k).map((x) => x.first)));
-        if (!best || d > best.d) best = { k, d };
-      }
-    }
-    if (best && best.d >= 90) {
-      const cut = pts[best.k].i;
-      split(a, cut - 1, pts.slice(0, best.k), depth + 1);
-      split(cut, b, pts.slice(best.k), depth + 1);
-    } else {
-      phases.push({ a, b, type: "data", med: median(pts.map((x) => x.first)), n: pts.length });
-    }
-  };
-  const pushData = (a, b) => {
-    if (b < a) return;
-    const pts = days.slice(a, b + 1).filter((d) => d.first != null);
-    if (pts.length < 6 || pts.length / (b - a + 1) < 0.25) phases.push({ a, b, type: "gap", med: null, n: pts.length });
-    else split(a, b, pts, 0);
-  };
-  let pos = 0;
-  for (const [ga, gb] of gaps) {
-    pushData(pos, ga - 1);
-    phases.push({ a: ga, b: gb, type: "gap", med: null, n: 0 });
-    pos = gb + 1;
-  }
-  pushData(pos, n - 1);
-  phases.sort((x, y) => x.a - y.a);
-  for (let j = phases.length - 1; j > 0; j--) {
-    if (phases[j].type === "gap" && phases[j - 1].type === "gap") {
-      phases[j - 1].b = phases[j].b;
-      phases.splice(j, 1);
-    }
-  }
-  return phases.map((p) => {
-    const key = days[p.a].date;
-    const autoName = p.type === "gap" ? t("overview.phase_gap_name") : t("overview.phase_start_tpl", { v0: clock(p.med) });
-    return { ...p, key, name: phaseNames[key] || autoName };
-  });
-}
-function computeCorrelations(days = [], ratings = {}) {
-  const rec = days.filter((d) => d.first != null);
-  const recAll = days.filter((d) => d.cover !== "none");
-  const out = [];
-  const add = (id, titleKey, aNameKey, bNameKey, A, B, metric, kind) => {
-    const va = median(A.map(metric));
-    const vb = median(B.map(metric));
-    out.push({
-      id,
-      title: t(titleKey),
-      aName: t(aNameKey),
-      bName: t(bNameKey),
-      na: A.length,
-      nb: B.length,
-      va,
-      vb,
-      enough: A.length >= 5 && B.length >= 5,
-      kind,
-      // "time" | "dur" | "count"
-      days: A.map((d) => d.i),
-      diff: va != null && vb != null ? va - vb : null
-    });
-  };
-  const prev = (d) => days[d.i - 1];
-  add(
-    "late-prev",
-    "overview.corr_late_prev",
-    "overview.corr_late_prev_a",
-    "overview.corr_late_prev_b",
-    rec.filter((d) => prev(d)?.last != null && prev(d).last >= 1440 + 120),
-    rec.filter((d) => prev(d)?.last != null && prev(d).last < 1440 + 120),
-    (d) => d.first,
-    "time"
-  );
-  add(
-    "game-end",
-    "overview.corr_game_end",
-    "overview.corr_game_a",
-    "overview.corr_game_b",
-    rec.filter((d) => d.game),
-    rec.filter((d) => !d.game),
-    (d) => d.last,
-    "time"
-  );
-  add(
-    "ai-vol",
-    "overview.corr_ai_vol",
-    "overview.corr_ai_a",
-    "overview.corr_ai_b",
-    recAll.filter((d) => d.aiMin >= 360),
-    recAll.filter((d) => d.aiMin > 0 && d.aiMin < 360),
-    (d) => d.vol,
-    "dur"
-  );
-  add(
-    "wknd-start",
-    "overview.corr_wknd_start",
-    "overview.corr_wknd_a",
-    "overview.corr_wknd_b",
-    rec.filter((d) => d.wd >= 5),
-    rec.filter((d) => d.wd < 5),
-    (d) => d.first,
-    "time"
-  );
-  add(
-    "frag-done",
-    "overview.corr_frag_done",
-    "overview.corr_frag_a",
-    "overview.corr_frag_b",
-    recAll.filter((d) => d.fragmented),
-    recAll.filter((d) => !d.fragmented && d.segN >= 2),
-    (d) => d.doneN,
-    "count"
-  );
-  const rated = days.filter((d) => ratings[d.date]);
-  add(
-    "rate-start",
-    "overview.corr_rate_start",
-    "overview.corr_rate_a",
-    "overview.corr_rate_b",
-    rated.filter((d) => ratings[d.date] >= 4 && d.first != null),
-    rated.filter((d) => ratings[d.date] <= 2 && d.first != null),
-    (d) => d.first,
-    "time"
-  );
-  if (days.some((d) => (d.aiProjCount || 0) >= 1)) {
-    add(
-      "multi-proj-focus",
-      "overview.corr_multip_focus",
-      "overview.corr_multip_a",
-      "overview.corr_multip_b",
-      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 4),
-      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 1 && d.aiProjCount <= 2),
-      (d) => d.avgLen,
-      "dur"
-    );
-  }
-  return out;
-}
-function formatCorrValue(v, kind) {
-  if (v == null) return "—";
-  if (kind === "time") return clock(v);
-  if (kind === "dur") return dur(v);
-  return t("overview.items_count_tpl", { v0: Math.round(v) });
-}
-function formatCorrSummary(c) {
-  if (c.va == null || c.vb == null) {
-    return t("overview.corr_insufficient_tpl", { v0: c.aName, v1: c.na, v2: c.bName, v3: c.nb });
-  }
-  const d = c.diff;
-  let how = t("overview.cmp_about_same");
-  if (c.kind === "time") {
-    if (Math.abs(d) >= 30) {
-      how = t(d > 0 ? "overview.delta_later_tpl" : "overview.delta_earlier_tpl", { v0: dur(Math.abs(d)) });
-    }
-  } else if (Math.abs(d) >= 1) {
-    const unitTxt = c.kind === "dur" ? dur(Math.abs(d)) : t("overview.items_count_tpl", { v0: Math.round(Math.abs(d)) });
-    how = t(d > 0 ? "overview.delta_more_tpl" : "overview.delta_less_tpl", { v0: unitTxt });
-  }
-  return t("overview.corr_line_tpl", {
-    v0: c.aName,
-    v1: formatCorrValue(c.va, c.kind),
-    v2: c.na,
-    v3: c.bName,
-    v4: formatCorrValue(c.vb, c.kind),
-    v5: how
-  });
-}
-function buildCompareSets(days, dayIdxMap, phases, meta, {
-  cmp = "prev",
-  rangeEnd = days.length - 1,
-  rangeN = 30,
-  focus = days.length - 1,
-  cmpExp = 0,
-  cmpPhaseA = null,
-  cmpPhaseB = null,
-  cmpCtx = 0
-} = {}) {
-  const start = Math.max(0, rangeEnd - rangeN + 1);
-  const cur = days.slice(start, rangeEnd + 1);
-  if (cmp === "wk") {
-    return {
-      A: cur.filter((d) => d.wd < 5),
-      B: cur.filter((d) => d.wd >= 5),
-      an: t("overview.corr_wknd_b"),
-      bn: t("overview.corr_wknd_a"),
-      phaseAIdx: null,
-      phaseBIdx: null
-    };
-  }
-  if (cmp === "exp" && meta?.exps?.[cmpExp]) {
-    const exp = meta.exps[cmpExp];
-    const i = dayIdxMap.get(exp.date) ?? days.length - 1;
-    return {
-      A: days.slice(Math.max(0, i - 14), i),
-      B: days.slice(i, Math.min(days.length, i + 14)),
-      an: t("overview.cmp_exp_before"),
-      bn: t("overview.cmp_exp_after_tpl", { v0: exp.text.slice(0, 12) }),
-      phaseAIdx: null,
-      phaseBIdx: null
-    };
-  }
-  if (cmp === "ctx" && meta?.ctx?.[cmpCtx]) {
-    const c = meta.ctx[cmpCtx];
-    return {
-      A: days.filter((d) => (d.date < c.from || d.date > c.to) && d.cover !== "none"),
-      B: days.filter((d) => d.date >= c.from && d.date <= c.to),
-      an: t("overview.cmp_normal_days"),
-      bn: c.label,
-      phaseAIdx: null,
-      phaseBIdx: null
-    };
-  }
-  if (cmp === "phase" && phases.length >= 2) {
-    let pi = phases.findIndex((p) => focus >= p.a && focus <= p.b);
-    if (pi <= 0) pi = 1;
-    const idxA = cmpPhaseA != null && phases[cmpPhaseA] ? cmpPhaseA : pi - 1;
-    const idxB = cmpPhaseB != null && phases[cmpPhaseB] ? cmpPhaseB : pi;
-    const pa = phases[idxA];
-    const pb = phases[idxB];
-    return {
-      A: days.slice(pa.a, pa.b + 1),
-      B: days.slice(pb.a, pb.b + 1),
-      an: pa.name,
-      bn: pb.name,
-      phaseAIdx: idxA,
-      phaseBIdx: idxB
-    };
-  }
-  return {
-    A: days.slice(Math.max(0, start - rangeN), start),
-    B: cur,
-    an: t("overview.cmp_prev_period"),
-    bn: t("overview.cmp_cur_period"),
-    phaseAIdx: null,
-    phaseBIdx: null
-  };
-}
-function setMetrics(days, meta, cfg) {
-  const n = Math.max(1, days.length);
-  const rec = days.filter((d) => d.cover !== "none");
-  const listed = days.reduce((a, d) => a + d.listed, 0);
-  const done = days.reduce((a, d) => a + d.doneN, 0);
-  const rated = days.filter((d) => meta?.ratings?.[d.date]);
-  const ge = parseGoalMin(meta?.goals?.end, cfg);
-  const gs = parseGoalMin(meta?.goals?.start, cfg);
-  const withLast = days.filter((d) => d.last != null);
-  const withFirst = days.filter((d) => d.first != null);
-  return {
-    recNum: rec.length,
-    recDen: days.length,
-    recRate: days.length ? rec.length / days.length : 0,
-    first: median(days.map((d) => d.first)),
-    last: median(days.map((d) => d.last)),
-    vol: days.reduce((a, d) => a + d.vol, 0) / n,
-    done: done / n,
-    main: days.reduce((a, d) => a + d.mainDone, 0),
-    keep: listed ? done / listed : null,
-    frag: rec.length ? rec.filter((d) => d.fragmented).length / rec.length : null,
-    rate: rated.length ? rated.reduce((a, d) => a + meta.ratings[d.date], 0) / rated.length : null,
-    goalEndHit: ge != null ? withLast.filter((d) => d.last <= ge).length : null,
-    goalEndTot: ge != null ? withLast.length : null,
-    goalStartHit: gs != null ? withFirst.filter((d) => d.first <= gs).length : null,
-    goalStartTot: gs != null ? withFirst.length : null
-  };
-}
-function halfHourShare(days) {
-  const bins = new Array(48).fill(0);
-  if (!days.length) return bins;
-  for (const d of days) {
-    const hit = /* @__PURE__ */ new Set();
-    for (const sg of d.segs) {
-      for (const b of halfHourBinsForSeg(sg.a, sg.b)) hit.add(b);
-    }
-    for (const p of d.pts) {
-      hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
-    }
-    for (const b of hit) bins[b]++;
-  }
-  return bins.map((v) => v / days.length);
-}
-function computeCompareSummary(A, B, meta = DEFAULT_OVERVIEW_META, cfg = DEFAULTS) {
-  const a = setMetrics(A, meta, cfg);
-  const b = setMetrics(B, meta, cfg);
-  const pct = (x) => x == null ? "—" : `${Math.round(x * 100)}%`;
-  const tm = (x) => x == null ? "—" : clock(x);
-  const fmtSignedMin = (d) => d == null ? "—" : Math.abs(d) < 1 ? "±0" : `${d > 0 ? "+" : "−"}${dur(Math.abs(d))}`;
-  const fmtSignedNum = (d, dec = 1) => d == null ? "—" : Math.abs(d) < 0.05 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(dec)}`;
-  const fmtSignedPp = (d) => d == null ? "—" : Math.round(d * 100) === 0 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(Math.round(d * 100))}pp`;
-  const rows = [
-    { label: t("overview.cmp_row_rec"), a: `${a.recNum} / ${a.recDen}`, b: `${b.recNum} / ${b.recDen}`, delta: fmtSignedPp(b.recRate - a.recRate) },
-    { label: t("overview.cmp_row_first"), a: tm(a.first), b: tm(b.first), delta: a.first != null && b.first != null ? fmtSignedMin(b.first - a.first) : "—" },
-    { label: t("overview.cmp_row_last"), a: tm(a.last), b: tm(b.last), delta: a.last != null && b.last != null ? fmtSignedMin(b.last - a.last) : "—" },
-    { label: t("overview.cmp_row_vol"), a: dur(a.vol), b: dur(b.vol), delta: fmtSignedMin(b.vol - a.vol) },
-    { label: t("overview.cmp_row_done"), a: a.done.toFixed(1), b: b.done.toFixed(1), delta: fmtSignedNum(b.done - a.done, 1) },
-    { label: t("overview.cmp_row_main"), a: String(a.main), b: String(b.main), delta: fmtSignedNum(b.main - a.main, 0) },
-    { label: t("overview.cmp_row_keep"), a: pct(a.keep), b: pct(b.keep), delta: a.keep != null && b.keep != null ? fmtSignedPp(b.keep - a.keep) : "—" },
-    { label: t("overview.cmp_row_frag"), a: pct(a.frag), b: pct(b.frag), delta: a.frag != null && b.frag != null ? fmtSignedPp(b.frag - a.frag) : "—" }
-  ];
-  if (a.rate != null || b.rate != null) {
-    rows.push({
-      label: t("overview.cmp_row_rate"),
-      a: a.rate != null ? a.rate.toFixed(1) : "—",
-      b: b.rate != null ? b.rate.toFixed(1) : "—",
-      delta: a.rate != null && b.rate != null ? fmtSignedNum(b.rate - a.rate, 1) : "—"
-    });
-  }
-  if (a.goalEndHit != null) {
-    const ar = a.goalEndTot ? a.goalEndHit / a.goalEndTot : null;
-    const br = b.goalEndTot ? b.goalEndHit / b.goalEndTot : null;
-    rows.push({
-      label: t("overview.cmp_row_goal_end_tpl", { v0: meta.goals.end }),
-      a: `${a.goalEndHit} / ${a.goalEndTot}`,
-      b: `${b.goalEndHit} / ${b.goalEndTot}`,
-      delta: ar != null && br != null ? fmtSignedPp(br - ar) : "—"
-    });
-  }
-  if (a.goalStartHit != null) {
-    const ar = a.goalStartTot ? a.goalStartHit / a.goalStartTot : null;
-    const br = b.goalStartTot ? b.goalStartHit / b.goalStartTot : null;
-    rows.push({
-      label: t("overview.cmp_row_goal_start_tpl", { v0: meta.goals.start }),
-      a: `${a.goalStartHit} / ${a.goalStartTot}`,
-      b: `${b.goalStartHit} / ${b.goalStartTot}`,
-      delta: ar != null && br != null ? fmtSignedPp(br - ar) : "—"
-    });
-  }
-  const shareA = halfHourShare(A);
-  const shareB = halfHourShare(B);
-  const shareDiff = shareB.map((v, idx) => v - shareA[idx]);
-  return { rows, shareA, shareB, shareDiff };
-}
-function buildFindings(rangeDays, allDays, phases, anomalies, correlations, meta = DEFAULT_OVERVIEW_META, cfg = DEFAULTS) {
-  if (!rangeDays.length) return [];
-  const out = [];
-  if (anomalies.size) {
-    const lastIdx = [...anomalies.keys()].sort((a, b) => b - a)[0];
-    out.push({
-      title: t("overview.find_anom_title_tpl", { v0: anomalies.size }),
-      desc: t("overview.find_anom_desc_tpl", { v0: allDays[lastIdx].date.slice(5), v1: anomalies.get(lastIdx)[0] }),
-      sparkVals: rangeDays.map((d) => d.first),
-      sparkFlags: rangeDays.map((d) => anomalies.has(d.i)),
-      btn: t("overview.find_btn_day"),
-      action: { kind: "focus", idx: lastIdx }
-    });
-  }
-  const rStartIdx = rangeDays[0].i;
-  const rEndIdx = rangeDays[rangeDays.length - 1].i;
-  const inRange = phases.filter((p) => p.a > rStartIdx && p.a <= rEndIdx);
-  if (inRange.length) {
-    const p = inRange[inRange.length - 1];
-    const pIdx = phases.indexOf(p);
-    const prevP = pIdx > 0 ? phases[pIdx - 1] : null;
-    if (prevP) {
-      out.push({
-        title: t("overview.find_phase_title_tpl", { v0: allDays[p.a].date.slice(5), v1: p.name }),
-        desc: p.type === "gap" ? t("overview.find_phase_gap_desc") : t("overview.find_phase_data_desc_tpl", { v0: prevP.med != null ? clock(prevP.med) : "—", v1: clock(p.med) }),
-        sparkVals: allDays.slice(Math.max(0, p.a - 20), Math.min(allDays.length, p.a + 20)).map((d) => d.first),
-        sparkFlags: [],
-        btn: t("overview.find_btn_phase"),
-        action: { kind: "comparePhase", phaseAIdx: pIdx - 1, phaseBIdx: pIdx, focusIdx: p.b }
-      });
-    }
-  }
-  const rolled = rangeDays.flatMap((d) => d.rolled.map((o) => ({ ...o, d }))).sort((a, b) => b.age - a.age)[0];
-  if (rolled && rolled.age >= 2) {
-    const listedTot = Math.max(1, rangeDays.reduce((a, d) => a + d.listed, 0));
-    const doneTot = rangeDays.reduce((a, d) => a + d.doneN, 0);
-    out.push({
-      title: t("overview.find_roll_title_tpl", { v0: rolled.l.slice(0, 18), v1: rolled.age + 1 }),
-      desc: t("overview.find_roll_desc_tpl", { v0: rolled.d.date.slice(5), v1: Math.round(doneTot / listedTot * 100) }),
-      sparkVals: [],
-      sparkFlags: [],
-      btn: t("overview.find_btn_day"),
-      action: { kind: "focus", idx: rolled.d.i }
-    });
-  }
-  const goodCorr = correlations.filter((c) => c.enough && c.diff != null && (c.kind === "time" ? Math.abs(c.diff) >= 60 : Math.abs(c.diff) > 0)).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
-  if (goodCorr) {
-    out.push({
-      title: `${t("overview.find_all_hist_tag")} ${goodCorr.title}`,
-      desc: formatCorrSummary(goodCorr),
-      sparkVals: [],
-      sparkFlags: [],
-      btn: t("overview.find_btn_hl_tpl", { v0: goodCorr.aName }),
-      action: { kind: "highlight", days: goodCorr.days, label: goodCorr.aName }
-    });
-  }
-  const ge = parseGoalMin(meta?.goals?.end, cfg);
-  if (ge != null) {
-    const w = rangeDays.filter((d) => d.last != null);
-    const miss = w.filter((d) => d.last > ge);
-    out.push({
-      title: t("overview.find_goal_end_tpl", { v0: meta.goals.end, v1: w.length - miss.length, v2: w.length }),
-      desc: miss.length ? t("overview.find_goal_miss_tpl", { v0: miss.length }) : t("overview.find_goal_hit_all"),
-      sparkVals: [],
-      sparkFlags: [],
-      btn: miss.length ? t("overview.find_btn_hl_miss") : null,
-      action: miss.length ? { kind: "highlight", days: miss.map((d) => d.i), label: t("overview.hl_end_after_tpl", { v0: meta.goals.end }) } : null
-    });
-  }
-  const ptOnly = rangeDays.filter((d) => d.cover === "pt").length;
-  if (ptOnly / rangeDays.length > 0.25) {
-    out.push({
-      title: t("overview.find_pt_title_tpl", { v0: ptOnly }),
-      desc: t("overview.find_pt_desc"),
-      sparkVals: [],
-      sparkFlags: [],
-      btn: null,
-      action: null
-    });
-  }
-  return out;
-}
-function busiestWindow(times, len) {
-  let best = [0, 0];
-  for (let s = 0; s < 1440; s += 30) {
-    const n = times.filter((tm) => inWin(tm, [s, (s + len) % 1440])).length;
-    if (n > best[1]) best = [s, n];
-  }
-  return best;
-}
-function buildSuggestions(rangeDays, nudges = [], dayStartMin = 420) {
-  if (!rangeDays.length) return [];
-  const out = [];
-  const doneT = rangeDays.flatMap((d) => d.pts.map((p) => p.t));
-  const mainT = rangeDays.flatMap((d) => d.pts.filter((p) => p.k === "mainDone").map((p) => p.t));
-  if (doneT.length >= 10 && nudges.length) {
-    const [bs, bn] = busiestWindow(doneT, 180);
-    const nudgeIn = nudges.map((m) => doneT.filter((tm) => inWin(tm, [(m - 60 + 1440) % 1440, (m + 60) % 1440])).length / doneT.length);
-    const worst = nudgeIn.indexOf(Math.min(...nudgeIn));
-    const shifted = clock((bs - 30 + 1440) % 1440);
-    const nextNudges = [...nudges];
-    nextNudges[worst] = (bs - 30 + 1440) % 1440;
-    const nudgeStr = nextNudges.map(clock).join(", ");
-    const mainTxt = mainT.length ? t("overview.sugg_main_count_tpl", { v0: mainT.length, v1: clock(median(mainT)) }) : t("overview.sugg_main_few");
-    out.push({
-      mark: nudgeIn[worst] < 0.1,
-      title: t("overview.sugg_peak_title_tpl", { v0: clock(bs), v1: clock(bs + 180), v2: Math.round(bn / doneT.length * 100) }),
-      why: t("overview.sugg_peak_why_tpl", {
-        v0: nudges.map(clock).join("、"),
-        v1: clock(nudges[worst]),
-        v2: Math.round(nudgeIn[worst] * 100),
-        v3: mainTxt
-      }),
-      win: [bs, (bs + 180) % 1440],
-      applyNudge: nudgeStr,
-      expText: t("overview.sugg_exp_nudge_tpl", { v0: shifted })
-    });
-  }
-  const fp = rangeDays.map((d, k) => [k, d.first]).filter((x) => x[1] != null);
-  if (fp.length >= 7) {
-    const med = median(fp.map((x) => x[1]));
-    const q = Math.max(3, Math.floor(fp.length / 4));
-    const drift = median(fp.slice(-q).map((x) => x[1])) - median(fp.slice(0, q).map((x) => x[1]));
-    const driftTxt = Math.abs(drift) < 20 ? t("overview.sugg_drift_flat") : drift > 0 ? t("overview.sugg_drift_later_tpl", { v0: dur(drift) }) : t("overview.sugg_drift_earlier_tpl", { v0: dur(-drift) });
-    const h0 = Math.max(0, Math.floor(med / 60) % 24 - 2);
-    out.push({
-      mark: Math.abs(drift) >= 60 || med - dayStartMin >= 120,
-      title: t("overview.sugg_start_title_tpl", { v0: clock(med), v1: clock(dayStartMin), v2: dur(Math.max(0, med - dayStartMin)) }),
-      why: t("overview.sugg_start_why_tpl", { v0: rangeDays.length, v1: driftTxt, v2: q, v3: dur(Math.max(0, med - dayStartMin)) }),
-      warn: t("overview.sugg_start_warn_tpl", { v0: pad(h0) }),
-      win: [Math.floor(med / 60) * 60 % 1440, (Math.floor(med / 60) * 60 + 120) % 1440]
-    });
-  }
-  const withLast = rangeDays.filter((d) => d.last != null);
-  const lateDays = withLast.filter((d) => d.last >= 1440 + 60);
-  if (withLast.length >= 5) {
-    const maxLastDay = lateDays.length ? lateDays.reduce((a, d) => d.last > a.last ? d : a) : null;
-    const lateTail = maxLastDay ? t("overview.sugg_late_max_tpl", { v0: maxLastDay.date.slice(5), v1: clock(maxLastDay.last) }) : "";
-    out.push({
-      mark: lateDays.length / withLast.length > 0.4,
-      title: t("overview.sugg_late_title_tpl", { v0: lateDays.length, v1: withLast.length }),
-      why: t("overview.sugg_late_why_tpl", { v0: clock(median(withLast.map((d) => d.last))), v1: lateTail }),
-      win: [0, 180]
-    });
-  }
-  const blank = rangeDays.filter((d) => d.has && !d.humanMin && !d.doneN).length;
-  const missing = rangeDays.filter((d) => !d.has).length;
-  if (blank + missing > 0) {
-    out.push({
-      mark: (blank + missing) / rangeDays.length > 0.3,
-      title: t("overview.sugg_blank_title_tpl", { v0: blank + missing }),
-      why: t("overview.sugg_blank_why_tpl", { v0: blank, v1: missing })
-    });
-  }
-  const aiAway = rangeDays.reduce((n, d) => n + d.ai.reduce((m, [a, b]) => m + (d.last != null && a > d.last ? b - a : 0), 0), 0);
-  const aiTot = rangeDays.reduce((n, d) => n + d.aiMin, 0);
-  if (aiTot > 120) {
-    out.push({
-      mark: false,
-      title: t("overview.sugg_ai_title_tpl", { v0: dur(aiTot), v1: Math.round(aiAway / aiTot * 100) }),
-      why: t("overview.sugg_ai_why_tpl", {
-        v0: dur(aiTot / rangeDays.length),
-        v1: dur(rangeDays.reduce((n, d) => n + d.humanMin, 0) / rangeDays.length)
-      }),
-      filterAi: true
-    });
-  }
-  return out;
-}
-function formatOverviewSuggestionMarkdown(rangeDays, sugg) {
-  const from = rangeDays[0]?.date || "";
-  const to = rangeDays[rangeDays.length - 1]?.date || "";
-  return `## ${t("overview.md_heading_tpl", { v0: from, v1: to })}
-- ${sugg.title}
-  - ${sugg.why}`;
-}
-
-// src/ui/export/chart-export.js
-var OB15 = __toESM(require("obsidian"), 1);
 
 // src/core/name-redact.js
 var COMPOUND_SURNAMES = [
@@ -20806,8 +17983,8 @@ var EXPORT_REMOVE_CLASSES = /* @__PURE__ */ new Set([
   "naut-ai-flow"
 ]);
 var EXPORT_LATIN_BRAND_FONT = '"Avenir Next", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", "Inter", sans-serif';
-var EXPORT_CJK_BRAND_FONT = '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
-var EXPORT_SANS_FALLBACK = '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+var EXPORT_CJK_BRAND_FONT = '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
+var EXPORT_SANS_FALLBACK = '"SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif';
 var CJK_FONT_RE = /(?:PingFang|Hiragino|Microsoft YaHei|YaHei|Noto Sans CJK|Source Han|Songti|Heiti|SimHei|SimSun|WenKai|Meiryo|Yu Gothic)/i;
 var GENERIC_FAMILIES = /* @__PURE__ */ new Set(["sans-serif", "serif", "monospace", "cursive", "fantasy", "system-ui", "ui-sans-serif"]);
 var BAD_COMPUTED_FONTS = /* @__PURE__ */ new Set(["??", "ui-sans-serif", "system-ui", "none", "inherit", "initial", "unset"]);
@@ -20869,10 +18046,10 @@ function inlineSvgFontFamily(val) {
     const bare = token.replace(/^'|'$/g, "").trim().toLowerCase();
     return Boolean(bare) && bare !== "??";
   });
-  if (!cleaned.length) return "'SF Pro Display', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', sans-serif";
+  if (!cleaned.length) return "'SF Pro Display', 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC', 'MiSans', 'Microsoft YaHei UI', sans-serif";
   if (!cleaned.some((t2) => CJK_FONT_RE.test(t2))) {
     const genIdx = cleaned.findIndex((t2) => GENERIC_FAMILIES.has(t2.replace(/^'|'$/g, "").trim().toLowerCase()));
-    const cjk = ["'PingFang SC'", "'Microsoft YaHei UI'", "'Microsoft YaHei'"];
+    const cjk = ["'PingFang SC'", "'Noto Sans CJK SC'", "'Noto Sans SC'", "'MiSans'", "'Microsoft YaHei UI'", "'Microsoft YaHei'"];
     if (genIdx >= 0) cleaned.splice(genIdx, 0, ...cjk);
     else cleaned.push(...cjk, "sans-serif");
   }
@@ -21288,6 +18465,3128 @@ function drawExportBrandMark(ctx, {
   }
 }
 
+// src/ui/dom-helpers.js
+var svgEl = (tag, attrs, parent, doc) => {
+  const targetDoc = doc || parent?.ownerDocument || document;
+  const el = targetDoc.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+};
+var LUCIDE = {
+  "🔗": "link",
+  "⏱": "timer",
+  "🤖": "bot",
+  "💬": "message-square",
+  "🎯": "target",
+  "⏸": "pause",
+  "📋": "clipboard-list",
+  "🧭": "compass",
+  "✅": "circle-check",
+  "📅": "calendar",
+  "🔥": "flame",
+  "⭐": "star",
+  "💤": "moon-star",
+  "🎮": "gamepad-2",
+  "📏": "ruler",
+  "☀": "sun",
+  "🌙": "moon",
+  "✓": "check",
+  "⚠": "triangle-alert",
+  "🌀": "shell",
+  "🧩": "puzzle",
+  "⏳": "hourglass",
+  "🍚": "utensils",
+  "😴": "bed",
+  "📝": "notebook-pen",
+  "👍": "thumbs-up",
+  "🔁": "repeat",
+  "🌊": "waves",
+  "📈": "trending-up",
+  "⚡": "zap",
+  "🔴": "circle",
+  "🟢": "circle",
+  "🟠": "circle",
+  "🎬": "clapperboard",
+  "💼": "briefcase",
+  "🛫": "send",
+  "🏃": "footprints",
+  "☕": "coffee",
+  "⏵": "play",
+  "📭": "inbox",
+  "🕐": "clock",
+  "🕛": "clock",
+  "🕜": "clock",
+  "🕧": "clock",
+  "🕰": "clock",
+  "🔔": "bell",
+  "🚫": "ban",
+  "🎉": "party-popper",
+  "➕": "plus",
+  "✋": "hand",
+  "📦": "package",
+  "📌": "pin",
+  "💡": "lightbulb",
+  "🗄": "database",
+  "➡": "arrow-right"
+};
+var LUCIDE_TONE = { "🔴": "red", "🟢": "green", "🟠": "orange" };
+var LUCIDE_RE = new RegExp(`(${Object.keys(LUCIDE).sort((a, b) => b.length - a.length).join("|")})\\uFE0F?`, "gu");
+var LUCIDE_ANY = new RegExp(LUCIDE_RE.source, "u");
+var LUCIDE_SCOPE = '[class*="naut-"]';
+var lucideIcon = (doc, emoji) => {
+  const span = doc.createElement("span");
+  span.className = "naut-ico";
+  span.dataset.emoji = emoji;
+  if (LUCIDE_TONE[emoji]) span.dataset.tone = LUCIDE_TONE[emoji];
+  OB4.setIcon(span, LUCIDE[emoji]);
+  return span;
+};
+var lucidifyText = (node) => {
+  const s = node.nodeValue;
+  if (!s || !LUCIDE_ANY.test(s)) return;
+  const p = node.parentElement;
+  if (!p || p.namespaceURI !== "http://www.w3.org/1999/xhtml" || p.closest("textarea, input, [contenteditable='true'], svg, .naut-ico")) return;
+  if (p.closest(".cm-content") && !p.closest("[contenteditable='false']")) return;
+  const doc = node.ownerDocument, frag = doc.createDocumentFragment();
+  let last = 0;
+  for (const m of s.matchAll(LUCIDE_RE)) {
+    if (m.index > last) frag.appendChild(doc.createTextNode(s.slice(last, m.index)));
+    frag.appendChild(lucideIcon(doc, m[1]));
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) frag.appendChild(doc.createTextNode(s.slice(last)));
+  node.replaceWith(frag);
+};
+var lucidify = (root) => {
+  if (!root) return;
+  if (root.nodeType === 3) return lucidifyText(root);
+  if (root.nodeType !== 1) return;
+  const walk = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (LUCIDE_ANY.test(n.nodeValue)) hits.push(n);
+  hits.forEach(lucidifyText);
+};
+function lucideWatch(plugin, win) {
+  if (!OB4.setIcon || !win || win.__nautLucide) return;
+  const obs = new win.MutationObserver((recs) => {
+    const added = /* @__PURE__ */ new Set(), scope = /* @__PURE__ */ new Map();
+    const inScope = (el) => {
+      if (!el) return false;
+      let v = scope.get(el);
+      if (v === void 0) scope.set(el, v = !!el.closest(LUCIDE_SCOPE));
+      return v;
+    };
+    for (const r of recs) {
+      if (r.type === "characterData") {
+        if (!r.target.nodeValue || !LUCIDE_ANY.test(r.target.nodeValue)) continue;
+        if (inScope(r.target.parentElement)) lucidifyText(r.target);
+        continue;
+      }
+      if (!r.addedNodes.length) continue;
+      const trg = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+      if (inScope(trg)) r.addedNodes.forEach((n) => added.add(n));
+      else {
+        for (const n of r.addedNodes) {
+          if (n.nodeType === 1 && (typeof n.className === "string" && n.className.includes("naut-") || n.querySelector?.(LUCIDE_SCOPE))) added.add(n);
+        }
+      }
+    }
+    for (const n of added) {
+      let p = n.parentNode;
+      while (p && !added.has(p)) p = p.parentNode;
+      if (!p && n.isConnected) lucidify(n);
+    }
+  });
+  obs.observe(win.document.body, { childList: true, subtree: true, characterData: true });
+  win.__nautLucide = obs;
+  win.document.body.querySelectorAll(LUCIDE_SCOPE).forEach(lucidify);
+  plugin.register(() => {
+    obs.disconnect();
+    delete win.__nautLucide;
+  });
+}
+function observeStableWidth(el, onWidthChange, {
+  win = el?.ownerDocument?.defaultView || (typeof window !== "undefined" ? window : null),
+  signal = null,
+  debounceMs = 60,
+  threshold = 2,
+  isActive = null,
+  shouldFire = null
+} = {}) {
+  const RO = win?.ResizeObserver || (typeof ResizeObserver === "function" ? ResizeObserver : null);
+  if (!el || !RO || typeof onWidthChange !== "function" || signal?.aborted) return () => {
+  };
+  let committedW = Math.round(el.clientWidth || 0);
+  let timer = null;
+  let disposed = false;
+  const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    ro.disconnect();
+    if (timer) {
+      clearHostTimeout(timer);
+      timer = null;
+    }
+  };
+  const ro = new RO((entries) => {
+    if (disposed || signal?.aborted || isActive && !isActive()) return;
+    const raw = entries?.[0]?.contentRect?.width ?? el.clientWidth ?? 0;
+    const w = Math.round(raw);
+    if (!(w > 0)) return;
+    const fire = typeof shouldFire === "function" ? shouldFire(w, committedW) : Math.abs(w - committedW) >= threshold;
+    if (!fire) {
+      if (timer) {
+        clearHostTimeout(timer);
+        timer = null;
+      }
+      return;
+    }
+    if (debounceMs > 0) {
+      if (timer) clearHostTimeout(timer);
+      timer = setHostTimeout(() => {
+        timer = null;
+        if (disposed || signal?.aborted || isActive && !isActive()) return;
+        const prevW = committedW;
+        committedW = w;
+        onWidthChange(w, prevW);
+      }, debounceMs);
+    } else {
+      const prevW = committedW;
+      committedW = w;
+      onWidthChange(w, prevW);
+    }
+  });
+  ro.observe(el);
+  signal?.addEventListener?.("abort", cleanup, { once: true });
+  return cleanup;
+}
+var ANTIGRAVITY_GRADIENT_STOPS = [
+  ["0%", "#558ce6"],
+  ["54%", "#4bb5a2"],
+  ["76%", "#6cc48c"],
+  ["100%", "#e3ba64"]
+];
+var svgDefsSeq = 0;
+function ensureSpiralDefs(svg, { prefix = "naut", hatch = false, dots = false, antigravity = null, doc = null } = {}) {
+  const targetDoc = doc || svg?.ownerDocument;
+  let defsEl = null;
+  const ensureDefs = () => defsEl || (defsEl = svgEl("defs", {}, svg, targetDoc));
+  let hatchId = null;
+  if (hatch) {
+    const size = typeof hatch === "object" && Number.isFinite(hatch.size) ? hatch.size : 7;
+    const cls = typeof hatch === "object" && hatch.cls ? hatch.cls : "naut-hatch-stripe";
+    hatchId = `${prefix}-hatch-${++svgDefsSeq}`;
+    const pat = svgEl("pattern", {
+      id: hatchId,
+      width: size,
+      height: size,
+      patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)"
+    }, ensureDefs(), targetDoc);
+    svgEl("line", { x1: 0, y1: 0, x2: 0, y2: size, class: cls }, pat, targetDoc);
+  }
+  let dotPatId = null;
+  if (dots) {
+    dotPatId = `${prefix}-dot-${++svgDefsSeq}`;
+    const dotPat = svgEl("pattern", { id: dotPatId, width: 6, height: 6, patternUnits: "userSpaceOnUse" }, ensureDefs(), targetDoc);
+    svgEl("circle", { cx: 3, cy: 3, r: 1.35, class: "naut-prog-dot" }, dotPat, targetDoc);
+  }
+  let agGradId = null;
+  if (antigravity) {
+    agGradId = `${prefix}-ag-${++svgDefsSeq}`;
+    const g = svgEl("linearGradient", {
+      id: agGradId,
+      gradientUnits: "userSpaceOnUse",
+      x1: antigravity.x1,
+      y1: antigravity.y1,
+      x2: antigravity.x2,
+      y2: antigravity.y2
+    }, ensureDefs(), targetDoc);
+    for (const [offset, color] of ANTIGRAVITY_GRADIENT_STOPS) {
+      svgEl("stop", { offset, "stop-color": color }, g, targetDoc);
+    }
+  }
+  return { defsEl, hatchId, dotPatId, agGradId };
+}
+function createFloatingTip(doc, cls = "naut-ov-tip") {
+  const el = doc.createElement("div");
+  el.className = cls;
+  el.style.display = "none";
+  doc.body?.appendChild?.(el);
+  const show = (ev, text) => {
+    if (!text) return;
+    el.textContent = text;
+    el.style.display = "block";
+    const winW = doc.defaultView?.innerWidth || 1e3;
+    const x = Math.min((ev?.clientX || 0) + 14, Math.max(8, winW - 330));
+    el.style.left = `${x}px`;
+    el.style.top = `${(ev?.clientY || 0) + 12}px`;
+  };
+  const hide = () => {
+    el.style.display = "none";
+  };
+  const destroy = () => {
+    el.remove?.();
+  };
+  return { el, show, hide, destroy };
+}
+function showMenuAtEvent(menu, e) {
+  if (!menu) return;
+  if (e?._nautTouch && typeof menu.showAtPosition === "function" && Number.isFinite(e.clientX) && Number.isFinite(e.clientY)) {
+    menu.showAtPosition({ x: e.clientX, y: e.clientY });
+    return;
+  }
+  if (typeof menu.showAtMouseEvent === "function") {
+    menu.showAtMouseEvent(e);
+    return;
+  }
+  if (typeof menu.showAtPosition === "function" && Number.isFinite(e?.clientX) && Number.isFinite(e?.clientY)) {
+    menu.showAtPosition({ x: e.clientX, y: e.clientY });
+  }
+}
+function bindTouchContextMenu(target, handler, { delayMs = 480, moveSlop = 10, filter = null } = {}) {
+  if (!target || typeof handler !== "function" || typeof target.addEventListener !== "function") return;
+  const win = target.ownerDocument?.defaultView || (typeof window !== "undefined" ? window : null);
+  let state = null;
+  let awaitingRelease = false;
+  let suppressContextUntil = 0;
+  let suppressClickUntil = 0;
+  const cancel = () => {
+    if (!state) return;
+    clearHostTimeout(state.timer);
+    if (state.win && typeof state.win.removeEventListener === "function") {
+      state.win.removeEventListener("scroll", cancel, true);
+    }
+    state = null;
+  };
+  const finishRelease = () => {
+    if (awaitingRelease) {
+      awaitingRelease = false;
+      suppressClickUntil = Date.now() + 450;
+    }
+    cancel();
+  };
+  target.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType !== "touch" && ev.pointerType !== "pen") return;
+    if (ev.isPrimary === false || ev.button > 0) return;
+    if (typeof filter === "function" && !filter(ev)) return;
+    cancel();
+    awaitingRelease = false;
+    const snapshot = {
+      id: ev.pointerId,
+      x: Number(ev.clientX) || 0,
+      y: Number(ev.clientY) || 0,
+      pageX: Number(ev.pageX ?? ev.clientX) || 0,
+      pageY: Number(ev.pageY ?? ev.clientY) || 0,
+      target: ev.target,
+      win,
+      timer: null
+    };
+    if (win && typeof win.addEventListener === "function") {
+      win.addEventListener("scroll", cancel, { capture: true, passive: true });
+    }
+    snapshot.timer = setHostTimeout(() => {
+      const active = state === snapshot;
+      cancel();
+      if (!active || target.isConnected === false) return;
+      const now = Date.now();
+      awaitingRelease = true;
+      suppressContextUntil = now + 1200;
+      suppressClickUntil = now + 5e3;
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(12);
+      } catch {
+      }
+      handler({
+        type: "contextmenu",
+        _nautTouch: true,
+        clientX: snapshot.x,
+        clientY: snapshot.y,
+        pageX: snapshot.pageX,
+        pageY: snapshot.pageY,
+        target: snapshot.target,
+        currentTarget: target,
+        preventDefault() {
+        },
+        stopPropagation() {
+        }
+      });
+    }, delayMs);
+    state = snapshot;
+  }, { passive: true });
+  target.addEventListener("pointermove", (ev) => {
+    if (!state || ev.pointerId != null && state.id != null && ev.pointerId !== state.id) return;
+    if (Math.hypot((Number(ev.clientX) || 0) - state.x, (Number(ev.clientY) || 0) - state.y) > moveSlop) cancel();
+  }, { passive: true });
+  target.addEventListener("pointerup", finishRelease, { passive: true });
+  target.addEventListener("pointercancel", finishRelease, { passive: true });
+  target.addEventListener("lostpointercapture", finishRelease, { passive: true });
+  target.addEventListener("contextmenu", (ev) => {
+    if (Date.now() < suppressContextUntil) {
+      ev.preventDefault?.();
+      ev.stopPropagation?.();
+      return;
+    }
+    if (state) {
+      cancel();
+      awaitingRelease = true;
+      suppressClickUntil = Date.now() + 5e3;
+    }
+  }, true);
+  target.addEventListener("click", (ev) => {
+    if (awaitingRelease || Date.now() < suppressClickUntil) {
+      ev.preventDefault?.();
+      ev.stopPropagation?.();
+    }
+  }, true);
+}
+function bindContextMenu(target, handler, opts) {
+  if (!target || typeof handler !== "function" || typeof target.addEventListener !== "function") return;
+  target.addEventListener("contextmenu", handler);
+  bindTouchContextMenu(target, handler, opts);
+}
+async function saveExportFile({ plugin = null, doc = null, blob = null, bytes = null, dataUrlFallback = null, filename = "nautilus-export.png" } = {}) {
+  const cleanName = sanitizeExportFilename(filename);
+  const vault = plugin?.app?.vault;
+  if (plugin?.host?.isDesktop?.() === false && typeof vault?.createBinary === "function") {
+    let buf = null;
+    if (ArrayBuffer.isView(bytes)) buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    else if (bytes instanceof ArrayBuffer) buf = bytes;
+    else if (blob && typeof blob.arrayBuffer === "function") buf = await blob.arrayBuffer();
+    if (buf) {
+      let savePath = cleanName;
+      if (typeof plugin.app?.fileManager?.getAvailablePathForAttachment === "function") {
+        savePath = String(await plugin.app.fileManager.getAvailablePathForAttachment(cleanName) || cleanName).replace(/^\/+/, "");
+      }
+      const slash = savePath.lastIndexOf("/");
+      if (slash > 0) {
+        const dir = savePath.slice(0, slash);
+        if (!vault.getAbstractFileByPath?.(dir) && typeof vault.createFolder === "function") {
+          await vault.createFolder(dir).catch(() => {
+          });
+        }
+      }
+      await vault.createBinary(savePath, buf);
+      return { ok: true, savedPath: savePath, via: "vault" };
+    }
+  }
+  const ok = triggerBlobDownload({ doc, blob, dataUrlFallback, filename: cleanName });
+  return { ok, savedPath: cleanName, via: "download" };
+}
+async function shareOrCopyExportImage({ plugin = null, doc = null, blob = null, bytes = null, filename = "nautilus-spiral.png" } = {}) {
+  if (await plugin?.host?.writeClipboardImage?.(bytes)) {
+    return { ok: true, via: "clipboard" };
+  }
+  if (plugin?.host?.isDesktop?.() === false && blob) {
+    const win = doc?.defaultView || (typeof window !== "undefined" ? window : null);
+    const nav = win?.navigator || (typeof navigator !== "undefined" ? navigator : null);
+    const FileCtor = win?.File || null;
+    if (nav && typeof nav.share === "function" && FileCtor) {
+      const fileObj = new FileCtor([blob], sanitizeExportFilename(filename), { type: blob.type || "image/png" });
+      if (typeof nav.canShare !== "function" || nav.canShare({ files: [fileObj] })) {
+        try {
+          await nav.share({ files: [fileObj], title: fileObj.name });
+          return { ok: true, via: "share" };
+        } catch (err) {
+          if (err?.name === "AbortError") return { ok: false, cancelled: true, via: "share" };
+        }
+      }
+    }
+  }
+  return { ok: false, via: "clipboard" };
+}
+
+// src/editor/embed-spiral.js
+function addEmbedIconBtn(parent, icon, fallbackText, label, active, onClick) {
+  const btn = parent.createEl("button", {
+    cls: "naut-embed-btn" + (active ? " is-on" : ""),
+    attr: { type: "button", "aria-label": label, title: label }
+  });
+  if (OB5.setIcon) OB5.setIcon(btn, icon);
+  else btn.setText(fallbackText);
+  btn.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onClick();
+  };
+  return btn;
+}
+function drawEmbeddedSpiral(host, plugin, file, date, data, {
+  now,
+  dayRel,
+  bounds,
+  hideDone = plugin.settings.hideDoneOnSpiral,
+  onToggleDone = null,
+  onOpenSidebar = null
+}) {
+  const cfg = plugin.settings;
+  const dayKey = date.format(cfg.format);
+  const scene = buildSpiralScene({
+    dayKey,
+    dateShortLabel: date.format("M/D"),
+    weekdayLabel: date.format("ddd"),
+    items: data.items,
+    orphans: data.orphans,
+    plan: data.plan,
+    cfg: { ...cfg, showSpiralLabels: "off", hideDoneOnSpiral: Boolean(hideDone), spiralDepth25d: false },
+    bounds,
+    now,
+    dayRel,
+    playing: false
+  });
+  host.empty();
+  const wrap = host.createDiv({ cls: "naut-embed-wrap" });
+  if (onToggleDone || onOpenSidebar) {
+    const controls = wrap.createDiv({ cls: "naut-embed-controls" });
+    if (onToggleDone) {
+      addEmbedIconBtn(
+        controls,
+        hideDone ? "eye-off" : "eye",
+        hideDone ? "🙈" : "👁",
+        hideDone ? t("spiral.show_completed_segments_on_spiral") : t("spiral.hide_completed_segments_on_spiral"),
+        Boolean(hideDone),
+        onToggleDone
+      );
+    }
+    if (onOpenSidebar) {
+      addEmbedIconBtn(
+        controls,
+        "orbit",
+        "🌀",
+        t("spiral.open_in_sidebar"),
+        false,
+        onOpenSidebar
+      );
+    }
+  }
+  const svg = svgEl("svg", {
+    class: "naut-svg",
+    viewBox: scene.defaultViewBox,
+    role: "group",
+    "aria-label": t("ai.nautilus_spiral")
+  }, wrap);
+  if (scene.tracks.mainPath) svgEl("path", { d: scene.tracks.mainPath, class: "naut-track" }, svg);
+  if (scene.tracks.offBeforePath) svgEl("path", { d: scene.tracks.offBeforePath, class: "naut-off" }, svg);
+  if (scene.tracks.offAfterPath) svgEl("path", { d: scene.tracks.offAfterPath, class: "naut-off" }, svg);
+  for (const tk of scene.ticks) {
+    if (tk.notch) {
+      svgEl("line", {
+        x1: tk.notch.x1,
+        y1: tk.notch.y1,
+        x2: tk.notch.x2,
+        y2: tk.notch.y2,
+        class: "naut-hour-tick"
+      }, svg);
+    }
+  }
+  const { hatchId, dotPatId } = ensureSpiralDefs(svg, {
+    prefix: "naut-embed",
+    hatch: cfg.showUnrecorded !== false && scene.gaps.length > 0,
+    dots: scene.segments.some((seg) => seg.hasProgressDots)
+  });
+  if (hatchId) {
+    for (const g of scene.gaps) {
+      const el = svgEl("path", { d: g.d, class: "naut-gap", stroke: `url(#${hatchId})` }, svg);
+      svgEl("title", {}, el).textContent = `${g.hoverTime} · ${g.hoverText}`;
+    }
+  }
+  for (const sl of scene.slots) {
+    const el = svgEl("path", { d: sl.d, class: "naut-slot" + (sl.isNow ? " is-now" : "") }, svg);
+    svgEl("title", {}, el).textContent = `${sl.hoverTime} · ${sl.hoverText}`;
+  }
+  for (const tk of scene.ticks) {
+    svgEl("text", { x: tk.x, y: tk.y, class: "naut-hour" }, svg).textContent = String(tk.displayHour);
+  }
+  for (const seg of scene.segments) {
+    const label = `${seg.hoverTime} · ${seg.hoverText}`;
+    const segment = svgEl("path", { d: seg.d, class: seg.fullClass }, svg);
+    svgEl("title", {}, segment).textContent = label;
+    if (seg.calColor) segment.style.stroke = seg.calColor;
+    if (seg.strokeWidth != null) {
+      segment.style.setProperty("--naut-seg-w", `${seg.strokeWidth}px`);
+      if (seg.hoverStrokeWidth != null) segment.style.setProperty("--naut-seg-hw", `${seg.hoverStrokeWidth}px`);
+    }
+    if (seg.hasProgressDots && dotPatId) {
+      const dots = svgEl("path", { d: seg.d, class: "naut-seg-dots", stroke: `url(#${dotPatId})` }, svg);
+      if (seg.dotStrokeWidth != null) dots.style.setProperty("--naut-seg-dw", `${seg.dotStrokeWidth}px`);
+    }
+    const item = seg.item;
+    if (!item?.kind || (item.line == null || item.line < 0) && !item.cal) continue;
+    segment.setAttribute("role", "link");
+    segment.setAttribute("tabindex", "0");
+    segment.setAttribute("aria-label", label);
+    const open = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      let leaf;
+      plugin.app.workspace.iterateAllLeaves((candidate) => {
+        if (candidate.view?.containerEl?.contains(host)) leaf = candidate;
+      });
+      plugin.openItem(file, item, leaf);
+    };
+    segment.onclick = open;
+    segment.onkeydown = (e) => {
+      if (e.key === "Enter") open(e);
+    };
+  }
+  for (const l of scene.logs) {
+    const cir = svgEl("circle", { cx: l.x, cy: l.y, r: 2.6, class: "naut-log" }, svg);
+    svgEl("title", {}, cir).textContent = `${l.hoverTime} · ${l.hoverText}`;
+  }
+  for (const ph of scene.pomodoro.history) {
+    const el = svgEl("path", { d: ph.d, class: "naut-pomo-hist" }, svg);
+    svgEl("title", {}, el).textContent = `${ph.hoverTime} · ${ph.hoverText}`;
+  }
+  const pa = scene.pomodoro.active;
+  if (pa) {
+    if (pa.elapsedD) svgEl("path", { d: pa.elapsedD, class: "naut-pomo-elapsed" }, svg);
+    if (pa.reservedD) svgEl("path", { d: pa.reservedD, class: "naut-pomo-plan" }, svg);
+    if (pa.endDot) svgEl("circle", { cx: pa.endDot.cx, cy: pa.endDot.cy, r: 2.8, class: "naut-pomo-end-dot" }, svg);
+  }
+  if (scene.nowHand) {
+    const h = scene.nowHand;
+    svgEl("line", { x1: h.x1, y1: h.y1, x2: h.x2, y2: h.y2, class: "naut-now" }, svg);
+    svgEl("circle", { cx: h.px, cy: h.py, r: 3.5, class: "naut-now-halo" }, svg);
+    svgEl("circle", { cx: h.px, cy: h.py, r: 3.5, class: "naut-now-dot" }, svg);
+  }
+  const ct = scene.center;
+  svgEl("text", { x: ct.x, y: ct.y, class: "naut-center" }, svg).textContent = ct.text;
+  if (ct.subText) {
+    svgEl("text", {
+      x: ct.x,
+      y: ct.subY,
+      class: ct.isReview ? "naut-center-rev" : "naut-center-sub" + (ct.subOver ? " is-over" : "")
+    }, svg).textContent = ct.subText;
+  }
+}
+function registerSpiralEmbedsPlugin(plugin) {
+  plugin.spiralEmbeds = /* @__PURE__ */ new Set();
+  class SpiralEmbed extends OB5.MarkdownRenderChild {
+    constructor(container, sourcePath) {
+      super(container);
+      this.sourcePath = sourcePath;
+      this.seq = 0;
+      this.hideDone = null;
+    }
+    onload() {
+      this.containerEl.addClass("naut-embed");
+      plugin.spiralEmbeds.add(this);
+      this.render();
+    }
+    onunload() {
+      this.seq++;
+      plugin.spiralEmbeds.delete(this);
+      this.containerEl.empty();
+    }
+    async render() {
+      const seq = ++this.seq;
+      try {
+        const cfg = plugin.settings;
+        const file = plugin.app.vault.getAbstractFileByPath(this.sourcePath);
+        const date = plugin.spiralEmbedDate(file);
+        if (!date) {
+          this.key = null;
+          this.containerEl.setText(t("plugin.use_this_spiral_chart_in"));
+          return;
+        }
+        const eff = typeof plugin.readEffectiveJournal === "function" ? await plugin.readEffectiveJournal(file, { live: true }) : await plugin.resolveJournalMirrors(await plugin.readLiveContent(file), file.path);
+        const { content, mirrorMap, sig } = eff;
+        if (seq !== this.seq || plugin._unloaded) return;
+        const today = plugin.today();
+        const dayRel = Math.sign(date.diff(today, "days"));
+        const clockNow = OB5.moment();
+        const now = normalize(clockNow.hours() * 60 + clockNow.minutes(), cfg);
+        const dayKey = date.format(cfg.format);
+        const cal = plugin.calendarFor(date);
+        const effectiveHideDone = this.hideDone ?? cfg.hideDoneOnSpiral;
+        const pomoSig = dayRel === 0 && cfg.pomodoro?.active?.dayKey === dayKey ? [cfg.pomodoro.active.id, cfg.pomodoro.active.start] : null;
+        const aiDayRaw = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
+        const aiDay2 = aiDayRaw?._fromDeck ? projectAiDay(aiDayRaw, cfg) : null;
+        const deckSig = aiDay2?.deckBlockKeys ? JSON.stringify([aiDay2.deckBlockKeys, (aiDay2.list || []).filter((x) => aiDay2.deckBlockKeys[x.sid]).map((x) => [x.sid, x.segs])]) : "";
+        const key = JSON.stringify([
+          pastDayComputeSig({ dayKey, content, cfg, cal, mirrorSig: sig + deckSig }),
+          dayRel,
+          dayRel === 0 ? now : null,
+          cfg.parallelDoing,
+          cfg.splitTasks !== false,
+          cfg.minChunk,
+          !!cfg.topLevelBudgetOnly,
+          effectiveHideDone,
+          cfg.showUnrecorded !== false,
+          pomoSig
+        ]);
+        if (key === this.key) return;
+        const bounds = resolveDayBounds(cfg, dayKey).bounds;
+        const data = plugin.prepareSpiralDay(file, date, { aiDay: aiDay2, content, mirrorMap, dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
+        drawEmbeddedSpiral(this.containerEl, plugin, file, date, data, {
+          now,
+          dayRel,
+          bounds,
+          hideDone: effectiveHideDone,
+          onToggleDone: () => {
+            this.hideDone = !effectiveHideDone;
+            this.render();
+          },
+          onOpenSidebar: async () => {
+            const leaf = await plugin.activate(true);
+            const offset = Math.round(date.diff(plugin.today().startOf("day"), "days"));
+            if (leaf?.view && typeof leaf.view.go === "function" && leaf.view.offset !== offset) {
+              await leaf.view.go(offset);
+            }
+          }
+        });
+        this.key = key;
+      } catch (e) {
+        if (seq !== this.seq || plugin._unloaded) return;
+        this.key = null;
+        this.containerEl.setText(t("plugin.could_not_read_the_daily"));
+        console.error("[Nautilus Spiral] Embed render failed", e);
+      }
+    }
+  }
+  plugin.registerMarkdownCodeBlockProcessor(VIEW_TYPE, (_source, el, ctx) => ctx.addChild(new SpiralEmbed(el, ctx.sourcePath)));
+}
+
+// src/editor/kw-live.js
+var OB6 = __toESM(require("obsidian"), 1);
+function createKwLiveExtension(plugin) {
+  const cmView = (plugin?.host || defaultHost).safeNode("@codemirror/view");
+  if (!cmView?.EditorView) return [];
+  const { EditorView } = cmView;
+  return EditorView.updateListener.of((u) => {
+    if (!u.docChanged || u.view.composing || plugin.settings.uiSound === false) return;
+    if (u.transactions.length && u.transactions.every((tr) => tr.isUserEvent("input.naut-priority"))) return;
+    const a = u.startState.doc, b = u.state.doc, changes = [];
+    let lines = 0;
+    u.changes.iterChangedRanges((fa, ta, fb, tb) => {
+      if (++lines > 3) return;
+      const la = a.lineAt(fa), lb = b.lineAt(fb);
+      if (ta > la.to || tb > lb.to) {
+        lines = 99;
+        return;
+      }
+      const c = kwLineChange(la.text, lb.text);
+      if (c) changes.push(c);
+    });
+    if (!changes.length || lines > 3) return;
+    const info = u.state.field(OB6.editorInfoField, false);
+    const fresh = plugin.kwFresh(info && info.file ? info.file.path : "", changes);
+    if (fresh.length) plugin.kwSound(kwCue(fresh));
+  });
+}
+
+// src/editor/main-slider.js
+var OB7 = __toESM(require("obsidian"), 1);
+function createMainSliderExtension(plugin) {
+  const host = plugin?.host || defaultHost;
+  const cmView = host.safeNode("@codemirror/view");
+  const cmState = host.safeNode("@codemirror/state");
+  if (!cmView?.ViewPlugin || !cmState?.RangeSetBuilder) return [];
+  const { Decoration, ViewPlugin, WidgetType } = cmView;
+  const { RangeSetBuilder } = cmState;
+  const isJournal = (view) => {
+    const info = view.state.field(OB7.editorInfoField, false), f = info && info.file, cfg = plugin.settings;
+    const key = f ? plugin.journalKey?.(f) || f.basename : "";
+    return !!f && inJournalDir(f.path, cfg.folder, cfg.format) && OB7.moment(key, cfg.format, true).isValid();
+  };
+  const commit = (view, label, pct) => {
+    const doc = view.state.doc, tk = mainOf(doc.toString()).tasks.find((x) => x.label === label);
+    if (!tk) return;
+    const line = doc.line(tk.line + 1), next = withProgress(line.text, pct);
+    if (next === line.text) return;
+    view.dispatch({ changes: { from: line.from, to: line.to, insert: next } });
+    plugin.sound("tick");
+  };
+  class SliderWidget extends WidgetType {
+    constructor(rows) {
+      super();
+      this.rows = rows;
+      this.sig = JSON.stringify(rows);
+    }
+    eq(other) {
+      return other.sig === this.sig;
+    }
+    toDOM(view) {
+      const doc = view.dom.ownerDocument, el = doc.createElement("div");
+      el.className = "naut-main-slider";
+      for (const r of this.rows) {
+        const row = el.appendChild(doc.createElement("div"));
+        row.className = "naut-ms-row" + (r.done ? " is-done" : "");
+        if (this.rows.length > 1) {
+          const n = row.appendChild(doc.createElement("span"));
+          n.className = "naut-ms-name";
+          n.textContent = r.label;
+        }
+        if (r.done) {
+          const d = row.appendChild(doc.createElement("span"));
+          d.className = "naut-ms-done";
+          d.textContent = t("plugin.done");
+          continue;
+        }
+        const input = row.appendChild(doc.createElement("input"));
+        Object.assign(input, { type: "range", min: "0", max: "100", step: "5", value: String(r.pct), className: "naut-ms-range" });
+        input.setAttribute("aria-label", t("plugin.progress_of_tpl", { v0: r.label }));
+        const out = row.appendChild(doc.createElement("span"));
+        out.className = "naut-ms-val";
+        const show = () => {
+          out.textContent = `${input.value}%`;
+          input.style.setProperty("--v", `${input.value}%`);
+        };
+        show();
+        input.addEventListener("input", show);
+        input.addEventListener("change", () => commit(view, r.label, +input.value));
+      }
+      return el;
+    }
+    ignoreEvent() {
+      return true;
+    }
+  }
+  const mainDocCache = /* @__PURE__ */ new WeakMap();
+  const build = (view) => {
+    const b = new RangeSetBuilder();
+    if (plugin.settings.showMain === false || !isJournal(view)) return b.finish();
+    const doc = view.state.doc;
+    let parsed = mainDocCache.get(doc);
+    if (!parsed) {
+      const text = doc.toString();
+      parsed = /\[#[aA]\]/.test(text) || /(?:^|\n)\s*(?:[-*+]|\d+[.)])\s+[^\n]*(?:\b(?:TODO|DOING|DONE|LATER|NOW|WAITING|WAIT|SUSPENDED|PAUSED|TODOFORAI|TODO4AI|TODO2AI|TODOTOAI|\[ \]|\[\/\]|\[[xX]\])\s*(?:\d{1,2}[:：]\d{2}(?:\s*[-–~～到至]\s*\d{1,2}[:：]\d{2})?\s+|🤖\s+)*a\b|\b(?:TODO|DOING|DONE|LATER|NOW|WAITING|WAIT|SUSPENDED|PAUSED|TODOFORAI|TODO4AI|TODO2AI|TODOTOAI)a|\btodos?\s*[:：])/i.test(text) ? mainOf(text) : { blocks: [] };
+      mainDocCache.set(doc, parsed);
+    }
+    for (const blk of parsed.blocks) {
+      const rows = blk.tasks.map((tk) => ({ label: tk.label, done: tk.state === "done", pct: Math.round((parseProgress(doc.line(tk.line + 1).text) ?? 0) * 20) * 5 }));
+      const top = doc.line(blk.line + 1);
+      b.add(top.to, top.to, Decoration.widget({ widget: new SliderWidget(rows), side: 1 }));
+    }
+    return b.finish();
+  };
+  return ViewPlugin.fromClass(class {
+    constructor(view) {
+      this.decorations = build(view);
+    }
+    update(u) {
+      if (u.docChanged) this.decorations = build(u.view);
+    }
+  }, { decorations: (v) => v.decorations });
+}
+
+// src/editor/priority-dom.js
+var OB8 = __toESM(require("obsidian"), 1);
+function createPriorityBadgeEl(doc, prio, attached = false) {
+  const p = String(prio || "").toUpperCase();
+  const el = doc.createElement("span");
+  el.className = `naut-prio-badge is-prio-${p.toLowerCase()}${attached ? " is-attached" : ""}`;
+  el.setAttribute("data-priority", p);
+  el.setAttribute("aria-label", t("journal.priority_tpl", { v0: p }));
+  el.textContent = p;
+  return el;
+}
+function appendPriorityBadge(parent, prio) {
+  if (!prio || !parent) return;
+  parent.appendChild(createPriorityBadgeEl(parent.ownerDocument || document, prio, false));
+}
+function createPriorityAutoExtension(plugin = null) {
+  const cmView = (plugin?.host || defaultHost).safeNode("@codemirror/view");
+  if (!cmView?.EditorView) return [];
+  const { EditorView } = cmView;
+  return EditorView.updateListener.of((u) => {
+    if (!u.selectionSet && !u.docChanged) return;
+    if (u.view.composing) return;
+    if (u.transactions.some((tr) => tr.isUserEvent("undo") || tr.isUserEvent("redo") || tr.isUserEvent("input.paste") || tr.isUserEvent("input.naut-priority"))) return;
+    const doc = u.state.doc;
+    const curLine = doc.lineAt(u.state.selection.main.head);
+    const prevHead = u.docChanged ? u.changes.mapPos(u.startState.selection.main.head, -1) : u.startState.selection.main.head;
+    if (prevHead < 0 || prevHead > doc.length) return;
+    const prevLine = doc.lineAt(prevHead);
+    if (prevLine.number === curLine.number) return;
+    if (!TODOS_KID_RE.test(prevLine.text) || expandPriorityLine(prevLine.text, true) == null) return;
+    let inFrontmatter = false, fenceChar = "", fenceLen = 0, inTodos = false;
+    const todoStack = [];
+    for (let ln = 1; ln <= prevLine.number; ln++) {
+      const lineText = doc.line(ln).text;
+      if (ln === 1 && /^---\s*$/.test(lineText)) {
+        let hasClose = false;
+        for (let k = 2; k <= doc.lines; k++) {
+          if (/^(?:---|\.\.\.)\s*$/.test(doc.line(k).text)) {
+            hasClose = true;
+            break;
+          }
+        }
+        if (hasClose) {
+          inFrontmatter = true;
+          continue;
+        }
+      }
+      if (inFrontmatter) {
+        if (/^(?:---|\.\.\.)\s*$/.test(lineText)) inFrontmatter = false;
+        if (ln === prevLine.number) return;
+        continue;
+      }
+      const fm = /^\s*(`{3,}|~{3,})/.exec(lineText);
+      if (!fenceChar && fm && !(fm[1][0] === "`" && lineText.slice(fm[0].length).includes("`"))) {
+        fenceChar = fm[1][0];
+        fenceLen = fm[1].length;
+        if (ln === prevLine.number) return;
+        continue;
+      }
+      if (fenceChar) {
+        if (new RegExp(`^\\s*${fenceChar}{${fenceLen},}\\s*$`).test(lineText)) {
+          fenceChar = "";
+          fenceLen = 0;
+        }
+        if (ln === prevLine.number) return;
+        continue;
+      }
+      const lm = TODOS_KID_RE.exec(lineText);
+      if (lm) {
+        const w = indW(lineText);
+        while (todoStack.length && todoStack[todoStack.length - 1].w >= w) todoStack.pop();
+        inTodos = !!(todoStack.length && todoStack[todoStack.length - 1].head);
+        todoStack.push({ w, head: TODOS_HEAD_RE.test(lineText) });
+      } else if (lineText.trim() && !BLOCK_ID_RE.test(lineText)) {
+        todoStack.length = 0;
+        inTodos = false;
+      }
+    }
+    const next = expandPriorityLine(prevLine.text, inTodos);
+    if (!next || next === prevLine.text) return;
+    const { from, text } = prevLine, view = u.view;
+    window.setTimeout(() => {
+      if (from + text.length > view.state.doc.length) return;
+      if (view.state.doc.sliceString(from, from + text.length) !== text) return;
+      view.dispatch({ changes: { from, to: from + text.length, insert: next }, userEvent: "input.naut-priority" });
+    }, 0);
+  });
+}
+function createPriorityBadgeExtension(plugin) {
+  const host = plugin?.host || defaultHost;
+  const cmView = host.safeNode("@codemirror/view");
+  const cmState = host.safeNode("@codemirror/state");
+  if (!cmView?.ViewPlugin || !cmState?.RangeSetBuilder) return [];
+  const { Decoration, ViewPlugin, WidgetType } = cmView;
+  const { RangeSetBuilder } = cmState;
+  class PriorityBadgeWidget extends WidgetType {
+    constructor(prio, attached = false) {
+      super();
+      this.prio = prio;
+      this.attached = attached;
+    }
+    eq(other) {
+      return other.prio === this.prio && other.attached === this.attached;
+    }
+    toDOM(view) {
+      return createPriorityBadgeEl(view.dom.ownerDocument, this.prio, this.attached);
+    }
+    ignoreEvent() {
+      return false;
+    }
+  }
+  const tokenDocCache = /* @__PURE__ */ new WeakMap();
+  const isLiveMode = (view) => {
+    if (OB8.editorLivePreviewField) {
+      const v = view.state.field(OB8.editorLivePreviewField, false);
+      if (typeof v === "boolean") return v;
+    }
+    return !!view.dom.parentElement?.classList.contains("is-live-preview");
+  };
+  const build = (view) => {
+    if (plugin.hasExternalPriorityRender()) return Decoration.none;
+    const b = new RangeSetBuilder();
+    const doc = view.state.doc;
+    let tokens = tokenDocCache.get(doc);
+    if (!tokens) {
+      tokens = findPriorityTokens(doc.toString());
+      tokenDocCache.set(doc, tokens);
+    }
+    if (!tokens.length) return b.finish();
+    const live = isLiveMode(view);
+    const ranges = view.state.selection.ranges;
+    const curLines = /* @__PURE__ */ new Set();
+    for (const r of ranges) {
+      const l1 = doc.lineAt(r.from).number - 1, l2 = doc.lineAt(r.to).number - 1;
+      for (let ln = l1; ln <= l2; ln++) curLines.add(ln);
+    }
+    const vis = view.visibleRanges;
+    let vi = 0;
+    for (const tk of tokens) {
+      while (vi < vis.length && vis[vi].to < tk.from) vi++;
+      if (vi >= vis.length) break;
+      if (tk.to < vis[vi].from) continue;
+      if (!live) {
+        if (!tk.fuzzy) b.add(tk.from, tk.to, Decoration.mark({ class: `naut-prio-raw is-prio-${tk.prio.toLowerCase()}` }));
+        continue;
+      }
+      if (tk.fuzzy) {
+        if (!curLines.has(tk.line)) b.add(tk.from, tk.to, Decoration.replace({ widget: new PriorityBadgeWidget(tk.prio, tk.attached) }));
+        continue;
+      }
+      const touched = ranges.some((r) => r.from <= tk.to && r.to >= tk.from);
+      if (touched) b.add(tk.from, tk.to, Decoration.mark({ class: `naut-prio-raw is-prio-${tk.prio.toLowerCase()}` }));
+      else b.add(tk.from, tk.to, Decoration.replace({ widget: new PriorityBadgeWidget(tk.prio, false) }));
+    }
+    return b.finish();
+  };
+  return ViewPlugin.fromClass(class {
+    constructor(view) {
+      this.wasLive = isLiveMode(view);
+      this.wasExt = plugin.hasExternalPriorityRender();
+      this.decorations = build(view);
+    }
+    update(u) {
+      const live = isLiveMode(u.view), ext = plugin.hasExternalPriorityRender();
+      const modeChanged = live !== this.wasLive || ext !== this.wasExt;
+      if (modeChanged) {
+        this.wasLive = live;
+        this.wasExt = ext;
+      }
+      if (u.docChanged || u.selectionSet || u.viewportChanged || modeChanged) this.decorations = build(u.view);
+    }
+  }, { decorations: (v) => v.decorations });
+}
+function registerPriorityMarkdownPostProcessor(plugin) {
+  plugin.registerMarkdownPostProcessor((el) => {
+    if (plugin.hasExternalPriorityRender()) return;
+    const doc = el.ownerDocument;
+    const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.nodeValue || !PRIO_TAG_RE.test(n.nodeValue)) continue;
+      const p = n.parentElement;
+      if (!p || p.closest("code, pre, script, style, textarea, input, .naut-prio-badge, .todoseq-priority-badge")) continue;
+      textNodes.push(n);
+    }
+    for (const node of textNodes) {
+      const val = node.nodeValue;
+      const frag = doc.createDocumentFragment();
+      let last = 0, m;
+      PRIO_TAG_G_RE.lastIndex = 0;
+      while (m = PRIO_TAG_G_RE.exec(val)) {
+        if (m.index > last) frag.appendChild(doc.createTextNode(val.slice(last, m.index)));
+        frag.appendChild(createPriorityBadgeEl(doc, m[1].toUpperCase(), false));
+        last = m.index + m[0].length;
+      }
+      if (last) {
+        if (last < val.length) frag.appendChild(doc.createTextNode(val.slice(last)));
+        node.replaceWith(frag);
+      }
+    }
+    for (const li of el.querySelectorAll("li")) {
+      const ownHasBadge = [...li.querySelectorAll(".naut-prio-badge, .todoseq-priority-badge")].some((b) => b.closest("li") === li);
+      if (ownHasBadge) continue;
+      const parentLi = li.parentElement?.closest("li");
+      let inTodos = false;
+      if (parentLi) {
+        let headTxt = "";
+        for (const ch of parentLi.childNodes) {
+          if (ch.nodeType === 1 && (ch.tagName === "UL" || ch.tagName === "OL")) break;
+          headTxt += ch.textContent || "";
+        }
+        inTodos = /^(?:\*\*)?todos(?:\*\*)?\s*(?:[:：]|$)/i.test(headTxt.trim());
+      }
+      const container = li.firstElementChild?.tagName === "P" ? li.firstElementChild : li;
+      let hasCb = li.classList.contains("task-list-item") || !!container.querySelector(":scope > input.task-list-item-checkbox");
+      let firstText = null;
+      for (const ch of container.childNodes) {
+        if (ch.nodeType === 1) {
+          if (ch.tagName === "UL" || ch.tagName === "OL") break;
+          if (ch.tagName === "INPUT" && ch.type === "checkbox") {
+            hasCb = true;
+            continue;
+          }
+          if (ch.tagName === "STRONG" && /^\d{1,2}[:：]\d{2}$/.test(ch.textContent.trim())) continue;
+          break;
+        }
+        if (ch.nodeType === 3) {
+          if (!ch.nodeValue.trim()) continue;
+          firstText = ch;
+          break;
+        }
+      }
+      if (!firstText) continue;
+      const val = firstText.nodeValue;
+      const leadWs = /^\s*/.exec(val)[0];
+      const trimmed = val.slice(leadWs.length);
+      const synth = (hasCb ? "- [ ] " : "- ") + trimmed;
+      const fz = findFuzzyPrioInLine(synth, inTodos);
+      if (!fz) continue;
+      const off = leadWs.length + fz.start - (hasCb ? 6 : 2);
+      if (off < 0 || off >= val.length) continue;
+      const frag = doc.createDocumentFragment();
+      if (off > 0) frag.appendChild(doc.createTextNode(val.slice(0, off)));
+      frag.appendChild(createPriorityBadgeEl(doc, fz.prio, !!fz.attached));
+      if (off + 1 < val.length) frag.appendChild(doc.createTextNode(val.slice(off + 1)));
+      firstText.replaceWith(frag);
+    }
+  });
+}
+
+// src/editor/widget-id-dom.js
+function createWidgetIdHideExtension(plugin = null) {
+  const host = plugin?.host || defaultHost;
+  const cmView = host.safeNode("@codemirror/view");
+  const cmState = host.safeNode("@codemirror/state");
+  if (!cmView?.Decoration || !cmView?.EditorView || !cmState?.EditorState || !cmState?.StateField) return [];
+  const { Decoration, EditorView } = cmView;
+  const { EditorState, StateField } = cmState;
+  const build = (doc) => {
+    const ranges = widgetBlockIdRanges(doc.toString()).map(
+      (r) => Decoration.replace({ inclusive: false }).range(r.from, r.to)
+    );
+    return Decoration.set(ranges, true);
+  };
+  const field = StateField.define({
+    create(state) {
+      return build(state.doc);
+    },
+    update(deco, tr) {
+      return tr.docChanged ? build(tr.state.doc) : deco;
+    },
+    provide: (f) => [
+      EditorView.decorations.from(f),
+      EditorView.atomicRanges.of((view) => view.state.field(f))
+    ]
+  });
+  const guardHiddenTail = EditorState.transactionFilter.of((tr) => {
+    const startDoc = tr.startState.doc;
+    const prevSel = tr.startState.selection.main;
+    const redirectAt = (pos, options) => {
+      const line = startDoc.lineAt(pos);
+      const text = line.text + (line.to < startDoc.length ? "\n" : "");
+      const local = options.change ? { change: { ...options.change, from: options.change.from - line.from, to: options.change.to - line.from } } : { ...options, prevHead: options.prevHead - line.from, nextHead: options.nextHead - line.from };
+      const result = redirectHiddenWidgetIdTransaction(text, local);
+      if (!result) return null;
+      return {
+        ...result,
+        head: result.head + line.from,
+        ...result.change ? { change: { ...result.change, from: result.change.from + line.from, to: result.change.to + line.from } } : {}
+      };
+    };
+    if (tr.docChanged) {
+      if (typeof tr.isUserEvent === "function" && (tr.isUserEvent("undo") || tr.isUserEvent("redo") || tr.isUserEvent("delete"))) {
+        return tr;
+      }
+      let count = 0;
+      let single = null;
+      tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+        count++;
+        single = { from: fromA, to: toA, insert: inserted.toString() };
+      });
+      if (count !== 1 || !single || single.from !== single.to || !single.insert) return tr;
+      const redirected = redirectAt(single.from, { change: single });
+      if (!redirected?.change) return tr;
+      return [{ changes: redirected.change, selection: { anchor: redirected.head } }];
+    }
+    if (tr.selection && tr.newSelection.ranges.length === 1 && tr.newSelection.main.empty) {
+      const redirected = redirectAt(tr.newSelection.main.head, {
+        prevHead: prevSel.empty ? prevSel.head : -1,
+        nextHead: tr.newSelection.main.head,
+        selectionEmpty: true
+      });
+      if (redirected?.head != null) return [tr, { selection: { anchor: redirected.head } }];
+    }
+    return tr;
+  });
+  return [field, guardHiddenTail];
+}
+function registerWidgetIdMarkdownPostProcessor(plugin) {
+  plugin.registerMarkdownPostProcessor((el) => {
+    const doc = el.ownerDocument;
+    if (!doc) return;
+    for (const span of el.querySelectorAll(".cm-blockid")) {
+      if (/^\s*\^nw-[a-z0-9]{4,}\s*$/i.test(span.textContent || "")) {
+        span.classList.add("naut-block-id-hidden");
+      }
+    }
+    const walk = doc.createTreeWalker(el, 4);
+    const nodes = [];
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) nodes.push(n);
+    for (const node of nodes) {
+      if (node.parentElement?.closest("pre, code, script, style, textarea, input, .naut-block-id-hidden")) continue;
+      const m = /(?:[ \t]+|^)\^nw-[a-z0-9]{4,}[ \t]*$/i.exec(node.nodeValue || "");
+      if (!m) continue;
+      const tail = node.splitText(m.index);
+      const hidden = doc.createElement("span");
+      hidden.className = "naut-block-id-hidden";
+      tail.replaceWith(hidden);
+      hidden.appendChild(tail);
+    }
+  });
+}
+
+// src/ui/modals/bounds-modal.js
+var OB9 = __toESM(require("obsidian"), 1);
+var BoundsModal = class extends OB9.Modal {
+  constructor(app, plugin, date) {
+    super(app);
+    this.plugin = plugin;
+    this.date = date;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    const cfg = this.plugin.settings;
+    const dayKey = this.date.format(cfg.format);
+    const { bounds: b, start: S, end: E } = resolveDayBounds(cfg, dayKey);
+    const isToday = this.date.isSame(this.plugin.today(), "day");
+    contentEl.addClass("naut-bounds-modal");
+    contentEl.createEl("h3", { text: t("modals.start_and_end_of_day_tpl", { v0: this.date.format(t("spiral.ddd_mmm_d")) }) });
+    const inputs = {};
+    const fmtVal = (tm) => tm === 1440 ? "24:00" : clockDay(tm);
+    const save = async () => {
+      const st = resolveBoundInput("start", inputs.start.value, S, cfg);
+      if (st.bad) {
+        err.setText(st.bad);
+        return;
+      }
+      const s1 = st.t ?? S;
+      const en = resolveBoundInput("end", inputs.end.value, s1, cfg);
+      if (en.bad) {
+        err.setText(en.bad);
+        return;
+      }
+      const e1 = en.t ?? E;
+      if (e1 - s1 < 30) {
+        err.setText(t("modals.end_must_be_at_least_tpl", { v0: clockDay(e1), v1: clockDay(s1) }));
+        return;
+      }
+      const all = cfg.dayBounds || (cfg.dayBounds = {});
+      const nb = {};
+      if (st.t != null) nb.start = st.t;
+      if (en.t != null) nb.end = en.t;
+      if (Object.keys(nb).length) all[dayKey] = nb;
+      else delete all[dayKey];
+      await this.plugin.saveData(cfg);
+      this.plugin.refresh();
+      new OB9.Notice(`${this.date.format("M/D")} ☀️ ${clockDay(s1)} → 🌙 ${clockDay(e1)}`);
+      this.close();
+    };
+    const row = (kind, name, def) => {
+      const r = contentEl.createDiv({ cls: "naut-bounds-row" });
+      r.createSpan({ cls: "naut-bounds-name", text: name });
+      const inp = r.createEl("input", { type: "text", placeholder: kind === "end" ? t("modals.leave_empty_until_you_stop") : t("modals.default_tpl", { v0: fmtVal(def) }) });
+      inp.value = b[kind] != null ? fmtVal(b[kind]) : "";
+      inputs[kind] = inp;
+      if (isToday) r.createEl("button", { text: t("modals.now_1") }).onclick = () => {
+        inp.value = OB9.moment().format("HH:mm");
+        inp.focus();
+      };
+      r.createEl("button", { text: t("journal.default") }).onclick = () => {
+        inp.value = "";
+        inp.focus();
+      };
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" && !ev.isComposing) {
+          ev.preventDefault();
+          save();
+        }
+      });
+    };
+    row("start", t("modals.start"), S);
+    row("end", t("modals.end"), E);
+    contentEl.createDiv({ cls: "naut-proj-note", text: t("modals.schedule_presets_are_only_defaults") });
+    const err = contentEl.createDiv({ cls: "naut-bounds-err" });
+    const bar = contentEl.createDiv({ cls: "naut-ai-sess-btns" });
+    bar.createEl("button", { cls: "mod-cta", text: t("modals.save") }).onclick = save;
+    bar.createEl("button", { text: t("modals.cancel") }).onclick = () => this.close();
+    setTimeout(() => inputs.start.focus(), 0);
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+
+// src/ui/modals/pro-modal.js
+var OB11 = __toESM(require("obsidian"), 1);
+
+// src/ui/modals/online-pro-modal.js
+var OB10 = __toESM(require("obsidian"), 1);
+var EMAIL_STRICT_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+var ERROR_MESSAGES = {
+  license_not_found: "pro.online_err_owner",
+  invalid_email: "pro.online_err_input",
+  invalid_redemption_code: "pro.online_err_input",
+  invalid_verification_code: "pro.online_err_code",
+  resend_wait: "pro.online_err_wait",
+  rate_limited: "pro.online_err_wait",
+  device_limit: "pro.online_err_limit",
+  email_verification_required: "pro.online_err_expired",
+  storage_error: "pro.err_save"
+};
+var OnlineProModal = class extends OB10.Modal {
+  constructor(plugin, { code = "", onChanged = null } = {}) {
+    super(plugin.app);
+    this.plugin = plugin;
+    this.client = plugin.proActivation;
+    this.code = code;
+    this.onChanged = onChanged;
+    this.email = "";
+    this.challenge = "";
+    this.otp = "";
+    this.token = "";
+    this.devices = [];
+    this.closed = false;
+  }
+  async onOpen() {
+    const binding = await this.client.read();
+    this.email = binding?.email || "";
+    this.code || (this.code = binding?.code || "");
+    this.currentDevice = binding?.device || await this.client.deviceId?.() || "";
+    if (!this.closed) this.render();
+  }
+  onClose() {
+    this.closed = true;
+    this.contentEl.empty();
+  }
+  field(label, field, attrs = {}) {
+    const row = this.contentEl.createEl("label", { cls: "naut-pro-lbl", text: t(label) });
+    const input = row.createEl("input", { cls: "naut-pro-input", attr: attrs });
+    input.value = this[field];
+    input.addEventListener("input", () => {
+      this[field] = input.value;
+    });
+    return input;
+  }
+  action(parent, key, action, cta = false) {
+    const button = parent.createEl("button", { cls: cta ? "mod-cta" : void 0, text: t(key), attr: { type: "button" } });
+    button.onclick = async () => {
+      if (this.busy) return;
+      this.busy = true;
+      button.disabled = true;
+      this.message.setText("");
+      try {
+        await action();
+      } catch (error) {
+        if (error?.code === "email_verification_required") {
+          this.token = "";
+          this.challenge = "";
+          this.otp = "";
+          if (!this.closed) this.render();
+        }
+        this.message?.setText(t(ERROR_MESSAGES[error.code] || "pro.online_unavailable"));
+      } finally {
+        this.busy = false;
+        button.disabled = false;
+      }
+    };
+  }
+  async updateDevices() {
+    const result = await this.client.devices(this.token);
+    this.devices = Array.isArray(result?.devices) ? result.devices : [];
+    if (!this.closed) this.render();
+  }
+  async changed() {
+    const access = await this.plugin.refreshOnlinePro();
+    this.plugin.refreshReviewViews?.();
+    this.onChanged?.();
+    return access;
+  }
+  render() {
+    this.contentEl.empty();
+    this.modalEl.addClass("naut-pro-modal");
+    this.contentEl.createDiv({ cls: "naut-fm-title", text: t("pro.online_title") });
+    this.message = this.contentEl.createDiv({ cls: "naut-pro-msg", attr: { role: "status" } });
+    if (this.token) {
+      const list = this.contentEl.createDiv({ cls: "naut-pro-card" });
+      list.createDiv({ text: t("pro.online_devices") });
+      for (const device of this.devices) {
+        const row = list.createDiv({ cls: "naut-pro-actions" });
+        const name = device.name || t("pro.online_device");
+        row.createSpan({ text: device.id === this.currentDevice ? t("pro.online_current_device_tpl", { v0: name }) : name });
+        this.action(row, "pro.online_unbind", async () => {
+          await this.client.unbind(this.token, device.id);
+          if (device.id === this.currentDevice) await this.client.clear?.();
+          await this.updateDevices();
+          await this.changed();
+        });
+      }
+      const actions2 = this.contentEl.createDiv({ cls: "naut-pro-actions" });
+      this.action(actions2, "pro.online_bind", async () => {
+        const binding = await this.client.bind(this.token, this.code, this.email);
+        this.currentDevice = binding?.device || this.currentDevice;
+        const access = await this.changed();
+        const resolved = access || (binding?.updatesUntil ? { mode: PRO_BUILD_DATE <= binding.updatesUntil ? "licensed" : "update_expired", updatesUntil: binding.updatesUntil } : null);
+        if (resolved?.mode === "update_expired") {
+          new OB10.Notice(t("pro.status_update_expired_tpl", { v0: resolved.updatesUntil, v1: PRO_BUILD_DATE }));
+        } else if (resolved?.mode === "licensed") {
+          new OB10.Notice(t("pro.activated_notice_tpl", { v0: resolved.updatesUntil }));
+        }
+        this.close();
+      }, true);
+      return;
+    }
+    const codeInput = this.field("pro.online_key", "code", { spellcheck: "false", autocomplete: "off" });
+    const emailInput = this.field("pro.online_email", "email", { type: "email", autocomplete: "email" });
+    if (this.challenge) {
+      codeInput.readOnly = true;
+      emailInput.readOnly = true;
+      this.field("pro.online_otp", "otp", { autocomplete: "one-time-code", inputmode: "numeric", maxlength: "6" });
+    }
+    const actions = this.contentEl.createDiv({ cls: "naut-pro-actions" });
+    if (this.challenge) {
+      const editBtn = actions.createEl("button", { text: t("pro.online_edit_input"), attr: { type: "button" } });
+      editBtn.onclick = () => {
+        this.challenge = "";
+        this.otp = "";
+        this.render();
+      };
+    }
+    this.action(actions, this.challenge ? "pro.online_resend" : "pro.online_send", async () => {
+      this.code = this.code.replace(/\s+/g, "");
+      this.email = this.email.trim();
+      if (!ONLINE_PRO_KEY.test(this.code) || !EMAIL_STRICT_RE.test(this.email) || !emailInput.validity.valid) {
+        this.message.setText(t("pro.online_err_input"));
+        return;
+      }
+      const result = await this.client.request(this.code, this.email);
+      this.challenge = result.challenge;
+      this.otp = "";
+      this.render();
+      this.message.setText(t("pro.online_sent"));
+    }, !this.challenge);
+    if (this.challenge) this.action(actions, "pro.online_verify", async () => {
+      const otp = this.otp.trim();
+      if (!/^\d{6}$/.test(otp)) {
+        this.message.setText(t("pro.online_err_code"));
+        return;
+      }
+      const result = await this.client.verify(this.challenge, otp);
+      this.token = result.token;
+      await this.updateDevices();
+    }, true);
+  }
+};
+
+// src/ui/modals/pro-modal.js
+function formatProPillMeta(pro) {
+  const mode = pro?.mode || "preview";
+  if (pro?.reason) {
+    const title = t(pro.reason === "device_unbound" ? "pro.online_unbound" : "pro.online_unavailable");
+    return { text: t("pro.online_pending"), cls: "naut-rev-pro-pill is-locked", title };
+  }
+  if (mode === "licensed") {
+    return {
+      text: t("pro.pill_active"),
+      cls: "naut-rev-pro-pill is-active",
+      title: t("pro.status_licensed_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
+    };
+  }
+  if (mode === "update_expired") {
+    return {
+      text: t("pro.pill_expired"),
+      cls: "naut-rev-pro-pill is-locked",
+      title: t("pro.status_update_expired_tpl", { v0: pro.updatesUntil || "", v1: PRO_BUILD_DATE })
+    };
+  }
+  if (mode === "locked") {
+    return {
+      text: t("pro.pill_locked"),
+      cls: "naut-rev-pro-pill is-locked",
+      title: t("pro.status_locked")
+    };
+  }
+  if (mode === "trial") {
+    if (!pro?.trialStarted) {
+      return {
+        text: t("pro.pill_trial_first"),
+        cls: "naut-rev-pro-pill",
+        title: t("pro.status_trial_first")
+      };
+    }
+    return {
+      text: t("pro.pill_trial_tpl", { v0: pro.trialDaysLeft ?? 14 }),
+      cls: "naut-rev-pro-pill",
+      title: t("pro.status_trial_tpl", { v0: pro.trialDaysLeft ?? 14 })
+    };
+  }
+  return {
+    text: t("reviewView.pro_preview_pill"),
+    cls: "naut-rev-pro-pill",
+    title: t("reviewView.pro_preview_tip")
+  };
+}
+function formatProStatusText(pro, st) {
+  if (pro?.reason === "device_unbound") return t("pro.online_unbound");
+  if (pro?.reason === "service_unavailable") return t("pro.online_unavailable");
+  if (pro?.mode === "licensed") {
+    return t("pro.status_licensed_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
+  }
+  if (pro?.mode === "update_expired") {
+    return t("pro.status_update_expired_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
+  }
+  if (st?.grant?.status === "invalid") {
+    return t(st.grant.reason === "crypto_unavailable" ? "pro.err_crypto_unavailable" : "pro.status_invalid");
+  }
+  if (pro?.mode === "locked") {
+    return t("pro.status_locked");
+  }
+  if (pro?.mode === "trial") {
+    return pro.trialStarted ? t("pro.status_trial_tpl", { v0: pro.trialDaysLeft }) : t("pro.status_trial_first");
+  }
+  return t("pro.status_preview_tpl", { v0: pro?.trialDaysLeft });
+}
+function formatProBadgeMeta(pro) {
+  if (pro?.reason) return { cls: "naut-pro-badge is-locked", text: t("pro.online_pending") };
+  if (pro?.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
+  if (pro?.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
+  if (pro?.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
+  if (pro?.mode === "trial") {
+    return {
+      cls: "naut-pro-badge",
+      text: pro.trialStarted ? t("pro.badge_trial_tpl", { v0: pro.trialDaysLeft }) : t("pro.badge_trial_first")
+    };
+  }
+  return { cls: "naut-pro-badge", text: t("pro.badge_preview") };
+}
+var ProModal = class extends OB11.Modal {
+  constructor(app, plugin, { scope = "review", onChanged = null } = {}) {
+    super(app);
+    this.plugin = plugin;
+    this.proScope = scope;
+    this.onChanged = onChanged;
+    this._draftKey = "";
+    this._draftDirty = false;
+  }
+  _statusSig() {
+    const pro = this.plugin.checkProScope?.(this.proScope);
+    const st = this.plugin._proState;
+    return JSON.stringify([pro?.mode, pro?.reason, pro?.updatesUntil, pro?.trialDaysLeft, pro?.trialStarted, Boolean(this.plugin._onlinePro), st?.key, st?.grant?.status]);
+  }
+  onOpen() {
+    this._closed = false;
+    this._draftKey = "";
+    this._draftDirty = false;
+    const beforeSig = this._statusSig();
+    this._render();
+    this.plugin.refreshOnlinePro?.().then(() => {
+      if (!this._closed && this._statusSig() !== beforeSig) this._render();
+    }).catch(() => {
+    });
+  }
+  _statusText(pro, st) {
+    return formatProStatusText(pro, st);
+  }
+  _badgeMeta(pro) {
+    return formatProBadgeMeta(pro);
+  }
+  _render() {
+    const { contentEl } = this;
+    contentEl.empty();
+    this.modalEl.addClass("naut-pro-modal");
+    const pro = this.plugin.checkProScope?.(this.proScope) || { mode: "preview", trialDaysLeft: 14, updatesUntil: "" };
+    const st = this.plugin._proState || {};
+    contentEl.createDiv({ cls: "naut-fm-title", text: t("pro.modal_title") });
+    contentEl.createDiv({ cls: "naut-fm-sub", text: t("pro.modal_sub") });
+    const card = contentEl.createDiv({ cls: "naut-pro-card" });
+    const badge = this._badgeMeta(pro);
+    card.createSpan({ cls: badge.cls, text: badge.text });
+    card.createDiv({ cls: "naut-pro-status", text: this._statusText(pro, st) });
+    card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
+    const msgEl = this._msgEl = contentEl.createDiv({ cls: "naut-pro-msg" });
+    contentEl.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
+    const input = contentEl.createEl("textarea", {
+      cls: "naut-pro-input",
+      attr: { rows: "3", spellcheck: "false", placeholder: "NSR-... / NSPRO-..." }
+    });
+    input.value = this._draftDirty ? this._draftKey : st.key || "";
+    const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
+    const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
+    buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
+    if (typeof this.plugin.openProSettings === "function") {
+      const settingsBtn = actions.createEl("button", { text: t("proPage.open_pro_settings_btn"), attr: { type: "button" } });
+      settingsBtn.onclick = () => {
+        this.close();
+        this.plugin.openProSettings(this.proScope, this.onChanged);
+      };
+    }
+    const openOnline = (code = "") => {
+      this.close();
+      new OnlineProModal(this.plugin, { code, onChanged: this.onChanged }).open();
+    };
+    if (this.plugin.proActivation) {
+      const onlineBtn = actions.createEl("button", { text: t("pro.online_title"), attr: { type: "button" } });
+      onlineBtn.onclick = () => openOnline();
+    }
+    if (st.key) {
+      const clearBtn = actions.createEl("button", { text: t("pro.remove_key"), attr: { type: "button" } });
+      clearBtn.onclick = async () => {
+        if (!await this.plugin.clearProLicense?.()) {
+          msgEl.setText(t("pro.err_save"));
+          return;
+        }
+        this._draftDirty = false;
+        this._draftKey = "";
+        await this.plugin.refreshOnlinePro?.().catch(() => {
+        });
+        this.onChanged?.();
+        this._render();
+        new OB11.Notice(t("pro.key_removed"));
+      };
+    }
+    if (this.plugin._onlinePro) {
+      const clearOnlineBtn = actions.createEl("button", { text: t("pro.online_clear_binding"), attr: { type: "button" } });
+      clearOnlineBtn.onclick = async () => {
+        if (!await this.plugin.clearOnlineProBinding?.()) {
+          msgEl.setText(t("pro.err_save"));
+          return;
+        }
+        this.onChanged?.();
+        this._render();
+        new OB11.Notice(t("pro.online_binding_removed"));
+      };
+    }
+    const spacer = actions.createDiv({ cls: "naut-pro-spacer" });
+    spacer.setAttr("aria-hidden", "true");
+    const activateBtn = actions.createEl("button", { cls: "mod-cta", text: t("pro.activate_btn"), attr: { type: "button" } });
+    const runActivate = async () => {
+      const raw = input.value.trim();
+      if (!raw) {
+        input.addClass("naut-bad-input");
+        msgEl.setText(t("pro.err_empty"));
+        input.focus();
+        return;
+      }
+      const compact = raw.replace(/\s+/g, "");
+      if (ONLINE_PRO_KEY.test(compact) && this.plugin.proActivation) {
+        openOnline(compact);
+        return;
+      }
+      activateBtn.disabled = true;
+      try {
+        const res = await this.plugin.activateProLicense?.(raw);
+        if (res?.status === "active") {
+          this._draftDirty = false;
+          this._draftKey = "";
+          this.onChanged?.();
+          new OB11.Notice(t("pro.activated_notice_tpl", { v0: res.updatesUntil }));
+          this._render();
+        } else if (res?.status === "update_expired") {
+          this._draftDirty = false;
+          this._draftKey = "";
+          this.onChanged?.();
+          this._render();
+          this._msgEl?.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
+        } else if (res?.status === "storage_error") {
+          msgEl.setText(t("pro.err_save"));
+        } else if (res?.reason === "crypto_unavailable") {
+          msgEl.setText(t("pro.err_crypto_unavailable"));
+        } else {
+          input.addClass("naut-bad-input");
+          msgEl.setText(t("pro.err_invalid_key"));
+        }
+      } finally {
+        activateBtn.disabled = false;
+      }
+    };
+    activateBtn.onclick = runActivate;
+    input.addEventListener("input", () => {
+      this._draftKey = input.value;
+      this._draftDirty = true;
+      input.removeClass("naut-bad-input");
+      msgEl.setText("");
+    });
+    input.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        runActivate();
+      }
+    });
+  }
+  onClose() {
+    this._closed = true;
+    this.contentEl.empty();
+  }
+};
+
+// src/ui/modals/quick-panel.js
+var OB12 = __toESM(require("obsidian"), 1);
+var QuickPanel = class extends OB12.FuzzySuggestModal {
+  constructor(app, plugin) {
+    super(app);
+    this.plugin = plugin;
+    this.setPlaceholder(t("modals.nautilus_spiral_what_to_do"));
+    this.view = app.workspace.getActiveViewOfType(OB12.MarkdownView);
+  }
+  getItems() {
+    return this.plugin.actions().filter((a) => !a.hidden && (!a.when || a.when()) && (!a.editor || this.view));
+  }
+  getItemText(a) {
+    return a.name;
+  }
+  renderSuggestion(m, el) {
+    el.addClass("naut-quick-item");
+    el.createSpan({ text: m.item.name });
+    const k = this.plugin.hotkeyText(m.item.id);
+    if (k) el.createEl("kbd", { cls: "naut-kbd", text: k });
+  }
+  onChooseItem(a) {
+    if (a.editor) a.run(this.view.editor, this.view);
+    else a.run();
+  }
+};
+
+// src/ui/modals/status-modal.js
+var OB13 = __toESM(require("obsidian"), 1);
+var StatusModal = class extends OB13.Modal {
+  constructor(app, plugin, data) {
+    super(app);
+    this.plugin = plugin;
+    this.d = data;
+  }
+  onOpen() {
+    const { contentEl, d, plugin } = this;
+    this.modalEl.addClass("naut-status-modal");
+    contentEl.empty();
+    let i = 0;
+    const rise = (el) => {
+      el.style.setProperty("--naut-i", String(i++));
+      return el;
+    };
+    const go = (item) => {
+      plugin.sound("tick");
+      this.close();
+      if (d.file) plugin.openItem(d.file, item);
+    };
+    const short = (label) => label.replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "$1").replace(/\s*←\s*\S+\s*$/, "");
+    const head = rise(contentEl.createDiv({ cls: "naut-st-head" }));
+    this.clockEl = head.createDiv({ cls: "naut-st-clock", text: OB13.moment().format("HH:mm") });
+    const hr = head.createDiv({ cls: "naut-st-headright" });
+    hr.createDiv({ cls: "naut-st-date", text: d.date.format(t("modals.dddd_mmm_d")) });
+    const frac = Math.max(0, Math.min(1, (d.now - d.S) / (d.E - d.S)));
+    hr.createDiv({
+      cls: "naut-st-sub",
+      text: t("modals.gone_tpl", {
+        v0: clock(d.S),
+        v1: d.E >= 1440 ? t("modals.next_day_space") : "",
+        v2: clock(d.E),
+        v3: Math.round(frac * 100)
+      })
+    });
+    const day = rise(contentEl.createDiv({ cls: "naut-st-day" }));
+    day.createDiv({ cls: "naut-st-day-fill", attr: { style: `width:${(frac * 100).toFixed(1)}%` } });
+    day.createDiv({ cls: "naut-st-day-now", attr: { style: `left:${(frac * 100).toFixed(1)}%` } });
+    if (!d.file) {
+      rise(contentEl.createDiv({ cls: "naut-st-empty", text: t("modals.no_daily_note_for_today_tpl", { v0: d.dayKey }) }));
+    } else {
+      const C = d.C;
+      const tiles = rise(contentEl.createDiv({ cls: "naut-st-tiles" }));
+      const tile = (label, value, tone, tip) => {
+        const tl = tiles.createDiv({ cls: `naut-st-tile is-${tone}`, attr: tip ? { "aria-label": tip } : {} });
+        tl.createDiv({ cls: "naut-st-tile-v", text: value });
+        tl.createDiv({ cls: "naut-st-tile-l", text: label });
+      };
+      tile(t("modals.planned"), dur(C.demand), "neutral", t("modals.time_still_needed_for_unfinished"));
+      tile(
+        C.status.label,
+        dur(C.status.value),
+        C.status.key === "remaining" ? C.free > 0 ? "positive" : "neutral" : "warning",
+        C.status.key === "overload" ? t("modals.how_far_planned_work_exceeds") : C.status.key === "fragmented" ? t("modals.enough_time_in_total_but") : t("modals.time_still_free_after_everything")
+      );
+      tile(t("modals.free"), `${C.left}%`, C.tone, t("modals.spare_schedulable_time_for_the"));
+      rise(contentEl.createDiv({
+        cls: "naut-st-budget",
+        text: t("modals.schedulable_events_tpl", {
+          v0: C.burning === "available" ? "🔥 " : "",
+          v1: dur(C.available),
+          v2: dur(C.totalAvailable),
+          v3: C.burning === "events" ? "🔥 " : "",
+          v4: dur(C.fixed),
+          v5: dur(C.totalFixed)
+        })
+      }));
+      const sec = (title, n) => rise(contentEl.createDiv({ cls: "naut-st-sec" })).createSpan({ text: n != null ? `${title} ${n}` : title });
+      const row = (cls, left, label, right, item, prio = null) => {
+        const r = rise(contentEl.createDiv({ cls: `naut-st-row ${cls}` }));
+        r.createSpan({ cls: "naut-st-left", text: left });
+        const lb = r.createSpan({ cls: "naut-st-label" });
+        if (prio) appendPriorityBadge(lb, prio);
+        lb.appendText(label);
+        const rt = r.createSpan({ cls: "naut-st-right", text: right });
+        if (item) r.onclick = () => go(item);
+        return rt;
+      };
+      this.timers = [];
+      if (d.doing.length) sec(t("modals.doing"), d.doing.length);
+      for (const x of d.doing) {
+        const el = row("is-doing" + (x.auto ? " is-auto" : ""), "", short(x.item.label), "", x.item, x.item.priority);
+        if (x.since) this.timers.push(() => el.setText(elapsedText(Date.now() - x.since)));
+        else el.setText(x.spent >= 1 ? t("review.done_tpl", { v0: dur(x.spent) }) : t("modals.in_progress"));
+      }
+      const upcoming = [
+        ...d.events.map((e) => ({ at: Math.max(e.start, d.now), kind: "event", item: e, right: clockRange(e.start, e.end) })),
+        ...d.next.map((tk) => ({ at: tk.segments[tk.workedN][0], kind: tk.prio ? "prio" : "task", item: tk, right: tk.remaining < tk.dur - 1 ? t("modals.left_tpl", { v0: dur(tk.remaining) }) : dur(tk.dur) }))
+      ].sort((a, b) => a.at - b.at).slice(0, 6);
+      if (upcoming.length) sec(t("modals.up_next"));
+      for (const u of upcoming) {
+        const tone = resolveToneClass(u.item);
+        const cls = tone && tone !== `is-${u.kind}` ? `is-${u.kind} ${tone}` : `is-${u.kind}`;
+        row(cls, u.kind === "event" && u.item.start <= d.now ? t("modals.now") : clockDay(u.kind === "event" ? u.item.start : u.at), (u.item.paused ? "⏸ " : "") + short(u.item.label), u.right, u.item, u.item.priority);
+      }
+      if (d.over.length) row("is-over", "—", t("modals.won_t_fit_tpl", { v0: d.over.length, v1: d.over.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.over.length > 3 ? "…" : "" }), "", d.over[0]);
+      if (d.suspended.length) row("is-paused", "💤", t("modals.parked_tpl", { v0: d.suspended.length, v1: d.suspended.slice(0, 3).map((tk) => short(tk.label)).join(t("modals.list_sep")), v2: d.suspended.length > 3 ? "…" : "" }), "", d.suspended[0]);
+      if (!d.doing.length && !upcoming.length && !d.over.length) rise(contentEl.createDiv({ cls: "naut-st-empty", text: t("modals.nothing_else_scheduled_today") }));
+      sec(t("modals.today"));
+      const chips = rise(contentEl.createDiv({ cls: "naut-st-chips" }));
+      const chip = (text, cls = "") => chips.createSpan({ cls: `naut-st-chip ${cls}`, text });
+      chip(t("modals.done_open_tpl", { v0: d.done, v1: d.open }));
+      const hasDeck = Boolean(plugin.agentDeck?.());
+      if (d.review && d.review.comparedCount) chip(t("modals.off_by_tpl", { v0: signed(d.review.varianceMinutes) }), d.review.varianceMinutes > 0 ? "is-over" : "");
+      if (d.ai && !hasDeck) {
+        const c = chip(""), catalog = plugin._deckAgentCatalog || null;
+        for (const k of dayAgentKeys(d.ai)) if (d.ai.by?.[k]?.wall || !d.ai.by) {
+          const sw = c.createSpan({ cls: `naut-sw ${AI_AGENTS[k] ? `naut-bg-${k}` : ""}` });
+          if (!AI_AGENTS[k]) sw.style.background = aiAgentColor(k, catalog);
+        }
+        c.appendText(t("modals.agents_tok_tpl", { v0: dur(d.ai.wall), v1: fmtTok(d.ai.out) }));
+      }
+      if (d.games) chip(`🎮 ${dur(d.games)}`);
+    }
+    const bar = rise(contentEl.createDiv({ cls: "naut-st-btns" }));
+    const btn = (text, key, fn, cta) => {
+      const b = bar.createEl("button", { cls: cta ? "mod-cta" : "", text });
+      if (key) b.createSpan({ cls: "naut-kbd", text: key });
+      b.onclick = () => {
+        plugin.sound("tick");
+        this.close();
+        fn();
+      };
+    };
+    btn(t("modals.open_spiral"), plugin.hotkeyText("open"), () => plugin.activate(), true);
+    if (!plugin.agentDeck?.()) btn(t("modals.agent_sessions"), plugin.hotkeyText("doing-ai"), () => plugin.showDoingAi());
+    const tick = () => {
+      this.clockEl.setText(OB13.moment().format("HH:mm"));
+      for (const f of this.timers || []) f();
+    };
+    tick();
+    this.timer = window.setInterval(tick, 1e3);
+  }
+  onClose() {
+    window.clearInterval(this.timer);
+    this.contentEl.empty();
+  }
+};
+
+// src/ui/review/review-view.js
+var OB19 = __toESM(require("obsidian"), 1);
+
+// src/core/review-maturity.js
+function deriveHistoryStats(periodReview, historyStats) {
+  if (historyStats && Number.isFinite(Number(historyStats.activeDays))) {
+    const activeDays2 = Math.max(0, Number(historyStats.activeDays) || 0);
+    const aiActiveDays2 = Math.max(0, Number(historyStats.aiActiveDays) || 0);
+    const humanActiveDays2 = Math.max(0, Number(historyStats.humanActiveDays) || 0);
+    const spanDays = Math.max(activeDays2, Number(historyStats.spanDays) || 0);
+    return { activeDays: activeDays2, aiActiveDays: aiActiveDays2, humanActiveDays: humanActiveDays2, spanDays };
+  }
+  const daily = periodReview?.timeBudget?.daily || [];
+  let activeDays = 0;
+  let aiActiveDays = 0;
+  let humanActiveDays = 0;
+  for (const d of daily) {
+    const h = (d.mainline || 0) + (d.tasks || 0) + (d.events || 0) + (d.reviewCards || 0) + (d.games || 0);
+    const a = d.aiWall || 0;
+    if (h > 0) humanActiveDays++;
+    if (a > 0) aiActiveDays++;
+    if (h > 0 || a > 0) activeDays++;
+  }
+  if (!activeDays && (periodReview?.activeDays || 0) > 0) {
+    activeDays = periodReview.activeDays;
+  }
+  return { activeDays, aiActiveDays, humanActiveDays, spanDays: daily.length || periodReview?.daysCount || 0 };
+}
+function buildGates(review, hist, opts) {
+  const e = review?.estimate || {};
+  const tb = review?.timeBudget || {};
+  const ha = review?.humanAi || {};
+  const fr = review?.rhythm?.fragmentation || {};
+  const ai = review?.agentInsights || {};
+  const al = ai.alignment || {};
+  const hourly = review?.rhythm?.hourly || [];
+  const weeklyTrend = review?.weeklyTrend || [];
+  const totalSessions = Number(al.totalSessions) || 0;
+  const aiWall = Number(tb.aiWall) || 0;
+  const estN = Number(e.n) || 0;
+  const trendN = weeklyTrend.length;
+  const maxCatN = (e.byCat || []).reduce((mx, c) => Math.max(mx, Number(c.n) || 0), 0);
+  const focusEvents = Math.max(Number(fr.totalSegs) || 0, (Number(fr.pomoDoneCount) || 0) + (Number(fr.pomoInterruptedCount) || 0));
+  const periodActiveDays = Math.max(0, Number(review?.activeDays) || 0);
+  const recordedTotal = Number(tb.recordedTotal) || 0;
+  const recordedPerDay = periodActiveDays > 0 ? recordedTotal / periodActiveDays : 0;
+  const humanMin = Number(ha.humanMin) || 0;
+  const aiWallTotal = Number(ha.aiWallTotal) || 0;
+  const activeHours = hourly.filter((h) => (h.workMin || 0) > 0 || (h.aiMin || 0) > 0).length;
+  const streamAllowed = opts.streamAllowed !== false;
+  const streamReady = streamAllowed && hist.activeDays >= 7 && (hist.aiActiveDays >= 3 || hist.humanActiveDays >= 7);
+  return {
+    ai: {
+      ready: totalSessions >= 2 || aiWall >= 15,
+      reason: totalSessions >= 2 || aiWall >= 15 ? "ok" : "low_ai",
+      current: Math.max(totalSessions, aiWall >= 15 ? 2 : 0),
+      target: 2
+    },
+    estimate: {
+      ready: estN >= 3,
+      partial: estN >= 1 && estN <= 2,
+      reason: estN >= 3 ? "ok" : estN > 0 ? "partial" : "none",
+      current: estN,
+      target: 3
+    },
+    estimateTrend: {
+      ready: trendN >= 2,
+      reason: trendN >= 2 ? "ok" : "few_weeks",
+      current: trendN,
+      target: 2
+    },
+    categoryCal: {
+      ready: maxCatN >= 2,
+      reason: maxCatN >= 2 ? "ok" : "few_cat_samples",
+      current: maxCatN,
+      target: 2
+    },
+    focus: {
+      ready: focusEvents >= 2,
+      reason: focusEvents >= 2 ? "ok" : "few_focus_segs",
+      current: focusEvents,
+      target: 2
+    },
+    unrecordedGap: {
+      ready: periodActiveDays > 0 && recordedPerDay >= 120,
+      reason: periodActiveDays > 0 && recordedPerDay >= 120 ? "ok" : "sparse_daily",
+      current: Math.round(recordedPerDay),
+      target: 120
+    },
+    leverage: {
+      ready: humanMin >= 30 && aiWallTotal >= 15,
+      reason: humanMin >= 30 && aiWallTotal >= 15 ? "ok" : "single_track",
+      current: Math.min(humanMin, aiWallTotal * 2),
+      target: 30
+    },
+    rhythm24h: {
+      ready: activeHours >= 3 && recordedTotal >= 30,
+      reason: activeHours >= 3 && recordedTotal >= 30 ? "ok" : "few_hours",
+      current: activeHours,
+      target: 3
+    },
+    streamHero: {
+      ready: streamReady,
+      reason: !streamAllowed ? "locked" : streamReady ? "ok" : "few_days",
+      current: hist.activeDays,
+      target: 7
+    }
+  };
+}
+function buildHeadlineMetrics(review, hist, gates) {
+  const e = review?.estimate || {};
+  const tb = review?.timeBudget || {};
+  const f = review?.fulfillment || {};
+  const ha = review?.humanAi || {};
+  const fr = review?.rhythm?.fragmentation || {};
+  const ai = review?.agentInsights || {};
+  const al = ai.alignment || {};
+  const totalDone = (f.plannedDone || 0) + (f.unplannedDone || 0);
+  const metrics = [];
+  if (gates.ai.ready) {
+    const namedProjs = (ai.projects || []).filter((p) => p.key !== AI_PROJ_OTHER_KEY);
+    const projCount = namedProjs.length || (ai.projects || []).length;
+    if (projCount > 0) {
+      metrics.push({
+        id: "ai_projects",
+        kind: "ai",
+        labelKey: "reviewView.kpi_ai_projects",
+        valueText: String(projCount),
+        subText: namedProjs[0]?.name || t("reviewView.kpi_sessions_tpl", { v0: al.totalSessions || 0 }),
+        source: "ai"
+      });
+    }
+    const aiOutMin = (ha.aiAgentTotal || 0) > 0 ? ha.aiAgentTotal : ha.aiWallTotal || 0;
+    if (aiOutMin > 0) {
+      metrics.push({
+        id: "ai_output",
+        kind: "ai",
+        labelKey: "reviewView.kpi_ai_output",
+        valueText: dur(aiOutMin),
+        subText: t("reviewView.kpi_ai_output_sub_tpl", {
+          v0: dur(ha.aiWallTotal || 0),
+          v1: fmtTok(ha.aiTokensTotal || 0)
+        }),
+        source: "ai"
+      });
+    }
+    if ((al.totalAgentMin || 0) > 0) {
+      const alignedMin = (al.mainline?.agentMin || 0) + (al.planned?.agentMin || 0);
+      const hasManualPlan = alignedMin > 0 || (al.alignedMin || 0) > 0;
+      const journaledPct = Math.round((al.journaledRate ?? al.alignedRate ?? 0) * 100);
+      const unlinkedPct = Math.max(0, 100 - journaledPct);
+      const alignedPct = Math.round((al.alignedRate || 0) * 100);
+      const shownPct = hasManualPlan ? alignedPct : journaledPct;
+      metrics.push({
+        id: "ai_alignment",
+        kind: "alignment",
+        labelKey: hasManualPlan ? "reviewView.kpi_plan_alignment" : "reviewView.kpi_journal_coverage",
+        valueText: `${shownPct}%`,
+        subText: hasManualPlan ? t("reviewView.kpi_alignment_sub_tpl", { v0: Math.round((al.mainlineRate || 0) * 100), v1: unlinkedPct }) : t("reviewView.kpi_journal_cov_sub_tpl", { v0: journaledPct, v1: unlinkedPct }),
+        tone: shownPct < 45 ? "is-warn" : shownPct >= 75 ? "is-ok" : "",
+        source: "hybrid"
+      });
+    }
+    if (gates.leverage.ready) {
+      metrics.push({
+        id: "leverage",
+        kind: "leverage",
+        labelKey: "reviewView.kpi_human_ai_leverage",
+        valueText: `×${(ha.leverageRatio || 0).toFixed(1)}`,
+        subText: t("reviewView.kpi_leverage_sub_tpl", { v0: dur(ha.humanMin || 0), v1: dur(ha.aiWallTotal || 0) }),
+        source: "hybrid"
+      });
+    } else if ((ai.concurrency?.maxConcurrent || 0) >= 2) {
+      metrics.push({
+        id: "peak_concurrency",
+        kind: "concurrency",
+        labelKey: "reviewView.kpi_peak_concurrency",
+        valueText: t("reviewView.kpi_peak_val_tpl", { v0: ai.concurrency.maxConcurrent }),
+        subText: t("reviewView.kpi_concurrent_sub_tpl", { v0: dur(ai.concurrency.concurrentMin || 0) }),
+        source: "ai"
+      });
+    } else if ((f.mainTotal || 0) > 0 || (f.plannedTotal || 0) > 0) {
+      const rate = f.mainTotal ? f.mainRate : f.plannedRate;
+      metrics.push({
+        id: "fulfillment",
+        kind: "fulfillment",
+        labelKey: "reviewView.mainline_fulfillment",
+        valueText: `${Math.round((rate || 0) * 100)}%`,
+        subText: t("reviewView.kpi_fulfillment_sub_tpl", { v0: f.mainDone || 0, v1: f.mainTotal || 0, v2: f.plannedDone || 0, v3: f.plannedTotal || 0 }),
+        tone: (f.stalledCount || 0) > 0 ? "is-warn" : "",
+        source: "human"
+      });
+    }
+  } else {
+    if ((f.mainTotal || 0) > 0 || (f.plannedTotal || 0) > 0) {
+      const rate = f.mainTotal ? f.mainRate : f.plannedRate;
+      metrics.push({
+        id: "fulfillment",
+        kind: "fulfillment",
+        labelKey: "reviewView.mainline_fulfillment",
+        valueText: `${Math.round((rate || 0) * 100)}%`,
+        subText: t("reviewView.kpi_fulfillment_sub_tpl", { v0: f.mainDone || 0, v1: f.mainTotal || 0, v2: f.plannedDone || 0, v3: f.plannedTotal || 0 }),
+        tone: (f.stalledCount || 0) > 0 ? "is-warn" : "",
+        source: "human"
+      });
+    } else if (totalDone > 0) {
+      metrics.push({
+        id: "done_count",
+        kind: "fulfillment",
+        labelKey: "reviewView.kpi_done_tasks",
+        valueText: t("reviewView.kpi_done_val_tpl", { v0: totalDone }),
+        subText: t("reviewView.kpi_active_days_sub_tpl", { v0: Math.max(1, review?.activeDays || hist.activeDays) }),
+        source: "human"
+      });
+    }
+    const investedMin = (ha.humanMin || 0) > 0 ? ha.humanMin : tb.recordedTotal || 0;
+    if (investedMin > 0) {
+      metrics.push({
+        id: "human_invested",
+        kind: "focus",
+        labelKey: "reviewView.kpi_recorded_focus",
+        valueText: dur(investedMin),
+        subText: t("reviewView.kpi_recorded_sub_tpl", { v0: dur(tb.mainline || 0), v1: dur(tb.events || 0) }),
+        source: "human"
+      });
+    }
+    if (gates.focus.ready && (fr.avgSegMin || 0) > 0) {
+      metrics.push({
+        id: "focus_block",
+        kind: "focus",
+        labelKey: "reviewView.kpi_avg_focus_block",
+        valueText: dur(fr.avgSegMin),
+        subText: t("reviewView.avg_block_pomo_events_d_tpl", {
+          v0: fr.pomoDoneCount || 0,
+          v1: fr.pomoInterruptedCount || 0,
+          v2: (fr.avgEventsPerDay || 0).toFixed(1)
+        }),
+        tone: (fr.pomoInterruptRate || 0) > 0.35 ? "is-warn" : "",
+        source: "human"
+      });
+    }
+    if (gates.estimate.ready) {
+      metrics.push({
+        id: "estimate_ratio",
+        kind: "estimate",
+        labelKey: "review.estimate_accuracy",
+        valueText: `×${(e.ratio || 1).toFixed(2)}`,
+        subText: t("reviewView.tasks_close_med_tpl", { v0: e.n || 0, v1: e.close || 0, v2: (e.median || 1).toFixed(1) }),
+        tone: e.ratio > 1.2 ? "is-warn" : e.ratio <= 1.1 ? "is-ok" : "",
+        source: "human"
+      });
+    }
+  }
+  if (metrics.length < 2) {
+    if (!metrics.some((m) => m.id === "done_count") && totalDone > 0) {
+      metrics.push({
+        id: "done_count",
+        kind: "fulfillment",
+        labelKey: "reviewView.kpi_done_tasks",
+        valueText: t("reviewView.kpi_done_val_tpl", { v0: totalDone }),
+        subText: t("reviewView.kpi_active_days_sub_tpl", { v0: Math.max(1, review?.activeDays || hist.activeDays) }),
+        source: "human"
+      });
+    }
+  }
+  if (metrics.length < 2) {
+    metrics.push({
+      id: "active_days",
+      kind: "activity",
+      labelKey: "reviewView.kpi_active_days",
+      valueText: t("reviewView.d_tpl", { v0: Math.max(hist.activeDays, review?.activeDays || 0) }),
+      subText: t("reviewView.kpi_period_days_sub_tpl", { v0: review?.daysCount || 1 }),
+      source: gates.ai.ready ? "hybrid" : "human"
+    });
+  }
+  return metrics.slice(0, 4);
+}
+function buildActionSignals(review, gates) {
+  const f = review?.fulfillment || {};
+  const ai = review?.agentInsights || {};
+  const al = ai.alignment || {};
+  const e = review?.estimate || {};
+  const signals = [];
+  const mainRoll = (f.rollovers || []).find((r) => !r.done && r.isMain) || (f.rollovers || []).find((r) => !r.done && r.daysSeen >= 3);
+  if (mainRoll) {
+    signals.push({
+      id: `rollover:${mainRoll.key}`,
+      kind: "rollover",
+      severity: mainRoll.isMain ? "warn" : "info",
+      title: mainRoll.label,
+      meta: t("reviewView.sig_rollover_tpl", { v0: mainRoll.daysSeen, v1: mainRoll.latestDay || "" }),
+      jump: mainRoll.path ? { type: "file", path: mainRoll.path, line: mainRoll.line ?? 0 } : null
+    });
+  }
+  if (gates.ai.ready) {
+    const mismatch = findPriorityInvestmentMismatch(ai.projects || [], ai.deckProjects || []);
+    if (mismatch) {
+      const ng = mismatch.neglected;
+      signals.push({
+        id: `priority_gap:${ng.name}`,
+        kind: "priority_gap",
+        severity: "warn",
+        title: t("reviewView.sig_priority_gap_title_tpl", { v0: ng.name }),
+        meta: t("reviewView.sig_priority_gap_meta_tpl", {
+          v0: ng.priority || t("reviewView.pinned_lbl"),
+          v1: dur(ng.agentMin),
+          v2: Math.round(mismatch.unprioritizedShare * 100),
+          v3: dur(mismatch.unprioritizedMin)
+        }),
+        jump: {
+          type: "project_board",
+          project: ng.name,
+          cwd: ng.cwd || "",
+          notePath: ng.notePath || "",
+          viewMode: ng.hasLiveBlocker ? "decision" : "board"
+        }
+      });
+    } else if (review?.mode !== "day" && ai.cooledProjects?.length) {
+      const cp = ai.cooledProjects[0];
+      signals.push({
+        id: `cooled:${cp.name}`,
+        kind: "cooled_project",
+        severity: "info",
+        title: t("reviewView.sig_cooled_title_tpl", { v0: cp.name }),
+        meta: t("reviewView.sig_cooled_meta_tpl", { v0: dur(cp.prevMin), v1: dur(cp.agentMin || 0) }),
+        jump: {
+          type: "overview_stream",
+          project: cp.name,
+          cwd: cp.cwd || "",
+          notePath: cp.notePath || "",
+          viewMode: cp.hasLiveBlocker ? "decision" : "board"
+        }
+      });
+    }
+    const crossTh = (ai.crossDayThreads || []).find((th) => th && (th.daysCount >= 2 || th.totalTurns >= 20 && th.totalMin >= 45));
+    if (crossTh) {
+      signals.push({
+        id: `crossday:${crossTh.sid}`,
+        kind: "cross_day_thread",
+        severity: crossTh.err || crossTh.limit ? "warn" : "info",
+        title: crossTh.title || crossTh.project,
+        meta: t("reviewView.sig_crossday_meta_tpl", {
+          v0: crossTh.daysCount,
+          v1: crossTh.totalTurns,
+          v2: dur(crossTh.totalMin),
+          v3: crossTh.project || "—"
+        }),
+        jump: crossTh.sid ? { type: "session", sid: crossTh.sid, agent: crossTh.agent } : null
+      });
+    }
+    const drift = (al.topDriftDirs || []).find((d) => d.dir && d.dir !== "?" && d.dir !== "~" && (d.agentMin || 0) >= 15);
+    if (drift) {
+      const dProj = (ai.deckProjects || []).find((p) => looseProjKey(p.name) === looseProjKey(drift.dir));
+      signals.push({
+        id: `drift:${drift.dir}`,
+        kind: "drift",
+        severity: "warn",
+        title: drift.dir,
+        meta: t("reviewView.sig_drift_tpl", { v0: dur(drift.agentMin), v1: drift.sessions || 1 }),
+        jump: {
+          type: "overview_stream",
+          project: drift.dir,
+          cwd: dProj?.cwd || "",
+          notePath: dProj?.notePath || "",
+          viewMode: dProj?.hasLiveBlocker ? "decision" : "board"
+        }
+      });
+    }
+    const fTask = ai.friction?.tasks?.[0];
+    const fSess = (ai.friction?.highTurnUnlinked || []).find((s) => s && s.sid !== crossTh?.sid) || null;
+    if (fTask) {
+      signals.push({
+        id: `friction:${fTask.day}:${fTask.label}`,
+        kind: "friction",
+        severity: "warn",
+        title: cleanLabel(fTask.label).replace(/^🤖\s*/, "") || fTask.label,
+        meta: t("reviewView.sig_friction_task_tpl", {
+          v0: fTask.aiTurns || 0,
+          v1: fTask.aiSessions || 1,
+          v2: dur(fTask.actual || 0)
+        }),
+        jump: fTask.path ? { type: "file", path: fTask.path, line: fTask.line ?? 0 } : null
+      });
+    } else if (fSess) {
+      signals.push({
+        id: `friction_sess:${fSess.sid}`,
+        kind: "friction",
+        severity: "info",
+        title: fSess.title || fSess.dir,
+        meta: t("reviewView.t_tpl", { v0: fSess.turns || 0, v1: dur(fSess.agentMin || 0) }),
+        jump: fSess.sid ? { type: "session", sid: fSess.sid, agent: fSess.agent } : null
+      });
+    }
+    if (signals.length < 3 && (ai.switching?.maxProjectsDay?.count || 0) >= 4 && (ai.switching?.avgProjectsPerDay || 0) >= 3) {
+      signals.push({
+        id: "switching",
+        kind: "project_switching",
+        severity: "info",
+        title: t("reviewView.sig_switching_title"),
+        meta: t("reviewView.sig_switching_meta_tpl", {
+          v0: ai.switching.avgProjectsPerDay,
+          v1: ai.switching.maxProjectsDay.count,
+          v2: String(ai.switching.maxProjectsDay.dateStr || "").slice(5)
+        }),
+        jump: { type: "overview_stream" }
+      });
+    }
+  }
+  if (signals.length < 2 && gates.estimate.ready && e.worstOver?.length) {
+    const topOver = e.worstOver[0];
+    signals.push({
+      id: `over:${topOver.reasonKey || topOver.label}`,
+      kind: "estimate",
+      severity: "info",
+      title: topOver.label,
+      meta: t("reviewView.sig_overrun_tpl", { v0: dur(topOver.est), v1: dur(topOver.actual) }),
+      jump: topOver.path ? { type: "file", path: topOver.path, line: topOver.line ?? 0 } : null
+    });
+  }
+  return signals.slice(0, 3);
+}
+function buildUnlockHints(gates, stage, hist, opts) {
+  const hints = [];
+  if (!gates.streamHero.ready && opts.streamAllowed !== false) {
+    const remDays = Math.max(0, 7 - hist.activeDays);
+    const remTrack = hist.activeDays >= 7 ? Math.max(1, Math.min(Math.max(0, 3 - hist.aiActiveDays), Math.max(0, 7 - hist.humanActiveDays))) : remDays;
+    const rem = Math.max(1, remTrack);
+    hints.push({
+      id: "streamHero",
+      textKey: "reviewView.unlock_stream_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 7
+    });
+  }
+  if (!gates.estimate.ready) {
+    const rem = Math.max(1, 3 - gates.estimate.current);
+    hints.push({
+      id: "estimate",
+      textKey: "reviewView.unlock_estimate_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 3
+    });
+  } else if (!gates.estimateTrend.ready) {
+    const rem = Math.max(1, 2 - gates.estimateTrend.current);
+    hints.push({
+      id: "estimateTrend",
+      textKey: "reviewView.unlock_trend_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 2
+    });
+  }
+  if (!gates.rhythm24h.ready && stage === "seed") {
+    const rem = Math.max(1, 3 - gates.rhythm24h.current);
+    hints.push({
+      id: "rhythm24h",
+      textKey: "reviewView.unlock_rhythm_tpl",
+      params: { v0: rem },
+      remaining: rem,
+      target: 3
+    });
+  }
+  hints.sort((a, b) => a.remaining / a.target - b.remaining / b.target);
+  return hints.slice(0, 3);
+}
+function assessReviewMaturity(periodReview, historyStats = null, opts = {}) {
+  const hist = deriveHistoryStats(periodReview, historyStats);
+  const isFullOverride = opts.displayMode === "full";
+  const stage = hist.activeDays <= 3 ? "seed" : hist.activeDays <= 13 ? "sprout" : "mature";
+  const gates = buildGates(periodReview, hist, opts);
+  const f = periodReview?.fulfillment || {};
+  const ha = periodReview?.humanAi || {};
+  const tb = periodReview?.timeBudget || {};
+  const ai = periodReview?.agentInsights || {};
+  const e = periodReview?.estimate || {};
+  let profile = "minimal";
+  if (stage === "seed") {
+    if (gates.ai.ready && gates.leverage.ready) profile = "hybrid";
+    else if (gates.ai.ready) profile = "ai";
+    else if (gates.estimate.ready) profile = "human";
+  } else if (gates.ai.ready && (gates.leverage.ready || gates.estimate.ready || (ha.humanMin || 0) >= 30)) {
+    profile = "hybrid";
+  } else if (gates.ai.ready) {
+    profile = "ai";
+  } else if (gates.estimate.ready || gates.focus.ready || (ha.humanMin || 0) >= 30 || (tb.recordedTotal || 0) > 0 || (f.plannedDone || 0) > 0 || (f.unplannedDone || 0) > 0) {
+    profile = "human";
+  }
+  const allowTrend = opts.showTrend !== false;
+  const allowRhythm = opts.showRhythm !== false;
+  const allowAiSynergy = opts.showAiSynergy !== false;
+  const hasAiHeroData = (ai.projects || []).length > 0 || (ai.alignment?.totalAgentMin || 0) > 0;
+  const hasHumanHeroData = (tb.recordedTotal || 0) > 0 || isFullOverride && (tb.spanTotal || 0) > 0;
+  const projectAlignment = gates.ai.ready && hasAiHeroData || !gates.ai.ready && hasHumanHeroData ? "hero" : isFullOverride && ai.hasData ? "hero" : "hidden";
+  const hasEstData = (e.n || 0) > 0 || (e.worstOver || []).length > 0 || (e.worstUnder || []).length > 0 || allowTrend && (periodReview?.weeklyTrend || []).length >= 2 || (e.byCat || []).length > 0;
+  const manualEstimate = gates.estimate.ready || gates.estimate.partial || isFullOverride && hasEstData ? "drawer" : "hidden";
+  const unlockHints = buildUnlockHints(gates, stage, hist, opts);
+  const defaultOverviewView = gates.streamHero.ready && (stage === "mature" || hist.aiActiveDays >= 3) ? "stream" : "dial";
+  return {
+    stage,
+    profile,
+    isFullOverride,
+    gates,
+    modules: {
+      headline: "hero",
+      projectAlignment,
+      actionSignals: "primary",
+      aiSynergy: allowAiSynergy && (gates.ai.ready || isFullOverride && Boolean(ai.hasData)) ? "drawer" : "hidden",
+      rhythm24h: allowRhythm && (gates.rhythm24h.ready || gates.focus.ready || isFullOverride && ((tb.recordedTotal || 0) > 0 || (tb.unrecorded || 0) > 0)) ? "drawer" : "hidden",
+      manualEstimate,
+      rollovers: (f.rollovers || []).length > 0 ? "drawer" : "hidden",
+      unlockStrip: !isFullOverride && unlockHints.length > 0 ? "visible" : "hidden"
+    },
+    headlineMetrics: buildHeadlineMetrics(periodReview, hist, gates),
+    actionSignals: buildActionSignals(periodReview, gates),
+    unlockHints,
+    defaultOverviewView
+  };
+}
+function assessOverviewDefaultView(days = [], { streamAllowed = true } = {}) {
+  let activeDays = 0;
+  let aiActiveDays = 0;
+  let humanActiveDays = 0;
+  let hasStreamData = false;
+  for (const d of days || []) {
+    if (!d) continue;
+    const hasHuman = (d.humanMin || 0) > 0 || (d.doneN || 0) > 0 || (d.segs || []).some((s) => s.k !== "ai");
+    const hasAi = (d.aiMin || 0) > 0 || (d.ai || []).length > 0 || (d.aiProj || []).length > 0 || Object.values(d.aiModels || {}).some((v) => Number(v) > 0) || Object.values(d.aiAgents || {}).some((v) => Number(v) > 0);
+    if (hasHuman) humanActiveDays++;
+    if (hasAi) aiActiveDays++;
+    if (hasHuman || hasAi || d.has) activeDays++;
+    if (hasAi || (d.segs || []).some((s) => s.b > s.a)) hasStreamData = true;
+  }
+  const stage = activeDays <= 3 ? "seed" : activeDays <= 13 ? "sprout" : "mature";
+  const streamReady = streamAllowed !== false && activeDays >= 7 && (aiActiveDays >= 3 || humanActiveDays >= 7) && hasStreamData;
+  const defaultView = streamReady && (stage === "mature" || aiActiveDays >= 3) ? "stream" : "dial";
+  return {
+    stage,
+    defaultView,
+    historyStats: { activeDays, aiActiveDays, humanActiveDays, spanDays: (days || []).length }
+  };
+}
+
+// src/ui/modals/agent-deck-modal.js
+var OB14 = __toESM(require("obsidian"), 1);
+function formatCopy(status, projectName = "") {
+  const minV = status?.minVersion || AGENT_DECK_MIN_REVIEW_VERSION;
+  const verSuffix = status?.version ? ` v${status.version}` : "";
+  if (status?.status === "disabled") {
+    return {
+      badge: t("deckPrompt.badge_disabled"),
+      title: t("deckPrompt.title_disabled"),
+      sub: t("deckPrompt.sub_disabled_tpl", { v0: verSuffix, v1: minV }),
+      installHeading: t("deckPrompt.install_heading_enable"),
+      installStep: t("deckPrompt.install_step_enable_tpl", { v0: minV }),
+      primaryLabel: t("deckPrompt.btn_open_market_update")
+    };
+  }
+  if (status?.status === "outdated") {
+    return {
+      badge: status.version ? t("deckPrompt.badge_outdated_tpl", { v0: status.version, v1: minV }) : t("deckPrompt.badge_outdated_generic_tpl", { v0: minV }),
+      title: t("deckPrompt.title_outdated_tpl", { v0: minV }),
+      sub: projectName ? t("deckPrompt.sub_outdated_proj_tpl", { v0: verSuffix, v1: minV, v2: projectName }) : t("deckPrompt.sub_outdated_tpl", { v0: verSuffix, v1: minV }),
+      installHeading: t("deckPrompt.install_heading_update"),
+      installStep: t("deckPrompt.install_step_update_tpl", { v0: minV }),
+      primaryLabel: t("deckPrompt.btn_open_market_update")
+    };
+  }
+  return {
+    badge: t("deckPrompt.badge_not_installed"),
+    title: t("deckPrompt.title_not_installed"),
+    sub: projectName ? t("deckPrompt.sub_not_installed_proj_tpl", { v0: projectName }) : t("deckPrompt.sub_not_installed"),
+    installHeading: t("deckPrompt.install_heading_install"),
+    installStep: t("deckPrompt.install_step_install"),
+    primaryLabel: t("deckPrompt.btn_open_market_install")
+  };
+}
+var BaseModal = OB14.Modal || class {
+};
+var AgentDeckCompanionModal = class extends BaseModal {
+  constructor(app, plugin, { status = null, feature = "project_board", projectName = "", onFallbackOpen = null } = {}) {
+    super(app);
+    this.plugin = plugin;
+    this.deckStatus = status || resolveReviewDeckStatus(plugin, feature);
+    this.feature = feature;
+    this.projectName = String(projectName || "").trim();
+    this.onFallbackOpen = typeof onFallbackOpen === "function" ? onFallbackOpen : null;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.empty();
+    this.modalEl?.addClass?.("naut-deck-modal");
+    const openUrl = (url) => (this.plugin?.host || defaultHost).openExternalUrl(url);
+    const copy = formatCopy(this.deckStatus, this.projectName);
+    const st = this.deckStatus?.status || "not_installed";
+    contentEl.createSpan({ cls: "naut-pro-badge is-locked", text: copy.badge });
+    contentEl.createDiv({ cls: "naut-fm-title", text: copy.title });
+    contentEl.createDiv({ cls: "naut-fm-sub", text: copy.sub });
+    const featCard = contentEl.createDiv({ cls: "naut-pro-card naut-deck-card" });
+    featCard.createDiv({ cls: "naut-deck-sec-h", text: t("deckPrompt.features_heading") });
+    const list = featCard.createEl("ul", { cls: "naut-deck-list" });
+    for (const k of ["deckPrompt.feat_board", "deckPrompt.feat_snapshot", "deckPrompt.feat_tracking"]) {
+      list.createEl("li", { text: t(k) });
+    }
+    const guide = contentEl.createDiv({ cls: "naut-deck-install" });
+    guide.createDiv({ cls: "naut-deck-sec-h", text: copy.installHeading });
+    guide.createDiv({ cls: "naut-jsetup-why", text: copy.installStep });
+    const linkBox = guide.createDiv({ cls: "naut-deck-link-box" });
+    linkBox.createDiv({ cls: "naut-deck-link-lbl", text: t("deckPrompt.community_link_label") });
+    const linkRow = linkBox.createDiv({ cls: "naut-deck-link-row" });
+    const commLink = linkRow.createEl("a", {
+      cls: "naut-deck-link",
+      text: AGENT_DECK_COMMUNITY_URL,
+      attr: { href: AGENT_DECK_COMMUNITY_URL, target: "_blank", rel: "noopener" }
+    });
+    commLink.onclick = (e) => {
+      e?.preventDefault?.();
+      openUrl(AGENT_DECK_COMMUNITY_URL);
+    };
+    const ghLink = linkRow.createEl("a", {
+      cls: "naut-deck-link is-sub",
+      text: t("deckPrompt.github_releases_link"),
+      attr: { href: AGENT_DECK_RELEASES_URL, target: "_blank", rel: "noopener" }
+    });
+    ghLink.onclick = (e) => {
+      e?.preventDefault?.();
+      openUrl(AGENT_DECK_RELEASES_URL);
+    };
+    const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
+    const hasSettingsTab = typeof this.app?.setting?.openTabById === "function";
+    const openCommunitySettings = () => {
+      this.app?.setting?.open?.();
+      this.app?.setting?.openTabById?.("community-plugins");
+      this.close();
+    };
+    if (st === "disabled" && hasSettingsTab) {
+      const enBtn = actions.createEl("button", {
+        cls: "mod-cta",
+        text: t("deckPrompt.btn_open_community_settings"),
+        attr: { type: "button" }
+      });
+      enBtn.onclick = openCommunitySettings;
+    } else {
+      const marketBtn = actions.createEl("button", {
+        cls: "mod-cta",
+        text: copy.primaryLabel,
+        attr: { type: "button" }
+      });
+      marketBtn.onclick = () => openUrl(AGENT_DECK_OBSIDIAN_URI);
+      if (hasSettingsTab) {
+        const cfgBtn = actions.createEl("button", {
+          text: t("deckPrompt.btn_open_community_settings"),
+          attr: { type: "button" }
+        });
+        cfgBtn.onclick = openCommunitySettings;
+      }
+    }
+    if (st === "outdated" && this.onFallbackOpen) {
+      const fbBtn = actions.createEl("button", {
+        text: t("deckPrompt.btn_open_anyway"),
+        attr: { type: "button" }
+      });
+      fbBtn.onclick = () => {
+        this.close();
+        this.onFallbackOpen();
+      };
+    }
+    const spacer = actions.createDiv({ cls: "naut-pro-spacer" });
+    spacer.setAttr("aria-hidden", "true");
+    const closeBtn = actions.createEl("button", { text: t("deckPrompt.btn_later"), attr: { type: "button" } });
+    closeBtn.onclick = () => this.close();
+  }
+};
+function resolveReviewDeckStatus(plugin, feature = "project_board") {
+  if (typeof plugin?.agentDeckBridge?.getCompanionStatus === "function") {
+    return plugin.agentDeckBridge.getCompanionStatus(feature);
+  }
+  const rawPlugin = plugin?.agentDeck?.() || null;
+  const manifest = plugin?.app?.plugins?.manifests?.[AGENT_DECK_PLUGIN_ID] || null;
+  return assessAgentDeckReviewReadiness({ rawPlugin, manifest, requiredFeature: feature });
+}
+function openAgentDeckBoardOrPrompt(plugin, opts = {}) {
+  const status = resolveReviewDeckStatus(plugin, "project_board");
+  const runOpen = () => plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts) || plugin?.agentDeck?.()?.openProjectTaskBoard?.(opts) || false;
+  if (status.ready) return Boolean(runOpen());
+  new AgentDeckCompanionModal(plugin?.app, plugin, {
+    status,
+    feature: "project_board",
+    projectName: opts?.project || "",
+    onFallbackOpen: status.canFallbackOpen ? runOpen : null
+  }).open();
+  return false;
+}
+function openAgentDeckDashboardOrPrompt(plugin) {
+  const status = resolveReviewDeckStatus(plugin, "dashboard");
+  const runOpen = () => {
+    const fn = plugin?.agentDeck?.()?.activateDashboard;
+    if (typeof fn !== "function") return false;
+    fn.call(plugin.agentDeck());
+    return true;
+  };
+  if (status.ready) return runOpen();
+  new AgentDeckCompanionModal(plugin?.app, plugin, {
+    status,
+    feature: "dashboard",
+    onFallbackOpen: status.canFallbackOpen ? runOpen : null
+  }).open();
+  return false;
+}
+
+// src/ui/overview/panel.js
+var OB18 = __toESM(require("obsidian"), 1);
+
+// src/core/overview-analysis.js
+var OVERVIEW_META_VERSION = 1;
+var DEFAULT_OVERVIEW_META = {
+  v: OVERVIEW_META_VERSION,
+  notes: {},
+  ratings: {},
+  phases: {},
+  ctx: [],
+  exps: [],
+  goals: {}
+};
+var mad = (xs, med) => median(xs.map((x) => Math.abs(x - med)));
+function normalizeOverviewMeta(raw) {
+  const s = raw && typeof raw === "object" ? raw : {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? { ...v } : {};
+  const ctx = Array.isArray(s.ctx) ? s.ctx.filter((c) => c && typeof c.from === "string" && typeof c.to === "string" && typeof c.label === "string").map((c) => ({ from: c.from, to: c.to, label: c.label })) : [];
+  const exps = Array.isArray(s.exps) ? s.exps.filter((e) => e && typeof e.date === "string" && typeof e.text === "string").map((e) => ({ date: e.date, text: e.text })).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const ratings = {};
+  for (const [k, v] of Object.entries(obj(s.ratings))) {
+    const n = Math.round(Number(v));
+    if (n >= 1 && n <= 5) ratings[k] = n;
+  }
+  const notes = {};
+  for (const [k, v] of Object.entries(obj(s.notes))) {
+    if (typeof v === "string" && v.trim()) notes[k] = v.trim();
+  }
+  const phases = {};
+  for (const [k, v] of Object.entries(obj(s.phases))) {
+    if (typeof v === "string" && v.trim()) phases[k] = v.trim();
+  }
+  const goals = {};
+  for (const k of ["start", "end", "mainFrom", "mainTo"]) {
+    const v = s.goals?.[k];
+    if (typeof v === "string" && /^\d{1,2}:\d{2}$/.test(v.trim())) goals[k] = v.trim();
+  }
+  return { v: OVERVIEW_META_VERSION, notes, ratings, phases, ctx, exps, goals };
+}
+function parseGoalMin(val, cfg = DEFAULTS) {
+  if (!val) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(val).trim());
+  if (!m) return null;
+  const h = +m[1], min = +m[2];
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  return normalize(h * 60 + min, cfg);
+}
+function anomaliesOf(days = [], todayStr = "") {
+  const out = /* @__PURE__ */ new Map();
+  const base = days.filter((d) => d.first != null);
+  if (base.length < 6) return out;
+  const stat = (key) => {
+    const xs = base.map((d) => d[key]);
+    const m = median(xs);
+    return { m, s: Math.max(1, (mad(xs, m) ?? 0) * 1.4826) };
+  };
+  const volBase = days.filter((d) => d.cover === "seg");
+  const F = stat("first");
+  const L = stat("last");
+  const V = volBase.length >= 6 ? { m: median(volBase.map((d) => d.vol)) } : null;
+  for (const d of days) {
+    if (d.date === todayStr) continue;
+    const why = [];
+    if (d.first != null && Math.abs(d.first - F.m) > Math.max(150, 2.5 * F.s)) {
+      why.push(t(d.first > F.m ? "overview.anom_start_late_tpl" : "overview.anom_start_early_tpl", {
+        v0: clock(d.first),
+        v1: dur(Math.abs(d.first - F.m))
+      }));
+    }
+    if (d.last != null && Math.abs(d.last - L.m) > Math.max(150, 2.5 * L.s)) {
+      why.push(t(d.last > L.m ? "overview.anom_end_late_tpl" : "overview.anom_end_early_tpl", {
+        v0: clock(d.last),
+        v1: dur(Math.abs(d.last - L.m))
+      }));
+    }
+    if (d.cover === "seg" && V && V.m >= 60 && (d.vol < V.m * 0.25 || d.vol > V.m * 2.8)) {
+      why.push(t("overview.anom_vol_tpl", { v0: dur(d.vol), v1: dur(V.m) }));
+    }
+    if (why.length) out.set(d.i, why);
+  }
+  return out;
+}
+function computePhases(days = [], phaseNames = {}) {
+  const n = days.length;
+  if (!n) return [];
+  const gaps = [];
+  let run2 = 0;
+  for (let i = 0; i <= n; i++) {
+    const has = i < n && days[i].first != null;
+    if (i < n && !has) {
+      run2++;
+    } else {
+      if (run2 >= 10) gaps.push([i - run2, i - 1]);
+      run2 = 0;
+    }
+  }
+  const phases = [];
+  const split = (a, b, pts, depth) => {
+    let best = null;
+    if (depth < 3 && pts.length >= 12) {
+      for (let k = 6; k <= pts.length - 6; k++) {
+        const d = Math.abs(median(pts.slice(0, k).map((x) => x.first)) - median(pts.slice(k).map((x) => x.first)));
+        if (!best || d > best.d) best = { k, d };
+      }
+    }
+    if (best && best.d >= 90) {
+      const cut = pts[best.k].i;
+      split(a, cut - 1, pts.slice(0, best.k), depth + 1);
+      split(cut, b, pts.slice(best.k), depth + 1);
+    } else {
+      phases.push({ a, b, type: "data", med: median(pts.map((x) => x.first)), n: pts.length });
+    }
+  };
+  const pushData = (a, b) => {
+    if (b < a) return;
+    const pts = days.slice(a, b + 1).filter((d) => d.first != null);
+    if (pts.length < 6 || pts.length / (b - a + 1) < 0.25) phases.push({ a, b, type: "gap", med: null, n: pts.length });
+    else split(a, b, pts, 0);
+  };
+  let pos = 0;
+  for (const [ga, gb] of gaps) {
+    pushData(pos, ga - 1);
+    phases.push({ a: ga, b: gb, type: "gap", med: null, n: 0 });
+    pos = gb + 1;
+  }
+  pushData(pos, n - 1);
+  phases.sort((x, y) => x.a - y.a);
+  for (let j = phases.length - 1; j > 0; j--) {
+    if (phases[j].type === "gap" && phases[j - 1].type === "gap") {
+      phases[j - 1].b = phases[j].b;
+      phases.splice(j, 1);
+    }
+  }
+  return phases.map((p) => {
+    const key = days[p.a].date;
+    const autoName = p.type === "gap" ? t("overview.phase_gap_name") : t("overview.phase_start_tpl", { v0: clock(p.med) });
+    return { ...p, key, name: phaseNames[key] || autoName };
+  });
+}
+function computeCorrelations(days = [], ratings = {}) {
+  const rec = days.filter((d) => d.first != null);
+  const recAll = days.filter((d) => d.cover !== "none");
+  const out = [];
+  const add = (id, titleKey, aNameKey, bNameKey, A, B, metric, kind) => {
+    const va = median(A.map(metric));
+    const vb = median(B.map(metric));
+    out.push({
+      id,
+      title: t(titleKey),
+      aName: t(aNameKey),
+      bName: t(bNameKey),
+      na: A.length,
+      nb: B.length,
+      va,
+      vb,
+      enough: A.length >= 5 && B.length >= 5,
+      kind,
+      // "time" | "dur" | "count"
+      days: A.map((d) => d.i),
+      diff: va != null && vb != null ? va - vb : null
+    });
+  };
+  const prev = (d) => days[d.i - 1];
+  add(
+    "late-prev",
+    "overview.corr_late_prev",
+    "overview.corr_late_prev_a",
+    "overview.corr_late_prev_b",
+    rec.filter((d) => prev(d)?.last != null && prev(d).last >= 1440 + 120),
+    rec.filter((d) => prev(d)?.last != null && prev(d).last < 1440 + 120),
+    (d) => d.first,
+    "time"
+  );
+  add(
+    "game-end",
+    "overview.corr_game_end",
+    "overview.corr_game_a",
+    "overview.corr_game_b",
+    rec.filter((d) => d.game),
+    rec.filter((d) => !d.game),
+    (d) => d.last,
+    "time"
+  );
+  add(
+    "ai-vol",
+    "overview.corr_ai_vol",
+    "overview.corr_ai_a",
+    "overview.corr_ai_b",
+    recAll.filter((d) => d.aiMin >= 360),
+    recAll.filter((d) => d.aiMin > 0 && d.aiMin < 360),
+    (d) => d.vol,
+    "dur"
+  );
+  add(
+    "wknd-start",
+    "overview.corr_wknd_start",
+    "overview.corr_wknd_a",
+    "overview.corr_wknd_b",
+    rec.filter((d) => d.wd >= 5),
+    rec.filter((d) => d.wd < 5),
+    (d) => d.first,
+    "time"
+  );
+  add(
+    "frag-done",
+    "overview.corr_frag_done",
+    "overview.corr_frag_a",
+    "overview.corr_frag_b",
+    recAll.filter((d) => d.fragmented),
+    recAll.filter((d) => !d.fragmented && d.segN >= 2),
+    (d) => d.doneN,
+    "count"
+  );
+  const rated = days.filter((d) => ratings[d.date]);
+  add(
+    "rate-start",
+    "overview.corr_rate_start",
+    "overview.corr_rate_a",
+    "overview.corr_rate_b",
+    rated.filter((d) => ratings[d.date] >= 4 && d.first != null),
+    rated.filter((d) => ratings[d.date] <= 2 && d.first != null),
+    (d) => d.first,
+    "time"
+  );
+  if (days.some((d) => (d.aiProjCount || 0) >= 1)) {
+    add(
+      "multi-proj-focus",
+      "overview.corr_multip_focus",
+      "overview.corr_multip_a",
+      "overview.corr_multip_b",
+      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 4),
+      recAll.filter((d) => d.segN >= 1 && (d.aiProjCount || 0) >= 1 && d.aiProjCount <= 2),
+      (d) => d.avgLen,
+      "dur"
+    );
+  }
+  return out;
+}
+function formatCorrValue(v, kind) {
+  if (v == null) return "—";
+  if (kind === "time") return clock(v);
+  if (kind === "dur") return dur(v);
+  return t("overview.items_count_tpl", { v0: Math.round(v) });
+}
+function formatCorrSummary(c) {
+  if (c.va == null || c.vb == null) {
+    return t("overview.corr_insufficient_tpl", { v0: c.aName, v1: c.na, v2: c.bName, v3: c.nb });
+  }
+  const d = c.diff;
+  let how = t("overview.cmp_about_same");
+  if (c.kind === "time") {
+    if (Math.abs(d) >= 30) {
+      how = t(d > 0 ? "overview.delta_later_tpl" : "overview.delta_earlier_tpl", { v0: dur(Math.abs(d)) });
+    }
+  } else if (Math.abs(d) >= 1) {
+    const unitTxt = c.kind === "dur" ? dur(Math.abs(d)) : t("overview.items_count_tpl", { v0: Math.round(Math.abs(d)) });
+    how = t(d > 0 ? "overview.delta_more_tpl" : "overview.delta_less_tpl", { v0: unitTxt });
+  }
+  return t("overview.corr_line_tpl", {
+    v0: c.aName,
+    v1: formatCorrValue(c.va, c.kind),
+    v2: c.na,
+    v3: c.bName,
+    v4: formatCorrValue(c.vb, c.kind),
+    v5: how
+  });
+}
+function buildCompareSets(days, dayIdxMap, phases, meta, {
+  cmp = "prev",
+  rangeEnd = days.length - 1,
+  rangeN = 30,
+  focus = days.length - 1,
+  cmpExp = 0,
+  cmpPhaseA = null,
+  cmpPhaseB = null,
+  cmpCtx = 0
+} = {}) {
+  const start = Math.max(0, rangeEnd - rangeN + 1);
+  const cur = days.slice(start, rangeEnd + 1);
+  if (cmp === "wk") {
+    return {
+      A: cur.filter((d) => d.wd < 5),
+      B: cur.filter((d) => d.wd >= 5),
+      an: t("overview.corr_wknd_b"),
+      bn: t("overview.corr_wknd_a"),
+      phaseAIdx: null,
+      phaseBIdx: null
+    };
+  }
+  if (cmp === "exp" && meta?.exps?.[cmpExp]) {
+    const exp = meta.exps[cmpExp];
+    const i = dayIdxMap.get(exp.date) ?? days.length - 1;
+    return {
+      A: days.slice(Math.max(0, i - 14), i),
+      B: days.slice(i, Math.min(days.length, i + 14)),
+      an: t("overview.cmp_exp_before"),
+      bn: t("overview.cmp_exp_after_tpl", { v0: exp.text.slice(0, 12) }),
+      phaseAIdx: null,
+      phaseBIdx: null
+    };
+  }
+  if (cmp === "ctx" && meta?.ctx?.[cmpCtx]) {
+    const c = meta.ctx[cmpCtx];
+    return {
+      A: days.filter((d) => (d.date < c.from || d.date > c.to) && d.cover !== "none"),
+      B: days.filter((d) => d.date >= c.from && d.date <= c.to),
+      an: t("overview.cmp_normal_days"),
+      bn: c.label,
+      phaseAIdx: null,
+      phaseBIdx: null
+    };
+  }
+  if (cmp === "phase" && phases.length >= 2) {
+    let pi = phases.findIndex((p) => focus >= p.a && focus <= p.b);
+    if (pi <= 0) pi = 1;
+    const idxA = cmpPhaseA != null && phases[cmpPhaseA] ? cmpPhaseA : pi - 1;
+    const idxB = cmpPhaseB != null && phases[cmpPhaseB] ? cmpPhaseB : pi;
+    const pa = phases[idxA];
+    const pb = phases[idxB];
+    return {
+      A: days.slice(pa.a, pa.b + 1),
+      B: days.slice(pb.a, pb.b + 1),
+      an: pa.name,
+      bn: pb.name,
+      phaseAIdx: idxA,
+      phaseBIdx: idxB
+    };
+  }
+  return {
+    A: days.slice(Math.max(0, start - rangeN), start),
+    B: cur,
+    an: t("overview.cmp_prev_period"),
+    bn: t("overview.cmp_cur_period"),
+    phaseAIdx: null,
+    phaseBIdx: null
+  };
+}
+function setMetrics(days, meta, cfg) {
+  const n = Math.max(1, days.length);
+  const rec = days.filter((d) => d.cover !== "none");
+  const listed = days.reduce((a, d) => a + d.listed, 0);
+  const done = days.reduce((a, d) => a + d.doneN, 0);
+  const rated = days.filter((d) => meta?.ratings?.[d.date]);
+  const ge = parseGoalMin(meta?.goals?.end, cfg);
+  const gs = parseGoalMin(meta?.goals?.start, cfg);
+  const withLast = days.filter((d) => d.last != null);
+  const withFirst = days.filter((d) => d.first != null);
+  return {
+    recNum: rec.length,
+    recDen: days.length,
+    recRate: days.length ? rec.length / days.length : 0,
+    first: median(days.map((d) => d.first)),
+    last: median(days.map((d) => d.last)),
+    vol: days.reduce((a, d) => a + d.vol, 0) / n,
+    done: done / n,
+    main: days.reduce((a, d) => a + d.mainDone, 0),
+    keep: listed ? done / listed : null,
+    frag: rec.length ? rec.filter((d) => d.fragmented).length / rec.length : null,
+    rate: rated.length ? rated.reduce((a, d) => a + meta.ratings[d.date], 0) / rated.length : null,
+    goalEndHit: ge != null ? withLast.filter((d) => d.last <= ge).length : null,
+    goalEndTot: ge != null ? withLast.length : null,
+    goalStartHit: gs != null ? withFirst.filter((d) => d.first <= gs).length : null,
+    goalStartTot: gs != null ? withFirst.length : null
+  };
+}
+function halfHourShare(days) {
+  const bins = new Array(48).fill(0);
+  if (!days.length) return bins;
+  for (const d of days) {
+    const hit = /* @__PURE__ */ new Set();
+    for (const sg of d.segs) {
+      for (const b of halfHourBinsForSeg(sg.a, sg.b)) hit.add(b);
+    }
+    for (const p of d.pts) {
+      hit.add((Math.floor(p.t / 30) % 48 + 48) % 48);
+    }
+    for (const b of hit) bins[b]++;
+  }
+  return bins.map((v) => v / days.length);
+}
+function computeCompareSummary(A, B, meta = DEFAULT_OVERVIEW_META, cfg = DEFAULTS) {
+  const a = setMetrics(A, meta, cfg);
+  const b = setMetrics(B, meta, cfg);
+  const pct = (x) => x == null ? "—" : `${Math.round(x * 100)}%`;
+  const tm = (x) => x == null ? "—" : clock(x);
+  const fmtSignedMin = (d) => d == null ? "—" : Math.abs(d) < 1 ? "±0" : `${d > 0 ? "+" : "−"}${dur(Math.abs(d))}`;
+  const fmtSignedNum = (d, dec = 1) => d == null ? "—" : Math.abs(d) < 0.05 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(dec)}`;
+  const fmtSignedPp = (d) => d == null ? "—" : Math.round(d * 100) === 0 ? "±0" : `${d > 0 ? "+" : "−"}${Math.abs(Math.round(d * 100))}pp`;
+  const rows = [
+    { label: t("overview.cmp_row_rec"), a: `${a.recNum} / ${a.recDen}`, b: `${b.recNum} / ${b.recDen}`, delta: fmtSignedPp(b.recRate - a.recRate) },
+    { label: t("overview.cmp_row_first"), a: tm(a.first), b: tm(b.first), delta: a.first != null && b.first != null ? fmtSignedMin(b.first - a.first) : "—" },
+    { label: t("overview.cmp_row_last"), a: tm(a.last), b: tm(b.last), delta: a.last != null && b.last != null ? fmtSignedMin(b.last - a.last) : "—" },
+    { label: t("overview.cmp_row_vol"), a: dur(a.vol), b: dur(b.vol), delta: fmtSignedMin(b.vol - a.vol) },
+    { label: t("overview.cmp_row_done"), a: a.done.toFixed(1), b: b.done.toFixed(1), delta: fmtSignedNum(b.done - a.done, 1) },
+    { label: t("overview.cmp_row_main"), a: String(a.main), b: String(b.main), delta: fmtSignedNum(b.main - a.main, 0) },
+    { label: t("overview.cmp_row_keep"), a: pct(a.keep), b: pct(b.keep), delta: a.keep != null && b.keep != null ? fmtSignedPp(b.keep - a.keep) : "—" },
+    { label: t("overview.cmp_row_frag"), a: pct(a.frag), b: pct(b.frag), delta: a.frag != null && b.frag != null ? fmtSignedPp(b.frag - a.frag) : "—" }
+  ];
+  if (a.rate != null || b.rate != null) {
+    rows.push({
+      label: t("overview.cmp_row_rate"),
+      a: a.rate != null ? a.rate.toFixed(1) : "—",
+      b: b.rate != null ? b.rate.toFixed(1) : "—",
+      delta: a.rate != null && b.rate != null ? fmtSignedNum(b.rate - a.rate, 1) : "—"
+    });
+  }
+  if (a.goalEndHit != null) {
+    const ar = a.goalEndTot ? a.goalEndHit / a.goalEndTot : null;
+    const br = b.goalEndTot ? b.goalEndHit / b.goalEndTot : null;
+    rows.push({
+      label: t("overview.cmp_row_goal_end_tpl", { v0: meta.goals.end }),
+      a: `${a.goalEndHit} / ${a.goalEndTot}`,
+      b: `${b.goalEndHit} / ${b.goalEndTot}`,
+      delta: ar != null && br != null ? fmtSignedPp(br - ar) : "—"
+    });
+  }
+  if (a.goalStartHit != null) {
+    const ar = a.goalStartTot ? a.goalStartHit / a.goalStartTot : null;
+    const br = b.goalStartTot ? b.goalStartHit / b.goalStartTot : null;
+    rows.push({
+      label: t("overview.cmp_row_goal_start_tpl", { v0: meta.goals.start }),
+      a: `${a.goalStartHit} / ${a.goalStartTot}`,
+      b: `${b.goalStartHit} / ${b.goalStartTot}`,
+      delta: ar != null && br != null ? fmtSignedPp(br - ar) : "—"
+    });
+  }
+  const shareA = halfHourShare(A);
+  const shareB = halfHourShare(B);
+  const shareDiff = shareB.map((v, idx) => v - shareA[idx]);
+  return { rows, shareA, shareB, shareDiff };
+}
+function buildFindings(rangeDays, allDays, phases, anomalies, correlations, meta = DEFAULT_OVERVIEW_META, cfg = DEFAULTS) {
+  if (!rangeDays.length) return [];
+  const out = [];
+  if (anomalies.size) {
+    const lastIdx = [...anomalies.keys()].sort((a, b) => b - a)[0];
+    out.push({
+      title: t("overview.find_anom_title_tpl", { v0: anomalies.size }),
+      desc: t("overview.find_anom_desc_tpl", { v0: allDays[lastIdx].date.slice(5), v1: anomalies.get(lastIdx)[0] }),
+      sparkVals: rangeDays.map((d) => d.first),
+      sparkFlags: rangeDays.map((d) => anomalies.has(d.i)),
+      btn: t("overview.find_btn_day"),
+      action: { kind: "focus", idx: lastIdx }
+    });
+  }
+  const rStartIdx = rangeDays[0].i;
+  const rEndIdx = rangeDays[rangeDays.length - 1].i;
+  const inRange = phases.filter((p) => p.a > rStartIdx && p.a <= rEndIdx);
+  if (inRange.length) {
+    const p = inRange[inRange.length - 1];
+    const pIdx = phases.indexOf(p);
+    const prevP = pIdx > 0 ? phases[pIdx - 1] : null;
+    if (prevP) {
+      out.push({
+        title: t("overview.find_phase_title_tpl", { v0: allDays[p.a].date.slice(5), v1: p.name }),
+        desc: p.type === "gap" ? t("overview.find_phase_gap_desc") : t("overview.find_phase_data_desc_tpl", { v0: prevP.med != null ? clock(prevP.med) : "—", v1: clock(p.med) }),
+        sparkVals: allDays.slice(Math.max(0, p.a - 20), Math.min(allDays.length, p.a + 20)).map((d) => d.first),
+        sparkFlags: [],
+        btn: t("overview.find_btn_phase"),
+        action: { kind: "comparePhase", phaseAIdx: pIdx - 1, phaseBIdx: pIdx, focusIdx: p.b }
+      });
+    }
+  }
+  const rolled = rangeDays.flatMap((d) => d.rolled.map((o) => ({ ...o, d }))).sort((a, b) => b.age - a.age)[0];
+  if (rolled && rolled.age >= 2) {
+    const listedTot = Math.max(1, rangeDays.reduce((a, d) => a + d.listed, 0));
+    const doneTot = rangeDays.reduce((a, d) => a + d.doneN, 0);
+    out.push({
+      title: t("overview.find_roll_title_tpl", { v0: rolled.l.slice(0, 18), v1: rolled.age + 1 }),
+      desc: t("overview.find_roll_desc_tpl", { v0: rolled.d.date.slice(5), v1: Math.round(doneTot / listedTot * 100) }),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: t("overview.find_btn_day"),
+      action: { kind: "focus", idx: rolled.d.i }
+    });
+  }
+  const goodCorr = correlations.filter((c) => c.enough && c.diff != null && (c.kind === "time" ? Math.abs(c.diff) >= 60 : Math.abs(c.diff) > 0)).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))[0];
+  if (goodCorr) {
+    out.push({
+      title: `${t("overview.find_all_hist_tag")} ${goodCorr.title}`,
+      desc: formatCorrSummary(goodCorr),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: t("overview.find_btn_hl_tpl", { v0: goodCorr.aName }),
+      action: { kind: "highlight", days: goodCorr.days, label: goodCorr.aName }
+    });
+  }
+  const ge = parseGoalMin(meta?.goals?.end, cfg);
+  if (ge != null) {
+    const w = rangeDays.filter((d) => d.last != null);
+    const miss = w.filter((d) => d.last > ge);
+    out.push({
+      title: t("overview.find_goal_end_tpl", { v0: meta.goals.end, v1: w.length - miss.length, v2: w.length }),
+      desc: miss.length ? t("overview.find_goal_miss_tpl", { v0: miss.length }) : t("overview.find_goal_hit_all"),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: miss.length ? t("overview.find_btn_hl_miss") : null,
+      action: miss.length ? { kind: "highlight", days: miss.map((d) => d.i), label: t("overview.hl_end_after_tpl", { v0: meta.goals.end }) } : null
+    });
+  }
+  const ptOnly = rangeDays.filter((d) => d.cover === "pt").length;
+  if (ptOnly / rangeDays.length > 0.25) {
+    out.push({
+      title: t("overview.find_pt_title_tpl", { v0: ptOnly }),
+      desc: t("overview.find_pt_desc"),
+      sparkVals: [],
+      sparkFlags: [],
+      btn: null,
+      action: null
+    });
+  }
+  return out;
+}
+function busiestWindow(times, len) {
+  let best = [0, 0];
+  for (let s = 0; s < 1440; s += 30) {
+    const n = times.filter((tm) => inWin(tm, [s, (s + len) % 1440])).length;
+    if (n > best[1]) best = [s, n];
+  }
+  return best;
+}
+function buildSuggestions(rangeDays, nudges = [], dayStartMin = 420) {
+  if (!rangeDays.length) return [];
+  const out = [];
+  const doneT = rangeDays.flatMap((d) => d.pts.map((p) => p.t));
+  const mainT = rangeDays.flatMap((d) => d.pts.filter((p) => p.k === "mainDone").map((p) => p.t));
+  if (doneT.length >= 10 && nudges.length) {
+    const [bs, bn] = busiestWindow(doneT, 180);
+    const nudgeIn = nudges.map((m) => doneT.filter((tm) => inWin(tm, [(m - 60 + 1440) % 1440, (m + 60) % 1440])).length / doneT.length);
+    const worst = nudgeIn.indexOf(Math.min(...nudgeIn));
+    const shifted = clock((bs - 30 + 1440) % 1440);
+    const nextNudges = [...nudges];
+    nextNudges[worst] = (bs - 30 + 1440) % 1440;
+    const nudgeStr = nextNudges.map(clock).join(", ");
+    const mainTxt = mainT.length ? t("overview.sugg_main_count_tpl", { v0: mainT.length, v1: clock(median(mainT)) }) : t("overview.sugg_main_few");
+    out.push({
+      mark: nudgeIn[worst] < 0.1,
+      title: t("overview.sugg_peak_title_tpl", { v0: clock(bs), v1: clock(bs + 180), v2: Math.round(bn / doneT.length * 100) }),
+      why: t("overview.sugg_peak_why_tpl", {
+        v0: nudges.map(clock).join("、"),
+        v1: clock(nudges[worst]),
+        v2: Math.round(nudgeIn[worst] * 100),
+        v3: mainTxt
+      }),
+      win: [bs, (bs + 180) % 1440],
+      applyNudge: nudgeStr,
+      expText: t("overview.sugg_exp_nudge_tpl", { v0: shifted })
+    });
+  }
+  const fp = rangeDays.map((d, k) => [k, d.first]).filter((x) => x[1] != null);
+  if (fp.length >= 7) {
+    const med = median(fp.map((x) => x[1]));
+    const q = Math.max(3, Math.floor(fp.length / 4));
+    const drift = median(fp.slice(-q).map((x) => x[1])) - median(fp.slice(0, q).map((x) => x[1]));
+    const driftTxt = Math.abs(drift) < 20 ? t("overview.sugg_drift_flat") : drift > 0 ? t("overview.sugg_drift_later_tpl", { v0: dur(drift) }) : t("overview.sugg_drift_earlier_tpl", { v0: dur(-drift) });
+    const h0 = Math.max(0, Math.floor(med / 60) % 24 - 2);
+    out.push({
+      mark: Math.abs(drift) >= 60 || med - dayStartMin >= 120,
+      title: t("overview.sugg_start_title_tpl", { v0: clock(med), v1: clock(dayStartMin), v2: dur(Math.max(0, med - dayStartMin)) }),
+      why: t("overview.sugg_start_why_tpl", { v0: rangeDays.length, v1: driftTxt, v2: q, v3: dur(Math.max(0, med - dayStartMin)) }),
+      warn: t("overview.sugg_start_warn_tpl", { v0: pad(h0) }),
+      win: [Math.floor(med / 60) * 60 % 1440, (Math.floor(med / 60) * 60 + 120) % 1440]
+    });
+  }
+  const withLast = rangeDays.filter((d) => d.last != null);
+  const lateDays = withLast.filter((d) => d.last >= 1440 + 60);
+  if (withLast.length >= 5) {
+    const maxLastDay = lateDays.length ? lateDays.reduce((a, d) => d.last > a.last ? d : a) : null;
+    const lateTail = maxLastDay ? t("overview.sugg_late_max_tpl", { v0: maxLastDay.date.slice(5), v1: clock(maxLastDay.last) }) : "";
+    out.push({
+      mark: lateDays.length / withLast.length > 0.4,
+      title: t("overview.sugg_late_title_tpl", { v0: lateDays.length, v1: withLast.length }),
+      why: t("overview.sugg_late_why_tpl", { v0: clock(median(withLast.map((d) => d.last))), v1: lateTail }),
+      win: [0, 180]
+    });
+  }
+  const blank = rangeDays.filter((d) => d.has && !d.humanMin && !d.doneN).length;
+  const missing = rangeDays.filter((d) => !d.has).length;
+  if (blank + missing > 0) {
+    out.push({
+      mark: (blank + missing) / rangeDays.length > 0.3,
+      title: t("overview.sugg_blank_title_tpl", { v0: blank + missing }),
+      why: t("overview.sugg_blank_why_tpl", { v0: blank, v1: missing })
+    });
+  }
+  const aiAway = rangeDays.reduce((n, d) => n + d.ai.reduce((m, [a, b]) => m + (d.last != null && a > d.last ? b - a : 0), 0), 0);
+  const aiTot = rangeDays.reduce((n, d) => n + d.aiMin, 0);
+  if (aiTot > 120) {
+    out.push({
+      mark: false,
+      title: t("overview.sugg_ai_title_tpl", { v0: dur(aiTot), v1: Math.round(aiAway / aiTot * 100) }),
+      why: t("overview.sugg_ai_why_tpl", {
+        v0: dur(aiTot / rangeDays.length),
+        v1: dur(rangeDays.reduce((n, d) => n + d.humanMin, 0) / rangeDays.length)
+      }),
+      filterAi: true
+    });
+  }
+  return out;
+}
+function formatOverviewSuggestionMarkdown(rangeDays, sugg) {
+  const from = rangeDays[0]?.date || "";
+  const to = rangeDays[rangeDays.length - 1]?.date || "";
+  return `## ${t("overview.md_heading_tpl", { v0: from, v1: to })}
+- ${sugg.title}
+  - ${sugg.why}`;
+}
+
+// src/ui/export/chart-export.js
+var OB15 = __toESM(require("obsidian"), 1);
+
 // src/ui/theme-tokens.js
 var NAUT_TONE_TOKENS = Object.freeze({
   "is-event": ["--naut-event", "#d9a441"],
@@ -21482,16 +21781,17 @@ async function canvasToBytes(canvas) {
 }
 async function deliverChartExport({ plugin, doc, bytes, blob, dataUrlFallback, filename, mode, shouldRedact }) {
   if (mode === "copy") {
-    const ok = await plugin?.host?.writeClipboardImage?.(bytes);
-    if (ok) {
-      new OB15.Notice(shouldRedact ? t("chart.export_copied_redacted") : t("chart.export_copied"));
+    const resCopy = await shareOrCopyExportImage({ plugin, doc, blob, bytes, filename });
+    if (resCopy.ok) {
+      if (resCopy.via === "clipboard") new OB15.Notice(shouldRedact ? t("chart.export_copied_redacted") : t("chart.export_copied"));
       return true;
     }
+    if (resCopy.cancelled) return false;
     new OB15.Notice(t("spiral.export_copy_failed"));
     return false;
   }
-  triggerBlobDownload({ doc, blob, dataUrlFallback, filename });
-  new OB15.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+  const saved = await saveExportFile({ plugin, doc, blob, bytes, dataUrlFallback, filename });
+  new OB15.Notice(t("spiral.export_saved_tpl", { v0: saved.savedPath || filename }));
   return true;
 }
 function drawExportHeader(ctx, { width, padX, headH, title, subtitle, pal, shouldRedact, customNames, showPro = true }) {
@@ -22896,11 +23196,13 @@ function bindDialInteractions(svg, state, callbacks, signal) {
         c: [state.zoom.cx, state.zoom.cy]
       };
     }
-    try {
-      svg.setPointerCapture?.(e.pointerId);
-    } catch {
+    if (drag.kind !== "maybe" || state.zoom.k > 1 || e.pointerType !== "touch") {
+      try {
+        svg.setPointerCapture?.(e.pointerId);
+      } catch {
+      }
+      e.preventDefault();
     }
-    e.preventDefault();
   }, { signal });
   svg.addEventListener("pointermove", (e) => {
     if (drag && (drag.kind === "maybe" || drag.kind === "pan")) {
@@ -24701,6 +25003,8 @@ function createTurntable25dController({
   let yawRaf = 0;
   let velYaw = 0;
   let drag = null;
+  const touchPoints = /* @__PURE__ */ new Map();
+  let pinch = null;
   let suppressClickUntil = 0;
   let destroyed = false;
   const isAborted = () => Boolean(destroyed || signal?.aborted);
@@ -24708,7 +25012,7 @@ function createTurntable25dController({
   const cancelFrame = (id) => {
     if (id && typeof win?.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
   };
-  const isMotionActive = () => Boolean(drag?.moved || animRaf || inertiaRaf || zoomRaf || yawRaf);
+  const isMotionActive = () => Boolean(drag?.moved || pinch || animRaf || inertiaRaf || zoomRaf || yawRaf);
   const cancelMotions = () => {
     cancelFrame(animRaf);
     cancelFrame(inertiaRaf);
@@ -24935,8 +25239,38 @@ function createTurntable25dController({
         ev.stopPropagation();
       }
     }, captureOpts);
+    targetEl.addEventListener("contextmenu", () => {
+      if (drag && !drag.moved) drag = null;
+    }, listenOpts);
     targetEl.addEventListener("pointerdown", (ev) => {
       if (!isEnabled() || ev.button !== 0 && ev.button !== 1 || !canStartDrag(ev)) return;
+      if (ev.pointerType === "touch") {
+        touchPoints.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (touchPoints.size === 2) {
+          drag = null;
+          cancelMotions();
+          const pts = [...touchPoints.values()];
+          const dist = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const rawSc = Number(getViewportScale());
+          pinch = {
+            dist,
+            zoom: cam.zoom,
+            panX: cam.panX,
+            panY: cam.panY,
+            midX,
+            midY,
+            anchorScene: toSceneCoords({ clientX: midX, clientY: midY }),
+            scale: Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 1
+          };
+          targetEl.classList?.add?.("is-dragging");
+          onInteractStart?.();
+          onDragStart?.();
+          return;
+        }
+        if (touchPoints.size > 2) return;
+      }
       if (ev.button === 1) ev.preventDefault();
       cancelMotions();
       drag = { id: ev.pointerId, btn: ev.button, sx: ev.clientX, sy: ev.clientY, lx: ev.clientX, ly: ev.clientY, moved: false, axis: null };
@@ -24944,6 +25278,24 @@ function createTurntable25dController({
     }, listenOpts);
     targetEl.addEventListener("pointermove", (ev) => {
       if (!isEnabled()) return;
+      if (ev.pointerType === "touch" && touchPoints.has(ev.pointerId)) {
+        touchPoints.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (pinch && touchPoints.size >= 2) {
+          const pts = [...touchPoints.values()];
+          const dist = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          const zoomed = clampCam({ ...cam, zoom: pinch.zoom * (dist / pinch.dist), panX: pinch.panX, panY: pinch.panY });
+          const ratio = pinch.zoom > 1e-4 ? zoomed.zoom / pinch.zoom : 1;
+          const ax = pinch.anchorScene[0];
+          const ay = pinch.anchorScene[1];
+          const nextPanX = ax - center - (ax - center - pinch.panX) * ratio + (midX - pinch.midX) * pinch.scale;
+          const nextPanY = ay - center - (ay - center - pinch.panY) * ratio + (midY - pinch.midY) * pinch.scale;
+          velYaw = 0;
+          setCam({ ...cam, zoom: zoomed.zoom, panX: nextPanX, panY: nextPanY }, { notify: true, moving: true, final: false });
+          return;
+        }
+      }
       if (drag && ev.pointerId === drag.id) {
         const dx = ev.clientX - drag.lx;
         const dy = ev.clientY - drag.ly;
@@ -24983,9 +25335,22 @@ function createTurntable25dController({
       }
       onHover?.(ev);
     }, listenOpts);
-    targetEl.addEventListener("pointerup", (ev) => endDrag(ev, true), listenOpts);
-    targetEl.addEventListener("pointercancel", (ev) => endDrag(ev, false), listenOpts);
-    targetEl.addEventListener("lostpointercapture", (ev) => endDrag(ev, false), listenOpts);
+    const onTouchUp = (ev, isPointerUp) => {
+      if (ev?.pointerId != null) touchPoints.delete(ev.pointerId);
+      if (pinch && touchPoints.size < 2) {
+        pinch = null;
+        drag = null;
+        targetEl?.classList?.remove?.("is-dragging");
+        suppressClickUntil = nowMs() + 200;
+        onDragEnd?.({ wasMoved: true, wasAxis: "zoom", ev });
+        onChange?.(cam, { moving: false, final: true });
+        return;
+      }
+      endDrag(ev, isPointerUp);
+    };
+    targetEl.addEventListener("pointerup", (ev) => onTouchUp(ev, true), listenOpts);
+    targetEl.addEventListener("pointercancel", (ev) => onTouchUp(ev, false), listenOpts);
+    targetEl.addEventListener("lostpointercapture", (ev) => onTouchUp(ev, false), listenOpts);
     targetEl.addEventListener("pointerleave", () => {
       if (!drag) onLeave?.();
     }, listenOpts);
@@ -25004,12 +25369,16 @@ function createTurntable25dController({
       if (isEnabled() && canDblClick(ev)) onDblClick?.(ev);
     }, listenOpts);
   }
-  win?.addEventListener?.("blur", () => endDrag(null), listenOpts);
+  win?.addEventListener?.("blur", () => {
+    touchPoints.clear();
+    pinch = null;
+    endDrag(null);
+  }, listenOpts);
   return {
     getCam: () => cam,
     setCam,
     isMotionActive,
-    isDragging: () => Boolean(drag?.moved),
+    isDragging: () => Boolean(drag?.moved || pinch),
     cancelMotions,
     steerZoom,
     steerYaw,
@@ -25017,6 +25386,8 @@ function createTurntable25dController({
     destroy: () => {
       destroyed = true;
       drag = null;
+      pinch = null;
+      touchPoints.clear();
       cancelMotions();
       targetEl?.classList?.remove?.("is-dragging");
     }
@@ -31942,7 +32313,7 @@ ${t("proPage.pill_click_hint")}` : t("proPage.pill_click_hint");
     }));
     menu.addItem((mi) => {
       mi.setTitle(t("reviewView.copy_ai_plan"));
-      if (typeof mi.setSubmenu === "function") {
+      if (typeof mi.setSubmenu === "function" && this.plugin.host?.isDesktop?.() !== false) {
         const sub = mi.setSubmenu();
         sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_today")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 0 })));
         sub.addItem((si) => si.setTitle(t("reviewView.ai_plan_menu_tomorrow")).onClick(() => this.plugin.copyAiPlanPrompt?.({ offset: 1 })));
@@ -31962,7 +32333,7 @@ ${t("proPage.pill_click_hint")}` : t("proPage.pill_click_hint");
     menu.addSeparator();
     menu.addItem((mi) => {
       mi.setTitle(t("reviewView.export_summary_card"));
-      if (typeof mi.setSubmenu === "function") {
+      if (typeof mi.setSubmenu === "function" && this.plugin.host?.isDesktop?.() !== false) {
         const sub = mi.setSubmenu();
         sub.addItem((si) => si.setTitle(t("spiral.export_copy_image")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "copy" })));
         sub.addItem((si) => si.setTitle(t("spiral.export_save_png")).onClick(() => exportReviewSummaryCard({ data, maturity, heroEl, hostEl: root, doc, win, plugin: this.plugin, mode: "save" })));
@@ -34859,9 +35230,14 @@ function renderCalendarsSettings(tab, containerEl) {
   }
   containerEl.createEl("h3", { text: t("settings.google_calendar") });
   const secureStore = hasEncryptedSecretStore(tab.plugin.app);
+  const canOAuth = Boolean(host.capabilities.googleOAuthLoopback);
+  const g = tab.plugin.gcal;
+  const gConnected = Boolean(g?.connected?.());
   containerEl.createEl("p", { cls: "setting-item-description", text: t("settings.place_events_from_google_calendar") });
   if (!secureStore) {
     new OB22.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.google_calendar_needs_encrypted_storage")).setDisabled(true);
+  } else if (!canOAuth && !gConnected) {
+    new OB22.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.google_calendar_desktop_oauth_only")).setDisabled(true);
   } else {
     new OB22.Setting(containerEl).setName(t("settings.read_google_calendar")).setDesc(t("settings.reads_the_calendars_checked_in")).addToggle((tgl) => tgl.setValue(!!s.googleCal).onChange(async (v) => {
       s.googleCal = v;
@@ -34871,8 +35247,7 @@ function renderCalendarsSettings(tab, containerEl) {
       tab.display();
     }));
   }
-  if (secureStore && s.googleCal) {
-    const g = tab.plugin.gcal;
+  if (secureStore && s.googleCal && (canOAuth || gConnected)) {
     new OB22.Setting(containerEl).setName(t("settings.client_id")).setDesc(t("settings.looks_like_1234567890_xxxx_apps")).addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
       s.googleClientId = v.trim();
       await tab.plugin.saveData(s);
@@ -34883,7 +35258,7 @@ function renderCalendarsSettings(tab, containerEl) {
         if (v.trim()) tab.plugin.secret("google-secret", v.trim());
       });
     });
-    const conn = new OB22.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : t("settings.click_connect_to_open_the"));
+    const conn = new OB22.Setting(containerEl).setName(g.connected() ? t("settings.connected") : t("settings.not_connected")).setDesc(g.connected() ? t("settings.the_authorization_is_kept_in") : canOAuth ? t("settings.click_connect_to_open_the") : t("settings.google_calendar_desktop_oauth_only"));
     if (g.connected()) {
       conn.addButton((b) => b.setButtonText(t("settings.list_calendars")).onClick(async () => {
         try {
@@ -34900,7 +35275,7 @@ function renderCalendarsSettings(tab, containerEl) {
         tab.plugin.refresh();
         tab.display();
       }));
-    } else {
+    } else if (canOAuth) {
       conn.addButton((b) => b.setCta().setButtonText(t("settings.connect")).onClick(async () => {
         b.setDisabled(true).setButtonText(t("settings.waiting_for_authorization_in_the"));
         try {
@@ -35538,6 +35913,8 @@ function renderStatusSection(tab, containerEl, host) {
         msgEl.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
       } else if (res?.status === "storage_error") {
         msgEl.setText(t("pro.err_save"));
+      } else if (res?.reason === "crypto_unavailable") {
+        msgEl.setText(t("pro.err_crypto_unavailable"));
       } else {
         input.addClass("naut-bad-input");
         msgEl.setText(t("pro.err_invalid_key"));
@@ -36248,16 +36625,18 @@ var SpiralSettings = class extends OB28.PluginSettingTab {
       });
     }
     containerEl.createEl("h3", { text: t("settings.status_sound_startup") });
-    const statusDesc = macOS ? t("settings.a_permanent_item_at_the") : t("settings.a_permanent_item_at_the").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
-    this.toggleSetting(containerEl, t("settings.status_bar"), statusDesc, "statusBar", {
-      defaultOn: true,
-      redraw: true,
-      after: () => this.plugin.refreshCapacity()
-    });
-    if (s.statusBar !== false) {
-      const options = this.advancedSettings(containerEl, t("settings.status_bar_timer_alerts"));
-      this.numberSetting(options, t("settings.highlight_continuous_work_after_minutes"), t("settings.after_working_on_one_thing"), "pomoMinutes", 0, 600);
-      this.numberSetting(options, t("settings.forgotten_timer_reminder_minutes"), t("settings.after_a_timer_has_run"), "forgottenMinutes", 0, 1440);
+    if (desktop) {
+      const statusDesc = macOS ? t("settings.a_permanent_item_at_the") : t("settings.a_permanent_item_at_the").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+      this.toggleSetting(containerEl, t("settings.status_bar"), statusDesc, "statusBar", {
+        defaultOn: true,
+        redraw: true,
+        after: () => this.plugin.refreshCapacity()
+      });
+      if (s.statusBar !== false) {
+        const options = this.advancedSettings(containerEl, t("settings.status_bar_timer_alerts"));
+        this.numberSetting(options, t("settings.highlight_continuous_work_after_minutes"), t("settings.after_working_on_one_thing"), "pomoMinutes", 0, 600);
+        this.numberSetting(options, t("settings.forgotten_timer_reminder_minutes"), t("settings.after_a_timer_has_run"), "forgottenMinutes", 0, 1440);
+      }
     }
     this.toggleSetting(containerEl, t("settings.ui_sounds"), t("settings.a_very_soft_synthesized_sound"), "uiSound", {
       defaultOn: true,
@@ -36552,19 +36931,20 @@ async function exportSpiralViewImage({ view, plugin, mode = "copy", redactNames 
       new OB29.Notice(t("spiral.export_failed"));
       return false;
     }
+    const doc = svg.ownerDocument || document;
+    const filename = `nautilus-spiral-${safeDay || "today"}.png`;
     if (mode === "copy") {
-      const ok = await plugin.host?.writeClipboardImage?.(res.bytes);
-      if (ok) {
-        new OB29.Notice(shouldRedact ? t("spiral.export_copied_redacted") : t("spiral.export_copied"));
+      const resCopy = await shareOrCopyExportImage({ plugin, doc, blob: res.blob, bytes: res.bytes, filename });
+      if (resCopy.ok) {
+        if (resCopy.via === "clipboard") new OB29.Notice(shouldRedact ? t("spiral.export_copied_redacted") : t("spiral.export_copied"));
         return true;
       }
+      if (resCopy.cancelled) return false;
       new OB29.Notice(t("spiral.export_copy_failed"));
       return false;
     }
-    const doc = svg.ownerDocument || document;
-    const filename = `nautilus-spiral-${safeDay || "today"}.png`;
-    triggerBlobDownload({ doc, blob: res.blob, dataUrlFallback: res.dataUrlFallback, filename });
-    new OB29.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+    const saved = await saveExportFile({ plugin, doc, blob: res.blob, bytes: res.bytes, dataUrlFallback: res.dataUrlFallback, filename });
+    new OB29.Notice(t("spiral.export_saved_tpl", { v0: saved.savedPath || filename }));
     return true;
   } catch (err) {
     console.error("[nautilus-spiral] spiral image export failed", err);
@@ -36958,8 +37338,8 @@ async function exportSpiralPlayback({ view, plugin, redactNames } = {}) {
     }
     if (!blob || !chosenCand) throw lastErr || new Error(t("spiral.export_failed"));
     const filename = `nautilus-spiral-${safeDay}-playback.${chosenCand.ext}`;
-    triggerBlobDownload({ doc: captured.doc, blob, filename });
-    new OB30.Notice(t("spiral.export_video_saved_tpl", { v0: filename }));
+    const saved = await saveExportFile({ plugin, doc: captured.doc, blob, filename });
+    new OB30.Notice(t("spiral.export_video_saved_tpl", { v0: saved.savedPath || filename }));
     return true;
   } catch (err) {
     console.error("[nautilus-spiral] playback export failed", err);
@@ -39668,7 +40048,7 @@ function bindInteractiveItemEvents({ target, item, header, view, plugin, file, d
     handleItemActivateClick(e, { item, view, plugin, file, dayKey, autoKeys, pStep });
   });
   if (item.kind === "task" && (item.state === "open" ? !item.container : item.state === "done") && item.line != null || item.kind === "event") {
-    target.addEventListener("contextmenu", (e) => {
+    bindContextMenu(target, (e) => {
       handleItemContextMenu(e, { item, header, view, file, dayKey, autoKeys, journalLines });
     });
   }
@@ -39907,11 +40287,11 @@ function appendAgentSessionMenuItems(menu, view, item, { file, dayKey } = {}) {
   }
   return true;
 }
-function addSubmenuSection(menu, title, populate, submenuEntries) {
+function addSubmenuSection(menu, title, populate, submenuEntries, allowSubmenu = true) {
   let usedSubmenu = false;
   menu.addItem((mi) => {
     mi.setTitle(title);
-    if (typeof mi.setSubmenu === "function") {
+    if (allowSubmenu && typeof mi.setSubmenu === "function") {
       const subMenu = mi.setSubmenu();
       populate(subMenu);
       submenuEntries.push({ parentItem: mi, subMenu });
@@ -39922,7 +40302,7 @@ function addSubmenuSection(menu, title, populate, submenuEntries) {
   });
   if (!usedSubmenu) populate(menu);
 }
-function appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries) {
+function appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries, allowSubmenu = true) {
   const title = curKw ? t("spiral.task_status_tpl", { v0: curKw }) : t("spiral.task_status");
   addSubmenuSection(menu, title, (targetMenu) => {
     UP_NEXT_MENU_GROUPS.forEach((group, gi) => {
@@ -39935,9 +40315,9 @@ function appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntri
         });
       }
     });
-  }, submenuEntries);
+  }, submenuEntries, allowSubmenu);
 }
-function appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries) {
+function appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries, allowSubmenu = true) {
   const title = curPrio ? t("spiral.task_priority_tpl", { v0: curPrio }) : t("spiral.task_priority");
   addSubmenuSection(menu, title, (targetMenu) => {
     for (const [prio, label] of UP_NEXT_PRIORITY_ITEMS) {
@@ -39947,11 +40327,11 @@ function appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuE
         mi.onClick(() => view.setUpNextPriority(file, dayKey, item, prio));
       });
     }
-  }, submenuEntries);
+  }, submenuEntries, allowSubmenu);
 }
 function showContextMenu(menu, e, submenuEntries = []) {
-  menu.showAtMouseEvent(e);
-  if (submenuEntries.length > 0) attachSubmenuSafeTriangle(menu, submenuEntries);
+  showMenuAtEvent(menu, e);
+  if (submenuEntries.length > 0 && !e?._nautTouch) attachSubmenuSafeTriangle(menu, submenuEntries);
 }
 function appendFocusAndPinItems(menu, view, dayKey, item, { allowPin = false, pinOnlyIfPinned = false } = {}) {
   const plugin = view?.plugin;
@@ -40038,8 +40418,9 @@ function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts = {}) {
     }
     menu.addSeparator();
   }
-  appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries);
-  appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries);
+  const allowSubmenu = plugin?.host?.isDesktop?.() !== false && !e?._nautTouch;
+  appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries, allowSubmenu);
+  appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries, allowSubmenu);
   menu.addSeparator();
   if (appendAgentSessionMenuItems(menu, view, item, { file, dayKey })) {
     menu.addSeparator();
@@ -40084,7 +40465,7 @@ function openEventMenu(view, e, file, dayKey, item, opts = {}) {
     mi.setTitle(item.cal ? t("spiral.open_in_calendar") : t("spiral.show_in_journal_1"));
     mi.onClick(() => plugin.openItem(file, item));
   });
-  menu.showAtMouseEvent(e);
+  showMenuAtEvent(menu, e);
 }
 async function recordDoneActualTime(view, file, dayKey, item, parsed) {
   const plugin = view.plugin;
@@ -40181,7 +40562,7 @@ function openActivePomoMenu(view, e, activePomo = view.plugin?.settings?.pomodor
       mi.onClick(() => plugin.openPomodoroTask(activePomo.task));
     });
   }
-  menu.showAtMouseEvent(e);
+  showMenuAtEvent(menu, e);
 }
 function openScheduleMenu(view, e, date, dayKey, anchorEl = null) {
   const menu = createContextMenu(view, e);
@@ -40225,7 +40606,7 @@ function openScheduleMenu(view, e, date, dayKey, anchorEl = null) {
     const r = anchorEl.getBoundingClientRect();
     menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
   } else {
-    menu.showAtMouseEvent(e);
+    showMenuAtEvent(menu, e);
   }
 }
 async function appendSpiralSlotEntry(view, file, dayKey, line) {
@@ -40343,7 +40724,7 @@ function openEmptyBlockMenu(view, e, file, dayKey, block) {
       mi.onClick(() => plugin.openItem(file, { line: 0 }));
     });
   }
-  menu.showAtMouseEvent(e);
+  showMenuAtEvent(menu, e);
 }
 
 // src/ui/spiral/orbit-3d.js
@@ -40451,7 +40832,7 @@ function bindSpiral25dSliceDelegation(segsG, state) {
     const seg = st ? segFromEv(e, st) : null;
     if (seg) st.onClickSeg?.(e, seg);
   });
-  segsG.addEventListener("contextmenu", (e) => {
+  bindContextMenu(segsG, (e) => {
     const st = segsG._naut25dState;
     const seg = st ? segFromEv(e, st) : null;
     if (seg) st.onContextMenuSeg?.(e, seg);
@@ -40595,8 +40976,8 @@ function bindSpiralOrbit25d({
     getViewportScale,
     getHull,
     isEnabled: () => !plugin?.dragging,
-    canStartDrag: (ev) => !ev.target?.closest?.(".naut-handle, button, .naut-25d-controls, .naut-25d-help-pop"),
-    canDblClick: (ev) => !ev.target?.closest?.(".naut-seg-3d, .naut-handle, .naut-ai, .naut-hit, .naut-label-group, button, .naut-25d-controls, .naut-25d-help-pop"),
+    canStartDrag: (ev) => !ev.target?.closest?.(".naut-handle, .naut-handle-hit, button, .naut-25d-controls, .naut-25d-help-pop"),
+    canDblClick: (ev) => !ev.target?.closest?.(".naut-seg-3d, .naut-handle, .naut-handle-hit, .naut-ai, .naut-hit, .naut-label-group, button, .naut-25d-controls, .naut-25d-help-pop"),
     onInteractStart: clearSettleTimer,
     onDragStart: () => {
       markMoving();
@@ -40885,7 +41266,7 @@ function renderFocusNowSection({
   for (const g of focusModel.gaps) {
     const el = shapeEl(g, { class: "naut-focus-gap", fill: `url(#${hatchId})` });
     hov(el, g.hoverTime, g.hoverText);
-    el.addEventListener("contextmenu", (e) => {
+    bindContextMenu(el, (e) => {
       view.openEmptyBlockMenu(e, file, dayKey, {
         kind: "gap",
         start: g.start,
@@ -40902,7 +41283,7 @@ function renderFocusNowSection({
   for (const sl of focusModel.slots) {
     const el = shapeEl(sl, { class: "naut-focus-slot" + (sl.isNow ? " is-now" : "") });
     hov(el, sl.hoverTime, sl.hoverText);
-    el.addEventListener("contextmenu", (e) => {
+    bindContextMenu(el, (e) => {
       view.openEmptyBlockMenu(e, file, dayKey, {
         kind: "slot",
         start: sl.start,
@@ -40951,7 +41332,7 @@ function renderFocusNowSection({
   if (pa) {
     const bindPomo = (el, clickable = false) => {
       if (clickable) el.classList.add("is-clickable");
-      el.addEventListener("contextmenu", (e) => view.openActivePomoMenu(e));
+      bindContextMenu(el, (e) => view.openActivePomoMenu(e));
       el.addEventListener("click", (e) => {
         const cur = plugin.settings.pomodoro?.active;
         if (!cur) return;
@@ -41299,7 +41680,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     new OB35.Notice(shortNotice[nextMode] || shortNotice.auto, 1600);
     view.render({ force: true });
   };
-  labelBtn.oncontextmenu = (e) => {
+  const onLabelContext = (e) => {
     e.preventDefault();
     e.stopPropagation();
     const menu = new OB35.Menu();
@@ -41319,8 +41700,10 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
         });
       });
     }
-    menu.showAtMouseEvent(e);
+    showMenuAtEvent(menu, e);
   };
+  labelBtn.oncontextmenu = onLabelContext;
+  bindTouchContextMenu(labelBtn, onLabelContext);
   const depthBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn" + (depth25dActive ? " is-on" : ""),
     attr: {
@@ -41331,7 +41714,7 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
   if (OB35.setIcon) OB35.setIcon(depthBtn, "layers");
   else depthBtn.setText("2.5D");
   depthBtn.onclick = () => view.toggleDepth25d();
-  depthBtn.oncontextmenu = (e) => {
+  const onDepthContext = (e) => {
     e.preventDefault();
     cfg.spiral25dAngle = cfg.spiral25dAngle === "high" ? "iso" : "high";
     if (!depth25dActive) {
@@ -41340,6 +41723,8 @@ function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg, label
     plugin.saveSoon();
     view.render({ force: true });
   };
+  depthBtn.oncontextmenu = onDepthContext;
+  bindTouchContextMenu(depthBtn, onDepthContext);
   const focusBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn" + (focusNowActive ? " is-on" : ""),
     attr: {
@@ -42459,7 +42844,7 @@ function renderSpiralSvg({
         const el = svgEl("path", { d: g.d, class: "naut-gap", stroke: `url(#${hatchId})` }, gapsG);
         if (!playing) {
           hov(el, g.hoverTime, g.hoverText);
-          el.addEventListener("contextmenu", (e) => {
+          bindContextMenu(el, (e) => {
             view.openEmptyBlockMenu(e, file, dayKey, {
               kind: "gap",
               start: g.start,
@@ -42479,7 +42864,7 @@ function renderSpiralSvg({
       const el = svgEl("path", { d: sl.d, class: "naut-slot" + (sl.isNow ? " is-now" : "") }, gapsG);
       if (!playing) {
         hov(el, sl.hoverTime, sl.hoverText);
-        el.addEventListener("contextmenu", (e) => {
+        bindContextMenu(el, (e) => {
           view.openEmptyBlockMenu(e, file, dayKey, {
             kind: "slot",
             start: sl.start,
@@ -42765,7 +43150,7 @@ function renderSpiralSvg({
     gapsG = svgEl("g", { class: "naut-gaps-g" }, baseG);
     paintGapsAndSlots(null, null, { gaps: frame.gaps, slots: frame.slots });
     if (mainTrackEl && !playing) {
-      mainTrackEl.addEventListener("contextmenu", (e) => {
+      bindContextMenu(mainTrackEl, (e) => {
         const fallback = dayRel === 0 ? Math.max(S1, Math.min(E1, Math.round(now / 5) * 5)) : S1;
         const clickedMin = pointerMinute(e, S1, E1, fallback);
         const hitSlot = (latestSlots || []).find((sl) => sl.start <= clickedMin && clickedMin <= sl.end);
@@ -42901,7 +43286,7 @@ function renderSpiralSvg({
     if (pa) {
       const bindActivePomo = (el, clickableHit = false) => {
         if (clickableHit) el.classList.add("is-clickable");
-        el.addEventListener("contextmenu", (e) => view.openActivePomoMenu(e));
+        bindContextMenu(el, (e) => view.openActivePomoMenu(e));
         el.addEventListener("click", (e) => {
           const cur = plugin.settings.pomodoro?.active;
           if (!cur) return;
@@ -42930,24 +43315,28 @@ function renderSpiralSvg({
     topG = svgEl("g", { class: "naut-layer-top" }, layerRoot);
     const framePt = (frame.geometry || scene.geometry).pt;
     for (const hd of frame.handles) {
-      const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: 4.5, class: `naut-handle naut-handle-${hd.kind}` }, topG);
-      svgEl("title", {}, h).textContent = hd.title;
-      const label = svgEl("text", { x: hd.x, y: hd.y, class: "naut-handle-label" }, topG);
-      handleEls.push({ h, label });
+      const hg = svgEl("g", { class: "naut-handle-g" }, topG);
+      const h = svgEl("circle", { cx: hd.x, cy: hd.y, r: 4.5, class: `naut-handle naut-handle-${hd.kind}` }, hg);
+      const hit = svgEl("circle", { cx: hd.x, cy: hd.y, r: 14, class: "naut-handle-hit" }, hg);
+      svgEl("title", {}, hit).textContent = hd.title;
+      const label = svgEl("text", { x: hd.x, y: hd.y, class: "naut-handle-label" }, hg);
+      handleEls.push({ h, hit, label });
       let cur = hd.t0;
-      h.addEventListener("pointerdown", (ev) => {
+      hit.addEventListener("pointerdown", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
         plugin.dragging = true;
-        h.setPointerCapture(ev.pointerId);
+        hit.setPointerCapture?.(ev.pointerId);
       });
-      h.addEventListener("pointermove", (ev) => {
-        if (!plugin.dragging || !h.hasPointerCapture(ev.pointerId)) return;
+      hit.addEventListener("pointermove", (ev) => {
+        if (!plugin.dragging || typeof hit.hasPointerCapture === "function" && !hit.hasPointerCapture(ev.pointerId)) return;
         const picked = pointerMinute(ev, S, E, hd.t0);
         cur = hd.kind === "start" ? Math.min(picked, E1 - 30) : Math.max(picked, S1 + 30);
         const [nx, ny] = framePt(cur);
         h.setAttribute("cx", nx);
         h.setAttribute("cy", ny);
+        hit.setAttribute("cx", nx);
+        hit.setAttribute("cy", ny);
         label.setAttribute("x", nx);
         label.setAttribute("y", ny - 11);
         label.textContent = clockDay(cur);
@@ -42957,10 +43346,10 @@ function renderSpiralSvg({
         plugin.dragging = false;
         if (cur !== hd.t0) plugin.setBounds(dayKey, hd.kind, cur);
       };
-      h.addEventListener("pointerup", endDrag);
-      h.addEventListener("pointercancel", endDrag);
-      h.addEventListener("lostpointercapture", endDrag);
-      h.addEventListener("dblclick", () => plugin.setBounds(dayKey, hd.kind, null));
+      hit.addEventListener("pointerup", endDrag);
+      hit.addEventListener("pointercancel", endDrag);
+      hit.addEventListener("lostpointercapture", endDrag);
+      hit.addEventListener("dblclick", () => plugin.setBounds(dayKey, hd.kind, null));
     }
     const renderCenter = (parentG, ct2) => {
       const el = svgEl("text", { x: ct2.x, y: ct2.y, class: "naut-center" }, parentG);
@@ -43015,9 +43404,11 @@ function renderSpiralSvg({
     nowHalo?.setAttribute("r", dotR);
     nowDot?.setAttribute("r", dotR);
     const handleR = (4.5 * invMarker).toFixed(2);
+    const hitR = (14 * invMarker).toFixed(2);
     const handleFs = z <= 1.01 ? "" : `${(9.5 * invMarker).toFixed(2)}px`;
-    for (const { h, label } of handleEls) {
+    for (const { h, hit, label } of handleEls) {
       h.setAttribute("r", handleR);
+      hit?.setAttribute("r", hitR);
       if (label.style) label.style.fontSize = handleFs;
     }
     syncRulerZoom(z);
@@ -43162,8 +43553,11 @@ function renderTaskSectionsInto({
         cls: "naut-st-dot",
         text: curKw === "DONE" ? "✓" : curKw === "SUSPENDED" ? "⏸" : "●"
       });
-      dot.addEventListener("mouseenter", () => view._showDotTip(dot, dotTip));
-      dot.addEventListener("mouseleave", () => view._hideDotTip());
+      dot.addEventListener("pointerenter", (ev) => {
+        if (ev.pointerType && ev.pointerType !== "mouse") return;
+        view._showDotTip(dot, dotTip);
+      });
+      dot.addEventListener("pointerleave", () => view._hideDotTip());
       dot.onclick = (e) => {
         e.stopPropagation();
         view._hideDotTip();
@@ -43230,14 +43624,21 @@ function renderTaskSectionsInto({
         };
       }
     }
+    const touchFilter = (ev) => !ev.target?.closest?.(".naut-st-dot, .naut-ai-badge, button, a");
     if (r.upNext || r.canMenu) {
       const prioLine = resolveTaskOwner(r.item).line;
       const curPrio = r.item.inheritedFrom != null ? r.taskPriority(journalLines[prioLine]) : r.item.priority || r.taskPriority(journalLines[prioLine]);
-      row.oncontextmenu = (e) => view.openUpNextMenu(e, file, dayKey, r.item, curPrio);
+      const h = (e) => view.openUpNextMenu(e, file, dayKey, r.item, curPrio);
+      row.oncontextmenu = h;
+      bindTouchContextMenu(row, h, { filter: touchFilter });
     } else if (r.canEventMenu) {
-      row.oncontextmenu = (e) => view.openEventMenu(e, file, dayKey, r.item);
+      const h = (e) => view.openEventMenu(e, file, dayKey, r.item);
+      row.oncontextmenu = h;
+      bindTouchContextMenu(row, h, { filter: touchFilter });
     } else if (r.canDoneMenu) {
-      row.oncontextmenu = (e) => view.openDoneMenu(e, file, r.item, { dayKey, autoKeys });
+      const h = (e) => view.openDoneMenu(e, file, r.item, { dayKey, autoKeys });
+      row.oncontextmenu = h;
+      bindTouchContextMenu(row, h, { filter: touchFilter });
     }
   };
   const section = (title, rows) => {
@@ -43564,11 +43965,15 @@ function renderDayReviewSection({ list, view, plugin, items, file, dayKey, live,
     row.onclick = () => plugin.openItem(file, x.item);
     if (x.item?.kind === "task" && x.item.line != null) {
       if (x.done) {
-        row.oncontextmenu = (e) => view.openDoneMenu(e, file, x.item, { dayKey, autoKeys });
+        const h = (e) => view.openDoneMenu(e, file, x.item, { dayKey, autoKeys });
+        row.oncontextmenu = h;
+        bindTouchContextMenu(row, h);
       } else if (!x.item.container) {
         const prioLine = resolveTaskOwner(x.item).line;
         const curPrio = x.item.priority || view._taskPriority?.(journalLines[prioLine]) || "";
-        row.oncontextmenu = (e) => view.openUpNextMenu(e, file, dayKey, x.item, curPrio);
+        const h = (e) => view.openUpNextMenu(e, file, dayKey, x.item, curPrio);
+        row.oncontextmenu = h;
+        bindTouchContextMenu(row, h);
       }
     }
   }
@@ -45304,22 +45709,28 @@ var GoalModal = class extends OB40.Modal {
 
 // src/plugin/status-main-controller.js
 function setupStatusBarItem(plugin) {
-  if (typeof plugin.addStatusBarItem !== "function") return;
-  const el = plugin.statusEl = plugin.addStatusBarItem();
-  el.addClass("naut-status", "mod-clickable");
-  const mac = plugin.host?.capabilities?.platform === "darwin";
-  const tip = mac ? t("plugin.click_open_nautilus_spiral_click") : t("plugin.click_open_nautilus_spiral_click").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
-  el.setAttr("aria-label", tip);
-  el.setAttr("data-tooltip-position", "top");
-  el.addEventListener("click", (ev) => plugin.statusClick(ev).catch((e) => console.error("[螺旋日程] 状态栏", e)));
-  plugin.registerInterval(window.setInterval(() => plugin.tickStatus(), 1e3));
+  const canStatusBar = plugin.host?.isDesktop?.() !== false && typeof plugin.addStatusBarItem === "function";
+  if (canStatusBar) {
+    const el = plugin.statusEl = plugin.addStatusBarItem();
+    if (el) {
+      el.addClass("naut-status", "mod-clickable");
+      const mac = plugin.host?.capabilities?.platform === "darwin";
+      const tip = mac ? t("plugin.click_open_nautilus_spiral_click") : t("plugin.click_open_nautilus_spiral_click").replace(/⌥/g, "Alt").replace(/⇧/g, "Shift");
+      el.setAttr("aria-label", tip);
+      el.setAttr("data-tooltip-position", "top");
+      el.addEventListener("click", (ev) => plugin.statusClick(ev).catch((e) => console.error("[螺旋日程] 状态栏", e)));
+      plugin.registerInterval(window.setInterval(() => plugin.tickStatus(), 1e3));
+    }
+  }
   plugin.registerInterval(window.setInterval(() => plugin.refreshCapacity(), 60 * 1e3));
   plugin.app.workspace.onLayoutReady(() => {
     plugin.refreshCapacity({ deferWidget: true });
-    plugin._widgetBootT = setHostTimeout(() => {
-      plugin._widgetBootT = null;
-      plugin.widgetTick().catch((e) => console.error("[螺旋日程] 小组件", e));
-    }, 1500);
+    if (plugin.host?.capabilities?.widgets) {
+      plugin._widgetBootT = setHostTimeout(() => {
+        plugin._widgetBootT = null;
+        plugin.widgetTick().catch((e) => console.error("[螺旋日程] 小组件", e));
+      }, 1500);
+    }
   });
 }
 function tickStatusBar(plugin) {
@@ -45382,7 +45793,7 @@ async function refreshStatusCapacity(plugin, opts = {}) {
   }
   try {
     const cfg = plugin.settings;
-    if (cfg.statusBar === false) {
+    if (cfg.statusBar === false || plugin.host?.isDesktop?.() === false) {
       plugin._capText = "";
       plugin._capWarn = false;
       return;
@@ -46079,6 +46490,62 @@ function openProSettings(plugin, { scope = "review", onChanged = null } = {}) {
   setting.openTabById(tabId);
   if (alreadyActive) tab.openProPage?.();
   return true;
+}
+function registerVisibilityLifecycle(plugin, onWake, {
+  doc = typeof document !== "undefined" ? document : null,
+  win = typeof window !== "undefined" ? window : null
+} = {}) {
+  if (!plugin) return () => {
+  };
+  let dirty = false;
+  const origSaveSoon = typeof plugin.saveSoon === "function" ? plugin.saveSoon : null;
+  if (origSaveSoon) {
+    const wrapped = () => {
+      dirty = true;
+      return origSaveSoon();
+    };
+    wrapped.cancel = () => origSaveSoon.cancel?.();
+    plugin.saveSoon = wrapped;
+  }
+  const origSaveData = typeof plugin.saveData === "function" ? plugin.saveData.bind(plugin) : null;
+  if (origSaveData) {
+    plugin.saveData = (data) => {
+      dirty = false;
+      return origSaveData(data);
+    };
+  }
+  const flushIfDirty = () => {
+    if (!dirty || plugin._unloaded) return;
+    dirty = false;
+    plugin.saveSoon?.cancel?.();
+    try {
+      Promise.resolve(plugin.saveData?.(plugin.settings)).catch(() => {
+      });
+    } catch {
+    }
+  };
+  const onVis = () => {
+    if (plugin._unloaded) return;
+    if (doc?.visibilityState === "visible") onWake?.();
+    else if (doc?.visibilityState === "hidden") flushIfDirty();
+  };
+  const listen = (target, type, fn) => {
+    if (!target || typeof target.addEventListener !== "function") return null;
+    if (typeof plugin.registerDomEvent === "function") {
+      plugin.registerDomEvent(target, type, fn);
+      return null;
+    }
+    target.addEventListener(type, fn);
+    return () => target.removeEventListener?.(type, fn);
+  };
+  const cleanVis = listen(doc, "visibilitychange", onVis);
+  const cleanHide = listen(win, "pagehide", flushIfDirty);
+  const cleanup = () => {
+    cleanVis?.();
+    cleanHide?.();
+  };
+  if (typeof plugin.register === "function") plugin.register(cleanup);
+  return cleanup;
 }
 
 // src/plugin/notifier.js
@@ -48695,13 +49162,17 @@ function openAiPlanMenu(plugin, event) {
 
 // src/plugin/widget-bridge.js
 var OB49 = __toESM(require("obsidian"), 1);
+var wellFormed = (x) => {
+  const s = String(x);
+  return typeof s.toWellFormed === "function" ? s.toWellFormed() : s;
+};
 async function buildWidgetClientSnapshot(plugin, { writeIds = false, includeLive = false } = {}) {
   const cfg = plugin.settings;
   const vaultName = plugin.app.vault?.getName?.() || "";
   const vault = encodeURIComponent(vaultName);
   const today = plugin.today();
   const dayKey = today.format(cfg.format);
-  const enc = (x) => encodeURIComponent(String(x).toWellFormed());
+  const enc = (x) => encodeURIComponent(wellFormed(x));
   const scheme = plugin.host?.openUrlScheme?.() || WIDGETS_JSON_SCHEMA.urlScheme;
   const link = (path, kind, text, id, line) => `${scheme}?vault=${vault}&note=${enc(path)}` + (text ? `&kind=${kind}&text=${enc(text)}` : "") + (id ? `&id=${id}` : "") + (line != null ? `&line=${line}` : "");
   const day = plugin.journalPath(today);
@@ -48847,7 +49318,7 @@ async function tickWidgetExport(plugin) {
   const dir = plugin.widgetDir();
   if (!dir) return;
   const data = await buildWidgetClientSnapshot(plugin, { writeIds: usage.needsBlockIds, includeLive: false });
-  const text = JSON.stringify(data, (k, v) => typeof v === "string" ? v.toWellFormed() : v);
+  const text = JSON.stringify(data, (k, v) => typeof v === "string" ? wellFormed(v) : v);
   const file = plugin.host.pathJoin(dir, "widgets.json");
   if (plugin._widgetText === void 0) {
     plugin._widgetText = await plugin.host.readTextFile(file).catch(() => "");
@@ -49021,7 +49492,7 @@ async function applyWidgetCommand(plugin, rawCmd) {
     if (i < 0 || !isVaultFile(f) || !cmd.done) return false;
     await plugin.editFile(f, (lines) => {
       const base = lines.join("\n"), list = openTasks(base);
-      const same = (tk) => tk.label.toWellFormed() === cmd.text;
+      const same = (tk) => wellFormed(tk.label) === cmd.text;
       const hit = list.find((tk) => tk.line === +cmd.ref.slice(0, i) && same(tk)) || list.find(same);
       if (!hit) return 0;
       lines[hit.line] = todoDone(lines[hit.line]);
@@ -49244,7 +49715,10 @@ var NautilusSpiral = class extends OB50.Plugin {
       if (!isVaultFile(f)) return;
       markWidgetUsed(this);
       const text = p.text ? await this.app.vault.cachedRead(f) : "";
-      const W = (x) => String(x).toWellFormed();
+      const W = (x) => {
+        const s = String(x);
+        return typeof s.toWellFormed === "function" ? s.toWellFormed() : s;
+      };
       const same = (x) => p.kind === "doing" ? workKey(W(x.label)) === workKey(p.text) : W(x.label) === p.text;
       const cleanId = p.id ? String(p.id).replace(/[^\w-]/g, "") : "";
       const byId = cleanId && text ? findBlockIdLine(splitLines(text), cleanId) : -1;
@@ -49300,6 +49774,13 @@ var NautilusSpiral = class extends OB50.Plugin {
       }, msToNextMinute());
     };
     scheduleMinuteRefresh();
+    registerVisibilityLifecycle(this, () => {
+      clearHostTimeout(this._minuteTimer);
+      scheduleMinuteRefresh();
+      this.tickPomodoro();
+      this.refresh();
+      this.refreshCapacity();
+    });
     this.registerInterval(window.setInterval(() => this.tickPomodoro(), 5 * 1e3));
     this.app.workspace.onLayoutReady(async () => {
       this.journalDetect();
@@ -49314,7 +49795,7 @@ var NautilusSpiral = class extends OB50.Plugin {
       if (firstOpen) {
         this.settings.autoOpened = true;
         this.saveSoon();
-        await this.activate(true, true);
+        if (!isPhoneHost(this.host)) await this.activate(true, true);
       }
       this._startupTimer = setHostTimeout(async () => {
         this._startupTimer = null;
@@ -49327,7 +49808,7 @@ var NautilusSpiral = class extends OB50.Plugin {
             await this.openToday(true);
           }
           if (needGuide) await this.maybeOpenWelcomeGuide();
-          if (firstOpen || this.settings.revealOnStartup) await this.activate(false, true);
+          if ((firstOpen || this.settings.revealOnStartup) && !isPhoneHost(this.host)) await this.activate(false, true);
         } catch (e) {
           console.error("[螺旋日程] 启动页失败", e);
         }
@@ -49899,11 +50380,11 @@ var NautilusSpiral = class extends OB50.Plugin {
       leaf = null;
     }
     if (!leaf) {
-      leaf = this.app.workspace.getLeftLeaf(false) || this.app.workspace.getLeftLeaf(true);
+      leaf = this.app.workspace.getLeftLeaf(false) || this.app.workspace.getLeftLeaf(true) || this.app.workspace.getLeaf("tab");
       if (!leaf) return null;
       await leaf.setViewState({ type: VIEW_TYPE, active: focus });
     }
-    if (leftSplit?.collapsed) leftSplit.expand();
+    if (leftSplit?.collapsed && (!leaf.getRoot || leaf.getRoot() === leftSplit)) leftSplit.expand();
     if (focus) {
       this.app.workspace.revealLeaf(leaf);
     } else {

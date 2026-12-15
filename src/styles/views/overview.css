@@ -61,7 +61,7 @@
   opacity: 0.05;
   pointer-events: none;
 }
-.naut-ov-tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize; }
+.naut-ov-tl-svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize; touch-action: none; }
 .naut-ov-tl-win { fill: var(--naut-task); fill-opacity: 0.08; }
 .naut-ov-tl-base { stroke: var(--naut-border); }
 .naut-ov-tl-bar { fill: var(--naut-task); }
@@ -113,7 +113,8 @@
 .naut-ov-zoombar button:hover { background: var(--naut-hover-bg); color: var(--naut-text); }
 .naut-ov-zoombar button.is-on { background: color-mix(in srgb, var(--naut-task) 14%, var(--naut-bg)); color: var(--naut-task); }
 .naut-ov-zoombar span { font-size: 11px; color: var(--naut-text-faint); min-width: 36px; text-align: center; }
-.naut-ov-dial-svg, .naut-ov-cyc-svg, .naut-ov-dial-3d { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }
+.naut-ov-dial-svg, .naut-ov-dial-3d { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: none; user-select: none; }
+.naut-ov-cyc-svg { width: 100%; max-width: 600px; aspect-ratio: 1; touch-action: pan-y; user-select: none; }
 .naut-ov-dial-3d { cursor: grab; display: block; }
 .naut-ov-dial-3d.is-dragging { cursor: grabbing; }
 .naut-ov-dial-wrap.is-3d .naut-ov-dial-svg,

@@ -2,6 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { findPersonNameSpans } from "../../core/name-redact.js";
 import { splitList } from "../../core/path-utils.js";
+import { saveExportFile, shareOrCopyExportImage } from "../dom-helpers.js";
 import {
   drawCanvasMosaicPill,
   drawExportBrandMark,
@@ -12,7 +13,6 @@ import {
   resolveExportFontFamily,
   resolveExportRedactSetting,
   resolveOpaqueBaseBg,
-  triggerBlobDownload,
 } from "./primitives.js";
 import { readNautTheme } from "../theme-tokens.js";
 
@@ -130,16 +130,17 @@ async function canvasToBytes(canvas) {
 
 async function deliverChartExport({ plugin, doc, bytes, blob, dataUrlFallback, filename, mode, shouldRedact }) {
   if (mode === "copy") {
-    const ok = await plugin?.host?.writeClipboardImage?.(bytes);
-    if (ok) {
-      new OB.Notice(shouldRedact ? t("chart.export_copied_redacted") : t("chart.export_copied"));
+    const resCopy = await shareOrCopyExportImage({ plugin, doc, blob, bytes, filename });
+    if (resCopy.ok) {
+      if (resCopy.via === "clipboard") new OB.Notice(shouldRedact ? t("chart.export_copied_redacted") : t("chart.export_copied"));
       return true;
     }
+    if (resCopy.cancelled) return false;
     new OB.Notice(t("spiral.export_copy_failed"));
     return false;
   }
-  triggerBlobDownload({ doc, blob, dataUrlFallback, filename });
-  new OB.Notice(t("spiral.export_saved_tpl", { v0: filename }));
+  const saved = await saveExportFile({ plugin, doc, blob, bytes, dataUrlFallback, filename });
+  new OB.Notice(t("spiral.export_saved_tpl", { v0: saved.savedPath || filename }));
   return true;
 }
 

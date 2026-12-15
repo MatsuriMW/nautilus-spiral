@@ -115,6 +115,9 @@
 .naut-rev-proj-delta-cell { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 0; }
 .naut-rev-root button.naut-rev-proj-board-btn { min-height: 22px; height: 22px; padding: 0 8px; font-size: 11px; opacity: 0.78; justify-self: end; }
 .naut-rev-proj-row:hover .naut-rev-proj-board-btn, .naut-rev-proj-board-btn:focus-visible { opacity: 1; }
+@media (hover: none), (pointer: coarse) {
+  .naut-rev-root button.naut-rev-proj-board-btn { opacity: 0.92; }
+}
 
 /* 抽屉内分节、跨天线程与图表 */
 .naut-rev-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--naut-border); }

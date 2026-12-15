@@ -107,7 +107,17 @@
 .naut-25d-ruler-lbl { font-size: 7.5px; fill: var(--naut-text-faint); dominant-baseline: central; }
 .naut-25d-controls { position: absolute; top: 2px; right: 4px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; padding: 1px; border-radius: 99px; border: 1px solid var(--naut-border); background: var(--naut-bg); opacity: 0.3; transition: opacity .18s ease, border-color .15s ease; }
 .naut-svg-stage:hover .naut-25d-controls, .naut-svg-stage:focus-within .naut-25d-controls { opacity: 0.96; }
-@media (hover: none), (pointer: coarse) { .naut-25d-controls { opacity: 0.9; } }
+@media (hover: none), (pointer: coarse) {
+  .naut-25d-controls { opacity: 0.9; }
+  .naut-head .naut-playback { opacity: 0.85; }
+  .naut-embed-controls { opacity: 0.92; }
+  .naut-head button { min-height: 28px; }
+  .naut-row, .naut-svg, .naut-focus-svg, .naut-head .naut-head-btn {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
 .naut-25d-ctrl-btn { padding: 1px 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10px; line-height: 1.45; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
 .naut-25d-ctrl-btn.is-step { padding: 1px 5px; font-weight: 600; }
 .naut-25d-ctrl-btn.is-zoom-pct { min-width: 34px; text-align: center; }
@@ -178,8 +188,9 @@
 /* 这天实际开始之前 / 结束之后 */
 .naut-off { fill: none; stroke: var(--naut-border); stroke-width: 3; stroke-dasharray: 2 5; stroke-linecap: round; }
 /* 起止把手 */
-.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }
-.naut-handle:hover { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }
+.naut-handle { fill: var(--naut-bg); stroke: var(--naut-text-faint); stroke-width: 1.6; opacity: 0.85; cursor: grab; touch-action: none; pointer-events: none; transition: stroke .15s, stroke-width .15s var(--naut-ease), opacity .15s; }
+.naut-handle-hit { fill: transparent; stroke: none; cursor: grab; touch-action: none; }
+.naut-handle-g:hover .naut-handle { stroke: var(--naut-accent); stroke-width: 2.5; opacity: 1; }
 .naut-handle-label { font-size: 10px; font-weight: 600; fill: var(--naut-text); text-anchor: middle; pointer-events: none; }
 
 /* 鼠标停在螺旋的一段或列表的一行上：仅高亮这一件事本身的线段和列表行，其余背景与色块保持稳定不闪烁 */

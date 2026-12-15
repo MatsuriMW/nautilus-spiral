@@ -23,6 +23,8 @@ export function resolvePlatformName(
   platform = null,
   fallback = typeof process !== "undefined" ? process.platform : "web",
 ) {
+  if (platform?.isAndroidApp) return "android";
+  if (platform?.isIosApp) return "ios";
   if (platform?.isWin) return "win32";
   if (platform?.isMacOS) return "darwin";
   if (platform?.isLinux) return "linux";
@@ -43,7 +45,7 @@ export function createHostCapabilities({
   platformStr = null,
 } = {}) {
   const plat = platformStr || resolvePlatformName(platform);
-  const desktop = !!(platform?.isDesktopApp);
+  const desktop = Boolean(platform?.isDesktopApp && !platform?.isMobile);
   const macOS = !!(platform?.isMacOS || (!platform && plat === "darwin"));
   const windows = !!(platform?.isWin || plat === "win32");
   const hasNode = Boolean(nodeRequire);

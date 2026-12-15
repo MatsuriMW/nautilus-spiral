@@ -72,7 +72,7 @@ export function formatProStatusText(pro, st) {
     return t("pro.status_update_expired_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
   }
   if (st?.grant?.status === "invalid") {
-    return t("pro.status_invalid");
+    return t(st.grant.reason === "crypto_unavailable" ? "pro.err_crypto_unavailable" : "pro.status_invalid");
   }
   if (pro?.mode === "locked") {
     return t("pro.status_locked");
@@ -251,6 +251,8 @@ export class ProModal extends OB.Modal {
           this._msgEl?.setText(t("pro.err_update_expired_tpl", { v0: res.updatesUntil, v1: PRO_BUILD_DATE }));
         } else if (res?.status === "storage_error") {
           msgEl.setText(t("pro.err_save"));
+        } else if (res?.reason === "crypto_unavailable") {
+          msgEl.setText(t("pro.err_crypto_unavailable"));
         } else {
           input.addClass("naut-bad-input");
           msgEl.setText(t("pro.err_invalid_key"));

@@ -665,21 +665,102 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(deckItem, 'shows Agent Deck active data source row');
 
     // Obsidian Mobile (isDesktopApp: false) must renderActivity safely without Node fs crash
+    const manifestJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+    assert.equal(manifestJson.isDesktopOnly, false, 'manifest.json enables mobile/tablet installation');
+
     const obMobile = {
       ...obSettings,
-      Platform: { isMacOS: false, isDesktopApp: false },
+      apiVersion: '1.11.5',
+      Platform: { isMacOS: false, isDesktopApp: false, isAndroidApp: true, isTablet: true },
     };
-    const ctxMob = { require: (id) => (id === 'obsidian' ? obMobile : require(id)), module: { exports: {} }, console, process, Buffer, Date, setTimeout, clearTimeout };
+    const ctxMob = { require: (id) => (id === 'obsidian' ? obMobile : require(id)), module: { exports: {} }, console, process, Buffer, Date, setTimeout, clearTimeout, window: { setInterval: () => 999, clearInterval: () => {} } };
     vm.runInNewContext(code, ctxMob, { filename: source });
     const PMob = ctxMob.module.exports;
     const mobInst = Object.create(PMob.prototype);
     mobInst.settings = { ...PMob.core.DEFAULTS, widgets: true };
     mobInst.app = { workspace: { onLayoutReady() {} } };
     mobInst.setupWidgetInbox(); // Must not throw on mobile
-    const mobTab = new ctxMob.module.exports.core.SpiralSettings({}, { settings: { ...PMob.core.DEFAULTS }, deckAiStore: () => null, saveData: async () => {}, refresh: () => {} });
+
+    let mobStatusBarCalls = 0;
+    let mobIntervalCalls = 0;
+    mobInst.addStatusBarItem = () => { mobStatusBarCalls += 1; return makeEl('div'); };
+    mobInst.registerInterval = (id) => { mobIntervalCalls += 1; clearInterval(id); };
+    mobInst.setupStatusBar();
+    assert.equal(mobStatusBarCalls, 0, 'mobile skips addStatusBarItem');
+    assert.equal(mobIntervalCalls, 1, 'mobile skips 1s status ticker while retaining 60s refreshCapacity');
+
+    const mobPlugin = {
+      settings: { ...PMob.core.DEFAULTS },
+      host: new PMob.core.HostAdapter({ platform: obMobile.Platform, nodeRequire: null }),
+      deckAiStore: () => null,
+      saveData: async () => {},
+      refresh: () => {},
+      secret: () => '',
+      cal: { resetCache() {} },
+      gcal: { connected: () => false },
+    };
+    const mobApp = { secretStorage: { getSecret: () => '', setSecret() {} } };
+    mobPlugin.app = mobApp;
+    const mobTab = new PMob.core.SpiralSettings(mobApp, mobPlugin);
+    mobTab.app = mobApp;
     const mobRoot = makeEl('div');
     mobTab.renderActivity(mobRoot);
     assert.ok(mobRoot.children.some((c) => c.tagName === 'P' && c.textContent.includes('仅支持桌面端')), 'mobile shows desktop-only log note safely');
+
+    const mobDisplayRoot = makeEl('div');
+    mobTab.renderDisplay(mobDisplayRoot);
+    const collectAllTexts = (node) => [
+      node.textContent || '',
+      ...(node.children || []).flatMap(collectAllTexts),
+    ].join('\n');
+    const dispText = collectAllTexts(mobDisplayRoot);
+    assert.equal(dispText.includes('状态栏计时提醒'), false, 'mobile Display settings omits Status bar timer alerts');
+    assert.equal(dispText.includes('在右下角显示一个常驻状态栏'), false, 'mobile Display settings omits Status bar toggle');
+    assert.equal(dispText.includes('小组件'), false, 'mobile Display settings omits Widgets section');
+
+    const mobCalRoot = makeEl('div');
+    mobTab.renderCalendars(mobCalRoot);
+    const calText = collectAllTexts(mobCalRoot);
+    assert.ok(calText.includes('Google 日历 OAuth 授权需要桌面端本地回调'), 'mobile Calendar settings explains desktop-only Google OAuth');
+    const collectButtonTexts = (node) => [
+      ...(node.tagName === 'BUTTON' ? [node.textContent || ''] : []),
+      ...(node.children || []).flatMap(collectButtonTexts),
+    ];
+    assert.equal(collectButtonTexts(mobCalRoot).some((txt) => txt === '连接' || txt === 'Connect'), false, 'mobile Calendar settings omits Connect button');
+    assert.ok(calText.includes('iCal 订阅'), 'mobile Calendar settings keeps iCal subscriptions');
+
+    // Mobile Up Next menu flattens status/priority items directly onto root menu without setSubmenu()
+    let mobSubmenuCalls = 0;
+    const mobBuiltMenus = [];
+    const { ctx: mobMenuCtx } = loadBuiltBundle(source, {
+      lang: 'zh',
+      onMenuBuild: (m) => {
+        const origAdd = m.addItem.bind(m);
+        m.addItem = (fn) => origAdd((it) => {
+          it.setSubmenu = () => { mobSubmenuCalls += 1; return { addItem() {}, addSeparator() {} }; };
+          fn(it);
+        });
+        mobBuiltMenus.push(m);
+      },
+      appendCode: 'module.exports.__mobMenuTest = { openUpNextMenu };',
+    });
+    const fakeMobView = {
+      plugin: {
+        ...mobPlugin,
+        today: () => makeMoment('2026-12-15'),
+        autoKeys: () => new Set(),
+        ensurePomodoro: () => ({ preset: '25', customMinutes: 25, active: null }),
+        agentDeck: () => null,
+      },
+      _hideDotTip() {},
+      isItemFocused: () => false,
+    };
+    const fakeEvent = { preventDefault() {}, stopPropagation() {}, _nautTouch: true, clientX: 80, clientY: 120 };
+    mobMenuCtx.module.exports.__mobMenuTest.openUpNextMenu(fakeMobView, fakeEvent, { path: '2026-12-15.md' }, '2026-12-15', {
+      kind: 'task', state: 'open', kw: 'TODO', line: 0, label: 'Flat touch menu',
+    }, 'B');
+    assert.equal(mobSubmenuCalls, 0, 'mobile/touch context menu flattens submenus without calling setSubmenu()');
+    assert.ok(mobBuiltMenus.at(-1).items.some((it) => it.title && it.title.includes('DOING')), 'flattened mobile menu exposes status items directly');
 
     // About page renders 版本与支持 first (with Wiki button), intro card second, and hides empty TOC
     const aboutOpenedUrls = [];
