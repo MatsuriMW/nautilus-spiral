@@ -154,6 +154,7 @@ import {
   buildPluginDebugInfo,
   checkPluginUpdates,
   copyPluginDebugInfo,
+  openProSettings,
   openWelcomeGuideNote,
   pruneStoredLogs,
   shouldAutoOpenGuide,
@@ -676,6 +677,7 @@ export default class NautilusSpiral extends OB.Plugin {
   openProModal(scope = PRO_SCOPES.REVIEW, onChanged = null) {
     new ProModal(this.app, this, { scope, onChanged }).open();
   }
+  openProSettings(scope = PRO_SCOPES.REVIEW, onChanged = null) { return openProSettings(this, { scope, onChanged }); }
 
   refreshReviewViews() {
     for (const leaf of this.app?.workspace?.getLeavesOfType?.(REVIEW_VIEW_TYPE) || []) {

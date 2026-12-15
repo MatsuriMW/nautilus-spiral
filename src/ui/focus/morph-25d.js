@@ -1,6 +1,5 @@
-import { mixCssColors } from "../../core/projection-25d.js";
 import { projectRawPoint25d } from "../../core/spiral-25d.js";
-import { clampCanvasDpr, fillQuad, parseViewBox, strokeLine } from "../canvas-25d-primitives.js";
+import { buildSpiral25dSegColors, clampCanvasDpr, createOffscreenLayer, fillQuad, parseViewBox, strokeLine } from "../canvas-25d-primitives.js";
 import { readNautTheme } from "../theme-tokens.js";
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -9,23 +8,20 @@ const lerp = (a, b, t) => a + (b - a) * t;
  * Capture CSS color tokens once from `.naut-root` so 60 FPS Canvas morphing runs with zero DOM reads.
  */
 export function captureFocusMorphPalette(rootEl) {
-  const { bg, shade, border, now, toneColors } = readNautTheme(rootEl);
-  return { bg, shade, border, now, toneColors };
+  const { bg, shade, border, now, done, task, event, prio, main, review, game, toneColors } = readNautTheme(rootEl);
+  return { bg, shade, border, now, done, task, event, prio, main, review, game, toneColors };
 }
 
 function resolveSegmentColors(seg, palette) {
-  const base = seg.calColor || palette.toneColors[seg.toneCls] || palette.toneColors["is-task"] || "#5c86b4";
-  const face = seg.done
-    ? mixCssColors(base, palette.bg, 0.52)
-    : (seg.worked ? mixCssColors(base, palette.bg, 0.84) : base);
+  const built = buildSpiral25dSegColors(seg, palette);
   return {
-    top: mixCssColors(face, palette.bg, 0.92),
-    wall: mixCssColors(face, palette.shade, 0.68),
-    cap: mixCssColors(face, palette.shade, 0.64),
-    ridge: mixCssColors(face, palette.bg, 0.62),
-    flatFill: face,
-    flatStroke: base,
-    opacity: seg.done && seg.kind === "event" ? 0.62 : 1,
+    top: built.top,
+    wall: built.wallOut,
+    cap: built.wallCap,
+    ridge: built.ridge,
+    flatFill: built.flatFill,
+    flatStroke: built.flatStroke,
+    opacity: built.opacity,
   };
 }
 
@@ -167,17 +163,18 @@ function buildFocusMorphItems(focusModel, rawPt, camParams, palette, spiralMap, 
 
 /**
  * Play a smooth Canvas 2D unroll/coil morph transition between the 2.5D Spiral and the 1-hour Horizontal Scroll.
- * Runs only during the brief animation window (`~320-420ms`) and removes its canvas cleanly on completion.
+ * Runs only during the brief animation window (`~320ms`) and removes its canvas cleanly on completion.
  */
 export function playFocusMorph25d({
   stage,
   targetSvg = null,
+  sourceRect = null,
   spiralScene,
   spiralCam = { yaw: 0, zoom: 1, panX: 0, panY: 0 },
   focusModel,
   palette,
   direction = "enter",
-  durMs = direction === "enter" ? 420 : 320,
+  durMs = 320,
   onDone,
 }) {
   const doc = stage?.ownerDocument || (typeof document !== "undefined" ? document : null);
@@ -208,12 +205,34 @@ export function playFocusMorph25d({
     ? { x: svgRect.left - rect.left, y: svgRect.top - rect.top, w: svgRect.width, h: svgRect.height }
     : { x: 0, y: 0, w: cssW, h: cssH };
 
-  const dpr = clampCanvasDpr(win);
+  const spiralVb = parseViewBox(spiralScene.labelsLayout?.viewBox || spiralScene.defaultViewBox, { x: 0, y: 4, w: 320, h: 278 });
+  const focusVb = parseViewBox(focusModel.viewBox, { x: 0, y: 0, w: 320, h: 220 });
+  const focusBoxW = cssW;
+  const focusBoxX = (cssW - focusBoxW) / 2;
+
+  let spiralBox;
+  if (direction === "exit") {
+    spiralBox = targetBox;
+  } else if (sourceRect && rect && sourceRect.width > 0 && sourceRect.height > 0) {
+    const dy = Math.max(-160, Math.min(160, sourceRect.top - rect.top));
+    spiralBox = { x: sourceRect.left - rect.left, y: dy, w: sourceRect.width, h: sourceRect.height };
+  } else {
+    const natW = Math.min(cssW, spiralScene.showLabels ? cssW : 340);
+    const natH = natW * (spiralVb.h / Math.max(1, spiralVb.w));
+    spiralBox = { x: (cssW - natW) / 2, y: 0, w: natW, h: natH };
+  }
+
+  const minY = Math.min(0, spiralBox.y);
+  const maxY = Math.max(cssH, spiralBox.y + spiralBox.h);
+  const canvasH = Math.max(220, maxY - minY);
+
+  const dpr = clampCanvasDpr(win, { moving: true, cssSize: Math.max(cssW, canvasH) });
   canvas.className = "naut-focus-morph-canvas";
   canvas.width = Math.round(cssW * dpr);
-  canvas.height = Math.round(cssH * dpr);
+  canvas.height = Math.round(canvasH * dpr);
   canvas.style.width = `${cssW}px`;
-  canvas.style.height = `${cssH}px`;
+  canvas.style.height = `${canvasH}px`;
+  if (minY !== 0) canvas.style.top = `${minY}px`;
   stage.appendChild(canvas);
 
   const yaw = spiralCam?.yaw || 0;
@@ -228,13 +247,7 @@ export function playFocusMorph25d({
     panY: spiralCam?.panY || 0,
   };
 
-  const spiralVb = parseViewBox(spiralScene.labelsLayout?.viewBox || spiralScene.defaultViewBox, { x: 0, y: 4, w: 320, h: 278 });
-  const focusVb = parseViewBox(focusModel.viewBox, { x: 0, y: 0, w: 320, h: 220 });
-  const focusBoxW = cssW;
-  const focusBoxX = (cssW - focusBoxW) / 2;
-  const spiralMap = direction === "exit"
-    ? fitViewBoxToBox(spiralVb, targetBox.x, targetBox.y, targetBox.w, targetBox.h)
-    : fitViewBoxToBox(spiralVb, 0, 0, cssW, cssH);
+  const spiralMap = fitViewBoxToBox(spiralVb, spiralBox.x, spiralBox.y, spiralBox.w, spiralBox.h);
   const focusMap = direction === "enter"
     ? fitViewBoxToBox(focusVb, targetBox.x, targetBox.y, targetBox.w, targetBox.h)
     : fitViewBoxToBox(focusVb, focusBoxX, 0, focusBoxW, cssH);
@@ -254,6 +267,19 @@ export function playFocusMorph25d({
     fNowTop = focusMap(fNow.topX, fNow.topY);
   }
   const spiralCenter = spiralMap(camParams.c, camParams.c);
+  const contextLayer = contextSlices.length
+    ? createOffscreenLayer(doc, canvas, ctx, canvas.width, canvas.height)
+    : null;
+  if (contextLayer) {
+    const cctx = contextLayer.ctx;
+    cctx.setTransform(dpr, 0, 0, dpr, 0, -minY * dpr);
+    for (const s of contextSlices) {
+      cctx.globalAlpha = s.opacity;
+      fillQuad(cctx, ...s.wall, s.wallColor);
+      fillQuad(cctx, ...s.top, s.topColor);
+    }
+    cctx.globalAlpha = 1;
+  }
 
   let rafId = 0;
   let cleaned = false;
@@ -262,6 +288,10 @@ export function playFocusMorph25d({
     cleaned = true;
     if (rafId && typeof win.cancelAnimationFrame === "function") win.cancelAnimationFrame(rafId);
     rafId = 0;
+    if (contextLayer) {
+      contextLayer.canvas.width = 0;
+      contextLayer.canvas.height = 0;
+    }
     canvas.remove();
   };
 
@@ -280,12 +310,11 @@ export function playFocusMorph25d({
   const frame = (ts) => {
     if (cleaned) return;
     const raw = Math.min(1, Math.max(0, (ts - t0) / Math.max(1, durMs)));
-    const e = 1 - ((1 - raw) ** 3);
-    const p = direction === "exit" ? 1 - e : e;
+    const p = direction === "exit" ? ((1 - raw) ** 3) : (raw ** 3);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, -minY * dpr);
 
     // 1. Fade out full-day 2.5D context outside the focused hour
     const ctxAlpha = Math.max(0, 1 - p / 0.56);
@@ -295,10 +324,15 @@ export function playFocusMorph25d({
       ctx.translate(spiralCenter[0], spiralCenter[1]);
       ctx.scale(ctxZoom, ctxZoom);
       ctx.translate(-spiralCenter[0], -spiralCenter[1]);
-      for (const s of contextSlices) {
-        ctx.globalAlpha = ctxAlpha * s.opacity;
-        fillQuad(ctx, ...s.wall, s.wallColor);
-        fillQuad(ctx, ...s.top, s.topColor);
+      if (contextLayer) {
+        ctx.globalAlpha = ctxAlpha;
+        ctx.drawImage(contextLayer.canvas, 0, minY, cssW, canvasH);
+      } else {
+        for (const s of contextSlices) {
+          ctx.globalAlpha = ctxAlpha * s.opacity;
+          fillQuad(ctx, ...s.wall, s.wallColor);
+          fillQuad(ctx, ...s.top, s.topColor);
+        }
       }
       ctx.restore();
     }
@@ -360,7 +394,7 @@ export function queueFocusMorphTransition(view, direction, focusModel = null) {
   const cfg = view?.plugin?.settings;
   const is25d = Boolean(view?._is25dEffective?.(cfg));
   const scene = view?._lastSpiralScene;
-  if (!is25d || cfg?.spiralCollapsed || view?._play != null || !scene?.mesh25d) {
+  if (!is25d || cfg?.spiralCollapsed || view?._play != null || (direction === "enter" && !scene?.mesh25d)) {
     view._pendingFocusMorph = null;
     return false;
   }
@@ -368,12 +402,22 @@ export function queueFocusMorphTransition(view, direction, focusModel = null) {
     view._pendingFocusMorph = null;
     return false;
   }
+  const rootEl = view.containerEl?.children?.[1] || view.containerEl;
+  let sourceRect = null;
+  if (direction === "enter") {
+    const svgEl = rootEl?.querySelector?.("svg.naut-svg:not(.naut-focus-svg)");
+    const r = svgEl?.getBoundingClientRect?.();
+    if (r && r.width > 0 && r.height > 0) {
+      sourceRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+  }
   view._pendingFocusMorph = {
     direction,
     ...(focusModel ? { focusModel } : {}),
+    ...(sourceRect ? { sourceRect } : {}),
     scene,
     cam: view._spiral25dCam ? { ...view._spiral25dCam } : { yaw: 0, zoom: 1, panX: 0, panY: 0 },
-    palette: captureFocusMorphPalette(view.containerEl?.children?.[1] || view.containerEl),
+    palette: captureFocusMorphPalette(rootEl),
   };
   return true;
 }

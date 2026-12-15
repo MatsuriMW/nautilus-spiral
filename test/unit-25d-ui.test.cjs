@@ -395,13 +395,34 @@ function makeInstrumentedCanvasCtx() {
     targetEl.dispatch("pointerup", { pointerId: 4 });
     assert.equal(win.pendingRafCount(), 0, "reduced-motion pointerup skips inertia RAF");
 
+    // Pan drag caches getViewportScale once per gesture (zero per-move layout reads)
+    let scaleCalls = 0;
+    const scaleCtrl = cameraMod.createTurntable25dController({
+      targetEl,
+      win,
+      signal: ac.signal,
+      initialCam: { yaw: 0, zoom: 2, panX: 0, panY: 0 },
+      clampCam: overview3dMod.clampOverview25dCam,
+      center: overview3dMod.DIAL_3D_CENTER,
+      toSceneCoords: (ev) => [ev.clientX, ev.clientY],
+      getViewportScale: () => { scaleCalls++; return 1; },
+      onChange: () => {},
+    });
+    targetEl.dispatch("pointerdown", { button: 0, pointerId: 9, clientX: 200, clientY: 200 });
+    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 215, clientY: 205, shiftKey: false });
+    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 230, clientY: 215, shiftKey: false });
+    targetEl.dispatch("pointermove", { pointerId: 9, clientX: 245, clientY: 225, shiftKey: false });
+    targetEl.dispatch("pointerup", { pointerId: 9 });
+    assert.equal(scaleCalls, 1, "pan drag caches getViewportScale once across all pointermove frames");
+    scaleCtrl.destroy();
+
     ac.abort();
     camCtrl.destroy();
   }
 
-  // 2. canvas-25d-primitives: observeDprChange & resolveCanvasFontFamily
+  // 2. canvas-25d-primitives: observeDprChange, resolveCanvasFontFamily, clampCanvasDpr motion cap, compare25dSlices, buildSpiral25dSegColors, createOffscreenLayer
   {
-    const { win } = makeFakeDom();
+    const { doc, win } = makeFakeDom();
     const ac = new AbortController();
     let dprChanges = 0;
     win.devicePixelRatio = 1.25;
@@ -419,6 +440,41 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(primitivesMod.resolveCanvasFontFamily({ fontFamily: "'Segoe UI', sans-serif" }), "'Segoe UI', sans-serif");
     assert.equal(primitivesMod.resolveCanvasFontFamily({ fontFamily: "" }), "system-ui, sans-serif");
     assert.equal(primitivesMod.resolveCanvasFontFamily({ fontFamily: "inherit" }), "system-ui, sans-serif");
+
+    assert.equal(primitivesMod.clampCanvasDpr({ devicePixelRatio: 2 }, { moving: true, cssSize: 640 }), 1.5, "motion DPR caps large canvases at 1.5");
+    assert.equal(primitivesMod.clampCanvasDpr({ devicePixelRatio: 2 }, { moving: false, cssSize: 640 }), 2, "settle restores full 2x DPR");
+    assert.equal(primitivesMod.clampCanvasDpr({ devicePixelRatio: 2 }, { moving: true, cssSize: 320 }), 2, "small canvases stay sharp at 2x DPR");
+
+    const sorted = [
+      { flat: false, sortY: 20, zBotAvg: 0, zAvg: 5 },
+      { flat: true, sortY: -1e6, zBotAvg: 0, zAvg: 0 },
+      { flat: false, sortY: 10, zBotAvg: 0, zAvg: 5 },
+    ].sort(primitivesMod.compare25dSlices);
+    assert.equal(sorted[0].flat, true, "compare25dSlices orders flat slabs first");
+    assert.equal(sorted[1].sortY, 10, "compare25dSlices orders extruded slices back-to-front by sortY");
+
+    const fakeTheme = {
+      bg: "#ffffff",
+      shade: "#1c212b",
+      done: "#9ed6b4",
+      task: "#5c86b4",
+      main: "#cf4d4a",
+      game: "#9c6496",
+      toneColors: { "is-kw-doing": "#c8635f", "is-main-done": "#997464" },
+    };
+    const cDoing = primitivesMod.buildSpiral25dSegColors({ cls: "naut-main", kwCls: " naut-kw-doing" }, fakeTheme);
+    assert.equal(cDoing.flatStroke, "#c8635f", "buildSpiral25dSegColors applies keyword status color precedence over base class");
+    const cDoneEv = primitivesMod.buildSpiral25dSegColors({ cls: "naut-done-event" }, fakeTheme);
+    assert.equal(cDoneEv.opacity, 0.42, "buildSpiral25dSegColors matches done-event SVG opacity");
+
+    const mainCanvas = doc.createElement("canvas");
+    const mainCtx = { drawImage() {} };
+    assert.equal(primitivesMod.createOffscreenLayer(doc, mainCanvas, mainCtx, 100, 100), null, "createOffscreenLayer returns null when canvas lacks getContext");
+    const freshDoc = {
+      createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }) }),
+    };
+    const offLayer = primitivesMod.createOffscreenLayer(freshDoc, mainCanvas, mainCtx, 200, 150);
+    assert.ok(offLayer && offLayer.canvas.width === 200 && offLayer.canvas.height === 150, "createOffscreenLayer allocates independent 2d layer");
   }
 
   // 3. help-popover-25d: toggle, aria-expanded, inside-click, outside-click, Escape, refreshIfOpen
@@ -726,6 +782,18 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(zoomLab.textContent, "100%", "pause() (switching to cmp) resets camera transform");
     state.view = "dial";
     ctrl.render(zoomLab);
+
+    // Pure yaw drag skips redundant zoom label DOM writes and lazily skips hull compute until wheel
+    let zoomSetTextCalls = 0;
+    zoomLab.setText = (t) => { zoomSetTextCalls++; zoomLab.textContent = String(t ?? ""); };
+    ctrl.render(zoomLab);
+    const writesAfterRender = zoomSetTextCalls;
+    canvas.dispatch("pointerdown", { button: 0, pointerId: 21, clientX: 250, clientY: 250 });
+    canvas.dispatch("pointermove", { pointerId: 21, clientX: 290, clientY: 250, shiftKey: false });
+    win.flushRaf();
+    assert.equal(zoomSetTextCalls, writesAfterRender, "syncZoomLab skips redundant DOM setText during pure yaw drag");
+    canvas.dispatch("pointerup", { pointerId: 21 });
+    win.flushRaf();
 
     // setMode(false) transitions cleanly back to 2D
     segBtns[0].onclick();

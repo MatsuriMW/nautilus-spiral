@@ -14,10 +14,10 @@ import {
   computeConvexHull2d,
   dial3dPolarXY,
   mixCssColors,
-  projectOverview25d,
 } from "../../core/overview-3d.js";
 import {
   clampCanvasDpr,
+  compare25dSlices,
   drawHaloText,
   fillQuad,
   makePrismShades,
@@ -49,11 +49,43 @@ export function readOverviewDialPalette(win, dialWrap) {
   const dimProjPrisms = projRaw.map((col) => makeDim(col));
   const projOtherPrism = makePrismShades(projOther, bg, shade);
   const dimProjOtherPrism = makeDim(projOther);
+  const dimKindColors = Object.fromEntries(kindEntries.map(([k, col]) => [k, mixCssColors(col, bg, 0.28)]));
+  const dimProj = projRaw.map((col) => mixCssColors(col, bg, 0.28));
+  const dimProjOther = mixCssColors(projOther, bg, 0.28);
   return {
     bg, border, text, muted, faint, task, ...kindBase, proj: projRaw, projOther,
     kindPrisms, dimKindPrisms, projPrisms, dimProjPrisms, projOtherPrism, dimProjOtherPrism,
+    dimKindColors, dimProj, dimProjOther,
     font: resolveCanvasFontFamily(cs),
   };
+}
+
+/** Lazily compute the 2.5D convex silhouette hull in scene coordinates (`640x640`) for wheel hit-testing. */
+export function computeOverview25dHull(mesh, cam, morph, pitchCur) {
+  if (!mesh?.hullBaseSamples?.length) return [];
+  const cosY = Math.cos(cam.yaw || 0);
+  const sinY = Math.sin(cam.yaw || 0);
+  const effPitch = 1 + (pitchCur - 1) * morph;
+  const angleT = clamp((pitchCur - OVERVIEW_25D_PITCH_ISO) / (OVERVIEW_25D_PITCH_HIGH - OVERVIEW_25D_PITCH_ISO), 0, 1);
+  const heightMul = 1 + (OVERVIEW_25D_MAX_Z_HIGH / OVERVIEW_25D_MAX_Z_ISO - 1) * angleT;
+  const zScale = morph * heightMul;
+  const zoom = cam.zoom || 1;
+  const ocx = DIAL_3D_CENTER + (cam.panX || 0);
+  const ocy = DIAL_3D_CENTER + (cam.panY || 0);
+  const cz = cosY * zoom;
+  const sz = sinY * zoom;
+  const sp = sinY * effPitch * zoom;
+  const cp = cosY * effPitch * zoom;
+  const peakShift = mesh.peakZ > 0 && zScale > 0.05 ? mesh.peakZ * zScale * zoom : 0;
+  const hullPts = [];
+  for (let i = 0; i < mesh.hullBaseSamples.length; i += 2) {
+    const x = mesh.hullBaseSamples[i], y = mesh.hullBaseSamples[i + 1];
+    const hx = ocx + x * cz - y * sz;
+    const hy = ocy + x * sp + y * cp;
+    hullPts.push({ x: hx, y: hy });
+    if (peakShift > 0) hullPts.push({ x: hx, y: hy - peakShift });
+  }
+  return computeConvexHull2d(hullPts);
 }
 
 /** Render one Canvas 2D frame of the 2.5D Multi-Day Relief Dial and optionally rebuild hit targets. */
@@ -73,10 +105,12 @@ export function renderOverview25dFrame({
   activeProjCol,
   wantHits,
   buffers,
+  cssSize: cssSizeArg = 0,
+  isMoving = false,
 }) {
-  const rectW = canvas.clientWidth || dialWrap.clientWidth || DIAL_3D_SIZE;
+  const rectW = cssSizeArg > 0 ? cssSizeArg : (canvas.clientWidth || dialWrap.clientWidth || DIAL_3D_SIZE);
   const cssSize = Math.max(240, Math.min(920, rectW));
-  const dpr = clampCanvasDpr(win);
+  const dpr = clampCanvasDpr(win, { moving: isMoving, cssSize });
   const pxW = Math.max(1, Math.round(cssSize * dpr));
   if (canvas.width !== pxW || canvas.height !== pxW) {
     canvas.width = pxW;
@@ -99,21 +133,21 @@ export function renderOverview25dFrame({
   const zScale = morph * heightMul;
   const textScale = cam.zoom > 1 ? Math.pow(cam.zoom, 0.35) : cam.zoom;
   const dotScale = cam.zoom > 1 ? Math.pow(cam.zoom, 0.32) : cam.zoom;
-  const proj = { cx: DIAL_3D_CENTER, cy: DIAL_3D_CENTER, pitch: effPitch, cosY, sinY, zoom: cam.zoom, panX, panY };
-  const pt25 = (x, y, z = 0) => projectOverview25d(x, y, z * zScale, proj);
-
-  const hullPts = [];
-  for (let i = 0; i < mesh.hullBaseSamples.length; i += 2) {
-    const [hx, hy] = pt25(mesh.hullBaseSamples[i], mesh.hullBaseSamples[i + 1], 0);
-    hullPts.push({ x: hx, y: hy });
-    if (mesh.peakZ > 0 && zScale > 0.05) hullPts.push({ x: hx, y: hy - mesh.peakZ * zScale * cam.zoom });
-  }
-  const silhouetteHull = computeConvexHull2d(hullPts);
+  const ocx = DIAL_3D_CENTER + panX;
+  const ocy = DIAL_3D_CENTER + panY;
+  const cz = cosY * cam.zoom;
+  const sz = sinY * cam.zoom;
+  const sp = sinY * effPitch * cam.zoom;
+  const cp = cosY * effPitch * cam.zoom;
+  const zMul = zScale * cam.zoom;
+  const px25 = (x, y) => ocx + x * cz - y * sz;
+  const py25 = (x, y, z = 0) => ocy + x * sp + y * cp - z * zMul;
 
   const drawLoop = (flatPts) => {
     ctx.beginPath();
     for (let i = 0; i < flatPts.length; i += 2) {
-      const [px, py] = pt25(flatPts[i], flatPts[i + 1], 0);
+      const x = flatPts[i], y = flatPts[i + 1];
+      const px = px25(x, y), py = py25(x, y);
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
@@ -123,13 +157,14 @@ export function renderOverview25dFrame({
   const traceRibbon = (rb) => {
     ctx.beginPath();
     for (let i = 0; i < rb.outX.length; i++) {
-      const [px, py] = pt25(rb.outX[i], rb.outY[i], 0);
+      const x = rb.outX[i], y = rb.outY[i];
+      const px = px25(x, y), py = py25(x, y);
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     for (let i = rb.inX.length - 1; i >= 0; i--) {
-      const [px, py] = pt25(rb.inX[i], rb.inY[i], 0);
-      ctx.lineTo(px, py);
+      const x = rb.inX[i], y = rb.inY[i];
+      ctx.lineTo(px25(x, y), py25(x, y));
     }
     ctx.closePath();
   };
@@ -194,19 +229,15 @@ export function renderOverview25dFrame({
       ctx.lineWidth = 0.85 * cam.zoom;
       ctx.beginPath();
       for (const hl of mr.hatchLines) {
-        const [x1, y1] = pt25(hl[0], hl[1], 0);
-        const [x2, y2] = pt25(hl[2], hl[3], 0);
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        ctx.moveTo(px25(hl[0], hl[1]), py25(hl[0], hl[1]));
+        ctx.lineTo(px25(hl[2], hl[3]), py25(hl[2], hl[3]));
       }
       ctx.stroke();
     }
 
     for (const tk of mesh.ticks) {
-      const [x1, y1] = pt25(tk.x1, tk.y1, 0);
-      const [x2, y2] = pt25(tk.x2, tk.y2, 0);
       ctx.globalAlpha = tk.strong ? 0.9 : 0.6;
-      strokeLine(ctx, x1, y1, x2, y2, tk.strong ? pal.faint : pal.bg, cam.zoom);
+      strokeLine(ctx, px25(tk.x1, tk.y1), py25(tk.x1, tk.y1), px25(tk.x2, tk.y2), py25(tk.x2, tk.y2), tk.strong ? pal.faint : pal.bg, cam.zoom);
     }
 
     const titleTxt = mesh.centerMeta?.title || "";
@@ -235,7 +266,7 @@ export function renderOverview25dFrame({
     }
 
     for (const kb of mesh.knobs) {
-      const [kx, ky] = pt25(kb[0], kb[1], 0);
+      const kx = px25(kb[0], kb[1]), ky = py25(kb[0], kb[1]);
       const rk = Math.max(2.5, 5.2 * dotScale);
       ctx.globalAlpha = 0.85;
       ctx.fillStyle = pal.bg;
@@ -269,25 +300,24 @@ export function renderOverview25dFrame({
     drawLoop(mesh.coreRim);
 
     for (const sp of mesh.hourSpokes) {
-      const [x1, y1] = pt25(sp.x1, sp.y1, 0);
-      const [x2, y2] = pt25(sp.x2, sp.y2, 0);
       ctx.globalAlpha = sp.major ? 0.72 : 0.38;
-      strokeLine(ctx, x1, y1, x2, y2, pal.border, (sp.major ? 0.9 : 0.45) * cam.zoom);
+      strokeLine(ctx, px25(sp.x1, sp.y1), py25(sp.x1, sp.y1), px25(sp.x2, sp.y2), py25(sp.x2, sp.y2), pal.border, (sp.major ? 0.9 : 0.45) * cam.zoom);
     }
 
     ctx.save();
     ctx.setLineDash([2 * cam.zoom, 3 * cam.zoom]);
     ctx.globalAlpha = 0.72;
-    const [dx1, dy1] = pt25(mesh.dayStartSpoke[0], mesh.dayStartSpoke[1], 0);
-    const [dx2, dy2] = pt25(mesh.dayStartSpoke[2], mesh.dayStartSpoke[3], 0);
-    strokeLine(ctx, dx1, dy1, dx2, dy2, pal.faint, 0.85 * cam.zoom);
+    strokeLine(
+      ctx,
+      px25(mesh.dayStartSpoke[0], mesh.dayStartSpoke[1]), py25(mesh.dayStartSpoke[0], mesh.dayStartSpoke[1]),
+      px25(mesh.dayStartSpoke[2], mesh.dayStartSpoke[3]), py25(mesh.dayStartSpoke[2], mesh.dayStartSpoke[3]),
+      pal.faint, 0.85 * cam.zoom,
+    );
     if (mesh.goalSpokes.length) {
       ctx.setLineDash([4 * cam.zoom, 3 * cam.zoom]);
       ctx.globalAlpha = 0.55;
       for (const gs of mesh.goalSpokes) {
-        const [gx1, gy1] = pt25(gs[0], gs[1], 0);
-        const [gx2, gy2] = pt25(gs[2], gs[3], 0);
-        strokeLine(ctx, gx1, gy1, gx2, gy2, pal.task, cam.zoom);
+        strokeLine(ctx, px25(gs[0], gs[1]), py25(gs[0], gs[1]), px25(gs[2], gs[3]), py25(gs[2], gs[3]), pal.task, cam.zoom);
       }
     }
     ctx.restore();
@@ -304,10 +334,10 @@ export function renderOverview25dFrame({
         const v = pbHist[bin];
         if (!v) continue;
         const len = (v / pbMax) * 26;
-        const [x1, y1] = pt25(...dial3dPolarXY(mesh.rCore - 4, bin * 30 + 15), 0);
-        const [x2, y2] = pt25(...dial3dPolarXY(mesh.rCore - 4 - len, bin * 30 + 15), 0);
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        const [bx1, by1] = dial3dPolarXY(mesh.rCore - 4, bin * 30 + 15);
+        const [bx2, by2] = dial3dPolarXY(mesh.rCore - 4 - len, bin * 30 + 15);
+        ctx.moveTo(px25(bx1, by1), py25(bx1, by1));
+        ctx.lineTo(px25(bx2, by2), py25(bx2, by2));
       }
       ctx.stroke();
     } else if (mesh.floorPetals.length) {
@@ -316,10 +346,8 @@ export function renderOverview25dFrame({
       ctx.lineWidth = 2.2 * cam.zoom;
       ctx.beginPath();
       for (const fp of mesh.floorPetals) {
-        const [x1, y1] = pt25(fp[0], fp[1], 0);
-        const [x2, y2] = pt25(fp[2], fp[3], 0);
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
+        ctx.moveTo(px25(fp[0], fp[1]), py25(fp[0], fp[1]));
+        ctx.lineTo(px25(fp[2], fp[3]), py25(fp[2], fp[3]));
       }
       ctx.stroke();
     }
@@ -334,14 +362,13 @@ export function renderOverview25dFrame({
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
         const [x, y] = dial3dPolarXY(mesh.rOuter, ws + (span * i) / steps);
-        const [px, py] = pt25(x, y, 0);
+        const px = px25(x, y), py = py25(x, y);
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
       for (let i = steps; i >= 0; i--) {
         const [x, y] = dial3dPolarXY(mesh.rCore, ws + (span * i) / steps);
-        const [px, py] = pt25(x, y, 0);
-        ctx.lineTo(px, py);
+        ctx.lineTo(px25(x, y), py25(x, y));
       }
       ctx.closePath();
       ctx.fill();
@@ -396,7 +423,8 @@ export function renderOverview25dFrame({
         for (let i = 0; i < chain.length; i++) {
           const ptK = chain[i].k ?? (i / Math.max(1, chain.length - 1)) * (mesh.N - 1);
           if (playCur != null && ptK > playCur) break;
-          const [px, py] = pt25(chain[i].x, chain[i].y, 0);
+          const x = chain[i].x, y = chain[i].y;
+          const px = px25(x, y), py = py25(x, y);
           if (!any) { ctx.moveTo(px, py); any = true; }
           else ctx.lineTo(px, py);
         }
@@ -444,7 +472,7 @@ export function renderOverview25dFrame({
     ctx.stroke();
     ctx.restore();
     if (wantHits && rb.tip) {
-      const [hx, hy] = pt25(rb.hitPt[0], rb.hitPt[1], 0);
+      const hx = px25(rb.hitPt[0], rb.hitPt[1]), hy = py25(rb.hitPt[0], rb.hitPt[1]);
       nextHits.push({ x: hx, y: hy, depth: hy, dayIdx: rb.dayIdx, tip: rb.tip });
     }
   }
@@ -466,11 +494,14 @@ export function renderOverview25dFrame({
     const nPts = run.m + 1;
     buffers.ensureBuf(nPts);
     const { ogxBuf, ogyBuf, igxBuf, igyBuf } = buffers;
+    const { ox, oy, ix, iy } = run;
     for (let i = 0; i < nPts; i++) {
-      const [oxp, oyp] = pt25(run.ox[i], run.oy[i], 0);
-      const [ixp, iyp] = pt25(run.ix[i], run.iy[i], 0);
-      ogxBuf[i] = oxp; ogyBuf[i] = oyp;
-      igxBuf[i] = ixp; igyBuf[i] = iyp;
+      const oxv = ox[i], oyv = oy[i];
+      const ixv = ix[i], iyv = iy[i];
+      ogxBuf[i] = ocx + oxv * cz - oyv * sz;
+      ogyBuf[i] = ocy + oxv * sp + oyv * cp;
+      igxBuf[i] = ocx + ixv * cz - iyv * sz;
+      igyBuf[i] = ocy + ixv * sp + iyv * cp;
     }
     for (let i = 0; i < run.m; i++) {
       const zb0 = run.zBot ? run.zBot[i] * runZScale * cam.zoom : 0;
@@ -480,6 +511,7 @@ export function renderOverview25dFrame({
       const ogx0 = ogxBuf[i], ogy0 = ogyBuf[i], ogx1 = ogxBuf[i + 1], ogy1 = ogyBuf[i + 1];
       const igx0 = igxBuf[i], igy0 = igyBuf[i], igx1 = igxBuf[i + 1], igy1 = igyBuf[i + 1];
       const ent = buffers.borrowSlice(poolIdx++);
+      ent.flat = false;
       ent.isDot = false;
       ent.isDim = isDim;
       ent.prism = prism;
@@ -499,7 +531,7 @@ export function renderOverview25dFrame({
     }
     if (wantHits && (run.tip || run.hitPts.some((hp) => hp[3]))) {
       for (const hp of run.hitPts) {
-        const [hx, hy] = pt25(hp[0], hp[1], hp[2] * growAlpha);
+        const hx = px25(hp[0], hp[1]), hy = py25(hp[0], hp[1], hp[2] * growAlpha);
         const tip = hp[3] || run.tip;
         if (tip) nextHits.push({ x: hx, y: hy, depth: hy + hp[2] * 0.5, dayIdx: run.dayIdx, tip });
       }
@@ -513,14 +545,21 @@ export function renderOverview25dFrame({
       if (alpha <= 0.01) continue;
     }
     const isDim = isUnitDimmed(dt.unitIdx, dt.dayIdx);
-    const [, gyGround] = pt25(dt.x, dt.y, 0);
-    const [dx, dy] = pt25(dt.x, dt.y, dt.z * alpha);
+    const gyGround = py25(dt.x, dt.y);
+    const dx = px25(dt.x, dt.y);
+    const dy = gyGround - dt.z * alpha * zMul;
     const rDot = Math.max(1.3, dt.radius * dotScale);
-    const rawCol = (dt.projRank >= 0 || dt.projIsOther)
-      ? (dt.projIsOther ? pal.projOther : (pal.proj[dt.projRank] || pal.projOther))
-      : (pal[dt.colorKey] || pal.plan);
-    const col = isDim ? mixCssColors(rawCol, pal.bg, 0.28) : rawCol;
+    let col;
+    if (dt.projRank >= 0 || dt.projIsOther) {
+      const idx = dt.projRank;
+      col = isDim
+        ? (dt.projIsOther ? pal.dimProjOther : (pal.dimProj[idx] || pal.dimProjOther))
+        : (dt.projIsOther ? pal.projOther : (pal.proj[idx] || pal.projOther));
+    } else {
+      col = isDim ? (pal.dimKindColors[dt.colorKey] || pal.dimKindColors.plan) : (pal[dt.colorKey] || pal.plan);
+    }
     const ent = buffers.borrowSlice(poolIdx++);
+    ent.flat = false;
     ent.isDot = true;
     ent.dx = dx;
     ent.dy = dy;
@@ -534,9 +573,7 @@ export function renderOverview25dFrame({
     if (wantHits && dt.tip) nextHits.push({ x: dx, y: dy, depth: gyGround + dt.z * 0.5, dayIdx: dt.dayIdx, tip: dt.tip });
   }
 
-  drawQueue.sort((a, b) => (Math.abs(a.sortY - b.sortY) > 1e-4 ? a.sortY - b.sortY : 0)
-    || (a.zBotAvg - b.zBotAvg)
-    || (a.zAvg - b.zAvg));
+  drawQueue.sort(compare25dSlices);
   const swWall = 0.35 * cam.zoom;
   const swTop = 0.45 * cam.zoom;
   const swRidge = 0.72 * cam.zoom;
@@ -577,7 +614,7 @@ export function renderOverview25dFrame({
     const topCol = pr.topShades[shadeIdx];
     fillQuad(ctx, sl.ogx0, oty0, sl.ogx1, oty1, sl.igx1, ity1, sl.igx0, ity0, topCol, topCol, swTop);
     if (hasWall) {
-      if (!sl.isDim) {
+      if (!sl.isDim && !isMoving) {
         ctx.globalAlpha = sl.alpha * 0.20;
         if (sl.frontOuter) strokeLine(ctx, sl.igx0, ity0, sl.igx1, ity1, pr.ridgeBack, swTop);
         else strokeLine(ctx, sl.ogx0, oty0, sl.ogx1, oty1, pr.ridgeBack, swTop);
@@ -601,7 +638,8 @@ export function renderOverview25dFrame({
     ctx.globalAlpha = 0.7;
     ctx.beginPath();
     for (let m = 0; m <= 1440; m += 24) {
-      const [px, py] = pt25(...dial3dPolarXY(rPlay, m), 0);
+      const [bx, by] = dial3dPolarXY(rPlay, m);
+      const px = px25(bx, by), py = py25(bx, by);
       if (m === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
@@ -613,22 +651,20 @@ export function renderOverview25dFrame({
   if (isCycle) {
     ctx.textAlign = "center";
     for (const lb of mesh.labels) {
-      const [lx, ly] = pt25(lb.x, lb.y, 0);
       const basePx = lb.size === "month" ? 10.5 : lb.size === "sm" ? 8.5 : lb.size === "xs" ? 7.5 : 9.5;
       ctx.font = `${lb.size === "month" ? "600 " : ""}${Math.max(7, basePx * textScale)}px ${pal.font}`;
       const col = lb.size === "month" ? pal.text : lb.weekend ? pal.faint : pal.muted;
-      drawHaloText(ctx, lb.text, lx, ly, col, pal.bg, lb.size === "month" ? 0.92 : 0.85);
+      drawHaloText(ctx, lb.text, px25(lb.x, lb.y), py25(lb.x, lb.y), col, pal.bg, lb.size === "month" ? 0.92 : 0.85);
     }
   } else {
     ctx.textAlign = "center";
     ctx.font = `${Math.max(8, 10 * textScale)}px ${pal.font}`;
     for (const sp of mesh.hourSpokes) {
-      const [lx, ly] = pt25(sp.lx, sp.ly, 0);
-      drawHaloText(ctx, String(sp.h), lx, ly, pal.muted, pal.bg, 0.85);
+      drawHaloText(ctx, String(sp.h), px25(sp.lx, sp.ly), py25(sp.lx, sp.ly), pal.muted, pal.bg, 0.85);
     }
 
-    const [dsx1] = pt25(mesh.dayStartSpoke[0], mesh.dayStartSpoke[1], 0);
-    const [dsx2] = pt25(mesh.dayStartSpoke[2], mesh.dayStartSpoke[3], 0);
+    const dsx1 = px25(mesh.dayStartSpoke[0], mesh.dayStartSpoke[1]);
+    const dsx2 = px25(mesh.dayStartSpoke[2], mesh.dayStartSpoke[3]);
     const alignRight = dsx2 - dsx1 < -8;
     ctx.textAlign = alignRight ? "right" : "left";
     const ringLabelCands = [];
@@ -637,8 +673,7 @@ export function renderOverview25dFrame({
       const isHover = hoveredIdx != null && rg.dayIndices.includes(hoveredIdx);
       if (!(rg.showLabel || isFocus || isHover)) continue;
       if (playCur != null && rg.k > playCur) continue;
-      const [lx, ly] = pt25(rg.labelPt[0], rg.labelPt[1], 0);
-      ringLabelCands.push({ rg, lx, ly, pri: isFocus || isHover });
+      ringLabelCands.push({ rg, lx: px25(rg.labelPt[0], rg.labelPt[1]), ly: py25(rg.labelPt[0], rg.labelPt[1]), pri: isFocus || isHover });
     }
     ringLabelCands.sort((a, b) => (b.pri ? 1 : 0) - (a.pri ? 1 : 0) || b.rg.k - a.rg.k);
     const drawn = [];
@@ -696,5 +731,5 @@ export function renderOverview25dFrame({
   }
 
   ctx.globalAlpha = 1;
-  return { silhouetteHull, hitList: nextHits };
+  return { hitList: nextHits };
 }

@@ -413,6 +413,87 @@ globalThis.__nautRecordedMenus = recordedMenus;
   runMorphTest("exit", f25);
   runMorphTest("enter", pastTaskModel);
 
+  // 5b. Focus-In morph is the exact time-reversal of Focus-Out morph (320ms, p_enter(t) === p_exit(320 - t))
+  {
+    const captureMorphAt = (direction, sampleTs, extraOpts = {}) => {
+      let rafSeq = 0;
+      const rafQueue = new Map();
+      const recorded = [];
+      let curPoly = [];
+      const ctx = {
+        fillStyle: "",
+        strokeStyle: "",
+        lineWidth: 1,
+        globalAlpha: 1,
+        setTransform() {},
+        clearRect() {},
+        save() {},
+        restore() {},
+        translate() {},
+        scale() {},
+        beginPath() { curPoly = []; },
+        moveTo(x, y) { curPoly.push([+x.toFixed(3), +y.toFixed(3)]); },
+        lineTo(x, y) { curPoly.push([+x.toFixed(3), +y.toFixed(3)]); },
+        closePath() {},
+        arc() {},
+        fill() { recorded.push({ kind: "fill", alpha: +this.globalAlpha.toFixed(5), poly: curPoly }); },
+        stroke() { recorded.push({ kind: "stroke", alpha: +this.globalAlpha.toFixed(5), poly: curPoly }); },
+      };
+      const canvas = {
+        style: {},
+        width: 0,
+        height: 0,
+        removed: false,
+        getContext: (kind) => (kind === "2d" ? ctx : null),
+        remove() { this.removed = true; },
+      };
+      const doc = {
+        defaultView: null,
+        body: { classList: { contains: () => false } },
+        createElement: (tag) => (tag === "canvas" ? canvas : {}),
+      };
+      const win = {
+        devicePixelRatio: 1,
+        performance: { now: () => 0 },
+        matchMedia: () => ({ matches: false }),
+        requestAnimationFrame(cb) { const id = ++rafSeq; rafQueue.set(id, cb); return id; },
+        cancelAnimationFrame(id) { rafQueue.delete(id); },
+      };
+      doc.defaultView = win;
+      const targetSvg = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 310 }) };
+      const stage = {
+        ownerDocument: doc,
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 310 }),
+        querySelector: () => targetSvg,
+        appendChild() {},
+      };
+      const cleanup = playFocusMorph25d({
+        stage,
+        targetSvg,
+        spiralScene: scene25d,
+        spiralCam: { yaw: 0.25, zoom: 1.05, panX: 4, panY: -2 },
+        focusModel: f25,
+        palette: captureFocusMorphPalette(null),
+        direction,
+        ...extraOpts,
+      });
+      const pending = [...rafQueue.entries()];
+      rafQueue.clear();
+      for (const [, cb] of pending) cb(sampleTs);
+      cleanup();
+      return { recorded, canvas };
+    };
+
+    const enterAt80 = captureMorphAt("enter", 80, { sourceRect: { left: 0, top: 0, width: 400, height: 310 } });
+    const exitAt240 = captureMorphAt("exit", 240);
+    assert.deepEqual(enterAt80.recorded, exitAt240.recorded, "enter(80ms) matches exit(320 - 80ms) frame-for-frame");
+
+    const posOffset = captureMorphAt("enter", 80, { sourceRect: { left: 30, top: 56, width: 340, height: 295 } });
+    assert.equal(posOffset.canvas.height >= 351, true, "positive sourceRect.top expands morph canvas height to avoid clipping");
+    const negOffset = captureMorphAt("enter", 80, { sourceRect: { left: 30, top: -20, width: 340, height: 295 } });
+    assert.equal(negOffset.canvas.style.top, "-20px", "negative sourceRect.top shifts morph canvas top upward");
+  }
+
   // 6. Status color parity across Focus segments, cards, headline & live Agent Deck AI session states
   const parityTask = items[0]; // mainline DOING item
   const parityDeckState = (it) => (it === parityTask ? "wait" : null);
@@ -622,6 +703,137 @@ globalThis.__nautRecordedMenus = recordedMenus;
     const nowModel = buildFocusNowModel({ scene: contigScene, items: [splitTask], now: nowGap, dayRel: 0 });
     const nowCard = nowModel.cards.find((c) => c.item === splitTask);
     assert.equal(nowCard.badgeText, i18nMod.t("spiral.focus_rem_tpl", { v0: "7m" }), "1h focus card sums remaining planned segments instead of spanning the gap");
+  }
+
+  // 9. Focus-In performance fast paths: focusOnly scene parity, deferred text measure, offscreen context layer & exit queue without _lastSpiralScene
+  {
+    const fullScene = sceneMod.buildSpiralScene({
+      dayKey: "2026_12_15",
+      dateShortLabel: "12/15",
+      weekdayLabel: "Tue",
+      items,
+      orphans: [],
+      plan,
+      cfg,
+      bounds,
+      now,
+      dayRel: 0,
+      aiDay: { segs: [[now - 10, now + 5]], by: { antigravity: { segs: [[now - 10, now + 5]], wall: 15, out: 15 } }, list: [] },
+      containerW: 640,
+    });
+    const lightScene = sceneMod.buildSpiralScene({
+      dayKey: "2026_12_15",
+      dateShortLabel: "12/15",
+      weekdayLabel: "Tue",
+      items,
+      orphans: [],
+      plan,
+      cfg,
+      bounds,
+      now,
+      dayRel: 0,
+      aiDay: { segs: [[now - 10, now + 5]], by: { antigravity: { segs: [[now - 10, now + 5]], wall: 15, out: 15 } }, list: [] },
+      containerW: 640,
+      focusOnly: true,
+    });
+    assert.equal(lightScene.mesh25d, null, "focusOnly skips full-day 2.5D mesh build");
+    assert.equal(lightScene.labelsLayout, null, "focusOnly skips outer spiral label layout");
+    const fullFocus = buildFocusNowModel({ scene: fullScene, items, plan, now, dayRel: 0, depth25d: true, containerW: 640 });
+    const lightFocus = buildFocusNowModel({ scene: lightScene, items, plan, now, dayRel: 0, depth25d: true, containerW: 640 });
+    assert.deepEqual(
+      lightFocus.segments.map((s) => ({ cls: s.cls, ca: s.ca, cb: s.cb, maxZ: s.maxZ, slicesLen: s.slices?.length || 0 })),
+      fullFocus.segments.map((s) => ({ cls: s.cls, ca: s.ca, cb: s.cb, maxZ: s.maxZ, slicesLen: s.slices?.length || 0 })),
+      "focusOnly scene produces identical Focus segments and 2.5D geometry",
+    );
+    assert.deepEqual(
+      lightFocus.cards.map((c) => ({ title: c.title, badgeText: c.badgeText })),
+      fullFocus.cards.map((c) => ({ title: c.title, badgeText: c.badgeText })),
+      "focusOnly scene produces identical Focus cards",
+    );
+
+    // playFocusMorph25d uses single offscreen drawImage per frame when independent offscreen canvas is available
+    let drawImageCalls = 0;
+    let offscreenFills = 0;
+    let mainFills = 0;
+    const mkCtx = (isMain) => ({
+      fillStyle: "", strokeStyle: "", lineWidth: 1, globalAlpha: 1,
+      setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, scale() {},
+      beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, arc() {},
+      fill() { if (isMain) mainFills++; else offscreenFills++; },
+      stroke() {},
+      ...(isMain ? { drawImage() { drawImageCalls++; } } : {}),
+    });
+    let created = 0;
+    const mainCanvas = { style: {}, width: 0, height: 0, getContext: () => mkCtx(true), remove() {} };
+    const offCanvas = { style: {}, width: 0, height: 0, getContext: () => mkCtx(false), remove() {} };
+    const doc = {
+      defaultView: null,
+      body: { classList: { contains: () => false } },
+      createElement: () => (created++ === 0 ? mainCanvas : offCanvas),
+    };
+    const rafQ = new Map();
+    let rSeq = 0;
+    doc.defaultView = {
+      devicePixelRatio: 1,
+      performance: { now: () => 0 },
+      matchMedia: () => ({ matches: false }),
+      requestAnimationFrame(cb) { const id = ++rSeq; rafQ.set(id, cb); return id; },
+      cancelAnimationFrame(id) { rafQ.delete(id); },
+    };
+    const targetSvg = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 310 }) };
+    const stage = { ownerDocument: doc, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 310 }), querySelector: () => targetSvg, appendChild() {} };
+    const cleanupOff = morphMod.playFocusMorph25d({
+      stage, targetSvg, spiralScene: scene25d, focusModel: f25,
+      palette: morphMod.captureFocusMorphPalette(null), direction: "enter",
+    });
+    assert.ok(offscreenFills > 10, "contextSlices pre-rendered once onto offscreen layer");
+    const pending1 = [...rafQ.entries()]; rafQ.clear();
+    for (const [, cb] of pending1) cb(50);
+    assert.equal(drawImageCalls, 1, "active morph frame composites static context via 1 drawImage call");
+    const fillsAtFrame1 = mainFills;
+    const pending2 = [...rafQ.entries()]; rafQ.clear();
+    for (const [, cb] of pending2) cb(100);
+    assert.equal(drawImageCalls, 2, "subsequent morph frame reuses offscreen context layer");
+    assert.ok(mainFills - fillsAtFrame1 === fillsAtFrame1, "main canvas only draws interpolating focus prisms each frame");
+    cleanupOff();
+
+    // queueFocusMorphTransition allows direction="exit" even after focusOnly skipped _lastSpiralScene
+    const mockExitView = {
+      plugin: { settings: { spiralDepth25d: true, spiralCollapsed: false } },
+      _is25dEffective: () => true,
+      _lastSpiralScene: null,
+      _spiral25dCam: null,
+      containerEl: { children: [null, null] },
+    };
+    assert.equal(morphMod.queueFocusMorphTransition(mockExitView, "exit", f25), true, "exit morph queues without prior _lastSpiralScene");
+    assert.equal(morphMod.queueFocusMorphTransition(mockExitView, "enter", null), false, "enter morph requires full mesh25d");
+
+    // deferTextMeasure=true defers getComputedTextLength calls until refineText()
+    let measureCalls = 0;
+    const mkNode = (tag, d) => {
+      const attrs = {}; const cs = new Set();
+      const n = {
+        tagName: tag, ownerDocument: d, children: [], textContent: "", attrs, dataset: {}, style: { setProperty() {} },
+        classList: { add: (...x) => x.forEach((c) => cs.add(c)), contains: (c) => cs.has(c) },
+        setAttribute(k, v) { attrs[k] = String(v); }, getAttribute: (k) => attrs[k] ?? null,
+        addEventListener() {}, appendChild(ch) { n.children.push(ch); return ch; },
+        createEl(t, o = {}) { const ch = mkNode(t, d); if (o.cls) ch.setAttribute("class", o.cls); if (o.text != null) ch.textContent = String(o.text); return n.appendChild(ch); },
+        createDiv(o = {}) { return n.createEl("div", o); }, createSpan(o = {}) { return n.createEl("span", o); },
+        getComputedTextLength() { measureCalls++; return [...String(n.textContent || "")].length * 7.2; },
+      };
+      return n;
+    };
+    const dRef = { createElementNS: (_ns, t) => mkNode(t, dRef), addEventListener() {}, removeEventListener() {}, defaultView: { addEventListener() {}, removeEventListener() {} } };
+    const focusRes = focusViewMod.renderFocusNowSection({
+      root: mkNode("div", dRef), focusModel: wideModel, view: { exitFocus() {}, resolveTaskSessions: () => [] },
+      plugin: { settings: { pomodoro: {} }, openItem() {}, agentDeck: () => null }, file: { path: "日记/2026_12_15.md" },
+      date: null, dayKey: "2026_12_15", bounds, items: wideModel.cards.map((c) => c.item).filter(Boolean),
+      autoKeys: new Set(), pStep: 25, journalLines: [], now, dayRel: 0, agentDeck: null, deckBindings: null, aiName: (k) => k, link() {},
+      deferTextMeasure: true,
+    });
+    assert.equal(measureCalls, 0, "deferTextMeasure skips getComputedTextLength during morph startup");
+    focusRes.refineText();
+    assert.ok(measureCalls > 0, "refineText performs exact SVG text measurement after morph completion");
   }
 
   console.log("PASS unit-focus-now: 1h & task-scale horizontal scroll, DOM render/fitSvgText, #1 focus / #2 pin menus, card/AI parity & morph verified");

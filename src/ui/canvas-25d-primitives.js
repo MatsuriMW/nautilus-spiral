@@ -2,10 +2,12 @@ import { mixCssColors } from "../core/projection-25d.js";
 
 /** Cap 2.5D Canvas backing DPR at 2 so Windows fractional HiDPI & iGPU/RDP stay sharp and fast. */
 export const CANVAS_25D_MAX_DPR = 2;
+const CANVAS_25D_MOTION_DPR = 1.5;
 
-/** Clamp backing Canvas DPR to `[1, CANVAS_25D_MAX_DPR]`. */
-export function clampCanvasDpr(win) {
-  return Math.min(CANVAS_25D_MAX_DPR, Math.max(1, Number(win?.devicePixelRatio) || 1));
+/** Clamp backing Canvas DPR to `[1, maxDpr]`, tapering large canvases during active motion for 60 FPS smoothness. */
+export function clampCanvasDpr(win, { moving = false, cssSize = 0 } = {}) {
+  const cap = moving && cssSize >= 480 ? Math.min(CANVAS_25D_MAX_DPR, CANVAS_25D_MOTION_DPR) : CANVAS_25D_MAX_DPR;
+  return Math.min(cap, Math.max(1, Number(win?.devicePixelRatio) || 1));
 }
 
 /** Inverse-power scale factor for markers under 2.5D camera zoom. */
@@ -117,6 +119,92 @@ export function drawHaloText(ctx, text, x, y, fill, bg, alpha) {
   ctx.fillStyle = fill;
   ctx.fillText(text, x, y);
   ctx.restore();
+}
+
+/**
+ * Shared back-to-front painter's order comparator for flat and extruded 2.5D slices.
+ */
+export function compare25dSlices(a, b) {
+  return ((a.flat ? 0 : 1) - (b.flat ? 0 : 1))
+    || (Math.abs(a.sortY - b.sortY) > 1e-4 ? a.sortY - b.sortY : 0)
+    || ((a.zBotAvg || 0) - (b.zBotAvg || 0))
+    || ((a.zAvg || 0) - (b.zAvg || 0));
+}
+
+/**
+ * Derive 2.5D segment face, wall, ridge, flat-slab, and opacity tokens from `readNautTheme` with zero DOM queries,
+ * matching `src/styles/base/tones.css` and `src/styles/views/spiral.css` cascade precedence.
+ */
+export function buildSpiral25dSegColors(segMeta, theme) {
+  const clsStr = `${segMeta?.cls || ""} ${segMeta?.kwCls || ""}`;
+  let tone = segMeta?.calColor || "";
+  if (!tone) {
+    if (/\bnaut-main-done\b/.test(clsStr)) {
+      tone = theme.toneColors?.["is-main-done"];
+    } else {
+      const kwMatch = clsStr.match(/\bnaut-kw-([a-z]+)\b/);
+      if (kwMatch) tone = theme.toneColors?.[`is-kw-${kwMatch[1]}`];
+      else if (/\bnaut-done\b/.test(clsStr)) tone = theme.done;
+      else if (/\bnaut-game-seg\b/.test(clsStr)) tone = theme.game;
+      else if (/\bnaut-review\b/.test(clsStr)) tone = theme.review;
+      else if (/\bnaut-main\b/.test(clsStr)) tone = theme.main;
+      else if (/\bnaut-prio\b/.test(clsStr)) tone = theme.prio;
+      else if (/\bnaut-task\b/.test(clsStr)) tone = theme.task;
+      else if (/\bnaut-event\b/.test(clsStr)) tone = theme.event;
+    }
+    if (!tone) tone = theme.toneColors?.[segMeta?.toneCls] || theme.task || "#5c86b4";
+  }
+
+  const isDoneEvent = Boolean(segMeta?.done && segMeta?.kind === "event")
+    || clsStr.includes("naut-done-event")
+    || clsStr.includes("naut-expired-event");
+  const isWorked = Boolean(segMeta?.worked) || clsStr.includes("naut-worked");
+  const face = isDoneEvent
+    ? mixCssColors(tone, theme.bg, 0.52)
+    : (isWorked ? mixCssColors(tone, theme.bg, 0.84) : tone);
+
+  const topShades = [0, 1, 2, 3, 4].map((step) => mixCssColors(face, theme.bg, 0.96 - (step / 4) * 0.10));
+  const wallOut = mixCssColors(face, theme.shade, 0.72);
+  const wallIn = mixCssColors(face, theme.shade, 0.56);
+  const wallCap = mixCssColors(face, theme.shade, 0.64);
+  const ridge = mixCssColors(face, theme.bg, 0.62);
+  const ridgeBack = mixCssColors(face, theme.shade, 0.74);
+  const isGame = clsStr.includes("naut-game-seg") || Boolean(segMeta?.item?.game);
+  const opacity = clsStr.includes("naut-done-event")
+    ? 0.42
+    : ((clsStr.includes("naut-expired-event") || Boolean(segMeta?.done && segMeta?.kind === "event")) ? 0.62 : 1);
+
+  return {
+    topShades,
+    top: topShades[1],
+    wallOut,
+    wallIn,
+    wallCap,
+    ridge,
+    ridgeBack,
+    flatFill: face,
+    flatStroke: tone,
+    flatFillAlpha: isDoneEvent ? 0.20 : (isGame ? 0.34 : 0.24),
+    flatStrokeWidth: isGame ? 0.6 : 0.9,
+    flatDashed: !isGame,
+    opacity,
+  };
+}
+
+/**
+ * Allocate an independent offscreen 2D canvas layer, returning `null` if the host or test mock shares/lacks `2d` buffers.
+ */
+export function createOffscreenLayer(doc, mainCanvas, mainCtx, pw, ph) {
+  if (typeof doc?.createElement !== "function" || typeof mainCtx?.drawImage !== "function" || !(pw > 0) || !(ph > 0)) {
+    return null;
+  }
+  const canvas = doc.createElement("canvas");
+  if (!canvas || canvas === mainCanvas || typeof canvas.getContext !== "function") return null;
+  const ctx = canvas.getContext("2d");
+  if (!ctx || ctx === mainCtx) return null;
+  canvas.width = pw;
+  canvas.height = ph;
+  return { canvas, ctx };
 }
 
 /**

@@ -1,8 +1,9 @@
-import { mixCssColors } from "../../core/projection-25d.js";
 import { computeConvexHull2d } from "../../core/spiral-math.js";
 import { projectHull25dPoints, projectRawPoint25d } from "../../core/spiral-25d.js";
 import {
+  buildSpiral25dSegColors,
   clampCanvasDpr,
+  compare25dSlices,
   createProjectionBuffers,
   fillQuad,
   markerScale25d,
@@ -10,6 +11,7 @@ import {
   resolveCanvasFontFamily,
   strokeLine,
 } from "../canvas-25d-primitives.js";
+import { readNautTheme } from "../theme-tokens.js";
 
 /**
  * Create a Canvas 2D motion proxy for the 2.5D daily spiral stage so turntable rotation
@@ -31,8 +33,22 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
 
   let active = false;
   let styles = null;
-  const layout = { left: "", top: "", cssW: "", cssH: "", pw: 0, ph: 0, dprX: 1, dprY: 1, scale: 1, ox: 0, oy: 0, vy: 0, vh: 320 };
+  let layoutDirty = true;
+  let hullDirty = true;
+  let cachedHull = [];
+  let lastHullParams = { pitch: mesh.pitch ?? 0.68, cosY: 1, sinY: 0, peakZ: mesh.peakZ || 0 };
+  let cachedQueueYaw = NaN;
+  let cachedQueueMorph = NaN;
+  const layout = { left: "", top: "", cssW: "", cssH: "", w: 0, h: 0, dpr: 0, pw: 0, ph: 0, dprX: 1, dprY: 1, scale: 1, ox: 0, oy: 0, vy: 0, vh: 320 };
   const buffers = createProjectionBuffers();
+  const flatRibbonSeeds = [];
+  for (let sIdx = 0; sIdx < (mesh.segments || []).length; sIdx++) {
+    const seed = mesh.segments[sIdx];
+    const ribbons = seed.skeleton?.flatRibbons;
+    if (ribbons?.length) {
+      flatRibbonSeeds.push({ sIdx, isGame: Boolean(seed.staticSeg?.item?.game), ribbons });
+    }
+  }
 
   const buildHatchPattern = (strokeColor) => {
     const tile = doc.createElement("canvas");
@@ -55,187 +71,125 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
   };
 
   const captureStyles = () => {
-    if (typeof win.getComputedStyle !== "function") return null;
-    const cs = win.getComputedStyle(svg);
-    const stageCs = win.getComputedStyle(stage);
-    const tok = (name, fb = "") => cs.getPropertyValue(name).trim() || stageCs.getPropertyValue(name).trim() || fb;
-    const elCs = (sel) => {
-      const el = svg.querySelector?.(sel);
-      return el ? win.getComputedStyle(el) : null;
-    };
-    const prop = (sel, key, fb = "") => {
-      const st = elCs(sel);
-      const val = st?.[key];
-      return val && val !== "none" ? val : fb;
-    };
-    const num = (sel, key, fb) => {
-      const v = Number.parseFloat(elCs(sel)?.[key] ?? "");
-      return Number.isFinite(v) ? v : fb;
-    };
-
-    const bg = tok("--naut-bg", "transparent");
-    const border = tok("--naut-border");
-    const text = tok("--naut-text");
-    const muted = tok("--naut-text-muted", text);
-    const faint = tok("--naut-text-faint", muted);
-    const now = tok("--naut-now", muted);
-    const pomo = tok("--naut-pomo", now);
-    const game = tok("--naut-game", muted);
-    const review = tok("--naut-review", muted);
-    const font = resolveCanvasFontFamily(cs);
-
+    const theme = readNautTheme(svg, win);
+    if (!theme) return null;
+    const font = resolveCanvasFontFamily(theme.cs);
     const agentStrokes = {};
     for (const a of mesh.agentArcs || []) {
       const k = a.meta.agentKey;
       if (!k || agentStrokes[k]) continue;
       agentStrokes[k] = a.meta.knownAgent
-        ? prop(`.naut-ai.naut-by-${k}`, "stroke", tok(`--naut-ai-${k}`, tok("--naut-ai")))
-        : (a.meta.agentColor || prop(".naut-ai", "stroke", tok("--naut-ai")));
+        ? (theme.agents?.[k] || theme.ai)
+        : (a.meta.agentColor || theme.ai);
     }
-    let agStops = null;
-    if (mesh.agentTrackMeta?.hasAntigravity) {
+    let agGrad = null;
+    if (mesh.agentTrackMeta?.hasAntigravity && typeof ctx.createLinearGradient === "function") {
       const stops = svg.querySelectorAll?.("defs linearGradient stop");
       if (stops?.length) {
-        agStops = [];
+        agGrad = ctx.createLinearGradient(55, 255, 265, 65);
         for (const sp of stops) {
           const off = Math.max(0, Math.min(1, (Number.parseFloat(sp.getAttribute("offset")) || 0) / 100));
           const col = sp.getAttribute("stop-color") || "";
-          if (col) agStops.push([off, col]);
+          if (col) agGrad.addColorStop(off, col);
         }
       }
     }
-
-    const segStyles = (mesh.segments || []).map((seed) => {
-      const segG = svg.querySelector?.(`.naut-seg-3d[data-seg-idx="${seed.segIdx}"]`);
-      const gCs = segG ? win.getComputedStyle(segG) : null;
-      const topEl = segG?.querySelector?.(".naut-3d-top");
-      const wOutEl = segG?.querySelector?.(".naut-3d-wall-out");
-      const wInEl = segG?.querySelector?.(".naut-3d-wall-in");
-      const capEl = segG?.querySelector?.(".naut-3d-wall-cap");
-      const ridgeEl = segG?.querySelector?.(".naut-3d-ridge");
-      const ridgeBackEl = segG?.querySelector?.(".naut-3d-ridge-back");
-      const flatEl = segG?.querySelector?.(".naut-3d-flat");
-
-      const topBase = topEl ? win.getComputedStyle(topEl).fill : (flatEl ? win.getComputedStyle(flatEl).stroke : text);
-      const wallOut = wOutEl ? win.getComputedStyle(wOutEl).fill : topBase;
-      const wallIn = wInEl ? win.getComputedStyle(wInEl).fill : wallOut;
-      const wallCap = capEl ? win.getComputedStyle(capEl).fill : mixCssColors(wallOut, wallIn, 0.5);
-      const ridge = ridgeEl ? win.getComputedStyle(ridgeEl).stroke : bg;
-      const ridgeBack = ridgeBackEl ? win.getComputedStyle(ridgeBackEl).stroke : wallOut;
-      const flatCs = flatEl ? win.getComputedStyle(flatEl) : null;
-      const flatFill = flatCs?.fill || topBase;
-      const flatStroke = flatCs?.stroke || topBase;
-      const flatFillAlpha = Number.parseFloat(flatCs?.fillOpacity ?? "0.24");
-      const flatStrokeWidth = Number.parseFloat(flatCs?.strokeWidth ?? "0.9");
-      const flatDashed = Boolean(flatCs?.strokeDasharray && flatCs.strokeDasharray !== "none");
-      const opacity = Number.parseFloat(gCs?.opacity ?? "1");
-      const topShades = [0, 1, 2, 3, 4].map((step) => (
-        step === 0 || !bg || bg === "transparent"
-          ? topBase
-          : mixCssColors(topBase, bg, 1 - (step / 4) * 0.08)
-      ));
-      return {
-        topShades,
-        wallOut,
-        wallIn,
-        wallCap,
-        ridge,
-        ridgeBack,
-        flatFill,
-        flatStroke,
-        flatFillAlpha: Number.isFinite(flatFillAlpha) ? flatFillAlpha : 0.24,
-        flatStrokeWidth: Number.isFinite(flatStrokeWidth) ? flatStrokeWidth : 0.9,
-        flatDashed,
-        opacity: Number.isFinite(opacity) ? opacity : 1,
-      };
-    });
-
-    const centerSubCs = elCs(".naut-center-rev") || elCs(".naut-center-sub");
-    const hatchStroke = prop(".naut-hatch-stripe", "stroke", faint);
-
+    const segStyles = (mesh.segments || []).map((seed) => buildSpiral25dSegColors(seed.staticSeg || seed, theme));
+    const isRev = Boolean(mesh.center?.isReview);
+    const isOver = Boolean(mesh.center?.subOver);
     return {
-      bg,
-      border,
-      text,
-      muted,
-      faint,
+      isDark: theme.isDark,
+      bg: theme.bg,
+      border: theme.border,
+      text: theme.text,
+      muted: theme.muted,
+      faint: theme.faint,
       font,
-      shadowStroke: prop(".naut-25d-shadow", "stroke", border),
-      shadowOpacity: num(".naut-25d-shadow", "opacity", 0.48),
-      trackStroke: prop(".naut-track", "stroke", border),
-      offStroke: prop(".naut-off", "stroke", border),
-      tickStroke: prop(".naut-hour-tick", "stroke", bg),
-      tickOpacity: num(".naut-hour-tick", "opacity", 0.65),
-      hourFill: prop(".naut-hour", "fill", muted),
-      hourOpacity: num(".naut-hour", "opacity", 0.75),
-      hourFont: `${elCs(".naut-hour")?.fontSize || "8px"} ${font}`,
-      hatchPattern: hatchStroke ? buildHatchPattern(hatchStroke) : null,
-      gapOpacity: num(".naut-gap", "opacity", 0.42),
+      shadowStroke: theme.border,
+      shadowOpacity: 0.48,
+      trackStroke: theme.border,
+      offStroke: theme.border,
+      tickStroke: theme.bg,
+      tickOpacity: 0.65,
+      hourFill: theme.muted,
+      hourOpacity: 0.75,
+      hourFont: `8px ${font}`,
+      hatchPattern: theme.faint ? buildHatchPattern(theme.faint) : null,
+      gapOpacity: 0.42,
       agentStrokes,
-      agStops,
-      agentOpacity: num(".naut-ai", "opacity", 0.82),
-      gameStroke: prop(".naut-game", "stroke", game),
-      revStroke: prop(".naut-rev", "stroke", review),
-      logFill: prop(".naut-log", "fill", text),
-      logOpacity: num(".naut-log", "opacity", 0.7),
-      pomoHistStroke: prop(".naut-pomo-hist", "stroke", pomo),
-      pomoHistOpacity: num(".naut-pomo-hist", "opacity", 0.42),
-      pomoElapsedStroke: prop(".naut-pomo-elapsed", "stroke", pomo),
-      pomoPlanStroke: prop(".naut-pomo-plan", "stroke", pomo),
-      pomoNowDotFill: prop(".naut-pomo-now-dot", "fill", pomo),
-      pomoEndDotStroke: prop(".naut-pomo-end-dot", "stroke", pomo),
-      handleFill: prop(".naut-handle", "fill", bg),
-      handleStroke: prop(".naut-handle", "stroke", faint),
-      handleOpacity: num(".naut-handle", "opacity", 0.85),
-      nowStroke: prop(".naut-now", "stroke", now),
-      nowOpacity: num(".naut-now", "opacity", 0.42),
-      nowStemStroke: prop(".naut-now-stem", "stroke", now),
-      nowStemOpacity: num(".naut-now-stem", "opacity", 0.7),
-      nowDotFill: prop(".naut-now-dot", "fill", now),
-      centerFill: prop(".naut-center", "fill", text),
-      centerFont: `600 ${elCs(".naut-center")?.fontSize || "16px"} ${font}`,
-      centerSubFill: centerSubCs?.fill || muted,
-      centerSubFont: `${centerSubCs?.fontWeight || "500"} ${centerSubCs?.fontSize || "9.5px"} ${font}`,
-      rulerStroke: prop(".naut-25d-ruler-axis", "stroke", faint),
-      rulerFill: prop(".naut-25d-ruler-lbl", "fill", faint),
-      rulerFont: `${elCs(".naut-25d-ruler-lbl")?.fontSize || "7.5px"} ${font}`,
+      agGrad,
+      agentOpacity: 0.82,
+      gameStroke: theme.game,
+      revStroke: theme.review,
+      logFill: theme.text,
+      logOpacity: 0.7,
+      pomoHistStroke: theme.pomo,
+      pomoHistOpacity: 0.42,
+      pomoElapsedStroke: theme.pomo,
+      pomoPlanStroke: theme.pomo,
+      pomoNowDotFill: theme.pomo,
+      pomoEndDotStroke: theme.pomo,
+      handleFill: theme.bg,
+      handleStroke: theme.faint,
+      handleOpacity: 0.85,
+      nowStroke: theme.now,
+      nowOpacity: 0.42,
+      nowStemStroke: theme.now,
+      nowStemOpacity: 0.7,
+      nowDotFill: theme.now,
+      centerFill: theme.text,
+      centerFont: `600 16px ${font}`,
+      centerSubFill: isRev ? theme.review : (isOver ? theme.prio : theme.muted),
+      centerSubFont: `${isRev || isOver ? "600" : "500"} 9.5px ${font}`,
+      rulerStroke: theme.faint,
+      rulerFill: theme.faint,
+      rulerFont: `7.5px ${font}`,
       segStyles,
     };
   };
 
-  const syncSize = () => {
-    const svgRect = svg.getBoundingClientRect?.();
-    const stageRect = stage.getBoundingClientRect?.();
-    if (!svgRect || !stageRect || !(svgRect.width > 0) || !(svgRect.height > 0)) return false;
-    const w = svgRect.width;
-    const h = svgRect.height;
-    const left = `${(svgRect.left - stageRect.left).toFixed(2)}px`;
-    const top = `${(svgRect.top - stageRect.top).toFixed(2)}px`;
-    const cssW = `${w.toFixed(2)}px`;
-    const cssH = `${h.toFixed(2)}px`;
-    if (layout.left !== left) { canvas.style.left = left; layout.left = left; }
-    if (layout.top !== top) { canvas.style.top = top; layout.top = top; }
-    if (layout.cssW !== cssW) { canvas.style.width = cssW; layout.cssW = cssW; }
-    if (layout.cssH !== cssH) { canvas.style.height = cssH; layout.cssH = cssH; }
-
-    const dpr = clampCanvasDpr(win);
-    const pw = Math.max(1, Math.round(w * dpr));
-    const ph = Math.max(1, Math.round(h * dpr));
-    if (layout.pw !== pw || layout.ph !== ph) {
-      canvas.width = pw;
-      canvas.height = ph;
-      layout.pw = pw;
-      layout.ph = ph;
+  const syncSize = (moving = false) => {
+    if (layoutDirty || !(layout.w > 0) || !(layout.h > 0)) {
+      const svgRect = svg.getBoundingClientRect?.();
+      const stageRect = stage.getBoundingClientRect?.();
+      if (!svgRect || !stageRect || !(svgRect.width > 0) || !(svgRect.height > 0)) return false;
+      const w = svgRect.width;
+      const h = svgRect.height;
+      const left = `${(svgRect.left - stageRect.left).toFixed(2)}px`;
+      const top = `${(svgRect.top - stageRect.top).toFixed(2)}px`;
+      const cssW = `${w.toFixed(2)}px`;
+      const cssH = `${h.toFixed(2)}px`;
+      if (layout.left !== left) { canvas.style.left = left; layout.left = left; }
+      if (layout.top !== top) { canvas.style.top = top; layout.top = top; }
+      if (layout.cssW !== cssW) { canvas.style.width = cssW; layout.cssW = cssW; }
+      if (layout.cssH !== cssH) { canvas.style.height = cssH; layout.cssH = cssH; }
+      const { x: vx, y: vy, w: vw, h: vh } = parseViewBox(svg);
+      const scale = Math.min(w / vw, h / vh);
+      layout.w = w;
+      layout.h = h;
+      layout.scale = scale;
+      layout.ox = (w - vw * scale) / 2 - vx * scale;
+      layout.oy = (h - vh * scale) / 2 - vy * scale;
+      layout.vy = vy;
+      layout.vh = vh;
+      layout.dpr = 0;
+      layoutDirty = false;
     }
-    const { x: vx, y: vy, w: vw, h: vh } = parseViewBox(svg);
-    const scale = Math.min(w / vw, h / vh);
-    layout.dprX = pw / w;
-    layout.dprY = ph / h;
-    layout.scale = scale;
-    layout.ox = (w - vw * scale) / 2 - vx * scale;
-    layout.oy = (h - vh * scale) / 2 - vy * scale;
-    layout.vy = vy;
-    layout.vh = vh;
+
+    const dpr = clampCanvasDpr(win, { moving, cssSize: Math.max(layout.w, layout.h) });
+    if (layout.dpr !== dpr) {
+      const pw = Math.max(1, Math.round(layout.w * dpr));
+      const ph = Math.max(1, Math.round(layout.h * dpr));
+      if (layout.pw !== pw || layout.ph !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
+        layout.pw = pw;
+        layout.ph = ph;
+      }
+      layout.dprX = layout.pw / layout.w;
+      layout.dprY = layout.ph / layout.h;
+      layout.dpr = dpr;
+    }
     return true;
   };
 
@@ -255,8 +209,9 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
   };
 
   const render = (cam, opts = {}) => {
-    if (!styles) styles = captureStyles();
-    if (!styles || !syncSize()) return [];
+    const isDarkNow = Boolean(doc?.body?.classList?.contains?.("theme-dark"));
+    if (!styles || styles.isDark !== isDarkNow) styles = captureStyles();
+    if (!styles || !syncSize(Boolean(opts?.moving))) return;
 
     const morph = Number.isFinite(opts?.morph) ? Math.min(1, Math.max(0, opts.morph)) : 1;
     const yaw = cam?.yaw || 0;
@@ -385,11 +340,7 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
     }
 
     // 2. Inner tracks (AI agents, games, review)
-    let agGrad = null;
-    if (styles.agStops?.length) {
-      agGrad = ctx.createLinearGradient(55, 255, 265, 65);
-      for (const [off, col] of styles.agStops) agGrad.addColorStop(off, col);
-    }
+    const agGrad = styles.agGrad || null;
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineWidth = 3;
@@ -426,103 +377,102 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
     }
     ctx.restore();
 
-    // 3. 2.5D extruded & flat segments (painter's order)
+    // 3. 2.5D extruded & flat segments (painter's order; projection + sort cached when yaw & morph unchanged)
     const { drawQueue } = buffers;
-    drawQueue.length = 0;
-    let poolIdx = 0;
     const isId = sinY === 0 && cosY === 1;
-
-    for (let sIdx = 0; sIdx < mesh.segments.length; sIdx++) {
-      const seed = mesh.segments[sIdx];
-      const sk = seed.skeleton;
-      if (!sk) continue;
-      for (const run of sk.runs) {
-        const { m, ox, oy, ix, iy, zBot, zTop, hasStackMeta } = run;
-        const nPts = m + 1;
-        buffers.ensureBuf(nPts);
-        const { ogxBuf, ogyBuf, igxBuf, igyBuf } = buffers;
-        for (let i = 0; i < nPts; i++) {
-          const oxv = ox[i], oyv = oy[i];
-          const ixv = ix[i], iyv = iy[i];
-          if (isId) {
-            ogxBuf[i] = oxv;
-            ogyBuf[i] = c + (oyv - c) * pitch;
-            igxBuf[i] = ixv;
-            igyBuf[i] = c + (iyv - c) * pitch;
-          } else {
-            const odx = oxv - c, ody = oyv - c;
-            ogxBuf[i] = c + odx * cosY - ody * sinY;
-            ogyBuf[i] = c + (odx * sinY + ody * cosY) * pitch;
-            const idx = ixv - c, idy = iyv - c;
-            igxBuf[i] = c + idx * cosY - idy * sinY;
-            igyBuf[i] = c + (idx * sinY + idy * cosY) * pitch;
-          }
-        }
-        for (let i = 0; i < m; i++) {
-          const zt0 = zTop[i], zt1 = zTop[i + 1];
-          const ogx0 = ogxBuf[i], ogy0 = ogyBuf[i], ogx1 = ogxBuf[i + 1], ogy1 = ogyBuf[i + 1];
-          const igx0 = igxBuf[i], igy0 = igyBuf[i], igx1 = igxBuf[i + 1], igy1 = igyBuf[i + 1];
-          const ent = buffers.borrowSlice(poolIdx++);
-          ent.sIdx = sIdx;
-          ent.ogx0 = ogx0; ent.ogy0 = ogy0; ent.ogx1 = ogx1; ent.ogy1 = ogy1;
-          ent.igx0 = igx0; ent.igy0 = igy0; ent.igx1 = igx1; ent.igy1 = igy1;
-          if (!(zt0 > 0 || zt1 > 0)) {
-            ent.flat = true;
-            ent.sortY = -1e6;
-            ent.zBotAvg = 0;
-            ent.zAvg = 0;
-          } else {
-            const zb0 = zBot[i] * morph, zb1 = zBot[i + 1] * morph;
-            const zt0m = zt0 * morph, zt1m = zt1 * morph;
-            ent.flat = false;
-            ent.sortY = (ogy0 + ogy1 + igy0 + igy1) / 4;
-            ent.frontOuter = ogy0 + ogy1 >= igy0 + igy1;
-            ent.zb0 = zb0; ent.zb1 = zb1;
-            ent.zt0 = zt0m; ent.zt1 = zt1m;
-            ent.capStart = i === 0 && (hasStackMeta ? (zt0m - zb0) > 0.1 : zt0m > 0.2);
-            ent.capEnd = i === m - 1 && (hasStackMeta ? (zt1m - zb1) > 0.1 : zt1m > 0.2);
-            ent.hasSeam = hasStackMeta && (zb0 > 0.5 || zb1 > 0.5);
-            ent.zBotAvg = (zb0 + zb1) / 2;
-            ent.zAvg = (zt0m + zt1m) / 2;
-          }
-          drawQueue.push(ent);
-        }
-      }
-      if (sk.flatRibbons?.length) {
-        const st = styles.segStyles[sIdx];
-        const isGame = Boolean(seed.staticSeg?.item?.game);
-        const alpha = st ? st.opacity : 1;
-        for (const rb of sk.flatRibbons) {
-          const nPts = rb.outX.length;
-          ctx.save();
-          ctx.beginPath();
+    if (Math.abs(yaw - cachedQueueYaw) > 1e-7 || Math.abs(morph - cachedQueueMorph) > 1e-7) {
+      drawQueue.length = 0;
+      let poolIdx = 0;
+      for (let sIdx = 0; sIdx < mesh.segments.length; sIdx++) {
+        const seed = mesh.segments[sIdx];
+        const sk = seed.skeleton;
+        if (!sk) continue;
+        for (const run of sk.runs) {
+          const { m, ox, oy, ix, iy, zBot, zTop, hasStackMeta } = run;
+          const nPts = m + 1;
+          buffers.ensureBuf(nPts);
+          const { ogxBuf, ogyBuf, igxBuf, igyBuf } = buffers;
           for (let i = 0; i < nPts; i++) {
-            const [px, py] = projectRawPoint25d(rb.outX[i], rb.outY[i], 0, proj);
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+            const oxv = ox[i], oyv = oy[i];
+            const ixv = ix[i], iyv = iy[i];
+            if (isId) {
+              ogxBuf[i] = oxv;
+              ogyBuf[i] = c + (oyv - c) * pitch;
+              igxBuf[i] = ixv;
+              igyBuf[i] = c + (iyv - c) * pitch;
+            } else {
+              const odx = oxv - c, ody = oyv - c;
+              ogxBuf[i] = c + odx * cosY - ody * sinY;
+              ogyBuf[i] = c + (odx * sinY + ody * cosY) * pitch;
+              const idx = ixv - c, idy = iyv - c;
+              igxBuf[i] = c + idx * cosY - idy * sinY;
+              igyBuf[i] = c + (idx * sinY + idy * cosY) * pitch;
+            }
           }
-          for (let i = nPts - 1; i >= 0; i--) {
-            const [px, py] = projectRawPoint25d(rb.inX[i], rb.inY[i], 0, proj);
-            ctx.lineTo(px, py);
+          for (let i = 0; i < m; i++) {
+            const zt0 = zTop[i], zt1 = zTop[i + 1];
+            const ogx0 = ogxBuf[i], ogy0 = ogyBuf[i], ogx1 = ogxBuf[i + 1], ogy1 = ogyBuf[i + 1];
+            const igx0 = igxBuf[i], igy0 = igyBuf[i], igx1 = igxBuf[i + 1], igy1 = igyBuf[i + 1];
+            const ent = buffers.borrowSlice(poolIdx++);
+            ent.sIdx = sIdx;
+            ent.ogx0 = ogx0; ent.ogy0 = ogy0; ent.ogx1 = ogx1; ent.ogy1 = ogy1;
+            ent.igx0 = igx0; ent.igy0 = igy0; ent.igx1 = igx1; ent.igy1 = igy1;
+            if (!(zt0 > 0 || zt1 > 0)) {
+              ent.flat = true;
+              ent.sortY = -1e6;
+              ent.zBotAvg = 0;
+              ent.zAvg = 0;
+            } else {
+              const zb0 = zBot[i] * morph, zb1 = zBot[i + 1] * morph;
+              const zt0m = zt0 * morph, zt1m = zt1 * morph;
+              ent.flat = false;
+              ent.sortY = (ogy0 + ogy1 + igy0 + igy1) / 4;
+              ent.frontOuter = ogy0 + ogy1 >= igy0 + igy1;
+              ent.zb0 = zb0; ent.zb1 = zb1;
+              ent.zt0 = zt0m; ent.zt1 = zt1m;
+              ent.capStart = i === 0 && (hasStackMeta ? (zt0m - zb0) > 0.1 : zt0m > 0.2);
+              ent.capEnd = i === m - 1 && (hasStackMeta ? (zt1m - zb1) > 0.1 : zt1m > 0.2);
+              ent.hasSeam = hasStackMeta && (zb0 > 0.5 || zb1 > 0.5);
+              ent.zBotAvg = (zb0 + zb1) / 2;
+              ent.zAvg = (zt0m + zt1m) / 2;
+            }
+            drawQueue.push(ent);
           }
-          ctx.closePath();
-          ctx.globalAlpha = alpha * (st?.flatFillAlpha ?? 0.24);
-          ctx.fillStyle = st?.flatFill || styles.text;
-          ctx.fill();
-          ctx.globalAlpha = alpha;
-          if (!isGame && st?.flatDashed) ctx.setLineDash([2.8, 2.2]);
-          ctx.lineWidth = isGame ? 0.6 : (st?.flatStrokeWidth ?? 0.9);
-          ctx.strokeStyle = st?.flatStroke || styles.text;
-          ctx.stroke();
-          ctx.restore();
         }
       }
+      drawQueue.sort(compare25dSlices);
+      cachedQueueYaw = yaw;
+      cachedQueueMorph = morph;
     }
 
-    drawQueue.sort((a, b) => (a.flat ? 0 : 1) - (b.flat ? 0 : 1)
-      || (Math.abs(a.sortY - b.sortY) > 1e-4 ? a.sortY - b.sortY : 0)
-      || a.zBotAvg - b.zBotAvg
-      || a.zAvg - b.zAvg);
+    for (const fs of flatRibbonSeeds) {
+      const st = styles.segStyles[fs.sIdx];
+      const alpha = st ? st.opacity : 1;
+      for (const rb of fs.ribbons) {
+        const nPts = rb.outX.length;
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < nPts; i++) {
+          const [px, py] = projectRawPoint25d(rb.outX[i], rb.outY[i], 0, proj);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        for (let i = nPts - 1; i >= 0; i--) {
+          const [px, py] = projectRawPoint25d(rb.inX[i], rb.inY[i], 0, proj);
+          ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.globalAlpha = alpha * (st?.flatFillAlpha ?? 0.24);
+        ctx.fillStyle = st?.flatFill || styles.text;
+        ctx.fill();
+        ctx.globalAlpha = alpha;
+        if (!fs.isGame && st?.flatDashed) ctx.setLineDash([2.8, 2.2]);
+        ctx.lineWidth = fs.isGame ? 0.6 : (st?.flatStrokeWidth ?? 0.9);
+        ctx.strokeStyle = st?.flatStroke || styles.text;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     const liftMax = mesh.angle25d === "high" ? 34 : 44;
     ctx.lineCap = "round";
@@ -723,17 +673,28 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
       }
     }
 
-    return computeConvexHull2d(projectHull25dPoints(mesh.hullBaseSamples, { c, pitch, cosY, sinY, peakZ: mesh.peakZ * morph }));
+    lastHullParams = { pitch, cosY, sinY, peakZ: mesh.peakZ * morph };
+    hullDirty = true;
+  };
+
+  const getBaseHull = () => {
+    if (hullDirty) {
+      cachedHull = computeConvexHull2d(projectHull25dPoints(mesh.hullBaseSamples, { c: mesh.c, ...lastHullParams }));
+      hullDirty = false;
+    }
+    return cachedHull;
   };
 
   return {
     isActive: () => active,
     invalidateStyles: () => { styles = null; },
+    invalidateLayout: () => { layoutDirty = true; },
+    getBaseHull,
     render,
     activate: (cam, opts) => {
-      const hull = render(cam, opts);
+      if (!active) layoutDirty = true;
+      render(cam, opts);
       if (!active) { active = true; stage.classList?.add?.("is-25d-canvas-active"); }
-      return hull;
     },
     deactivate: () => {
       if (!active) return;
@@ -742,6 +703,7 @@ export function createSpiral25dCanvasProxy({ stage, svg, scene }) {
     },
     destroy: () => {
       active = false;
+      cachedHull = [];
       stage.classList?.remove?.("is-25d-canvas-active");
       canvas.remove?.();
     },

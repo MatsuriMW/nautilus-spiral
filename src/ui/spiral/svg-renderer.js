@@ -1,12 +1,12 @@
 import { nearestSpiralMinute, scaleHull2d, unprojectSpiral25d } from "../../core/spiral-math.js";
 import { clockDay } from "../../core/time.js";
-import { markerScale25d } from "../canvas-25d-primitives.js";
+import { compare25dSlices, markerScale25d } from "../canvas-25d-primitives.js";
 import { ensureSpiralDefs, svgEl } from "../dom-helpers.js";
 import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } from "./agent-hover-card.js";
 import { createSpiral25dCanvasProxy } from "./canvas-25d.js";
 import { measureSpiralLabels, renderSpiralLabels } from "./labels-renderer.js";
-import { bindInteractiveItemEvents } from "./menus.js";
-import { bindSpiralOrbit25d, format25dMomentSub, mount25dRuler } from "./orbit-3d.js";
+import { bindInteractiveItemEvents, handleItemActivateClick, handleItemContextMenu } from "./menus.js";
+import { bindSpiral25dSliceDelegation, bindSpiralOrbit25d, format25dMomentSub, mount25dRuler } from "./orbit-3d.js";
 
 /**
  * Create the hover status bar and SVG root (mounted early so DOM label metrics match final styles).
@@ -65,7 +65,8 @@ export function renderSpiralSvg({
   let liveCam = { ...(scene.cam25d || { yaw: 0, zoom: 1, panX: 0, panY: 0 }) };
   let renderedYaw = liveCam.yaw || 0;
   let baseHull = scene.baseHull2d || scene.hull2d || [];
-  let liveHull = scaleHull2d(baseHull, liveCam.zoom || 1, dialCenter, liveCam.panX || 0, liveCam.panY || 0);
+  let liveHull = null;
+  let hullDirty = true;
   let liveFrame = scene;
   let activeNow = now;
   svg.setAttribute("viewBox", scene.labelsLayout?.viewBox?.viewBox || scene.defaultViewBox);
@@ -282,14 +283,12 @@ export function renderSpiralSvg({
       segments.forEach((seg, segIdx) => {
         for (const slice of seg.slices25d || []) allSlices.push({ seg, segIdx, slice });
       });
-      allSlices.sort((a, b) => (a.slice.flat ? 0 : 1) - (b.slice.flat ? 0 : 1)
-        || (Math.abs(a.slice.sortY - b.slice.sortY) > 1e-4 ? a.slice.sortY - b.slice.sortY : 0)
-        || (a.slice.zBotAvg || 0) - (b.slice.zBotAvg || 0)
-        || (a.slice.zAvg || 0) - (b.slice.zAvg || 0));
-      for (const { seg, segIdx, slice } of allSlices) {
+      allSlices.sort((a, b) => compare25dSlices(a.slice, b.slice));
+      const sliceStates = allSlices.map(({ seg, segIdx, slice }, sliceIdx) => {
         const g = svgEl("g", {
           class: `naut-seg-3d ${seg.cls}${seg.kwCls}${slice.flat ? " is-flat" : " is-extruded"}`,
           "data-seg-idx": String(segIdx),
+          "data-slice-idx": String(sliceIdx),
         }, segsG);
         if (seg.calColor) g.style.setProperty("--naut-tone", seg.calColor);
         if (!slice.flat) {
@@ -300,11 +299,8 @@ export function renderSpiralSvg({
         if (slice.flat) {
           svgEl("path", { d: slice.topD, class: "naut-3d-flat" }, g);
         } else {
-          const backWall = slice.frontOuter ? slice.wallInD : slice.wallOutD;
           const frontWall = slice.frontOuter ? slice.wallOutD : slice.wallInD;
-          const backCls = slice.frontOuter ? "naut-3d-wall-in" : "naut-3d-wall-out";
           const frontCls = slice.frontOuter ? "naut-3d-wall-out" : "naut-3d-wall-in";
-          if (backWall) svgEl("path", { d: backWall, class: backCls }, g);
           if (slice.capStartD) svgEl("path", { d: slice.capStartD, class: "naut-3d-wall-cap" }, g);
           if (slice.capEndD) svgEl("path", { d: slice.capEndD, class: "naut-3d-wall-cap" }, g);
           if (frontWall) svgEl("path", { d: frontWall, class: frontCls }, g);
@@ -315,23 +311,35 @@ export function renderSpiralSvg({
         }
         segGroups[segIdx].push(g);
         segProxies[segIdx].linkSt.els.push(g);
-        if (playing) continue;
-        g.addEventListener("mouseenter", (e) => {
-          segProxies[segIdx].proxy._enter(e);
-          if (!slice.flat) {
-            setOccluding(segIdx);
-            if (slice.moment) hoverController.setStatus(seg.hoverTime, seg.hoverText, format25dMomentSub(slice.moment, seg.hoverSub));
-          } else {
-            setOccluding(null);
-          }
+        return { seg, segIdx, slice };
+      });
+      if (!playing) {
+        bindSpiral25dSliceDelegation(segsG, {
+          segs: segments,
+          segProxies,
+          sliceStates,
+          setOccluding,
+          onClearHover: clearOccluding,
+          onHoverSlice: (slEntry, segChanged) => {
+            if (!slEntry.slice.flat && slEntry.slice.moment) {
+              hoverController.setStatus(slEntry.seg.hoverTime, slEntry.seg.hoverText, format25dMomentSub(slEntry.slice.moment, slEntry.seg.hoverSub));
+            } else if (!segChanged) {
+              hoverController.setStatus(slEntry.seg.hoverTime, slEntry.seg.hoverText, slEntry.seg.hoverSub);
+            }
+          },
+          onClickSeg: (e, seg) => handleItemActivateClick(e, { item: seg.item, view, plugin, file, dayKey, autoKeys, pStep }),
+          onContextMenuSeg: (e, seg) => handleItemContextMenu(e, { item: seg.item, header: seg.menuHeader, view, file, dayKey, autoKeys, journalLines }),
+          onDblClickSeg: (e, seg) => {
+            const segSessions = getSegSessions(seg.item);
+            if (!segSessions.length) return;
+            e.preventDefault();
+            e.stopPropagation();
+            showTaskSessionsHoverCard({
+              hover, hoverController, view, plugin, file, item: seg.item,
+              sessions: segSessions, dayRel, playing, agentDeck,
+            });
+          },
         });
-        g.addEventListener("mouseleave", (e) => {
-          const nextIdx = e.relatedTarget?.closest?.("[data-seg-idx]")?.dataset?.segIdx;
-          if (nextIdx === String(segIdx)) return;
-          setOccluding(null);
-          segProxies[segIdx].proxy._leave(e);
-        });
-        bindSegTarget(g, seg);
       }
     } else {
       for (const seg of segments) {
@@ -692,7 +700,7 @@ export function renderSpiralSvg({
       if (label.style) label.style.fontSize = handleFs;
     }
     syncRulerZoom(z);
-    liveHull = scaleHull2d(baseHull, z, dialCenter, px, py);
+    hullDirty = true;
   };
 
   const { centerEl, centerSubEl } = paintScene(scene, true);
@@ -716,6 +724,14 @@ export function renderSpiralSvg({
   if (is25d && !playing && typeof scene.reproject25d === "function") {
     view._spiral25dCleanup?.();
     const canvasProxy = createSpiral25dCanvasProxy({ stage, svg, scene });
+    const getLiveHull = () => {
+      if (hullDirty) {
+        if (canvasProxy?.isActive()) baseHull = canvasProxy.getBaseHull();
+        liveHull = scaleHull2d(baseHull, liveCam.zoom || 1, dialCenter, liveCam.panX || 0, liveCam.panY || 0);
+        hullDirty = false;
+      }
+      return liveHull || [];
+    };
     const syncSvgFrame = (targetCam) => {
       renderedYaw = targetCam.yaw || 0;
       const nextFrame = scene.reproject25d(targetCam, activeNow);
@@ -723,24 +739,27 @@ export function renderSpiralSvg({
       paintScene(nextFrame, false);
       paintNow(activeNow);
       applyZoomTransform(targetCam);
-      canvasProxy?.invalidateStyles();
     };
     const orbitCleanup = bindSpiralOrbit25d({
-      stage, svg, cfg, plugin, view, dialCenter, initialCam: liveCam, getHull: () => liveHull,
+      stage, svg, cfg, plugin, view, dialCenter, initialCam: liveCam, getHull: getLiveHull,
       onInteractStart: () => { clearOccluding(); hoverController.clearHover(); },
+      onViewportChange: () => canvasProxy?.invalidateLayout(),
       onSettle: (finalCam) => {
         liveCam = finalCam;
-        if (canvasProxy?.isActive() || Math.abs((finalCam.yaw || 0) - renderedYaw) > 1e-5) {
+        if (Math.abs((finalCam.yaw || 0) - renderedYaw) > 1e-5) {
           syncSvgFrame(finalCam);
-          canvasProxy?.deactivate();
+        } else if (canvasProxy?.isActive()) {
+          applyZoomTransform(finalCam);
         }
+        canvasProxy?.deactivate();
       },
       onApplyCam: (nextCam, opts = {}) => {
         liveCam = nextCam;
         const yawChanged = Math.abs((nextCam.yaw || 0) - renderedYaw) > 1e-5;
-        if (canvasProxy && opts.moving && (yawChanged || canvasProxy.isActive())) {
-          baseHull = canvasProxy.isActive() ? canvasProxy.render(nextCam) : canvasProxy.activate(nextCam);
-          liveHull = scaleHull2d(baseHull, nextCam.zoom || 1, dialCenter, nextCam.panX || 0, nextCam.panY || 0);
+        if (canvasProxy && opts.moving) {
+          if (canvasProxy.isActive()) canvasProxy.render(nextCam, { moving: true });
+          else canvasProxy.activate(nextCam, { moving: true });
+          hullDirty = true;
           return;
         }
         if (yawChanged) syncSvgFrame(nextCam);
@@ -750,7 +769,7 @@ export function renderSpiralSvg({
     const runMorph = (opts) => (canvasProxy && typeof orbitCleanup.playMorph === "function"
       ? orbitCleanup.playMorph({
         ...opts,
-        onFrame: (c, m) => (canvasProxy.isActive() ? canvasProxy.render(c, { morph: m }) : canvasProxy.activate(c, { morph: m })),
+        onFrame: (c, m) => (canvasProxy.isActive() ? canvasProxy.render(c, { morph: m, moving: true }) : canvasProxy.activate(c, { morph: m, moving: true })),
       })
       : opts.onDone?.(liveCam));
     const animateEnter25d = Boolean(view?._pending25dEnter);

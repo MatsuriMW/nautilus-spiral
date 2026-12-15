@@ -176,9 +176,9 @@ export function createTurntable25dController({
       }
       velYaw *= 0.91;
       const done = Math.abs(velYaw) < 0.0015;
+      if (done) inertiaRaf = 0;
       setCam({ ...cam, yaw: cam.yaw + velYaw }, { notify: true, moving: !done, final: done, syncTargets: false });
       if (!done) inertiaRaf = win.requestAnimationFrame(step);
-      else inertiaRaf = 0;
     };
     inertiaRaf = win.requestAnimationFrame(step);
   };
@@ -239,12 +239,12 @@ export function createTurntable25dController({
       const curExtra = interpExtra(ep);
       if (updateCam) setCam(curCam, { notify: false, syncTargets: true });
       const done = p >= 1;
+      if (done) animRaf = 0;
       if (onFrame) onFrame(curCam, curExtra, p);
       else onChange?.(curCam, { moving: !done, final: done });
       if (!done) {
         animRaf = win.requestAnimationFrame(step);
       } else {
-        animRaf = 0;
         onDone?.(curCam, curExtra);
       }
     };
@@ -305,6 +305,12 @@ export function createTurntable25dController({
           drag.axis = (drag.btn === 1 || (cam.zoom > 1.02 && !ev.shiftKey))
             ? "pan"
             : (Math.abs(totalDx) >= Math.abs(totalDy) ? "yaw" : "zoom");
+          if (drag.axis === "pan") {
+            const rawSc = Number(getViewportScale());
+            drag.scale = Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 1;
+          } else {
+            drag.scale = 1;
+          }
           drag.moved = true;
           targetEl.classList?.add?.("is-dragging");
           try { targetEl.setPointerCapture?.(ev.pointerId); } catch { /* synthetic pointers may not be capturable */ }
@@ -312,7 +318,7 @@ export function createTurntable25dController({
         }
         if (drag.axis === "pan") {
           velYaw = 0;
-          const sc = getViewportScale();
+          const sc = drag.scale || 1;
           setCam({ ...cam, panX: cam.panX + dx * sc, panY: cam.panY + dy * sc }, { notify: true, moving: true, final: false });
         } else if (drag.axis === "zoom") {
           velYaw = 0;

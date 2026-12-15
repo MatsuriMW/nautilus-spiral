@@ -6,11 +6,23 @@ import { bindAgentArcHover, createHoverController, showTaskSessionsHoverCard } f
 import { bindInteractiveItemEvents } from "../spiral/menus.js";
 import { format25dMomentSub } from "../spiral/orbit-3d.js";
 
-function fitSvgText(el, text, maxPx, kind = "title") {
+function fitSvgTextFallback(el, text, maxPx, kind = "title") {
   const s = String(text ?? "");
-  el.textContent = s;
-  if (!s || !(maxPx > 0)) return;
+  if (!s || !(maxPx > 0)) {
+    el.textContent = s;
+    return;
+  }
+  el.textContent = truncateSpiralText(s, maxPx, (cand) => fallbackSpiralMeasure(cand, kind));
+}
+
+function fitSvgTextExact(el, text, maxPx, kind = "title") {
+  const s = String(text ?? "");
+  if (!s || !(maxPx > 0)) {
+    el.textContent = s;
+    return;
+  }
   if (typeof el.getComputedTextLength === "function") {
+    el.textContent = s;
     const fullW = el.getComputedTextLength();
     if (fullW > 0) {
       if (fullW <= maxPx) return;
@@ -21,7 +33,7 @@ function fitSvgText(el, text, maxPx, kind = "title") {
       return;
     }
   }
-  el.textContent = truncateSpiralText(s, maxPx, (cand) => fallbackSpiralMeasure(cand, kind));
+  fitSvgTextFallback(el, s, maxPx, kind);
 }
 
 /**
@@ -46,6 +58,7 @@ export function renderFocusNowSection({
   deckBindings,
   aiName,
   link,
+  deferTextMeasure = false,
 }) {
   const headlineEl = root.createDiv({ cls: "naut-focus-headline" });
   if (focusModel.mode === "task") {
@@ -329,6 +342,11 @@ export function renderFocusNowSection({
 
   // 8. Full-width readable task cards stacked below the horizontal axis
   const cardsG = svgEl("g", { class: "naut-focus-cards-g" }, svg);
+  const pendingTextFits = [];
+  const fitCardText = (el, text, maxPx, kind) => {
+    fitSvgTextFallback(el, text, maxPx, kind);
+    pendingTextFits.push([el, text, maxPx, kind]);
+  };
   for (const card of focusModel.cards) {
     const cg = svgEl("g", {
       class: `naut-focus-card ${card.toneCls}${card.isHero ? " is-hero" : ""}${card.isContext ? " is-context" : ""}${card.isCurrent ? " is-current" : ""}${card.isPast ? " is-past" : ""}${card.done ? " is-done" : ""}`,
@@ -359,7 +377,7 @@ export function renderFocusNowSection({
       class: "naut-label-text",
       "dominant-baseline": "central",
     }, body);
-    fitSvgText(titleEl, card.title, card.titleMaxW || (card.cardW - 64), "title");
+    fitCardText(titleEl, card.title, card.titleMaxW || (card.cardW - 64), "title");
 
     svgEl("text", {
       x: card.cardX + card.cardW - 7, y: titleY,
@@ -374,7 +392,7 @@ export function renderFocusNowSection({
         class: "naut-focus-card-meta",
         "dominant-baseline": "central",
       }, body);
-      fitSvgText(metaEl, metaStr, card.metaMaxW || (card.cardW - 18), "meta");
+      fitCardText(metaEl, metaStr, card.metaMaxW || (card.cardW - 18), "meta");
     }
 
     if (card.goalText && card.cardH >= 44) {
@@ -383,7 +401,7 @@ export function renderFocusNowSection({
         class: "naut-focus-card-goal",
         "dominant-baseline": "central",
       }, body);
-      fitSvgText(goalEl, card.goalText, card.metaMaxW || (card.cardW - 18), "meta");
+      fitCardText(goalEl, card.goalText, card.metaMaxW || (card.cardW - 18), "meta");
     }
 
     if (card.progress > 0 && card.progress < 1) {
@@ -416,5 +434,11 @@ export function renderFocusNowSection({
     }
   }
 
-  return { stage, svg };
+  const refineText = () => {
+    for (const [el, text, maxPx, kind] of pendingTextFits) fitSvgTextExact(el, text, maxPx, kind);
+    pendingTextFits.length = 0;
+  };
+  if (!deferTextMeasure) refineText();
+
+  return { stage, svg, refineText };
 }

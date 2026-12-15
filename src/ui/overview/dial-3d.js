@@ -22,6 +22,7 @@ import { createProjectionBuffers, observeDprChange } from "../canvas-25d-primiti
 import { observeStableWidth } from "../dom-helpers.js";
 import { mountOverview25dHelp } from "./dial-3d-help.js";
 import {
+  computeOverview25dHull,
   readOverviewDialPalette,
   renderOverview25dFrame,
 } from "./dial-3d-render.js";
@@ -86,16 +87,30 @@ export function createDial3dController({
   let cachedMeshKey = "";
   let cachedActiveProj = { rank: -1, isOther: false, active: false };
   let cachedPalette = null;
+  let hullDirty = true;
+  let cachedCssSize = 0;
+  let cachedZoomLabEl = null;
+  let cachedZoomOutBtn = null;
+  let cachedZoomInBtn = null;
+  let lastZoomText = null;
+  let lastZoomOutDis = null;
+  let lastZoomInDis = null;
 
   const buffers = createProjectionBuffers();
 
   const isMotionActive = () => Boolean(camCtrl?.isMotionActive());
+  const syncCssSize = () => {
+    const w = canvas.clientWidth || dialWrap.clientWidth || DIAL_3D_SIZE;
+    cachedCssSize = Math.max(240, Math.min(920, w));
+    return cachedCssSize;
+  };
   const resetCamTransform = () => {
     if (!camCtrl) return;
     camCtrl.cancelMotions();
     const cur = camCtrl.getCam();
     camCtrl.setCam({ ...cur, yaw: 0, zoom: 1, panX: 0, panY: 0 }, { notify: false, syncTargets: true });
     hitsDirty = true;
+    hullDirty = true;
     syncZoomLab();
   };
   const cancelFrame = (id) => {
@@ -107,12 +122,30 @@ export function createDial3dController({
   };
   const syncZoomLab = () => {
     if (!zoomLabEl) return;
+    if (zoomLabEl !== cachedZoomLabEl) {
+      cachedZoomLabEl = zoomLabEl;
+      const btns = zoomLabEl.parentElement?.querySelectorAll?.("button");
+      cachedZoomOutBtn = btns?.length >= 4 ? btns[1] : null;
+      cachedZoomInBtn = btns?.length >= 4 ? btns[3] : null;
+      lastZoomText = null;
+      lastZoomOutDis = null;
+      lastZoomInDis = null;
+    }
     const z = camCtrl?.getCam().zoom || 1;
-    zoomLabEl.setText(`${Math.round(z * 100)}%`);
-    const btns = zoomLabEl.parentElement?.querySelectorAll?.("button");
-    if (btns?.length >= 4) {
-      btns[1].disabled = z <= OVERVIEW_25D_ZOOM_MIN + 0.001;
-      btns[3].disabled = z >= OVERVIEW_25D_ZOOM_MAX - 0.001;
+    const pct = `${Math.round(z * 100)}%`;
+    if (pct !== lastZoomText) {
+      lastZoomText = pct;
+      zoomLabEl.setText(pct);
+    }
+    const outDis = z <= OVERVIEW_25D_ZOOM_MIN + 0.001;
+    if (cachedZoomOutBtn && outDis !== lastZoomOutDis) {
+      lastZoomOutDis = outDis;
+      cachedZoomOutBtn.disabled = outDis;
+    }
+    const inDis = z >= OVERVIEW_25D_ZOOM_MAX - 0.001;
+    if (cachedZoomInBtn && inDis !== lastZoomInDis) {
+      lastZoomInDis = inDis;
+      cachedZoomInBtn.disabled = inDis;
     }
   };
 
@@ -209,6 +242,7 @@ export function createDial3dController({
       });
       cachedMeshKey = key;
       hitsDirty = true;
+      hullDirty = true;
       return cachedMesh;
     }
 
@@ -275,6 +309,7 @@ export function createDial3dController({
     });
     cachedMeshKey = key;
     hitsDirty = true;
+    hullDirty = true;
     return cachedMesh;
   };
 
@@ -327,8 +362,10 @@ export function createDial3dController({
       activeProjCol,
       wantHits,
       buffers,
+      cssSize: cachedCssSize || syncCssSize(),
+      isMoving: !wantHits && (isMotionActive() || Boolean(playback)),
     });
-    silhouetteHull = out.silhouetteHull;
+    hullDirty = true;
     if (wantHits) {
       hitList = out.hitList || [];
       hitsDirty = false;
@@ -423,10 +460,16 @@ export function createDial3dController({
     center: DIAL_3D_CENTER,
     toSceneCoords,
     getViewportScale: () => {
-      const rect = canvas.getBoundingClientRect();
-      return rect.width ? DIAL_3D_SIZE / rect.width : 1;
+      const w = cachedCssSize || canvas.getBoundingClientRect().width;
+      return w ? DIAL_3D_SIZE / w : 1;
     },
-    getHull: () => silhouetteHull,
+    getHull: () => {
+      if (hullDirty && cachedMesh) {
+        silhouetteHull = computeOverview25dHull(cachedMesh, camCtrl.getCam(), morph, pitchCur);
+        hullDirty = false;
+      }
+      return silhouetteHull;
+    },
     isEnabled: () => Boolean(state.dial3d),
     onInteractStart: () => onHideTip?.(),
     onWheelAction: () => onHideTip?.(),
@@ -468,10 +511,16 @@ export function createDial3dController({
   });
   syncPresetButtons();
   observeDprChange(win, signal, () => {
-    if (state.dial3d && isReliefView()) scheduleDraw(true);
+    if (state.dial3d && isReliefView()) {
+      syncCssSize();
+      scheduleDraw(true);
+    }
   });
 
-  observeStableWidth(dialWrap, () => scheduleDraw(false), {
+  observeStableWidth(dialWrap, () => {
+    syncCssSize();
+    scheduleDraw(false);
+  }, {
     win,
     signal,
     debounceMs: 0,
@@ -527,6 +576,7 @@ export function createDial3dController({
       lastReliefView = state.view;
       dialWrap.classList.toggle("is-3d", Boolean(state.dial3d));
       if (state.dial3d) {
+        syncCssSize();
         if (!isMotionActive() && morph === 0) {
           morph = 1;
           pitchCur = camCtrl.getCam().angle === "high" ? OVERVIEW_25D_PITCH_HIGH : OVERVIEW_25D_PITCH_ISO;

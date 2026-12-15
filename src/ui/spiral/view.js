@@ -561,9 +561,10 @@ export class SpiralView extends OB.ItemView {
       aiOf,
       containerW,
       debugSpiralLabels: this.plugin.debugSpiralLabels,
+      focusOnly: effectiveFocusActive,
       measureLabels: svgHost?.measureLabels || null,
     });
-    this._lastSpiralScene = scene;
+    if (!effectiveFocusActive) this._lastSpiralScene = scene;
 
     const pStep = Number(cfg.progressStep) || 25;
     const pendingMorph = this._pendingFocusMorph;
@@ -579,14 +580,18 @@ export class SpiralView extends OB.ItemView {
       const focusRes = renderFocusNowSection({
         root, focusModel, view: this, plugin: this.plugin, file, date, dayKey,
         bounds, items, autoKeys, pStep, journalLines, now, dayRel, agentDeck, deckBindings, aiName, link,
+        deferTextMeasure: Boolean(pendingMorph?.direction === "enter" && allow25d),
       });
       if (pendingMorph?.direction === "enter" && allow25d && focusRes?.stage && focusRes?.svg) {
         focusRes.svg.style.opacity = "0";
         this._focusMorphCleanup = playFocusMorph25d({
-          stage: focusRes.stage, targetSvg: focusRes.svg, spiralScene: pendingMorph.scene, spiralCam: pendingMorph.cam,
+          stage: focusRes.stage, targetSvg: focusRes.svg, sourceRect: pendingMorph.sourceRect || null,
+          spiralScene: pendingMorph.scene, spiralCam: pendingMorph.cam,
           focusModel, palette: pendingMorph.palette, direction: "enter",
-          onDone: () => { this._focusMorphCleanup = null; focusRes.svg.style.opacity = ""; },
+          onDone: () => { this._focusMorphCleanup = null; focusRes.refineText?.(); focusRes.svg.style.opacity = ""; },
         });
+      } else {
+        focusRes?.refineText?.();
       }
       const restOpen = Boolean(this._focusShowRest);
       const restBtn = root.createEl("button", {

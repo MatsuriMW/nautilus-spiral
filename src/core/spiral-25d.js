@@ -316,8 +316,8 @@ export function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITC
         end: ts[i + 1],
         frontOuter,
         topD: fmtPoly(ogx0, oty0, ogx1, oty1, igx1, ity1, igx0, ity0),
-        wallOutD: fmtPoly(ogx0, oby0, ogx1, oby1, ogx1, oty1, ogx0, oty0),
-        wallInD: fmtPoly(igx0, iby0, igx1, iby1, igx1, ity1, igx0, ity0),
+        wallOutD: frontOuter ? fmtPoly(ogx0, oby0, ogx1, oby1, ogx1, oty1, ogx0, oty0) : "",
+        wallInD: frontOuter ? "" : fmtPoly(igx0, iby0, igx1, iby1, igx1, ity1, igx0, ity0),
         capStartD: i === 0 && (hasStackMeta ? (zt0 - zb0) > 0.1 : zt0 > 0)
           ? fmtPoly(ogx0, oby0, igx0, iby0, igx0, ity0, ogx0, oty0)
           : "",

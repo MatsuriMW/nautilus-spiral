@@ -26,6 +26,7 @@ import {
   renderSettingsToc,
 } from "./controls.js";
 import { renderReviewSettings } from "./review-section.js";
+import { renderProSettings } from "./pro-section.js";
 import { renderScheduleSettings } from "./schedule-section.js";
 import xhsGroupQr from "./xhs-group-qr.png";
 
@@ -65,14 +66,25 @@ function renderAuthorSocialIcon(hostEl, kind) {
   hostEl.appendChild(svg);
 }
 
+export const SETTINGS_PAGE_PRO = 5;
+
 /**
- * Six-page Obsidian plugin settings tab with sticky TOC and host-gated sections.
+ * Seven-page Obsidian plugin settings tab with sticky TOC and host-gated sections.
  */
 export class SpiralSettings extends OB.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
     this.page = 0;
+    this.proPageIndex = SETTINGS_PAGE_PRO;
+  }
+
+  openProPage() {
+    this.page = SETTINGS_PAGE_PRO;
+    if (this.containerEl?.isConnected) {
+      this.containerEl.scrollTop = 0;
+      this.display();
+    }
   }
 
   hide() {
@@ -102,6 +114,7 @@ export class SpiralSettings extends OB.PluginSettingTab {
       [t("settings.display_appearance"), this.renderDisplay],
       [t("settings.review_timing"), this.renderReview],
       [t("settings.agents_activity"), this.renderActivity],
+      [t("settings.pro"), this.renderPro],
       [t("settings.about"), this.renderAbout],
     ];
     const header = containerEl.createDiv({ cls: "naut-settings-header" });
@@ -140,6 +153,7 @@ export class SpiralSettings extends OB.PluginSettingTab {
   renderCalendars(containerEl) { renderCalendarsSettings(this, containerEl); }
   renderReview(containerEl) { renderReviewSettings(this, containerEl); }
   renderActivity(containerEl) { renderActivitySettings(this, containerEl); }
+  renderPro(containerEl) { renderProSettings(this, containerEl); }
 
   renderDisplay(containerEl) {
     const s = this.plugin.settings;
@@ -425,7 +439,17 @@ export class SpiralSettings extends OB.PluginSettingTab {
     const copyBtn = btns.createEl("button", { text: t("settings.copy_debug_info"), attr: { type: "button" } });
     copyBtn.onclick = () => this.plugin.copyDebugInfo?.();
     const proBtn = btns.createEl("button", { text: t("pro.manage_key_btn"), attr: { type: "button" } });
-    proBtn.onclick = () => this.plugin.openProModal?.("review", () => this.display());
+    proBtn.onclick = () => {
+      if (this.containerEl?.isConnected) {
+        this.openProPage();
+        return;
+      }
+      if (typeof this.plugin.openProSettings === "function") {
+        this.plugin.openProSettings("review", () => this.display());
+      } else {
+        this.plugin.openProModal?.("review", () => this.display());
+      }
+    };
 
     const intro = stack.createDiv({ cls: "naut-about-card naut-about-intro" });
     intro.createDiv({ cls: "naut-about-card-title", text: "Nautilus Spiral" });

@@ -57,6 +57,56 @@ export function formatProPillMeta(pro) {
 }
 
 /**
+ * Format localized status description for the current Pro license / trial state.
+ * @param {{ mode?: string, reason?: string, updatesUntil?: string, trialDaysLeft?: number, trialStarted?: boolean } | null | undefined} pro
+ * @param {{ grant?: { status?: string } } | null | undefined} st
+ * @returns {string}
+ */
+export function formatProStatusText(pro, st) {
+  if (pro?.reason === "device_unbound") return t("pro.online_unbound");
+  if (pro?.reason === "service_unavailable") return t("pro.online_unavailable");
+  if (pro?.mode === "licensed") {
+    return t("pro.status_licensed_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
+  }
+  if (pro?.mode === "update_expired") {
+    return t("pro.status_update_expired_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
+  }
+  if (st?.grant?.status === "invalid") {
+    return t("pro.status_invalid");
+  }
+  if (pro?.mode === "locked") {
+    return t("pro.status_locked");
+  }
+  if (pro?.mode === "trial") {
+    return pro.trialStarted
+      ? t("pro.status_trial_tpl", { v0: pro.trialDaysLeft })
+      : t("pro.status_trial_first");
+  }
+  return t("pro.status_preview_tpl", { v0: pro?.trialDaysLeft });
+}
+
+/**
+ * Format badge class and label for the current Pro license / trial state.
+ * @param {{ mode?: string, reason?: string, trialDaysLeft?: number, trialStarted?: boolean } | null | undefined} pro
+ * @returns {{ cls: string, text: string }}
+ */
+export function formatProBadgeMeta(pro) {
+  if (pro?.reason) return { cls: "naut-pro-badge is-locked", text: t("pro.online_pending") };
+  if (pro?.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
+  if (pro?.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
+  if (pro?.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
+  if (pro?.mode === "trial") {
+    return {
+      cls: "naut-pro-badge",
+      text: pro.trialStarted
+        ? t("pro.badge_trial_tpl", { v0: pro.trialDaysLeft })
+        : t("pro.badge_trial_first"),
+    };
+  }
+  return { cls: "naut-pro-badge", text: t("pro.badge_preview") };
+}
+
+/**
  * Modal for inspecting Pro preview/license status, opening the purchase page, and activating an offline key.
  */
 export class ProModal extends OB.Modal {
@@ -87,42 +137,11 @@ export class ProModal extends OB.Modal {
   }
 
   _statusText(pro, st) {
-    if (pro.reason === "device_unbound") return t("pro.online_unbound");
-    if (pro.reason === "service_unavailable") return t("pro.online_unavailable");
-    if (pro.mode === "licensed") {
-      return t("pro.status_licensed_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
-    }
-    if (pro.mode === "update_expired") {
-      return t("pro.status_update_expired_tpl", { v0: pro.updatesUntil, v1: PRO_BUILD_DATE });
-    }
-    if (st?.grant?.status === "invalid") {
-      return t("pro.status_invalid");
-    }
-    if (pro.mode === "locked") {
-      return t("pro.status_locked");
-    }
-    if (pro.mode === "trial") {
-      return pro.trialStarted
-        ? t("pro.status_trial_tpl", { v0: pro.trialDaysLeft })
-        : t("pro.status_trial_first");
-    }
-    return t("pro.status_preview_tpl", { v0: pro.trialDaysLeft });
+    return formatProStatusText(pro, st);
   }
 
   _badgeMeta(pro) {
-    if (pro.reason) return { cls: "naut-pro-badge is-locked", text: t("pro.online_pending") };
-    if (pro.mode === "licensed") return { cls: "naut-pro-badge is-active", text: t("pro.badge_active") };
-    if (pro.mode === "update_expired") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_expired") };
-    if (pro.mode === "locked") return { cls: "naut-pro-badge is-locked", text: t("pro.badge_locked") };
-    if (pro.mode === "trial") {
-      return {
-        cls: "naut-pro-badge",
-        text: pro.trialStarted
-          ? t("pro.badge_trial_tpl", { v0: pro.trialDaysLeft })
-          : t("pro.badge_trial_first"),
-      };
-    }
-    return { cls: "naut-pro-badge", text: t("pro.badge_preview") };
+    return formatProBadgeMeta(pro);
   }
 
   _render() {
@@ -154,6 +173,13 @@ export class ProModal extends OB.Modal {
     const actions = contentEl.createDiv({ cls: "naut-pro-actions" });
     const buyBtn = actions.createEl("button", { text: t("pro.buy_early_bird"), attr: { type: "button" } });
     buyBtn.onclick = () => this.plugin.host?.openExternalUrl?.(PRO_PURCHASE_URL);
+    if (typeof this.plugin.openProSettings === "function") {
+      const settingsBtn = actions.createEl("button", { text: t("proPage.open_pro_settings_btn"), attr: { type: "button" } });
+      settingsBtn.onclick = () => {
+        this.close();
+        this.plugin.openProSettings(this.proScope, this.onChanged);
+      };
+    }
     const openOnline = (code = "") => {
       this.close();
       new OnlineProModal(this.plugin, { code, onChanged: this.onChanged }).open();

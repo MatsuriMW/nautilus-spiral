@@ -1,6 +1,7 @@
 // Auto-extracted structured English locale messages (kept in strict parity with zh.js)
 import { ABOUT_EN } from "./about.js";
 import { FOCUS_EN } from "./focus.js";
+import { PRO_SETTINGS_EN } from "./pro-settings.js";
 import { REVIEW_DECK_EN } from "./review-deck.js";
 
 export const EN_MESSAGES = {
@@ -1590,5 +1591,6 @@ export const EN_MESSAGES = {
   "spiral.worked_on_moved_away": "Worked on · moved away",
   ...ABOUT_EN,
   ...FOCUS_EN,
+  ...PRO_SETTINGS_EN,
   ...REVIEW_DECK_EN,
 };

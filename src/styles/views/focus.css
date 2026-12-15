@@ -13,7 +13,7 @@
 .naut-focus-stage { position: relative; width: 100%; }
 .naut-hover + .naut-focus-stage { margin-top: 4px; }
 .naut-focus-morph-canvas { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 3; }
-.naut-focus-svg { max-width: 100%; width: 100%; transition: opacity .16s ease-out; }
+.naut-focus-svg { max-width: 100%; width: 100%; }
 .naut-focus-axis-base { stroke: var(--naut-border); stroke-width: 0.9; pointer-events: none; }
 .naut-focus-grid-line { stroke: var(--naut-border); stroke-width: 0.7; opacity: 0.55; pointer-events: none; }
 .naut-focus-grid-line.is-hour { stroke-width: 0.9; opacity: 0.85; }

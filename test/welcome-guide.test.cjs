@@ -241,7 +241,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('置顶') && md.includes('Pin'), `${label}: covers daily task pinning`);
     assert.ok(md.includes('补录实际用时') && md.includes('manual actual-time backfill'), `${label}: covers manual actual-time backfill`);
     assert.ok(md.includes('空白/未记录块') && md.includes('Empty-slot right-click'), `${label}: covers empty-slot right-click entry`);
-    assert.ok(md.includes('六页设置导航') && md.includes('6-tab settings'), `${label}: covers 6-tab settings`);
+    assert.ok(md.includes('七页设置导航') && md.includes('7-tab settings'), `${label}: covers 7-tab settings`);
     assert.ok(md.includes('![[示例项目笔记#^demo-mirror-task]]') && md.includes('![[Example Project Note#^demo-mirror-task]]'), `${label}: includes mirror task examples`);
     assert.deepEqual([...C.openTasks(md)], [], `${label}: sample tasks must stay inside code fences so widgets/TODOseq ignore them`);
 
@@ -842,7 +842,129 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     revTab.containerEl.querySelectorAll = () => [];
     revTab.display();
     const navEl = findByCls(revTab.containerEl, 'naut-settings-tabs')[0];
-    assert.deepEqual(navEl.children.map((b) => b.textContent), ['作息与日记', '日历与提醒', '显示与外观', '复盘与计时', 'Agent 与活动', '关于']);
+    assert.deepEqual(navEl.children.map((b) => b.textContent), ['作息与日记', '日历与提醒', '显示与外观', '复盘与计时', 'Agent 与活动', 'Pro', '关于']);
+    {
+      const proUrls = [];
+      const proCopied = [];
+      const proNotices = [];
+      const proModalOpens = [];
+      const offlineActivations = [];
+      let guideOpened = 0;
+      const obPro = {
+        ...obSettings,
+        Notice: function FakeProNotice(msg) { proNotices.push(msg); },
+        Modal: class FakeModal {
+          constructor(app) { this.app = app; this.contentEl = makeEl('div'); this.modalEl = makeEl('div'); }
+          open() { proModalOpens.push(this); this.onOpen?.(); }
+          close() { this.onClose?.(); }
+        },
+      };
+      const ctxPro = { require: (id) => (id === 'obsidian' ? obPro : require(id)), module: { exports: {} }, console, process, Buffer, Date, setTimeout, clearTimeout };
+      vm.runInNewContext(code, ctxPro, { filename: source });
+      const { SpiralSettings: ProTab, DEFAULTS: ProDefaults } = ctxPro.module.exports.core;
+      const proPlugin = {
+        settings: { ...ProDefaults },
+        _proState: { key: '', grant: null },
+        checkProScope: () => ({ mode: 'trial', trialStarted: true, trialDaysLeft: 12 }),
+        proActivation: { read: async () => null, deviceId: async () => 'dev-1' },
+        activateProLicense: async (raw) => { offlineActivations.push(raw); return { status: 'invalid' }; },
+        host: {
+          openExternalUrl: (u) => proUrls.push(u),
+          writeClipboard: async (v) => { proCopied.push(v); return true; },
+        },
+        openWelcomeGuide: async () => { guideOpened += 1; },
+      };
+      const proTab = new ProTab({ setting: {} }, proPlugin);
+      proTab.containerEl = makeEl('div');
+      proTab.containerEl.scrollTop = 0;
+      proTab.containerEl.querySelector = () => null;
+      proTab.containerEl.querySelectorAll = () => [];
+      proTab.page = 5;
+      proTab.display();
+
+      const proHeadings = [];
+      const walkProH3 = (n) => {
+        if (n.tagName === 'H3') proHeadings.push(n.textContent);
+        for (const ch of n.children || []) walkProH3(ch);
+      };
+      walkProH3(proTab.containerEl);
+      assert.deepEqual(proHeadings, ['当前状态与激活', '永久免费 vs Pro', 'Pro 功能图览', '早鸟买断与激活步骤', '常见问题']);
+
+      const imgs = findNodes(proTab.containerEl, (n) => n.tagName === 'IMG').map((img) => img.attrs.src);
+      const expectedGallery = [
+        'guide-focus-now-25d.webp',
+        'guide-focus-task-25d.webp',
+        'guide-review-entry.webp',
+        'guide-review-period.webp',
+        'guide-review-overview.webp',
+        'guide-spiral-25d.webp',
+        'guide-overview-dial-25d.webp',
+        'guide-overview-cycle-25d.webp',
+        'guide-overview-stream-entry.webp',
+        'guide-overview-stream-projects.webp',
+        'guide-overview-stream-models.webp',
+        'guide-overview-stream-agents.webp',
+        'guide-overview-stream-energy.webp',
+        'guide-overview-stream-ink.webp',
+      ].map((f) => `https://matsuri.site/images/nautilus-spiral-guide/${f}`);
+      for (const u of expectedGallery) {
+        assert.ok(imgs.includes(u), `Pro tab renders gallery screenshot: ${u}`);
+      }
+      assert.ok(imgs.includes('https://matsuri.site/portfolio/assets/wechat-pay-48.png'), 'Pro tab renders WeChat Pay QR image');
+
+      const allText = [];
+      const collectText = (n) => {
+        if (n.textContent) allText.push(n.textContent);
+        for (const ch of n.children || []) collectText(ch);
+      };
+      collectText(proTab.containerEl);
+      const joined = allText.join('\n');
+      for (const expected of [
+        '聚焦视图（此刻 1h · 单任务聚焦）',
+        '主螺旋 2.5D 工作量立体视图',
+        '长程纵览（7–400 天）',
+        '六维螺旋复盘（日 / 周 / 月）',
+        '一键 AI 日规划画像',
+        '解锁插件版 + 后续 iOS 版',
+        '我们重视付费用户的意见',
+        '付款拿码：',
+        '更新并打开激活入口：',
+        '邮箱验证在线激活（最多 2 台设备）：',
+        '支持几台设备与几个库？',
+        '换电脑或重装系统怎么恢复？',
+        '日记或日程数据会上云吗？',
+        '半年更新期后与退款政策？',
+      ]) {
+        assert.ok(joined.includes(expected), `Pro tab includes "${expected}"`);
+      }
+
+      const proBtns = findNodes(proTab.containerEl, (n) => n.tagName === 'BUTTON');
+      proBtns.find((b) => b.textContent === '打开示例与使用指南').onclick();
+      assert.equal(guideOpened, 1);
+      await proBtns.find((b) => b.textContent === '复制邮箱').onclick();
+      assert.deepEqual(proCopied, ['klauschen2799@gmail.com']);
+      assert.ok(proNotices.some((m) => m.includes('klauschen2799@gmail.com')));
+      proBtns.find((b) => b.textContent === '退款政策').onclick();
+      proBtns.find((b) => b.textContent === '服务条款').onclick();
+      proBtns.find((b) => b.textContent === '隐私政策').onclick();
+      assert.ok(proUrls.includes('https://matsuri.site/legal/refund/'));
+      assert.ok(proUrls.includes('https://matsuri.site/legal/terms/'));
+      assert.ok(proUrls.includes('https://matsuri.site/legal/privacy/'));
+
+      const keyTa = findNodes(proTab.containerEl, (n) => n.tagName === 'TEXTAREA')[0];
+      const actBtn = proBtns.find((b) => b.textContent === '激活 License Key');
+      keyTa.value = '';
+      await actBtn.onclick();
+      assert.equal(keyTa.hasClass('naut-bad-input'), true, 'empty key flags bad input');
+      keyTa.value = 'NSPRO-invalid';
+      await actBtn.onclick();
+      assert.deepEqual(offlineActivations, ['NSPRO-invalid']);
+      assert.equal(keyTa.hasClass('naut-bad-input'), true, 'invalid NSPRO key flags bad input');
+      keyTa.value = 'NSR-' + 'A'.repeat(43);
+      await actBtn.onclick();
+      assert.equal(proModalOpens.length, 1, 'NSR code opens OnlineProModal');
+      assert.equal(proModalOpens[0].code, 'NSR-' + 'A'.repeat(43));
+    }
     revTab.page = 2;
     revTab.display();
     assert.equal(findByCls(revTab.containerEl, 'setting-item-name').some((n) => n.textContent === '当日复盘'), false, 'day review moved out of Display tab');

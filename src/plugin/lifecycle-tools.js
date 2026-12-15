@@ -307,3 +307,23 @@ export function pruneStoredLogs(plugin) {
     if (d.isValid() && d.isBefore(reasonCutoff, "day")) delete cfg.reviewReasons[rk];
   }
 }
+
+/**
+ * Open Obsidian Settings directly on this plugin's Pro tab, falling back to `ProModal` when settings UI is unavailable.
+ */
+export function openProSettings(plugin, { scope = "review", onChanged = null } = {}) {
+  const setting = plugin?.app?.setting;
+  const tabId = plugin?.manifest?.id || "nautilus-spiral";
+  if (!setting || typeof setting.open !== "function" || typeof setting.openTabById !== "function") {
+    plugin?.openProModal?.(scope, onChanged);
+    return false;
+  }
+  const tab = plugin.settingTab;
+  const proIdx = tab?.proPageIndex ?? 5;
+  const alreadyActive = setting.activeTab === tab && Boolean(tab?.containerEl?.isConnected);
+  if (tab) tab.page = proIdx;
+  setting.open();
+  setting.openTabById(tabId);
+  if (alreadyActive) tab.openProPage?.();
+  return true;
+}

@@ -1,6 +1,7 @@
 // Auto-extracted structured Chinese locale messages (kept in strict parity with en.js)
 import { ABOUT_ZH } from "./about.js";
 import { FOCUS_ZH } from "./focus.js";
+import { PRO_SETTINGS_ZH } from "./pro-settings.js";
 import { REVIEW_DECK_ZH } from "./review-deck.js";
 
 export const ZH_MESSAGES = {
@@ -1590,5 +1591,6 @@ export const ZH_MESSAGES = {
   "spiral.worked_on_moved_away": "做过 · 已挪走",
   ...ABOUT_ZH,
   ...FOCUS_ZH,
+  ...PRO_SETTINGS_ZH,
   ...REVIEW_DECK_ZH,
 };

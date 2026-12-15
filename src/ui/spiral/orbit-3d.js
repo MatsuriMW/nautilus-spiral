@@ -8,7 +8,7 @@ import {
 import { clockDay } from "../../core/time.js";
 import { createTurntable25dController } from "../camera-25d.js";
 import { observeDprChange } from "../canvas-25d-primitives.js";
-import { svgEl } from "../dom-helpers.js";
+import { observeStableWidth, svgEl } from "../dom-helpers.js";
 import { mount25dHelpPopover } from "../help-popover-25d.js";
 
 /**
@@ -68,6 +68,79 @@ export function format25dMomentSub(moment, baseSub = "") {
 }
 
 /**
+ * Delegate hover, occluding fade, moment readout, click, dblclick, and contextmenu events
+ * for all 2.5D `<g class="naut-seg-3d">` slice nodes through a single parent `.naut-segs-g` container.
+ */
+export function bindSpiral25dSliceDelegation(segsG, state) {
+  if (!segsG) return;
+  const prevState = segsG._naut25dState;
+  const nextState = {
+    ...state,
+    activeSegIdx: -1,
+    activeSliceIdx: -1,
+  };
+  segsG._naut25dState = nextState;
+  prevState?.onClearHover?.();
+  if (segsG._naut25dBound) return;
+  segsG._naut25dBound = true;
+
+  const segElOf = (node) => node?.closest?.(".naut-seg-3d[data-seg-idx]") || null;
+  const segFromEv = (e, st) => {
+    const g = segElOf(e.target);
+    return g ? st.segs[Number(g.getAttribute?.("data-seg-idx"))] || null : null;
+  };
+  const clearActive = (e) => {
+    const st = segsG._naut25dState;
+    if (!st || st.activeSegIdx < 0) return;
+    st.setOccluding(null);
+    st.segProxies[st.activeSegIdx]?.proxy._leave(e);
+    st.activeSegIdx = -1;
+    st.activeSliceIdx = -1;
+  };
+
+  segsG.addEventListener("mouseover", (e) => {
+    const st = segsG._naut25dState;
+    const g = segElOf(e.target);
+    if (!st || !g) return;
+    const segIdx = Number(g.getAttribute?.("data-seg-idx"));
+    const sliceIdx = Number(g.getAttribute?.("data-slice-idx"));
+    const slEntry = st.sliceStates[sliceIdx];
+    if (!slEntry) return;
+    const segChanged = segIdx !== st.activeSegIdx;
+    if (segChanged) {
+      if (st.activeSegIdx >= 0) st.segProxies[st.activeSegIdx]?.proxy._leave(e);
+      st.activeSegIdx = segIdx;
+      st.segProxies[segIdx]?.proxy._enter(e);
+      st.setOccluding(slEntry.slice.flat ? null : segIdx);
+    }
+    if (sliceIdx !== st.activeSliceIdx) {
+      st.activeSliceIdx = sliceIdx;
+      st.onHoverSlice?.(slEntry, segChanged);
+    }
+  });
+  segsG.addEventListener("mouseout", (e) => {
+    const st = segsG._naut25dState;
+    if (st && st.activeSegIdx >= 0 && !segElOf(e.relatedTarget)) clearActive(e);
+  });
+  segsG.addEventListener("mouseleave", clearActive);
+  segsG.addEventListener("click", (e) => {
+    const st = segsG._naut25dState;
+    const seg = st ? segFromEv(e, st) : null;
+    if (seg) st.onClickSeg?.(e, seg);
+  });
+  segsG.addEventListener("contextmenu", (e) => {
+    const st = segsG._naut25dState;
+    const seg = st ? segFromEv(e, st) : null;
+    if (seg) st.onContextMenuSeg?.(e, seg);
+  });
+  segsG.addEventListener("dblclick", (e) => {
+    const st = segsG._naut25dState;
+    const seg = st ? segFromEv(e, st) : null;
+    if (seg) st.onDblClickSeg?.(e, seg);
+  });
+}
+
+/**
  * Mount interactive center-axis turntable rotation (`yaw`) and hull-gated `zoom`
  * controls onto the 2.5D daily spiral stage.
  */
@@ -82,6 +155,7 @@ export function bindSpiralOrbit25d({
   getHull = () => [],
   onInteractStart = null,
   onSettle = null,
+  onViewportChange = null,
   onApplyCam,
 }) {
   if (!stage || !svg || typeof onApplyCam !== "function") return () => {};
@@ -97,6 +171,10 @@ export function bindSpiralOrbit25d({
   let zoomBtn = null;
   let zoomOutBtn = null;
   let zoomInBtn = null;
+  let lastZoomText = null;
+  let lastTransformed = null;
+  let lastOutDisabled = null;
+  let lastInDisabled = null;
 
   const cancelFrame = (id) => {
     if (id && typeof win?.cancelAnimationFrame === "function") win.cancelAnimationFrame(id);
@@ -118,7 +196,7 @@ export function bindSpiralOrbit25d({
     clearSettleTimer();
     setMoving(true);
   };
-  const scheduleSettle = (delayMs = 120) => {
+  const scheduleSettle = (delayMs = 200) => {
     clearSettleTimer();
     if (typeof win?.setTimeout !== "function") {
       if (!camCtrl.isMotionActive()) setMoving(false);
@@ -132,12 +210,27 @@ export function bindSpiralOrbit25d({
   const syncZoomBtn = (cam) => {
     const isTransformed = Math.abs(cam.yaw) > 0.02 || cam.zoom > 1.01 || Math.abs(cam.panX) > 1 || Math.abs(cam.panY) > 1;
     const pct = `${Math.round(cam.zoom * 100)}%`;
+    const nextText = isTransformed ? `↺ ${pct}` : pct;
     if (zoomBtn) {
-      zoomBtn.setText?.(isTransformed ? `↺ ${pct}` : pct);
-      zoomBtn.classList?.toggle?.("is-transformed", isTransformed);
+      if (nextText !== lastZoomText) {
+        lastZoomText = nextText;
+        zoomBtn.setText?.(nextText);
+      }
+      if (isTransformed !== lastTransformed) {
+        lastTransformed = isTransformed;
+        zoomBtn.classList?.toggle?.("is-transformed", isTransformed);
+      }
     }
-    if (zoomOutBtn) zoomOutBtn.disabled = cam.zoom <= SPIRAL_25D_ZOOM_MIN + 0.001;
-    if (zoomInBtn) zoomInBtn.disabled = cam.zoom >= SPIRAL_25D_ZOOM_MAX - 0.001;
+    const outDis = cam.zoom <= SPIRAL_25D_ZOOM_MIN + 0.001;
+    if (zoomOutBtn && outDis !== lastOutDisabled) {
+      lastOutDisabled = outDis;
+      zoomOutBtn.disabled = outDis;
+    }
+    const inDis = cam.zoom >= SPIRAL_25D_ZOOM_MAX - 0.001;
+    if (zoomInBtn && inDis !== lastInDisabled) {
+      lastInDisabled = inDis;
+      zoomInBtn.disabled = inDis;
+    }
   };
   const scheduleApply = () => {
     if (typeof win?.requestAnimationFrame !== "function") {
@@ -204,7 +297,7 @@ export function bindSpiralOrbit25d({
       if (isMovingNow) markMoving();
       if (camCtrl.isDragging()) scheduleApply();
       else onApplyCam(cam, { moving: isMovingNow || moving || camCtrl.isMotionActive() });
-      if (final) scheduleSettle(120);
+      if (final) scheduleSettle(200);
     },
     onDblClick: () => resetCam(),
   });
@@ -297,8 +390,14 @@ export function bindSpiralOrbit25d({
   }
 
   observeDprChange(win, signal, () => {
-    if (!destroyed && !signal?.aborted) onApplyCam(camCtrl.getCam(), { moving: moving || camCtrl.isMotionActive() });
+    if (!destroyed && !signal?.aborted) {
+      onViewportChange?.();
+      onApplyCam(camCtrl.getCam(), { moving: moving || camCtrl.isMotionActive() });
+    }
   });
+  observeStableWidth(stage, () => {
+    if (!destroyed && !signal?.aborted) onViewportChange?.();
+  }, { win, signal, debounceMs: 0, threshold: 2 });
 
   const playMorph = ({ fromMorph = 0, toMorph = 1, durMs = 340, resetToOrigin = false, onFrame, onDone }) => {
     clearSettleTimer();

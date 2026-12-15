@@ -353,12 +353,19 @@ export class SpiralReviewView extends OB.ItemView {
       };
     }
     const pillMeta = formatProPillMeta(pro);
+    const pillTitle = pillMeta.title ? `${pillMeta.title}\n${t("proPage.pill_click_hint")}` : t("proPage.pill_click_hint");
     const pill = head.createEl("button", {
       cls: pillMeta.cls,
       text: pillMeta.text,
-      attr: { type: "button", title: pillMeta.title },
+      attr: { type: "button", title: pillTitle },
     });
-    pill.onclick = () => this.plugin.openProModal?.(scope, () => this.render({ keepScroll: true }));
+    pill.onclick = () => {
+      if (typeof this.plugin.openProSettings === "function") {
+        this.plugin.openProSettings(scope, () => this.render({ keepScroll: true }));
+      } else {
+        this.plugin.openProModal?.(scope, () => this.render({ keepScroll: true }));
+      }
+    };
     return head;
   }
 
@@ -389,6 +396,13 @@ export class SpiralReviewView extends OB.ItemView {
       attr: { type: "button" },
     });
     actBtn.onclick = () => this.plugin.openProModal?.(scope, () => this.render({ keepScroll: true }));
+    if (typeof this.plugin.openProSettings === "function") {
+      const proPageBtn = actions.createEl("button", {
+        text: t("proPage.open_pro_settings_btn"),
+        attr: { type: "button" },
+      });
+      proPageBtn.onclick = () => this.plugin.openProSettings(scope, () => this.render({ keepScroll: true }));
+    }
     const buyBtn = actions.createEl("button", {
       text: t("pro.buy_early_bird"),
       attr: { type: "button" },
@@ -465,6 +479,12 @@ export class SpiralReviewView extends OB.ItemView {
           this.render({ keepScroll: true });
         });
       });
+    }
+    if (typeof this.plugin.openProSettings === "function") {
+      menu.addSeparator();
+      menu.addItem((mi) => mi.setTitle(t("proPage.open_pro_settings_menu")).onClick(() => {
+        this.plugin.openProSettings("review", () => this.render({ keepScroll: true }));
+      }));
     }
 
     if (anchorBtn && typeof anchorBtn.getBoundingClientRect === "function" && typeof menu.showAtPosition === "function") {

@@ -1196,7 +1196,7 @@ const { DEFAULTS } = C;
       assert.ok(centerG, '2.5D mode mounts .naut-25d-center-g inside .naut-layer-base underneath 3D slices');
       assert.ok(String(centerG.attrs?.transform || '').includes('scale(1 0.6800)'), '2.5D center date group tilts with pitch without rotation');
       assert.equal(findByCls(centerG, 'naut-center').length, 1, '2.5D center date renders inside .naut-25d-center-g');
-      assert.equal(resolveCalls, 2, `resolveTaskSessions called once for task row + once across all ${seg3dEls.length} 2.5D slices`);
+      assert.equal(resolveCalls, 1, `resolveTaskSessions called once for task row (delegated lazily for ${seg3dEls.length} 2.5D slices)`);
 
       // Drag rotation activates Canvas proxy with zero resolveTaskSessions calls, then settles back to SVG
       const stage = findByCls(root, 'naut-svg-stage')[0];
@@ -1206,14 +1206,34 @@ const { DEFAULTS } = C;
       fire('pointermove', { pointerId: 1, clientX: 190, clientY: 140 });
       for (const cb of rafQueue.splice(0)) if (cb) cb(16);
       assert.equal(stage.classList.contains('is-25d-canvas-active'), true, 'drag rotation activates Canvas 2D proxy');
-      assert.equal(resolveCalls, 2, 'drag rotation makes zero resolveTaskSessions calls');
+      assert.equal(resolveCalls, 1, 'drag rotation makes zero resolveTaskSessions calls');
       fire('pointerup', { pointerId: 1 });
       for (let step = 0; step < 80 && (rafQueue.length || timerQueue.length); step++) {
         for (const cb of rafQueue.splice(0)) if (cb) cb(16 * (step + 2));
         for (const cb of timerQueue.splice(0)) if (cb) cb();
       }
       assert.equal(stage.classList.contains('is-25d-canvas-active'), false, 'settling deactivates Canvas proxy and restores SVG');
-      assert.equal(resolveCalls, 2, 'settling SVG sync reuses cached segSessions (still 2 calls total)');
+      assert.equal(resolveCalls, 1, 'settling SVG sync preserves lazy session delegation (still 1 call total)');
+
+      // Zooming at yaw=0 activates Canvas proxy during motion and settles without rebuilding slices
+      const zoomInBtn = findByCls(stage, 'naut-25d-ctrl-btn').find((b) => b.attrs?.['aria-label'] === C6.t('spiral.depth_25d_zoom_in'));
+      assert.ok(zoomInBtn && typeof zoomInBtn.onclick === 'function', '2.5D stage mounts zoom-in control');
+      zoomInBtn.onclick();
+      for (const cb of rafQueue.splice(0)) if (cb) cb(16);
+      assert.equal(stage.classList.contains('is-25d-canvas-active'), true, 'zooming from yaw=0 activates Canvas proxy during motion');
+      for (let step = 0; step < 80 && (rafQueue.length || timerQueue.length); step++) {
+        for (const cb of rafQueue.splice(0)) if (cb) cb(16 * (step + 2));
+        for (const cb of timerQueue.splice(0)) if (cb) cb();
+      }
+      assert.equal(stage.classList.contains('is-25d-canvas-active'), false, 'zoom settle restores crisp SVG without Canvas proxy');
+      assert.equal(resolveCalls, 1, 'zoom settle at unchanged yaw skips full SVG rebuild');
+
+      // Delegated dblclick on a 2.5D slice resolves sessions lazily
+      const segsG = findByCls(root, 'naut-segs-g')[0];
+      assert.ok(segsG && segsG._listeners?.dblclick?.length, '2.5D segsG binds delegated dblclick listener');
+      const sliceTarget = { closest: () => seg3dEls[0] };
+      for (const fn of segsG._listeners.dblclick) fn({ target: sliceTarget, preventDefault() {}, stopPropagation() {} });
+      assert.equal(resolveCalls, 2, 'delegated dblclick resolves task sessions lazily once');
 
       // Exiting 2.5D -> 2D smoothly unwinds back to default 0 deg and discards 3D rotation
       const rotatedYaw = view._spiral25dCam?.yaw || 0;

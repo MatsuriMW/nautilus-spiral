@@ -694,6 +694,44 @@ const { DEFAULTS } = C;
       walk(lockedView.contentEl, (n) => { if (n.hasClass?.('naut-pro-lock')) ovLockCards.push(n); });
       assert.equal(ovLockCards.length, 1, 'locked overview tab renders Pro lock card');
 
+      // Clicking the header Pro pill or the lock card's Pro settings button routes to openProSettings('overview')
+      const openedProSettings = [];
+      lockedPlugin.openProSettings = (scope) => { openedProSettings.push(scope); return true; };
+      await lockedView.render();
+      const pills = [];
+      const proPageBtns = [];
+      walk(lockedView.contentEl, (n) => {
+        if (n.hasClass?.('naut-rev-pro-pill')) pills.push(n);
+        if (n.tagName === 'BUTTON' && /查看 Pro 权益与图览|View Pro perks/.test(n.text)) proPageBtns.push(n);
+      });
+      assert.equal(pills.length, 1);
+      assert.equal(proPageBtns.length, 1);
+      pills[0].onclick();
+      proPageBtns[0].onclick();
+      assert.deepEqual(openedProSettings, ['overview', 'overview']);
+
+      // Plugin.prototype.openProSettings opens Settings on this plugin's Pro tab (page 5), or falls back to openProModal
+      const openedSettingTabs = [];
+      let settingOpens = 0;
+      let fallbackModalScope = null;
+      const navPlugin = Object.create(Plugin.prototype);
+      navPlugin.manifest = { id: 'nautilus-spiral' };
+      navPlugin.settingTab = { page: 0, proPageIndex: 5, containerEl: { isConnected: false } };
+      navPlugin.app = {
+        setting: {
+          open: () => { settingOpens++; },
+          openTabById: (id) => { openedSettingTabs.push(id); },
+        },
+      };
+      assert.equal(navPlugin.openProSettings('review'), true);
+      assert.equal(settingOpens, 1);
+      assert.deepEqual(openedSettingTabs, ['nautilus-spiral']);
+      assert.equal(navPlugin.settingTab.page, 5);
+      navPlugin.app = {};
+      navPlugin.openProModal = (scope) => { fallbackModalScope = scope; };
+      assert.equal(navPlugin.openProSettings('overview'), false);
+      assert.equal(fallbackModalScope, 'overview');
+
       // Online unbound/unavailable lock card shows online-pending title instead of "Trial ended"
       lockedPlugin.checkProScope = (scope) => ({
         allowed: false,
