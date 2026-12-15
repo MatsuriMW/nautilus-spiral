@@ -307,7 +307,7 @@ export function reconcileObservedTiming({
       }
     }
 
-    if (activePomo && activePomo.dayKey === dayKey && activePomo.task?.key) {
+    if (activePomo && activePomo.dayKey === dayKey && activePomo.task?.key && !activePomo.task?.continuation) {
       const targetPomoKey = renamedPomo ? renamedPomo[1] : activePomo.task.key;
       const stillDoing = [...cur].some(([l, c]) => c.doing && workKey(l) === targetPomoKey)
         || (liveItems ? liveItems.some((i) => i.kind === "task" && i.state === "open" && i.doing && workKey(i.label) === targetPomoKey) : false);

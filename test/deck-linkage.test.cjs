@@ -5,7 +5,7 @@ const { DEFAULT_SOURCE, loadBuiltBundle } = require('./helpers.cjs');
 
 const source = DEFAULT_SOURCE;
 const cssPath = path.join(path.dirname(source), 'styles.css');
-const { Plugin, core } = loadBuiltBundle(source, {
+const { Plugin, core, OB } = loadBuiltBundle(source, {
   lang: 'zh',
   obOverrides: {
     moment: (key, format) => ({
@@ -766,6 +766,142 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
     assert.equal(core.DECK_STATE_STATUS.starting, 'doing');
     const builtCss = fs.readFileSync(cssPath, 'utf8');
     assert.equal(builtCss.includes('.naut-deck-modal'), true, 'built styles.css scopes --naut-* tokens to .naut-deck-modal');
+
+    // Cross-day continuation origin resolution, unified right-click menus, pin, focus, and non-destructive editing
+    const origBlk = 'codex-contorig01';
+    const originPath = '日记/2026-12-14.md';
+    const todayPath = '日记/2026-12-15.md';
+    const contLine = `- 📎 续聊 [[2026-12-14#^${origBlk}|跨日任务标题]] · 09:00–09:30 <!-- ad-cont:contorig01:abcdef01 -->`;
+    const fileContents = new Map([
+      [originPath, `- TOREVIEW [#B] 🤖 跨日任务标题 ^${origBlk}\n\t- ⏱ 22:00–22:30 · 共 30m · Codex <!-- ad-clock:abcdef01 -->`],
+      [todayPath, contLine],
+    ]);
+    const originFile = new OB.TFile(originPath);
+    const todayFile = new OB.TFile(todayPath);
+    const pm = Object.create(Plugin.prototype);
+    pm.settings = { ...DEFAULTS, folder: '日记', format: 'YYYY-MM-DD', doneTimes: {}, workLog: {}, pinnedTasks: {}, pomodoro: { preset: '25', customMinutes: 45, active: null }, pomodoroHistory: {} };
+    pm.states = new Map();
+    pm.pastDayCache = new Map([['2026-12-14', { sig: 'stale' }], ['2026-12-15', { sig: 'stale' }]]);
+    pm.today = () => ({ format: () => '2026-12-15' });
+    pm.journalPath = (m) => `日记/${typeof m === 'string' ? m : m.format('YYYY-MM-DD')}.md`;
+    pm.journalKey = (f) => f.basename;
+    pm.withCalendar = () => [];
+    pm.saveData = async () => {};
+    pm.saveSoon = () => {};
+    pm.sound = () => {};
+    pm.kwSound = () => {};
+    pm.kwFresh = () => [];
+    pm.refresh = () => {};
+    pm.app = {
+      vault: {
+        getAbstractFileByPath: (fp) => (fp === originPath ? originFile : fp === todayPath ? todayFile : null),
+        cachedRead: async (f) => fileContents.get(f.path) || '',
+        read: async (f) => fileContents.get(f.path) || '',
+      },
+      metadataCache: {
+        getFirstLinkpathDest: (target) => (target === '2026-12-14' || target === originPath ? originFile : null),
+      },
+      plugins: {
+        plugins: {
+          'agent-deck': {
+            settings: { autoLogState: { '2026_12_14': { contSid1: { blockId: origBlk, crossDayLinked: true } } } },
+            spiralUsageSnapshot: () => ({
+              days: { '2026-12-15': { list: [{ sid: 'contSid1', agent: 'codex', segs: [[540, 570]], out: 800, title: '跨日任务标题' }] } },
+            }),
+          },
+        },
+      },
+    };
+    pm.readLiveContent = async (f) => fileContents.get(f.path) || '';
+    pm.editFile = async (f, fn) => {
+      const lines = (fileContents.get(f.path) || '').split('\n');
+      const n = fn(lines);
+      if (n) fileContents.set(f.path, lines.join('\n'));
+      return n;
+    };
+    const evCont = await pm.evaluateDay({
+      file: todayFile,
+      date: { format: () => '2026-12-15' },
+      live: true,
+      now: 600,
+    });
+    assert.equal(evCont.orphans.length, 1);
+    const contItem = evCont.orphans[0];
+    assert.equal(contItem.mirror?.path, originPath);
+    assert.equal(contItem.mirror?.blockId, origBlk);
+    assert.equal(contItem.kw, 'TOREVIEW');
+    assert.equal(contItem.state, 'open');
+    assert.equal(contItem.priority, 'B');
+    assert.equal(contItem.paused, true);
+
+    // Pinning and Focus via SpiralView on continuation item
+    const menuView = Object.create(core.SpiralView.prototype);
+    menuView.plugin = pm;
+    menuView.app = pm.app;
+    menuView.render = async () => {};
+    menuView.resolveTaskSessions = () => [{ sid: 'contSid1', agent: 'codex', segs: [[540, 570]] }];
+    await menuView.toggleTaskPin('2026-12-15', contItem);
+    assert.deepEqual([...pm.settings.pinnedTasks['2026-12-15']], ['跨日任务标题']);
+    const builtContMenus = [];
+    const OrigMenu = OB.Menu;
+    OB.Menu = class {
+      constructor() { this.items = []; builtContMenus.push(this); }
+      addSeparator() { this.items.push({ sep: true }); return this; }
+      addItem(fn) {
+        const it = {
+          setTitle(v) { it.title = v; return it; },
+          setDisabled(v) { it.disabled = v; return it; },
+          setChecked(v) { it.checked = v; return it; },
+          setSubmenu() { it.submenu = new OB.Menu(); return it.submenu; },
+          onClick(cb) { it.cb = cb; return it; },
+        };
+        fn(it);
+        this.items.push(it);
+        return this;
+      }
+      showAtMouseEvent() {}
+      showAtPosition() {}
+    };
+    try {
+      const mockEv = { preventDefault() {}, stopPropagation() {}, clientX: 10, clientY: 10 };
+      menuView.openUpNextMenu(mockEv, todayFile, '2026-12-15', contItem, contItem.priority, { fromTaskList: true });
+      const topTitles = builtContMenus[0].items.filter((x) => !x.sep).map((x) => x.title);
+      assert.ok(topTitles.includes('◎ 聚焦此任务'));
+      assert.ok(topTitles.includes('📌 取消置顶'));
+      assert.ok(topTitles.some((s) => s.includes('用番茄钟开始')));
+      const statusItem = builtContMenus[0].items.find((x) => x.title?.startsWith('任务状态'));
+      const prioItem = builtContMenus[0].items.find((x) => x.title?.startsWith('重要程度'));
+      assert.ok(statusItem?.submenu && prioItem?.submenu, 'continuation with resolved origin offers Status & Priority submenus');
+      assert.ok(topTitles.includes('☑️ 多选任务'));
+      assert.ok(topTitles.includes('定位到源笔记'));
+
+      // Changing priority & status mutates the origin file, never today's `- 📎 续聊` line, and never stamps today's clock
+      await prioItem.submenu.items.find((x) => x.title.includes('[#A]')).cb();
+      assert.match(fileContents.get(originPath), /\[#A\]/);
+      assert.equal(fileContents.get(todayPath), contLine);
+      await statusItem.submenu.items.find((x) => x.title.includes('DONE')).cb();
+      assert.equal(fileContents.get(originPath).split('\n')[0], `- DONE [#A] 🤖 跨日任务标题 ^${origBlk}`);
+      assert.equal(fileContents.get(todayPath), contLine);
+      assert.equal(pm.pastDayCache.has('2026-12-14'), false, 'mutating mirror origin clears origin day cache');
+
+      // Re-evaluating shows DONE state and openDoneMenu allows status submenu back to TODO
+      const evDoneCont = await pm.evaluateDay({ file: todayFile, date: { format: () => '2026-12-15' }, live: true, now: 600 });
+      assert.equal(evDoneCont.orphans[0].state, 'done');
+      builtContMenus.length = 0;
+      menuView.openDoneMenu(mockEv, todayFile, evDoneCont.orphans[0], { dayKey: '2026-12-15', fromTaskList: true });
+      const doneStatus = builtContMenus[0].items.find((x) => x.title?.startsWith('任务状态'));
+      assert.ok(doneStatus?.submenu);
+
+      // Missing origin file gracefully omits Status/Priority submenus and never touches today's `- 📎 续聊` line
+      builtContMenus.length = 0;
+      const unresolvedCont = { line: 0, label: 'Missing Origin', segs: [[540, 560]], continuationSid: 'missingSid', auto: true, state: 'open' };
+      menuView.openUpNextMenu(mockEv, todayFile, '2026-12-15', unresolvedCont, '');
+      const unresolvedTitles = builtContMenus[0].items.filter((x) => !x.sep).map((x) => x.title);
+      assert.ok(!unresolvedTitles.some((s) => s.startsWith('任务状态') || s.startsWith('重要程度')));
+      assert.ok(unresolvedTitles.some((s) => s.includes('用番茄钟开始')));
+    } finally {
+      OB.Menu = OrigMenu;
+    }
   })().catch((err) => {
     console.error(err);
     process.exitCode = 1;

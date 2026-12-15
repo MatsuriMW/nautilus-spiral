@@ -4,7 +4,7 @@ import { canonKw, kwLine, parseJournal, toKeyword } from "../core/journal.js";
 import { pomoMinutes, pomoTimeRange } from "../core/pomodoro.js";
 import { isAutoKey, isAutoTask, resolveTaskOwner } from "../core/task-semantics.js";
 import { dur, normalize, unionSegs, workKey } from "../core/time.js";
-import { splitLines } from "../core/tokens.js";
+import { findBlockIdLine, splitLines } from "../core/tokens.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { PomodoroDoneModal } from "../ui/modals/pomodoro-done-modal.js";
 
@@ -56,7 +56,7 @@ export async function findActiveDoingTaskRef(plugin, dayKey) {
 export async function recordPomodoroWorkSpan(plugin, active, endMs) {
   if (!active?.task?.key || !Number.isFinite(active.start) || !Number.isFinite(endMs)) return false;
   if (endMs - active.start < 60e3) return false;
-  if (isAutoKey(active.task.key, plugin.autoKeys(active.dayKey))) return false;
+  if (active.task.auto || isAutoKey(active.task.key, plugin.autoKeys(active.dayKey))) return false;
   const r = pomoTimeRange({ start: active.start, end: endMs }, plugin.settings);
   if (!r) return false;
   const segStart = Math.round(r[0]);
@@ -101,42 +101,101 @@ export async function startPomodoroSession(plugin, minutes = null, taskSpec = nu
   }
   let taskRef = null;
   let switchedDoing = false;
+  let standaloneFallbackLabel = "";
   if (taskSpec?.ref) {
     taskRef = { ...taskSpec.ref };
   } else if (taskSpec?.file && taskSpec?.item) {
     const { file, item } = taskSpec;
     const owner = resolveTaskOwner(item);
-    const targetLine = owner.line;
-    taskRef = { path: file.path, key: owner.key, label: owner.label };
-    if (targetLine != null && canonKw(item.kw) !== "DOING") {
-      let nextRaw = null;
-      const n = await plugin.editFile(file, (lines) => {
-        let ln = targetLine;
-        const parsed = parseJournal(lines.join("\n"), plugin.settings)
-          .filter((tk) => tk.kind === "task" && tk.state !== "done" && resolveTaskOwner(tk).key === taskRef.key);
-        if (parsed.length) {
-          const exact = parsed.find((tk) => resolveTaskOwner(tk).line === ln);
-          const pick = exact || parsed[0];
-          ln = resolveTaskOwner(pick).line;
+    const mirror = item?.mirror?.path && item?.mirror?.blockId && item?.inheritedFrom == null ? item.mirror : null;
+    const isAuto = Boolean(item.auto || isAutoTask(item, plugin.autoKeys(dayKey)));
+    if (mirror) {
+      const srcFile = plugin.app?.vault?.getAbstractFileByPath?.(mirror.path);
+      if (!isVaultFile(srcFile)) {
+        if (item.continuationSid) standaloneFallbackLabel = owner.label;
+      } else {
+        taskRef = {
+          path: srcFile.path,
+          key: owner.key,
+          label: owner.label,
+          blockId: mirror.blockId,
+          auto: isAuto,
+          ...(item.continuationSid ? { continuation: true } : {}),
+        };
+        if (canonKw(item.kw) !== "DOING") {
+          const isTargetToday = srcFile.path === file.path;
+          const nowClock = OB.moment().format("HH:mm");
+          let nextRaw = null;
+          let changed = false;
+          const deck = plugin.agentDeck?.();
+          if (deck && typeof deck.updateMirrorBlock === "function" && !plugin.journalView?.(srcFile)) {
+            const res = await deck.updateMirrorBlock(mirror, (cur) => {
+              const next = toKeyword(cur, "DOING", nowClock, { isToday: isTargetToday });
+              if (next === cur) return cur;
+              nextRaw = next;
+              return next;
+            });
+            changed = Boolean(res?.changed);
+          } else {
+            const n = await plugin.editFile(srcFile, (lines) => {
+              const ln = findBlockIdLine(lines, mirror.blockId);
+              if (ln < 0 || ln >= lines.length) return 0;
+              const cur = lines[ln];
+              const next = toKeyword(cur, "DOING", nowClock, { isToday: isTargetToday });
+              if (next === cur) return 0;
+              lines[ln] = next;
+              nextRaw = next;
+              return 1;
+            });
+            changed = Boolean(n);
+          }
+          if (changed && nextRaw != null) {
+            switchedDoing = true;
+            const srcKey = plugin.journalKey?.(srcFile) || srcFile.basename;
+            if (srcKey) plugin.pastDayCache?.delete(srcKey);
+            const hit = kwLine(nextRaw);
+            if (hit && plugin.kwFresh(srcFile.path, [hit]).length) plugin.kwSound("DOING");
+          }
         }
-        const cur = lines[ln];
-        if (cur == null) return 0;
-        const next = toKeyword(cur, "DOING", OB.moment().format("HH:mm"));
-        if (next === cur) return 0;
-        lines[ln] = next;
-        nextRaw = next;
-        return 1;
-      });
-      if (n && nextRaw != null) {
-        switchedDoing = true;
-        const hit = kwLine(nextRaw);
-        if (hit && plugin.kwFresh(file.path, [hit]).length) plugin.kwSound("DOING");
+      }
+    } else {
+      const targetLine = owner.line;
+      taskRef = {
+        path: file.path,
+        key: owner.key,
+        label: owner.label,
+        ...(isAuto ? { auto: true } : {}),
+      };
+      if (targetLine != null && canonKw(item.kw) !== "DOING") {
+        let nextRaw = null;
+        const n = await plugin.editFile(file, (lines) => {
+          let ln = targetLine;
+          const parsed = parseJournal(lines.join("\n"), plugin.settings)
+            .filter((tk) => tk.kind === "task" && tk.state !== "done" && resolveTaskOwner(tk).key === taskRef.key);
+          if (parsed.length) {
+            const exact = parsed.find((tk) => resolveTaskOwner(tk).line === ln);
+            const pick = exact || parsed[0];
+            ln = resolveTaskOwner(pick).line;
+          }
+          const cur = lines[ln];
+          if (cur == null) return 0;
+          const next = toKeyword(cur, "DOING", OB.moment().format("HH:mm"));
+          if (next === cur) return 0;
+          lines[ln] = next;
+          nextRaw = next;
+          return 1;
+        });
+        if (n && nextRaw != null) {
+          switchedDoing = true;
+          const hit = kwLine(nextRaw);
+          if (hit && plugin.kwFresh(file.path, [hit]).length) plugin.kwSound("DOING");
+        }
       }
     }
   } else if (taskSpec == null) {
     taskRef = await findActiveDoingTaskRef(plugin, dayKey);
   }
-  const standaloneLabel = taskSpec?.independent ? String(taskSpec.label || "").trim() : "";
+  const standaloneLabel = taskSpec?.independent ? String(taskSpec.label || "").trim() : standaloneFallbackLabel;
   const nowMs = Date.now();
   p.active = {
     id: nowMs,
@@ -171,7 +230,7 @@ export async function startPomodoroSessionAtCursor(plugin, editor, view) {
 }
 
 export async function resumePomodoroDoingState(plugin, taskRef, dayKey = plugin.today().format(plugin.settings.format)) {
-  if (!taskRef?.key || isAutoKey(taskRef.key, plugin.autoKeys(dayKey))) return false;
+  if (!taskRef?.key || taskRef.auto || isAutoKey(taskRef.key, plugin.autoKeys(dayKey))) return false;
   const work = ((plugin.settings.workLog ||= {})[dayKey] ||= {});
   const segs = (work[taskRef.key] ||= []);
   if (segs.some((s) => s[1] == null)) return false;
@@ -236,25 +295,54 @@ export async function completePomodoroSession(plugin) {
 }
 
 export async function setPomodoroTaskKeywordState(plugin, taskRef, kw) {
-  if (!taskRef?.path || !taskRef?.key) return false;
+  if (!taskRef?.path || (!taskRef?.key && !taskRef?.blockId)) return false;
   const file = plugin.app?.vault?.getAbstractFileByPath(taskRef.path);
   if (!isVaultFile(file)) return false;
   const content = await plugin.readLiveContent(file);
-  const hit = parseJournal(content, plugin.settings).find((tk) => tk.kind === "task" && tk.state !== "done" && resolveTaskOwner(tk).key === taskRef.key);
-  if (!hit || hit.line == null) return false;
-  const targetLine = resolveTaskOwner(hit).line;
-  const hasClock = !!hit.clock;
+  const parsedTasks = parseJournal(content, plugin.settings).filter((tk) => tk.kind === "task");
+  const isTargetToday = !taskRef.continuation;
+  const nowClock = OB.moment().format("HH:mm");
+  let targetLine = -1;
+  let hasClock = false;
+  if (taskRef.blockId) {
+    const lines = splitLines(content);
+    targetLine = findBlockIdLine(lines, taskRef.blockId);
+    if (targetLine < 0) return false;
+    hasClock = Boolean(parsedTasks.find((tk) => tk.line === targetLine)?.clock);
+  } else {
+    const hit = parsedTasks.find((tk) => tk.state !== "done" && resolveTaskOwner(tk).key === taskRef.key);
+    if (!hit || hit.line == null) return false;
+    targetLine = resolveTaskOwner(hit).line;
+    hasClock = Boolean(hit.clock);
+  }
   let nextRaw = null;
-  const n = await plugin.editFile(file, (lines) => {
-    const cur = lines[targetLine];
-    if (cur == null) return 0;
-    const next = toKeyword(cur, kw, OB.moment().format("HH:mm"), { hasClock });
-    if (next === cur) return 0;
-    lines[targetLine] = next;
-    nextRaw = next;
-    return 1;
-  });
-  if (n && nextRaw != null) {
+  let changed = false;
+  const deck = plugin.agentDeck?.();
+  if (taskRef.blockId && deck && typeof deck.updateMirrorBlock === "function" && !plugin.journalView?.(file)) {
+    const res = await deck.updateMirrorBlock({ path: file.path, blockId: taskRef.blockId }, (cur) => {
+      const next = toKeyword(cur, kw, nowClock, { hasClock, isToday: isTargetToday });
+      if (next === cur) return cur;
+      nextRaw = next;
+      return next;
+    });
+    changed = Boolean(res?.changed);
+  } else {
+    const n = await plugin.editFile(file, (lines) => {
+      const ln = taskRef.blockId ? findBlockIdLine(lines, taskRef.blockId) : targetLine;
+      if (ln < 0 || ln >= lines.length) return 0;
+      const cur = lines[ln];
+      if (cur == null) return 0;
+      const next = toKeyword(cur, kw, nowClock, { hasClock, isToday: isTargetToday });
+      if (next === cur) return 0;
+      lines[ln] = next;
+      nextRaw = next;
+      return 1;
+    });
+    changed = Boolean(n);
+  }
+  if (changed && nextRaw != null) {
+    const srcKey = plugin.journalKey?.(file) || file.basename;
+    if (srcKey) plugin.pastDayCache?.delete(srcKey);
     const parsed = kwLine(nextRaw);
     if (parsed && plugin.kwFresh(file.path, [parsed]).length) plugin.kwSound(kw);
     plugin.refresh();
@@ -268,6 +356,13 @@ export async function openPomodoroTaskLine(plugin, taskRef) {
   const file = plugin.app.vault.getAbstractFileByPath(taskRef.path);
   if (!isVaultFile(file)) return;
   const content = await plugin.readLiveContent(file);
+  if (taskRef.blockId) {
+    const line = findBlockIdLine(splitLines(content), taskRef.blockId);
+    if (line >= 0) {
+      await plugin.openLine(file, line);
+      return;
+    }
+  }
   const tasks = parseJournal(content, plugin.settings).filter((tk) => tk.kind === "task");
   const hit = tasks.find((tk) => resolveTaskOwner(tk).key === taskRef.key)
     || tasks.find((tk) => workKey(tk.label) === taskRef.key);

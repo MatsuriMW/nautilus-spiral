@@ -40,6 +40,23 @@ export function deckCrossDaySig(aiDay) {
   ]);
 }
 
+export const CONTINUATION_REF_RE = /^\s*(?:[-*+]|\d+[.)])\s+📎.*?\[\[([^|\]]+#\^([\w-]+))(?:\|([^\]]+))?\]\].*?<!--\s*ad-cont:([A-Za-z0-9_-]+):[a-f0-9]+\s*-->(?:\s+\^[\w-]+)?\s*$/u;
+
+/**
+ * Parse an Agent Deck cross-day continuation reference line (`- 📎 续聊 [[origin#^blockId|alias]] ... <!-- ad-cont:key:hash -->`).
+ * @param {string} raw
+ * @returns {{ target: string, targetPath: string, blockId: string, alias: string, adKey: string } | null}
+ */
+export function parseContinuationRef(raw) {
+  if (!raw || !raw.includes("ad-cont:")) return null;
+  const hit = CONTINUATION_REF_RE.exec(raw);
+  if (!hit) return null;
+  const [, target, blockId, alias, adKey] = hit;
+  const hashIdx = target.indexOf("#^");
+  const targetPath = hashIdx >= 0 ? target.slice(0, hashIdx) : target;
+  return { target, targetPath, blockId, alias: alias || "", adKey };
+}
+
 // The continuation's printed time ranges are compacted and sometimes truncated.
 // Join by stable Agent Deck block ID first, falling back to multi-day session/short IDs beyond autoLogState retention.
 export function projectDeckWork(items, lines, day) {
@@ -109,18 +126,25 @@ export function projectDeckWork(items, lines, day) {
       if (close && close[0] === fence[0] && close.length >= fence.length) fence = null;
       continue;
     }
-    if (!raw.includes("ad-cont:")) continue;
-    const hit = /^\s*(?:[-*+]|\d+[.)])\s+📎.*?\[\[([^|\]]+#\^([\w-]+))(?:\|([^\]]+))?\]\].*?<!--\s*ad-cont:([A-Za-z0-9_-]+):[a-f0-9]+\s*-->(?:\s+\^[\w-]+)?\s*$/u.exec(raw);
-    if (!hit) continue;
-    const [, target, blockId, alias, adKey] = hit;
+    const parsed = parseContinuationRef(raw);
+    if (!parsed) continue;
+    const { target, targetPath, blockId, alias, adKey } = parsed;
     const entry = byBlock.get(blockId) || byShortSid.get(adKey) || null;
     if (!entry || seenBlocks.has(blockId) || seenSids.has(entry.sid)) continue;
     const blockSuffix = /-([a-z0-9]{10})$/.exec(blockId)?.[1];
     if (blockSuffix && blockSuffix !== adKey) continue;
     seenBlocks.add(blockId);
     seenSids.add(entry.sid);
-    const label = (alias || "").trim() || entry.title || target.split("#")[0];
-    rows.push({ line, label, segs: entry.segs, continuationSid: entry.sid, auto: true });
+    const label = alias.trim() || entry.title || target.split("#")[0];
+    rows.push({
+      line,
+      label,
+      segs: entry.segs,
+      continuationSid: entry.sid,
+      auto: true,
+      originTarget: targetPath,
+      originBlockId: blockId,
+    });
   }
   return rows;
 }

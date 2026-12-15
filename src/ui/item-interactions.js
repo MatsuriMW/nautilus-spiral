@@ -20,7 +20,10 @@ export function handleItemActivateClick(e, { item, view, plugin, file, dayKey, a
  * Open the appropriate item context menu (open task, event, or done task) on right-click.
  */
 export function handleItemContextMenu(e, { item, header, view, file, dayKey, autoKeys, journalLines }) {
-  if (item.kind === "task" && item.state === "open" && !item.container && item.line != null) {
+  if (item.continuationSid && item.line != null) {
+    if (item.state === "done") view.openDoneMenu(e, file, item, { header, dayKey, autoKeys });
+    else view.openUpNextMenu(e, file, dayKey, item, item.priority || "", { header });
+  } else if (item.kind === "task" && item.state === "open" && !item.container && item.line != null) {
     const prioLine = resolveTaskOwner(item).line;
     const curPrio = item.inheritedFrom != null ? taskPriority(journalLines[prioLine]) : (item.priority || taskPriority(journalLines[prioLine]));
     view.openUpNextMenu(e, file, dayKey, item, curPrio, { header });
@@ -39,7 +42,7 @@ export function bindInteractiveItemEvents({ target, item, header, view, plugin, 
   target.addEventListener("click", (e) => {
     handleItemActivateClick(e, { item, view, plugin, file, dayKey, autoKeys, pStep });
   });
-  if ((item.kind === "task" && (item.state === "open" ? !item.container : item.state === "done") && item.line != null) || item.kind === "event") {
+  if ((item.kind === "task" && (item.state === "open" ? !item.container : item.state === "done") && item.line != null) || item.kind === "event" || (item.continuationSid && item.line != null)) {
     bindContextMenu(target, (e) => {
       handleItemContextMenu(e, { item, header, view, file, dayKey, autoKeys, journalLines });
     });

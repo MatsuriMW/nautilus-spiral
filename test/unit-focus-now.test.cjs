@@ -49,7 +49,7 @@ registerHooks({
 globalThis.__nautRecordedMenus = recordedMenus;
 
 (async () => {
-  const [i18nMod, timeMod, sceneMod, focusMod, morphMod, focusViewMod, menusMod] = await Promise.all([
+  const [i18nMod, timeMod, sceneMod, focusMod, morphMod, focusViewMod, menusMod, pinnedMod, aiCoreMod] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/time.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-scene.js")).href),
@@ -57,6 +57,8 @@ globalThis.__nautRecordedMenus = recordedMenus;
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/focus/morph-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/focus/view.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/menus.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/pinned-tasks.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/ai-core.js")).href),
   ]);
 
   i18nMod.setLocale("zh");
@@ -834,6 +836,69 @@ globalThis.__nautRecordedMenus = recordedMenus;
     assert.equal(measureCalls, 0, "deferTextMeasure skips getComputedTextLength during morph startup");
     focusRes.refineText();
     assert.ok(measureCalls > 0, "refineText performs exact SVG text measurement after morph completion");
+  }
+
+  // Continuation item supports canFocusItem, makeFocusTarget, matchFocusTargetItem, and partitionPinnedRows
+  {
+    const contOrphan = { line: 4, label: "跨日任务", segs: [[540, 570]], continuationSid: "sid-cont-1", auto: true, state: "open" };
+    assert.equal(canFocusItem(contOrphan), true);
+    const ft = makeFocusTarget(contOrphan, "2026_12_15");
+    assert.equal(ft.kind, "continuation");
+    assert.equal(isSameFocusTarget(ft, contOrphan, "2026_12_15"), true);
+    assert.equal(matchFocusTargetItem(ft, [], [contOrphan]), contOrphan);
+    const part = pinnedMod.partitionPinnedRows({
+      pinnedKeys: [pinnedMod.taskPinKey(contOrphan)],
+      upNextRows: [],
+      overRows: [],
+      parkedRows: [],
+      continuedRows: [{ item: contOrphan, canMenu: true }],
+      doneRows: [],
+    });
+    assert.equal(part.pinnedRows.length, 1);
+    assert.equal(part.continuedRows.length, 0);
+  }
+
+  // sliceCalendarDayAi extracts post-midnight AI segments (>=1440) back into calendar 00:00..24:00, and task focus formats >=1440 with 次日
+  {
+    const sliced = aiCoreMod.sliceCalendarDayAi({
+      "2026_12_15": {
+        _fromDeck: true,
+        deckBlockKeys: { "s-late": "blk-late" },
+        crossDaySids: { "s-late": "shortlate1" },
+        segs: [[840, 900], [318, 343]],
+        wall: 85,
+        out: 1000,
+        by: { antigravity: { segs: [[840, 900], [318, 343]], wall: 85, out: 1000 } },
+        list: [
+          { sid: "s-prev-afternoon", agent: "antigravity", segs: [[840, 900]], out: 400 },
+          { sid: "s-late", agent: "antigravity", segs: [[318, 343]], out: 600 },
+        ],
+        pulses: [[840, 200, 1], [315, 500, 2]],
+      },
+    }, {
+      calendarDayKey: "2026_12_16",
+      prevDayKey: "2026_12_15",
+      cfg: { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 8 },
+    });
+    assert.ok(sliced);
+    assert.deepEqual(sliced.segs, [[318, 343]]);
+    assert.equal(sliced.wall, 25);
+    assert.deepEqual(sliced.by.antigravity.segs, [[318, 343]]);
+    assert.equal(sliced.list.length, 1);
+    assert.equal(sliced.list[0].sid, "s-late");
+    assert.deepEqual(sliced.list[0].segs, [[318, 343]]);
+    assert.deepEqual(sliced.pulses, [[315, 500, 2]]);
+    assert.equal(sliced._fromDeck, true);
+    assert.equal(sliced.deckBlockKeys["s-late"], "blk-late");
+    assert.equal(sliced.crossDaySids["s-late"], "shortlate1");
+
+    const lateItem = { kind: "task", state: "open", line: 0, label: "凌晨收尾", segs: [[1750, 1780]], segments: [[1750, 1780]], dur: 30, explicitDur: true };
+    const lateBounds = { start: 8 * 60, end: 32 * 60 };
+    const latePlan = { queue: [lateItem], suspended: [], free: [] };
+    const lateCfg = { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 8 };
+    const lateScene = buildSpiralScene({ dayKey: "2026_12_15", items: [lateItem], plan: latePlan, cfg: lateCfg, bounds: lateBounds, now: 1755, dayRel: 0 });
+    const lateModel = buildFocusNowModel({ scene: lateScene, items: [lateItem], plan: latePlan, now: 1755, dayRel: 0, focusItem: lateItem });
+    assert.ok(lateModel.windowLabel.includes("次日 05:10") && lateModel.windowLabel.includes("次日 05:40"), `late task focus label uses 次日: ${lateModel.windowLabel}`);
   }
 
   console.log("PASS unit-focus-now: 1h & task-scale horizontal scroll, DOM render/fitSvgText, #1 focus / #2 pin menus, card/AI parity & morph verified");

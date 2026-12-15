@@ -6,7 +6,7 @@ import { workKey } from "./time.js";
  * @returns {string}
  */
 export function taskPinKey(item) {
-  return item && item.kind === "task" ? workKey(item.label) : "";
+  return item && (item.kind === "task" || item.continuationSid) ? workKey(item.label) : "";
 }
 
 function resolvePinKey(itemOrKey) {
@@ -92,10 +92,11 @@ export function partitionPinnedRows({
   upNextRows = [],
   overRows = [],
   parkedRows = [],
+  continuedRows = [],
   doneRows = [],
 } = {}) {
   if (!Array.isArray(pinnedKeys) || !pinnedKeys.length) {
-    return { pinnedRows: [], upNextRows, overRows, parkedRows, movedFromOver: false };
+    return { pinnedRows: [], upNextRows, overRows, parkedRows, continuedRows, movedFromOver: false };
   }
 
   const keys = [];
@@ -108,13 +109,14 @@ export function partitionPinnedRows({
     keys.push(k);
   }
   if (!keys.length) {
-    return { pinnedRows: [], upNextRows, overRows, parkedRows, movedFromOver: false };
+    return { pinnedRows: [], upNextRows, overRows, parkedRows, continuedRows, movedFromOver: false };
   }
 
   const pinnedRows = [];
   const removedUpNext = new Set();
   const removedOver = new Set();
   const removedParked = new Set();
+  const removedContinued = new Set();
   let movedFromOver = false;
 
   for (const key of keys) {
@@ -152,6 +154,13 @@ export function partitionPinnedRows({
       matchedForKey = true;
     }
 
+    for (const r of continuedRows) {
+      if (removedContinued.has(r) || taskPinKey(r.item) !== key) continue;
+      pinnedRows.push({ ...r, isPinned: true });
+      removedContinued.add(r);
+      matchedForKey = true;
+    }
+
     if (!matchedForKey) {
       for (const r of doneRows) {
         if (taskPinKey(r.item) !== key) continue;
@@ -165,6 +174,7 @@ export function partitionPinnedRows({
     upNextRows: upNextRows.filter((r) => !removedUpNext.has(r)),
     overRows: overRows.filter((r) => !removedOver.has(r)),
     parkedRows: parkedRows.filter((r) => !removedParked.has(r)),
+    continuedRows: continuedRows.filter((r) => !removedContinued.has(r)),
     movedFromOver,
   };
 }

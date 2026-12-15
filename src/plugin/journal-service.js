@@ -1,4 +1,4 @@
-import { projectDeckWork } from "../core/deck-work.js";
+import { parseContinuationRef, projectDeckWork } from "../core/deck-work.js";
 import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import { projectAiDay } from "../core/ai-core.js";
@@ -17,11 +17,14 @@ import {
   markMain,
   parseJournal,
   parseMirrorEmbed,
+  parseStatusPrefix,
 } from "../core/journal.js";
+import { taskPriority } from "../core/priority.js";
 import { settleDoneTasks } from "../core/timing-rules.js";
 import { applyWork, capacity, clipWorkedToMinute, schedule } from "../core/schedule.js";
+import { classifyTaskKw } from "../core/task-semantics.js";
 import { fmtDate, journalDayCutoff, normalize, resolveDayBounds, workKey } from "../core/time.js";
-import { findBlockIdLine, joinFolder, splitLines, trimSlash } from "../core/tokens.js";
+import { LIST_RE, findBlockIdLine, joinFolder, splitLines, trimSlash } from "../core/tokens.js";
 import {
   detectObsidianDailyTemplatePath,
   expandSpiralTemplateVars,
@@ -51,14 +54,25 @@ export function getParsedSpiralJournal(plugin, path, content, cfg = plugin.setti
 /**
  * Build items, calendar overlays, settled work segments, and scheduled plan for one day.
  */
-export function prepareSpiralDayData(plugin, file, date, { aiDay = null, content, mirrorMap, dayKey, realNow, realRel, now, dayRel, bounds, playing = false }) {
-  const cfg = plugin.settings;
+export function prepareSpiralDayData(plugin, file, date, { aiDay = null, content, mirrorMap, continuationOrigins = null, dayKey, realNow, realRel, now, dayRel, bounds, playing = false, cfgOverride = null }) {
+  const cfg = cfgOverride || plugin.settings;
   const parsed = getParsedSpiralJournal(plugin, file.path, content, cfg);
   const items = parsed.items.map((item) => {
     const mirror = mirrorMap.get(item.line);
     return mirror ? { ...item, mirror } : { ...item };
   });
   const continued = aiDay?._fromDeck ? projectDeckWork(items, splitLines(content), aiDay) : [];
+  if (continued.length && continuationOrigins?.size) {
+    for (const c of continued) {
+      const orig = continuationOrigins.get(c.line);
+      if (!orig) continue;
+      c.mirror = { path: orig.path, line: orig.line, blockId: orig.blockId, rawLine: orig.rawLine };
+      if (orig.kw) c.kw = orig.kw;
+      c.state = orig.state || "open";
+      if (orig.priority) c.priority = orig.priority;
+      if (orig.paused) c.paused = true;
+    }
+  }
   const cal = plugin.withCalendar(items, date);
   const done = cfg.doneTimes[dayKey] || {};
   const orphans = applyWork(items, cfg, dayKey, realNow, realRel, bounds);
@@ -127,7 +141,7 @@ export async function evaluateJournalDay(plugin, {
       C: null,
     };
   }
-  let raw = "", content = "", mirrorMap = new Map();
+  let raw = "", content = "", mirrorMap = new Map(), continuationOrigins = new Map();
   if (includeMirrors) {
     const eff = typeof plugin.readEffectiveJournal === "function"
       ? await plugin.readEffectiveJournal(targetFile, { live })
@@ -135,6 +149,7 @@ export async function evaluateJournalDay(plugin, {
     raw = eff.raw;
     content = eff.content;
     mirrorMap = eff.mirrorMap;
+    continuationOrigins = eff.continuationOrigins || new Map();
   } else {
     raw = live
       ? (typeof plugin.readLiveContent === "function" ? await plugin.readLiveContent(targetFile) : await readLiveJournalContent(plugin, targetFile))
@@ -147,31 +162,68 @@ export async function evaluateJournalDay(plugin, {
       const rawAi = cfg.showAi !== false ? plugin.deckAiStore?.()?.days?.[dayKey] || null : null;
       return rawAi?._fromDeck ? projectAiDay(rawAi, cfg) : null;
     })();
-  const dayOpts = { aiDay: resolvedAiDay, content, mirrorMap, dayKey, realNow: nowMin, realRel: dayRel, now: nowMin, dayRel, bounds, playing: false };
+  const dayOpts = { aiDay: resolvedAiDay, content, mirrorMap, continuationOrigins, dayKey, realNow: nowMin, realRel: dayRel, now: nowMin, dayRel, bounds, playing: false };
   const prep = typeof plugin.prepareSpiralDay === "function"
     ? plugin.prepareSpiralDay(targetFile, targetDate, dayOpts)
     : prepareSpiralDayData(plugin, targetFile, targetDate, dayOpts);
   const C = includeCapacity ? capacity(prep.items, prep.plan, cfg, nowMin, dayRel, bounds) : null;
-  return { file: targetFile, date: targetDate, dayKey, now: nowMin, bounds, S, E, raw, content, mirrorMap, ...prep, C };
+  return { file: targetFile, date: targetDate, dayKey, now: nowMin, bounds, S, E, raw, content, mirrorMap, continuationOrigins, ...prep, C };
+}
+
+function resolveVaultTargetFile(plugin, targetPath, sourcePath = "") {
+  const clean = String(targetPath || "").trim();
+  if (!clean) return null;
+  const fromCache = plugin.app?.metadataCache?.getFirstLinkpathDest?.(clean, sourcePath || "");
+  if (isVaultFile(fromCache) || fromCache?.path) return fromCache;
+  const direct = clean.endsWith(".md") ? clean : `${clean}.md`;
+  const byDirect = plugin.app?.vault?.getAbstractFileByPath?.(direct);
+  if (isVaultFile(byDirect) || byDirect?.path) return byDirect;
+  const folder = trimSlash(plugin.settings?.folder || "");
+  if (folder && !direct.includes("/")) {
+    const byFolder = plugin.app?.vault?.getAbstractFileByPath?.(joinFolder(folder, direct));
+    if (isVaultFile(byFolder) || byFolder?.path) return byFolder;
+  }
+  return null;
 }
 
 /**
- * Resolve embedded mirror lines (`![[note#^block]]`) into virtual lines + dependency signature.
+ * Resolve embedded mirror lines (`![[note#^block]]`) and cross-day continuation origin lines into virtual metadata + dependency signature.
  */
 export async function resolveJournalMirrorLines(plugin, content, sourcePath = "") {
   const lines = splitLines(content);
   const resolvedByLine = new Map();
-  let inCode = false;
+  const continuationOrigins = new Map();
+  let fence = null;
   const embeds = [];
+  const contRefs = [];
   for (let i = 0; i < lines.length; i++) {
-    if (/^\s*```/.test(lines[i])) { inCode = !inCode; continue; }
-    if (inCode) continue;
-    const m = parseMirrorEmbed(lines[i]);
-    if (m) embeds.push([i, lines[i], m]);
+    const raw = lines[i];
+    if (!fence) {
+      const open = /^\s*(`{3,}|~{3,})/.exec(raw)?.[1];
+      if (open) { fence = open; continue; }
+    } else {
+      const close = /^\s*(`{3,}|~{3,})\s*$/.exec(raw)?.[1];
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = null;
+      continue;
+    }
+    const m = parseMirrorEmbed(raw);
+    if (m) { embeds.push([i, raw, m]); continue; }
+    const cr = parseContinuationRef(raw);
+    if (cr) contRefs.push([i, cr]);
   }
-  if (!embeds.length) return { content: String(content || ""), mirrorMap: new Map(), sig: "" };
-  const deck = plugin.agentDeck();
+  if (!embeds.length && !contRefs.length) {
+    return { content: String(content || ""), mirrorMap: new Map(), continuationOrigins, sig: "" };
+  }
+  const deck = plugin.agentDeck?.();
   const textCache = new Map();
+  const readCachedLines = async (dest) => {
+    let txt = textCache.get(dest.path);
+    if (txt === undefined) {
+      txt = typeof plugin.readLiveContent === "function" ? await plugin.readLiveContent(dest) : await plugin.app.vault.cachedRead(dest);
+      textCache.set(dest.path, txt);
+    }
+    return splitLines(txt);
+  };
   for (const [idx, raw, m] of embeds) {
     let rec = null;
     if (deck && typeof deck.resolveMirrorLine === "function") {
@@ -181,12 +233,7 @@ export async function resolveJournalMirrorLines(plugin, content, sourcePath = ""
       const dest = plugin.app?.metadataCache?.getFirstLinkpathDest?.(m.target, sourcePath || "");
       if (isVaultFile(dest) || dest?.path) {
         try {
-          let txt = textCache.get(dest.path);
-          if (txt === undefined) {
-            txt = typeof plugin.readLiveContent === "function" ? await plugin.readLiveContent(dest) : await plugin.app.vault.cachedRead(dest);
-            textCache.set(dest.path, txt);
-          }
-          const srcLines = splitLines(txt);
+          const srcLines = await readCachedLines(dest);
           const found = findBlockIdLine(srcLines, m.blockId);
           if (found >= 0) rec = { path: dest.path, line: found, blockId: m.blockId, rawLine: srcLines[found] };
         } catch { /* unreadable mirror target */ }
@@ -194,17 +241,44 @@ export async function resolveJournalMirrorLines(plugin, content, sourcePath = ""
     }
     if (rec) resolvedByLine.set(idx, rec);
   }
-  if (!resolvedByLine.size) return { content: String(content || ""), mirrorMap: new Map(), sig: "" };
-  const applied = applyMirrorLines(content, resolvedByLine);
+  for (const [idx, cr] of contRefs) {
+    const dest = resolveVaultTargetFile(plugin, cr.targetPath, sourcePath);
+    if (!isVaultFile(dest) && !dest?.path) continue;
+    try {
+      const srcLines = await readCachedLines(dest);
+      const found = findBlockIdLine(srcLines, cr.blockId);
+      if (found < 0) continue;
+      const rawLine = srcLines[found] || "";
+      const lm = LIST_RE.exec(rawLine);
+      const parsedStatus = lm ? parseStatusPrefix(lm[2]) : null;
+      const cls = parsedStatus?.kwName ? classifyTaskKw(parsedStatus.kwName) : null;
+      const priority = parsedStatus?.prio || taskPriority(rawLine, false) || "";
+      continuationOrigins.set(idx, {
+        path: dest.path,
+        line: found,
+        blockId: cr.blockId,
+        rawLine,
+        kw: cls?.kw || "",
+        state: cls?.state && cls.state !== "none" ? cls.state : "open",
+        priority,
+        paused: Boolean(cls?.paused),
+      });
+      if (!plugin._continuationSources) plugin._continuationSources = new Set();
+      plugin._continuationSources.add(dest.path);
+    } catch { /* unreadable continuation origin */ }
+  }
+  const applied = resolvedByLine.size ? applyMirrorLines(content, resolvedByLine) : { content: String(content || ""), mirrorMap: new Map() };
   if (!plugin._mirrorSources) plugin._mirrorSources = new Set();
   for (const mr of applied.mirrorMap.values()) {
     if (mr?.path) plugin._mirrorSources.add(mr.path);
   }
-  const sig = [...applied.mirrorMap.entries()]
+  const mirrorSig = [...applied.mirrorMap.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([ln, mr]) => `${ln}:${mr.path}:${mr.line}:${fastHash(mr.rawLine || "")}`)
-    .join("|");
-  return { content: applied.content, mirrorMap: applied.mirrorMap, sig };
+    .map(([ln, mr]) => `${ln}:${mr.path}:${mr.line}:${fastHash(mr.rawLine || "")}`);
+  const contSig = [...continuationOrigins.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([ln, orig]) => `c:${ln}:${orig.path}:${orig.line}:${fastHash(orig.rawLine || "")}`);
+  return { content: applied.content, mirrorMap: applied.mirrorMap, continuationOrigins, sig: [...mirrorSig, ...contSig].join("|") };
 }
 
 export function openSpiralItem(plugin, file, item, leaf) {

@@ -6,7 +6,7 @@ import { fmtLine, fmtPoly, partitionStackedRuns, smoothProfile25d } from "./proj
 import { displayWidth, truncText } from "./spiral-math.js";
 import { formatTaskDur, isAutoTask } from "./schedule.js";
 import { isUnworkedFutureSeg, resolveToneClass } from "./spiral-scene.js";
-import { clock, clockRange, dur, workKey } from "./time.js";
+import { clock, clockDay, clockRange, dur, unionMin, workKey } from "./time.js";
 
 export const FOCUS_BEFORE_MIN = 15;
 export const FOCUS_AFTER_MIN = 45;
@@ -25,15 +25,16 @@ export const FOCUS_25D_MAX_Z = 42;
  * Create a stable focus target descriptor for matching an item across re-renders.
  */
 export function makeFocusTarget(item, dayKey = "") {
-  if (!item || (item.kind !== "task" && item.kind !== "event")) return null;
+  if (!item || (item.kind !== "task" && item.kind !== "event" && !item.continuationSid)) return null;
   return {
     dayKey: String(dayKey || ""),
-    kind: item.kind,
+    kind: item.continuationSid ? "continuation" : item.kind,
     key: workKey(item.label),
     line: item.line ?? null,
     start: Number.isFinite(item.start) ? item.start : null,
     end: Number.isFinite(item.end) ? item.end : null,
     label: item.label || "",
+    ...(item.continuationSid ? { continuationSid: item.continuationSid } : {}),
   };
 }
 
@@ -43,6 +44,11 @@ export function makeFocusTarget(item, dayKey = "") {
 export function isSameFocusTarget(target, item, dayKey = "") {
   if (!target || !item) return false;
   if (target.dayKey && dayKey && target.dayKey !== dayKey) return false;
+  if (target.kind === "continuation") {
+    if (!item.continuationSid) return false;
+    if (target.continuationSid && item.continuationSid === target.continuationSid) return true;
+    return workKey(item.label) === target.key;
+  }
   if (target.kind !== item.kind) return false;
   const itemKey = workKey(item.label);
   if (target.key !== itemKey) return false;
@@ -54,8 +60,20 @@ export function isSameFocusTarget(target, item, dayKey = "") {
 /**
  * Resolve the live parsed item object corresponding to `target`.
  */
-export function matchFocusTargetItem(target, items = []) {
-  if (!target || !Array.isArray(items) || !items.length) return null;
+export function matchFocusTargetItem(target, items = [], orphans = []) {
+  if (!target) return null;
+  if (target.kind === "continuation") {
+    const conts = Array.isArray(orphans) ? orphans.filter((o) => o && o.continuationSid) : [];
+    if (!conts.length) return null;
+    const key = target.key || workKey(target.label);
+    return (
+      (target.continuationSid && conts.find((o) => o.continuationSid === target.continuationSid))
+      || conts.find((o) => target.line != null && o.line === target.line && workKey(o.label) === key)
+      || conts.find((o) => workKey(o.label) === key)
+      || null
+    );
+  }
+  if (!Array.isArray(items) || !items.length) return null;
   const key = target.key || workKey(target.label);
   const sameKind = items.filter((it) => it && it.kind === target.kind);
   return (
@@ -67,10 +85,11 @@ export function matchFocusTargetItem(target, items = []) {
 }
 
 /**
- * Return true when an item carries focusable time geometry (open task, event, or timed done task).
+ * Return true when an item carries focusable time geometry (open task, event, timed done task, or continuation).
  */
 export function canFocusItem(item) {
   if (!item) return false;
+  if (item.continuationSid) return Boolean(item.segs?.length);
   if (item.kind === "event") return Number.isFinite(item.start) && Number.isFinite(item.end) && item.end > item.start;
   if (item.kind !== "task") return false;
   if (item.state !== "done") return true;
@@ -92,7 +111,7 @@ function pickAxisTickSteps(winSpan) {
 }
 
 function collectDirectChildItems(focusItem, items = []) {
-  if (!focusItem || focusItem.line == null) return [];
+  if (!focusItem || focusItem.continuationSid || focusItem.line == null) return [];
   const line = focusItem.line;
   return (items || []).filter((it) => it && it !== focusItem && (it.inheritedFrom === line || it.substepOf === line));
 }
@@ -103,7 +122,7 @@ function collectItemFallbackSpans(item) {
   if (item.kind === "event" && Number.isFinite(item.start) && Number.isFinite(item.end) && item.end > item.start) {
     spans.push([item.start, item.end]);
   }
-  for (const list of [item.segments, item._fullSegments, item.worked, item.clock?.segs]) {
+  for (const list of [item.segments, item._fullSegments, item.worked, item.clock?.segs, item.segs]) {
     for (const s of list || []) {
       if (Array.isArray(s) && s[1] > s[0]) spans.push([s[0], s[1]]);
     }
@@ -377,7 +396,7 @@ function buildTaskFocusCards({
     ? Math.round(focusItem.clock.total)
     : (Array.isArray(focusItem.actual) && focusItem.actual[1] > focusItem.actual[0]
       ? Math.round(focusItem.actual[1] - focusItem.actual[0])
-      : 0);
+      : (focusItem.segs?.length ? Math.round(unionMin(focusItem.segs)) : 0));
   const estMin = focusItem.explicitDur && focusItem.dur > 0 ? Math.round(focusItem.dur) : 0;
   const heroMetaParts = [clockRange(taskStart, taskEnd)];
   if (actualMin > 0 && estMin > 0) {
@@ -805,7 +824,7 @@ export function buildFocusNowModel({
       text: taskRes.heroTitle, badge: taskRes.heroBadge, item: focusItem,
     };
     windowLabel = t("spiral.focus_task_window_tpl", {
-      v0: clock(taskStart), v1: clock(taskEnd), v2: dur(Math.max(1, Math.round(taskEnd - taskStart))),
+      v0: clockDay(taskStart), v1: clockDay(taskEnd), v2: dur(Math.max(1, Math.round(taskEnd - taskStart))),
     });
   } else {
     cards = buildFocusCards({ rawRecs: segments, winStart, winEnd, now, viewW, cardsTopY, xOf, deckStateOf });

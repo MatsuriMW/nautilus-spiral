@@ -65,6 +65,10 @@ export async function mutateUpNextLine(view, file, dayKey, item, mutate) {
       } else {
         changed = await plugin.editFile(srcFile, applyMirrorLinesMut);
       }
+      if (changed) {
+        const srcKey = plugin.journalKey?.(srcFile) || srcFile.basename;
+        if (srcKey) plugin.pastDayCache?.delete(srcKey);
+      }
     } else {
       changed = await plugin.editFile(file, (lines) => {
         const curItems = parseJournal(lines.join("\n"), plugin.settings);
@@ -89,10 +93,12 @@ export async function mutateUpNextLine(view, file, dayKey, item, mutate) {
     out.after?.(targetLine);
     if (out.soundKw && canonKw(out.soundKw) !== "DOING") {
       const active = plugin.settings.pomodoro?.active;
-      if (active && active.dayKey === dayKey && active.task?.key === targetKey) {
-        plugin._pomoModalTask = { dayKey: active.dayKey, key: targetKey };
+      const hitActive = active && active.dayKey === dayKey && active.task
+        && ((active.task.blockId && mirror?.blockId && active.task.blockId === mirror.blockId) || active.task.key === targetKey);
+      if (hitActive) {
+        plugin._pomoModalTask = { dayKey: active.dayKey, key: active.task.key || targetKey };
         try { await plugin.stopPomodoro(false, { ask: false, silent: true }); }
-        finally { if (plugin._pomoModalTask?.key === targetKey) plugin._pomoModalTask = null; }
+        finally { if (plugin._pomoModalTask?.key === (active.task.key || targetKey)) plugin._pomoModalTask = null; }
       }
     }
     const ch = beforeRaw != null ? kwLineChange(beforeRaw, out.nextRaw) : null;
@@ -162,11 +168,12 @@ export function setUpNextKeyword(view, file, dayKey, item, kw) {
   const isToday = !dayKey
     || typeof view.plugin?.today !== "function"
     || dayKey === view.plugin.today().format(view.plugin.settings.format);
+  const targetIsToday = isToday && !(item?.continuationSid && item?.mirror?.path && file?.path && item.mirror.path !== file.path);
   return mutateUpNextLine(view, file, dayKey, item, (cur, targetLine, hit) => ({
     nextRaw: toKeyword(cur, target, OB.moment().format("HH:mm"), {
-      hasClock: !!hit?.clock,
-      since: singleOpenSinceOf(view.plugin, dayKey, targetKey),
-      isToday,
+      hasClock: Boolean(hit?.clock),
+      since: targetIsToday ? singleOpenSinceOf(view.plugin, dayKey, targetKey) : "",
+      isToday: targetIsToday,
     }),
     soundKw: target,
     after: () => view._upNextHold?.get(dayKey)?.delete(targetLine),
@@ -316,7 +323,7 @@ function appendFocusAndPinItems(menu, view, dayKey, item, { allowPin = false, pi
       mi.onClick(() => view.focusOnItem?.(item, dayKey));
     });
   }
-  if (allowPin && dayKey && item?.kind === "task") {
+  if (allowPin && dayKey && (item?.kind === "task" || item?.continuationSid)) {
     const pinned = isTaskPinned(plugin?.settings?.pinnedTasks, dayKey, item);
     if (!pinOnlyIfPinned || pinned) {
       added = true;
@@ -339,10 +346,23 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
   appendFocusAndPinItems(menu, view, dayKey, item, { allowPin: true });
   const isToday = dayKey === plugin.today().format(plugin.settings.format);
   const isAuto = isAutoTask(item, plugin.autoKeys(dayKey));
+  const isContinuation = Boolean(item.continuationSid);
+  const canEditLine = !isContinuation || Boolean(item.mirror?.path && item.mirror?.blockId);
   if (isToday && item.state !== "done") {
     const targetKey = resolveTaskOwner(item).key;
     const active = plugin.settings.pomodoro?.active;
-    const isCurrentPomo = Boolean(active && active.dayKey === dayKey && active.task?.key && active.task.key === targetKey);
+    const isCurrentPomo = Boolean(
+      active
+      && active.dayKey === dayKey
+      && (
+        (active.task?.blockId && item.mirror?.blockId && active.task.blockId === item.mirror.blockId)
+        || (active.task?.key && active.task.key === targetKey)
+        || (!active.task && isContinuation && active.label && active.label === targetKey)
+      ),
+    );
+    const startPomo = (mins) => (isContinuation && !canEditLine
+      ? plugin.startPomodoro(mins, { independent: true, label: targetKey })
+      : plugin.startPomodoro(mins, { file, dayKey, item }));
     if (isCurrentPomo) {
       menu.addItem((mi) => {
         mi.setTitle(t("spiral.stop_current_pomodoro"));
@@ -353,7 +373,7 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
       const shownDurs = new Set([pomoM]);
       menu.addItem((mi) => {
         mi.setTitle(t("spiral.start_pomodoro_tpl", { v0: dur(pomoM) }));
-        mi.onClick(() => plugin.startPomodoro(pomoM, { file, dayKey, item }));
+        mi.onClick(() => startPomo(pomoM));
       });
       if (!isAuto && item.explicitDur) {
         const estM = Math.min(240, Math.max(1, Math.round(item.remaining != null && item.remaining > 0 ? item.remaining : item.dur)));
@@ -361,7 +381,7 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
           shownDurs.add(estM);
           menu.addItem((mi) => {
             mi.setTitle(t("spiral.start_with_estimate_tpl", { v0: dur(estM) }));
-            mi.onClick(() => plugin.startPomodoro(estM, { file, dayKey, item }));
+            mi.onClick(() => startPomo(estM));
           });
         }
       }
@@ -369,14 +389,14 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
         if (shownDurs.has(qm)) continue;
         menu.addItem((mi) => {
           mi.setTitle(t("spiral.quick_tpl", { v0: dur(qm) }));
-          mi.onClick(() => plugin.startPomodoro(qm, { file, dayKey, item }));
+          mi.onClick(() => startPomo(qm));
         });
       }
     }
     menu.addSeparator();
   }
   const curKw = canonKw(item.kw);
-  if (item.state !== "done" && !isAuto) {
+  if (canEditLine && item.state !== "done" && !isAuto) {
     const pStep = Number(plugin.settings.progressStep) || 25;
     const curPct = item.progress != null ? Math.round(item.progress * 100) : 0;
     const nextPct = Math.min(100, (Math.floor(curPct / pStep) + 1) * pStep);
@@ -394,9 +414,11 @@ export function openUpNextMenu(view, e, file, dayKey, item, curPrio = "", opts =
     menu.addSeparator();
   }
   const allowSubmenu = plugin?.host?.isDesktop?.() !== false && !e?._nautTouch;
-  appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries, allowSubmenu);
-  appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries, allowSubmenu);
-  menu.addSeparator();
+  if (canEditLine) {
+    appendStatusSubmenu(menu, view, file, dayKey, item, curKw, submenuEntries, allowSubmenu);
+    appendPrioritySubmenu(menu, view, file, dayKey, item, curPrio, submenuEntries, allowSubmenu);
+    menu.addSeparator();
+  }
   if (appendAgentSessionMenuItems(menu, view, item, { file, dayKey })) {
     menu.addSeparator();
   }
@@ -480,6 +502,10 @@ export async function recordDoneActualTime(view, file, dayKey, item, parsed) {
       return upsertManualActualTimeLines(lines, at, parsed, plugin.settings);
     });
     if (!changed) return false;
+    if (mirror) {
+      const srcKey = plugin.journalKey?.(targetFile) || targetFile.basename;
+      if (srcKey) plugin.pastDayCache?.delete(srcKey);
+    }
     plugin._review = null;
     plugin._revFileCache?.delete(targetFile.path);
     if (dayKey) plugin.pastDayCache?.delete(dayKey);
@@ -495,7 +521,15 @@ export function openDoneMenu(view, e, file, item, opts = {}) {
   const menu = createContextMenu(view, e, opts?.header || "");
   const submenuEntries = [];
   appendFocusAndPinItems(menu, view, opts?.dayKey, item, { allowPin: true, pinOnlyIfPinned: true });
-  if (item?.kind === "task" && item.state === "done" && item.line != null && !isReviewItem(item) && !item.game) {
+  const canEditDone = Boolean(
+    item
+    && (item.kind === "task" || (item.continuationSid && item.mirror?.path && item.mirror?.blockId))
+    && item.state === "done"
+    && item.line != null
+    && !isReviewItem(item)
+    && !item.game,
+  );
+  if (canEditDone) {
     const autoKeys = opts?.autoKeys || (opts?.dayKey ? view.plugin.autoKeys?.(opts.dayKey) : null);
     const untimed = isUntimedDoneTask(item, autoKeys);
     menu.addItem((mi) => {
@@ -507,7 +541,7 @@ export function openDoneMenu(view, e, file, item, opts = {}) {
         }).open();
       });
     });
-    if (file) {
+    if (file || item?.mirror?.path) {
       const curKw = canonKw(item.kw || "DONE");
       menu.addSeparator();
       appendStatusSubmenu(menu, view, file, opts?.dayKey || "", item, curKw, submenuEntries);

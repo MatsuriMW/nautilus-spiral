@@ -120,8 +120,8 @@ export function renderTaskSectionsInto({
       showCalIcon: Boolean(r.item.cal),
       label: r.item.label,
       liveProgress: r.liveProgress,
-      mirrorPath: r.item.mirror?.path || "",
-      mirrorTitle: r.item.mirror?.path ? t("spiral.mirrored_from_click_to_open_tpl", { v0: r.item.mirror.path }) : "",
+      mirrorPath: r.item.continuationSid ? "" : (r.item.mirror?.path || ""),
+      mirrorTitle: r.item.continuationSid ? "" : (r.item.mirror?.path ? t("spiral.mirrored_from_click_to_open_tpl", { v0: r.item.mirror.path }) : ""),
       aiBadge: sess.length
         ? {
           cls: "naut-ai-badge" + (rel ? "" : " is-weak"),
@@ -168,9 +168,11 @@ export function renderTaskSectionsInto({
       bindTouchContextMenu(row, h, { filter: touchFilter });
     } else if (r.upNext || r.canMenu) {
       const prioLine = resolveTaskOwner(r.item).line;
-      const curPrio = r.item.inheritedFrom != null
-        ? r.taskPriority(journalLines[prioLine])
-        : (r.item.priority || r.taskPriority(journalLines[prioLine]));
+      const curPrio = r.item.continuationSid
+        ? (r.item.priority || "")
+        : (r.item.inheritedFrom != null
+          ? r.taskPriority(journalLines[prioLine])
+          : (r.item.priority || r.taskPriority(journalLines[prioLine])));
       const h = (e) => view.openUpNextMenu(e, file, dayKey, r.item, curPrio, { fromTaskList: true });
       row.oncontextmenu = h;
       bindTouchContextMenu(row, h, { filter: touchFilter });
@@ -385,14 +387,42 @@ export function renderTaskSectionsInto({
     };
   });
 
+  const continued = orphans.filter((o) => o.continuationSid && o.segs.length);
+  const contStates = {
+    run: t("spiral.running"), wait: t("spiral.waiting_for_reply"),
+    quiet: t("spiral.quiet"), queued: t("spiral.queued"),
+    "needs-approval": t("spiral.needs_approval"), error: t("spiral.error"),
+    limit: t("spiral.limit_reached"),
+  };
+  const continuedRows = continued.map((o) => {
+    const isDone = o.state === "done";
+    const isDrop = o.state === "drop";
+    const state = !playing && dayRel === 0 && !isDone && !isDrop ? deckStateOf(o) : null;
+    const meta = state ? plugin.agentDeckBridge?.getSessionMeta?.(o.continuationSid) : null;
+    const info = meta ? aiHoverSession(meta, meta) : null;
+    const round = meta?.turns > 0 ? t("ai.turn_tpl", { v0: meta.turns }) : info?.progress;
+    return {
+      item: o,
+      canMenu: !playing && !isDone,
+      canDoneMenu: !playing && isDone,
+      cls: "is-continuation" + (isDone || isDrop ? " is-done" : state === "run" ? " is-doing" : ""),
+      time: isDone ? "✓" : isDrop ? "✕" : (contStates[state] || "↪ " + clockDay(o.segs[0][0])),
+      liveProgress: isDone || isDrop ? "" : [round, state === "run" && info?.step].filter(Boolean).join(" · "),
+      dur: dur(unionMin(o.segs)),
+      tip: o.segs.map(([a, b]) => clockRange(a, b)).join(", "),
+      taskPriority: view._taskPriority,
+    };
+  });
+
   const pinnedKeys = getPinnedTaskKeys(plugin.settings?.pinnedTasks, dayKey);
   const {
     pinnedRows,
     upNextRows: unpinnedUpNextRows,
     overRows: unpinnedOverRows,
     parkedRows: unpinnedParkedRows,
+    continuedRows: unpinnedContinuedRows,
     movedFromOver,
-  } = partitionPinnedRows({ pinnedKeys, upNextRows, overRows, parkedRows, doneRows });
+  } = partitionPinnedRows({ pinnedKeys, upNextRows, overRows, parkedRows, continuedRows, doneRows });
 
   if (multiState) {
     selectableItems = [
@@ -401,6 +431,7 @@ export function renderTaskSectionsInto({
       ...unpinnedUpNextRows,
       ...unpinnedOverRows,
       ...unpinnedParkedRows,
+      ...unpinnedContinuedRows,
       ...doneRows,
     ].map((r) => r.item).filter((it) => Boolean(taskSelectionKey(it)));
     renderMultiSelectBar({ list, insertBeforeNode, view, plugin, file, dayKey, selectableItems });
@@ -441,29 +472,9 @@ export function renderTaskSectionsInto({
     unpinnedOverRows,
   );
   section(t("spiral.parked"), unpinnedParkedRows);
-  const continued = orphans.filter(o => o.continuationSid && o.segs.length);
-  if (continued.length) {
-    const wall = unionMin(continued.flatMap(o => o.segs));
-    const states = {
-      run: t("spiral.running"), wait: t("spiral.waiting_for_reply"),
-      quiet: t("spiral.quiet"), queued: t("spiral.queued"),
-      "needs-approval": t("spiral.needs_approval"), error: t("spiral.error"),
-      limit: t("spiral.limit_reached"),
-    };
-    section(t("spiral.continuations") + " · " + dur(wall), continued.map(o => {
-      const state = !playing && dayRel === 0 ? deckStateOf(o) : null;
-      const meta = state ? plugin.agentDeckBridge?.getSessionMeta?.(o.continuationSid) : null;
-      const info = meta ? aiHoverSession(meta, meta) : null;
-      const round = meta?.turns > 0 ? t("ai.turn_tpl", { v0: meta.turns }) : info?.progress;
-      return {
-        item: o,
-        cls: "is-continuation" + (state === "run" ? " is-doing" : ""),
-        time: states[state] || "↪ " + clockDay(o.segs[0][0]),
-        liveProgress: [round, state === "run" && info?.step].filter(Boolean).join(" · "),
-        dur: dur(unionMin(o.segs)),
-        tip: o.segs.map(([a, b]) => clockRange(a, b)).join(", "),
-      };
-    }));
+  if (unpinnedContinuedRows.length) {
+    const wall = unionMin(unpinnedContinuedRows.flatMap((r) => r.item.segs));
+    section(t("spiral.continuations") + " · " + dur(wall), unpinnedContinuedRows);
   }
   section(t("spiral.worked_on_moved_away"), orphanRows);
   section(t("spiral.done_tpl", { v0: doneTasks.length }), doneRows);

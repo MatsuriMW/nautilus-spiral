@@ -1035,6 +1035,79 @@ assert.equal(pomoFormatLeft(-5000), '00:00');
     }
   }
 
+  // Continuation Pomodoro: switches origin task to DOING (without stamping today's clock), never writes - ⏱ / workLog, survives today's observe(), and completes/pauses origin via blockId
+  {
+    const origBlk = 'codex-pomocont1';
+    const originPath = '日记/2026_11_20.md';
+    const todayPath = '日记/2026_11_21.md';
+    const contLine = `- 📎 续聊 [[2026_11_20#^${origBlk}|跨日番茄任务]] · 09:00–09:10 <!-- ad-cont:pomocont1:abcdef01 -->`;
+    const filesMap = new Map([
+      [originPath, `- TOREVIEW 🤖 跨日番茄任务 ^${origBlk}`],
+      [todayPath, contLine],
+    ]);
+    const originFile = new OB.TFile(originPath);
+    const todayFile = new OB.TFile(todayPath);
+    const cp = Object.create(Plugin.prototype);
+    cp.settings = JSON.parse(JSON.stringify(DEFAULTS));
+    cp.settings.folder = '日记';
+    cp.settings.format = 'YYYY_MM_DD';
+    cp.states = new Map();
+    cp.pastDayCache = new Map();
+    cp.today = () => ({ format: () => '2026_11_21' });
+    cp.journalPath = (m) => `日记/${typeof m === 'string' ? m : m.format('YYYY_MM_DD')}.md`;
+    cp.journalKey = (f) => f.basename;
+    cp.saveData = async () => {};
+    cp.saveSoon = () => {};
+    cp.sound = () => {};
+    cp.kwSound = () => {};
+    cp.kwFresh = () => [];
+    cp.refresh = () => {};
+    cp.app = {
+      vault: { getAbstractFileByPath: (fp) => (fp === originPath ? originFile : fp === todayPath ? todayFile : null) },
+      plugins: { plugins: { 'agent-deck': { settings: { autoLogState: {} } } } },
+    };
+    cp.readLiveContent = async (f) => filesMap.get(f.path) || '';
+    cp.editFile = async (f, fn) => {
+      const lines = (filesMap.get(f.path) || '').split('\n');
+      const n = fn(lines);
+      if (n) filesMap.set(f.path, lines.join('\n'));
+      return n;
+    };
+    const contItem = {
+      line: 0,
+      label: '跨日番茄任务',
+      segs: [[540, 550]],
+      continuationSid: 'pomo-cont-sid',
+      auto: true,
+      kw: 'TOREVIEW',
+      state: 'open',
+      mirror: { path: originPath, line: 0, blockId: origBlk },
+    };
+    const activeCont = await cp.startPomodoro(25, { file: todayFile, dayKey: '2026_11_21', item: contItem });
+    assert.equal(activeCont.task.path, originPath);
+    assert.equal(activeCont.task.blockId, origBlk);
+    assert.equal(activeCont.task.continuation, true);
+    assert.equal(activeCont.task.auto, true);
+    assert.equal(filesMap.get(originPath), `- DOING 🤖 跨日番茄任务 ^${origBlk}`, 'DOING switch updates origin without stamping today clock');
+    assert.equal(filesMap.get(todayPath), contLine);
+
+    cp.observe(todayFile, contLine, false);
+    cp.observe(todayFile, contLine + '\n- TODO 临时人工任务', true);
+    assert.ok(cp.settings.pomodoro.active, 'observing today journal preserves continuation-bound Pomodoro');
+
+    cp.settings.pomodoro.active.start = Date.now() - 120e3;
+    cp.settings.pomodoro.active.end = Date.now() + 23 * 60e3;
+    const stopped = await cp.stopPomodoro(true);
+    assert.equal(stopped._logged, false, 'continuation AI task never writes manual workLog or - ⏱');
+    assert.equal(filesMap.get(originPath), `- DOING 🤖 跨日番茄任务 ^${origBlk}`);
+    assert.equal(cp.settings.workLog['2026_11_21']?.['跨日番茄任务'], undefined);
+
+    const markedDone = await cp.completePomodoroTask(stopped.task);
+    assert.equal(markedDone, true);
+    assert.equal(filesMap.get(originPath), `- DONE 🤖 跨日番茄任务 ^${origBlk}`);
+    assert.equal(filesMap.get(todayPath), contLine);
+  }
+
   console.log('PASS pomodoro presets, spiral range/split, independent & task-bound lifecycle, clock writeback & pause');
 })().catch((err) => {
   console.error(err);

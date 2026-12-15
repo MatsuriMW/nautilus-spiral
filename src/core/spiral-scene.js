@@ -47,7 +47,7 @@ import {
   sampleRawHull25d,
   sampleRawSpiralPolyline,
 } from "./spiral-25d.js";
-import { clock, clockDay, clockRange, computeSpiralBounds, dur, workKey } from "./time.js";
+import { clock, clockDay, clockRange, computeSpiralBounds, dur, fmtDate, workKey } from "./time.js";
 
 export const POMO_RING_OFFSET = 11.5;
 
@@ -171,6 +171,7 @@ export function describePlaybackMoment(simNow, { items = [], plan = null, orphan
  * @property {boolean} [debugSpiralLabels]
  * @property {boolean} [focusOnly]
  * @property {((fontScale: number) => ((txt: string, kind: string) => number)) | null} [measureLabels]
+ * @property {string} [pomoDayKey]
  */
 
 /**
@@ -205,15 +206,18 @@ export function buildSpiralScene({
   debugSpiralLabels = false,
   focusOnly = false,
   measureLabels = null,
+  pomoDayKey = "",
 } = {}) {
   const S0 = cfg.dayStart * 60, E0 = cfg.dayEnd * 60;
   const S1 = bounds.start ?? S0, E1 = bounds.end ?? E0;
 
-  const pomoHistItems = ((cfg.pomodoroHistory && cfg.pomodoroHistory[dayKey]) || [])
-    .map((h) => ({ h, r: pomoTimeRange(h, cfg) }))
-    .filter((x) => !!x.r);
+  const pomoKey = pomoDayKey || dayKey;
+  const rawHist = pomoKey !== dayKey
+    ? [...((cfg.pomodoroHistory && cfg.pomodoroHistory[dayKey]) || []), ...((cfg.pomodoroHistory && cfg.pomodoroHistory[pomoKey]) || []).filter((h) => Number.isFinite(h?.start) && fmtDate(new Date(h.start), cfg.format) === dayKey)]
+    : ((cfg.pomodoroHistory && cfg.pomodoroHistory[dayKey]) || []);
+  const pomoHistItems = rawHist.map((h) => ({ h, r: pomoTimeRange(h, cfg) })).filter((x) => !!x.r);
 
-  const activePomo = dayRel === 0 && !playing && cfg.pomodoro?.active && cfg.pomodoro.active.dayKey === dayKey
+  const activePomo = dayRel === 0 && !playing && cfg.pomodoro?.active && (cfg.pomodoro.active.dayKey === dayKey || cfg.pomodoro.active.dayKey === pomoKey)
     ? cfg.pomodoro.active
     : null;
   const activePomoRange = activePomo ? pomoTimeRange(activePomo, cfg) : null;
@@ -643,7 +647,7 @@ export function buildSpiralScene({
           maxZ25d: segMaxZ25d,
         });
       }
-      if (showLabels && (item.kind === "task" || item.kind === "event") && item.label) {
+      if (showLabels && (item.kind === "task" || item.kind === "event" || item.continuationSid) && item.label) {
         let recs = labelSegsByItem.get(item);
         if (!recs) labelSegsByItem.set(item, recs = []);
         recs.push({

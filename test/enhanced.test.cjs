@@ -1135,6 +1135,100 @@ const { DEFAULTS } = C;
       assert.ok(rowTexts.some((t) => t.includes('吃午饭') && t.includes('13:12')), `untimed done row keeps doneTimes clockDay: ${rowTexts}`);
     }
 
+    // 6d2. toggleFocusNow & render follow system calendar date + clock (00:00-24:00) even when dayCutoff=8
+    {
+      const { Plugin: Pf, core: Cf, OB: OBf } = loadBuiltBundle(DEFAULT_SOURCE, {
+        lang: 'zh',
+        defaultDate: new Date(2026, 11, 16, 5, 42, 0),
+        fixedHHmm: '05:42',
+        extraGlobals: { document: fakeDoc, window: fakeWin, AbortController, performance },
+      });
+      const filesMap = new Map([
+        ['日记/2026_12_15.md', new OBf.TFile('日记/2026_12_15.md')],
+        ['日记/2026_12_16.md', new OBf.TFile('日记/2026_12_16.md')],
+      ]);
+      const textsMap = new Map([
+        ['日记/2026_12_15.md', '- TOREVIEW 🤖 05:14-05:45 昨天凌晨旧任务\n'],
+        ['日记/2026_12_16.md', '- DONE 05:30-05:50 今天凌晨任务\n'],
+      ]);
+      const pf = Object.create(Pf.prototype);
+      pf.settings = {
+        ...JSON.parse(JSON.stringify(Cf.DEFAULTS)),
+        folder: '日记',
+        format: 'YYYY_MM_DD',
+        dayStart: 8,
+        dayEnd: 32,
+        dayCutoff: 8,
+        spiralFocusNow: false,
+        spiralDepth25d: false,
+        showAi: true,
+        showPomodoro: false,
+        showDayReview: false,
+        showReview: false,
+        trackGames: false,
+      };
+      pf.states = new Map();
+      pf.kw = new Map();
+      pf.cal = { cache: new Map() };
+      pf.spiralEmbeds = new Set();
+      pf.saveSoon = () => {};
+      pf.ensurePomodoro = () => (pf.settings.pomodoro ||= { preset: '25', customMinutes: 45, active: null });
+      pf.withCalendar = () => [];
+      pf.mainHistory = () => [];
+      pf.reviewData = () => null;
+      pf.gameDayData = async () => [];
+      pf.aiUsage = async () => ({
+        days: {
+          '2026_12_15': {
+            _fromDeck: true,
+            segs: [[840, 900], [318, 343]],
+            wall: 85,
+            out: 500,
+            by: { antigravity: { segs: [[840, 900], [318, 343]], wall: 85, out: 500 } },
+            list: [{ sid: 'live-early-sid', agent: 'antigravity', segs: [[318, 343]], out: 500, title: '当前凌晨会话' }],
+          },
+        },
+        agents: {},
+      });
+      pf.app = {
+        vault: {
+          getAbstractFileByPath: (fp) => filesMap.get(fp) || null,
+          read: async (f) => textsMap.get(f.path) || '',
+          cachedRead: async (f) => textsMap.get(f.path) || '',
+        },
+        metadataCache: { getFirstLinkpathDest: () => null },
+        plugins: { plugins: {} },
+        workspace: { getLeavesOfType: () => [], iterateAllLeaves: () => {} },
+      };
+      pf.readLiveContent = async (f) => textsMap.get(f.path) || '';
+      pf.today = () => OBf.moment('2026-12-15');
+      pf.journalPath = (d) => `日记/${d.format('YYYY_MM_DD')}.md`;
+      pf.deckJournalBindings = () => new Map();
+      pf.autoKeys = () => new Set();
+
+      const root = makeDomEl('div');
+      root.clientWidth = 360;
+      const view = Object.create(Cf.SpiralView.prototype);
+      view.app = pf.app;
+      view.plugin = pf;
+      view.offset = 0;
+      view.containerEl = { children: [null, root] };
+      view._clearPomoTimer = () => {};
+      view._hideDotTip = () => {};
+      view._taskPriority = Cf.taskPriority;
+
+      assert.equal(view._calendarTodayOffset(), 1, 'at 05:42 with dayCutoff=8, calendar today is offset +1 from logical today');
+      await view.toggleFocusNow();
+      assert.equal(view.offset, 1, 'toggleFocusNow jumps to system calendar today (2026_12_16), not yesterday');
+      assert.equal(view.date().format('YYYY_MM_DD'), '2026_12_16');
+      assert.equal(view._lastFocusModel.now, 5 * 60 + 42);
+      assert.equal(view._lastFocusModel.windowLabel, '05:27 – 06:27 · 此刻 1h');
+      const focusCards = view._lastFocusModel.cards || [];
+      assert.ok(focusCards.some((c) => c.title.includes('今天凌晨任务')), 'includes today calendar 05:30-05:50 task');
+      assert.ok(!focusCards.some((c) => c.title.includes('昨天凌晨旧任务')), 'excludes yesterday 2026_12_15 early-morning task');
+      assert.ok(view._lastFocusModel.agentRails?.some((a) => Math.round(a.start) === 318 && Math.round(a.end) === 343), 'slices live post-midnight AI arc into 05:18-05:43');
+    }
+
     // 6e. renderSpiralSvg caches view.resolveTaskSessions per unique seg.item across all 2.5D slices
     {
       const dailyPath = '日记/2026-11-27.md';

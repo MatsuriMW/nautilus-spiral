@@ -325,7 +325,7 @@ export function buildFocusView(opts = {}) {
   const safeOpts = withBridgeStateAccessors(opts);
   const items = Array.isArray(safeOpts.items) ? safeOpts.items : [];
   const rawScene = rawBuildSpiralScene(safeOpts);
-  const focusItem = safeOpts.focusTarget ? rawMatchFocusTargetItem(safeOpts.focusTarget, items) : null;
+  const focusItem = safeOpts.focusTarget ? rawMatchFocusTargetItem(safeOpts.focusTarget, items, safeOpts.orphans || []) : null;
   const deckStateOf = typeof safeOpts.deckStateOf === "function" ? safeOpts.deckStateOf : (() => null);
   const aiSessions = Array.isArray(safeOpts.aiSessions)
     ? safeOpts.aiSessions

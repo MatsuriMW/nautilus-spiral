@@ -221,7 +221,7 @@ export function registerSpiralEmbedsPlugin(plugin) {
         const eff = typeof plugin.readEffectiveJournal === "function"
           ? await plugin.readEffectiveJournal(file, { live: true })
           : await plugin.resolveJournalMirrors(await plugin.readLiveContent(file), file.path);
-        const { content, mirrorMap, sig } = eff;
+        const { content, mirrorMap, continuationOrigins, sig } = eff;
         if (seq !== this.seq || plugin._unloaded) return;
         const today = plugin.today();
         const dayRel = Math.sign(date.diff(today, "days"));
@@ -241,7 +241,7 @@ export function registerSpiralEmbedsPlugin(plugin) {
         ]);
         if (key === this.key) return;
         const bounds = resolveDayBounds(cfg, dayKey).bounds;
-        const data = plugin.prepareSpiralDay(file, date, { aiDay, content, mirrorMap, dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
+        const data = plugin.prepareSpiralDay(file, date, { aiDay, content, mirrorMap, continuationOrigins: continuationOrigins || new Map(), dayKey, bounds, now, dayRel, realNow: now, realRel: dayRel });
         drawEmbeddedSpiral(this.containerEl, plugin, file, date, data, {
           now,
           dayRel,

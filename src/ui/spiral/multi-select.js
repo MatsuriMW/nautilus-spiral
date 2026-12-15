@@ -13,7 +13,9 @@ import { attachSubmenuSafeTriangle } from "./submenu-aim.js";
 
 /** Return whether a task item can participate in task-list multi-select batch operations. */
 export function isTaskMultiSelectable(item) {
-  return Boolean(item && item.kind === "task" && !item.container && item.line != null && !isReviewItem(item) && !item.game);
+  if (!item || item.container || item.line == null || isReviewItem(item) || item.game) return false;
+  if (item.kind === "task") return true;
+  return Boolean(item.continuationSid && item.mirror?.path && item.mirror?.blockId);
 }
 
 /** Return a stable selection key anchored on owner line or mirrored source block ID. */
@@ -195,7 +197,11 @@ async function applyBatchTransform(view, file, dayKey, selectedItems, { transfor
           return 1;
         }));
       }
-      if (changed) totalChanged++;
+      if (changed) {
+        totalChanged++;
+        const srcKey = plugin.journalKey?.(srcFile) || srcFile.basename;
+        if (srcKey) plugin.pastDayCache?.delete(srcKey);
+      }
     }
 
     if (totalChanged > 0) {
@@ -218,17 +224,21 @@ export function applyBatchKeyword(view, file, dayKey, selectedItems, kw) {
     || dayKey === plugin.today().format(plugin.settings.format);
   const nowStr = OB.moment().format("HH:mm");
   return applyBatchTransform(view, file, dayKey, selectedItems, {
-    transform: (cur, item, hit) => toKeyword(cur, target, nowStr, {
-      hasClock: Boolean(hit?.clock),
-      since: singleOpenSinceOf(plugin, dayKey, resolveTaskOwner(item).key),
-      isToday,
-    }),
+    transform: (cur, item, hit) => {
+      const targetIsToday = isToday && !(item?.continuationSid && item?.mirror?.path && file?.path && item.mirror.path !== file.path);
+      return toKeyword(cur, target, nowStr, {
+        hasClock: Boolean(hit?.clock),
+        since: targetIsToday ? singleOpenSinceOf(plugin, dayKey, resolveTaskOwner(item).key) : "",
+        isToday: targetIsToday,
+      });
+    },
     finalize: async ({ totalChanged, changedLines, changedItems, soundChanges }) => {
       for (const ln of changedLines) view._upNextHold?.get(dayKey)?.delete(ln);
       if (canonKw(target) !== "DOING") {
         const active = plugin.settings.pomodoro?.active;
-        const hitActive = active && active.dayKey === dayKey && active.task?.key
-          && changedItems.some((it) => resolveTaskOwner(it).key === active.task.key);
+        const hitActive = active && active.dayKey === dayKey && active.task
+          && changedItems.some((it) => (active.task.blockId && it.mirror?.blockId && active.task.blockId === it.mirror.blockId)
+            || (active.task.key && resolveTaskOwner(it).key === active.task.key));
         if (hitActive) {
           plugin._pomoModalTask = { dayKey: active.dayKey, key: active.task.key };
           try { await plugin.stopPomodoro(false, { ask: false, silent: true }); }

@@ -201,7 +201,9 @@ export async function handleJournalFileChange(plugin, f) {
   plugin.observe(f, content, true);
   plugin.enforce(f, content, prev).catch((e) => console.error("[螺旋日程] 规则执行失败", e));
   if (plugin.statusEl && f.path === plugin.journalPath(plugin.today())) plugin.refreshCapacity();
-  if (plugin.views().some((v) => v.path() === f.path) || [...(plugin.spiralEmbeds || [])].some((embed) => embed.sourcePath === f.path)) {
+  const isContinuationSource = Boolean(plugin._continuationSources?.has(f.path));
+  if (isContinuationSource) plugin.pastDayCache?.clear?.();
+  if (isContinuationSource || plugin.views().some((v) => v.path() === f.path) || [...(plugin.spiralEmbeds || [])].some((embed) => embed.sourcePath === f.path)) {
     plugin.refresh();
   }
 }
