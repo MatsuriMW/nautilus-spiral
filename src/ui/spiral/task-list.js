@@ -241,7 +241,13 @@ export function renderTaskSectionsInto({
                   ? clockDay(q.segments[q.workedN][0])
                   : dayRel < 0
                     ? t("spiral.unfinished")
-                    : t("spiral.won_t_fit");
+                    : q && isAutoTask(q, autoKeys) && !q.overflow
+                      ? (q.segments?.length === 1
+                        ? clockRange(q.segments[0][0], q.segments[0][1])
+                        : q.segments?.length > 1
+                          ? clockDay(q.segments[0][0])
+                          : t("spiral.handed_to_ai"))
+                      : t("spiral.won_t_fit");
       const isDoneTask = tk.state === "done" && it.kind === "task";
       const untimedDone = isDoneTask && isUntimedDoneTask(it, autoKeys);
       const doneActual = isDoneTask ? resolveDoneTaskActualMinutes(it, autoKeys, { includeBefore: true, floor: false }) : 0;
@@ -277,20 +283,36 @@ export function renderTaskSectionsInto({
   const placed = curPlan.queue
     .filter((tk) => tk.segments.length > tk.workedN)
     .sort((a, b) => a.segments[a.workedN][0] - b.segments[b.workedN][0]);
-  const upNextRows = placed.map((tk) => ({
-    item: tk,
-    cls: (tk.mainA ? "is-main" : tk.prio ? "is-prio" : "is-task") + (tk.doing && dayRel === 0 ? " is-doing" : ""),
-    time: tk.doing && dayRel === 0 ? t("spiral.doing") : clockDay(tk.segments[tk.workedN][0]) + (tk.overflow ? t("spiral.on") : ""),
-    dur: durText(tk),
-    tip: tipOf(tk),
-    upNext: !playing,
-    taskPriority: view._taskPriority,
-  }));
+  const unscheduledOpen = dayRel >= 0
+    ? curPlan.queue.filter((tk) => !tk.overflow && tk.segments.length <= tk.workedN)
+    : [];
+  const upNextItems = [...placed, ...unscheduledOpen];
+  const upNextRows = upNextItems.map((tk) => {
+    const hasPlanned = tk.segments.length > tk.workedN;
+    const time = tk.doing && dayRel === 0
+      ? t("spiral.doing")
+      : hasPlanned
+        ? clockDay(tk.segments[tk.workedN][0]) + (tk.overflow ? t("spiral.on") : "")
+        : tk.segments.length === 1
+          ? clockRange(tk.segments[0][0], tk.segments[0][1])
+          : tk.segments.length > 1
+            ? clockDay(tk.segments[0][0])
+            : "";
+    return {
+      item: tk,
+      cls: (tk.mainA ? "is-main" : tk.prio ? "is-prio" : "is-task") + (tk.doing && dayRel === 0 ? " is-doing" : ""),
+      time,
+      dur: durText(tk),
+      tip: tipOf(tk),
+      upNext: !playing,
+      taskPriority: view._taskPriority,
+    };
+  });
 
   const hold = view._upNextHold?.get(dayKey);
   if (hold && hold.size && !playing) {
     const seen = new Set();
-    for (const tk of placed) { seen.add(tk.line); if (tk.inheritedFrom != null) seen.add(tk.inheritedFrom); }
+    for (const tk of upNextItems) { seen.add(tk.line); if (tk.inheritedFrom != null) seen.add(tk.inheritedFrom); }
     const extras = [];
     for (const [ln, rec] of [...hold.entries()]) {
       if (seen.has(ln)) { hold.delete(ln); continue; }
@@ -317,7 +339,9 @@ export function renderTaskSectionsInto({
   }
   upNextRows.forEach((r, idx) => { r.upNextIdx = idx; });
 
-  const over = curPlan.queue.filter((tk) => tk.overflow);
+  const over = dayRel < 0
+    ? curPlan.queue.filter((tk) => tk.overflow || tk.segments.length <= tk.workedN)
+    : curPlan.queue.filter((tk) => tk.overflow);
   const overRows = over.map((tk) => ({
     item: tk,
     canMenu: !playing && tk.line != null,

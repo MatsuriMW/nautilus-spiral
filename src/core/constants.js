@@ -81,6 +81,7 @@ export function createDefaults() {
     dayStart: DEFAULT_SCHEDULE.dayStart,
     dayEnd: DEFAULT_SCHEDULE.dayEnd,
     dayCutoff: DEFAULT_SCHEDULE.dayCutoff,
+    scheduleUserSet: false,
     defaultDur: 15,
     journalAuto: true,
     folder: t("config.journal"),

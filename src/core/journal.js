@@ -98,6 +98,7 @@ import {
   addDaysYmd,
   cleanLabel,
   FMT_TOKEN_RE,
+  dayCutoffMinutes,
   fmtDate,
   journalDayCutoff,
   matchSchedulePreset,
@@ -174,12 +175,21 @@ export function parseClock(s, cfg) {
   const hasAdMarker = /<!--\s*ad-clock:[a-f0-9]+\s*-->/.test(raw);
   const clean = raw.replace(/\s*<!--[\s\S]*?-->\s*/g, " ").replace(/\s+\^[\w-]+\s*$/, "").trim();
   const segs = [];
+  let prevEnd = null;
+  const dayWindowEnd = dayCutoffMinutes(cfg) + 1440;
   for (const m of clean.matchAll(/(\d{1,2})[:：](\d{2})\s*(?:[–—~～-]|到|至)\s*(\d{1,2})[:：](\d{2})/g)) {
     if (!validToken(m[1], m[2]) || !validToken(m[3], m[4])) continue;
-    const a = normalize(+m[1] * 60 + +m[2], cfg);
-    let b = normalize(+m[3] * 60 + +m[4], cfg);
-    if (b < a) b += 1440;
-    if (b > a) segs.push([a, b]);
+    const rawA = +m[1] * 60 + +m[2];
+    const rawB = +m[3] * 60 + +m[4];
+    const span = rawB > rawA ? rawB - rawA : rawB < rawA ? rawB + 1440 - rawA : 0;
+    if (!(span > 0 && span <= 1440)) continue;
+    let a = normalize(rawA, cfg);
+    if (prevEnd != null && prevEnd > dayWindowEnd && a < prevEnd && a + 1440 >= prevEnd && (a + 1440) - prevEnd <= 120) {
+      a += 1440;
+    }
+    const b = a + span;
+    segs.push([a, b]);
+    prevEnd = b;
   }
   const tm = /(?:共|\btotal)\s*(?:(\d+)\s*(?:h|小时))?\s*(?:(\d+)\s*(?:m|min|分钟?))?/i.exec(clean);
   let total = tm && (tm[1] || tm[2]) ? (+tm[1] || 0) * 60 + (+tm[2] || 0) : null;
@@ -606,10 +616,13 @@ export function parseJournal(content, cfg) {
         const d = parseDuration(ts.slice(tailLen));
         let span = null;
         if (auto && (ler || lr)) {
-          const a = ler ? normalize(ler.start, cfg) : normalize(lr.start, cfg);
-          let b = ler ? (ler.end >= 1440 ? ler.end : normalize(ler.end, cfg)) : normalize(lr.end, cfg);
-          if (b < a) b += 1440;
-          span = b > a ? [a, b] : null;
+          const rStart = ler ? ler.start : lr.start;
+          const rEnd = ler ? ler.end : lr.end;
+          const spanMin = rEnd > rStart ? rEnd - rStart : rEnd < rStart ? rEnd + 1440 - rStart : 0;
+          if (spanMin > 0 && spanMin <= 1440) {
+            const a = normalize(rStart, cfg);
+            span = [a, a + spanMin];
+          }
         }
         const startedAt = doing ? normalize(ler ? ler.start : (lr ? lr.start : (les ? les.at : ls)), cfg) : undefined;
         items.push({ ...base, kind: "task", dur: d ?? (span ? span[1] - span[0] : cfg.defaultDur), explicitDur: d != null, ...(startedAt !== undefined ? { startedAt } : {}), ...(span ? { aiSpan: span } : {}) });

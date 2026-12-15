@@ -1,4 +1,4 @@
-import { REMOVED_SETTINGS, createDefaults, isSameJournalPolicy, normalizeSpiralJournalPolicy } from "../core/constants.js";
+import { DEFAULT_SCHEDULE, REMOVED_SETTINGS, createDefaults, isSameJournalPolicy, normalizeSpiralJournalPolicy } from "../core/constants.js";
 import { hasNonSteamPollingConfig } from "../core/game-core.js";
 import { trimSlash } from "../core/tokens.js";
 import { normalizeScheduleCheckin } from "../core/welcome-guide.js";
@@ -88,6 +88,27 @@ export function migrateSettingsPayload(raw, defaults = createDefaults()) {
   } else {
     mergedFlat.scheduleCheckin = normalizeScheduleCheckin(mergedFlat.scheduleCheckin);
   }
+  let migratedScheduleDefault = false;
+  if (rawConfig && !("scheduleUserSet" in rawConfig) && !("scheduleUserSet" in (src || {})) && hasSavedSchedule) {
+    const ds = Number(mergedFlat.dayStart);
+    const de = Number(mergedFlat.dayEnd);
+    const cut = Number(mergedFlat.dayCutoff);
+    const hasCustomPresets = Array.isArray(mergedFlat.customSchedulePresets) && mergedFlat.customSchedulePresets.length > 0;
+    const isLegacyRegular = Math.abs(ds - 7) < 1e-6 && Math.abs(de - 24) < 1e-6 && Math.abs(cut - 0) < 1e-6;
+    const isCurrentDefault = Math.abs(ds - DEFAULT_SCHEDULE.dayStart) < 1e-6
+      && Math.abs(de - DEFAULT_SCHEDULE.dayEnd) < 1e-6
+      && Math.abs(cut - DEFAULT_SCHEDULE.dayCutoff) < 1e-6;
+    if (isLegacyRegular && !hasCustomPresets) {
+      mergedFlat.dayStart = DEFAULT_SCHEDULE.dayStart;
+      mergedFlat.dayEnd = DEFAULT_SCHEDULE.dayEnd;
+      mergedFlat.dayCutoff = DEFAULT_SCHEDULE.dayCutoff;
+      mergedFlat.scheduleUserSet = false;
+      migratedScheduleDefault = true;
+    } else if (!isCurrentDefault || hasCustomPresets) {
+      mergedFlat.scheduleUserSet = true;
+      migratedScheduleDefault = true;
+    }
+  }
   if (rawConfig && !("journalAuto" in rawConfig) && !("journalAuto" in (src || {}))) {
     const f = trimSlash(mergedFlat.folder);
     mergedFlat.journalAuto = (f === "日记" || f === "Journal") && (mergedFlat.format === "YYYY_MM_DD" || mergedFlat.format === "YYYY-MM-DD");
@@ -155,7 +176,7 @@ export function migrateSettingsPayload(raw, defaults = createDefaults()) {
       removedKeys,
       legacyWebhook,
       clearedLegacyWebhook,
-      needsSave: removedKeys.length > 0 || clearedLegacyWebhook || migratedReviewDefault,
+      needsSave: removedKeys.length > 0 || clearedLegacyWebhook || migratedReviewDefault || migratedScheduleDefault,
     },
   };
 }

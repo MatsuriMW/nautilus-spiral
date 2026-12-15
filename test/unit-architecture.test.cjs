@@ -195,11 +195,47 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
   assert.equal(freshMig.meta.needsSave, false);
 
   const legacyReg = settingsMod.migrateSettingsPayload({ dayStart: 7, dayEnd: 24 }, defaults);
-  assert.equal(legacyReg.config.dayStart, 7);
-  assert.equal(legacyReg.config.dayEnd, 24);
-  assert.equal(legacyReg.config.dayCutoff, 0, "legacy dayEnd<=24 without dayCutoff stays at 00:00");
+  assert.equal(legacyReg.config.dayStart, 8);
+  assert.equal(legacyReg.config.dayEnd, 28);
+  assert.equal(legacyReg.config.dayCutoff, 4, "untouched legacy regular default migrates to late default");
+  assert.equal(legacyReg.config.scheduleUserSet, false);
   assert.deepEqual(legacyReg.state.scheduleCheckin, { firstDay: "", shown: false, dismissed: true }, "pre-existing users skip Day-3 schedule check-in");
-  assert.equal(legacyReg.meta.needsSave, false);
+  assert.equal(legacyReg.meta.needsSave, true);
+
+  const legacyRegFull = settingsMod.migrateSettingsPayload({ schemaVersion: 2, config: { dayStart: 7, dayEnd: 24, dayCutoff: 0 }, state: {} }, defaults);
+  assert.equal(legacyRegFull.config.dayStart, 8);
+  assert.equal(legacyRegFull.config.dayEnd, 28);
+  assert.equal(legacyRegFull.config.dayCutoff, 4);
+  assert.equal(legacyRegFull.config.scheduleUserSet, false);
+  assert.equal(legacyRegFull.meta.needsSave, true);
+
+  const explicitReg = settingsMod.migrateSettingsPayload({ schemaVersion: 2, config: { dayStart: 7, dayEnd: 24, dayCutoff: 0, scheduleUserSet: true }, state: {} }, defaults);
+  assert.equal(explicitReg.config.dayStart, 7);
+  assert.equal(explicitReg.config.dayEnd, 24);
+  assert.equal(explicitReg.config.dayCutoff, 0, "explicit regular choice preserved");
+  assert.equal(explicitReg.config.scheduleUserSet, true);
+  assert.equal(explicitReg.meta.needsSave, false);
+
+  const customOwl = settingsMod.migrateSettingsPayload({ dayStart: 8, dayEnd: 32, dayCutoff: 8 }, defaults);
+  assert.equal(customOwl.config.dayStart, 8);
+  assert.equal(customOwl.config.dayEnd, 32);
+  assert.equal(customOwl.config.dayCutoff, 8, "customized nightowl schedule preserved");
+  assert.equal(customOwl.config.scheduleUserSet, true);
+  assert.equal(customOwl.meta.needsSave, true);
+
+  const customEarly = settingsMod.migrateSettingsPayload({ dayStart: 6, dayEnd: 23 }, defaults);
+  assert.equal(customEarly.config.dayStart, 6);
+  assert.equal(customEarly.config.dayEnd, 23);
+  assert.equal(customEarly.config.dayCutoff, 0);
+  assert.equal(customEarly.config.scheduleUserSet, true);
+  assert.equal(customEarly.meta.needsSave, true);
+
+  const alreadyLate = settingsMod.migrateSettingsPayload({ dayStart: 8, dayEnd: 28, dayCutoff: 4 }, defaults);
+  assert.equal(alreadyLate.config.dayStart, 8);
+  assert.equal(alreadyLate.config.dayEnd, 28);
+  assert.equal(alreadyLate.config.dayCutoff, 4);
+  assert.equal(alreadyLate.config.scheduleUserSet, false);
+  assert.equal(alreadyLate.meta.needsSave, false);
 
   console.log("PASS SettingsStore v1->v2 lossless migration, config/state separation & disk compat verified");
 

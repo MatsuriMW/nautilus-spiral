@@ -330,19 +330,27 @@ export function normalizePersistedSeg(seg, cfg) {
   return [rawA, rawB];
 }
 
+function stripDurationIgnored(text) {
+  return stripLinkUrls(String(text || ""))
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/(?:^|\s)\^[A-Za-z0-9-]+(?=\s*$)/, " ")
+    .replace(/(`+)[\s\S]*?\1/g, " ");
+}
+
 export function parseDuration(text) {
+  const clean = stripDurationIgnored(text);
   let m;
-  if ((m = /(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![a-zA-Z])/.exec(text))) {
+  if ((m = /(?<![A-Za-z0-9_.])(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![A-Za-z0-9_])/.exec(clean))) {
     const d = Math.round(+m[1] * 60 + +m[2]);
     return d > 0 ? d : null;
   }
-  if ((m = /(\d+(?:\.\d+)?)\s*(?:[~～\-–到至]\s*(\d+(?:\.\d+)?)\s*)?(hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![a-zA-Z])/.exec(text))) {
+  if ((m = /(?<![A-Za-z0-9_.])(\d+(?:\.\d+)?)\s*(?:[~～\-–到至]\s*(\d+(?:\.\d+)?)\s*)?(hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/.exec(clean))) {
     const v = m[2] ? +m[2] : +m[1];
     const d = Math.round(/h|小时/.test(m[3]) ? v * 60 : v);
     return d > 0 ? d : null;
   }
-  if ((m = /([一两二三四五六])个?(半)?小时/.exec(text))) return CN_NUM[m[1]] * 60 + (m[2] ? 30 : 0);
-  if (/(?<![\d一两二三四五六七八九十]个?)半个?小时(?!候)/.test(text)) return 30;
+  if ((m = /([一两二三四五六])个?(半)?小时/.exec(clean))) return CN_NUM[m[1]] * 60 + (m[2] ? 30 : 0);
+  if (/(?<![\d一两二三四五六七八九十]个?)半个?小时(?!候)/.test(clean)) return 30;
   return null;
 }
 
@@ -379,8 +387,8 @@ export const isCarriedOverLabel = (label) => CARRY_TAIL_RE.test(String(label || 
 export const workKey = (label) => String(label || "").replace(CARRY_TAIL_RE, "").trim();
 
 export const stripDuration = (s) => s
-  .replace(/(?:\bfor\s+|做了|用了|花了)?\d+(?:\.\d+)?\s*(?:h|小时)\s*\d+\s*(?:m|min|分钟)(?![a-zA-Z])/g, "")
-  .replace(/(?:\bfor\s+|做了|用了|花了)?\d+(?:\.\d+)?\s*(?:[~～\-–到至]\s*\d+(?:\.\d+)?\s*)?(?:hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![a-zA-Z])/g, "")
+  .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:h|小时)\s*\d+\s*(?:m|min|分钟)(?![A-Za-z0-9_])/g, "")
+  .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:[~～\-–到至]\s*\d+(?:\.\d+)?\s*)?(?:hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/g, "")
   .replace(/(?:[一两二三四五六]个?半?|(?<![\d一两二三四五六七八九十]个?)半)个?小时(?!候)/g, "")
   .replace(/\s+/g, " ").trim();
 
@@ -452,8 +460,10 @@ export function cleanLabel(s) {
     }
   }
   return base
-    .replace(/(?:\bfor\s+|做了|用了|花了)?\d+(?:\.\d+)?\s*(?:h|小时)\s*\d+\s*(?:m|min|分钟)(?![a-zA-Z])/g, "")
-    .replace(/(?:\bfor\s+|做了|用了|花了)?\d+(?:\.\d+)?\s*(?:[~～\-–到至]\s*\d+(?:\.\d+)?\s*)?(?:hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![a-zA-Z])/g, "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/\s\^[A-Za-z0-9-]+\s*$/, "")
+    .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:h|小时)\s*\d+\s*(?:m|min|分钟)(?![A-Za-z0-9_])/g, "")
+    .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:[~～\-–到至]\s*\d+(?:\.\d+)?\s*)?(?:hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/g, "")
     .replace(/(?:[一两二三四五六]个?半?|(?<![\d一两二三四五六七八九十]个?)半)个?小时(?!候)/g, "")
     .replace(/\s+([，,。；;])/g, "$1")
     .replace(/[，,]\s*$|^\s*[，,]/g, "")
@@ -461,7 +471,6 @@ export function cleanLabel(s) {
     .replace(/!?\[\[([^\]]*)\]\]/g, (m, p) => p.split("#")[0])
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[[^[\]]+::[^\]]*\]/g, "")
-    .replace(/\s\^[A-Za-z0-9-]+\s*$/, "")
     .replace(/\[#[ABC]\]\s*/gi, "")
     .replace(/==|\*\*|~~|`/g, "")
     .replace(/[📅🛫✅⭐⏳]\s*\d{4}-\d{2}-\d{2}/gu, "")

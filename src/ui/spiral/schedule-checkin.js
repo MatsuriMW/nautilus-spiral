@@ -68,6 +68,7 @@ export function renderScheduleCheckinCard({ root, moreBtn, view, plugin, date, d
   });
   keepBtn.onclick = () => {
     clearCardUi();
+    if (plugin?.settings) plugin.settings.scheduleUserSet = true;
     plugin?.dismissScheduleCheckin?.();
   };
   return true;

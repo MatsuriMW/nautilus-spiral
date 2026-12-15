@@ -2086,6 +2086,63 @@ function walkJsFiles(dir) {
       const movedUp = journal.reorderTaskSubtree(movedDown, 2, 0);
       assert.deepEqual(movedUp, withSub);
     }
+
+    // 11. Regression: block-id/identifier duration false positives, multi-segment parseClock across cutoff, and strict Agent Deck spans
+    {
+      assert.equal(time.parseDuration("- TOREVIEW 🤖 03:56-04:42 **proj -> Guardrail** ^agy-guardrails-review-0u75h3ilrq"), null);
+      assert.equal(time.parseDuration("Task ^agy-fix-2h"), null);
+      assert.equal(time.parseDuration("Token 0u75h3ilrq in title"), null);
+      assert.equal(time.parseDuration("Task `2h` inline code"), null);
+      assert.equal(time.parseDuration("Task <!-- 3h --> hidden comment"), null);
+      assert.equal(time.parseDuration("Release v1.5h patch"), null);
+      assert.equal(time.parseDuration("写稿2h"), 120);
+      assert.equal(time.parseDuration("Draft 1h30m"), 90);
+      assert.equal(time.parseDuration("测试 30m."), 30);
+      assert.equal(time.cleanLabel("03:56-04:42 **0u75h3ilrq** ^agy-fix-2h <!-- 3h -->"), "0u75h3ilrq");
+
+      const agentMd = [
+        "- TOREVIEW 🤖 03:56-04:42 **proj -> Guardrail review** ^agy-guardrails-review-0u75h3ilrq",
+        "\t- ⏱ 03:56–04:22、04:35–04:42 · 共 26m · 811k tok · Antigravity <!-- ad-clock:9af0b8c4 -->",
+      ].join("\n");
+      for (const [presetCfg, expSegs, simNow] of [
+        [{ ...constants.DEFAULTS, dayStart: 8, dayEnd: 32, dayCutoff: 8 }, [[1676, 1702], [1715, 1722]], 4 * 60 + 42],
+        [{ ...constants.DEFAULTS, dayStart: 8, dayEnd: 28, dayCutoff: 4 }, [[1676, 1702], [1715, 1722]], 4 * 60 + 42],
+        [{ ...constants.DEFAULTS, dayStart: 7, dayEnd: 24, dayCutoff: 0 }, [[236, 262], [275, 282]], 4 * 60 + 42],
+      ]) {
+        const parsedAgent = journal.parseJournal(agentMd, presetCfg);
+        schedule.applyWork(parsedAgent, presetCfg, "2026-12-16", time.normalize(simNow, presetCfg), 1, {});
+        const agentPlan = schedule.schedule(parsedAgent, presetCfg, time.normalize(simNow, presetCfg), 1, {});
+        const tk = parsedAgent[0];
+        assert.equal(tk.explicitDur, false);
+        assert.equal(tk.dur, 26);
+        assert.equal(tk.remaining, 0);
+        assert.deepEqual(tk.worked, expSegs);
+        assert.deepEqual(tk.segments, expSegs);
+        assert.equal(tk.segments.length, tk.workedN);
+        assert.equal(agentPlan.demand, 0);
+      }
+
+      const crossMidClock = journal.parseClock("⏱ 23:40–00:10、00:20–00:45", { ...constants.DEFAULTS, dayStart: 7, dayEnd: 24, dayCutoff: 0 });
+      assert.deepEqual(crossMidClock?.segs, [[1420, 1450], [1460, 1485]]);
+
+      const multiGapClock = "⏱ 03:56–04:22、04:35–04:42、11:56–12:17";
+      assert.deepEqual(
+        journal.parseClock(multiGapClock, { ...constants.DEFAULTS, dayStart: 8, dayEnd: 32, dayCutoff: 8 })?.segs,
+        [[716, 737], [1676, 1702], [1715, 1722]],
+      );
+      assert.deepEqual(
+        journal.parseClock(multiGapClock, { ...constants.DEFAULTS, dayStart: 8, dayEnd: 28, dayCutoff: 4 })?.segs,
+        [[716, 737], [1676, 1702], [1715, 1722]],
+      );
+
+      const aiHeadline = journal.parseJournal("- DOING 🤖 03:55-04:42 **Test**", { ...constants.DEFAULTS, dayStart: 8, dayEnd: 28, dayCutoff: 4 });
+      assert.deepEqual(aiHeadline[0].aiSpan, [1675, 1722]);
+      assert.equal(aiHeadline[0].dur, 47);
+      const aiPlan = schedule.schedule(aiHeadline, { ...constants.DEFAULTS, dayStart: 8, dayEnd: 28, dayCutoff: 4 }, 1722, 0, {});
+      assert.equal(aiHeadline[0].remaining, 0);
+      assert.deepEqual(aiHeadline[0].segments, [[1675, 1722]]);
+      assert.equal(aiPlan.demand, 0);
+    }
   }
 
   console.log("PASS unit-core: pure core isolation, buildSpiralScene ViewModel, label policy/scale, pomodoro, journal, CRLF, update-check, chip-list, and review passed");

@@ -67,6 +67,7 @@ export function renderScheduleSettings(tab, containerEl) {
     },
     onValid: async (n) => {
       s[key] = n;
+      s.scheduleUserSet = true;
       tab.plugin.dismissScheduleCheckin?.({ save: false, refresh: false });
       tab.plugin.pastDayCache?.clear();
       await tab.plugin.saveData(s);
@@ -87,6 +88,7 @@ export function renderScheduleSettings(tab, containerEl) {
     onValid: async (h) => {
       if (s.dayCutoff === h) return;
       s.dayCutoff = h;
+      s.scheduleUserSet = true;
       tab.plugin.dismissScheduleCheckin?.({ save: false, refresh: false });
       tab.plugin.pastDayCache?.clear();
       tab.plugin.cal?.cache?.clear?.();

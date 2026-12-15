@@ -306,6 +306,7 @@ export async function applyDaySchedule(plugin, next, label = "") {
   s.dayStart = next.dayStart;
   s.dayEnd = next.dayEnd;
   s.dayCutoff = next.dayCutoff;
+  s.scheduleUserSet = true;
   plugin.dismissScheduleCheckin?.({ save: false, refresh: false });
   plugin.pastDayCache?.clear();
   if (cutoffChanged) {

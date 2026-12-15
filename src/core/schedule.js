@@ -242,6 +242,9 @@ export function schedule(items, cfg, now, dayRel, bounds = {}) {
       for (const [a, b] of tk.worked) if (b > a) tk.segments.push([a, b]);
       const spent = resolveTaskSpentMinutes(tk);
       if (tk.progress == null && spent > 0) need = Math.max(5, tk.dur - spent);
+    } else if (tk.aiSpan && tk.aiSpan[1] > tk.aiSpan[0]) {
+      tk.segments.push([tk.aiSpan[0], tk.aiSpan[1]]);
+      if (tk.progress == null) need = Math.max(5, tk.dur - (tk.aiSpan[1] - tk.aiSpan[0]));
     } else if (tk.startedAt != null && dayRel === 0 && tk.startedAt < now) {
       tk.segments.push([tk.startedAt, now]);
       if (tk.progress == null) need = Math.max(5, tk.dur - (now - tk.startedAt));
@@ -249,6 +252,9 @@ export function schedule(items, cfg, now, dayRel, bounds = {}) {
     if (tk.progress != null) {
       need = tk.dur * (1 - tk.progress);
       if (tk.derivedProgress != null) need = Math.max(Math.min(5, tk.dur), need);
+    }
+    if (tk.auto && !tk.explicitDur && tk.progress == null) {
+      need = 0;
     }
     tk.workedN = tk.segments.length;
     tk.remaining = need;
@@ -282,6 +288,10 @@ export function schedule(items, cfg, now, dayRel, bounds = {}) {
   const unplaced = (parallel ? Math.max(...doing.map((tk) => tk.overflow)) : 0) + queue.filter((tk) => !(parallel && tk.doing)).reduce((n, tk) => n + tk.overflow, 0);
   const suspended = items.filter((i) => isScheduledTask(i) && i.state === "open" && i.suspended);
   for (const tk of suspended) {
+    if (tk.auto && !tk.explicitDur && tk.progress == null) {
+      tk.remaining = 0;
+      continue;
+    }
     tk.remaining = tk.progress != null ? tk.dur * (1 - tk.progress) : Math.max(5, tk.dur - resolveTaskSpentMinutes(tk));
     if (tk.derivedProgress != null) tk.remaining = Math.max(Math.min(5, tk.dur), tk.remaining);
   }
