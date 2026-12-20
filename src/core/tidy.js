@@ -7,8 +7,8 @@ const FENCE_RE = /^\s*(?:`{3,}|~{3,})/;
 const AD_LAYOUT_START_RE = /<!--\s*agent-deck:layout:start\s*-->/;
 const AD_LAYOUT_END_RE = /<!--\s*agent-deck:layout:end\s*-->/;
 const AD_MARKER_LINE_RE = /<!--\s*(?:agent-deck:|ad-journal-project)/;
-const AD_RECORD_RE = /<!--\s*ad-(?:turn|summary):|\^ad-[qa]-/;
-const AI_BARRIER_RE = /🤖|<!--\s*ad-(?:cont|turn|summary):/;
+const AD_RECORD_RE = /<!--\s*ad-(?:turn|summary(?:-pending)?|cont|btw|child(?:-group|-detail)?):|\^ad-[qa]-/i;
+const AI_BARRIER_RE = /🤖|<!--\s*ad-(?:cont|turn|summary(?:-pending)?|btw|child(?:-group|-detail)?):/i;
 const TODOS_SECTION_RE = /^\s*(?:[-*+]\s+)?todos\s*[:：]\s*$/i;
 
 function isBulletLine(raw) {

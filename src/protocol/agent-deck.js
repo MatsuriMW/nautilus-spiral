@@ -1,4 +1,5 @@
 import { cleanLabel, fmtDate, workKey } from "../core/time.js";
+import { normVaultPath } from "../core/path-utils.js";
 import { assessAgentDeckReviewReadiness, extractDeckProjectRegistry, normalizeProjectSnapshot } from "../core/deck-projects.js";
 
 /**
@@ -133,6 +134,25 @@ export class AgentDeckAdapter {
   async applySharedJournalPolicy(_policy, _meta) { return false; }
 }
 
+function collectJournalBindings(dayState, taskBindings, filePath, metaKeys) {
+  const targetPath = filePath ? normVaultPath(filePath) : "";
+  const valid = (rec) => rec && !rec.skip && !rec.gone && (!rec.path || normVaultPath(rec.path) === targetPath);
+  const bindings = new Map(Object.entries(dayState || {}).filter(([, rec]) => valid(rec)));
+  for (const [key, rec] of Object.entries(taskBindings || {})) {
+    if (!valid(rec) || !rec.blockId) continue;
+    let sid = rec.sid || key;
+    if (!rec.sid && key.includes(":")) {
+      const prefix = key.split(":")[1];
+      if (!prefix) continue;
+      const matches = [...(metaKeys || [])].filter((id) => id.startsWith(prefix));
+      if (matches.length !== 1) continue;
+      sid = matches[0];
+    }
+    if (!bindings.has(sid)) bindings.set(sid, rec);
+  }
+  return bindings;
+}
+
 const SNAP_MEMO_TTL_MS = 4000;
 
 /**
@@ -165,8 +185,9 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     const now = Date.now();
     const memo = this._snapMemo;
     if (memo && memo.deck === deck && memo.fn === fn && memo.settings === deck.settings && memo.format === format && now - memo.at < SNAP_MEMO_TTL_MS) return memo.value;
-    const snap = fn.call(deck, format);
-    if (!snap || !snap.days) { this._snapMemo = { deck, fn, settings: deck.settings, format, at: now, value: null }; return null; }
+    let snap = null;
+    try { snap = fn.call(deck, format); } catch { return null; }
+    if (!snap || !snap.days) return null;
     const days = {};
     for (const [k, d] of Object.entries(snap.days)) if (d) days[k] = { ...d, _fromDeck: true };
     attachCrossDayBlockKeys(days, deck.settings?.autoLogState, snap.shortSids);
@@ -190,22 +211,7 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
   getTaskBindings() { return this.getRawPlugin()?.settings?.taskBindings || {}; }
 
   getJournalBindings(dayKey, filePath, format) {
-    const deck = this.getRawPlugin();
-    const valid = (rec) => rec && !rec.skip && !rec.gone && (!rec.path || rec.path === filePath);
-    const bindings = new Map(Object.entries(this.getDayState(dayKey, format)).filter(([, rec]) => valid(rec)));
-    for (const [key, rec] of Object.entries(this.getTaskBindings())) {
-      if (!valid(rec) || !rec.blockId) continue;
-      let sid = rec.sid || key;
-      if (!rec.sid && key.includes(":")) {
-        const prefix = key.split(":")[1];
-        if (!prefix) continue;
-        const matches = [...(deck?.usage?.meta?.keys() || [])].filter((id) => id.startsWith(prefix));
-        if (matches.length !== 1) continue;
-        sid = matches[0];
-      }
-      if (!bindings.has(sid)) bindings.set(sid, rec);
-    }
-    return bindings;
+    return collectJournalBindings(this.getDayState(dayKey, format), this.getTaskBindings(), filePath, this.getRawPlugin()?.usage?.meta?.keys());
   }
 
   getSessionMeta(sid) {
@@ -272,9 +278,15 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
     const now = Date.now();
     const memo = this._projMemo;
     if (deck && memo && memo.deck === deck && memo.fn === fn && memo.settings === deck.settings && memo.days >= reqDays && now - memo.at < SNAP_MEMO_TTL_MS) return memo.value;
-    const snap = typeof fn === "function" ? fn.call(deck, opts) : null;
-    const value = snap ? normalizeProjectSnapshot(snap) : extractDeckProjectRegistry(deck?.settings);
-    if (deck) this._projMemo = { deck, fn, settings: deck.settings, days: reqDays, at: now, value };
+    let snap = null;
+    let snapFailed = false;
+    if (typeof fn === "function") {
+      try { snap = fn.call(deck, opts); } catch { snapFailed = true; }
+    }
+    const value = snap ? normalizeProjectSnapshot(snap, deck?.settings) : extractDeckProjectRegistry(deck?.settings);
+    if (deck && !snapFailed && (snap || typeof fn !== "function")) {
+      this._projMemo = { deck, fn, settings: deck.settings, days: reqDays, at: now, value };
+    }
     return value;
   }
   canOpenProjectBoard() { return typeof this.getRawPlugin()?.openProjectTaskBoard === "function"; }
@@ -283,7 +295,11 @@ export class ObsidianAgentDeckBridge extends AgentDeckAdapter {
   openProjectTaskBoard(opts = {}) {
     const deck = this.getRawPlugin();
     if (!deck || typeof deck.openProjectTaskBoard !== "function") return false;
-    try { deck.openProjectTaskBoard(opts); return true; } catch { return false; }
+    try {
+      const res = deck.openProjectTaskBoard(opts);
+      if (res && typeof res.catch === "function") res.catch(() => {});
+      return true;
+    } catch { return false; }
   }
   getOwnJournalPolicy() { const d = this.getRawPlugin(); return typeof d?.getOwnJournalPolicy === "function" ? d.getOwnJournalPolicy() : null; }
 
@@ -340,21 +356,7 @@ export class ReadOnlySnapshotAgentDeckAdapter extends AgentDeckAdapter {
   getTaskBindings() { return this._snap.taskBindings || {}; }
 
   getJournalBindings(dayKey, filePath) {
-    const valid = (rec) => rec && !rec.skip && !rec.gone && (!rec.path || rec.path === filePath);
-    const bindings = new Map(Object.entries(this.getDayState(dayKey)).filter(([, rec]) => valid(rec)));
-    for (const [key, rec] of Object.entries(this.getTaskBindings())) {
-      if (!valid(rec) || !rec.blockId) continue;
-      let sid = rec.sid || key;
-      if (!rec.sid && key.includes(":")) {
-        const prefix = key.split(":")[1];
-        if (!prefix) continue;
-        const matches = [...this._meta.keys()].filter((id) => id.startsWith(prefix));
-        if (matches.length !== 1) continue;
-        sid = matches[0];
-      }
-      if (!bindings.has(sid)) bindings.set(sid, rec);
-    }
-    return bindings;
+    return collectJournalBindings(this.getDayState(dayKey), this.getTaskBindings(), filePath, this._meta.keys());
   }
 
   getSessionMeta(sid) { return this._meta.get(sid) || null; }

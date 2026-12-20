@@ -20,6 +20,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assessAgentDeckReviewReadiness,
     extractDeckProjectRegistry,
     normalizeProjectSnapshot,
+    normProjPath,
     isTempProjectPath,
     resolveDeckProject,
     findPriorityInvestmentMismatch,
@@ -412,7 +413,108 @@ const { ROOT_DIR } = require("./helpers.cjs");
   const remoteRes = resolveDeckProject(remReg, { cwd: "/Users/dev/secret-repo", dir: "secret-repo", remoteHost: "gpu-box", sid: "s-ssh" });
   assert.equal(remoteRes.hidden, false, "remoteHost sessions are never hidden by local hiddenPaths/hiddenNames");
 
-  console.log("PASS unit-deck-projects: registry, hidden filter, subdir rollup, mismatch signal, AI goals injection & protocol bridge verified");
+  // 9. Windows extended-length / UNC / file:// / drive-root path normalization
+  assert.equal(normProjPath("\\\\?\\C:\\work\\repo\\"), "C:/work/repo");
+  assert.equal(normProjPath("//?/C:/work/repo/"), "C:/work/repo");
+  assert.equal(normProjPath("\\\\?\\UNC\\srv\\share\\proj\\sub\\"), "//srv/share/proj/sub");
+  assert.equal(normProjPath("file:///C:/work/repo/"), "C:/work/repo");
+  assert.equal(normProjPath("C:\\"), "C:/");
+  assert.equal(isPathInside("\\\\?\\C:\\work\\repo\\src", "c:/work/repo"), true);
+  assert.equal(isPathInside("c:/work/repo/src", "C:\\"), true);
+  assert.equal(isPathInside("\\\\?\\UNC\\srv\\share\\proj\\sub", "//srv/share/proj"), true);
+  assert.equal(isTempProjectPath("\\\\?\\C:\\Users\\dev\\AppData\\Local\\Temp\\run1"), true);
+
+  // 10. Agent Deck journalLinks extraction, validation, snapshot merge & cache sig
+  const jlBaseSettings = {
+    projectFolders: {
+      "Spiral Core": "/Users/dev/nautilus-spiral",
+      "Hidden Proj": "/Users/dev/hidden-proj",
+    },
+    ui: {
+      sidebarProjects: {
+        folders: ["/Users/dev/manual-folder"],
+        details: {
+          "path:/Users/dev/nautilus-spiral": {
+            priority: "A",
+            goals: "Unify schedule",
+            notePath: "Projects/Spiral.md",
+          },
+          "path:/Users/dev/hidden-proj": {
+            hidden: true,
+          },
+          "path:/Users/dev/pinned-proj": {
+            pinned: true,
+          },
+        },
+        journalLinks: [
+          { source: "/Users/dev/nautilus-worktree", name: "Spiral Core", path: "/Users/dev/nautilus-spiral" },
+          { source: "/Users/dev/bad-missing", name: "Renamed", path: "/Users/dev/nautilus-spiral" },
+          { source: "/Users/dev/bad-hidden", name: "Hidden Proj", path: "/Users/dev/hidden-proj" },
+          { source: "/Users/dev/manual-folder/sub", name: "Spiral Core", path: "/Users/dev/nautilus-spiral" },
+          { source: "/Users/dev/pinned-proj/sub", name: "Spiral Core", path: "/Users/dev/nautilus-spiral" },
+          { source: "/Users/dev/overlap-a", name: "Spiral Core", path: "/Users/dev/nautilus-spiral" },
+          { source: "/Users/dev/overlap-a/nested", name: "Spiral Core", path: "/Users/dev/nautilus-spiral" },
+        ],
+      },
+    },
+  };
+  const jlReg = extractDeckProjectRegistry(jlBaseSettings);
+  assert.equal(jlReg.journalLinks.length, 1, "only valid non-overlapping journalLinks are kept");
+  assert.equal(jlReg.journalLinks[0].source, "/Users/dev/nautilus-worktree");
+  assert.equal(resolveDeckProject(jlReg, { cwd: "/Users/dev/nautilus-worktree/packages/a" }).name, "Spiral Core");
+  assert.equal(resolveDeckProject(jlReg, { cwd: "/Users/dev/nautilus-worktree/packages/a" }).info?.priority, "A");
+  assert.equal(resolveDeckProject(jlReg, { cwd: "/Users/dev/nautilus-worktree", remoteHost: "devbox" }).name, "", "remoteHost skips local journalLinks");
+
+  const snapNoLinks = {
+    schemaVersion: 1,
+    projects: [{ id: "path:/users/dev/nautilus-spiral", name: "Spiral Core", cwd: "/Users/dev/nautilus-spiral", priority: "A", notePath: "Projects/Spiral.md" }],
+    hiddenPaths: [],
+    hiddenNames: [],
+    assignedBySid: {},
+    sessionHighlights: {},
+    sig: "base-sig",
+  };
+  const mergedSnapReg = normalizeProjectSnapshot(snapNoLinks, jlBaseSettings);
+  assert.equal(resolveDeckProject(mergedSnapReg, { cwd: "/Users/dev/nautilus-worktree/sub" }).name, "Spiral Core");
+  assert.notEqual(mergedSnapReg.sig, "base-sig", "sig reflects journalLinks");
+  const roJl = new ReadOnlySnapshotAgentDeckAdapter(buildAgentDeckReadOnlySnapshot({ projectRegistry: mergedSnapReg }));
+  assert.equal(roJl.getProjectRegistry()?.sig, mergedSnapReg.sig, "ReadOnlySnapshotAgentDeckAdapter preserves journalLinks sig");
+
+  const jlBridge = new ObsidianAgentDeckBridge(() => ({
+    settings: jlBaseSettings,
+    spiralProjectSnapshot: () => snapNoLinks,
+  }));
+  assert.equal(resolveDeckProject(jlBridge.getProjectRegistry(), { cwd: "/Users/dev/nautilus-worktree/x" }).name, "Spiral Core");
+
+  // 11. Startup-window resilience: no throw, no stale null/fallback memoization, no unhandled rejection
+  let usageCalls = 0;
+  let projCalls = 0;
+  const raceDeck = {
+    settings: jlBaseSettings,
+    spiralUsageSnapshot: () => {
+      usageCalls += 1;
+      if (usageCalls === 1) throw new TypeError("Cannot read properties of undefined (reading 'days')");
+      return { days: { "2026_12_21": { wall: 10, list: [] } }, agents: {}, enabledAgents: [] };
+    },
+    spiralProjectSnapshot: () => {
+      projCalls += 1;
+      if (projCalls === 1) throw new TypeError("Cannot read properties of undefined (reading 'sessions')");
+      return snapNoLinks;
+    },
+    openProjectTaskBoard: () => Promise.reject(new Error("boom")),
+  };
+  const raceBridge = new ObsidianAgentDeckBridge(() => raceDeck);
+  assert.equal(raceBridge.getAiUsageSnapshot("YYYY-MM-DD"), null, "startup throw returns null cleanly");
+  assert.ok(raceBridge.getAiUsageSnapshot("YYYY-MM-DD")?.days?.["2026_12_21"], "null/error is never memoized; next call succeeds immediately");
+  assert.equal(usageCalls, 2);
+  const firstProj = raceBridge.getProjectRegistry();
+  assert.equal(firstProj?.projects.some((p) => p.name === "Spiral Core"), true, "startup throw falls back to settings extraction");
+  const secondProj = raceBridge.getProjectRegistry();
+  assert.equal(projCalls, 2, "startup throw fallback is not memoized; next call retries live snapshot");
+  assert.equal(secondProj?.sig.includes("base-sig"), true, "retry returns live snapshot merged with journalLinks");
+  assert.equal(raceBridge.openProjectTaskBoard({ project: "Spiral Core" }), true, "rejected async board open is handled cleanly");
+
+  console.log("PASS unit-deck-projects: registry, hidden filter, subdir rollup, mismatch signal, AI goals injection, Windows paths, journalLinks & startup race resilience verified");
 })().catch((err) => {
   console.error(err);
   process.exit(1);

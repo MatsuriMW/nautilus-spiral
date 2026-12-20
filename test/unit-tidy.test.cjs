@@ -432,6 +432,33 @@ const sortLines = (s) => s.split(/\r?\n/).slice().sort();
       delete globalThis.__tidyTestNotices;
     }
   }
+  // 9. Recognizes Agent Deck child execution, BTW, and summary-pending markers as AI barriers
+  {
+    const content = [
+      "- TODO Open first",
+      "- DONE 09:00-09:10 Manual settled",
+      "- TODO Parent task",
+      "  - 💡 旁问：问题 <!-- ad-btw:11111111:abcd -->",
+      "  - 子代理 · 1 <!-- ad-child-group:11111111 -->",
+      "    - [[Proj]] -> 子任务 <!-- ad-child:22222222-3333-4444-8555-666666666666 -->",
+      "      - ⏱ 已完成 · 14:05–14:15 · 12k tok <!-- ad-child-detail:22222222-3333-4444-8555-666666666666 -->",
+      "- DONE 09:20-09:30 Pending summary <!-- ad-summary-pending:11111111:1 -->",
+      "- DONE 09:35-09:45 Another manual settled",
+    ].join("\n");
+    const items = parseJournal(content, cfg);
+    const res = planJournalTidy(content, items, { now: 600, dayRel: 0 });
+    assert.equal(res.nextContent.includes("ad-child-detail:22222222-3333-4444-8555-666666666666"), true);
+    assert.equal(res.nextContent.includes("ad-btw:11111111:abcd"), true);
+    assert.equal(res.nextContent.includes("ad-summary-pending:11111111:1"), true);
+    assert.deepEqual(sortLines(res.nextContent), sortLines(content), "line multiset preserved with child/btw/summary-pending markers");
+    const outLines = res.nextContent.split("\n");
+    const parentIdx = outLines.indexOf("- TODO Parent task");
+    assert.equal(outLines[parentIdx + 1], "  - 💡 旁问：问题 <!-- ad-btw:11111111:abcd -->");
+    assert.equal(outLines[parentIdx + 2], "  - 子代理 · 1 <!-- ad-child-group:11111111 -->");
+    assert.equal(outLines[parentIdx + 3], "    - [[Proj]] -> 子任务 <!-- ad-child:22222222-3333-4444-8555-666666666666 -->");
+    assert.equal(outLines[parentIdx + 4], "      - ⏱ 已完成 · 14:05–14:15 · 12k tok <!-- ad-child-detail:22222222-3333-4444-8555-666666666666 -->");
+    console.log("PASS Tidy preserves ad-btw, ad-child*, and ad-summary-pending blocks intact");
+  }
 })().catch((err) => {
   console.error(err);
   process.exit(1);

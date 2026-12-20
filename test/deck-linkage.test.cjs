@@ -14,7 +14,7 @@ const { Plugin, core, OB } = loadBuiltBundle(source, {
     }),
   },
 });
-const { DEFAULTS, parseJournal, mainOf, markMain, applyWork, dayReview, schedule, taskStatus, statusCls, toKeyword, taskPriority, toPriority, cycleUpNextStatus, UP_NEXT_MENU_GROUPS, UP_NEXT_PRIORITY_ITEMS, AiSessionsModal, projectAiDay } = core;
+const { DEFAULTS, parseJournal, parseLink, mainOf, markMain, applyWork, dayReview, schedule, taskStatus, statusCls, toKeyword, taskPriority, toPriority, cycleUpNextStatus, UP_NEXT_MENU_GROUPS, UP_NEXT_PRIORITY_ITEMS, AiSessionsModal, projectAiDay } = core;
 
 {
   const p = Object.create(Plugin.prototype);
@@ -902,6 +902,85 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
     } finally {
       OB.Menu = OrigMenu;
     }
+
+    // 7. Agent Deck v1.27.x link formats, child execution / BTW marker parsing, and Windows vault path bindings
+    assert.deepEqual(
+      { ...parseLink('- 🔗 [OpenCode：修复解析](obsidian://agent-deck?do=open&agent=opencode&sid=ses_abc_123)') },
+      { sid: 'ses_abc_123', agent: 'opencode' },
+      'parseLink parses obsidian://agent-deck URI with non-UUID SID',
+    );
+    assert.deepEqual(
+      { ...parseLink('- 🔗 [Cursor：检查](obsidian://agent-deck?do=open&agent=cursor&sid=chat%2F42%3Axyz)') },
+      { sid: 'chat/42:xyz', agent: 'cursor' },
+      'parseLink decodes URL-encoded SID in obsidian://agent-deck URI',
+    );
+    assert.deepEqual(
+      { ...parseLink('- 🔗 [Custom：测试](obsidian://agent-deck?do=open&agent=my-custom_1&sid=custom-sid-9)') },
+      { sid: 'custom-sid-9', agent: 'my-custom_1' },
+      'parseLink supports custom agent IDs',
+    );
+    assert.deepEqual(
+      { ...parseLink('- 🔗 [WorkBuddy：日常](workbuddy://chat/wb_non_uuid_99)') },
+      { sid: 'wb_non_uuid_99', agent: 'workbuddy' },
+      'parseLink parses workbuddy://chat/ non-UUID SID',
+    );
+    assert.deepEqual(
+      { ...parseLink('- 🔗 [Codex：线程](codex://threads/11111111-2222-4333-8444-555555555555)') },
+      { sid: '11111111-2222-4333-8444-555555555555', agent: 'codex' },
+      'parseLink parses codex://threads/ URI',
+    );
+    assert.deepEqual(
+      { ...parseLink('- 🔗 [Claude：会话](claude://resume?session=11111111-2222-4333-8444-555555555555)') },
+      { sid: '11111111-2222-4333-8444-555555555555', agent: 'claude' },
+      'parseLink parses claude://resume?session= URI',
+    );
+    assert.deepEqual(
+      { ...parseLink('- 🔗 [DeepSeek Harness：推理](dsh://open) `session-11111111-2222-4333-8444-555555555555`') },
+      { sid: 'session-11111111-2222-4333-8444-555555555555', agent: 'dsh' },
+      'parseLink preserves session- prefix for DeepSeek Harness',
+    );
+    assert.deepEqual(
+      { ...parseLink('- 🔗 gemini：任务 `gem_12345`') },
+      { sid: 'gem_12345', agent: 'gemini' },
+      'parseLink supports generic backtick fallback agent label',
+    );
+
+    const childJournal = [
+      '- DOING 🤖 [[Proj]] -> 主任务 ^ad-main1',
+      '  - 🔗 [Antigravity：主任务](obsidian://agent-deck?do=open&agent=antigravity&sid=11111111-2222-4333-8444-555555555555)',
+      '  - ⏱ 14:00–14:30 · 共 30m · 20k tok · Antigravity <!-- ad-clock:deadbeef -->',
+      '  - 💡 旁问：这个接口兼容吗 <!-- ad-btw:11111111:abcd -->',
+      '  - 子代理 · 1 <!-- ad-child-group:11111111 -->',
+      '    - [[Proj]] -> 子调研 <!-- ad-child:22222222-3333-4444-8555-666666666666 -->',
+      '      - [Antigravity](obsidian://agent-deck?do=open&agent=antigravity&sid=22222222-3333-4444-8555-666666666666)',
+      '      - ⏱ 已完成 · 14:05–14:15 · 12k tok <!-- ad-child-detail:22222222-3333-4444-8555-666666666666 -->',
+    ].join('\n');
+    const childItems = parseJournal(childJournal, { ...DEFAULTS, dayCutoff: 0 });
+    assert.equal(childItems.length, 1, 'child-group/child/child-detail/btw lines must not become tasks');
+    assert.equal(Boolean(childItems[0].hasManualClock), false, 'ad-child-detail clock line must not set hasManualClock');
+    assert.equal(childItems[0].clock?.isAgent, true, 'parent clock stays agent-attributed');
+    assert.equal(childItems[0].clock?.humanMin, 0, 'parent humanMin must stay 0');
+    assert.equal(JSON.stringify(childItems[0].clock?.segs), JSON.stringify([[14 * 60, 14 * 60 + 30]]), 'child clock must not merge into parent clock');
+
+    // Mixed Windows backslash rec.path in deckJournalBindings
+    const winP = Object.create(Plugin.prototype);
+    winP.app = {
+      plugins: {
+        plugins: {
+          'agent-deck': {
+            settings: {
+              autoLogState: { '2026_11_20': { sWin: { path: '日记\\2026-11-20.md', blockId: 'ad-win' } } },
+              taskBindings: { 'sTask': { sid: 'sTask', path: '日记\\2026-11-20.md', blockId: 'ad-task' } },
+            },
+          },
+        },
+      },
+    };
+    winP.settings = { format: 'YYYY-MM-DD' };
+    const winBindings = winP.deckJournalBindings('2026-11-20', '日记/2026-11-20.md');
+    assert.equal(winBindings.get('sWin')?.blockId, 'ad-win', 'deckJournalBindings normalizes Windows backslashes in autoLogState');
+    assert.equal(winBindings.get('sTask')?.blockId, 'ad-task', 'deckJournalBindings normalizes Windows backslashes in taskBindings');
+    console.log('PASS parseLink (22+ agents/non-UUID/session-), ad-child*/ad-btw clock isolation & Windows rec.path bindings');
   })().catch((err) => {
     console.error(err);
     process.exitCode = 1;

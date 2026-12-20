@@ -24,10 +24,35 @@ export const AGENT_DECK_COMMUNITY_URL = "https://obsidian.md/plugins?id=agent-de
 export const AGENT_DECK_OBSIDIAN_URI = "obsidian://show-plugin?id=agent-deck";
 export const AGENT_DECK_RELEASES_URL = "https://github.com/MatsuriMW/obsidian-agent-deck/releases/latest";
 
+function safePercentDecode(text) {
+  return String(text || "").replace(/(?:%[0-9a-fA-F]{2})+/g, (m) => {
+    try { return decodeURIComponent(m); } catch { return m; }
+  });
+}
+
 export function normProjPath(raw = "") {
-  const s = String(raw || "").trim().replace(/\\/g, "/");
+  let s = String(raw || "").trim();
   if (!s) return "";
-  if (s === "/") return "/";
+  if (/^file:\/\//i.test(s)) {
+    const rest = s.slice(7);
+    if (rest.startsWith("/")) {
+      s = safePercentDecode(rest);
+    } else {
+      const slashIdx = rest.indexOf("/");
+      const host = (slashIdx >= 0 ? rest.slice(0, slashIdx) : rest).toLowerCase();
+      const pathPart = slashIdx >= 0 ? safePercentDecode(rest.slice(slashIdx)) : "";
+      s = host && host !== "localhost" ? `//${host}${pathPart}` : pathPart;
+    }
+  }
+  if (/^\/[A-Za-z]:(?:[\\/]|$)/.test(s)) s = s.slice(1);
+  if (/^\\\\\?\\UNC\\/i.test(s) || /^\/\/\?\/UNC\//i.test(s)) s = `//${s.slice(8)}`;
+  else s = s.replace(/^(?:\\\\\?\\|\/\/\?\/)/, "");
+  s = s.replace(/\\/g, "/");
+  s = s.startsWith("//")
+    ? `//${s.slice(2).replace(/\/+/g, "/")}`
+    : s.replace(/\/+/g, "/");
+  if (!s) return "";
+  if (s === "/" || /^[A-Za-z]:\/$/.test(s)) return s;
   return s.replace(/\/+$/, "");
 }
 
@@ -54,7 +79,7 @@ export function isPathInside(child = "", parent = "") {
   const pk = pathCmpKey(parent);
   if (!ck || !pk) return false;
   if (ck === pk) return true;
-  return ck.startsWith(pk === "/" ? "/" : `${pk}/`);
+  return ck.startsWith(pk.endsWith("/") ? pk : `${pk}/`);
 }
 
 export function looseProjKey(raw = "") {
@@ -87,6 +112,73 @@ function parseDetailKey(key = "") {
     } catch { /* ignore malformed key */ }
   }
   return { cwd: "", name: "" };
+}
+
+function pathsOverlap(a, b) {
+  return isPathInside(a, b) || isPathInside(b, a);
+}
+
+function journalLinksSig(links) {
+  if (!Array.isArray(links) || !links.length) return "";
+  return `jl:${links.map((l) => `${pathCmpKey(l.source)}=>${l.name}|${pathCmpKey(l.path)}`).sort().join(",")}`;
+}
+
+function extractValidatedJournalLinks(settings) {
+  const sidebar = settings?.ui?.sidebarProjects && typeof settings.ui.sidebarProjects === "object"
+    ? settings.ui.sidebarProjects
+    : {};
+  const rawLinks = Array.isArray(sidebar.journalLinks) ? sidebar.journalLinks : [];
+  if (!rawLinks.length) return [];
+
+  const folderMap = settings?.projectFolders && typeof settings.projectFolders === "object" ? settings.projectFolders : {};
+  const folderEntries = [];
+  for (const [rawName, rawDir] of Object.entries(folderMap)) {
+    const name = String(rawName || "").trim();
+    const cwd = normProjPath(rawDir);
+    const cwdKey = pathCmpKey(cwd);
+    if (name && cwd && cwdKey) folderEntries.push({ name, cwd, cwdKey });
+  }
+
+  const details = sidebar.details && typeof sidebar.details === "object" ? sidebar.details : {};
+  const hiddenTargetKeys = new Set();
+  const reserved = [
+    ...folderEntries.map((e) => e.cwd),
+    ...(Array.isArray(sidebar.folders) ? sidebar.folders.map(normProjPath).filter(Boolean) : []),
+  ];
+  for (const [dKey, detail] of Object.entries(details)) {
+    if (!detail || typeof detail !== "object") continue;
+    if (detail.hidden) {
+      const hCwd = normProjPath(detail.folder?.cwd || parseDetailKey(dKey).cwd);
+      const hKey = pathCmpKey(hCwd);
+      if (hKey) hiddenTargetKeys.add(hKey);
+    }
+    if (dKey.startsWith("path:") && (detail.hidden || detail.notePath || detail.pinned)) {
+      const rCwd = normProjPath(detail.folder?.cwd || dKey.slice(5));
+      if (rCwd) reserved.push(rCwd);
+    }
+  }
+
+  const candidates = rawLinks.map((l) => ({
+    source: normProjPath(l?.source),
+    path: normProjPath(l?.path),
+    name: String(l?.name || "").trim(),
+  }));
+
+  const seen = new Set();
+  const valid = [];
+  for (const item of candidates) {
+    if (!item.source || !item.path || !item.name) continue;
+    const tKey = pathCmpKey(item.path);
+    const sKey = pathCmpKey(item.source);
+    if (!tKey || !sKey || seen.has(sKey)) continue;
+    const entry = folderEntries.find((e) => e.name === item.name && e.cwdKey === tKey);
+    if (!entry || hiddenTargetKeys.has(tKey)) continue;
+    if (reserved.some((r) => r && pathsOverlap(item.source, r))) continue;
+    if (candidates.some((other) => other !== item && other.source && pathsOverlap(item.source, other.source))) continue;
+    seen.add(sKey);
+    valid.push({ source: item.source, name: entry.name, path: entry.cwd });
+  }
+  return valid.sort((a, b) => b.source.length - a.source.length || pathCmpKey(a.source).localeCompare(pathCmpKey(b.source)));
 }
 
 /**
@@ -207,22 +299,26 @@ export function extractDeckProjectRegistry(settings) {
   }
   const hiddenNames = [...rawHiddenKeys].filter((hk) => !visibleNameKeys.has(hk));
 
+  const journalLinks = extractValidatedJournalLinks(settings);
   const sigParts = projects
     .map((p) => `${p.name}|${pathCmpKey(p.cwd)}|${p.priority}|${p.pinned ? 1 : 0}|${p.hidden ? 1 : 0}`)
     .sort();
+  const jlSig = journalLinksSig(journalLinks);
+  if (jlSig) sigParts.push(jlSig);
   return {
     projects,
     hiddenPaths: [...hiddenPaths],
     hiddenNames,
+    journalLinks,
     sig: sigParts.join(";"),
   };
 }
 
 /**
  * Normalize either `deck.spiralProjectSnapshot()` or an existing `extractDeckProjectRegistry()` object
- * into a unified pure-data registry (retaining disk rules, assignedBySid, and sessionHighlights).
+ * into a unified pure-data registry (retaining disk rules, assignedBySid, sessionHighlights, and journalLinks).
  */
-export function normalizeProjectSnapshot(snap) {
+export function normalizeProjectSnapshot(snap, fallbackSettings = null) {
   if (!snap || typeof snap !== "object") return null;
   const rawProjects = Array.isArray(snap.projects) ? snap.projects : [];
   const projects = rawProjects
@@ -253,14 +349,26 @@ export function normalizeProjectSnapshot(snap) {
   const hiddenNames = Array.isArray(snap.hiddenNames) ? snap.hiddenNames.map((n) => looseProjKey(n)).filter(Boolean) : [];
   const assignedBySid = snap.assignedBySid && typeof snap.assignedBySid === "object" ? snap.assignedBySid : {};
   const sessionHighlights = snap.sessionHighlights && typeof snap.sessionHighlights === "object" ? snap.sessionHighlights : {};
-  const sig = typeof snap.sig === "string" && snap.sig
+  const journalLinks = Array.isArray(snap.journalLinks)
+    ? snap.journalLinks
+      .map((l) => ({
+        source: normProjPath(l?.source),
+        name: String(l?.name || "").trim(),
+        path: normProjPath(l?.path),
+      }))
+      .filter((l) => l.source && l.name && l.path)
+      .sort((a, b) => b.source.length - a.source.length || pathCmpKey(a.source).localeCompare(pathCmpKey(b.source)))
+    : (fallbackSettings ? extractValidatedJournalLinks(fallbackSettings) : []);
+  const jlSig = journalLinksSig(journalLinks);
+  const baseSig = typeof snap.sig === "string" && snap.sig
     ? snap.sig
     : [
       ...projects.map((p) => `${p.name}|${pathCmpKey(p.cwd)}|${p.priority}|${p.pinned ? 1 : 0}|0`).sort(),
       `hp:${hiddenPaths.map(pathCmpKey).sort().join(",")}`,
       `hn:${[...hiddenNames].sort().join(",")}`,
     ].join(";");
-  return { projects, hiddenPaths, hiddenNames, assignedBySid, sessionHighlights, sig };
+  const sig = jlSig && !baseSig.includes(jlSig) ? `${baseSig ? `${baseSig};` : ""}${jlSig}` : baseSig;
+  return { projects, hiddenPaths, hiddenNames, assignedBySid, sessionHighlights, journalLinks, sig };
 }
 
 /**
@@ -287,6 +395,23 @@ export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", pr
   }
 
   const activeProjects = (registry.projects || []).filter((p) => !p.hidden);
+  if (!isRemote && effCwd && Array.isArray(registry.journalLinks) && registry.journalLinks.length) {
+    let bestLink = null;
+    for (const link of registry.journalLinks) {
+      if (link?.source && isPathInside(effCwd, link.source)) {
+        if (!bestLink || link.source.length > bestLink.source.length) bestLink = link;
+      }
+    }
+    if (bestLink) {
+      const targetKey = pathCmpKey(bestLink.path);
+      const targetNameLow = String(bestLink.name || "").toLowerCase();
+      const target = activeProjects.find((p) => (targetKey && p.cwd && pathCmpKey(p.cwd) === targetKey)
+        || (targetNameLow && p.name.toLowerCase() === targetNameLow));
+      return target
+        ? { hidden: false, name: target.name, info: target }
+        : { hidden: false, name: bestLink.name, info: null };
+    }
+  }
   if (effCwd) {
     let best = null;
     for (const p of activeProjects) {

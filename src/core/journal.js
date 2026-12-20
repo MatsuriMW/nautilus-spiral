@@ -129,20 +129,60 @@ export function linkLine(indent, agent, title, sid) {
     : `${indent}- 🔗 ${agent === "codex" ? "Codex" : agent === "workbuddy" ? "WorkBuddy" : agent === "antigravity" ? "Antigravity" : agent}：${name} \`${sid}\``;
 }
 
+function safeDecodeUri(raw) {
+  try { return decodeURIComponent(raw); } catch { return raw; }
+}
+
+const OBSIDIAN_DECK_LINK_RE = /^\s*[-*+]\s+🔗\s*\[[^\]]*\]\(obsidian:\/\/agent-deck\?([^)\s]+)\)/i;
+const SESSION_URI_LINK_RE = /^\s*[-*+]\s+🔗\s*(?:\[[^\]]*\])?\(?(claude|codex|workbuddy|dsh|antigravity):\/\/[^)\s]*?\bsession=([0-9a-f-]{36})/i;
+const CODEX_THREAD_LINK_RE = /^\s*[-*+]\s+🔗\s*(?:\[[^\]]*\])?\(?codex:\/\/threads\/([0-9a-f-]{36})/i;
+const WORKBUDDY_CHAT_LINK_RE = /^\s*[-*+]\s+🔗\s*(?:\[[^\]]*\])?\(?workbuddy:\/\/chat\/([^)\s]+)/i;
+const BACKTICK_UUID_RE = /`((?:session-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})`/i;
+const BACKTICK_TRAILING_SID_RE = /`([A-Za-z0-9_.:-]{4,})`\s*$/;
+
+function inferLinkAgent(line) {
+  if (/🔗\s*\[?\s*Codex|codex:\/\//i.test(line)) return "codex";
+  if (/🔗\s*\[?\s*WorkBuddy|workbuddy:\/\//i.test(line)) return "workbuddy";
+  if (/🔗\s*\[?\s*(?:DeepSeek Harness|DSH)|dsh:\/\//i.test(line)) return "dsh";
+  if (/🔗\s*\[?\s*Antigravity|antigravity:\/\//i.test(line)) return "antigravity";
+  const gm = /🔗\s*([a-z][a-z0-9_-]{1,31})\s*[：:]/i.exec(line);
+  if (gm) {
+    const id = gm[1].toLowerCase();
+    if (id !== "claude") return id;
+  }
+  return "claude";
+}
+
 export function parseLink(line) {
   if (!LINK_LINE_RE.test(line)) return null;
+  const dm = OBSIDIAN_DECK_LINK_RE.exec(line);
+  if (dm) {
+    let agent = "";
+    let sid = "";
+    for (const part of dm[1].split("&")) {
+      const eq = part.indexOf("=");
+      if (eq < 0) continue;
+      const k = part.slice(0, eq).toLowerCase();
+      const v = part.slice(eq + 1);
+      if (k === "agent" && /^[a-z][a-z0-9_-]{1,31}$/i.test(v)) agent = v.toLowerCase();
+      else if (k === "sid" && v) sid = safeDecodeUri(v);
+    }
+    if (agent && sid) return { sid, agent };
+  }
+  const sm = SESSION_URI_LINK_RE.exec(line);
+  if (sm) return { sid: sm[2], agent: sm[1].toLowerCase() };
+  const cm = CODEX_THREAD_LINK_RE.exec(line);
+  if (cm) return { sid: cm[1], agent: "codex" };
+  const wm = WORKBUDDY_CHAT_LINK_RE.exec(line);
+  if (wm) {
+    const sid = safeDecodeUri(wm[1]);
+    if (sid) return { sid, agent: "workbuddy" };
+  }
+  const bm = BACKTICK_UUID_RE.exec(line) || BACKTICK_TRAILING_SID_RE.exec(line);
+  if (bm) return { sid: bm[1], agent: inferLinkAgent(line) };
   const m = SID_RE.exec(line);
   if (!m) return null;
-  const agent = /🔗\s*\[?\s*Codex/i.test(line)
-    ? "codex"
-    : /🔗\s*\[?\s*WorkBuddy/i.test(line)
-      ? "workbuddy"
-      : /🔗\s*\[?\s*(DeepSeek Harness|DSH)/i.test(line)
-        ? "dsh"
-        : /🔗\s*\[?\s*Antigravity/i.test(line)
-          ? "antigravity"
-          : "claude";
-  return { sid: m[0], agent };
+  return { sid: m[0], agent: inferLinkAgent(line) };
 }
 
 export function childMark(lines, n, pick) {
@@ -172,7 +212,7 @@ export function markOwner(lines, i) {
 
 export function parseClock(s, cfg) {
   const raw = String(s || "");
-  const hasAdMarker = /<!--\s*ad-clock:[a-f0-9]+\s*-->/.test(raw);
+  const hasAdMarker = /<!--\s*ad-(?:clock:[a-f0-9]+|child-detail:[^>]+)\s*-->/i.test(raw);
   const clean = raw.replace(/\s*<!--[\s\S]*?-->\s*/g, " ").replace(/\s+\^[\w-]+\s*$/, "").trim();
   const segs = [];
   let prevEnd = null;
@@ -348,7 +388,7 @@ export function detectJournal(app, cfg) {
 export { inJournalDir };
 
 const SLEEP_EVENT_LABEL = /^(?:[😴🛏🛌]\uFE0F?\s*)?(?:睡觉|睡眠|sleep)(?:$|\s*[（(：:])/iu;
-const AD_RECORD_RE = /<!--\s*ad-(?:turn|summary(?:-pending)?|cont):[^>]*-->/i;
+const AD_RECORD_RE = /<!--\s*ad-(?:turn|summary(?:-pending)?|cont|btw|child(?:-group|-detail)?):[^>]*-->/i;
 
 const isAbsorbableSubstep = (child, strictTopLevel, ownMeta = null) => {
   if (!child || child.kind !== "task" || child.auto) return false;

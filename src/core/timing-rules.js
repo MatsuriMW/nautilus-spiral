@@ -526,7 +526,7 @@ export function upsertAutoClockLine(
 
 function isAgentClockLine(raw, cfg = {}) {
   if (!/^\s*[-*+]\s+⏱/.test(raw)) return false;
-  if (/<!--\s*ad-clock:[a-f0-9]+\s*-->/.test(raw)) return true;
+  if (/<!--\s*ad-(?:clock:[a-f0-9]+|child-detail:[^>]+)\s*-->/i.test(raw)) return true;
   const parsed = parseClock(raw.replace(/^\s*[-*+]\s+/, ""), cfg);
   return Boolean(parsed?.isAgent);
 }

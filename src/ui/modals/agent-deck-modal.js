@@ -177,11 +177,18 @@ export function resolveReviewDeckStatus(plugin, feature = "project_board") {
  */
 export function openAgentDeckBoardOrPrompt(plugin, opts = {}) {
   const status = resolveReviewDeckStatus(plugin, "project_board");
-  const runOpen = () => (
-    plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts)
-    || plugin?.agentDeck?.()?.openProjectTaskBoard?.(opts)
-    || false
-  );
+  const runOpen = () => {
+    if (plugin?.agentDeckBridge?.openProjectTaskBoard?.(opts)) return true;
+    const deck = plugin?.agentDeck?.();
+    if (typeof deck?.openProjectTaskBoard !== "function") return false;
+    try {
+      const res = deck.openProjectTaskBoard(opts);
+      if (res && typeof res.catch === "function") res.catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  };
   if (status.ready) return Boolean(runOpen());
   new AgentDeckCompanionModal(plugin?.app, plugin, {
     status,
@@ -198,10 +205,16 @@ export function openAgentDeckBoardOrPrompt(plugin, opts = {}) {
 export function openAgentDeckDashboardOrPrompt(plugin) {
   const status = resolveReviewDeckStatus(plugin, "dashboard");
   const runOpen = () => {
-    const fn = plugin?.agentDeck?.()?.activateDashboard;
+    const deck = plugin?.agentDeck?.();
+    const fn = deck?.activateDashboard;
     if (typeof fn !== "function") return false;
-    fn.call(plugin.agentDeck());
-    return true;
+    try {
+      const res = fn.call(deck);
+      if (res && typeof res.catch === "function") res.catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
   };
   if (status.ready) return runOpen();
   new AgentDeckCompanionModal(plugin?.app, plugin, {
