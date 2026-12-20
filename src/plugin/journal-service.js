@@ -30,6 +30,7 @@ import {
   expandSpiralTemplateVars,
   resolveSpiralTemplateFile,
 } from "../core/welcome-guide.js";
+import { loadMergedIosState, withIosSidecarConfig } from "./ios-state-service.js";
 import { isMarkdownView, isVaultFile } from "../host/obsidian-guards.js";
 import { openStandaloneJournalSetupModal } from "../ui/modals/journal-setup-modal.js";
 
@@ -108,7 +109,8 @@ export async function evaluateJournalDay(plugin, {
   dayRel = 0,
   aiDay = undefined,
 } = {}) {
-  const cfg = plugin.settings;
+  const iosState = await loadMergedIosState(plugin);
+  const cfg = iosState ? withIosSidecarConfig(plugin.settings, iosState) : plugin.settings;
   const targetDate = date || plugin.today();
   const targetFile = file !== undefined
     ? file

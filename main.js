@@ -47703,6 +47703,148 @@ var SpiralView = class extends OB38.ItemView {
 
 // src/plugin/journal-service.js
 var OB39 = __toESM(require("obsidian"), 1);
+
+// src/core/ios-state.js
+var OVERVIEW_META_FIELDS = Object.freeze(["ratings", "notes", "phases", "ctx", "exps", "goals"]);
+function mergeLwwEntry(lhs, rhs) {
+  if (!lhs) return rhs || null;
+  if (!rhs) return lhs;
+  const lt = Number(lhs.ts) || 0;
+  const rt = Number(rhs.ts) || 0;
+  if (lt !== rt) return lt > rt ? lhs : rhs;
+  return String(lhs.by || "") >= String(rhs.by || "") ? lhs : rhs;
+}
+function mergeLwwMap(target, incoming) {
+  if (!incoming || typeof incoming !== "object") return target;
+  for (const [k, entry] of Object.entries(incoming)) {
+    if (!entry || typeof entry !== "object") continue;
+    target[k] = mergeLwwEntry(target[k], entry);
+  }
+  return target;
+}
+function mergeIosDeviceStates(states = []) {
+  if (!Array.isArray(states) || !states.length) return null;
+  const merged = {
+    updatedAtMs: 0,
+    dayBounds: {},
+    pinnedTasks: {},
+    overviewMeta: { ratings: {}, notes: {}, phases: {}, ctx: {}, exps: {}, goals: {} },
+    pomodoro: null,
+    settledSessionIds: []
+  };
+  const settledSeen = /* @__PURE__ */ new Set();
+  let hasAny = false;
+  for (const st of states) {
+    if (!st || typeof st !== "object") continue;
+    hasAny = true;
+    merged.updatedAtMs = Math.max(merged.updatedAtMs, Number(st.updatedAtMs) || 0);
+    mergeLwwMap(merged.dayBounds, st.dayBounds);
+    mergeLwwMap(merged.pinnedTasks, st.pinnedTasks);
+    if (st.overviewMeta && typeof st.overviewMeta === "object") {
+      for (const field of OVERVIEW_META_FIELDS) {
+        mergeLwwMap(merged.overviewMeta[field], st.overviewMeta[field]);
+      }
+    }
+    if (st.pomodoro && typeof st.pomodoro === "object") {
+      merged.pomodoro = mergeLwwEntry(merged.pomodoro, st.pomodoro);
+    }
+    if (Array.isArray(st.settledSessionIds)) {
+      for (const sid of st.settledSessionIds) {
+        if (typeof sid === "string" && sid && !settledSeen.has(sid)) {
+          settledSeen.add(sid);
+          merged.settledSessionIds.push(sid);
+        }
+      }
+    }
+  }
+  return hasAny ? merged : null;
+}
+function applyIosSidecarToOverviewMeta(desktopMeta, merged) {
+  const base = desktopMeta && typeof desktopMeta === "object" ? desktopMeta : {};
+  if (!merged?.overviewMeta) return base;
+  const out = { ...base };
+  for (const field of OVERVIEW_META_FIELDS) {
+    const incoming = merged.overviewMeta[field];
+    if (!incoming || typeof incoming !== "object" || !Object.keys(incoming).length) continue;
+    const next = { ...base[field] && typeof base[field] === "object" ? base[field] : {} };
+    for (const [k, entry] of Object.entries(incoming)) {
+      if (!entry || typeof entry !== "object") continue;
+      if (entry.del === true) delete next[k];
+      else if (entry.v !== void 0 && entry.v !== null) next[k] = entry.v;
+    }
+    out[field] = next;
+  }
+  return out;
+}
+function applyIosSidecarToDayBounds(desktopBounds, merged) {
+  const base = desktopBounds && typeof desktopBounds === "object" ? desktopBounds : {};
+  const incoming = merged?.dayBounds;
+  if (!incoming || typeof incoming !== "object" || !Object.keys(incoming).length) return base;
+  const out = { ...base };
+  for (const [k, entry] of Object.entries(incoming)) {
+    if (!entry || typeof entry !== "object") continue;
+    if (entry.del === true) delete out[k];
+    else if (entry.v && typeof entry.v === "object") out[k] = { ...entry.v };
+  }
+  return out;
+}
+function applyIosSidecarToPinnedTasks(desktopPinned, merged) {
+  const base = desktopPinned && typeof desktopPinned === "object" ? desktopPinned : {};
+  const incoming = merged?.pinnedTasks;
+  if (!incoming || typeof incoming !== "object" || !Object.keys(incoming).length) return base;
+  const out = { ...base };
+  for (const [k, entry] of Object.entries(incoming)) {
+    if (!entry || typeof entry !== "object") continue;
+    if (entry.del === true) delete out[k];
+    else if (Array.isArray(entry.v)) out[k] = [...entry.v];
+  }
+  return out;
+}
+
+// src/plugin/ios-state-service.js
+var IOS_STATE_DIR = ".nautilus-spiral/ios-state";
+var IOS_STATE_CACHE_TTL_MS = 3e3;
+async function loadMergedIosState(plugin, { force = false } = {}) {
+  const adapter = plugin?.app?.vault?.adapter;
+  const readJson = plugin?.host?.readVaultJson;
+  if (!adapter || typeof adapter.list !== "function" || typeof readJson !== "function") return null;
+  const now = Date.now();
+  if (!force && plugin._iosStateCache && now - plugin._iosStateCache.at < IOS_STATE_CACHE_TTL_MS) {
+    return plugin._iosStateCache.state;
+  }
+  try {
+    const listed = await adapter.list(IOS_STATE_DIR);
+    const files = (listed?.files || []).filter((p) => {
+      const name = String(p).split("/").pop() || "";
+      return name.endsWith(".json") && !name.startsWith(".tmp-");
+    }).sort();
+    if (!files.length) {
+      plugin._iosStateCache = { at: now, state: null };
+      return null;
+    }
+    const states = [];
+    for (const filePath of files) {
+      const parsed = await readJson(adapter, filePath, null);
+      if (parsed && typeof parsed === "object") states.push(parsed);
+    }
+    const merged = mergeIosDeviceStates(states);
+    plugin._iosStateCache = { at: now, state: merged };
+    return merged;
+  } catch {
+    plugin._iosStateCache = { at: now, state: null };
+    return null;
+  }
+}
+function withIosSidecarConfig(cfg, mergedIosState) {
+  if (!cfg || !mergedIosState) return cfg;
+  return {
+    ...cfg,
+    dayBounds: applyIosSidecarToDayBounds(cfg.dayBounds, mergedIosState),
+    pinnedTasks: applyIosSidecarToPinnedTasks(cfg.pinnedTasks, mergedIosState)
+  };
+}
+
+// src/plugin/journal-service.js
 function getParsedSpiralJournal(plugin, path, content, cfg = plugin.settings) {
   const cache = plugin.spiralJournalCache || (plugin.spiralJournalCache = /* @__PURE__ */ new Map());
   const sig = JSON.stringify([cfg.dayStart, cfg.dayEnd, cfg.dayCutoff, cfg.defaultDur, cfg.priorityMarkers, cfg.showMain !== false, !!cfg.topLevelBudgetOnly]);
@@ -47762,7 +47904,8 @@ async function evaluateJournalDay(plugin, {
   dayRel = 0,
   aiDay: aiDay2 = void 0
 } = {}) {
-  const cfg = plugin.settings;
+  const iosState = await loadMergedIosState(plugin);
+  const cfg = iosState ? withIosSidecarConfig(plugin.settings, iosState) : plugin.settings;
   const targetDate = date || plugin.today();
   const targetFile = file !== void 0 ? file : typeof plugin.todayFile === "function" ? plugin.todayFile() : plugin.app?.vault?.getAbstractFileByPath?.(plugin.journalPath(targetDate));
   const dayKey = isVaultFile(targetFile) ? resolveJournalDayKey(plugin, targetFile) : targetDate.format(cfg.format);
@@ -51604,14 +51747,16 @@ async function openDayInSpiral(plugin, dateStr) {
   }
 }
 async function loadOverviewMeta(plugin) {
-  if (plugin._overviewMeta) return plugin._overviewMeta;
-  const raw = await plugin.host?.readVaultJson?.(
-    plugin.app?.vault?.adapter,
-    plugin.overviewMetaPath,
-    null
-  );
-  plugin._overviewMeta = normalizeOverviewMeta(raw);
-  return plugin._overviewMeta;
+  if (!plugin._overviewMeta) {
+    const raw = await plugin.host?.readVaultJson?.(
+      plugin.app?.vault?.adapter,
+      plugin.overviewMetaPath,
+      null
+    );
+    plugin._overviewMeta = normalizeOverviewMeta(raw);
+  }
+  const iosState = await loadMergedIosState(plugin);
+  return iosState ? applyIosSidecarToOverviewMeta(plugin._overviewMeta, iosState) : plugin._overviewMeta;
 }
 async function saveOverviewMeta(plugin, meta) {
   const clean = normalizeOverviewMeta(meta);

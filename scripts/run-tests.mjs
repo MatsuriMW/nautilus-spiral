@@ -28,6 +28,7 @@ const unitTests = [
   "unit-review-cache.test.cjs",
   "unit-chart-export.test.cjs",
   "unit-deck-projects.test.cjs",
+  "unit-ios-state.test.cjs",
   "unit-property-invariants.test.cjs",
 ];
 

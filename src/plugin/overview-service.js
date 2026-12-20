@@ -8,6 +8,8 @@ import { normalizeOverviewMeta } from "../core/overview-analysis.js";
 import { addDaysYmd, journalDayCutoff, normalize, resolveDayBounds } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
 import { setHostTimeout } from "../host/capabilities.js";
+import { applyIosSidecarToOverviewMeta } from "../core/ios-state.js";
+import { loadMergedIosState } from "./ios-state-service.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 
 const CACHE_RETENTION_DAYS = 450;
@@ -402,14 +404,16 @@ export async function openDayInSpiral(plugin, dateStr) {
  * Load user overview annotations (`overview-meta.json`) from plugin directory.
  */
 export async function loadOverviewMeta(plugin) {
-  if (plugin._overviewMeta) return plugin._overviewMeta;
-  const raw = await plugin.host?.readVaultJson?.(
-    plugin.app?.vault?.adapter,
-    plugin.overviewMetaPath,
-    null,
-  );
-  plugin._overviewMeta = normalizeOverviewMeta(raw);
-  return plugin._overviewMeta;
+  if (!plugin._overviewMeta) {
+    const raw = await plugin.host?.readVaultJson?.(
+      plugin.app?.vault?.adapter,
+      plugin.overviewMetaPath,
+      null,
+    );
+    plugin._overviewMeta = normalizeOverviewMeta(raw);
+  }
+  const iosState = await loadMergedIosState(plugin);
+  return iosState ? applyIosSidecarToOverviewMeta(plugin._overviewMeta, iosState) : plugin._overviewMeta;
 }
 
 /**
