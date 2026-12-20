@@ -9,7 +9,7 @@ import { populateScheduleMenuItems } from "./slot-menus.js";
 import { renderScheduleCheckinCard } from "./schedule-checkin.js";
 import { attachSubmenuSafeTriangle } from "./submenu-aim.js";
 
-function openHeaderMoreMenu({ e, anchorEl, head, view, plugin, date, dayKey, cfg, hasFile, playing }) {
+function openHeaderMoreMenu({ e, anchorEl, head, view, plugin, file, date, dayKey, cfg, hasFile, playing }) {
   if (typeof OB.Menu !== "function") return;
   const menu = new OB.Menu();
   const submenuEntries = [];
@@ -48,6 +48,13 @@ function openHeaderMoreMenu({ e, anchorEl, head, view, plugin, date, dayKey, cfg
   });
 
   if (hasFile) {
+    if (!playing) {
+      menu.addItem((mi) => {
+        mi.setTitle(t("spiral.more_tidy"));
+        if (typeof mi.setIcon === "function") mi.setIcon("list-checks");
+        mi.onClick(() => plugin.tidyJournal?.(view, { file, dayKey, date }));
+      });
+    }
     menu.addItem((mi) => {
       mi.setTitle(playing ? t("spiral.stop_playback") : t("spiral.more_playback"));
       if (typeof mi.setIcon === "function") mi.setIcon(playing ? "square" : "play");
@@ -126,6 +133,7 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
       head,
       view,
       plugin,
+      file,
       date,
       dayKey,
       cfg,
@@ -238,7 +246,7 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
   const focusBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn" + (focusNowActive ? " is-on" : ""),
     attr: {
-      "aria-label": focusNowActive ? t("spiral.focus_now_on") : t("spiral.focus_now_off"),
+      "aria-label": focusNowActive ? t("spiral.focus_now_on") : t("spiral.focus_now_off_hint"),
       "aria-pressed": focusNowActive ? "true" : "false",
     },
   });
@@ -249,22 +257,13 @@ export function renderSpiralHeader({ root, view, plugin, file, date, dayKey, cfg
     focusBtn.setText("◎");
   }
   focusBtn.onclick = () => view.toggleFocusNow();
-
-  const collapseBtn = head.createEl("button", {
-    cls: "naut-playback naut-head-btn" + (cfg.spiralCollapsed ? " is-on" : ""),
-    attr: {
-      "aria-label": cfg.spiralCollapsed
-        ? t("spiral.expand_spiral_chart")
-        : t("spiral.collapse_spiral_chart_keeps_capacity"),
-    },
-  });
-  if (OB.setIcon) OB.setIcon(collapseBtn, cfg.spiralCollapsed ? "chevron-right" : "chevron-down");
-  else collapseBtn.setText(cfg.spiralCollapsed ? "▸" : "▾");
-  collapseBtn.onclick = () => {
-    cfg.spiralCollapsed = !cfg.spiralCollapsed;
-    plugin.saveSoon();
-    view.render({ force: true });
+  const onFocusContext = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    plugin.focusActiveTask?.(view);
   };
+  focusBtn.oncontextmenu = onFocusContext;
+  bindTouchContextMenu(focusBtn, onFocusContext);
 
   const exportBtn = head.createEl("button", {
     cls: "naut-playback naut-head-btn",

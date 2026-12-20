@@ -63,6 +63,41 @@
   font-variant-numeric: tabular-nums;
   color: var(--naut-text-faint);
 }
+.naut-row-focus-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--naut-text-muted);
+  opacity: 0;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: none;
+  transition: width .12s ease-out, opacity .12s ease-out, color .12s ease-out, background-color .12s ease-out;
+}
+.naut-row:hover .naut-row-focus-btn,
+.naut-row:focus-within .naut-row-focus-btn,
+.naut-row-focus-btn.is-active {
+  width: 18px;
+  opacity: 0.72;
+  pointer-events: auto;
+}
+.naut-row-focus-btn:hover,
+.naut-row-focus-btn.is-active {
+  opacity: 1;
+  color: var(--naut-task);
+  background: var(--naut-hover-bg);
+}
+.naut-row-focus-btn svg { width: 12px; height: 12px; flex: none; }
 
 /* 语义分化：历史「没做完」保留各自状态左色条与清晰正文，今日「排不下」右侧强调缺口时长 */
 .naut-row.is-unfinished {

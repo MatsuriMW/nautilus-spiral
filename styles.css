@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.13.7 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
+/* Nautilus Spiral 2.13.8 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
 /* src/styles/base/tokens.css */
 :where(.workspace-leaf-content[data-type=nautilus-spiral], .workspace-leaf-content[data-type=nautilus-spiral-review], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-bg: var(--background-primary, #ffffff);
@@ -1200,6 +1200,49 @@ button.naut-mini-btn:disabled,
   font-variant-numeric: tabular-nums;
   color: var(--naut-text-faint);
 }
+.naut-row-focus-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--naut-text-muted);
+  opacity: 0;
+  overflow: hidden;
+  cursor: pointer;
+  pointer-events: none;
+  transition:
+    width .12s ease-out,
+    opacity .12s ease-out,
+    color .12s ease-out,
+    background-color .12s ease-out;
+}
+.naut-row:hover .naut-row-focus-btn,
+.naut-row:focus-within .naut-row-focus-btn,
+.naut-row-focus-btn.is-active {
+  width: 18px;
+  opacity: 0.72;
+  pointer-events: auto;
+}
+.naut-row-focus-btn:hover,
+.naut-row-focus-btn.is-active {
+  opacity: 1;
+  color: var(--naut-task);
+  background: var(--naut-hover-bg);
+}
+.naut-row-focus-btn svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
 .naut-row.is-unfinished {
   border-left-color: var(--naut-tone, var(--naut-border));
   color: var(--naut-text);
@@ -2089,12 +2132,17 @@ button.naut-ai-hover-more {
   font-weight: 600;
 }
 .naut-burn {
-  display: inline-block;
-  margin-right: 2px;
-  font-size: .9em;
-  transform-origin: 50% 90%;
-  animation: naut-flicker 1.9s ease-in-out infinite;
+  display: inline-flex;
+  align-items: center;
+  color: var(--naut-text-muted);
+  opacity: 0.78;
+  vertical-align: -1px;
   cursor: help;
+}
+.naut-burn svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
 }
 .naut-cap-row {
   display: grid;
@@ -2127,8 +2175,8 @@ button.naut-ai-hover-more {
   gap: 3px;
 }
 .naut-cap-row.naut-cap-budget .naut-burn {
+  align-self: center;
   margin-right: 0;
-  font-size: .88em;
 }
 .naut-cap-ico {
   justify-self: center;
@@ -2552,6 +2600,14 @@ button.naut-ai-hover-more {
   cursor: pointer;
   user-select: none;
 }
+.naut-sec-fold {
+  cursor: pointer;
+  user-select: none;
+  transition: color .14s ease-out;
+}
+.naut-sec-fold:hover {
+  color: var(--naut-text);
+}
 .naut-rev-linkbtn {
   margin-top: 6px;
   padding: 3px 9px;
@@ -2734,6 +2790,31 @@ button.naut-ai-hover-more {
 }
 .naut-pomo.is-active .naut-pomo-btn {
   margin-left: auto;
+}
+.naut-pomo-row button.naut-pomo-focus-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--naut-text-muted);
+  cursor: pointer;
+  transition: color .12s ease-out, background-color .12s ease-out;
+}
+.naut-pomo-row button.naut-pomo-focus-btn:hover {
+  color: var(--naut-task);
+  background: var(--naut-hover-bg);
+}
+.naut-pomo-row button.naut-pomo-focus-btn svg {
+  width: 13px;
+  height: 13px;
 }
 .naut-pomo-prog {
   height: 3px;
@@ -7419,15 +7500,6 @@ button.naut-theme-card.is-on {
     stroke-dashoffset: 0;
   }
 }
-@keyframes naut-flicker {
-  30% {
-    transform: scale(1.1, 1.16) rotate(-3deg);
-  }
-  60% {
-    transform: scale(.96, 1.04) rotate(3deg);
-    opacity: .82;
-  }
-}
 @keyframes naut-prog-in {
   from {
     opacity: 0;
@@ -7639,7 +7711,7 @@ button.naut-theme-card.is-on {
 .naut-playing .naut-pomo-now-halo {
   animation: none;
 }
-body:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),
+body:not(.is-focused) :is(.naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),
 body:not(.is-focused) :is(.naut-row.is-doing, .naut-dayrev.is-live) .naut-time::before {
   animation-play-state: paused;
 }

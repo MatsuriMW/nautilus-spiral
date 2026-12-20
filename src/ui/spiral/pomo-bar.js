@@ -23,6 +23,19 @@ export function renderPomodoroBar({ root, view, plugin, dayKey, cfg }) {
       const lbl = top.createSpan({ cls: "naut-pomo-task" + (a.task ? "" : " is-static"), text: pomoLabel, attr: { title: pomoLabel } });
       if (a.task) lbl.onclick = () => plugin.openPomodoroTask(a.task);
     }
+    if (a.task) {
+      const focusBtn = top.createEl("button", {
+        cls: "naut-pomo-focus-btn",
+        attr: { type: "button", title: t("spiral.focus_pomo_task"), "aria-label": t("spiral.focus_pomo_task") },
+      });
+      if (OB.setIcon) {
+        OB.setIcon(focusBtn, "crosshair");
+        if (!focusBtn.querySelector?.("svg")) OB.setIcon(focusBtn, "target");
+      } else {
+        focusBtn.setText("◎");
+      }
+      focusBtn.onclick = () => plugin.focusActiveTask?.(view);
+    }
     const stopBtn = top.createEl("button", {
       cls: "naut-pomo-btn",
       text: t("spiral.stop"),

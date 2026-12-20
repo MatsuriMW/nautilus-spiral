@@ -684,8 +684,10 @@ export class SpiralView extends OB.ItemView {
           capRefs.planDemandEl.textContent = t("spiral.planned_tpl", { v0: dur(curC.demand) });
           capRefs.planStatusEl.className = curC.status.key === "remaining" ? "naut-cap-ok" : "naut-over-text";
           capRefs.planStatusEl.textContent = `${curC.status.label} ${dur(curC.status.value)}`;
-          capRefs.planLeftEl.className = `naut-left is-${curC.tone}`;
+          capRefs.planLeftEl.className = curC.status.key === "fragmented" ? "naut-left is-neutral" : `naut-left is-${curC.tone}`;
           capRefs.planLeftEl.textContent = t("spiral.free_tpl", { v0: curC.left });
+          if (curC.status.key === "fragmented") capRefs.planLeftEl.setAttribute?.("title", t("spiral.free_fragmented_tip_tpl", { v0: curC.left }));
+          else capRefs.planLeftEl.removeAttribute?.("title");
           capRefs.updateBudget?.(curC);
           if (svgCtl?.centerEl) svgCtl.centerEl.textContent = clock(curMin);
           if (svgCtl?.centerSubEl && dayRel === 0 && !(scene.reviewTrack.items?.length)) {

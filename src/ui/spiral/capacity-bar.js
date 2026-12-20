@@ -121,19 +121,40 @@ export function renderCapacitySection({
     cls: C.status.key === "remaining" ? "naut-cap-ok" : "naut-over-text",
     text: `${C.status.label} ${dur(C.status.value)}`,
   });
+  const mountBurnIcon = (parent) => {
+    const el = parent.createSpan({ cls: "naut-burn", attr: { "aria-hidden": "true" } });
+    const doc = el?.ownerDocument || (typeof document !== "undefined" ? document : null);
+    if (doc && typeof doc.createElementNS === "function" && typeof el.appendChild === "function") {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = doc.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.9");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      const p = doc.createElementNS(ns, "path");
+      p.setAttribute("d", "M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4");
+      svg.appendChild(p);
+      el.appendChild(svg);
+    }
+    return el;
+  };
+
   const planLeftEl = plan1.createSpan({
-    cls: `naut-left is-${C.tone}`,
+    cls: C.status.key === "fragmented" ? "naut-left is-neutral" : `naut-left is-${C.tone}`,
     text: t("spiral.free_tpl", { v0: C.left }),
+    attr: C.status.key === "fragmented" ? { title: t("spiral.free_fragmented_tip_tpl", { v0: C.left }) } : {},
   });
 
   let updateBudget = null;
   if (dayRel >= 0 || C.totalFixed > 0) {
     const budgetRow = row("naut-cap-budget", "", notes.join("\n"));
     const budgetAvailEl = budgetRow.createSpan({ cls: "naut-cap-budget-part" });
-    const budgetAvailFire = budgetRow.createSpan({ cls: "naut-burn", text: "🔥" });
+    const budgetAvailFire = mountBurnIcon(budgetRow);
     const budgetEventsWrap = C.totalFixed > 0 ? budgetRow.createSpan({ cls: "naut-cap-budget-events" }) : null;
     const budgetEventsEl = budgetEventsWrap ? budgetEventsWrap.createSpan({ cls: "naut-cap-budget-part" }) : null;
-    const budgetEventsFire = budgetEventsWrap ? budgetEventsWrap.createSpan({ cls: "naut-burn", text: "🔥" }) : null;
+    const budgetEventsFire = budgetEventsWrap ? mountBurnIcon(budgetEventsWrap) : null;
     updateBudget = (curC) => {
       budgetAvailEl.setText(t("spiral.budget_avail_tpl", { v0: dur(curC.available), v1: dur(curC.totalAvailable) }));
       budgetAvailFire.style.display = curC.burning === "available" ? "" : "none";

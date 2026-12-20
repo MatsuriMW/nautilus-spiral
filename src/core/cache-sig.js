@@ -53,6 +53,7 @@ export function pastDayRenderSig({ computeSig, cfg, aiDay, gameDay, deckCount, w
     cfg.showUnrecorded !== false,
     !!cfg.dayReviewFolded,
     !!cfg.reviewFolded,
+    cfg.foldedSections && Object.keys(cfg.foldedSections).length ? cfg.foldedSections : null,
     !!cfg.hideDoneOnSpiral,
     !!cfg.spiralCollapsed,
     !!cfg.spiralDepth25d,

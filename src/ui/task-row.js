@@ -155,6 +155,51 @@ export function createTaskRow(parent, spec = {}) {
     if (spec.aiBadge.onclick) badge.onclick = spec.aiBadge.onclick;
   }
 
+  if (spec.focusBtn) {
+    const fBtn = row.createEl("button", {
+      cls: `naut-row-focus-btn${spec.focusBtn.active ? " is-active" : ""}`,
+      attr: {
+        type: "button",
+        ...(spec.focusBtn.title ? { title: spec.focusBtn.title, "aria-label": spec.focusBtn.title } : {}),
+        ...(spec.focusBtn.active ? { "aria-pressed": "true" } : {}),
+      },
+    });
+    const doc = fBtn?.ownerDocument || (typeof document !== "undefined" ? document : null);
+    if (doc && typeof doc.createElementNS === "function" && typeof fBtn.appendChild === "function") {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = doc.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      const circle = doc.createElementNS(ns, "circle");
+      circle.setAttribute("cx", "12");
+      circle.setAttribute("cy", "12");
+      circle.setAttribute("r", "7");
+      svg.appendChild(circle);
+      for (const [x1, y1, x2, y2] of [[12, 2, 12, 6], [12, 18, 12, 22], [2, 12, 6, 12], [18, 12, 22, 12]]) {
+        const ln = doc.createElementNS(ns, "line");
+        ln.setAttribute("x1", String(x1));
+        ln.setAttribute("y1", String(y1));
+        ln.setAttribute("x2", String(x2));
+        ln.setAttribute("y2", String(y2));
+        svg.appendChild(ln);
+      }
+      fBtn.appendChild(svg);
+    } else {
+      fBtn.setText?.("◎");
+    }
+    if (spec.focusBtn.onclick) {
+      fBtn.onclick = (e) => {
+        e?.stopPropagation?.();
+        return spec.focusBtn.onclick(e);
+      };
+    }
+  }
+
   const durCls = spec.durCls ? `naut-dur ${spec.durCls}` : "naut-dur";
   const durEl = row.createSpan({
     cls: durCls,

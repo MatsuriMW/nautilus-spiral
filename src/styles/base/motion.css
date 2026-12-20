@@ -1,12 +1,11 @@
 /* ---------------- 动效、后台降耗、截图静止与无障碍减弱动态 ---------------- */
 
-/* 一直在动的只有三处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸；容量条上正在流逝的那一笔前面的小火苗 */
+/* 一直在动的只有两处：「现在」圆点往外散的一圈；正在做的那件（螺旋上从现在排起的那一段、列表里的小圆点）慢慢呼吸 */
 @keyframes naut-pulse { from { transform: scale(1); opacity: 0.32; } to { transform: scale(3.4); opacity: 0; } }
 @keyframes naut-breathe { 50% { opacity: 0.5; } }
 @keyframes naut-pomo-breathe { 50% { opacity: 0.72; } }
 @keyframes naut-dash-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -15; } }
 @keyframes naut-ai-flow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes naut-flicker { 30% { transform: scale(1.1, 1.16) rotate(-3deg); } 60% { transform: scale(.96, 1.04) rotate(3deg); opacity: .82; } }
 @keyframes naut-prog-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 @keyframes naut-st-grow { from { transform: scaleX(0); } }
 @keyframes naut-st-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--naut-task) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
@@ -64,7 +63,7 @@
 .naut-playing .naut-pomo-now-halo { animation: none; }
 
 /* Obsidian 不在前台时，一直循环的动画停在当前帧，切回来接着播（入场动画不停） */
-body:not(.is-focused) :is(.naut-burn, .naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),
+body:not(.is-focused) :is(.naut-now-halo, .naut-seg.naut-live, .naut-st-day-now, .status-bar-item.naut-status.is-forgotten, .naut-row.is-upnext.is-doing .naut-st-dot),
 body:not(.is-focused) :is(.naut-row.is-doing, .naut-dayrev.is-live) .naut-time::before { animation-play-state: paused; }
 body:not(.is-focused) .naut-enter .naut-seg.naut-live { animation-play-state: running, paused; }
 

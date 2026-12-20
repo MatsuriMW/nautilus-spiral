@@ -13,6 +13,12 @@ export function handleItemActivateClick(e, { item, view, plugin, file, dayKey, a
     view.advanceUpNextProgress(file, dayKey, item, e.altKey ? -pStep : pStep);
     return;
   }
+  if (!playing && e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && !item?.cal) {
+    e.preventDefault();
+    e.stopPropagation();
+    plugin.openItem(file, item, undefined, { splitRight: true });
+    return;
+  }
   plugin.openItem(file, item);
 }
 

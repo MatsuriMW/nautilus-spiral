@@ -31,7 +31,8 @@
 .naut-bar-over { background: var(--naut-prio); }
 .naut-left.is-positive { color: var(--naut-green); }
 .naut-left.is-warning { color: var(--naut-prio); font-weight: 600; }
-.naut-burn { display: inline-block; margin-right: 2px; font-size: .9em; transform-origin: 50% 90%; animation: naut-flicker 1.9s ease-in-out infinite; cursor: help; }
+.naut-burn { display: inline-flex; align-items: center; color: var(--naut-text-muted); opacity: 0.78; vertical-align: -1px; cursor: help; }
+.naut-burn svg { width: 12px; height: 12px; flex: none; }
 
 /* 进度条下面那几行：左边一格图标、文字从同一条线开始，数字等宽；细账在悬停提示里 */
 .naut-cap-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); align-items: baseline; margin-top: 3px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); cursor: help; }
@@ -39,7 +40,7 @@
 .naut-cap-row.naut-cap-budget { margin-top: 2px; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }
 .naut-cap-row.naut-cap-budget .naut-cap-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 3px; white-space: normal; }
 .naut-cap-budget-events { display: inline-flex; align-items: baseline; gap: 3px; }
-.naut-cap-row.naut-cap-budget .naut-burn { margin-right: 0; font-size: .88em; }
+.naut-cap-row.naut-cap-budget .naut-burn { align-self: center; margin-right: 0; }
 .naut-cap-ico { justify-self: center; font-size: .95em; line-height: 1; }
 .naut-cap-ico.naut-burn { margin-right: 0; }
 .naut-cap-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -133,6 +134,8 @@
 
 /* 列表里能折叠的小节标题、小字说明 */
 .naut-proj-head { cursor: pointer; user-select: none; }
+.naut-sec-fold { cursor: pointer; user-select: none; transition: color .14s ease-out; }
+.naut-sec-fold:hover { color: var(--naut-text); }
 .naut-rev-linkbtn { margin-top: 6px; padding: 3px 9px; font-size: var(--naut-font-xs); }
 
 /* 🤖 人机协作：近 7 天 */
@@ -171,6 +174,9 @@
 .naut-pomo-task.is-static { cursor: default; }
 .naut-pomo-task.is-static:hover { text-decoration: none; }
 .naut-pomo.is-active .naut-pomo-btn { margin-left: auto; }
+.naut-pomo-row button.naut-pomo-focus-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; min-height: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; box-shadow: none; color: var(--naut-text-muted); cursor: pointer; transition: color .12s ease-out, background-color .12s ease-out; }
+.naut-pomo-row button.naut-pomo-focus-btn:hover { color: var(--naut-task); background: var(--naut-hover-bg); }
+.naut-pomo-row button.naut-pomo-focus-btn svg { width: 13px; height: 13px; }
 .naut-pomo-prog { height: 3px; margin-top: 5px; border-radius: 2px; background: color-mix(in srgb, var(--naut-pomo) 16%, transparent); overflow: hidden; }
 .naut-pomo-fill { height: 100%; border-radius: 2px; background: var(--naut-pomo); transition: width .4s linear; }
 

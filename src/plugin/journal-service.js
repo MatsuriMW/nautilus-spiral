@@ -283,14 +283,14 @@ export async function resolveJournalMirrorLines(plugin, content, sourcePath = ""
   return { content: applied.content, mirrorMap: applied.mirrorMap, continuationOrigins, sig: [...mirrorSig, ...contSig].join("|") };
 }
 
-export function openSpiralItem(plugin, file, item, leaf) {
+export function openSpiralItem(plugin, file, item, leaf, opts) {
   if (item.cal && item.cal.url) plugin.host.openExternalUrl(item.cal.url);
   else if (item.cal && plugin.host.isMacDesktop()) plugin.host.openAppleCalendarApp();
   else if (item?.mirror?.path) {
     const mf = plugin.app.vault.getAbstractFileByPath(item.mirror.path);
-    if (isVaultFile(mf)) return plugin.openLine(mf, item.mirror.line, leaf);
-    return plugin.openLine(file, item.line, leaf);
-  } else return plugin.openLine(file, item.line, leaf);
+    if (isVaultFile(mf)) return plugin.openLine(mf, item.mirror.line, leaf, opts);
+    return plugin.openLine(file, item.line, leaf, opts);
+  } else return plugin.openLine(file, item.line, leaf, opts);
 }
 
 export async function readLiveJournalContent(plugin, file) {

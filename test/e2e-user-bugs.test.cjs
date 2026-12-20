@@ -923,15 +923,16 @@ function withStyleSheets(doc = {}) {
     moreBtns[0].onclick({ preventDefault() {}, stopPropagation() {} });
     const moreMenu = builtMenus.at(-1);
     const moreItems = moreMenu.items.filter((x) => !x.sep);
-    assert.equal(moreItems.length, 4, "header more menu exposes 4 items in order");
+    assert.equal(moreItems.length, 5, "header more menu exposes 5 items in order");
     assert.ok(moreItems[0].title.startsWith("自定义作息"), "item 1 is custom schedule");
     assert.ok(moreItems[0].submenu && moreItems[0].submenu.items.length >= 2, "custom schedule submenu populated");
     assert.equal(moreItems[1].title, "切换视觉方案", "item 2 is visual theme");
     assert.equal(moreItems[1].submenu.items.length, 4, "visual theme submenu lists all 4 themes");
-    assert.equal(moreItems[2].title, "回放一整天", "item 3 is playback");
-    assert.equal(moreItems[3].title, "2.5D 读图说明", "item 4 is 2.5D reading guide");
+    assert.equal(moreItems[2].title, "整理已办（Tidy）", "item 3 is tidy settled items");
+    assert.equal(moreItems[3].title, "回放一整天", "item 4 is playback");
+    assert.equal(moreItems[4].title, "2.5D 读图说明", "item 5 is 2.5D reading guide");
 
-    moreItems[3].cb();
+    moreItems[4].cb();
     const helpPopups = findByCls(headEl, "naut-head-help-pop");
     assert.equal(helpPopups.length, 1, "clicking 2.5D guide menu item opens help popover under .naut-head");
     view._headerHelpClose?.();

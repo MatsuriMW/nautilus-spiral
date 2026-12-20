@@ -2,19 +2,8 @@ import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import { DEFAULTS, REVIEW_VIEW_TYPE, VIEW_TYPE } from "../core/constants.js";
 import { getHooks } from "../core/hooks.js";
-import {
-  ganttOf,
-  kwChanges,
-  kwCue,
-  kwSnapshot,
-  mainOf,
-  openTasks,
-  parseJournal,
-} from "../core/journal.js";
-import {
-  isAiSubtreeTask,
-  upsertAutoClockLine,
-} from "../core/timing-rules.js";
+import { ganttOf, kwChanges, kwCue, kwSnapshot, mainOf, openTasks, parseJournal } from "../core/journal.js";
+import { isAiSubtreeTask, upsertAutoClockLine } from "../core/timing-rules.js";
 import { findBlockIdLine, inJournalDir, joinFolder, splitLines, trimSlash } from "../core/tokens.js";
 import { applyWork, fill, schedule } from "../core/schedule.js";
 import { resolveReviewInitialState } from "../core/review.js";
@@ -177,6 +166,7 @@ import {
   saveAiFileCacheSync,
 } from "./ai-cache.js";
 import { pollActiveGames, readGameLogStore, stopSteamLogWatcher } from "./game-cache.js";
+import { focusActiveTask, openLineInRightSplit, runJournalTidy, undoLastTidy } from "./tidy-controller.js";
 import {
   completePomodoroSession,
   ensurePomodoroState,
@@ -562,6 +552,8 @@ export default class NautilusSpiral extends OB.Plugin {
       { id: "ai-plan-skill", name: t("plugin.copy_ai_planner_skill"), run: () => this.copyAiPlannerSkill() },
       { id: "open", name: t("plugin.open_nautilus_spiral"), run: () => this.activate() },
       { id: "toggle-focus-now", name: t("plugin.toggle_focus_now"), run: async () => { await this.activate(false); await this.views()[0]?.toggleFocusNow?.(); } },
+      { id: "focus-active-task", name: t("plugin.focus_active_task"), run: () => this.focusActiveTask() },
+      { id: "tidy-journal", name: t("plugin.tidy_journal"), run: () => this.tidyJournal(this.views()[0]) },
       { id: "open-guide", name: t("plugin.open_nautilus_spiral_guide_example"), run: () => this.openWelcomeGuide() },
       ...(!hostManagesPluginUpdates(this.app) ? [
         { id: "check-update", name: t("plugin.check_for_updates"), run: () => this.checkForUpdates({ manual: true }) },
@@ -727,7 +719,10 @@ export default class NautilusSpiral extends OB.Plugin {
   prepareSpiralDay(file, date, opts) { return prepareSpiralDayData(this, file, date, opts); }
   async evaluateDay(opts) { return evaluateJournalDay(this, opts); }
   async resolveJournalMirrors(content, sourcePath = "") { return resolveJournalMirrorLines(this, content, sourcePath); }
-  openItem(file, item, leaf) { return openSpiralItem(this, file, item, leaf); }
+  openItem(file, item, leaf, opts) { return openSpiralItem(this, file, item, leaf, opts); }
+  tidyJournal(view, opts) { return runJournalTidy(this, view, opts); }
+  undoLastTidy(view) { return undoLastTidy(this, view); }
+  focusActiveTask(view) { return focusActiveTask(this, view); }
 
   // ---- DOING Limits & Notifications ----
 
@@ -1054,7 +1049,8 @@ export default class NautilusSpiral extends OB.Plugin {
 
   pruneLogs() { return pruneStoredLogs(this); }
 
-  async openLine(file, line, leaf) {
+  async openLine(file, line, leaf, opts) {
+    if (opts?.splitRight && !leaf) return openLineInRightSplit(this, file, line);
     const view = leaf?.view;
     if (view?.file === file && view?.getMode?.() === "source" && view.editor) {
       const pos = { line, ch: 0 };

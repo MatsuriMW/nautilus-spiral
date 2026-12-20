@@ -1,6 +1,7 @@
 import { isZh, t } from "../../i18n/index.js";
 import { AI_AGENTS } from "../../core/constants.js";
 import { aiHoverSession, aiAgentColor, aiAgentName, aiPick, dayAgentKeys, fmtTok } from "../../core/ai-core.js";
+import { canFocusItem } from "../../core/focus-now.js";
 import { canonKw, isCountedDoneTask, isReviewItem } from "../../core/journal.js";
 import { getPinnedTaskKeys, partitionPinnedRows } from "../../core/pinned-tasks.js";
 import { calibratedEstimate } from "../../core/review.js";
@@ -139,6 +140,19 @@ export function renderTaskSectionsInto({
         : null,
       dur: r.dur,
       durTip: r.tip,
+      focusBtn: !playing && !selKey && canFocusItem(r.item)
+        ? (() => {
+          const isFocused = Boolean(view.isItemFocused?.(r.item, dayKey));
+          const isEvent = r.item?.kind === "event";
+          return {
+            active: isFocused,
+            title: isEvent
+              ? (isFocused ? t("spiral.exit_event_focus") : t("spiral.focus_this_event"))
+              : (isFocused ? t("spiral.exit_task_focus") : t("spiral.focus_this_task")),
+            onclick: () => view.focusOnItem?.(r.item, dayKey),
+          };
+        })()
+        : null,
       onclick: selKey
         ? (e) => {
           e.preventDefault();
@@ -161,7 +175,7 @@ export function renderTaskSectionsInto({
         };
       }
     }
-    const touchFilter = (ev) => !ev.target?.closest?.(".naut-st-dot, .naut-ai-badge, .naut-sel-cb, button, a");
+    const touchFilter = (ev) => !ev.target?.closest?.(".naut-st-dot, .naut-ai-badge, .naut-sel-cb, .naut-row-focus-btn, button, a");
     if (selKey) {
       const h = (e) => openMultiSelectBatchMenu(view, e, file, dayKey, r.item, selectableItems);
       row.oncontextmenu = h;
@@ -186,9 +200,28 @@ export function renderTaskSectionsInto({
       bindTouchContextMenu(row, h, { filter: touchFilter });
     }
   };
-  const section = (title, rows) => {
+  const section = (title, rows, opts = {}) => {
     if (!rows.length) return;
-    placeInList(list.createDiv({ cls: "naut-sec", text: title }));
+    if (opts.foldKey) {
+      const folded = Boolean(plugin.settings?.foldedSections?.[opts.foldKey]);
+      const label = `${folded ? "▸ " : "▾ "}${title}${folded && opts.showCountWhenFolded !== false ? ` (${rows.length})` : ""}`;
+      const head = placeInList(list.createDiv({
+        cls: "naut-sec naut-sec-fold",
+        text: label,
+        attr: { title: t("spiral.section_fold_tip"), "aria-expanded": folded ? "false" : "true" },
+      }));
+      if (!playing) {
+        head.onclick = () => {
+          const map = (plugin.settings.foldedSections ||= {});
+          map[opts.foldKey] = !folded;
+          plugin.saveSoon();
+          view.render();
+        };
+      }
+      if (folded) return;
+    } else {
+      placeInList(list.createDiv({ cls: "naut-sec", text: title }));
+    }
     const timeLayoutCls = classifySectionTimeLayout(rows);
     const reserveGlyphSlot = sectionNeedsGlyphSlot(rows);
     for (const r of rows) renderRow(list, r, { placeFn: placeInList, timeLayoutCls, reserveGlyphSlot });
@@ -460,7 +493,7 @@ export function renderTaskSectionsInto({
   if (M.blocks.length) {
     section(t("spiral.mainline_1_tpl", { v0: M.done, v1: M.total, v2: Math.round((M.done / M.total) * 100) }), mainRows);
   }
-  section(t("config.fixed_events"), eventRows);
+  section(t("config.fixed_events"), eventRows, { foldKey: "events" });
   section(t("modals.up_next"), unpinnedUpNextRows);
   const overSummaryDur = movedFromOver
     ? unpinnedOverRows.reduce((n, r) => n + (r.item.overflow || 0), 0)
@@ -471,13 +504,13 @@ export function renderTaskSectionsInto({
       : t("spiral.won_t_fit_summary_tpl", { v0: dur(overSummaryDur), v1: unpinnedOverRows.length }),
     unpinnedOverRows,
   );
-  section(t("spiral.parked"), unpinnedParkedRows);
+  section(t("spiral.parked"), unpinnedParkedRows, { foldKey: "parked" });
   if (unpinnedContinuedRows.length) {
     const wall = unionMin(unpinnedContinuedRows.flatMap((r) => r.item.segs));
-    section(t("spiral.continuations") + " · " + dur(wall), unpinnedContinuedRows);
+    section(t("spiral.continuations") + " · " + dur(wall), unpinnedContinuedRows, { foldKey: "continued" });
   }
-  section(t("spiral.worked_on_moved_away"), orphanRows);
-  section(t("spiral.done_tpl", { v0: doneTasks.length }), doneRows);
+  section(t("spiral.worked_on_moved_away"), orphanRows, { foldKey: "orphans" });
+  section(t("spiral.done_tpl", { v0: doneTasks.length }), doneRows, { foldKey: "done", showCountWhenFolded: false });
 }
 
 export function renderAiSummary({ list, plugin, store, date, ai }) {

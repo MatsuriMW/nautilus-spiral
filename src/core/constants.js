@@ -100,6 +100,7 @@ export function createDefaults() {
     showDayReview: true,
     dayReviewFolded: true,
     reviewFolded: false,
+    foldedSections: {},
     statusBar: true,
     pomoMinutes: 45,
     forgottenMinutes: 120,

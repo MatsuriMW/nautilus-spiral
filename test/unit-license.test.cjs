@@ -400,8 +400,9 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(writes, 1);
 
     // Even if overview-cache.json gets created during the 1st open, reloading before 2nd open stays unstarted
-    const sixteenDaysAgo = Date.now() - 16 * 86400000;
-    stats.set(plugin.overviewCachePath, { ctime: sixteenDaysAgo, mtime: sixteenDaysAgo });
+    const gateMs = lic.parseYmdUtcMs(lic.PRO_GATE_START_DATE);
+    const previewArtifactMs = gateMs - 16 * 86400000;
+    stats.set(plugin.overviewCachePath, { ctime: previewArtifactMs, mtime: previewArtifactMs });
     const sReload = await svc.initProLicense(plugin);
     assert.equal(sReload.trial.started, false);
     assert.equal(sReload.reviewOpens, 1);
@@ -424,7 +425,6 @@ const { ROOT_DIR } = require("./helpers.cjs");
     // and applies PRO_GATE_START_DATE grandfathering for preview-era artifacts.
     assert.equal(lic.PRO_ENFORCE_LOCK, true);
     assert.equal(lic.PRO_GATE_START_DATE, "2026-12-04");
-    const gateMs = lic.parseYmdUtcMs(lic.PRO_GATE_START_DATE);
     files.delete(plugin.proLicensePath);
     const sReset = await svc.initProLicense(plugin, { nowMs: gateMs + 1000 });
     assert.equal(sReset.hasRecord, false);
@@ -439,7 +439,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
     const expectedLive = lic.computeTrialStatus({
       trialStart: null,
       hasRecord: false,
-      earliestArtifactMs: sixteenDaysAgo,
+      earliestArtifactMs: previewArtifactMs,
       gateStartDate: lic.PRO_GATE_START_DATE,
       nowMs: liveNowMs,
     });
@@ -451,7 +451,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
     const tLocked = lic.computeTrialStatus({
       trialStart: null,
       hasRecord: false,
-      earliestArtifactMs: sixteenDaysAgo,
+      earliestArtifactMs: previewArtifactMs,
       nowMs: gateMs + 14 * 86400000,
     });
     const gated = lic.evaluateProAccess(null, tLocked, { scope: "review" });
