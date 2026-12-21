@@ -55,8 +55,8 @@ export function getParsedSpiralJournal(plugin, path, content, cfg = plugin.setti
 /**
  * Build items, calendar overlays, settled work segments, and scheduled plan for one day.
  */
-export function prepareSpiralDayData(plugin, file, date, { aiDay = null, content, mirrorMap, continuationOrigins = null, dayKey, realNow, realRel, now, dayRel, bounds, playing = false, cfgOverride = null }) {
-  const cfg = cfgOverride || plugin.settings;
+export function prepareSpiralDayData(plugin, file, date, { aiDay = null, content, mirrorMap, continuationOrigins = null, dayKey, realNow, realRel, now, dayRel, bounds, playing = false }) {
+  const cfg = plugin.settings;
   const parsed = getParsedSpiralJournal(plugin, file.path, content, cfg);
   const items = parsed.items.map((item) => {
     const mirror = mirrorMap.get(item.line);

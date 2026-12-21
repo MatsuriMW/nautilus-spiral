@@ -1135,21 +1135,21 @@ const { DEFAULTS } = C;
       assert.ok(rowTexts.some((t) => t.includes('吃午饭') && t.includes('13:12')), `untimed done row keeps doneTimes clockDay: ${rowTexts}`);
     }
 
-    // 6d2. toggleFocusNow & render follow system calendar date + clock (00:00-24:00) even when dayCutoff=8
+    // 6d2. toggleFocusNow & render follow logical today() + dayCutoff after midnight instead of jumping to empty next-day journal
     {
       const { Plugin: Pf, core: Cf, OB: OBf } = loadBuiltBundle(DEFAULT_SOURCE, {
         lang: 'zh',
-        defaultDate: new Date(2026, 11, 16, 5, 42, 0),
-        fixedHHmm: '05:42',
+        defaultDate: new Date(2026, 11, 22, 3, 48, 0),
+        fixedHHmm: '03:48',
         extraGlobals: { document: fakeDoc, window: fakeWin, AbortController, performance },
       });
       const filesMap = new Map([
-        ['日记/2026_12_15.md', new OBf.TFile('日记/2026_12_15.md')],
-        ['日记/2026_12_16.md', new OBf.TFile('日记/2026_12_16.md')],
+        ['日记/2026_12_21.md', new OBf.TFile('日记/2026_12_21.md')],
+        ['日记/2026_12_22.md', new OBf.TFile('日记/2026_12_22.md')],
       ]);
       const textsMap = new Map([
-        ['日记/2026_12_15.md', '- TOREVIEW 🤖 05:14-05:45 昨天凌晨旧任务\n'],
-        ['日记/2026_12_16.md', '- DONE 05:30-05:50 今天凌晨任务\n'],
+        ['日记/2026_12_21.md', '- DOING 🤖 03:17-03:49 当前凌晨任务\n- TOREVIEW 🤖 02:19-03:48 另一凌晨任务\n- PAUSED 🤖 04:09-04:52 昨天早上任务\n'],
+        ['日记/2026_12_22.md', '---\njournal: 每日\n---\n'],
       ]);
       const pf = Object.create(Pf.prototype);
       pf.settings = {
@@ -1157,8 +1157,8 @@ const { DEFAULTS } = C;
         folder: '日记',
         format: 'YYYY_MM_DD',
         dayStart: 8,
-        dayEnd: 32,
-        dayCutoff: 8,
+        dayEnd: 28,
+        dayCutoff: 4,
         spiralFocusNow: false,
         spiralDepth25d: false,
         showAi: true,
@@ -1179,13 +1179,13 @@ const { DEFAULTS } = C;
       pf.gameDayData = async () => [];
       pf.aiUsage = async () => ({
         days: {
-          '2026_12_15': {
+          '2026_12_21': {
             _fromDeck: true,
-            segs: [[840, 900], [318, 343]],
-            wall: 85,
+            segs: [[213, 226]],
+            wall: 13,
             out: 500,
-            by: { antigravity: { segs: [[840, 900], [318, 343]], wall: 85, out: 500 } },
-            list: [{ sid: 'live-early-sid', agent: 'antigravity', segs: [[318, 343]], out: 500, title: '当前凌晨会话' }],
+            by: { antigravity: { segs: [[213, 226]], wall: 13, out: 500 } },
+            list: [{ sid: 'live-early-sid', agent: 'antigravity', segs: [[213, 226]], out: 500, title: '当前凌晨会话' }],
           },
         },
         agents: {},
@@ -1201,7 +1201,7 @@ const { DEFAULTS } = C;
         workspace: { getLeavesOfType: () => [], iterateAllLeaves: () => {} },
       };
       pf.readLiveContent = async (f) => textsMap.get(f.path) || '';
-      pf.today = () => OBf.moment('2026-12-15');
+      pf.today = () => OBf.moment('2026-12-21');
       pf.journalPath = (d) => `日记/${d.format('YYYY_MM_DD')}.md`;
       pf.deckJournalBindings = () => new Map();
       pf.autoKeys = () => new Set();
@@ -1215,18 +1215,27 @@ const { DEFAULTS } = C;
       view.containerEl = { children: [null, root] };
       view._clearPomoTimer = () => {};
       view._hideDotTip = () => {};
+      view.renderAi = () => {};
       view._taskPriority = Cf.taskPriority;
 
-      assert.equal(view._calendarTodayOffset(), 1, 'at 05:42 with dayCutoff=8, calendar today is offset +1 from logical today');
       await view.toggleFocusNow();
-      assert.equal(view.offset, 1, 'toggleFocusNow jumps to system calendar today (2026_12_16), not yesterday');
-      assert.equal(view.date().format('YYYY_MM_DD'), '2026_12_16');
-      assert.equal(view._lastFocusModel.now, 5 * 60 + 42);
-      assert.equal(view._lastFocusModel.windowLabel, '05:27 – 06:27 · 此刻 1h');
+      assert.equal(view.offset, 0, 'toggleFocusNow stays on logical today (2026_12_21) before dayCutoff');
+      assert.equal(view.date().format('YYYY_MM_DD'), '2026_12_21');
+      assert.equal(view._lastFocusModel.now, 27 * 60 + 48);
+      assert.equal(view._lastFocusModel.windowLabel, '03:33 – 04:33 · 此刻 1h');
       const focusCards = view._lastFocusModel.cards || [];
-      assert.ok(focusCards.some((c) => c.title.includes('今天凌晨任务')), 'includes today calendar 05:30-05:50 task');
-      assert.ok(!focusCards.some((c) => c.title.includes('昨天凌晨旧任务')), 'excludes yesterday 2026_12_15 early-morning task');
-      assert.ok(view._lastFocusModel.agentRails?.some((a) => Math.round(a.start) === 318 && Math.round(a.end) === 343), 'slices live post-midnight AI arc into 05:18-05:43');
+      assert.ok(focusCards.some((c) => c.title.includes('当前凌晨任务')), 'includes active post-midnight task from logical today');
+      assert.ok(focusCards.some((c) => c.title.includes('另一凌晨任务')), 'includes second post-midnight task from logical today');
+      assert.ok(!focusCards.some((c) => c.title.includes('昨天早上任务')), 'excludes earlier 04:09-04:52 morning task');
+      assert.ok(view._lastFocusModel.agentRails?.some((a) => Math.round(a.start) === 1653 && Math.round(a.end) === 1666), 'projects post-midnight AI arc into 1653..1666');
+
+      view.offset = 1;
+      await view.toggleFocusNow();
+      assert.equal(view.offset, 0, 'toggleFocusNow from another day returns to logical today offset 0');
+      assert.equal(pf.settings.spiralFocusNow, true, 'spiralFocusNow stays enabled when returning from another day');
+
+      await view.toggleFocusNow();
+      assert.equal(pf.settings.spiralFocusNow, false, 'second toggleFocusNow on offset 0 exits focus mode');
     }
 
     // 6e. renderSpiralSvg caches view.resolveTaskSessions per unique seg.item across all 2.5D slices

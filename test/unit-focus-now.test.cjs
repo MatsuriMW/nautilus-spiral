@@ -49,7 +49,7 @@ registerHooks({
 globalThis.__nautRecordedMenus = recordedMenus;
 
 (async () => {
-  const [i18nMod, timeMod, sceneMod, focusMod, morphMod, focusViewMod, menusMod, pinnedMod, aiCoreMod] = await Promise.all([
+  const [i18nMod, timeMod, sceneMod, focusMod, morphMod, focusViewMod, menusMod, pinnedMod] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/time.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-scene.js")).href),
@@ -58,7 +58,6 @@ globalThis.__nautRecordedMenus = recordedMenus;
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/focus/view.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/spiral/menus.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/pinned-tasks.js")).href),
-    import(pathToFileURL(path.join(ROOT_DIR, "src/core/ai-core.js")).href),
   ]);
 
   i18nMod.setLocale("zh");
@@ -858,39 +857,24 @@ globalThis.__nautRecordedMenus = recordedMenus;
     assert.equal(part.continuedRows.length, 0);
   }
 
-  // sliceCalendarDayAi extracts post-midnight AI segments (>=1440) back into calendar 00:00..24:00, and task focus formats >=1440 with 次日
+  // Post-midnight Focus Now (depth25d=true) renders logical-day segments & offStrips, and task focus formats >=1440 with 次日
   {
-    const sliced = aiCoreMod.sliceCalendarDayAi({
-      "2026_12_15": {
-        _fromDeck: true,
-        deckBlockKeys: { "s-late": "blk-late" },
-        crossDaySids: { "s-late": "shortlate1" },
-        segs: [[840, 900], [318, 343]],
-        wall: 85,
-        out: 1000,
-        by: { antigravity: { segs: [[840, 900], [318, 343]], wall: 85, out: 1000 } },
-        list: [
-          { sid: "s-prev-afternoon", agent: "antigravity", segs: [[840, 900]], out: 400 },
-          { sid: "s-late", agent: "antigravity", segs: [[318, 343]], out: 600 },
-        ],
-        pulses: [[840, 200, 1], [315, 500, 2]],
-      },
-    }, {
-      calendarDayKey: "2026_12_16",
-      prevDayKey: "2026_12_15",
-      cfg: { ...cfg, dayStart: 8, dayEnd: 32, dayCutoff: 8 },
-    });
-    assert.ok(sliced);
-    assert.deepEqual(sliced.segs, [[318, 343]]);
-    assert.equal(sliced.wall, 25);
-    assert.deepEqual(sliced.by.antigravity.segs, [[318, 343]]);
-    assert.equal(sliced.list.length, 1);
-    assert.equal(sliced.list[0].sid, "s-late");
-    assert.deepEqual(sliced.list[0].segs, [[318, 343]]);
-    assert.deepEqual(sliced.pulses, [[315, 500, 2]]);
-    assert.equal(sliced._fromDeck, true);
-    assert.equal(sliced.deckBlockKeys["s-late"], "blk-late");
-    assert.equal(sliced.crossDaySids["s-late"], "shortlate1");
+    const nowLate = 27 * 60 + 48;
+    const pmCfg = { ...cfg, dayStart: 8, dayEnd: 28, dayCutoff: 4, spiralDepth25d: true };
+    const pmBounds = { start: 8 * 60, end: 28 * 60 };
+    const pmItem = { kind: "task", state: "open", doing: true, line: 0, label: "当前凌晨任务", segs: [[1637, 1669]], segments: [[1637, 1669]], worked: [[1637, 1669]], workedN: 1, dur: 32, explicitDur: true };
+    const pmPlan = { queue: [pmItem], suspended: [], free: [] };
+    const pmScene = buildSpiralScene({ dayKey: "2026_12_21", items: [pmItem], plan: pmPlan, cfg: pmCfg, bounds: pmBounds, now: nowLate, dayRel: 0 });
+    const pmModel = buildFocusNowModel({ scene: pmScene, items: [pmItem], plan: pmPlan, now: nowLate, dayRel: 0, depth25d: true });
+    assert.equal(pmModel.winStart, 1653);
+    assert.equal(pmModel.winEnd, 1713);
+    assert.equal(pmModel.windowLabel, "03:33 – 04:33 · 此刻 1h");
+    assert.equal(pmModel.nowMarker?.clockText, "03:48");
+    assert.ok(pmModel.segments.some((s) => s.item === pmItem && s.slices?.length > 0), "post-midnight worked segment is extruded in 2.5D");
+    assert.ok(pmModel.cards.some((c) => c.title.includes("当前凌晨任务")), "post-midnight task appears in focus cards");
+    assert.equal(pmModel.offStrips.length, 1, "future tail beyond dayEnd 28:00 renders offStrip");
+    const expectedOffX = pmModel.leftX + ((1680 - pmModel.winStart) / pmModel.winSpan) * (pmModel.rightX - pmModel.leftX);
+    assert.ok(Math.abs(pmModel.offStrips[0].x - expectedOffX) < 0.1, `offStrip starts at dayEnd 1680 (got ${pmModel.offStrips[0].x} vs ${expectedOffX})`);
 
     const lateItem = { kind: "task", state: "open", line: 0, label: "凌晨收尾", segs: [[1750, 1780]], segments: [[1750, 1780]], dur: 30, explicitDur: true };
     const lateBounds = { start: 8 * 60, end: 32 * 60 };
