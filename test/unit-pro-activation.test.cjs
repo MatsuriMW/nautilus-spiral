@@ -236,7 +236,7 @@ const assert = require("node:assert/strict");
     const trialProtectedPlugin = {
       _proState: {
         key: "",
-        trialStart: baseMs,
+        trialStart: Date.now() - 2 * 86_400_000,
         reviewOpens: 2,
         hasRecord: true,
         grant: null,

@@ -1,7 +1,7 @@
 import * as OB from "obsidian";
 import { getLocale, t } from "../../i18n/index.js";
 import { VIEW_TYPE } from "../../core/constants.js";
-import { aiFor, projectAiDay, sliceCalendarDayAi } from "../../core/ai-core.js";
+import { aiFor, projectAiDay } from "../../core/ai-core.js";
 import { pastDayComputeSig, pastDayRenderSig, spiralViewRenderSig } from "../../core/cache-sig.js";
 import { deckCrossDaySig } from "../../core/deck-work.js";
 import { goalUnder, linkUnder, statusCls } from "../../core/journal.js";
@@ -63,18 +63,7 @@ export class SpiralView extends OB.ItemView {
       isActive: () => !(this.plugin.settings.showSpiralLabels === "off" && !this.plugin.settings.spiralFocusNow && !this._focusTaskTarget),
       shouldFire: (w, prevW) => Math.round(w / 24) !== Math.round(prevW / 24) || (w >= 540) !== (prevW >= 540),
     });
-    if (this.plugin.settings.spiralFocusNow && this._isFocusAllowed()) {
-      this.offset = this._calendarTodayOffset();
-    }
     await this.render();
-  }
-
-  _calendarTodayOffset() {
-    const sysToday = OB.moment?.()?.startOf?.("day");
-    const logToday = this.plugin?.today?.();
-    if (!sysToday || !logToday || typeof sysToday.diff !== "function") return 0;
-    const d = Math.round(sysToday.diff(logToday, "days"));
-    return Number.isFinite(d) ? d : 0;
   }
 
   go(n) {
@@ -181,13 +170,12 @@ export class SpiralView extends OB.ItemView {
   toggleFocusNow() {
     if (this._isFocusAllowed() && this._focusTaskTarget) return this.exitFocus();
     const cfg = this.plugin.settings;
-    const calOff = this._calendarTodayOffset();
-    if (this.offset === calOff && cfg.spiralFocusNow && this._isFocusAllowed()) {
+    if (this.offset === 0 && cfg.spiralFocusNow && this._isFocusAllowed()) {
       queueFocusMorphTransition(this, "exit", this._lastFocusModel);
       return this._commitFocus({ focusNow: false });
     }
     return this._withProGate("_togglingFocus", PRO_SCOPES.FOCUS_VIEW, () => {
-      if (this.offset !== calOff) { this._pendingFocusMorph = null; this.offset = calOff; }
+      if (this.offset !== 0) { this._pendingFocusMorph = null; this.offset = 0; }
       else queueFocusMorphTransition(this, "enter", null);
       return this._commitFocus({ focusNow: true, target: null });
     });
@@ -314,58 +302,44 @@ export class SpiralView extends OB.ItemView {
     const wideLabels = labelPolicy.show;
     const allow25d = this._is25dEffective(cfg);
     const allowFocus = this._isFocusAllowed();
-    const calTodayOff = this._calendarTodayOffset();
-    const isCalendarToday = this.offset === calTodayOff;
     const effectiveFocusNow = allowFocus && Boolean(cfg.spiralFocusNow);
     const renderCfg = (allow25d === Boolean(cfg.spiralDepth25d) && effectiveFocusNow === Boolean(cfg.spiralFocusNow))
       ? cfg
       : { ...cfg, spiralDepth25d: allow25d, spiralFocusNow: effectiveFocusNow };
     const hasTaskTarget = Boolean(allowFocus && this._focusTaskTarget && (!this._focusTaskTarget.dayKey || this._focusTaskTarget.dayKey === dayKey) && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral);
-    const focusNowCfgActive = effectiveFocusNow && isCalendarToday && !hasTaskTarget && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral;
-    const useCalendarFocusClock = Boolean(focusNowCfgActive && calTodayOff !== 0);
-    const effectiveRel = useCalendarFocusClock ? 0 : realRel;
-    const effDayCfg = useCalendarFocusClock
-      ? { ...renderCfg, dayCutoff: 0, dayStart: Math.min(Number(renderCfg.dayStart) || 7, 23), dayEnd: 24 }
-      : renderCfg;
-    const prevCalKey = useCalendarFocusClock ? date.clone().subtract(1, "days").format(cfg.format) : "";
-    const ai = useCalendarFocusClock
-      ? sliceCalendarDayAi(aiStore?.days, { calendarDayKey: dayKey, prevDayKey: prevCalKey, cfg })
-      : projectAiDay(aiDayRaw, cfg);
-    const effectiveAiRaw = useCalendarFocusClock ? ai : aiDayRaw;
+    const focusNowCfgActive = effectiveFocusNow && realRel === 0 && !hasTaskTarget && !playing && !cfg.spiralCollapsed && !this._forceFullSpiral;
+    const ai = projectAiDay(aiDayRaw, cfg);
     const nowM = OB.moment();
-    const realNow = useCalendarFocusClock
-      ? (nowM.hours() * 60 + nowM.minutes())
-      : normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
+    const realNow = normalize(nowM.hours() * 60 + nowM.minutes(), cfg);
     const agentDeck = this.plugin.agentDeck();
-    const rv = cfg.showReview !== false && effectiveRel >= 0 && !playing ? this.plugin.reviewData() : null;
+    const rv = cfg.showReview !== false && realRel >= 0 && !playing ? this.plugin.reviewData() : null;
     const computeSig = effContent != null
-      ? pastDayComputeSig({ dayKey, content: effContent, cfg: effDayCfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + deckCrossDaySig(ai) })
+      ? pastDayComputeSig({ dayKey, content: effContent, cfg, cal: calSnap, mirrorSig: (mirrored?.sig || "") + deckCrossDaySig(ai) })
       : null;
     const pinnedKeys = getPinnedTaskKeys(cfg.pinnedTasks, dayKey);
     const checkinVisible = isScheduleCheckinVisible(cfg);
     const pastRenderKey = isPastStatic && computeSig != null && !hasTaskTarget && !focusNowCfgActive && !checkinVisible
       ? pastDayRenderSig({
-        computeSig, cfg: effDayCfg, aiDay: aiDayRaw, gameDay: gameDayRaw,
+        computeSig, cfg: renderCfg, aiDay: aiDayRaw, gameDay: gameDayRaw,
         deckCount: deckBindings ? deckBindings.size : 0, wideLabels,
         labelWidthBucket: wideLabels ? Math.round(containerW / 24) : 0, pinnedKeys,
       })
       : null;
     const widthBucket = (wideLabels || hasTaskTarget || focusNowCfgActive) ? Math.round(containerW / 24) : 0;
-    const pomoDayKey = useCalendarFocusClock ? this.plugin.today().format(cfg.format) : dayKey;
-    const pomoSig = effectiveRel === 0 ? [
-      cfg.pomodoro?.preset || "", cfg.pomodoro?.customMinutes || 0, (cfg.pomodoroHistory?.[pomoDayKey] || []).length,
+    const pomoSig = realRel === 0 ? [
+      cfg.pomodoro?.preset || "", cfg.pomodoro?.customMinutes || 0, (cfg.pomodoroHistory?.[dayKey] || []).length,
       cfg.pomodoro?.active ? [cfg.pomodoro.active.id, cfg.pomodoro.active.start, cfg.pomodoro.active.dur, cfg.pomodoro.active.dayKey, cfg.pomodoro.active.label || "", cfg.pomodoro.active.task?.label || "", cfg.pomodoro.active.task?.blockId || "", cfg.pomodoro.active.task?.line ?? -1] : null,
     ] : null;
     const focusSig = [
-      Boolean(this._focusShowRest), Boolean(this._forceFullSpiral), useCalendarFocusClock,
+      Boolean(this._focusShowRest), Boolean(this._forceFullSpiral),
       hasTaskTarget ? [this._focusTaskTarget.key || "", this._focusTaskTarget.line ?? -1, this._focusTaskTarget.label || "", this._focusTaskTarget.dayKey || ""] : null,
     ];
     const rvSig = rv ? [rv.due ?? rv.comparedCount ?? 0, rv.done ?? rv.totalCount ?? 0, rv.total ?? rv.varianceMinutes ?? 0, rv.segs?.length || 0, rv.items?.length || 0] : null;
     const renderKey = !playing ? spiralViewRenderSig({
-      dayKey, realRel: effectiveRel, filePath: file?.path || "", hasFile, computeSig, cfg: effDayCfg,
-      aiDay: effectiveAiRaw, aiLiveSig: buildLiveAiSig({ realRel: effectiveRel, playing, aiDayRaw: effectiveAiRaw, deckBindings, agentDeck, plugin: this.plugin }),
+      dayKey, realRel, filePath: file?.path || "", hasFile, computeSig, cfg: renderCfg,
+      aiDay: aiDayRaw, aiLiveSig: buildLiveAiSig({ realRel, playing, aiDayRaw, deckBindings, agentDeck, plugin: this.plugin }),
       gameDay: gameDayRaw, deckCount: deckBindings ? deckBindings.size : 0, hasDeck: Boolean(agentDeck),
-      wideLabels, widthBucket, pinnedKeys, nowMin: effectiveRel === 0 ? realNow : null,
+      wideLabels, widthBucket, pinnedKeys, nowMin: realRel === 0 ? realNow : null,
       pomoSig, focusSig, rvSig, holdCount: this._upNextHold?.get(dayKey)?.size || 0,
       debugLabels: Boolean(this.plugin.debugSpiralLabels), scheduleCheckinVisible: checkinVisible, locale: getLocale(),
     }) : null;
@@ -401,12 +375,12 @@ export class SpiralView extends OB.ItemView {
     root.removeClass("naut-has-hot");
 
     const focusNowActive = hasTaskTarget || focusNowCfgActive;
-    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg: effDayCfg, labelPolicy, playing, depth25dActive: allow25d, focusNowActive });
+    const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d, focusNowActive });
     if (hdr.missingFile) return;
 
     const now = playing ? this._play : realNow;
-    const dayRel = playing ? 0 : effectiveRel;
-    const bounds = resolveDayBounds(effDayCfg, dayKey).bounds;
+    const dayRel = playing ? 0 : realRel;
+    const bounds = resolveDayBounds(cfg, dayKey).bounds;
     let items, M, cal, orphans, plan;
     const cachedDay = isPastStatic && !force && computeSig != null ? this.plugin.pastDayCache?.get(dayKey) : null;
     if (cachedDay && cachedDay.sig === computeSig) {
@@ -419,14 +393,13 @@ export class SpiralView extends OB.ItemView {
         continuationOrigins,
         dayKey,
         realNow,
-        realRel: effectiveRel,
+        realRel,
         now,
         dayRel,
         bounds,
         playing,
-        cfgOverride: useCalendarFocusClock ? effDayCfg : null,
       }));
-      if (isPastStatic && !useCalendarFocusClock && computeSig != null && this.plugin.pastDayCache) {
+      if (isPastStatic && computeSig != null && this.plugin.pastDayCache) {
         this.plugin.pastDayCache.delete(dayKey);
         this.plugin.pastDayCache.set(dayKey, { sig: computeSig, items, M, cal, orphans, plan });
         if (this.plugin.pastDayCache.size > 60) {
@@ -498,7 +471,7 @@ export class SpiralView extends OB.ItemView {
     const effectiveFocusActive = Boolean(focusItem) || focusNowCfgActive;
 
     const capSlot = effectiveFocusActive ? null : root.createDiv();
-    const pomoSlot = effectiveRel === 0 && (cfg.showPomodoro !== false || Boolean(cfg.pomodoro?.active)) ? root.createDiv() : null;
+    const pomoSlot = realRel === 0 && (cfg.showPomodoro !== false || Boolean(cfg.pomodoro?.active)) ? root.createDiv() : null;
     const svgHost = cfg.spiralCollapsed || effectiveFocusActive
       ? null
       : prepareSvgHost({ root, showLabels: !playing && wideLabels, depth25d: allow25d });
@@ -515,14 +488,14 @@ export class SpiralView extends OB.ItemView {
       items,
       orphans,
       plan,
-      cfg: effDayCfg,
+      cfg: renderCfg,
       bounds,
       now,
       dayRel,
       playing,
       aiDay: ai,
-      aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, effDayCfg, this.plugin?.agentDeckBridge) : null,
-      notePulses: allow25d ? collectDayNotePulses(this.app, dayKey, effDayCfg) : [],
+      aiPulses: allow25d ? collectDeckAiPulses(agentDeck, ai, dayKey, cfg, this.plugin?.agentDeckBridge) : null,
+      notePulses: allow25d ? collectDayNotePulses(this.app, dayKey, cfg) : [],
       cam25d: allow25d ? (this._spiral25dCam || null) : null,
       agentCatalog: catalog,
       gameDay: games,
@@ -533,7 +506,6 @@ export class SpiralView extends OB.ItemView {
       debugSpiralLabels: this.plugin.debugSpiralLabels,
       focusOnly: effectiveFocusActive,
       measureLabels: svgHost?.measureLabels || null,
-      pomoDayKey,
     });
     if (!effectiveFocusActive) this._lastSpiralScene = scene;
 
@@ -541,9 +513,9 @@ export class SpiralView extends OB.ItemView {
     const pendingMorph = this._pendingFocusMorph;
     this._pendingFocusMorph = null;
 
-    const capCommon = { plugin: this.plugin, file, date, cfg: effDayCfg, cap: scene.capacity, rawGaps: scene.rawGaps, items, orphans, plan, effContent, M, cal, games, bounds, now, dayRel, rv };
+    const capCommon = { plugin: this.plugin, file, date, cfg, cap: scene.capacity, rawGaps: scene.rawGaps, items, orphans, plan, effContent, M, cal, games, bounds, now, dayRel, rv };
     if (effectiveFocusActive) {
-      if (pomoSlot) renderPomodoroBar({ root: pomoSlot, view: this, plugin: this.plugin, dayKey: pomoDayKey, cfg: effDayCfg });
+      if (pomoSlot) renderPomodoroBar({ root: pomoSlot, view: this, plugin: this.plugin, dayKey, cfg });
       const aiSessions = focusItem ? this.resolveTaskSessions(focusItem) : [];
       const focusGoal = focusItem && !focusItem.continuationSid && focusItem.line != null ? goalUnder(journalLines, focusItem.line) : "";
       const focusModel = buildFocusNowModel({ scene, items, plan, now, dayRel, depth25d: allow25d, deckStateOf, focusItem, aiSessions, containerW, focusGoal, autoKeys });
@@ -580,7 +552,7 @@ export class SpiralView extends OB.ItemView {
 
     const capRefs = effectiveFocusActive ? null : renderCapacitySection({ root: capSlot, ...capCommon });
 
-    if (pomoSlot && !effectiveFocusActive) renderPomodoroBar({ root: pomoSlot, view: this, plugin: this.plugin, dayKey: pomoDayKey, cfg: effDayCfg });
+    if (pomoSlot && !effectiveFocusActive) renderPomodoroBar({ root: pomoSlot, view: this, plugin: this.plugin, dayKey, cfg });
 
     let svgCtl = null;
     if (svgHost) {
