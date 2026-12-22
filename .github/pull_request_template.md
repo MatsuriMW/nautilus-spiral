@@ -5,7 +5,7 @@
 
 ## Redline Checklist (`CONTRIBUTING.md`)
 
-- [ ] 仅修改 `src/` 源码（不手改生成的 `main.js` 或 `styles.css`）
+- [ ] 未手改生成的 `main.js` 或 `styles.css`（允许包含必要的测试、配套文件与构建重生成的产物）
 - [ ] `src/core/`、`src/i18n/`、`src/protocol/` 零 Obsidian / DOM / Node 依赖，且零循环依赖
 - [ ] `src/i18n/zh.js` 与 `src/i18n/en.js` 键名与占位符 100% 对等
 - [ ] 与 Agent Deck 共存时对 `autoKeys` / `🤖` 任务保持只读（不写人工计时或 `- ⏱`）
@@ -15,7 +15,7 @@
 
 ## Verification
 
-- [ ] `npm run lint && npm run typecheck && npm run build && npm run check:release && npm run check:public && npm test`
+- [ ] `npm run lint && npm run typecheck && npm run build && git diff --exit-code -- main.js styles.css && npm run check:release && npm run check:public && npm test`
 
 ## Uncovered / Manual Verification Notes
 
