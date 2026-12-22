@@ -8,3 +8,6 @@
 *.sh text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+main.js linguist-generated=true
+styles.css linguist-generated=true
+package-lock.json linguist-generated=true
