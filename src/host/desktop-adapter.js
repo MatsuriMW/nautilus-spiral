@@ -352,6 +352,7 @@ export class HostAdapter {
     try {
       let closed = false;
       const watcher = fs.watch(dir, { persistent: false }, (eventType, filename) => {
+        if (closed) return;
         try {
           onChange?.(eventType, filename ? String(filename) : "");
         } catch { /* ignore listener errors */ }
@@ -362,6 +363,7 @@ export class HostAdapter {
         try { watcher.close(); } catch { /* ignore */ }
       };
       watcher.on?.("error", (err) => {
+        if (closed) return;
         close();
         try { onError?.(err); } catch { /* ignore listener errors */ }
       });

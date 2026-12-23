@@ -16563,6 +16563,7 @@ var HostAdapter = class {
     try {
       let closed = false;
       const watcher = fs.watch(dir, { persistent: false }, (eventType, filename) => {
+        if (closed) return;
         try {
           onChange?.(eventType, filename ? String(filename) : "");
         } catch {
@@ -16577,6 +16578,7 @@ var HostAdapter = class {
         }
       };
       watcher.on?.("error", (err) => {
+        if (closed) return;
         close();
         try {
           onError?.(err);

@@ -288,6 +288,7 @@ function makeMoment(dateStr) {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "naut-game-test-"));
   let stopWatcherFn = null;
   let activePlugin = null;
+  const extraWatchers = [];
   try {
     const steamRoot = path.join(tmpRoot, "Steam");
     const extraLib = path.join(tmpRoot, "SteamLib2");
@@ -787,11 +788,12 @@ function makeMoment(dateStr) {
     mockHost.watchDirectory = (dir, onChange, onError) => {
       watchCount++;
       watchOnError = onError;
-      return origWatch(dir, onChange, onError);
+      const close = origWatch(dir, onChange, onError);
+      if (typeof close === "function") extraWatchers.push(close);
+      return close;
     };
-    plugin.stopGameWatcher?.();
-    plugin._steamWatcher = null;
-    plugin._steamWatchDir = "";
+    stopWatcherFn(plugin);
+    assert.equal(plugin._steamWatcher, null, "stopSteamLogWatcher closes active watcher before re-attach test");
     plugin._steamPollAt = tRun + 500000;
     await pollActiveGames(plugin, { nowMs: tRun + 501000 });
     assert.equal(watchCount, 1);
@@ -813,7 +815,10 @@ function makeMoment(dateStr) {
     console.log("PASS Steam host reader, watcher, adaptive backoff & pollActiveGames integration verified");
   } finally {
     if (activePlugin && stopWatcherFn) stopWatcherFn(activePlugin);
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
+    for (const close of extraWatchers) {
+      try { close(); } catch { /* ignore */ }
+    }
+    fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 })().catch((err) => {
   console.error(err);
