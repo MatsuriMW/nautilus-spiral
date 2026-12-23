@@ -1,7 +1,7 @@
 ## Summary / Intent Contract
 
 - 说明本次改动解决的问题、预期行为及落层（`src/core/` / `src/protocol/` / `src/host/` / `src/storage/` / `src/plugin/` / `src/ui/` / `src/styles/`）。
-- 保持改动最小且只修根因。
+- 遵循语义化分支与单一主题、结构完整的 PR 规范：只修根因、收口旧路径，不混入无关改动，也不为凑小 diff 拆出半成品或外围补丁。
 
 ## Redline Checklist (`CONTRIBUTING.md`)
 

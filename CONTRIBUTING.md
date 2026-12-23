@@ -13,7 +13,7 @@ You retain full copyright to your own code. If a change only touches community d
 ## Development Workflow
 
 1. Edit source files under `src/` (never hand-edit generated `main.js` or `styles.css`; run `npm run build` to regenerate them).
-2. Keep pull requests small and focused. Open with `--draft` until local checks pass, describe scope and exact verification commands in the PR body, and address review feedback with follow-up commits on the same branch.
+2. Use a semantic lowercase `kebab-case` branch name (`<type>/<optional-issue>-<verb-object>`, where `<type>` is `feat`/`fix`/`perf`/`refactor`/`docs`/`chore`) and organize each PR as a single-theme, structurally complete change—fix root causes and clean up superseded paths rather than splitting half-finished contracts or piling on workarounds just to keep diffs small. Open with `--draft` until local checks pass, describe scope, layers, and exact verification commands in the PR body, and address review feedback with follow-up commits on the same branch.
 3. Register any new `test/*.test.cjs` file in `scripts/run-tests.mjs`.
 4. Before opening or marking a PR ready, run the full validation gate:
 
@@ -33,4 +33,4 @@ npm run lint && npm run typecheck && npm run build && git diff --exit-code -- ma
 
 欢迎向 **Nautilus Spiral** 提交 PR 与建议！
 
-本仓库公开源码采用 `AGPL-3.0-or-later` 协议。为保证项目能够同时维护开源桌面插件与 **Nautilus Spiral Pro / 后续独立 iOS 版** 商业发行，向本仓库提交 Pull Request 即表示你同意授权维护者（`MatsuriMW`）以非独占、永久、全球免版税方式在 `AGPL-3.0-or-later` 及商业/闭源衍生版本中使用并分发该贡献内容（你仍保留自己代码的完整著作权）。提交前请保持小粒度 PR（未全绿前加 `--draft`）、严禁手改 `main.js`/`styles.css`、遵守零宿主核心与只读边界（Agent Deck `autoKeys`/`🤖` 任务与外部日历只读）、保持 `zh`/`en` 对等与 `--naut-*` 样式令牌，并先跑通 `npm run lint && npm run typecheck && npm run build && git diff --exit-code -- main.js styles.css && npm run check:release && npm run check:public && npm test`。
+本仓库公开源码采用 `AGPL-3.0-or-later` 协议。为保证项目能够同时维护开源桌面插件与 **Nautilus Spiral Pro / 后续独立 iOS 版** 商业发行，向本仓库提交 Pull Request 即表示你同意授权维护者（`MatsuriMW`）以非独占、永久、全球免版税方式在 `AGPL-3.0-or-later` 及商业/闭源衍生版本中使用并分发该贡献内容（你仍保留自己代码的完整著作权）。提交前请使用语义化英文小写 `kebab-case` 分支并保持单一主题、结构完整的 PR（未全绿前加 `--draft`，不为凑小 diff 拆出半成品或外围补丁）、严禁手改 `main.js`/`styles.css`、遵守零宿主核心与只读边界（Agent Deck `autoKeys`/`🤖` 任务与外部日历只读）、保持 `zh`/`en` 对等与 `--naut-*` 样式令牌，并先跑通 `npm run lint && npm run typecheck && npm run build && git diff --exit-code -- main.js styles.css && npm run check:release && npm run check:public && npm test`。
