@@ -1,12 +1,14 @@
 import { GAME_LOG_V } from "../core/constants.js";
 import { aiDay } from "../core/ai-core.js";
 import {
+  buildSteamIgnoreMatcher,
   extractNonSteamKeywords,
   hasNonSteamPollingConfig,
   mergeGameDays,
   splitGameSessionsByDay,
   upsertGameJournalLines,
 } from "../core/game-core.js";
+import { normPath } from "../core/path-utils.js";
 import { fmtDate, journalDayCutoff } from "../core/time.js";
 import { joinFolder } from "../core/tokens.js";
 import { discoverSteamRoot, readSteamGameLog } from "../host/game-tracker.js";
@@ -15,12 +17,13 @@ import { isVaultFile } from "../host/obsidian-guards.js";
 const AUTO_LOG_SETTLE_MS = 120 * 1000;
 const RETENTION_DAYS = 90;
 const STEAM_IDLE_FALLBACK_MS = 5 * 60 * 1000;
+const STEAM_WAKE_COOLDOWN_MS = 10 * 1000;
 const NON_STEAM_IDLE_MS = 3 * 60 * 1000;
 const NON_STEAM_ACTIVE_MS = 60 * 1000;
 const STEAM_WATCH_DEBOUNCE_MS = 2000;
 
 function gameCalendarSig(cfg) {
-  return `${journalDayCutoff(cfg)}|${cfg.format || "YYYY-MM-DD"}`;
+  return `${journalDayCutoff(cfg)}|${cfg.format || "YYYY-MM-DD"}|${cfg.steamIgnoreApps || ""}`;
 }
 
 function recentDayKeySet(cfg, nowMs) {
@@ -73,31 +76,42 @@ export function stopSteamLogWatcher(plugin) {
  * Attach an `fs.watch` listener on `<steamRoot>/logs/` so Steam exits/launches
  * trigger a debounced read without 1-minute polling when idle.
  */
-export function ensureSteamLogWatcher(plugin) {
+export function ensureSteamLogWatcher(plugin, knownSteamRoot = "") {
   const cfg = plugin?.settings;
   if (!cfg?.trackGames || !plugin?.host?.capabilities?.gameTracking || typeof plugin.host.watchDirectory !== "function") {
     stopSteamLogWatcher(plugin);
     return false;
   }
-  const steamRoot = discoverSteamRoot(plugin.host, cfg.steamDir || "");
+  const steamRoot = knownSteamRoot || discoverSteamRoot(plugin.host, cfg.steamDir || "");
   if (!steamRoot) {
     stopSteamLogWatcher(plugin);
     return false;
   }
   const logsDir = plugin.host.pathJoin(steamRoot, "logs");
-  if (plugin._steamWatcher && plugin._steamWatchDir === logsDir) return true;
+  const isWin = plugin.host.platform?.() === "win32";
+  const dirKey = (p) => {
+    const n = normPath(p).replace(/\/+$/, "");
+    return isWin ? n.toLowerCase() : n;
+  };
+  if (plugin._steamWatcher && dirKey(plugin._steamWatchDir) === dirKey(logsDir)) return true;
 
   stopSteamLogWatcher(plugin);
-  const close = plugin.host.watchDirectory(logsDir, (_ev, fname) => {
-    if (fname && !/gameprocess_log/i.test(fname)) return;
-    if (plugin._steamWatchTimer) clearTimeout(plugin._steamWatchTimer);
-    plugin._steamWatchTimer = setTimeout(() => {
-      plugin._steamWatchTimer = null;
-      if (plugin._unloaded || !plugin.settings?.trackGames) return;
-      plugin.pollGames?.({ fromWatch: true }).catch?.(() => {});
-    }, STEAM_WATCH_DEBOUNCE_MS);
-    if (typeof plugin._steamWatchTimer?.unref === "function") plugin._steamWatchTimer.unref();
-  });
+  const close = plugin.host.watchDirectory(
+    logsDir,
+    (_ev, fname) => {
+      if (fname && !/gameprocess_log/i.test(fname)) return;
+      if (plugin._steamWatchTimer) clearTimeout(plugin._steamWatchTimer);
+      plugin._steamWatchTimer = setTimeout(() => {
+        plugin._steamWatchTimer = null;
+        if (plugin._unloaded || !plugin.settings?.trackGames) return;
+        plugin.pollGames?.({ fromWatch: true }).catch?.(() => {});
+      }, STEAM_WATCH_DEBOUNCE_MS);
+      if (typeof plugin._steamWatchTimer?.unref === "function") plugin._steamWatchTimer.unref();
+    },
+    () => {
+      stopSteamLogWatcher(plugin);
+    },
+  );
   plugin._steamWatcher = close;
   plugin._steamWatchDir = close ? logsDir : "";
   return Boolean(close);
@@ -123,7 +137,7 @@ export async function readGameLogStore(plugin) {
  * and gated non-Steam process polling (default off, 3-min idle / 1-min active backoff),
  * merge into `days[dayKey]`, auto-log settled sessions to today/yesterday notes, and persist.
  */
-export async function pollActiveGames(plugin, { force = false, fromWatch = false, nowMs = Date.now() } = {}) {
+export async function pollActiveGames(plugin, { force = false, fromWatch = false, fromWake = false, nowMs = Date.now() } = {}) {
   const cfg = plugin?.settings;
   if (!cfg?.trackGames || !plugin?.host?.capabilities?.gameTracking) {
     stopSteamLogWatcher(plugin);
@@ -144,6 +158,7 @@ export async function pollActiveGames(plugin, { force = false, fromWatch = false
     const shouldCheckSteam = force
       || fromWatch
       || calChanged
+      || (fromWake && (!plugin._steamPollAt || (nowMs - plugin._steamPollAt) >= STEAM_WAKE_COOLDOWN_MS))
       || !plugin._steamPollAt
       || Boolean(store.steamCache?.hasActive)
       || !watching
@@ -155,21 +170,27 @@ export async function pollActiveGames(plugin, { force = false, fromWatch = false
         steamDir: cfg.steamDir || "",
         prevCache: force || calChanged ? null : store.steamCache,
         nowMs,
+        ignoreApps: cfg.steamIgnoreApps || "",
       });
+      const watchingAfter = steamRes.steamRoot
+        ? ensureSteamLogWatcher(plugin, steamRes.steamRoot)
+        : watching;
       plugin._steamStatus = {
         found: Boolean(steamRes.found),
+        hasLog: Boolean(steamRes.hasLog),
         root: steamRes.steamRoot || "",
         logPath: steamRes.logPath || "",
-        watching,
+        watching: watchingAfter,
         checkedAt: nowMs,
       };
 
       if (steamRes.found && (steamRes.changed || force || calChanged)) {
         const keepSinceMs = nowMs - RETENTION_DAYS * 864e5;
         const keepKeys = recentDayKeySet(cfg, nowMs);
+        const isIgnored = buildSteamIgnoreMatcher(cfg.steamIgnoreApps || "");
         const byId = new Map();
         for (const old of store.sessions || []) {
-          if (old && !old.active && old.id && Number(old.endMs) >= keepSinceMs) {
+          if (old && !old.active && old.id && Number(old.endMs) >= keepSinceMs && !isIgnored(old.appId, old.name)) {
             byId.set(old.id, old);
           }
         }

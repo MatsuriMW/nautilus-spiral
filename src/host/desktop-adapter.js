@@ -136,7 +136,7 @@ export class HostAdapter {
       process.kill(pid, 0);
       return true;
     } catch (e) {
-      return e?.code === "EPERM";
+      return e?.code === "EPERM" || e?.code === "EACCES";
     }
   }
 
@@ -346,17 +346,26 @@ export class HostAdapter {
     return true;
   }
 
-  watchDirectory(dir, onChange) {
+  watchDirectory(dir, onChange, onError = null) {
     const fs = this.safeNode("fs");
     if (!fs || !this.capabilities.hasFs || !dir || !this.pathExists(dir)) return null;
     try {
+      let closed = false;
       const watcher = fs.watch(dir, { persistent: false }, (eventType, filename) => {
         try {
           onChange?.(eventType, filename ? String(filename) : "");
         } catch { /* ignore listener errors */ }
       });
-      watcher.on?.("error", () => {});
-      return () => { try { watcher.close(); } catch { /* ignore */ } };
+      const close = () => {
+        if (closed) return;
+        closed = true;
+        try { watcher.close(); } catch { /* ignore */ }
+      };
+      watcher.on?.("error", (err) => {
+        close();
+        try { onError?.(err); } catch { /* ignore listener errors */ }
+      });
+      return close;
     } catch {
       return null;
     }

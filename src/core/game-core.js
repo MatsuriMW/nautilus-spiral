@@ -16,6 +16,194 @@ const ADD_PID_RE = /^AppID\s+(\d+)\s+adding PID\s+(\d+)\s+as a tracked process(?
 const REMOVE_PID_RE = /^AppID\s+(\d+)\s+no longer tracking PID\s+(\d+)/;
 const REMOVE_LIST_RE = /^Remove\s+(\d+)\s+from running list/;
 const SSGL_APP_RE = /^SSGL:.*\[(\d+)\]/;
+const SSGL_UI_MODE_RE = /^SSGL:\s*UI mode\b/i;
+const REG_STEAM_PATH_RE = /^\s*(SteamPath|InstallPath|SteamExe)\s+REG_(?:EXPAND_)?SZ\s+(.+?)\s*$/i;
+const GENERIC_EXE_STEM_RE = /^(?:launcher|bootstrapper|start|play|game|client|steam|bin|main|run|setup|updater|crashhandler|unitycrashhandler\d*)$/i;
+
+export const DEFAULT_STEAM_IGNORED_APP_IDS = Object.freeze([
+  "0",
+  "228980",
+  "250820",
+  "388080",
+  "431960",
+  "629520",
+  "993090",
+]);
+
+export const WINDOWS_NON_GAME_PROCS = Object.freeze(new Set([
+  "system",
+  "idle",
+  "registry",
+  "smss.exe",
+  "csrss.exe",
+  "wininit.exe",
+  "services.exe",
+  "lsass.exe",
+  "winlogon.exe",
+  "svchost.exe",
+  "dwm.exe",
+  "explorer.exe",
+  "searchhost.exe",
+  "runtimebroker.exe",
+  "taskmgr.exe",
+  "conhost.exe",
+  "cmd.exe",
+  "powershell.exe",
+  "pwsh.exe",
+  "obsidian.exe",
+  "steam.exe",
+  "steamwebhelper.exe",
+  "steamservice.exe",
+  "msmpeng.exe",
+]));
+
+export const stripBom = (s) => String(s || "").replace(/^\uFEFF/, "");
+
+export function stripWinExtendedPrefix(p) {
+  const s = String(p || "");
+  if (/^\\\\\?\\UNC\\/i.test(s)) return `\\\\${s.slice(8)}`;
+  if (/^\/\/\?\/UNC\//i.test(s)) return `//${s.slice(8)}`;
+  return s.replace(/^(?:\\\\\?\\|\/\/\?\/)/, "");
+}
+
+/**
+ * Normalize user-pasted or registry Steam root inputs, stripping quotes, Windows extended
+ * prefixes, and common pasted subpaths (logs/gameprocess_log.txt, libraryfolders.vdf, steam.exe).
+ */
+export function normalizeSteamRootInput(raw) {
+  let s = stripWinExtendedPrefix(stripOuterQuotes(raw)).trim();
+  if (!s) return "";
+  s = s.replace(/[\\/]logs[\\/]gameprocess_log(?:\.previous)?\.txt$/i, "");
+  s = s.replace(/[\\/]logs[\\/]*$/i, "");
+  s = s.replace(/[\\/](?:steamapps|config)[\\/]libraryfolders\.vdf$/i, "");
+  s = s.replace(/[\\/](?:steamapps|config)[\\/]*$/i, "");
+  s = s.replace(/[\\/]steam\.exe$/i, "");
+  s = s.trim();
+  if (!s) return "";
+  if (/^[A-Za-z]:[\\/]+$/.test(s)) return s.slice(0, 3);
+  if (/^\/+$/.test(s)) return "/";
+  return s.replace(/[\\/]+$/, "");
+}
+
+/**
+ * Parse `reg.exe query` output for Steam installation path values on Windows.
+ */
+export function parseWindowsRegSteamPath(stdout) {
+  for (const rawLine of splitLines(stripBom(stdout))) {
+    const m = REG_STEAM_PATH_RE.exec(rawLine);
+    if (!m) continue;
+    let val = normalizeSteamRootInput(m[2]);
+    if (!val) continue;
+    if (/^[A-Za-z]:[\\/]/.test(val)) val = val.replace(/\//g, "\\");
+    return val;
+  }
+  return "";
+}
+
+/**
+ * Extract the executable path token from a Steam `adding PID ... <cmd>` payload.
+ */
+export function extractExeToken(exePath) {
+  let s = String(exePath || "").trim();
+  if (!s) return "";
+  while (s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))) {
+    s = s.slice(1, -1).trim();
+  }
+  if (!s) return "";
+  if (s.startsWith('"') || s.startsWith("'")) {
+    const q = s[0];
+    const endIdx = s.indexOf(q, 1);
+    if (endIdx > 1) return s.slice(1, endIdx).trim();
+  }
+  const extMatch = /^(.+?\.(?:exe|app|bat|cmd))(?=$|\s)/i.exec(s);
+  if (extMatch) return extMatch[1].trim();
+  return s.split(/\s+/)[0] || "";
+}
+
+/**
+ * Extract the trailing `.exe` filename from a Steam tracked command line, or `""`.
+ */
+export function extractWindowsExeBasename(exePath) {
+  const token = extractExeToken(exePath);
+  if (!token) return "";
+  const base = token.split(/[\\/]/).pop() || "";
+  return /\.exe$/i.test(base) ? base : "";
+}
+
+/**
+ * Extract a readable game title stem from a non-Steam executable path when neither
+ * appmanifest nor `steamapps/common/<dir>` is available.
+ */
+export function extractSteamExeStem(exePath) {
+  const token = extractExeToken(exePath);
+  if (!token) return "";
+  const base = (token.split(/[\\/]/).pop() || "").replace(/\.(?:exe|app|bat|cmd|sh)$/i, "").trim();
+  if (!base || GENERIC_EXE_STEM_RE.test(base)) return "";
+  return base;
+}
+
+/**
+ * Build a predicate matching Steam apps to exclude by numeric AppID or normalized name/folder.
+ */
+export function buildSteamIgnoreMatcher(ignoreApps = "", { includeDefaults = true } = {}) {
+  const idSet = new Set(includeDefaults ? DEFAULT_STEAM_IGNORED_APP_IDS : []);
+  const nameSet = new Set();
+  for (const tok of splitList(ignoreApps)) {
+    const clean = tok.trim();
+    if (!clean) continue;
+    if (/^\d+$/.test(clean)) idSet.add(clean);
+    else {
+      const norm = normGameName(clean);
+      if (norm) nameSet.add(norm);
+    }
+  }
+  return (appId, name = "", folder = "") => {
+    if (idSet.has(String(appId ?? ""))) return true;
+    if (!nameSet.size) return false;
+    const nNorm = normGameName(name);
+    if (nNorm && nameSet.has(nNorm)) return true;
+    const fNorm = normGameName(folder);
+    return Boolean(fNorm && nameSet.has(fNorm));
+  };
+}
+
+/**
+ * Parse tab-separated `ProcessId\tCreationDateUnixMs\tName\tExecutablePath` lines
+ * emitted by the Windows PID verification PowerShell probe.
+ */
+export function parseWindowsProcessInspectOutput(stdout) {
+  const map = new Map();
+  for (const rawLine of splitLines(stripBom(stdout))) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const parts = rawLine.replace(/\r$/, "").split("\t");
+    const pid = Number(parts[0]);
+    if (!Number.isInteger(pid) || pid <= 0) continue;
+    const creationRaw = parts[1] != null && parts[1] !== "" ? Number(parts[1]) : NaN;
+    const creationMs = Number.isFinite(creationRaw) && creationRaw > 0 ? creationRaw : null;
+    const name = String(parts[2] || "").trim();
+    const exePath = String(parts[3] || "").trim();
+    map.set(pid, { pid, creationMs, name, exePath });
+  }
+  return map;
+}
+
+/**
+ * Verify that a live Windows process matches the Steam-tracked game PID rather than a
+ * recycled PID (e.g. across Fast Startup hibernation where `os.uptime()` never resets).
+ */
+export function isWindowsSteamPidMatch(procInfo, { addedMs = null, exeName = "" } = {}) {
+  if (!procInfo) return false;
+  const procNameLow = String(procInfo.name || "").trim().toLowerCase();
+  if (procNameLow && WINDOWS_NON_GAME_PROCS.has(procNameLow)) return false;
+  if (Number.isFinite(procInfo.creationMs) && Number.isFinite(addedMs) && procInfo.creationMs > addedMs + 120_000) {
+    return false;
+  }
+  if (exeName && procNameLow && procNameLow !== String(exeName).trim().toLowerCase()) {
+    return false;
+  }
+  return true;
+}
 
 function unescapeVdf(raw) {
   return String(raw || "")
@@ -29,6 +217,7 @@ function unescapeVdf(raw) {
  * Supports both modern `"0" { "path" "..." }` blocks and legacy `"1" "D:\\SteamLibrary"` entries.
  */
 export function parseSteamVdfLibraryPaths(vdfText) {
+  const clean = stripBom(vdfText);
   const out = [];
   const seen = new Set();
   const pushPath = (raw) => {
@@ -38,10 +227,10 @@ export function parseSteamVdfLibraryPaths(vdfText) {
     out.push(val);
   };
 
-  for (const m of String(vdfText || "").matchAll(/"path"\s+"((?:[^"\\]|\\.)*)"/gi)) {
+  for (const m of clean.matchAll(/"path"\s+"((?:[^"\\]|\\.)*)"/gi)) {
     pushPath(m[1]);
   }
-  for (const m of String(vdfText || "").matchAll(/^\s*"\d+"\s+"((?:[^"\\]|\\.)*)"/gm)) {
+  for (const m of clean.matchAll(/^\s*"\d+"\s+"((?:[^"\\]|\\.)*)"/gm)) {
     const val = unescapeVdf(m[1]);
     if (/[\\/]/.test(val)) pushPath(val);
   }
@@ -52,7 +241,7 @@ export function parseSteamVdfLibraryPaths(vdfText) {
  * Parse a Steam `appmanifest_<appid>.acf` file and return `{ appId, name, installDir, lastPlayed }`, or null.
  */
 export function parseSteamAppManifest(acfText) {
-  const text = String(acfText || "");
+  const text = stripBom(acfText);
   const readField = (key) => {
     const re = new RegExp(`"${key}"\\s+"((?:[^"\\\\]|\\\\.)*)"`, "i");
     const m = re.exec(text);
@@ -95,17 +284,7 @@ export function parseSteamTimestamp(tsStr) {
  * Handles multi-PID lifecycles, abnormal-exit truncation at `Client version:` restart headers
  * (or dead PIDs / pre-reboot orphans at EOF), adjacent-launch merging, and name resolution.
  */
-export function parseSteamGameProcessLog(
-  text,
-  {
-    appNames = {},
-    nowMs = null,
-    bootMs = null,
-    isPidAlive = null,
-    mergeGapSec = 120,
-    minDurationSec = 60,
-  } = {},
-) {
+function scanSteamLogEvents(text) {
   const rawSessions = [];
   const open = new Map();
 
@@ -122,7 +301,7 @@ export function parseSteamGameProcessLog(
   };
 
   for (const rawLine of splitLines(text)) {
-    const lineMatch = STEAM_LOG_LINE_RE.exec(rawLine);
+    const lineMatch = STEAM_LOG_LINE_RE.exec(stripBom(rawLine));
     if (!lineMatch) continue;
     const ts = parseSteamTimestamp(lineMatch[1]);
     if (ts == null) continue;
@@ -139,14 +318,15 @@ export function parseSteamGameProcessLog(
       const appId = m[1];
       const pid = Number(m[2]);
       const exePath = m[3] ? stripOuterQuotes(m[3]) : "";
+      const exeName = extractWindowsExeBasename(exePath);
       const existing = open.get(appId);
       if (existing) {
-        if (pid > 0) existing.pids.add(pid);
+        if (pid > 0) existing.pids.set(pid, { addedMs: ts, exeName });
         if (ts > existing.lastSeenMs) existing.lastSeenMs = ts;
         if (!existing.exePath && exePath) existing.exePath = exePath;
       } else {
-        const pids = new Set();
-        if (pid > 0) pids.add(pid);
+        const pids = new Map();
+        if (pid > 0) pids.set(pid, { addedMs: ts, exeName });
         open.set(appId, {
           appId,
           startMs: ts,
@@ -190,12 +370,49 @@ export function parseSteamGameProcessLog(
       continue;
     }
 
-    if (body.startsWith("SSGL:") && open.size > 0) {
+    if (body.startsWith("SSGL:") && !SSGL_UI_MODE_RE.test(body) && open.size === 1) {
       for (const entry of open.values()) {
         if (ts > entry.lastSeenMs) entry.lastSeenMs = ts;
       }
     }
   }
+
+  return { rawSessions, open, flushAsAbnormal };
+}
+
+/**
+ * Return unclosed Steam sessions at log EOF along with tracked PID metadata.
+ */
+export function collectUnclosedSteamEntries(text) {
+  const { open } = scanSteamLogEvents(text);
+  return [...open.values()].map((entry) => ({
+    appId: entry.appId,
+    startMs: entry.startMs,
+    lastSeenMs: entry.lastSeenMs,
+    exePath: entry.exePath,
+    pids: [...entry.pids.entries()].map(([pid, meta]) => ({ pid, ...meta })),
+  }));
+}
+
+/**
+ * Pure state-machine parser for Steam `gameprocess_log.txt` (and `.previous.txt`).
+ * Handles multi-PID lifecycles, abnormal-exit truncation at `Client version:` restart headers
+ * (or dead PIDs / pre-reboot orphans at EOF), adjacent-launch merging, utility filtering, and name resolution.
+ */
+export function parseSteamGameProcessLog(
+  text,
+  {
+    appNames = {},
+    nowMs = null,
+    bootMs = null,
+    isPidAlive = null,
+    mergeGapSec = 120,
+    minDurationSec = 60,
+    ignoreApps = "",
+    includeDefaultIgnores = true,
+  } = {},
+) {
+  const { rawSessions, open, flushAsAbnormal } = scanSteamLogEvents(text);
 
   for (const entry of open.values()) {
     if (bootMs != null && entry.startMs < bootMs - 60000) {
@@ -203,7 +420,7 @@ export function parseSteamGameProcessLog(
       continue;
     }
     if (typeof isPidAlive === "function") {
-      const alive = [...entry.pids].some((pid) => isPidAlive(pid));
+      const alive = [...entry.pids.entries()].some(([pid, meta]) => isPidAlive(pid, meta));
       if (alive) {
         rawSessions.push({
           appId: entry.appId,
@@ -255,12 +472,14 @@ export function parseSteamGameProcessLog(
     }
   }
 
+  const isIgnored = buildSteamIgnoreMatcher(ignoreApps, { includeDefaults: includeDefaultIgnores });
   const minMs = Math.max(0, Number(minDurationSec) || 0) * 1000;
   return merged
     .filter((s) => s.active || s.endMs - s.startMs >= minMs)
     .map((s) => {
       const folder = extractSteamFolderName(s.exePath);
-      const name = (appNames && appNames[s.appId]) || folder || `Steam #${s.appId}`;
+      const stem = extractSteamExeStem(s.exePath);
+      const name = (appNames && appNames[s.appId]) || folder || stem || `Steam #${s.appId}`;
       return {
         id: `steam:${s.appId}:${Math.floor(s.startMs / 1000)}`,
         appId: s.appId,
@@ -271,8 +490,11 @@ export function parseSteamGameProcessLog(
         active: s.active,
         abnormal: s.abnormal,
         exePath: s.exePath,
+        _folder: folder,
       };
-    });
+    })
+    .filter((s) => !isIgnored(s.appId, s.name, s._folder))
+    .map(({ _folder, ...rest }) => rest);
 }
 
 function logicalDayWindow(ms, cfg) {
@@ -457,7 +679,7 @@ export function findExistingGameLine(lines, seg, cfg = {}) {
   let inCode = false;
 
   for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
+    const raw = i === 0 ? stripBom(lines[i]) : lines[i];
     if (/^\s*```/.test(raw)) {
       inCode = !inCode;
       continue;
