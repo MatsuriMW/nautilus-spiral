@@ -11,7 +11,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/MatsuriMW/nautilus-spiral?color=ef5b5b&label=release)](https://github.com/MatsuriMW/nautilus-spiral/releases)
 
-[**安装插件**](#快速开始安装与使用) · [What's New](#whats-new) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [功能文档 (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki) · [与 Agent Deck 联动](#与-agent-deck-联动) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [用户群](#用户群) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
+[**安装插件**](#快速开始安装与使用) · [What's New](#whats-new) · [螺旋日程 iOS](#螺旋日程-ios) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [功能文档 (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki) · [与 Agent Deck 联动](#与-agent-deck-联动) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [用户群](#用户群) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
 
 </div>
 
@@ -39,6 +39,7 @@ https://github.com/user-attachments/assets/1c323258-badd-45c2-83dc-0858cc415ec2
 ## 目录
 
 - [What's New](#whats-new)
+- [螺旋日程 iOS](#螺旋日程-ios)
 - [Nautilus Spiral Pro](#nautilus-spiral-pro)
 - [它有什么功能](#它有什么功能)
 - [快速开始：安装与使用](#快速开始安装与使用)
@@ -218,6 +219,53 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
     </td>
   </tr>
 </table>
+
+---
+
+## 螺旋日程 iOS
+
+我们目前**正在开发螺旋日程的原生 iOS 版本**（SwiftUI + Metal 2.5D），复用 Obsidian 插件端的领域核心与排程规则，支持独立新建本地/iCloud 库或挂载现有 Obsidian / Outline Journal 日记目录，完整覆盖 **Paper / Parchment / Ink Dark** 等视觉主题、**此刻 1h 聚焦视图**、**六维螺旋复盘**以及 **长程纵览星流图（Galaxy）**。
+
+以下为当前开发阶段的模拟器实测预览截图：
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/ios-today-paper.png" width="240" alt="螺旋日程 iOS 今日 2.5D 视图（Paper 浅色主题）" />
+      <br />
+      <sub><b>今日 2.5D · Paper 浅色</b> — 主螺旋工作量浮雕、羽化阴影与快捷操作栏</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-today-parchment.png" width="240" alt="螺旋日程 iOS 今日 2.5D 视图（Parchment 暖纸主题）" />
+      <br />
+      <sub><b>今日 2.5D · Parchment 暖纸</b> — 纸感暖调渲染与高墙外圈刻度避让</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-today-ink-dark.png" width="240" alt="螺旋日程 iOS 今日 2.5D 视图（Ink Dark 墨夜主题）" />
+      <br />
+      <sub><b>今日 2.5D · Ink Dark 墨夜</b> — 深色主题对比度与纸色刻口晕边</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/ios-focus-25d.png" width="240" alt="螺旋日程 iOS Focus 1h 时间轴（2.5D 棱柱与任务卡片）" />
+      <br />
+      <sub><b>Focus 1h 时间轴</b> — 2.5D 立体棱柱、完整首尾刻度与当前任务卡片</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-review.png" width="240" alt="螺旋日程 iOS Review 六维复盘面板" />
+      <br />
+      <sub><b>Review 复盘面板</b> — 关键指标网格与当日行动信号</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-overview-stream.png" width="240" alt="螺旋日程 iOS Overview 长程纵览星流图" />
+      <br />
+      <sub><b>Overview 长程纵览</b> — 移动端 Galaxy 流向图与项目节奏追踪</sub>
+    </td>
+  </tr>
+</table>
+
+> 当前 iOS 版仍在持续打磨交互手感与视觉细节，欢迎在 [用户群](#用户群) 或 [Roadmap](https://matsuri.site/portfolio/journal-workflow/#ios) 关注进展与反馈建议。
 
 ---
 

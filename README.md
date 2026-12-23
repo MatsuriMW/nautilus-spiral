@@ -11,7 +11,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/MatsuriMW/nautilus-spiral?color=ef5b5b&label=release)](https://github.com/MatsuriMW/nautilus-spiral/releases)
 
-[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [Documentation (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
+[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [Nautilus Spiral for iOS](#nautilus-spiral-for-ios) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [Documentation (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
 
 </div>
 
@@ -39,6 +39,7 @@ https://github.com/user-attachments/assets/1c323258-badd-45c2-83dc-0858cc415ec2
 ## Contents
 
 - [What's New](#whats-new)
+- [Nautilus Spiral for iOS](#nautilus-spiral-for-ios)
 - [Nautilus Spiral Pro](#nautilus-spiral-pro)
 - [What It Does](#what-it-does)
 - [Quick Start: Install & Use](#quick-start-install--use)
@@ -218,6 +219,53 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
     </td>
   </tr>
 </table>
+
+---
+
+## Nautilus Spiral for iOS
+
+We are actively developing the **native iOS edition of Nautilus Spiral** (SwiftUI + Metal 2.5D). It shares the same scheduling domain core as the Obsidian plugin, runs either with a standalone local/iCloud vault or linked to an existing Obsidian / Outline Journal folder, and brings **Paper / Parchment / Ink Dark** themes, the **1-hour Focus timeline**, **6-dimensional Review**, and the **Galaxy Streamgraph Overview** to iPhone and iPad.
+
+Below are preview screenshots captured from the current iOS Simulator build:
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/ios-today-paper.png" width="240" alt="Nautilus Spiral iOS Today 2.5D view in Paper light theme" />
+      <br />
+      <sub><b>Today 2.5D · Paper Light</b> — extruded workload relief, soft feathered shadows & quick controls</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-today-parchment.png" width="240" alt="Nautilus Spiral iOS Today 2.5D view in Parchment light theme" />
+      <br />
+      <sub><b>Today 2.5D · Parchment</b> — warm paper palette with clear outer tick placement</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-today-ink-dark.png" width="240" alt="Nautilus Spiral iOS Today 2.5D view in Ink Dark theme" />
+      <br />
+      <sub><b>Today 2.5D · Ink Dark</b> — high-contrast dark relief with crisp haloed hour labels</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/ios-focus-25d.png" width="240" alt="Nautilus Spiral iOS Focus 1h timeline with 2.5D prism and task cards" />
+      <br />
+      <sub><b>Focus 1h Timeline</b> — 2.5D prism bar, unclipped edge ticks & active task cards</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-review.png" width="240" alt="Nautilus Spiral iOS Review dashboard" />
+      <br />
+      <sub><b>Review Dashboard</b> — KPI grid and actionable daily signals</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ios-overview-stream.png" width="240" alt="Nautilus Spiral iOS Overview Galaxy Streamgraph" />
+      <br />
+      <sub><b>Overview Streamgraph</b> — mobile Galaxy view for long-range rhythm tracking</sub>
+    </td>
+  </tr>
+</table>
+
+> The iOS app is currently in active development as we refine interaction feel and visual polish. Follow progress or share feedback in the [Community](#community) or on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#ios).
 
 ---
 
