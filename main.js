@@ -5192,7 +5192,7 @@ function extractExeToken(exePath) {
     const endIdx = s.indexOf(q, 1);
     if (endIdx > 1) return s.slice(1, endIdx).trim();
   }
-  const extMatch = /^(.+?\.(?:exe|app|bat|cmd))(?=$|\s)/i.exec(s);
+  const extMatch = /^(.+?\.(?:exe|app|bat|cmd))(?=$|\s|["'])/i.exec(s);
   if (extMatch) return extMatch[1].trim();
   return s.split(/\s+/)[0] || "";
 }
@@ -37665,7 +37665,10 @@ ${curRead.text}` : prevRead.text || curRead.text;
   const bootMs = typeof host.systemBootTimeMs === "function" ? host.systemBootTimeMs(nowMs2) : null;
   let isPidAliveFn = typeof host.isPidAlive === "function" ? (pid) => host.isPidAlive(pid) : null;
   if (plat === "win32") {
-    const openEntries = collectUnclosedSteamEntries(combined);
+    const isIgnored = buildSteamIgnoreMatcher(ignoreStr);
+    const openEntries = collectUnclosedSteamEntries(combined).filter(
+      (entry) => !isIgnored(entry.appId, appNames[entry.appId] || "", extractSteamFolderName(entry.exePath))
+    );
     if (openEntries.length) {
       isPidAliveFn = await buildWindowsPidVerifier(host, openEntries, nowMs2);
     }

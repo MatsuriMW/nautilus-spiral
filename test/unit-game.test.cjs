@@ -612,11 +612,24 @@ function makeMoment(dateStr) {
     assert.equal(gameCore.isWindowsSteamPidMatch(procMap.get(104), { addedMs: tAdd, exeName: "eldenring.exe" }), true, "allows matching elevated process with unreadable creation time");
     assert.equal(gameCore.isWindowsSteamPidMatch(procMap.get(105), { addedMs: tAdd, exeName: "eldenring.exe" }), true, "allows matching live game process");
 
-    // End-to-end readSteamGameLog on win32: recycled PID truncated to lastSeenMs, live matched PID stays active, dead PID makes 0 PS calls
+    // Quoted trailing launch arguments must preserve executable basename extraction
+    assert.equal(
+      gameCore.extractWindowsExeBasename('""D:\\Games\\My Game\\eldenring.exe" -lang "en""'),
+      "eldenring.exe",
+      "extracts .exe basename even when launch args end with quotes",
+    );
+    assert.equal(
+      gameCore.extractSteamExeStem('""D:\\Indie Games\\Hollow Knight.exe" -lang "zh""'),
+      "Hollow Knight",
+      "extracts exe stem even when launch args end with quotes",
+    );
+
+    // End-to-end readSteamGameLog on win32: recycled PID truncated to lastSeenMs, live matched PID stays active, dead PID & ignored utility make 0 PS calls
     let psCalls = 0;
     const winPidLog = [
-      "\uFEFF[2026-11-28 21:00:00] AppID 1245620 adding PID 101 as a tracked process \"\"D:\\Games\\Steam\\steamapps\\common\\Elden Ring\\Game\\eldenring.exe\" -foo\"",
+      "\uFEFF[2026-11-28 21:00:00] AppID 1245620 adding PID 101 as a tracked process \"\"D:\\Games\\Steam\\steamapps\\common\\Elden Ring\\Game\\eldenring.exe\" -lang \"en\"\"",
       "[2026-11-28 21:20:00] SSGL: change [1245620] LCT 0->1",
+      "[2026-11-29 08:00:00] AppID 431960 adding PID 107 as a tracked process \"\"D:\\Games\\Steam\\steamapps\\common\\wallpaper_engine\\wallpaper64.exe\"\"",
       "[2026-11-29 09:00:00] AppID 570 adding PID 105 as a tracked process \"\"D:\\Games\\Steam\\steamapps\\common\\Dota 2\\dota2.exe\"\"",
       "[2026-11-29 09:05:00] AppID 999999 adding PID 106 as a tracked process",
     ].join("\r\n");
@@ -639,10 +652,11 @@ function makeMoment(dateStr) {
       },
       readdir: async () => [],
       systemBootTimeMs: () => gameCore.parseSteamTimestamp("2026-11-20 00:00:00"), // Fast Startup stale boot time!
-      isPidAlive: (pid) => pid === 101 || pid === 105, // 106 is dead
-      run: async (cmd) => {
+      isPidAlive: (pid) => pid === 101 || pid === 105 || pid === 107, // 106 is dead, 107 is ignored Wallpaper Engine
+      run: async (cmd, args) => {
         if (cmd === "powershell.exe") {
           psCalls++;
+          assert.equal(String(args.join(" ")).includes("ProcessId=107"), false, "ignored utility PID must not be queried via PowerShell");
           return {
             code: 0,
             stdout: [

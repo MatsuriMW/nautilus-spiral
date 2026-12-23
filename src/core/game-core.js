@@ -115,7 +115,7 @@ export function extractExeToken(exePath) {
     const endIdx = s.indexOf(q, 1);
     if (endIdx > 1) return s.slice(1, endIdx).trim();
   }
-  const extMatch = /^(.+?\.(?:exe|app|bat|cmd))(?=$|\s)/i.exec(s);
+  const extMatch = /^(.+?\.(?:exe|app|bat|cmd))(?=$|\s|["'])/i.exec(s);
   if (extMatch) return extMatch[1].trim();
   return s.split(/\s+/)[0] || "";
 }

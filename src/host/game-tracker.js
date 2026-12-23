@@ -1,6 +1,8 @@
 import { normPath } from "../core/path-utils.js";
 import {
+  buildSteamIgnoreMatcher,
   collectUnclosedSteamEntries,
+  extractSteamFolderName,
   isWindowsSteamPidMatch,
   normalizeSteamRootInput,
   parseSteamAppManifest,
@@ -479,7 +481,10 @@ export async function readSteamGameLog(host, { steamDir = "", prevCache = null, 
   const bootMs = typeof host.systemBootTimeMs === "function" ? host.systemBootTimeMs(nowMs) : null;
   let isPidAliveFn = typeof host.isPidAlive === "function" ? (pid) => host.isPidAlive(pid) : null;
   if (plat === "win32") {
-    const openEntries = collectUnclosedSteamEntries(combined);
+    const isIgnored = buildSteamIgnoreMatcher(ignoreStr);
+    const openEntries = collectUnclosedSteamEntries(combined).filter(
+      (entry) => !isIgnored(entry.appId, appNames[entry.appId] || "", extractSteamFolderName(entry.exePath)),
+    );
     if (openEntries.length) {
       isPidAliveFn = await buildWindowsPidVerifier(host, openEntries, nowMs);
     }
