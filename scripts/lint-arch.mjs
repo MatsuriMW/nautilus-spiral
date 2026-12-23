@@ -833,10 +833,19 @@ export function checkDirectiveComments(filesByRel) {
     }
     for (const c of comments) {
       const text = String(c.value || "").trim();
-      if (!/^eslint-disable(?:-next-line|-line)?(?=$|\s)/i.test(text)) continue;
-      if (!/\s--\s*\S/.test(text)) {
-        const line = c.loc?.start?.line ?? 1;
-        errors.push(`Undescribed eslint directive in src/${rel}:${line}: append " -- <reason>" explaining why the suppression is necessary`);
+      const line = c.loc?.start?.line ?? 1;
+      if (/^eslint-disable(?:-next-line|-line)?(?=$|\s)/i.test(text)) {
+        if (!/\s--\s*\S/.test(text)) {
+          errors.push(`Undescribed eslint directive in src/${rel}:${line}: append " -- <reason>" explaining why the suppression is necessary`);
+        }
+        continue;
+      }
+      if (/^@ts-ignore(?=$|\s|:)/i.test(text)) {
+        errors.push(`Forbidden @ts-ignore in src/${rel}:${line}: fix the type or use "@ts-expect-error -- <reason>"`);
+        continue;
+      }
+      if (/^@ts-expect-error(?=$|\s|:)/i.test(text) && !/\s--\s*\S/.test(text)) {
+        errors.push(`Undescribed @ts-expect-error in src/${rel}:${line}: append " -- <reason>" explaining why the suppression is necessary`);
       }
     }
   }
