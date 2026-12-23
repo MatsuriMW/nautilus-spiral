@@ -288,6 +288,7 @@ function makeMoment(dateStr) {
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "naut-game-test-"));
   let stopWatcherFn = null;
   let activePlugin = null;
+  const extraWatchers = [];
   try {
     const steamRoot = path.join(tmpRoot, "Steam");
     const extraLib = path.join(tmpRoot, "SteamLib2");
@@ -321,7 +322,9 @@ function makeMoment(dateStr) {
     const { HostAdapter, pollActiveGames, stopSteamLogWatcher } = loadBuiltBundle(path.join(ROOT_DIR, "main.js")).core;
     stopWatcherFn = stopSteamLogWatcher;
     const host = new HostAdapter({
-      platform: { isDesktopApp: true, isMacOS: true },
+      platform: process.platform === "win32"
+        ? { isDesktopApp: true, isWin: true, isMacOS: false }
+        : { isDesktopApp: true, isMacOS: true, isWin: false },
       nodeRequire: require,
     });
     const res1 = await gameTracker.readSteamGameLog(host, {
@@ -508,10 +511,314 @@ function makeMoment(dateStr) {
     assert.equal(winNames["646570"], "Slay the Spire");
     assert.equal(vdfAppReads, 1, "case-different duplicate library path in VDF is scanned once on win32");
 
+    // 7. Windows Registry Steam discovery, newest-log priority, subpath normalization & BOM stripping
+    assert.equal(
+      gameCore.normalizeSteamRootInput('"\\\\?\\D:\\Games\\Steam\\logs\\gameprocess_log.txt"'),
+      "D:\\Games\\Steam",
+    );
+    assert.equal(gameCore.normalizeSteamRootInput("D:\\Games\\Steam\\logs\\"), "D:\\Games\\Steam");
+    assert.equal(gameCore.normalizeSteamRootInput("D:\\Games\\Steam\\steamapps\\libraryfolders.vdf"), "D:\\Games\\Steam");
+    assert.equal(gameCore.normalizeSteamRootInput("D:\\Games\\Steam\\config\\libraryfolders.vdf"), "D:\\Games\\Steam");
+    assert.equal(gameCore.normalizeSteamRootInput("D:\\Games\\Steam\\steam.exe"), "D:\\Games\\Steam");
+    assert.equal(gameCore.normalizeSteamRootInput("\\\\?\\UNC\\srv\\share\\Steam\\logs"), "\\\\srv\\share\\Steam");
+    assert.equal(
+      gameCore.parseWindowsRegSteamPath("\uFEFFHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    d:/software/我的Steam/\r\n"),
+      "d:\\software\\我的Steam",
+    );
+    assert.equal(
+      gameCore.parseWindowsRegSteamPath("    InstallPath    REG_EXPAND_SZ    E:\\Program Files\\Steam\\steam.exe\r\n"),
+      "E:\\Program Files\\Steam",
+    );
+
+    // Registry wins + newest gameprocess_log.txt beats stale C: install + config/libraryfolders.vdf supported
+    const staleRoot = "C:\\Program Files (x86)\\Steam";
+    const activeRoot = "D:\\Custom\\Steam";
+    const winDiscFiles = new Map([
+      [`${staleRoot}\\logs\\gameprocess_log.txt`, { mtimeMs: 1000, size: 10, text: "" }],
+      [`${activeRoot}\\logs\\gameprocess_log.txt`, { mtimeMs: 9000, size: 50, text: "" }],
+      [`${activeRoot}\\config\\libraryfolders.vdf`, { mtimeMs: 5000, size: 80, text: '\uFEFF"libraryfolders" { "0" { "path" "D:\\\\Custom\\\\Steam" } "1" { "path" "E:\\\\Lib" } }' }],
+      ["E:\\Lib\\steamapps\\appmanifest_570.acf", { mtimeMs: 5000, size: 50, text: '\uFEFF"AppState" { "appid" "570" "name" "Dota 2" }' }],
+    ]);
+    const winLookup = (p) => {
+      const target = String(p || "").toLowerCase();
+      for (const [k, v] of winDiscFiles.entries()) {
+        if (k.toLowerCase() === target) return v;
+      }
+      return null;
+    };
+    let regCalls = 0;
+    const winDiscHost = {
+      platform: () => "win32",
+      homedir: () => "C:\\Users\\Alice",
+      env: () => "",
+      expandHome: (p) => p,
+      pathJoin: (...parts) => path.win32.join(...parts),
+      capabilities: { hasFs: true, hasChildProcess: true },
+      pathExists: (p) => winLookup(p) !== null,
+      stat: async (p) => {
+        const entry = winLookup(p);
+        return entry ? { mtimeMs: entry.mtimeMs, size: entry.size } : null;
+      },
+      readTextFile: async (p) => {
+        const entry = winLookup(p);
+        if (!entry) { const e = new Error("ENOENT"); e.code = "ENOENT"; throw e; }
+        return entry.text;
+      },
+      readdir: async (dir) => (String(dir).toLowerCase() === "e:\\lib\\steamapps" ? ["appmanifest_570.acf"] : []),
+      run: async (cmd, args) => {
+        if (cmd === "reg.exe" && args[1]?.includes("HKCU")) {
+          regCalls++;
+          return { code: 0, stdout: "    SteamPath    REG_SZ    d:/custom/steam\r\n" };
+        }
+        return { code: 1, stdout: "" };
+      },
+    };
+    const discInfo = await gameTracker.discoverSteamRootAsync(winDiscHost);
+    assert.equal(discInfo.root.toLowerCase(), activeRoot.toLowerCase());
+    assert.equal(discInfo.hasLog, true);
+    assert.equal(regCalls, 1, "registry queried once and cached per host");
+    await gameTracker.discoverSteamRootAsync(winDiscHost);
+    assert.equal(regCalls, 1, "second call reuses cached registry result");
+
+    // VDF-only leftover root reports hasLog: false
+    const vdfOnlyHost = {
+      ...winDiscHost,
+      platform: () => "darwin",
+      homedir: () => "/Users/test",
+      pathJoin: (...parts) => path.posix.join(...parts),
+      pathExists: (p) => p === "/Users/test/Library/Application Support/Steam/config/libraryfolders.vdf",
+    };
+    const vdfOnlyInfo = gameTracker.inspectSteamRoot(vdfOnlyHost);
+    assert.equal(vdfOnlyInfo.root, "/Users/test/Library/Application Support/Steam");
+    assert.equal(vdfOnlyInfo.hasLog, false);
+
+    // Both config/libraryfolders.vdf and steamapps/libraryfolders.vdf are read
+    const discNames = await gameTracker.readSteamAppNames(winDiscHost, activeRoot);
+    assert.equal(discNames["570"], "Dota 2", "reads config/libraryfolders.vdf with UTF-8 BOM");
+
+    // 8. Windows Fast Startup + PID recycling guard
+    const tAdd = gameCore.parseSteamTimestamp("2026-11-28 21:00:00");
+    const tLater = gameCore.parseSteamTimestamp("2026-11-29 10:00:00");
+    const psSample = [
+      `101\t${tLater}\teldenring.exe\tD:\\Steam\\eldenring.exe`,
+      `102\t${tAdd}\tsvchost.exe\tC:\\Windows\\System32\\svchost.exe`,
+      `103\t${tAdd}\tother.exe\tC:\\Other\\other.exe`,
+      `104\t\teldenring.exe\t`,
+      `105\t${tAdd}\teldenring.exe\tD:\\Steam\\eldenring.exe`,
+    ].join("\r\n");
+    const procMap = gameCore.parseWindowsProcessInspectOutput(psSample);
+    assert.equal(gameCore.isWindowsSteamPidMatch(procMap.get(101), { addedMs: tAdd, exeName: "eldenring.exe" }), false, "rejects recycled PID with newer creation time");
+    assert.equal(gameCore.isWindowsSteamPidMatch(procMap.get(102), { addedMs: tAdd, exeName: "eldenring.exe" }), false, "rejects OS process name");
+    assert.equal(gameCore.isWindowsSteamPidMatch(procMap.get(103), { addedMs: tAdd, exeName: "eldenring.exe" }), false, "rejects mismatched executable name");
+    assert.equal(gameCore.isWindowsSteamPidMatch(procMap.get(104), { addedMs: tAdd, exeName: "eldenring.exe" }), true, "allows matching elevated process with unreadable creation time");
+    assert.equal(gameCore.isWindowsSteamPidMatch(procMap.get(105), { addedMs: tAdd, exeName: "eldenring.exe" }), true, "allows matching live game process");
+
+    // Quoted trailing launch arguments must preserve executable basename extraction
+    assert.equal(
+      gameCore.extractWindowsExeBasename('""D:\\Games\\My Game\\eldenring.exe" -lang "en""'),
+      "eldenring.exe",
+      "extracts .exe basename even when launch args end with quotes",
+    );
+    assert.equal(
+      gameCore.extractSteamExeStem('""D:\\Indie Games\\Hollow Knight.exe" -lang "zh""'),
+      "Hollow Knight",
+      "extracts exe stem even when launch args end with quotes",
+    );
+
+    // End-to-end readSteamGameLog on win32: recycled PID truncated to lastSeenMs, live matched PID stays active, dead PID & ignored utility make 0 PS calls
+    let psCalls = 0;
+    const winPidLog = [
+      "\uFEFF[2026-11-28 21:00:00] AppID 1245620 adding PID 101 as a tracked process \"\"D:\\Games\\Steam\\steamapps\\common\\Elden Ring\\Game\\eldenring.exe\" -lang \"en\"\"",
+      "[2026-11-28 21:20:00] SSGL: change [1245620] LCT 0->1",
+      "[2026-11-29 08:00:00] AppID 431960 adding PID 107 as a tracked process \"\"D:\\Games\\Steam\\steamapps\\common\\wallpaper_engine\\wallpaper64.exe\"\"",
+      "[2026-11-29 09:00:00] AppID 570 adding PID 105 as a tracked process \"\"D:\\Games\\Steam\\steamapps\\common\\Dota 2\\dota2.exe\"\"",
+      "[2026-11-29 09:05:00] AppID 999999 adding PID 106 as a tracked process",
+    ].join("\r\n");
+    const winPidFiles = new Map([
+      [`${activeRoot}\\logs\\gameprocess_log.txt`, { mtimeMs: 9999, size: winPidLog.length, text: winPidLog }],
+      [`${activeRoot}\\steamapps\\libraryfolders.vdf`, { mtimeMs: 1000, size: 10, text: `"libraryfolders" { "0" { "path" "D:\\\\Custom\\\\Steam" } }` }],
+    ]);
+    const winPidHost = {
+      platform: () => "win32",
+      homedir: () => "C:\\Users\\Alice",
+      env: () => "",
+      expandHome: (p) => p,
+      pathJoin: (...parts) => path.win32.join(...parts),
+      capabilities: { hasFs: true, hasChildProcess: true },
+      pathExists: (p) => winPidFiles.has(p),
+      stat: async (p) => (winPidFiles.has(p) ? { mtimeMs: winPidFiles.get(p).mtimeMs, size: winPidFiles.get(p).size } : null),
+      readTextFile: async (p) => {
+        if (!winPidFiles.has(p)) { const e = new Error("ENOENT"); e.code = "ENOENT"; throw e; }
+        return winPidFiles.get(p).text;
+      },
+      readdir: async () => [],
+      systemBootTimeMs: () => gameCore.parseSteamTimestamp("2026-11-20 00:00:00"), // Fast Startup stale boot time!
+      isPidAlive: (pid) => pid === 101 || pid === 105 || pid === 107, // 106 is dead, 107 is ignored Wallpaper Engine
+      run: async (cmd, args) => {
+        if (cmd === "powershell.exe") {
+          psCalls++;
+          assert.equal(String(args.join(" ")).includes("ProcessId=107"), false, "ignored utility PID must not be queried via PowerShell");
+          return {
+            code: 0,
+            stdout: [
+              `101\t${tLater}\teldenring.exe\tD:\\Games\\Steam\\eldenring.exe`,
+              `105\t${gameCore.parseSteamTimestamp("2026-11-29 09:00:00")}\tdota2.exe\tD:\\Games\\Steam\\dota2.exe`,
+            ].join("\r\n"),
+          };
+        }
+        return { code: 1, stdout: "" };
+      },
+    };
+    const winPidRes = await gameTracker.readSteamGameLog(winPidHost, {
+      steamDir: activeRoot,
+      nowMs: gameCore.parseSteamTimestamp("2026-11-29 10:30:00"),
+    });
+    assert.equal(psCalls, 1, "single batched PowerShell check only for alive unclosed PIDs");
+    const elden = winPidRes.sessions.find((s) => s.appId === "1245620");
+    const dota = winPidRes.sessions.find((s) => s.appId === "570");
+    assert.equal(elden.active, false, "recycled PID is truncated even when Fast Startup keeps old bootMs");
+    assert.equal(elden.abnormal, true);
+    assert.equal(elden.endMs, gameCore.parseSteamTimestamp("2026-11-28 21:20:00"));
+    assert.equal(dota.active, true, "verified live game PID stays active");
+
+    // 9. Missing AppID auto-refresh (without VDF sig change), missingAppIds dedup, uninstalled title retention
+    let appScanCalls = 0;
+    const missFiles = new Map([
+      [`${activeRoot}\\logs\\gameprocess_log.txt`, {
+        mtimeMs: 2000,
+        size: 100,
+        text: [
+          "[2026-11-29 11:00:00] AppID 1145360 adding PID 201 as a tracked process",
+          "[2026-11-29 11:10:00] Remove 1145360 from running list",
+        ].join("\n"),
+      }],
+      [`${activeRoot}\\steamapps\\libraryfolders.vdf`, { mtimeMs: 1000, size: 10, text: `"libraryfolders" { "0" { "path" "D:\\\\Custom\\\\Steam" } }` }],
+      [`${activeRoot}\\steamapps\\appmanifest_1145360.acf`, { mtimeMs: 2500, size: 40, text: '\uFEFF"AppState" { "appid" "1145360" "name" "Hades" }' }],
+    ]);
+    const missHost = {
+      platform: () => "win32",
+      homedir: () => "C:\\Users\\Alice",
+      env: () => "",
+      expandHome: (p) => p,
+      pathJoin: (...parts) => path.win32.join(...parts),
+      capabilities: { hasFs: true, hasChildProcess: false },
+      pathExists: (p) => missFiles.has(p),
+      stat: async (p) => (missFiles.has(p) ? { mtimeMs: missFiles.get(p).mtimeMs, size: missFiles.get(p).size } : null),
+      readTextFile: async (p) => {
+        if (!missFiles.has(p)) { const e = new Error("ENOENT"); e.code = "ENOENT"; throw e; }
+        return missFiles.get(p).text;
+      },
+      readdir: async () => { appScanCalls++; return ["appmanifest_1145360.acf"]; },
+      isPidAlive: () => false,
+    };
+    const missPrevCache = {
+      root: activeRoot,
+      hasLog: true,
+      fileSig: { prev: null, cur: [1500, 10], vdf: [1000, 10], cfgVdf: null },
+      appNames: { 646570: "Slay the Spire" },
+      missingAppIds: [],
+      ignoreApps: "",
+      hasActive: false,
+    };
+    const missRes1 = await gameTracker.readSteamGameLog(missHost, {
+      steamDir: activeRoot,
+      prevCache: missPrevCache,
+      nowMs: gameCore.parseSteamTimestamp("2026-11-29 11:20:00"),
+    });
+    assert.equal(appScanCalls, 1, "missing appId triggers automatic appNames refresh even when VDF sig unchanged");
+    assert.equal(missRes1.sessions[0].name, "Hades");
+    assert.equal(missRes1.appNames["646570"], "Slay the Spire", "retains title of previously seen uninstalled game");
+
+    // Uninstalled unknown appId is recorded in missingAppIds and not re-scanned on next log growth
+    missFiles.get(`${activeRoot}\\logs\\gameprocess_log.txt`).text += "\n[2026-11-29 12:00:00] AppID 777777 adding PID 202 as a tracked process\n[2026-11-29 12:10:00] Remove 777777 from running list";
+    missFiles.get(`${activeRoot}\\logs\\gameprocess_log.txt`).mtimeMs = 3000;
+    const missRes2 = await gameTracker.readSteamGameLog(missHost, {
+      steamDir: activeRoot,
+      prevCache: missRes1.cache,
+      nowMs: gameCore.parseSteamTimestamp("2026-11-29 12:20:00"),
+    });
+    assert.equal(appScanCalls, 2);
+    assert.ok(missRes2.cache.missingAppIds.includes("777777"));
+    missFiles.get(`${activeRoot}\\logs\\gameprocess_log.txt`).mtimeMs = 4000;
+    await gameTracker.readSteamGameLog(missHost, {
+      steamDir: activeRoot,
+      prevCache: missRes2.cache,
+      nowMs: gameCore.parseSteamTimestamp("2026-11-29 12:30:00"),
+    });
+    assert.equal(appScanCalls, 2, "known missing appId does not re-scan manifests on every poll");
+
+    // 10. Utility ignore defaults (AppID 0, Wallpaper Engine 431960), custom steamIgnoreApps, exe stem fallback, SSGL scoping & BOM findExistingGameLine
+    const noisyLog = [
+      "\uFEFF[2026-11-29 10:00:00] AppID 0 adding PID 1 as a tracked process \"\"C:\\Tools\\MyShortcut.exe\"\"",
+      "[2026-11-29 10:30:00] Remove 0 from running list",
+      "[2026-11-29 10:00:00] AppID 431960 adding PID 2 as a tracked process \"\"C:\\Steam\\steamapps\\common\\wallpaper_engine\\wallpaper64.exe\"\"",
+      "[2026-11-29 14:00:00] Remove 431960 from running list",
+      "[2026-11-29 11:00:00] AppID 888888 adding PID 3 as a tracked process \"\"D:\\Indie\\HollowKnight.exe\" -windowed\"",
+      "[2026-11-29 11:30:00] Remove 888888 from running list",
+      // Orphaned session must NOT be extended by SSGL: UI mode or unscoped SSGL when 2 sessions open
+      "[2026-11-29 12:00:00] AppID 111111 adding PID 4 as a tracked process",
+      "[2026-11-29 12:15:00] SSGL: InternalUpdateClientGame indicates change to games list",
+      "[2026-11-29 13:00:00] SSGL: UI mode (0->7)",
+      "[2026-11-29 13:10:00] AppID 222222 adding PID 5 as a tracked process",
+      "[2026-11-29 13:20:00] SSGL: InternalUpdateClientGame indicates change to games list",
+      "[2026-11-29 13:30:00] Remove 222222 from running list",
+      "[2026-11-29 14:00:00] Client version: 999",
+    ].join("\r\n");
+    const filteredSessions = gameCore.parseSteamGameProcessLog(noisyLog, { ignoreApps: "" });
+    assert.equal(filteredSessions.some((s) => s.appId === "0"), false, "AppID 0 ignored by default");
+    assert.equal(filteredSessions.some((s) => s.appId === "431960"), false, "Wallpaper Engine ignored by default");
+    assert.equal(filteredSessions.find((s) => s.appId === "888888")?.name, "HollowKnight", "falls back to exe stem");
+    assert.equal(
+      filteredSessions.find((s) => s.appId === "111111")?.endMs,
+      gameCore.parseSteamTimestamp("2026-11-29 12:15:00"),
+      "UI mode and multi-open unscoped SSGL do not stretch orphaned session",
+    );
+    const customIgnored = gameCore.parseSteamGameProcessLog(noisyLog, { ignoreApps: "HollowKnight" });
+    assert.equal(customIgnored.some((s) => s.appId === "888888"), false, "custom steamIgnoreApps filters by name");
+    assert.equal(
+      gameCore.findExistingGameLine(["\uFEFF- DONE 20:00-20:45 🎮 Hades"], { name: "Hades", startMin: 1200, endMin: 1245 }),
+      0,
+      "findExistingGameLine handles UTF-8 BOM on line 0",
+    );
+
+    // 11. Watcher error self-heal + wake cooldown in pollActiveGames
+    let watchOnError = null;
+    let watchCount = 0;
+    const origWatch = mockHost.watchDirectory.bind(mockHost);
+    mockHost.watchDirectory = (dir, onChange, onError) => {
+      watchCount++;
+      watchOnError = onError;
+      const close = origWatch(dir, onChange, onError);
+      if (typeof close === "function") extraWatchers.push(close);
+      return close;
+    };
+    stopWatcherFn(plugin);
+    assert.equal(plugin._steamWatcher, null, "stopSteamLogWatcher closes active watcher before re-attach test");
+    plugin._steamPollAt = tRun + 500000;
+    await pollActiveGames(plugin, { nowMs: tRun + 501000 });
+    assert.equal(watchCount, 1);
+    assert.equal(typeof watchOnError, "function");
+    watchOnError(new Error("watcher failed"));
+    assert.equal(plugin._steamWatcher, null, "watcher error clears handle for self-healing");
+    await pollActiveGames(plugin, { nowMs: tRun + 502000 });
+    assert.equal(watchCount, 2, "next poll rebuilds watcher after error");
+
+    // Wake sync respects 10s cooldown
+    const wakeBase = tRun + 600000;
+    plugin._steamPollAt = wakeBase;
+    const beforeWake = steamReadCount;
+    await pollActiveGames(plugin, { fromWake: true, nowMs: wakeBase + 3000 });
+    assert.equal(steamReadCount, beforeWake, "fromWake within 10s cooldown skipped");
+    await pollActiveGames(plugin, { fromWake: true, nowMs: wakeBase + 11000 });
+    assert.ok(steamReadCount > beforeWake, "fromWake after 10s cooldown triggers Steam check");
+
     console.log("PASS Steam host reader, watcher, adaptive backoff & pollActiveGames integration verified");
   } finally {
     if (activePlugin && stopWatcherFn) stopWatcherFn(activePlugin);
-    fs.rmSync(tmpRoot, { recursive: true, force: true });
+    for (const close of extraWatchers) {
+      try { close(); } catch { /* ignore */ }
+    }
+    fs.rmSync(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 })().catch((err) => {
   console.error(err);

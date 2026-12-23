@@ -122,6 +122,7 @@ export function createDefaults() {
     gameAutoLog: true,
     gameAutoLogMinMinutes: 5,
     steamDir: "",
+    steamIgnoreApps: "",
     openTodayOnStartup: true,
     journalPolicy: { ...SPIRAL_DEFAULT_JOURNAL_POLICY },
     revealOnStartup: true,

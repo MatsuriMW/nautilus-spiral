@@ -478,7 +478,7 @@ export default class NautilusSpiral extends OB.Plugin {
         scheduleMinuteRefresh();
       }, msToNextMinute());
     };
-    scheduleMinuteRefresh(); registerVisibilityLifecycle(this, () => { clearHostTimeout(this._minuteTimer); scheduleMinuteRefresh(); this.tickPomodoro(); this.refresh(); this.refreshCapacity(); });
+    scheduleMinuteRefresh(); registerVisibilityLifecycle(this, () => { clearHostTimeout(this._minuteTimer); scheduleMinuteRefresh(); this.tickPomodoro(); this.refresh(); this.refreshCapacity(); if (this.settings.trackGames) this.pollGames({ fromWake: true }).catch(() => {}); });
     registerScheduleCheckinLifecycle(this);
     this.registerInterval(window.setInterval(() => this.tickPomodoro(), 5 * 1000));
 

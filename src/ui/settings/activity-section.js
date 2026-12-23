@@ -4,7 +4,7 @@ import { AI_AGENTS, DEFAULTS } from "../../core/constants.js";
 import { aiOn, aiPrimary } from "../../core/ai-core.js";
 import { codexHome } from "../../host/ai-usage.js";
 import { defaultHost } from "../../host/desktop-adapter.js";
-import { discoverSteamRoot } from "../../host/game-tracker.js";
+import { discoverSteamRootAsync, inspectSteamRoot } from "../../host/game-tracker.js";
 
 /**
  * Render the "Agents & activity" settings tab.
@@ -103,11 +103,25 @@ export function renderActivitySettings(tab, containerEl) {
     });
     if (s.trackGames) {
       const steamStatusEl = containerEl.createDiv({ cls: "setting-item-description" });
+      let statusSeq = 0;
+      const renderSteamInfo = (info) => {
+        if (!steamStatusEl.isConnected) return;
+        if (info?.root && info.hasLog) {
+          steamStatusEl.setText(t("settings.steam_status_found_tpl", { v0: info.root }));
+        } else if (info?.root) {
+          steamStatusEl.setText(t("settings.steam_status_no_log_tpl", { v0: info.root }));
+        } else {
+          steamStatusEl.setText(t("settings.steam_status_not_found"));
+        }
+      };
       const updateSteamStatus = () => {
-        const foundRoot = discoverSteamRoot(host, s.steamDir || "");
-        steamStatusEl.setText(foundRoot
-          ? t("settings.steam_status_found_tpl", { v0: foundRoot })
-          : t("settings.steam_status_not_found"));
+        const seq = ++statusSeq;
+        renderSteamInfo(inspectSteamRoot(host, s.steamDir || ""));
+        Promise.resolve(discoverSteamRootAsync(host, s.steamDir || ""))
+          .then((info) => {
+            if (seq === statusSeq) renderSteamInfo(info);
+          })
+          .catch(() => {});
       };
       updateSteamStatus();
 
@@ -155,6 +169,13 @@ export function renderActivitySettings(tab, containerEl) {
             updateSteamStatus();
           });
         });
+      tab.chipListSetting(options, t("settings.steam_ignore_apps"), t("settings.steam_ignore_apps_desc"), "steamIgnoreApps", {
+        defaultValue: DEFAULTS.steamIgnoreApps,
+        placeholder: "Wallpaper Engine, 431960",
+        after: async () => {
+          await tab.plugin.pollGames?.({ force: true });
+        },
+      });
     }
   }
 }
