@@ -217,8 +217,9 @@ const { ROOT_DIR } = require("./helpers.cjs");
   // 13. collectGitChanges unions branch diff and dirty worktree on feature branches
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "ns-git-union-"));
   try {
+    const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
     const git = (...args) => {
-      const res = spawnSync("git", args, { cwd: repo, encoding: "utf8", windowsHide: true });
+      const res = spawnSync("git", args, { cwd: repo, env: gitEnv, encoding: "utf8", windowsHide: true });
       assert.equal(res.status, 0, `git ${args.join(" ")} failed: ${res.stderr || res.stdout}`);
     };
     git("init", "-b", "main");
@@ -244,6 +245,17 @@ const { ROOT_DIR } = require("./helpers.cjs");
     const wtInfo = collectGitChanges(repo, null, { worktreeOnly: true });
     assert.equal(wtInfo.diffBase, "HEAD+worktree");
     assert.deepEqual(wtInfo.changedFiles, ["README.md"]);
+
+    assert.throws(
+      () => collectGitChanges(repo, "nonexistent-ref"),
+      /git diff nonexistent-ref\.\.\.HEAD failed/,
+    );
+
+    git("checkout", "--", "README.md");
+    git("checkout", "main");
+    const cleanDefault = collectGitChanges(repo, null);
+    assert.equal(cleanDefault.diffBase, "HEAD");
+    assert.deepEqual(cleanDefault.changedFiles, []);
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
   }
@@ -282,8 +294,8 @@ const { ROOT_DIR } = require("./helpers.cjs");
   }
 
   // 15. CI verify job npm commands stay covered by verify-loop full mode
-  const ci = fs.readFileSync(path.join(ROOT_DIR, ".github", "workflows", "ci.yml"), "utf8");
-  const verifySection = ci.split(/\n  verify:\n/)[1]?.split(/\n  [a-z-]+:\n/)[0] || "";
+  const ci = fs.readFileSync(path.join(ROOT_DIR, ".github", "workflows", "ci.yml"), "utf8").replace(/\r\n/g, "\n");
+  const verifySection = ci.split(/\n  verify:\n/)[1]?.split(/\n  [a-z0-9_-]+:\n/)[0] || "";
   assert.ok(verifySection.length > 0, "missing verify job in .github/workflows/ci.yml");
   const ciCommands = [...verifySection.matchAll(/run:\s*(npm (?:run [\w:-]+|test))\b/g)].map((m) => m[1]);
   assert.ok(ciCommands.length >= 5, `unexpected CI npm commands: ${ciCommands.join(", ")}`);

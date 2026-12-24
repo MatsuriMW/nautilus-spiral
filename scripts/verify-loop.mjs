@@ -464,18 +464,27 @@ function commandAvailable(bin, probeArgs = ["--version"]) {
   return !res.error && res.status === 0;
 }
 
+function cleanGitEnv() {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("GIT_")) delete env[key];
+  }
+  return env;
+}
+
 export function collectGitChanges(root, baseOverride, { worktreeOnly = false } = {}) {
+  const gitEnv = cleanGitEnv();
   const branchRes = spawnSync(
     "git",
     ["-c", "core.quotepath=false", "rev-parse", "--abbrev-ref", "HEAD"],
-    { cwd: root, encoding: "utf8", windowsHide: true },
+    { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
   );
   const branch = branchRes.status === 0 ? String(branchRes.stdout || "").trim() || "unknown" : "unknown";
 
   const statusRes = spawnSync(
     "git",
     ["-c", "core.quotepath=false", "status", "--porcelain=v1", "-uall"],
-    { cwd: root, encoding: "utf8", windowsHide: true },
+    { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
   );
   if (statusRes.status !== 0) {
     throw new Error(`git status failed: ${(statusRes.stderr || statusRes.stdout || "").trim()}`);
@@ -486,7 +495,7 @@ export function collectGitChanges(root, baseOverride, { worktreeOnly = false } =
     const diffRes = spawnSync(
       "git",
       ["-c", "core.quotepath=false", "diff", "--no-ext-diff", "--name-only", "HEAD"],
-      { cwd: root, encoding: "utf8", windowsHide: true },
+      { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
     );
     const diffFiles = diffRes.status === 0
       ? String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean)
@@ -502,12 +511,12 @@ export function collectGitChanges(root, baseOverride, { worktreeOnly = false } =
     const diffRes = spawnSync(
       "git",
       ["-c", "core.quotepath=false", "diff", "--no-ext-diff", "--name-only", `${base}...HEAD`],
-      { cwd: root, encoding: "utf8", windowsHide: true },
+      { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
     );
     if (diffRes.status === 0) {
       branchFiles = [...new Set(String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean))].sort();
       branchDiffUsed = true;
-    } else if (!status.hasChanges) {
+    } else if (baseOverride || !status.hasChanges) {
       throw new Error(`git diff ${base}...HEAD failed: ${(diffRes.stderr || diffRes.stdout || "").trim()}`);
     }
   }
@@ -518,7 +527,7 @@ export function collectGitChanges(root, baseOverride, { worktreeOnly = false } =
   else if (branchDiffUsed) diffBase = `${base}...HEAD`;
   else if (status.hasChanges) diffBase = "HEAD+worktree";
   else if (worktreeOnly) diffBase = "worktree-only";
-  else diffBase = `${base}...HEAD`;
+  else diffBase = "HEAD";
 
   return {
     branch,
@@ -536,11 +545,13 @@ function runCommandCapture(bin, args, { cwd, env, timeoutMs = 600_000, maxBytes 
     let truncated = false;
     let timedOut = false;
     let settled = false;
+    let killTimer = null;
 
     const finish = (status, err = null) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (killTimer) clearTimeout(killTimer);
       const output = Buffer.concat(chunks).toString("utf8")
         + (truncated ? "\n[output truncated at 64 MiB]\n" : "")
         + (timedOut ? `\nTimed out after ${Math.round(timeoutMs / 1000)}s\n` : "")
@@ -584,13 +595,15 @@ function runCommandCapture(bin, args, { cwd, env, timeoutMs = 600_000, maxBytes 
       } catch {
         // Ignore kill failures on already-exited processes.
       }
-      setTimeout(() => {
+      killTimer = setTimeout(() => {
+        if (settled) return;
         try {
           child.kill("SIGKILL");
         } catch {
           // Ignore kill failures on already-exited processes.
         }
-      }, 2000).unref();
+      }, 2000);
+      killTimer.unref();
     }, timeoutMs);
   });
 }
