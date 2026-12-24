@@ -16,6 +16,12 @@ const ANSI_OSC_RE = new RegExp(`${ANSI_ESC}\\]8;;.*?(?:${ANSI_ESC}\\\\|${ANSI_BE
 const ANSI_CSI_RE = new RegExp(`${ANSI_ESC}\\[[0-9;?]*[ -/]*[@-~]`, "g");
 const NODE_WRAPPER_RE = /^(?:npm error\s+(?:Lifecycle script|code|path|command|errno|A complete log)|npm ERR!|ELIFECYCLE\b|Node\.js v\d)/i;
 
+const ARTIFACT_BUDGET_SPECS = Object.freeze([
+  { file: "main.js", maxBytes: Math.floor(3.0 * 1024 * 1024), warnRemainingBytes: 300 * 1024 },
+  { file: "styles.css", maxBytes: 256 * 1024, warnRemainingBytes: 48 * 1024 },
+  { file: ".build/core/nautilus-core.js", maxBytes: Math.floor(1.2 * 1024 * 1024), warnRemainingBytes: 160 * 1024 },
+]);
+
 const BUNDLE_SUITES = new Set([
   "agents.test.cjs",
   "deck-linkage.test.cjs",
@@ -67,14 +73,39 @@ export function parseStatusPorcelain(stdout) {
 }
 
 export function readArtifactSummary(root = DEFAULT_ROOT) {
-  const files = ["main.js", "styles.css", ".build/core/nautilus-core.js"];
-  return files.map((file) => {
+  return ARTIFACT_BUDGET_SPECS.map(({ file }) => {
     const abs = path.join(root, ...file.split("/"));
     if (!fs.existsSync(abs)) {
       return { file, exists: false, bytes: 0 };
     }
     return { file, exists: true, bytes: fs.statSync(abs).size };
   });
+}
+
+export function readArtifactBudget(root = DEFAULT_ROOT) {
+  const artifacts = ARTIFACT_BUDGET_SPECS.map(({ file, maxBytes, warnRemainingBytes }) => {
+    const abs = path.join(root, ...file.split("/"));
+    if (!fs.existsSync(abs)) {
+      return {
+        file,
+        exists: false,
+        bytes: 0,
+        maxBytes,
+        remainingBytes: maxBytes,
+        pct: 0,
+        warn: false,
+      };
+    }
+    const bytes = fs.statSync(abs).size;
+    const remainingBytes = maxBytes - bytes;
+    const pct = Number(((bytes / maxBytes) * 100).toFixed(1));
+    const warn = remainingBytes < warnRemainingBytes;
+    return { file, exists: true, bytes, maxBytes, remainingBytes, pct, warn };
+  });
+  return {
+    artifacts,
+    hasBudgetWarning: artifacts.some((a) => a.warn),
+  };
 }
 
 function makeStep(id, label, cmd, args, { skipReason = null, stripGitEnv = false } = {}) {
@@ -633,6 +664,7 @@ async function main() {
       diffBase: gitInfo.diffBase,
       changedFiles: gitInfo.changedFiles,
       artifacts: readArtifactSummary(DEFAULT_ROOT),
+      artifactBudget: readArtifactBudget(DEFAULT_ROOT),
       ...plan,
     };
     if (opts.json) {
@@ -653,6 +685,7 @@ async function main() {
     return;
   }
 
+  const runStartedAt = Date.now();
   const tmpRoot = os.tmpdir();
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const logDir = path.join(tmpRoot, `nautilus-spiral-verify-${stamp}-${process.pid}`);
@@ -696,7 +729,18 @@ async function main() {
     if (!ok) failed = true;
   }
 
+  const totalDurationMs = Date.now() - runStartedAt;
   const artifacts = readArtifactSummary(DEFAULT_ROOT);
+  const artifactBudget = readArtifactBudget(DEFAULT_ROOT);
+  const metrics = {
+    totalDurationMs,
+    artifactBudget: Object.fromEntries(
+      artifactBudget.artifacts.map((a) => [
+        a.file,
+        { bytes: a.bytes, maxBytes: a.maxBytes, remainingBytes: a.remainingBytes, pct: a.pct, warn: a.warn },
+      ]),
+    ),
+  };
   const summary = {
     repo: "nautilus-spiral",
     ok: !failed,
@@ -708,6 +752,8 @@ async function main() {
     flags: plan.flags,
     unmappedSrcFiles: plan.unmappedSrcFiles,
     artifacts,
+    artifactBudget,
+    metrics,
     logDir,
     steps: stepResults,
   };
@@ -734,9 +780,14 @@ async function main() {
         console.log(`         error: ${err}`);
       }
     }
-    console.log("Artifacts:");
-    for (const a of artifacts) {
-      console.log(`  - ${a.file}: ${a.exists ? formatKiB(a.bytes) : "missing"}`);
+    console.log("Artifact budget:");
+    for (const a of artifactBudget.artifacts) {
+      if (!a.exists) {
+        console.log(`  - ${a.file}: missing`);
+        continue;
+      }
+      const warnTag = a.warn ? "  [BUDGET WARN]" : "";
+      console.log(`  - ${a.file}: ${formatKiB(a.bytes)} / ${formatKiB(a.maxBytes)} (${a.pct}%, remaining ${formatKiB(a.remainingBytes)})${warnTag}`);
     }
     if (plan.flags.coreBundleChanged) {
       console.log("HINT: coreBundleChanged=true -> sync downstream nautilus-spiral-app via scripts/sync-core.sh when publishing core changes.");

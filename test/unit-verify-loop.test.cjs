@@ -15,6 +15,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
     parseStatusPorcelain,
     planVerification,
     pruneOldVerifyDirs,
+    readArtifactBudget,
     readArtifactSummary,
   } = await import(pathToFileURL(modPath).href);
 
@@ -245,6 +246,39 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.deepEqual(wtInfo.changedFiles, ["README.md"]);
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
+  }
+
+  // 14. readArtifactBudget reports healthy state and triggers warnings per artifact
+  const budgetDir = fs.mkdtempSync(path.join(os.tmpdir(), "ns-budget-test-"));
+  try {
+    fs.mkdirSync(path.join(budgetDir, ".build", "core"), { recursive: true });
+    const mainMax = Math.floor(3.0 * 1024 * 1024);
+    const cssMax = 256 * 1024;
+    const coreMax = Math.floor(1.2 * 1024 * 1024);
+
+    fs.writeFileSync(path.join(budgetDir, "main.js"), Buffer.alloc(mainMax - 512 * 1024));
+    fs.writeFileSync(path.join(budgetDir, "styles.css"), Buffer.alloc(cssMax - 96 * 1024));
+    fs.writeFileSync(path.join(budgetDir, ".build", "core", "nautilus-core.js"), Buffer.alloc(coreMax - 256 * 1024));
+    assert.equal(readArtifactBudget(budgetDir).hasBudgetWarning, false);
+
+    fs.writeFileSync(path.join(budgetDir, "main.js"), Buffer.alloc(mainMax - 100 * 1024));
+    const mainWarn = readArtifactBudget(budgetDir);
+    assert.equal(mainWarn.hasBudgetWarning, true);
+    assert.equal(mainWarn.artifacts.find((a) => a.file === "main.js").warn, true);
+
+    fs.writeFileSync(path.join(budgetDir, "main.js"), Buffer.alloc(mainMax - 512 * 1024));
+    fs.writeFileSync(path.join(budgetDir, "styles.css"), Buffer.alloc(cssMax - 16 * 1024));
+    const cssWarn = readArtifactBudget(budgetDir);
+    assert.equal(cssWarn.hasBudgetWarning, true);
+    assert.equal(cssWarn.artifacts.find((a) => a.file === "styles.css").warn, true);
+
+    fs.writeFileSync(path.join(budgetDir, "styles.css"), Buffer.alloc(cssMax - 96 * 1024));
+    fs.writeFileSync(path.join(budgetDir, ".build", "core", "nautilus-core.js"), Buffer.alloc(coreMax - 64 * 1024));
+    const coreWarn = readArtifactBudget(budgetDir);
+    assert.equal(coreWarn.hasBudgetWarning, true);
+    assert.equal(coreWarn.artifacts.find((a) => a.file === ".build/core/nautilus-core.js").warn, true);
+  } finally {
+    fs.rmSync(budgetDir, { recursive: true, force: true });
   }
 
   console.log("PASS unit-verify-loop");

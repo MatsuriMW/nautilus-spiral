@@ -25,7 +25,9 @@ node scripts/verify-loop.mjs --mode fast --dry-run --json
 
 - **`flags.coreBundleChanged === true`**（涉及 `src/core/**`、`src/protocol/**`、`src/i18n/**`、`src/entry-core.js`）：发布核心变动时，提示在下游 `nautilus-spiral-app` 执行 `./scripts/sync-core.sh` 同步只读 `nautilus-core.js` 与黄金夹具。
 - **`flags.contractGuardRequired === true`**（涉及 `src/protocol/**`、`src/storage/**`、`src/host/**`）：联动全局 `contract-guard` 核对 `plugin.api` v1、`clientBridge`、`HostAdapter` 与跨平台换行/路径守卫。
-- **`flags.uiChanged === true`**：确认 `lint:design` 通过；若改动布局或主题，补充真实视图检查并注明未测平台（如未在 Windows 实机验证）。
+- **`flags.uiChanged === true`**：确认 `lint:design` 通过；若改动布局、主题、画布或独立 HTML 视图：
+  1. 已授权/已配沙箱 Vault 时跑重载与 `obsidian dev:errors` 核验零运行时报错；
+  2. 对静态复现页或独立 HTML 视觉改动走全局 `web-visual-qa`（多视口截图、对比度与溢出检查），并在汇报中显式声明未测平台（如未在 Windows 实机验证）。
 
 ## 3. 交卷前全量门禁
 
@@ -34,6 +36,8 @@ npm run verify:full
 ```
 
 固定执行：`lint`（已内嵌 `lint:design`，不重复跑）→ `typecheck` → `build` → `build:local`（仅本机存在 `src/entry-local.js` 时执行，否则优雅 `SKIP`）→ `build:core` → `check:release` → `check:public` → `test` → `git diff --no-ext-diff --check`（有暂存则加 `--cached`）。
+
+重点核对 Scorecard 中的 `artifactBudget`（`main.js` / `styles.css` / `.build/core/nautilus-core.js`）：任一项触发 `[BUDGET WARN]` 时必须在汇报中显式提示。
 
 ## 4. 自修与止损
 
