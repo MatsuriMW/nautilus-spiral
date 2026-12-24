@@ -97,6 +97,8 @@ const { ROOT_DIR } = require("./helpers.cjs");
   for (const target of [
     "src/core/projection-25d.js",
     "src/core/spiral-25d.js",
+    "src/core/spiral-2d.js",
+    "src/core/spiral-scene.js",
     "src/core/spiral-math.js",
     "src/core/cycle-25d.js",
     "src/ui/camera-25d.js",
@@ -111,6 +113,8 @@ const { ROOT_DIR } = require("./helpers.cjs");
   }
   const fastBenchFlag = planVerification({ changedFiles: ["src/core/schedule.js"], mode: "fast", runBench: true });
   assert.ok(fastBenchFlag.steps.some((s) => s.id === "bench-render"));
+  const fastBenchSkipped = planVerification({ changedFiles: ["src/core/schedule.js"], mode: "fast", runBench: true, skipBench: true });
+  assert.ok(!fastBenchSkipped.steps.some((s) => s.id === "bench-render"), "--skip-bench must win over --bench in fast mode");
 
   // 6. Layer C fallback for unmapped src/ files
   const fallbackPlan = planVerification({

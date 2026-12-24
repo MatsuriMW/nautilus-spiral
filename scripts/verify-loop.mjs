@@ -284,6 +284,8 @@ export function planVerification({
       if (
         base === "projection-25d.js"
         || base === "spiral-25d.js"
+        || base === "spiral-2d.js"
+        || base === "spiral-scene.js"
         || base === "spiral-math.js"
         || base.includes("25d")
       ) {
