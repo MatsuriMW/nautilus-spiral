@@ -310,6 +310,47 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.ok(planNpmCommands.has(cmd), `verify-loop full mode missing CI command: ${cmd}`);
   }
 
+  // 16. Targeted core/plugin routing for deck-projects, overview, cycle-25d, review, cache-sig
+  const deckPlan = planVerification({
+    changedFiles: ["src/core/deck-projects.js", "src/core/overview.js", "src/core/cycle-25d.js", "src/core/review-day-fact.js", "src/core/cache-sig.js"],
+    mode: "fast",
+  });
+  assert.ok(deckPlan.steps.some((s) => s.id === "lint"));
+  for (const expected of [
+    "test/unit-deck-projects.test.cjs",
+    "test/unit-overview.test.cjs",
+    "test/unit-review-cache.test.cjs",
+    "test/unit-review-maturity.test.cjs",
+  ]) {
+    assert.ok(deckPlan.steps.some((s) => s.args.includes(expected)), `missing ${expected}`);
+  }
+
+  const ovSvcPlan = planVerification({ changedFiles: ["src/plugin/overview-service.js"], mode: "fast" });
+  assert.equal(ovSvcPlan.flags.fallbackUsed, false);
+  assert.ok(ovSvcPlan.steps.some((s) => s.id === "lint"));
+  assert.ok(ovSvcPlan.steps.some((s) => s.id === "typecheck"));
+  for (const expected of ["test/unit-overview.test.cjs", "test/unit-review-cache.test.cjs", "test/unit-deck-projects.test.cjs"]) {
+    assert.ok(ovSvcPlan.steps.some((s) => s.args.includes(expected)), `missing ${expected}`);
+  }
+
+  const revRunPlan = planVerification({ changedFiles: ["src/plugin/review-runner.js"], mode: "fast" });
+  assert.equal(revRunPlan.flags.fallbackUsed, false);
+  assert.ok(revRunPlan.steps.some((s) => s.id === "lint"));
+  assert.ok(revRunPlan.steps.some((s) => s.id === "typecheck"));
+  for (const expected of ["test/unit-review-cache.test.cjs", "test/unit-review-maturity.test.cjs", "test/unit-deck-projects.test.cjs"]) {
+    assert.ok(revRunPlan.steps.some((s) => s.args.includes(expected)), `missing ${expected}`);
+  }
+
+  // 17. extractTopErrors filters empty failing-tests header and promotes test-at lines
+  const nodeTestErrors = extractTopErrors([
+    "✖ failing tests:",
+    "test at test/unit-deck-projects.test.cjs:570:3",
+    "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal",
+  ].join("\n"));
+  assert.equal(nodeTestErrors.some((e) => /^✖ failing tests:?$/i.test(e)), false);
+  assert.ok(nodeTestErrors.some((e) => e.includes("test at test/unit-deck-projects.test.cjs:570:3")));
+  assert.ok(nodeTestErrors.some((e) => e.includes("AssertionError")));
+
   console.log("PASS unit-verify-loop");
 })().catch((err) => {
   console.error(err);

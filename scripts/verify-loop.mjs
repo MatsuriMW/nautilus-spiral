@@ -136,8 +136,9 @@ export function extractTopErrors(text, limit = 5) {
 
   for (const line of cleanedLines) {
     if (NODE_WRAPPER_RE.test(line)) continue;
+    if (/^(?:✗|✖|×)\s*failing tests:?$/i.test(line)) continue;
     if (
-      /^(?:✗|✖|×|not ok\b|AssertionError\b|SyntaxError\b|TypeError\b|ReferenceError\b|error\[E\d+\])/i.test(line)
+      /^(?:✗|✖|×|not ok\b|test at \S+:\d+(?::\d+)?$|AssertionError\b|SyntaxError\b|TypeError\b|ReferenceError\b|error\[E\d+\])/i.test(line)
       || /\berror TS\d+:/i.test(line)
       || /\S+:\d+(?::\d+)?:\s*error:\s+/i.test(line)
     ) {
@@ -226,6 +227,7 @@ export function planVerification({
     }
 
     if (file.startsWith("src/core/")) {
+      needsLint = true;
       needsTypecheck = true;
       unitTests.add("test/unit-core.test.cjs");
       unitTests.add("test/unit-timing.test.cjs");
@@ -240,6 +242,31 @@ export function planVerification({
       if (base.startsWith("ical")) unitTests.add("test/unit-ical.test.cjs");
       if (base.startsWith("ai-")) unitTests.add("test/unit-ai-planner.test.cjs");
       if (base.startsWith("ios-")) unitTests.add("test/unit-ios-state.test.cjs");
+      if (base.startsWith("deck-")) unitTests.add("test/unit-deck-projects.test.cjs");
+      if (base.startsWith("overview") || base === "cycle-25d.js") unitTests.add("test/unit-overview.test.cjs");
+      if (base.startsWith("review") || base === "cache-sig.js") {
+        unitTests.add("test/unit-review-cache.test.cjs");
+        unitTests.add("test/unit-review-maturity.test.cjs");
+        unitTests.add("test/unit-deck-projects.test.cjs");
+      }
+    }
+
+    if (file === "src/plugin/overview-service.js") {
+      needsLint = true;
+      needsTypecheck = true;
+      unitTests.add("test/unit-overview.test.cjs");
+      unitTests.add("test/unit-review-cache.test.cjs");
+      unitTests.add("test/unit-deck-projects.test.cjs");
+      matchedSrcFiles.add(file);
+    }
+
+    if (file === "src/plugin/review-runner.js") {
+      needsLint = true;
+      needsTypecheck = true;
+      unitTests.add("test/unit-review-cache.test.cjs");
+      unitTests.add("test/unit-review-maturity.test.cjs");
+      unitTests.add("test/unit-deck-projects.test.cjs");
+      matchedSrcFiles.add(file);
     }
 
     if (file.startsWith("src/protocol/") || file === "src/entry-core.js" || file.startsWith("src/storage/")) {
