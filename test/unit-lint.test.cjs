@@ -250,6 +250,12 @@ async function lintText(eslint, code, relPath) {
       "/* eslint-disable */",
       "// @ts-ignore -- even with reason @ts-ignore is banned",
       "// @ts-expect-error",
+      "/** @ts-ignore */",
+      "/*",
+      " * @ts-ignore",
+      " */",
+      "/** @ts-expect-error */",
+      "// @ts-expect-error --nospace",
       "const b = 2;",
     ].join("\n"),
     "core/good.js": [
@@ -257,15 +263,20 @@ async function lintText(eslint, code, relPath) {
       "const a = 1;",
       "/* eslint-disable -- Vendored parser */",
       "// @ts-expect-error -- Obsidian internal property",
+      "/** @ts-expect-error -- Obsidian internal property */",
       "const b = 2;",
     ].join("\n"),
     "core/string-safe.js": 'const s = "// eslint-disable-next-line foo // @ts-ignore // @ts-expect-error";',
   });
-  assert.equal(dirErrs.length, 4, `expected 4 directive errors, got: ${dirErrs.join("; ")}`);
+  assert.equal(dirErrs.length, 8, `expected 8 directive errors, got: ${dirErrs.join("; ")}`);
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:1")));
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:3")));
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:4") && e.includes("Forbidden @ts-ignore")));
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:5") && e.includes("Undescribed @ts-expect-error")));
+  assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:6") && e.includes("Forbidden @ts-ignore")));
+  assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:8") && e.includes("Forbidden @ts-ignore")));
+  assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:10") && e.includes("Undescribed @ts-expect-error")));
+  assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:11") && e.includes("Undescribed @ts-expect-error")));
 
   // Doc bloat & single-line mega-paragraph guard (tables & code fences exempted)
   const longText = "x".repeat(arch.DOC_MAX_PROSE_LINE_CHARS + 20);
