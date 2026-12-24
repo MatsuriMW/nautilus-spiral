@@ -6,6 +6,8 @@ import {
   AI_PROJ_MAX_TOP,
   AI_PROJ_OTHER_KEY,
   buildAiProjectPalette,
+  dayAiProjectList,
+  dayVisibleAiTasks,
   extractAiProjectName,
   normalizeAiProjectName,
 } from "./overview.js";
@@ -238,11 +240,8 @@ export function extractStreamSeries(days = [], facet = "projects", { topN = AI_P
         if (!segsByBucket.has(res.key)) segsByBucket.set(res.key, []);
         segsByBucket.get(res.key).push([a, b]);
       };
-      const projSrc = Array.isArray(d?.aiProj) && d.aiProj.length
-        ? d.aiProj
-        : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-      for (const sg of projSrc) pushSeg(sg.a, sg.b, sg.p);
-      for (const sg of d?.aiTasks || []) pushSeg(sg.a, sg.b, sg.p ?? extractAiProjectName(sg.l));
+      for (const sg of dayAiProjectList(d)) pushSeg(sg.a, sg.b, sg.p);
+      for (const sg of dayVisibleAiTasks(d)) pushSeg(sg.a, sg.b, sg.p ?? extractAiProjectName(sg.l));
 
       for (const [key, segs] of segsByBucket.entries()) {
         const m = Math.round(unionMin(segs));
@@ -368,8 +367,8 @@ export function extractStreamSeries(days = [], facet = "projects", { topN = AI_P
  */
 export function chooseDefaultStreamFacet(days = []) {
   for (const d of days) {
-    if ((d?.aiProj || []).some((s) => normalizeAiProjectName(s.p))) return "projects";
-    if ((d?.aiTasks || []).some((s) => normalizeAiProjectName(s.p ?? extractAiProjectName(s.l)))) return "projects";
+    if (dayAiProjectList(d).some((s) => normalizeAiProjectName(s.p))) return "projects";
+    if (dayVisibleAiTasks(d).some((s) => normalizeAiProjectName(s.p ?? extractAiProjectName(s.l)))) return "projects";
   }
   for (const d of days) {
     if (Object.values(d?.aiModels || {}).some((v) => Number(v) > 0)) return "models";

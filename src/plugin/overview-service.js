@@ -26,7 +26,7 @@ export function overviewCfgSig(cfg = {}, projectRegistry = null) {
     cfg.defaultDur ?? 15,
     cfg.topLevelBudgetOnly ? 1 : 0,
     cfg.priorityMarkers || "",
-    projectRegistry?.sig || "",
+    projectRegistry ? `reg:${projectRegistry.sig || ""}` : "",
   ].join("|");
 }
 
@@ -61,7 +61,7 @@ async function saveOverviewCache(plugin, cache, todayStr) {
   }
 }
 
-function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
+function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry = null) {
   const mtime = has ? (Number(file?.stat?.mtime) || 0) : 0;
   const rawWork = (cfg.workLog || {})[dayKey];
   const workSnap = rawWork ? JSON.stringify(rawWork) : "null";
@@ -74,7 +74,14 @@ function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs) {
     let agentWall = 0;
     for (const row of Object.values(aiDay.by || {})) agentWall += Number(row?.wall) || 0;
     const deckKeyCount = crossDayRefCount(aiDay);
-    aiSnap = `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${(aiDay.list || []).length}:${Math.round(aiDay.wall || aiDay.min || 0)}:${Object.keys(aiDay.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay.by || {}).length}:${Math.round(agentWall)}${deckKeyCount ? `:${deckKeyCount}` : ""}`;
+    const list = Array.isArray(aiDay.list) ? aiDay.list : [];
+    const sessProjSig = list.length
+      ? fastHash(list.map((s) => {
+        const asg = s?.assignedProject || (s?.sid ? projectRegistry?.assignedBySid?.[s.sid] : null);
+        return `${s?.sid || ""}|${s?.cwd || ""}|${s?.dir || ""}|${s?.proj || ""}|${s?.project || ""}|${s?.remoteHost || ""}|${asg?.name || ""}|${asg?.root || ""}`;
+      }).join("\n"))
+      : "";
+    aiSnap = `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${list.length}:${Math.round(aiDay.wall || aiDay.min || 0)}:${Object.keys(aiDay.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay.by || {}).length}:${Math.round(agentWall)}${deckKeyCount ? `:${deckKeyCount}` : ""}${sessProjSig ? `:${sessProjSig}` : ""}`;
   }
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
   const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";
@@ -165,7 +172,7 @@ export async function loadOverviewHistory(plugin, {
       const isToday = i === 0;
       const aiDay = aiPick(aiStore?.days?.[dayKey], cfg);
       const gameSegs = gLog?.days?.[dayKey] || [];
-      const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs);
+      const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry);
 
       if (!isToday && snapMatches(prevModel.snapByOffset[i], snap)) continue;
 
@@ -237,7 +244,7 @@ export async function loadOverviewHistory(plugin, {
     const isToday = offsetBack === 0;
     const aiDay = aiPick(aiStore?.days?.[dayKey], cfg);
     const gameSegs = gLog?.days?.[dayKey] || [];
-    const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs);
+    const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry);
 
     const cached = !isToday && !forceRefresh ? cache.entries[dateStr] : null;
     if (snapMatches(cached, snap)) {

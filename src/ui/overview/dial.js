@@ -5,6 +5,8 @@ import {
   angle24,
   arcPath24,
   buildAiProjectPalette,
+  dayAiProjectList,
+  dayVisibleAiTasks,
   f1,
   formatOverviewDayTip,
   groupDialUnits,
@@ -499,8 +501,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   for (const d of days) {
     const hit = new Set();
     const aiSegsForDay = () => {
-      const list = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-      const all = [...list, ...(d.aiTasks || [])];
+      const all = [...dayAiProjectList(d), ...dayVisibleAiTasks(d)];
       return state.aiProjFilter && aiProjPal ? all.filter((sg) => aiProjPal.matches(sg.p, state.aiProjFilter)) : all;
     };
     const segs = state.filter === "ai"

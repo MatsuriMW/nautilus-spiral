@@ -21,6 +21,7 @@ registerHooks({
     cycle25d,
     overviewAnalysis,
     timelineUi,
+    deckProjMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
@@ -30,6 +31,7 @@ registerHooks({
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-analysis.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/deck-projects.js")).href),
   ]);
 
   setLocale("zh");
@@ -800,7 +802,7 @@ registerHooks({
 
   // 22. Streamgraph cache v5 extraction, model name normalization, 4 facets, 3 baselines, and hit-testing
   {
-    assert.equal(overview.OVERVIEW_CACHE_VERSION, 7);
+    assert.equal(overview.OVERVIEW_CACHE_VERSION, 8);
     const r0 = overview.extractOverviewDay({
       dateStr: "2026-12-01",
       dayKey: "2026-12-01",
@@ -1069,6 +1071,118 @@ registerHooks({
     timelineUi.renderTimeline(boxCompact.svg, tlState, boxCompact, { compact: true });
     assert.equal(boxCompact.svg.attrs.viewBox, "0 0 640 74");
     assert.equal(boxCompact.svg.children.filter((c) => c.attrs?.class === "naut-ov-tl-edge-hit").length, 2);
+  }
+
+  // 25. Strict Agent Deck visible-project alignment across extractOverviewDay, buildOverviewModel, palette, and streamgraph
+  {
+    const deckReg = deckProjMod.extractDeckProjectRegistry({
+      projectFolders: {
+        "Spiral Core": "/Users/dev/nautilus-spiral",
+      },
+      ui: {
+        sidebarProjects: {
+          details: {
+            "path:/private/tmp/ad-qa-sandbox": { hidden: "ad-qa-sandbox" },
+          },
+        },
+      },
+    });
+
+    const alignedRaw = overview.extractOverviewDay({
+      dateStr: "2026-12-08",
+      dayKey: "2026-12-08",
+      has: true,
+      content: [
+        "- DONE 🤖 「nautilus-spiral」->「修对齐」",
+        "  - ⏱ 10:00–10:30",
+        "- DONE 🤖 「stray-dir」->「杂散测试」",
+        "  - ⏱ 11:00–11:20",
+        "- DONE 🤖 「ad-qa-sandbox」->「隐藏测试」",
+        "  - ⏱ 12:00–12:25",
+      ].join("\n"),
+      cfg,
+      aiDay: {
+        segs: [[600, 640], [660, 690], [720, 745]],
+        sessions: 3,
+        list: [
+          { sid: "s1", cwd: "/Users/dev/.cursor/worktrees/nautilus-spiral/feat", dir: "feat", segs: [[600, 640]] },
+          { sid: "s2", cwd: "/Users/dev/unregistered-repo", dir: "unregistered-repo", segs: [[660, 690]] },
+          { sid: "s3", cwd: "/private/tmp/ad-qa-sandbox/nested", dir: "nested", segs: [[720, 745]] },
+        ],
+      },
+      projectRegistry: deckReg,
+    });
+    assert.deepEqual(alignedRaw.aiProj, [
+      { a: 600, b: 640, p: "Spiral Core" },
+      { a: 660, b: 690, p: "" },
+    ], "worktree resolves to canonical project, unregistered folds to '', hidden excluded");
+
+    const alignedModel = overview.buildOverviewModel([alignedRaw], cfg);
+    const d0 = alignedModel.days[0];
+    assert.equal(d0.aiProjCount, 1, "only registered visible projects count toward aiProjCount");
+    assert.equal(d0.aiTasks.find((s) => s.l.includes("nautilus-spiral"))?.p, "Spiral Core");
+    assert.equal(d0.aiTasks.find((s) => s.l.includes("stray-dir"))?.p, "", "buildOverviewModel never re-extracts raw name over resolved p:''");
+    assert.equal(d0.aiTasks.find((s) => s.l.includes("ad-qa-sandbox"))?.pHidden, true);
+    assert.equal(d0.aiPts.find((p) => p.l.includes("ad-qa-sandbox"))?.pHidden, true);
+
+    const pal = overview.buildAiProjectPalette(alignedModel.days, 6);
+    assert.deepEqual(pal.top.map((x) => [x.key, x.min]), [["Spiral Core", 40]]);
+    assert.equal(pal.otherMin, 30, "unregistered session (660-690) and stray aiTask (660-680) union to 30m in Other; hidden task excluded");
+
+    const streamProj = overviewStream.extractStreamSeries(alignedModel.days, "projects");
+    assert.deepEqual(
+      streamProj.series.map((s) => [s.key, s.total]),
+      [["Spiral Core", 40], [overview.AI_PROJ_OTHER_KEY, 30]],
+      "streamgraph matches visible projects + Other bucket without stray or hidden ribbons",
+    );
+
+    const allHiddenRaw = overview.extractOverviewDay({
+      dateStr: "2026-12-09",
+      dayKey: "2026-12-09",
+      has: true,
+      content: "- DONE 🤖 「ad-qa-sandbox」->「隐藏测试」\n  - ⏱ 12:00–12:25\n",
+      cfg,
+      aiDay: {
+        segs: [[720, 745]],
+        sessions: 1,
+        list: [{ sid: "sh", cwd: "/private/tmp/ad-qa-sandbox/nested", dir: "nested", segs: [[720, 745]] }],
+      },
+      projectRegistry: deckReg,
+    });
+    assert.deepEqual(allHiddenRaw.aiProj, [], "all-hidden day preserves empty aiProj instead of resurrecting ai[]");
+    const allHiddenModel = overview.buildOverviewModel([allHiddenRaw], cfg);
+    assert.equal(overview.buildAiProjectPalette(allHiddenModel.days).totalMin, 0);
+    assert.equal(overviewStream.extractStreamSeries(allHiddenModel.days, "projects").totalSum, 0);
+    assert.equal(overviewStream.chooseDefaultStreamFacet(allHiddenModel.days), "energy");
+
+    const strayOnlyRaw = overview.extractOverviewDay({
+      dateStr: "2026-12-10",
+      dayKey: "2026-12-10",
+      has: true,
+      content: "- DONE 🤖 「stray-dir」->「杂散测试」\n  - ⏱ 11:00–11:20\n",
+      cfg,
+      aiDay: { segs: [], sessions: 0, list: [] },
+      projectRegistry: deckReg,
+    });
+    const strayOnlyModel = overview.buildOverviewModel([strayOnlyRaw], cfg);
+    assert.equal(overviewStream.chooseDefaultStreamFacet(strayOnlyModel.days), "energy", "unregistered aiTask alone does not select projects facet");
+
+    const standaloneRaw = overview.extractOverviewDay({
+      dateStr: "2026-12-11",
+      dayKey: "2026-12-11",
+      has: true,
+      content: "- DONE 🤖 「stray-dir」->「本地任务」\n  - ⏱ 11:00–11:20\n",
+      cfg,
+      aiDay: {
+        segs: [[600, 620]],
+        sessions: 1,
+        list: [{ sid: "sl", cwd: "/Users/dev/standalone-repo", dir: "standalone-repo", segs: [[600, 620]] }],
+      },
+      projectRegistry: null,
+    });
+    assert.deepEqual(standaloneRaw.aiProj, [{ a: 600, b: 620, p: "standalone-repo" }], "standalone mode without Agent Deck preserves raw dir");
+    const standaloneModel = overview.buildOverviewModel([standaloneRaw], cfg);
+    assert.equal(standaloneModel.days[0].aiTasks[0].p, "stray-dir");
   }
 
   console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, analytics, and streamgraph verified");

@@ -371,31 +371,67 @@ export function normalizeProjectSnapshot(snap, fallbackSettings = null) {
   return { projects, hiddenPaths, hiddenNames, assignedBySid, sessionHighlights, journalLinks, sig };
 }
 
+/** Pure lexical hint for deleted Cursor/Grok Build/Codex worktree paths. */
+export function extractWorktreeRepoHint(cwd = "") {
+  const p = normProjPath(cwd);
+  if (!p) return "";
+  const cursorMatch = /\/(?:\.cursor|\.grokbuild|\.grok-build)\/worktrees\/([^/]+)(?:\/|$)/i.exec(p);
+  if (cursorMatch?.[1]) return cursorMatch[1];
+  const codexMatch = /\/\.codex\/worktrees\/[^/]+\/([^/]+)(?:\/|$)/i.exec(p);
+  if (codexMatch?.[1]) return codexMatch[1];
+  return "";
+}
+
+function matchProjectByNamePool(names, pool) {
+  for (const rn of names) {
+    const low = rn.toLowerCase();
+    const exact = pool.find((p) => p.name.toLowerCase() === low);
+    if (exact) return exact;
+    const lk = looseProjKey(rn);
+    if (lk) {
+      const loose = pool.filter((p) => looseProjKey(p.name) === lk);
+      if (loose.length === 1) return loose[0];
+    }
+    const exactBase = pool.filter((p) => p.cwd && baseNameFromPath(p.cwd).toLowerCase() === low);
+    if (exactBase.length === 1) return exactBase[0];
+    if (lk) {
+      const looseBase = pool.filter((p) => p.cwd && looseProjKey(baseNameFromPath(p.cwd)) === lk);
+      if (looseBase.length === 1) return looseBase[0];
+    }
+  }
+  return null;
+}
+
 /**
  * Resolve an AI session's canonical project identity and hidden state against `registry`.
  */
 export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", project = "", sid = "", assignedProject = null, remoteHost = "" } = {}) {
-  const assigned = (assignedProject && (assignedProject.root || assignedProject.name) ? assignedProject : null)
-    || (sid && registry?.assignedBySid?.[sid] ? registry.assignedBySid[sid] : null);
+  const isRemote = Boolean(String(remoteHost || "").trim());
+  const assigned = !isRemote
+    ? ((assignedProject && (assignedProject.root || assignedProject.name) ? assignedProject : null)
+      || (sid && registry?.assignedBySid?.[sid] ? registry.assignedBySid[sid] : null))
+    : null;
   const effCwd = normProjPath(assigned?.root || cwd);
   const rawNames = [assigned?.name, proj, project, dir].map((s) => String(s || "").trim()).filter(Boolean);
-  const isRemote = Boolean(String(remoteHost || "").trim());
 
   if (!registry || typeof registry !== "object") {
-    if (effCwd && /\/(?:var\/folders|private\/tmp\/ad-|tmp\/ad-)/i.test(effCwd)) {
+    if (!isRemote && effCwd && /\/(?:var\/folders|private\/tmp\/ad-|tmp\/ad-)/i.test(effCwd)) {
       return { hidden: true, name: "", info: null };
     }
     return { hidden: false, name: "", info: null };
   }
 
-  const hiddenPaths = isRemote ? [] : (registry.hiddenPaths || []);
-  const hiddenNames = isRemote ? new Set() : new Set(registry.hiddenNames || []);
+  // Remote SSH sessions are excluded from Agent Deck's local visible project list.
+  if (isRemote) return { hidden: false, name: "", info: null };
+
+  const hiddenPaths = registry.hiddenPaths || [];
+  const hiddenNames = new Set(registry.hiddenNames || []);
   if (effCwd && hiddenPaths.some((hp) => isPathInside(effCwd, hp))) {
     return { hidden: true, name: "", info: null };
   }
 
   const activeProjects = (registry.projects || []).filter((p) => !p.hidden);
-  if (!isRemote && effCwd && Array.isArray(registry.journalLinks) && registry.journalLinks.length) {
+  if (effCwd && Array.isArray(registry.journalLinks) && registry.journalLinks.length) {
     let bestLink = null;
     for (const link of registry.journalLinks) {
       if (link?.source && isPathInside(effCwd, link.source)) {
@@ -407,9 +443,7 @@ export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", pr
       const targetNameLow = String(bestLink.name || "").toLowerCase();
       const target = activeProjects.find((p) => (targetKey && p.cwd && pathCmpKey(p.cwd) === targetKey)
         || (targetNameLow && p.name.toLowerCase() === targetNameLow));
-      return target
-        ? { hidden: false, name: target.name, info: target }
-        : { hidden: false, name: bestLink.name, info: null };
+      if (target) return { hidden: false, name: target.name, info: target };
     }
   }
   if (effCwd) {
@@ -422,27 +456,62 @@ export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", pr
     if (best) return { hidden: false, name: best.name, info: best };
   }
 
-  for (const rn of rawNames) {
-    const low = rn.toLowerCase();
-    const exact = activeProjects.find((p) => p.name.toLowerCase() === low);
-    if (exact) return { hidden: false, name: exact.name, info: exact };
-    const lk = looseProjKey(rn);
-    if (lk) {
-      const loose = activeProjects.filter((p) => looseProjKey(p.name) === lk);
-      if (loose.length === 1) return { hidden: false, name: loose[0].name, info: loose[0] };
-    }
-  }
-
-  const fallbackNames = effCwd ? [...rawNames, baseNameFromPath(effCwd)] : rawNames;
-  if (fallbackNames.some((nm) => hiddenNames.has(looseProjKey(nm)))) {
-    return { hidden: true, name: "", info: null };
-  }
+  // Exclude temp workspaces before worktree/name lookup so temp clones never alias an active project.
   if (isTempProjectPath(effCwd) || (!effCwd && isTempProjectPath(dir))) {
     return { hidden: true, name: "", info: null };
   }
-  if (assigned?.name) return { hidden: false, name: assigned.name, info: null };
-  if (assigned?.root) return { hidden: false, name: baseNameFromPath(assigned.root), info: null };
+
+  const wtHint = !assigned?.root && effCwd ? extractWorktreeRepoHint(effCwd) : "";
+  if (wtHint) {
+    const wtKey = looseProjKey(wtHint);
+    if (wtKey) {
+      const byRoot = new Map();
+      for (const p of activeProjects) {
+        const nameHit = looseProjKey(p.name) === wtKey;
+        const baseHit = p.cwd && looseProjKey(baseNameFromPath(p.cwd)) === wtKey;
+        if (!nameHit && !baseHit) continue;
+        const rk = p.cwd ? pathCmpKey(p.cwd) : `id:${p.id || p.name}`;
+        if (!byRoot.has(rk)) byRoot.set(rk, p);
+      }
+      if (byRoot.size === 1) {
+        const hit = [...byRoot.values()][0];
+        return { hidden: false, name: hit.name, info: hit };
+      }
+    }
+  }
+
+  let nameMatch = null;
+  if (!effCwd) {
+    nameMatch = matchProjectByNamePool(rawNames, activeProjects);
+  } else if (assigned?.name && !assigned?.root) {
+    nameMatch = matchProjectByNamePool([assigned.name], activeProjects);
+  } else if (!assigned?.root) {
+    nameMatch = matchProjectByNamePool(rawNames, activeProjects.filter((p) => !p.cwd));
+  }
+  if (nameMatch) return { hidden: false, name: nameMatch.name, info: nameMatch };
+
+  const fallbackNames = [
+    ...rawNames,
+    ...(effCwd ? [baseNameFromPath(effCwd)] : []),
+    ...(wtHint ? [wtHint] : []),
+  ];
+  if (fallbackNames.some((nm) => hiddenNames.has(looseProjKey(nm)))) {
+    return { hidden: true, name: "", info: null };
+  }
   return { hidden: false, name: "", info: null };
+}
+
+/**
+ * Resolve canonical project name for AI attribution, keeping unmatched entries empty
+ * whenever an Agent Deck registry is present (strict visible-project alignment).
+ */
+export function resolveEffectiveAiProject(registry, query = {}, fallbackName = "") {
+  const res = resolveDeckProject(registry, query);
+  if (res.hidden || res.name) return res;
+  if (registry && typeof registry === "object") return res;
+  const clean = String(fallbackName || "").trim().replace(/[\\/]+$/, "");
+  if (!clean || clean === "?" || clean === "~") return { hidden: false, name: "", info: null };
+  return { hidden: false, name: clean, info: null };
 }
 
 /**

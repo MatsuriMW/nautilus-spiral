@@ -4,6 +4,9 @@ import {
   OVERVIEW_KINDS,
   arcPath24,
   buildAiProjectPalette,
+  dayAiProjectList,
+  dayVisibleAiPts,
+  dayVisibleAiTasks,
   f1,
   halfHourBinsForSeg,
   polarPoint,
@@ -84,9 +87,7 @@ export function renderAiProjectBar(container, days, state, onChange) {
  * Render per-project colored AI arcs and completion triangles on a 2D daily dial ring.
  */
 export function renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm, dialC }) {
-  const aiList = Array.isArray(d.aiProj) && d.aiProj.length
-    ? d.aiProj
-    : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+  const aiList = dayAiProjectList(d);
 
   const distinctProjects = [...new Set(aiList.map((sg) => aiProjPal.resolve(sg.p).key))];
   const laneStep = distinctProjects.length > 1 ? Math.min(2.4, (w * 0.28) / distinctProjects.length) : 0;
@@ -113,7 +114,7 @@ export function renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjP
     }, ringG, doc);
   }
 
-  for (const sg of d.aiTasks || []) {
+  for (const sg of dayVisibleAiTasks(d)) {
     const info = aiProjPal.resolve(sg.p);
     const matched = aiProjPal.matches(sg.p, state.aiProjFilter);
     const ap = arcPath24(dialC, dialC, r, sg.a, Math.max(sg.b, sg.a + 4));
@@ -130,7 +131,7 @@ export function renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjP
     }, ringG, doc);
   }
 
-  for (const p of d.aiPts || []) {
+  for (const p of dayVisibleAiPts(d)) {
     const info = aiProjPal.resolve(p.p);
     const matched = aiProjPal.matches(p.p, state.aiProjFilter);
     const [x, y] = polarPoint(dialC, dialC, r - w * 0.3, angle24(p.t));
@@ -165,10 +166,7 @@ export function renderDial2dAiWeek(ringG, doc, {
   for (const d of u.days) {
     const dayHitAll = new Set();
     const dayHitByKey = new Map();
-    const aiList = Array.isArray(d.aiProj) && d.aiProj.length
-      ? d.aiProj
-      : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-    for (const sg of [...aiList, ...(d.aiTasks || [])]) {
+    for (const sg of [...dayAiProjectList(d), ...dayVisibleAiTasks(d)]) {
       if (!aiProjPal.matches(sg.p, state.aiProjFilter)) continue;
       const info = aiProjPal.resolve(sg.p);
       let keySet = dayHitByKey.get(info.key);

@@ -19,10 +19,12 @@ const { ROOT_DIR } = require("./helpers.cjs");
     AGENT_DECK_MIN_REVIEW_VERSION,
     assessAgentDeckReviewReadiness,
     extractDeckProjectRegistry,
+    extractWorktreeRepoHint,
     normalizeProjectSnapshot,
     normProjPath,
     isTempProjectPath,
     resolveDeckProject,
+    resolveEffectiveAiProject,
     findPriorityInvestmentMismatch,
     selectPriorityDeckProjects,
     isPathInside,
@@ -253,6 +255,9 @@ const { ROOT_DIR } = require("./helpers.cjs");
       { id: "naut", name: "Nautilus Core", cwd: "/Users/dev/nautilus-spiral", ruleSummary: "Journal-driven time scheduler", hasLiveBlocker: false },
       { id: "deck", name: "Agent Deck", cwd: "/Users/dev/agent-deck", goals: "Unify project tracking", nonGoals: "No fake metrics", hasLiveBlocker: true },
       { id: "cooled", name: "Cooled App", cwd: "/Users/dev/cooled-app", notePath: "Projects/Cooled.md", hasLiveBlocker: false },
+      { id: "p3", name: "proj-three", cwd: "/Users/dev/p3", hasLiveBlocker: false },
+      { id: "p4", name: "proj-four", cwd: "/Users/dev/p4", hasLiveBlocker: false },
+      { id: "p5", name: "proj-five", cwd: "/Users/dev/p5", hasLiveBlocker: false },
     ],
     hiddenPaths: [],
     hiddenNames: [],
@@ -513,6 +518,100 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.equal(projCalls, 2, "startup throw fallback is not memoized; next call retries live snapshot");
   assert.equal(secondProj?.sig.includes("base-sig"), true, "retry returns live snapshot merged with journalLinks");
   assert.equal(raceBridge.openProjectTaskBoard({ project: "Spiral Core" }), true, "rejected async board open is handled cleanly");
+
+  // 12. Worktree repo hint rollup, strict known-project boundaries & period review uncategorized folding
+  assert.equal(extractWorktreeRepoHint("/Users/dev/.cursor/worktrees/nautilus-spiral/abc"), "nautilus-spiral");
+  assert.equal(extractWorktreeRepoHint("/Users/dev/.grokbuild/worktrees/agent-deck/run1"), "agent-deck");
+  assert.equal(extractWorktreeRepoHint("/Users/dev/.grok-build/worktrees/agent-deck/run2"), "agent-deck");
+  assert.equal(extractWorktreeRepoHint("C:\\Users\\dev\\.codex\\worktrees\\9f31\\nautilus-spiral\\src"), "nautilus-spiral");
+  assert.equal(extractWorktreeRepoHint("/Users/dev/plain/repo"), "");
+
+  const wtReg = extractDeckProjectRegistry({
+    projectFolders: {
+      "Spiral Core": "/Users/dev/nautilus-spiral",
+      "Dup A": "/Users/dev/team-a/dup-repo",
+      "Dup B": "/Users/dev/team-b/dup-repo",
+      "Note Only": "",
+    },
+    ui: {
+      sidebarProjects: {
+        details: {
+          "path:/private/tmp/hidden-wt": { hidden: "hidden-wt" },
+          "project:Note Only": { priority: "B" },
+        },
+      },
+    },
+  });
+  assert.equal(
+    resolveDeckProject(wtReg, { cwd: "/Users/dev/.cursor/worktrees/nautilus-spiral/feat", dir: "feat" }).name,
+    "Spiral Core",
+    "worktree hint resolves renamed project via cwd basename",
+  );
+  assert.equal(
+    resolveDeckProject(wtReg, { cwd: "/Users/dev/.codex/worktrees/abcd/dup-repo", dir: "dup-repo" }).name,
+    "",
+    "ambiguous worktree hint matching two roots does not guess",
+  );
+  assert.equal(
+    resolveDeckProject(wtReg, { cwd: "/Users/dev/.grokbuild/worktrees/hidden-wt/s1", dir: "s1" }).hidden,
+    true,
+    "worktree of a hidden project is hidden",
+  );
+  assert.equal(
+    resolveDeckProject(wtReg, { cwd: "/Users/dev/stray-clone/nautilus-spiral", dir: "nautilus-spiral" }).name,
+    "",
+    "unregistered directory sharing a registered basename does not hijack it",
+  );
+  assert.equal(
+    resolveDeckProject(wtReg, { cwd: "/Users/dev/removed", assignedProject: { name: "Removed App", root: "/Users/dev/removed" } }).name,
+    "",
+    "removed assignedProject does not leak raw name under strict registry",
+  );
+  assert.deepEqual(
+    resolveDeckProject(wtReg, { cwd: "/private/tmp/.cursor/worktrees/nautilus-spiral/feat", dir: "feat" }),
+    { hidden: true, name: "", info: null },
+    "temp worktree path must be excluded before worktree repo hint lookup",
+  );
+  assert.deepEqual(
+    resolveDeckProject(wtReg, { cwd: "/var/folders/aa/bb/T/.codex/worktrees/1234/nautilus-spiral", dir: "nautilus-spiral" }),
+    { hidden: true, name: "", info: null },
+    "var/folders temp worktree path must be excluded before worktree repo hint lookup",
+  );
+  assert.equal(
+    resolveDeckProject(wtReg, { cwd: "/Users/dev/nautilus-spiral", dir: "nautilus-spiral", remoteHost: "gpu-box" }).name,
+    "",
+    "remoteHost never collides with local visible projects",
+  );
+  assert.equal(
+    resolveEffectiveAiProject(wtReg, { cwd: "/Users/dev/stray", dir: "stray" }, "stray").name,
+    "",
+  );
+  assert.equal(
+    resolveEffectiveAiProject(null, { cwd: "/Users/dev/stray", dir: "stray" }, "stray").name,
+    "stray",
+  );
+
+  const strayRev = buildPeriodReview([{
+    dayKey: "2026_12_14",
+    dateStr: "2026-12-14",
+    path: "日记/2026_12_14.md",
+    content: "- DONE 09:00-10:00 Focus\n",
+    bounds: { start: 8 * 60, end: 24 * 60 },
+    aiDay: {
+      wall: 90,
+      agent: 90,
+      list: [
+        { sid: "reg1", cwd: "/Users/dev/nautilus-spiral", dir: "nautilus-spiral", agent: "claude", min: 50, out: 3000, turns: 4, segs: [[540, 590]] },
+        { sid: "stray1", cwd: "/Users/dev/stray-sandbox", dir: "stray-sandbox", agent: "codex", min: 40, out: 2000, turns: 3, segs: [[600, 640]] },
+      ],
+    },
+  }], { ...DEFAULTS }, { mode: "day", label: "2026-12-14", projectRegistry: wtReg });
+  assert.equal(strayRev.agentInsights.alignment.totalSessions, 2);
+  assert.equal(strayRev.agentInsights.alignment.totalAgentMin, 90);
+  assert.equal(strayRev.agentInsights.projects.some((p) => p.name === "stray-sandbox"), false);
+  const otherProj = strayRev.agentInsights.projects.find((p) => p.key === "__other__");
+  assert.ok(otherProj && otherProj.agentMin === 40 && otherProj.tokens === 2000, "unregistered session folds into __other__ in period review");
+  assert.equal(strayRev.agentInsights.switching.maxProjectsDay?.count, 1, "unregistered session does not inflate switching project count");
 
   console.log("PASS unit-deck-projects: registry, hidden filter, subdir rollup, mismatch signal, AI goals injection, Windows paths, journalLinks & startup race resilience verified");
 })().catch((err) => {

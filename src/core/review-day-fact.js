@@ -1,6 +1,6 @@
 import { DEFAULTS } from "./constants.js";
 import { aiAgent, aiFor, projectAiDay, tokUsed } from "./ai-core.js";
-import { resolveDeckProject } from "./deck-projects.js";
+import { resolveEffectiveAiProject } from "./deck-projects.js";
 import { isCrossDaySession, projectDeckWork } from "./deck-work.js";
 import { isCarriedOverLabel, isCountedDoneTask, isMainItem, isReviewItem, isScheduledTask, mainOf, markMain, parseJournal, parseLink, subtree } from "./journal.js";
 import { AI_PROJ_OTHER_KEY, extractAiProjectName, normalizeAiProjectName } from "./overview.js";
@@ -136,12 +136,14 @@ export function correlateDayAgentSessions(items = [], lines = [], aiDay = null, 
     else if (linked.some(isPlannedTask)) bucket = "planned";
     else if (linked.length || continued.has(s.sid)) bucket = "unplannedTask";
     const dir = s.dir || (s.cwd ? pathBase(s.cwd) : "") || "?";
-    const resolved = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir, proj: s.proj, project: s.project, sid: s.sid, assignedProject: s.assignedProject, remoteHost: s.remoteHost });
-    const project = resolved.hidden
-      ? ""
-      : (resolved.name || normalizeAiProjectName(s.proj || s.project || dir)
-        || extractAiProjectName(linked[0]?.label || "")
-        || extractAiProjectName(s.title || ""));
+    const labelProj = extractAiProjectName(linked[0]?.label || "") || extractAiProjectName(s.title || "");
+    const fallbackProj = normalizeAiProjectName(s.proj || s.project || dir) || labelProj;
+    const resolved = resolveEffectiveAiProject(
+      projectRegistry,
+      { cwd: s.cwd, dir, proj: s.proj || labelProj, project: s.project, sid: s.sid, assignedProject: s.assignedProject, remoteHost: s.remoteHost },
+      fallbackProj,
+    );
+    const project = resolved.hidden ? "" : normalizeAiProjectName(resolved.name);
     const hi = s.sid && projectRegistry?.sessionHighlights?.[s.sid] ? projectRegistry.sessionHighlights[s.sid] : null;
     const excerpt = hi?.excerpt || (linked[0] ? extractJournalExcerpt(lines, linked[0].line) : "");
     return {
