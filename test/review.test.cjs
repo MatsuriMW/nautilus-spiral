@@ -353,8 +353,8 @@ const { DEFAULTS } = C;
   // 6. 重叠展示清理 & 独立用户回退验证
   const mainSrc = fs.readFileSync(source, 'utf8');
   assert.equal(mainSrc.includes('naut-cap-ai'), false, '面板顶部协作行 naut-cap-ai 应已彻底移除');
-  assert.ok(mainSrc.includes('!agentDeck && (ai || aiStore && realRel === 0)'), '存在 Agent Deck 时隐藏底部 renderAi 区块');
-  assert.ok(mainSrc.includes('const sess = !agentDeck ? aiOf(r.item) : [];'), '存在 Agent Deck 时隐藏任务行 🤖N 徽章');
+  assert.match(mainSrc, /!agentDeck\s*&&\s*\(\s*ai\s*\|\|\s*aiStore\s*&&\s*realRel\s*===\s*0\s*\)/, '存在 Agent Deck 时隐藏底部 renderAi 区块');
+  assert.match(mainSrc, /\bsess\s*=\s*(?:!agentDeck\s*\?\s*aiOf\(r\.item\)\s*:\s*\[\]|agentDeck\s*\?\s*\[\]\s*:\s*aiOf\(r\.item\))/, '存在 Agent Deck 时隐藏任务行 🤖N 徽章');
   assert.ok(mainSrc.includes('在 Agent Deck 打开'), '存在 Agent Deck 时内圈详情卡提供直达 Agent Deck 按钮');
 
   ctx.window = ctx.window || { setInterval: () => 1, clearInterval() {} };
