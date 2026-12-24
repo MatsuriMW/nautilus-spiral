@@ -394,7 +394,11 @@ console.log('PASS styles.css 状态色板与 Agent Deck 完全一致');
   assert.ok(qLabels.indexOf('大任务母块') < qLabels.indexOf('🤖 子任务调研'), '母块待办排在非进行中 🤖 子块之前');
 
   const srcText = fs.readFileSync(source, 'utf8');
-  assert.ok(srcText.includes('const shallowTop = (arr) => [...arr].sort((a, b) => (b.indent || 0) - (a.indent || 0));'), 'paintSegs 应按 shallowTop 保证母块绘制在子块之上');
+  assert.match(
+    srcText,
+    /\bshallowTop\s*=\s*\(?\s*arr\s*\)?\s*=>\s*\[\.\.\.arr\]\.sort\(\s*\(\s*a\s*,\s*b\s*\)\s*=>\s*\(\s*b\.indent\s*\|\|\s*0\s*\)\s*-\s*\(\s*a\.indent\s*\|\|\s*0\s*\)\s*\)/,
+    'paintSegs 应按 shallowTop 保证母块绘制在子块之上',
+  );
   console.log('PASS 🤖 AI 子块不覆盖 / DONE 收口 / 非容器 / 纯子块 ⏱ / 母块优先排程与绘制验证通过');
 
   // 9. Agent Deck × 螺旋日程深度协同：ad-clock 签名剥离、多条 ⏱ 合并与共存、🤖 子块上卷母块对比、DOING 直绑实时读取、固定事件对比
