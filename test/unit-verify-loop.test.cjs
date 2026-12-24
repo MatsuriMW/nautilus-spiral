@@ -12,6 +12,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
     collectGitChanges,
     extractTopErrors,
     normalizeRelPath,
+    parseRenderBenchMetrics,
     parseStatusPorcelain,
     planVerification,
     pruneOldVerifyDirs,
@@ -83,13 +84,33 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.ok(proPlan.steps.some((s) => s.id === "lint-eslint"));
   assert.ok(proPlan.steps.some((s) => s.args.includes("test/unit-pro-activation.test.cjs")));
 
-  // 5b. bench-spiral-render.mjs routes to eslint and ui-interaction-fuzz unit test
+  // 5b. bench-spiral-render.mjs routes to eslint, ui-interaction-fuzz unit test, and bench-render
   const benchPlan = planVerification({
     changedFiles: ["scripts/bench-spiral-render.mjs"],
     mode: "fast",
   });
   assert.ok(benchPlan.steps.some((s) => s.id === "lint-eslint"));
   assert.ok(benchPlan.steps.some((s) => s.args.includes("test/unit-ui-interaction-fuzz.test.cjs")));
+  assert.ok(benchPlan.steps.some((s) => s.id === "bench-render" && s.args.includes("--runs=3") && s.args.includes("--warmup=1")));
+
+  // 5c. 2.5D/spiral core & UI files route to unit-ui-interaction-fuzz in fast mode; --bench forces bench-render
+  for (const target of [
+    "src/core/projection-25d.js",
+    "src/core/spiral-25d.js",
+    "src/core/spiral-math.js",
+    "src/core/cycle-25d.js",
+    "src/ui/camera-25d.js",
+    "src/ui/spiral/slot-menus.js",
+  ]) {
+    const p25 = planVerification({ changedFiles: [target], mode: "fast" });
+    assert.ok(
+      p25.steps.some((s) => s.args.includes("test/unit-ui-interaction-fuzz.test.cjs")),
+      `expected ${target} to route to test/unit-ui-interaction-fuzz.test.cjs`,
+    );
+    assert.ok(!p25.steps.some((s) => s.id === "bench-render"), `${target} should not force bench-render without --bench`);
+  }
+  const fastBenchFlag = planVerification({ changedFiles: ["src/core/schedule.js"], mode: "fast", runBench: true });
+  assert.ok(fastBenchFlag.steps.some((s) => s.id === "bench-render"));
 
   // 6. Layer C fallback for unmapped src/ files
   const fallbackPlan = planVerification({
@@ -124,11 +145,19 @@ const { ROOT_DIR } = require("./helpers.cjs");
     "check-release",
     "check-public",
     "test",
+    "bench-render",
     "git-diff-check",
     "git-diff-cached-check",
   ]) {
     assert.ok(fullIds.includes(required), `missing ${required}`);
   }
+  assert.ok(fullIds.indexOf("test") < fullIds.indexOf("bench-render"), "bench-render must run after test");
+  const fullSkipBench = planVerification({
+    changedFiles: ["src/styles/base/tokens.css"],
+    mode: "full",
+    skipBench: true,
+  });
+  assert.ok(!fullSkipBench.steps.some((s) => s.id === "bench-render"), "--skip-bench must skip bench-render in full mode");
   const buildLocalSkip = fullNoLocal.steps.find((s) => s.id === "build-local");
   assert.ok(buildLocalSkip?.skipReason?.includes("src/entry-local.js not present"));
 
@@ -358,6 +387,29 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.equal(nodeTestErrors.some((e) => /^✖ failing tests:?$/i.test(e)), false);
   assert.ok(nodeTestErrors.some((e) => e.includes("test at test/unit-deck-projects.test.cjs:570:3")));
   assert.ok(nodeTestErrors.some((e) => e.includes("AssertionError")));
+
+  // 18. parseRenderBenchMetrics extracts t120-cam-25d-mesh, worstCold, and allPassed
+  const benchOk = parseRenderBenchMetrics([
+    "=== Nautilus Spiral Render Benchmark (runs=3, warmup=1, budget=16.67ms/frame) ===",
+    "t30-cold-2d-scene            cold              1.529    1.719    0.281        28  COLD",
+    "t120-cold-25d-scene          cold              8.010    9.445    0.904      1638  COLD",
+    "t120-cam-25d-mesh            camera-only       4.620    5.907    0.737      1638  OK",
+    "[PASS] 5. 防空算/等价校验 (Equivalence): ok",
+  ].join("\n"));
+  assert.deepEqual(benchOk, {
+    t120Cam25dMesh: { medianMs: 4.62, p95Ms: 5.907, budget: "OK" },
+    worstCold: { id: "t120-cold-25d-scene", p95Ms: 9.445 },
+    allPassed: true,
+  });
+  const benchFail = parseRenderBenchMetrics([
+    "t120-cold-25d-scene          cold              8.010    12.340   0.904      1638  COLD",
+    "t120-cam-25d-mesh            camera-only       14.200   19.500   1.200      1638  OVER",
+    "[FAIL] 5. 防空算/等价校验 (Equivalence): bad",
+  ].join("\n"));
+  assert.equal(benchFail.allPassed, false);
+  assert.equal(benchFail.t120Cam25dMesh.budget, "OVER");
+  assert.equal(benchFail.worstCold.p95Ms, 12.34);
+  assert.equal(parseRenderBenchMetrics("unrelated output"), null);
 
   console.log("PASS unit-verify-loop");
 })().catch((err) => {

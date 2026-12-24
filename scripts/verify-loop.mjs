@@ -188,6 +188,40 @@ export function pruneOldVerifyDirs(baseDir, keep = 10, prefix = "nautilus-spiral
   return removed;
 }
 
+export function parseRenderBenchMetrics(output) {
+  const lines = stripAnsi(output).split(/\r?\n/);
+  const rows = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    const m = /^(\S+)\s+(cold|camera-only)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+(\d+)\s+(\S+)$/.exec(line);
+    if (!m) continue;
+    rows.push({
+      id: m[1],
+      phase: m[2],
+      medianMs: Number(m[3]),
+      p95Ms: Number(m[4]),
+      iqrMs: Number(m[5]),
+      elements: Number(m[6]),
+      budget: m[7],
+    });
+  }
+  if (!rows.length) return null;
+  const meshRow = rows.find((r) => r.id === "t120-cam-25d-mesh") || null;
+  const coldRows = rows.filter((r) => r.phase === "cold");
+  const worstCold = coldRows.reduce((acc, cur) => (!acc || cur.p95Ms > acc.p95Ms ? cur : acc), null);
+  const hasFailCheck = lines.some((l) => /^\[FAIL\]\s+\d+\./.test(l.trim()));
+  const hasOverBudget = rows.some((r) => r.phase === "camera-only" && r.budget !== "OK");
+  return {
+    t120Cam25dMesh: meshRow
+      ? { medianMs: meshRow.medianMs, p95Ms: meshRow.p95Ms, budget: meshRow.budget }
+      : null,
+    worstCold: worstCold
+      ? { id: worstCold.id, p95Ms: worstCold.p95Ms }
+      : null,
+    allPassed: !hasFailCheck && !hasOverBudget,
+  };
+}
+
 export function planVerification({
   changedFiles = [],
   mode = "fast",
@@ -197,6 +231,8 @@ export function planVerification({
   hasMainBundle = true,
   branch = null,
   hasWorktreeChanges = false,
+  runBench = false,
+  skipBench = false,
 } = {}) {
   const normalizedFiles = [...new Set(changedFiles.map(normalizeRelPath).filter(Boolean))].sort();
   const unitTests = new Set();
@@ -216,6 +252,7 @@ export function planVerification({
   let needsTypecheck = false;
   let needsCheckPublic = false;
   let needsOxlint = false;
+  let needsBench = Boolean(runBench);
   const matchedSrcFiles = new Set();
 
   for (const file of normalizedFiles) {
@@ -244,6 +281,14 @@ export function planVerification({
       if (base.startsWith("ios-")) unitTests.add("test/unit-ios-state.test.cjs");
       if (base.startsWith("deck-")) unitTests.add("test/unit-deck-projects.test.cjs");
       if (base.startsWith("overview") || base === "cycle-25d.js") unitTests.add("test/unit-overview.test.cjs");
+      if (
+        base === "projection-25d.js"
+        || base === "spiral-25d.js"
+        || base === "spiral-math.js"
+        || base.includes("25d")
+      ) {
+        unitTests.add("test/unit-ui-interaction-fuzz.test.cjs");
+      }
       if (base.startsWith("review") || base === "cache-sig.js") {
         unitTests.add("test/unit-review-cache.test.cjs");
         unitTests.add("test/unit-review-maturity.test.cjs");
@@ -305,6 +350,7 @@ export function planVerification({
 
     if (file.startsWith("src/ui/") && (file.includes("25d") || file.startsWith("src/ui/spiral/"))) {
       unitTests.add("test/unit-25d-ui.test.cjs");
+      unitTests.add("test/unit-ui-interaction-fuzz.test.cjs");
       flags.uiChanged = true;
       matchedSrcFiles.add(file);
     }
@@ -341,6 +387,7 @@ export function planVerification({
 
     if (file === "scripts/bench-spiral-render.mjs") {
       needsEslint = true;
+      needsBench = true;
       unitTests.add("test/unit-ui-interaction-fuzz.test.cjs");
     }
 
@@ -398,6 +445,9 @@ export function planVerification({
       makeStep("check-release", "npm run check:release", "npm", ["run", "check:release"]),
       makeStep("check-public", "npm run check:public", "npm", ["run", "check:public"]),
       makeStep("test", "npm test", "npm", ["test"], { stripGitEnv: true }),
+      ...(skipBench
+        ? []
+        : [makeStep("bench-render", "npm run bench:render -- --runs=3 --warmup=1", "npm", ["run", "bench:render", "--", "--runs=3", "--warmup=1"])]),
       makeStep("git-diff-check", "git diff --check", "git", ["-c", "core.quotepath=false", "diff", "--no-ext-diff", "--check"]),
     );
     if (hasStaged) {
@@ -440,6 +490,9 @@ export function planVerification({
     }
     if (needsCheckPublic) {
       steps.push(makeStep("check-public", "npm run check:public", "npm", ["run", "check:public"]));
+    }
+    if (needsBench && !skipBench) {
+      steps.push(makeStep("bench-render", "npm run bench:render -- --runs=3 --warmup=1", "npm", ["run", "bench:render", "--", "--runs=3", "--warmup=1"]));
     }
     if (steps.length === 0) {
       steps.push(
@@ -646,6 +699,8 @@ function parseArgs(argv) {
   let json = false;
   let dryRun = false;
   let worktreeOnly = false;
+  let bench = false;
+  let skipBench = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -665,6 +720,10 @@ function parseArgs(argv) {
       dryRun = true;
     } else if (arg === "--worktree-only") {
       worktreeOnly = true;
+    } else if (arg === "--bench") {
+      bench = true;
+    } else if (arg === "--skip-bench") {
+      skipBench = true;
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -673,7 +732,7 @@ function parseArgs(argv) {
   if (mode !== "fast" && mode !== "full") {
     throw new Error(`Invalid --mode "${mode}" (expected "fast" or "full")`);
   }
-  return { mode, base, json, dryRun, worktreeOnly };
+  return { mode, base, json, dryRun, worktreeOnly, bench, skipBench };
 }
 
 function formatDuration(ms) {
@@ -699,6 +758,8 @@ async function main() {
     hasMainBundle,
     branch: gitInfo.branch,
     hasWorktreeChanges: gitInfo.hasWorktreeChanges,
+    runBench: opts.bench,
+    skipBench: opts.skipBench,
   });
 
   if (opts.dryRun) {
@@ -738,6 +799,7 @@ async function main() {
   pruneOldVerifyDirs(tmpRoot, 10);
 
   const stepResults = [];
+  let renderBench = null;
   let failed = false;
 
   for (let i = 0; i < plan.steps.length; i += 1) {
@@ -758,6 +820,10 @@ async function main() {
     const res = await runCommandCapture(resolved.bin, resolved.args, { cwd: DEFAULT_ROOT, env });
     const durationMs = Date.now() - started;
     fs.writeFileSync(logPath, res.output, "utf8");
+
+    if (step.id === "bench-render") {
+      renderBench = parseRenderBenchMetrics(res.output);
+    }
 
     const ok = !res.error && !res.timedOut && res.status === 0;
     const topErrors = ok ? [] : extractTopErrors(res.output, 5);
@@ -785,6 +851,7 @@ async function main() {
         { bytes: a.bytes, maxBytes: a.maxBytes, remainingBytes: a.remainingBytes, pct: a.pct, warn: a.warn },
       ]),
     ),
+    ...(renderBench ? { renderBench } : {}),
   };
   const summary = {
     repo: "nautilus-spiral",
@@ -833,6 +900,17 @@ async function main() {
       }
       const warnTag = a.warn ? "  [BUDGET WARN]" : "";
       console.log(`  - ${a.file}: ${formatKiB(a.bytes)} / ${formatKiB(a.maxBytes)} (${a.pct}%, remaining ${formatKiB(a.remainingBytes)})${warnTag}`);
+    }
+    if (renderBench) {
+      const meshPart = renderBench.t120Cam25dMesh
+        ? `t120-cam-25d-mesh median=${renderBench.t120Cam25dMesh.medianMs.toFixed(2)}ms p95=${renderBench.t120Cam25dMesh.p95Ms.toFixed(2)}ms`
+        : "t120-cam-25d-mesh=n/a";
+      const coldPart = renderBench.worstCold
+        ? `worstCold=${renderBench.worstCold.id} p95=${renderBench.worstCold.p95Ms.toFixed(2)}ms`
+        : "worstCold=n/a";
+      console.log(`Metrics: total=${formatDuration(totalDurationMs)} | ${meshPart} | ${coldPart} | allPassed=${renderBench.allPassed}`);
+    } else {
+      console.log(`Metrics: total=${formatDuration(totalDurationMs)}`);
     }
     if (plan.flags.coreBundleChanged) {
       console.log("HINT: coreBundleChanged=true -> sync downstream nautilus-spiral-app via scripts/sync-core.sh when publishing core changes.");
