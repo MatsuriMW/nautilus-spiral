@@ -1,7 +1,7 @@
 import { projectAiDay } from "./ai-core.js";
 import { projectDeckWork } from "./deck-work.js";
 import { splitLines } from "./tokens.js";
-import { resolveDeckProject } from "./deck-projects.js";
+import { resolveEffectiveAiProject } from "./deck-projects.js";
 import { t } from "../i18n/index.js";
 import { DEFAULTS } from "./constants.js";
 import { mainOf, markMain, parseJournal } from "./journal.js";
@@ -10,7 +10,7 @@ import { spiralGeometry } from "./spiral-math.js";
 import { isCountedDoneTask, isMainItem, isScheduledTask } from "./task-semantics.js";
 import { addDaysYmd, cleanLabel, clock, dur, pad, projectDaySegs, unionMin, unionSegs, workKey } from "./time.js";
 
-export const OVERVIEW_CACHE_VERSION = 7;
+export const OVERVIEW_CACHE_VERSION = 8;
 export const AI_PROJ_OTHER_KEY = "__other__";
 export const AI_PROJ_MAX_TOP = 6;
 
@@ -119,6 +119,21 @@ export function extractAiProjectName(label = "") {
   return "";
 }
 
+/** Return a day's AI project segments without resurrecting all-hidden days (`aiProj: []`). */
+export function dayAiProjectList(d) {
+  return Array.isArray(d?.aiProj) ? d.aiProj : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+}
+
+/** Return journal AI task segments excluding entries resolved as hidden projects. */
+export function dayVisibleAiTasks(d) {
+  return (d?.aiTasks || []).filter((sg) => sg && !sg.pHidden);
+}
+
+/** Return journal AI completion points excluding entries resolved as hidden projects. */
+export function dayVisibleAiPts(d) {
+  return (d?.aiPts || []).filter((pt) => pt && !pt.pHidden);
+}
+
 /**
  * Extract a compact, JSON-serializable single-day overview summary from a journal note and sidecars.
  */
@@ -151,10 +166,18 @@ export function extractOverviewDay({
     if (end > a) ai.push([Math.round(a), Math.round(end)]);
   }
   const byProjMap = new Map();
+  let hiddenAiCount = 0;
   for (const item of aiDay?.list || []) {
-    const res = resolveDeckProject(projectRegistry, { cwd: item?.cwd, dir: item?.dir, proj: item?.proj, project: item?.project, sid: item?.sid, assignedProject: item?.assignedProject, remoteHost: item?.remoteHost });
-    if (res.hidden) continue;
-    const p = res.name || normalizeAiProjectName(item?.dir || item?.proj || item?.project);
+    const res = resolveEffectiveAiProject(
+      projectRegistry,
+      { cwd: item?.cwd, dir: item?.dir, proj: item?.proj, project: item?.project, sid: item?.sid, assignedProject: item?.assignedProject, remoteHost: item?.remoteHost },
+      item?.dir || item?.proj || item?.project,
+    );
+    if (res.hidden) {
+      hiddenAiCount++;
+      continue;
+    }
+    const p = normalizeAiProjectName(res.name);
     for (const [a, b] of projectDaySegs(item?.segs, cfg)) {
       const end = Math.min(b, a + 1440);
       if (end > a) {
@@ -169,7 +192,7 @@ export function extractOverviewDay({
       if (b > a) aiProj.push({ a: Math.round(a), b: Math.round(b), p });
     }
   }
-  if (!aiProj.length && ai.length) {
+  if (!aiProj.length && ai.length && !hiddenAiCount) {
     for (const [a, b] of ai) aiProj.push({ a, b, p: "" });
   }
   aiProj.sort((x, y) => x.a - y.a || x.b - y.b);
@@ -211,6 +234,12 @@ export function extractOverviewDay({
     mainDone = mTasks.filter((tk) => tk.state === "done").length;
     main = mTasks.map((tk) => ({ l: tk.label, s: tk.state, line: tk.line }));
 
+    const resolveJournalAiProj = (label) => {
+      const raw = extractAiProjectName(label);
+      const res = resolveEffectiveAiProject(projectRegistry, { proj: raw }, raw);
+      return { p: res.hidden ? "" : normalizeAiProjectName(res.name), pHidden: Boolean(res.hidden) };
+    };
+
     for (const it of items) {
       const isMain = isMainItem(it);
       if (it.kind === "event" && it.start != null && it.end > it.start) {
@@ -222,8 +251,16 @@ export function extractOverviewDay({
       if (isScheduledTask(it) && it.state === "open" && !isAutoTask(it, autoKeys)) {
         const workedSegs = resolveTaskWorkSegments(it).filter(([a, b]) => b > a);
         const openKind = isMain ? "main" : (it.explicitDur || it.est > 0 || it.prio) ? "plan" : "unplan";
+        const openProj = /🤖/u.test(it.label || "") ? resolveJournalAiProj(it.label) : null;
         for (const [a, b] of workedSegs) {
-          segs.push({ a: Math.round(a), b: Math.round(b), k: openKind, l: it.label, line: it.line });
+          segs.push({
+            a: Math.round(a),
+            b: Math.round(b),
+            k: openKind,
+            l: it.label,
+            line: it.line,
+            ...(openProj ? { p: openProj.p, ...(openProj.pHidden ? { pHidden: true } : {}) } : {}),
+          });
         }
         open.push({
           l: it.label,
@@ -249,10 +286,18 @@ export function extractOverviewDay({
             : (it.explicitDur || it.est > 0 || it.prio)
               ? "plan"
               : "unplan";
+      const aiProjMeta = (k === "ai" || auto) ? resolveJournalAiProj(it.label) : null;
       const taskSegs = resolveTaskWorkSegments(it).filter(([a, b]) => b > a);
       for (const [a, b] of taskSegs) {
         if (k === "game" && coveredByGameLog(a, b)) continue;
-        segs.push({ a: Math.round(a), b: Math.round(b), k, l: it.label, line: it.line });
+        segs.push({
+          a: Math.round(a),
+          b: Math.round(b),
+          k,
+          l: it.label,
+          line: it.line,
+          ...(aiProjMeta ? { p: aiProjMeta.p, ...(aiProjMeta.pHidden ? { pHidden: true } : {}) } : {}),
+        });
       }
       const at = it.doneAt ?? (taskSegs.length ? taskSegs[taskSegs.length - 1][1] : null);
       if (at != null && Number.isFinite(at)) {
@@ -262,7 +307,7 @@ export function extractOverviewDay({
           l: it.label,
           line: it.line,
           hasSeg: taskSegs.length > 0,
-          ...(auto ? { isAi: true } : {}),
+          ...(auto ? { isAi: true, p: aiProjMeta?.p || "", ...(aiProjMeta?.pHidden ? { pHidden: true } : {}) } : {}),
         });
       }
     }
@@ -304,7 +349,8 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
     const allSegs = (src.segs || []).filter((s) => s && s.b > s.a);
     const isAiSeg = (s) => s.k === "ai" || /🤖/u.test(s.l || "");
     const segs = allSegs.filter((s) => HUMAN_KINDS.has(s.k) && !isAiSeg(s));
-    const aiTasks = allSegs.filter(isAiSeg).map((s) => ({ ...s, p: normalizeAiProjectName(s.p) || extractAiProjectName(s.l) }));
+    const resolveTaskP = (s) => (s.p !== undefined ? normalizeAiProjectName(s.p) : extractAiProjectName(s.l));
+    const aiTasks = allSegs.filter(isAiSeg).map((s) => ({ ...s, p: resolveTaskP(s) }));
     const ai = (src.ai || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a);
     const aiProj = Array.isArray(src.aiProj)
       ? src.aiProj.filter((s) => s && Number.isFinite(s.a) && Number.isFinite(s.b) && s.b > s.a)
@@ -312,7 +358,7 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       : ai.map(([a, b]) => ({ a, b, p: "" }));
     const pts = (src.pts || []).filter((p) => !p.isAi && !/🤖/u.test(p.l || ""));
     const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || ""))
-      .map((pt) => ({ ...pt, p: normalizeAiProjectName(pt.p) || extractAiProjectName(pt.l) }));
+      .map((pt) => ({ ...pt, p: resolveTaskP(pt) }));
 
     const starts = [...segs.map((s) => s.a), ...pts.map((p) => p.t)];
     const ends = [...segs.map((s) => s.b), ...pts.map((p) => p.t)];
@@ -706,11 +752,8 @@ export function buildAiProjectPalette(days = [], topN = AI_PROJ_MAX_TOP) {
       if (!byProj.has(p)) byProj.set(p, []);
       byProj.get(p).push([a, b]);
     };
-    const projSrc = Array.isArray(d?.aiProj) && d.aiProj.length
-      ? d.aiProj
-      : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-    for (const sg of projSrc) pushSeg(sg.a, sg.b, sg.p);
-    for (const sg of d?.aiTasks || []) pushSeg(sg.a, sg.b, sg.p ?? extractAiProjectName(sg.l));
+    for (const sg of dayAiProjectList(d)) pushSeg(sg.a, sg.b, sg.p);
+    for (const sg of dayVisibleAiTasks(d)) pushSeg(sg.a, sg.b, sg.p ?? extractAiProjectName(sg.l));
 
     for (const [p, segList] of byProj.entries()) {
       const m = unionMin(segList);

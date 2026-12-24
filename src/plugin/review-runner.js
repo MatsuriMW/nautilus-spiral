@@ -14,7 +14,7 @@ import {
 import { REVIEW_VIEW_TYPE } from "../core/constants.js";
 import { PRO_SCOPES } from "../core/license.js";
 import { parseJournal } from "../core/journal.js";
-import { looseProjKey, resolveDeckProject } from "../core/deck-projects.js";
+import { looseProjKey, resolveEffectiveAiProject } from "../core/deck-projects.js";
 import { normalizeAiProjectName } from "../core/overview.js";
 import { extractEstimateRows, extractReviewDayFact, reducePeriodReviewFacts, summarizeEstimateRows } from "../core/review.js";
 import { applyWork, capacity, dayReview, hasRecordedTaskWork, isAutoTask, schedule } from "../core/schedule.js";
@@ -128,7 +128,7 @@ function reviewFactCfgSig(cfg = {}, projectRegistry = null) {
   return [
     cfg.format || "YYYY-MM-DD", cfg.dayStart ?? 8, cfg.dayEnd ?? 32, journalDayCutoff(cfg),
     cfg.defaultDur ?? 15, cfg.showMain !== false ? 1 : 0, cfg.topLevelBudgetOnly ? 1 : 0,
-    cfg.priorityMarkers || "", projectRegistry?.sig || "",
+    cfg.priorityMarkers || "", projectRegistry ? `reg:${projectRegistry.sig || ""}` : "",
   ].join("|");
 }
 
@@ -410,9 +410,9 @@ export async function computePeriodReviewDashboard(plugin, mode = "week", offset
       for (const s of pAi?.list || []) {
         if (!s) continue;
         const pDir = s.dir || (s.cwd ? s.cwd.replace(/\\/g, "/").split("/").filter(Boolean).pop() : "") || "";
-        const res = resolveDeckProject(projectRegistry, { cwd: s.cwd, dir: pDir, proj: s.proj, project: s.project, sid: s.sid, assignedProject: s.assignedProject, remoteHost: s.remoteHost });
+        const res = resolveEffectiveAiProject(projectRegistry, { cwd: s.cwd, dir: pDir, proj: s.proj, project: s.project, sid: s.sid, assignedProject: s.assignedProject, remoteHost: s.remoteHost }, s.proj || s.project || pDir);
         if (res.hidden) continue;
-        const pName = res.name || normalizeAiProjectName(s.proj || s.project || pDir);
+        const pName = normalizeAiProjectName(res.name);
         const lk = looseProjKey(pName);
         if (!lk) continue;
         const mins = Number(s.min) > 0 ? Number(s.min) : Math.round(unionMin(s.segs || []));

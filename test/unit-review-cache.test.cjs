@@ -455,6 +455,51 @@ registerHooks({
     assert.equal(deckProjCalls, 2);
   }
 
+  // 8. Overview cache sig distinguishes null vs empty registry & assignedBySid invalidates only the affected day
+  {
+    assert.notEqual(
+      overviewService.overviewCfgSig(cfg, null),
+      overviewService.overviewCfgSig(cfg, { projects: [], hiddenPaths: [], hiddenNames: [], sig: "" }),
+      "overviewCfgSig distinguishes standalone (null) from empty Agent Deck registry",
+    );
+
+    const files = {};
+    for (let i = 0; i < 4; i++) {
+      const ds = makeCalMoment("2026-12-15").subtract(i, "days").format("YYYY-MM-DD");
+      files[`日记/${ds}.md`] = { mtime: 4000 + i, content: `- DONE 09:00-10:00 Work-${ds}\n` };
+    }
+    const plugin = createMockPlugin(files);
+    plugin.settings.showAi = true;
+    const assignedBySid = { "sid-past": { name: "Alpha", root: "/Users/dev/alpha" } };
+    const deckReg = {
+      projects: [
+        { id: "alpha", name: "Alpha", cwd: "/Users/dev/alpha", priority: "", pinned: false, hidden: false },
+        { id: "beta", name: "Beta", cwd: "/Users/dev/beta", priority: "", pinned: false, hidden: false },
+      ],
+      hiddenPaths: [],
+      hiddenNames: [],
+      assignedBySid,
+      journalLinks: [],
+      sig: "stable-sig",
+    };
+    plugin.agentDeckBridge = { getProjectRegistry: () => deckReg };
+    plugin.aiUsage = async () => ({
+      days: {
+        "2026-12-13": { wall: 30, segs: [[600, 630]], list: [{ sid: "sid-past", cwd: "/Users/dev/other", dir: "other", segs: [[600, 630]] }] },
+        "2026-12-14": { wall: 20, segs: [[600, 620]], list: [{ sid: "sid-untouched", cwd: "/Users/dev/alpha", dir: "alpha", segs: [[600, 620]] }] },
+      },
+    });
+
+    const first = await overviewService.loadOverviewHistory(plugin, { totalDays: 4, initialDays: 4 });
+    assert.equal(first.model.days.find((d) => d.date === "2026-12-13")?.aiProj[0]?.p, "Alpha");
+
+    plugin._reads.length = 0;
+    assignedBySid["sid-past"] = { name: "Beta", root: "/Users/dev/beta" };
+    const second = await overviewService.loadOverviewHistory(plugin, { totalDays: 4, initialDays: 4 });
+    assert.equal(second.model.days.find((d) => d.date === "2026-12-13")?.aiProj[0]?.p, "Beta");
+    assert.deepEqual([...plugin._reads].sort(), ["日记/2026-12-13.md", "日记/2026-12-15.md"], "only today and the reassigned past day are re-read");
+  }
+
   console.log("PASS unit-review-cache: DayReviewFact LRU, incremental overview, idle eviction & bridge memo verified");
 })().catch((err) => {
   console.error(err);

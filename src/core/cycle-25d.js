@@ -1,4 +1,4 @@
-import { OVERVIEW_KIND_MAP } from "./overview.js";
+import { OVERVIEW_KIND_MAP, dayAiProjectList, dayVisibleAiPts, dayVisibleAiTasks } from "./overview.js";
 import { clamp, sampleCircleXY } from "./projection-25d.js";
 import {
   DIAL_3D_CENTER,
@@ -340,9 +340,10 @@ export function buildCycleReliefMesh(period, opts = {}) {
         }
       }
       if (showAi) {
-        const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+        const aiList = dayAiProjectList(d);
+        const aiTaskList = dayVisibleAiTasks(d);
         if (filter === "ai") {
-          for (const [arr, isTask, rw] of [[aiList, false, 9], [d.aiTasks || [], true, 10.5]]) {
+          for (const [arr, isTask, rw] of [[aiList, false, 9], [aiTaskList, true, 10.5]]) {
             for (const sg of arr) {
               const info = aiProjPal ? aiProjPal.resolve(sg.p) : { rank: -1, isOther: false, label: "" };
               const matched = aiProjPal ? aiProjPal.matches(sg.p, aiProjFilter) : true;
@@ -352,7 +353,7 @@ export function buildCycleReliefMesh(period, opts = {}) {
             }
           }
         } else {
-          const allAi = [...aiList, ...(d.aiTasks || [])].filter((sg) => !aiProjPal || aiProjPal.matches(sg.p, aiProjFilter));
+          const allAi = [...aiList, ...aiTaskList].filter((sg) => !aiProjPal || aiProjPal.matches(sg.p, aiProjFilter));
           const mergedAi = unionSegs(allAi.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
           const fInfo = aiProjPal && aiProjFilter ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
           for (const [a, b] of mergedAi) {
@@ -368,7 +369,7 @@ export function buildCycleReliefMesh(period, opts = {}) {
           }
         }
         const aiDotOff = filter === "ai" ? 0 : -19.25;
-        for (const p of d.aiPts || []) {
+        for (const p of dayVisibleAiPts(d)) {
           const info = aiProjPal ? aiProjPal.resolve(p.p) : { rank: -1, isOther: false };
           const matched = aiProjPal ? aiProjPal.matches(p.p, aiProjFilter) : true;
           const [px, py] = cycleSpiralXY(frac(sl.k, p.t), aiDotOff);

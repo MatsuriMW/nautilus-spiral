@@ -225,7 +225,7 @@ export function fingerprintAiDay(aiDay) {
   for (const a of Object.keys(by)) agentSum += Number(by[a]?.wall) || 0;
   const deckKeys = crossDayRefCount(aiDay);
   const list = Array.isArray(aiDay.list) ? aiDay.list : [];
-  const sessStr = list.map((s) => `${s?.sid || ""}:${Math.round(Number(s?.min) || 0)}:${Number(s?.turns) || 0}:${s?.assignedProject?.name || ""}`).join(",");
+  const sessStr = list.map((s) => `${s?.sid || ""}:${Math.round(Number(s?.min) || 0)}:${Number(s?.turns) || 0}:${s?.assignedProject?.name || ""}:${s?.assignedProject?.root || ""}`).join(",");
   return [
     Math.round(Number(aiDay.wall || aiDay.min) || 0),
     Math.round(Number(aiDay.agent) || 0),

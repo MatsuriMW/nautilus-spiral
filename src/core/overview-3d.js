@@ -1,4 +1,4 @@
-import { angle24, halfHourBinsForSeg, median } from "./overview.js";
+import { angle24, dayAiProjectList, dayVisibleAiPts, dayVisibleAiTasks, halfHourBinsForSeg, median } from "./overview.js";
 import {
   clamp,
   clampTurntable25dCam,
@@ -176,8 +176,7 @@ export function buildDial3dCurves(units = [], weekly = false) {
 function daySegmentsForFilter(d, filter, aiProjFilter = null, aiProjPal = null) {
   const segOn = (k) => filter === "all" || filter === k;
   if (filter === "ai") {
-    const list = Array.isArray(d?.aiProj) && d.aiProj.length ? d.aiProj : (d?.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-    const all = [...list, ...(d?.aiTasks || [])];
+    const all = [...dayAiProjectList(d), ...dayVisibleAiTasks(d)];
     return aiProjFilter && aiProjPal ? all.filter((sg) => aiProjPal.matches(sg.p, aiProjFilter)) : all;
   }
   if (filter === "done") return [];
@@ -423,9 +422,8 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
         }
       }
       if (showAi && aiProjPal) {
-        const aiList = Array.isArray(d0.aiProj) && d0.aiProj.length ? d0.aiProj : (d0.ai || []).map(([a, b]) => ({ a, b, p: "" }));
         const aiWeight = filter === "ai" ? 1.0 : 0.85;
-        for (const sg of [...aiList, ...(d0.aiTasks || [])]) {
+        for (const sg of [...dayAiProjectList(d0), ...dayVisibleAiTasks(d0)]) {
           if (aiProjPal.matches(sg.p, aiProjFilter)) addSpan96(aBins, sg.a, Math.max(sg.b, sg.a + 10), aiWeight);
         }
       }
@@ -443,8 +441,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
         }
         if (showAi && aiProjPal) {
           const aiHit = new Set();
-          const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-          for (const sg of [...aiList, ...(d.aiTasks || [])]) {
+          for (const sg of [...dayAiProjectList(d), ...dayVisibleAiTasks(d)]) {
             if (aiProjPal.matches(sg.p, aiProjFilter)) {
               for (const bin of halfHourBinsForSeg(sg.a, sg.b)) aiHit.add(bin);
             }
@@ -615,9 +612,10 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
         }
       }
       if (showAi && aiProjPal) {
-        const aiList = Array.isArray(d0.aiProj) && d0.aiProj.length ? d0.aiProj : (d0.ai || []).map(([a, b]) => ({ a, b, p: "" }));
+        const aiList = dayAiProjectList(d0);
+        const aiTaskList = dayVisibleAiTasks(d0);
         if (filter === "ai") {
-          for (const [arr, isTask, rw] of [[aiList, false, 0.72], [d0.aiTasks || [], true, 0.85]]) {
+          for (const [arr, isTask, rw] of [[aiList, false, 0.72], [aiTaskList, true, 0.85]]) {
             for (const sg of arr) {
               const info = aiProjPal.resolve(sg.p), matched = aiProjPal.matches(sg.p, aiProjFilter);
               const tip = formatAiTip(d0, sg, info, isTask);
@@ -626,7 +624,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
             }
           }
         } else {
-          const allAi = [...aiList, ...(d0.aiTasks || [])].filter((sg) => aiProjPal.matches(sg.p, aiProjFilter));
+          const allAi = [...aiList, ...aiTaskList].filter((sg) => aiProjPal.matches(sg.p, aiProjFilter));
           const mergedAi = unionSegs(allAi.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
           const fInfo = aiProjFilter ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
           for (const [a, b] of mergedAi) {
@@ -639,7 +637,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
             });
           }
         }
-        for (const p of d0.aiPts || []) {
+        for (const p of dayVisibleAiPts(d0)) {
           const info = aiProjPal.resolve(p.p);
           const [px, py] = dial3dPolarXY(filter === "ai" ? r : r - halfW * 0.66, p.t);
           dots.push({
@@ -686,8 +684,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
       for (const d of u.days) {
         const dayAll = new Set();
         const dayByKey = new Map();
-        const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-        for (const sg of [...aiList, ...(d.aiTasks || [])]) {
+        for (const sg of [...dayAiProjectList(d), ...dayVisibleAiTasks(d)]) {
           if (!aiProjPal.matches(sg.p, aiProjFilter)) continue;
           const info = aiProjPal.resolve(sg.p);
           const set = dayByKey.get(info.key) || new Set();
@@ -737,8 +734,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
         for (const bin of hit) cnt[bin]++;
         if (showAi && aiProjPal) {
           const aiHit = new Set();
-          const aiList = Array.isArray(d.aiProj) && d.aiProj.length ? d.aiProj : (d.ai || []).map(([a, b]) => ({ a, b, p: "" }));
-          for (const sg of [...aiList, ...(d.aiTasks || [])]) {
+          for (const sg of [...dayAiProjectList(d), ...dayVisibleAiTasks(d)]) {
             if (aiProjPal.matches(sg.p, aiProjFilter)) for (const bin of halfHourBinsForSeg(sg.a, sg.b)) aiHit.add(bin);
           }
           for (const bin of aiHit) aiCnt[bin]++;
