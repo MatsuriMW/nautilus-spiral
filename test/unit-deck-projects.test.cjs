@@ -567,6 +567,16 @@ const { ROOT_DIR } = require("./helpers.cjs");
     "",
     "removed assignedProject does not leak raw name under strict registry",
   );
+  assert.deepEqual(
+    resolveDeckProject(wtReg, { cwd: "/private/tmp/.cursor/worktrees/nautilus-spiral/feat", dir: "feat" }),
+    { hidden: true, name: "", info: null },
+    "temp worktree path must be excluded before worktree repo hint lookup",
+  );
+  assert.deepEqual(
+    resolveDeckProject(wtReg, { cwd: "/var/folders/aa/bb/T/.codex/worktrees/1234/nautilus-spiral", dir: "nautilus-spiral" }),
+    { hidden: true, name: "", info: null },
+    "var/folders temp worktree path must be excluded before worktree repo hint lookup",
+  );
   assert.equal(
     resolveDeckProject(wtReg, { cwd: "/Users/dev/nautilus-spiral", dir: "nautilus-spiral", remoteHost: "gpu-box" }).name,
     "",

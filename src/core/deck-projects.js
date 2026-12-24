@@ -456,6 +456,11 @@ export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", pr
     if (best) return { hidden: false, name: best.name, info: best };
   }
 
+  // Exclude temp workspaces before worktree/name lookup so temp clones never alias an active project.
+  if (isTempProjectPath(effCwd) || (!effCwd && isTempProjectPath(dir))) {
+    return { hidden: true, name: "", info: null };
+  }
+
   const wtHint = !assigned?.root && effCwd ? extractWorktreeRepoHint(effCwd) : "";
   if (wtHint) {
     const wtKey = looseProjKey(wtHint);
@@ -473,11 +478,6 @@ export function resolveDeckProject(registry, { cwd = "", dir = "", proj = "", pr
         return { hidden: false, name: hit.name, info: hit };
       }
     }
-  }
-
-  // Exclude temp workspaces before name lookup so temp clones never alias an active project.
-  if (isTempProjectPath(effCwd) || (!effCwd && isTempProjectPath(dir))) {
-    return { hidden: true, name: "", info: null };
   }
 
   let nameMatch = null;
