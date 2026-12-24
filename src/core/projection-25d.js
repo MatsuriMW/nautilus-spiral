@@ -28,7 +28,8 @@ export function sampleCircleXY(r, steps) {
  * @returns {number}
  */
 function wrapAngle25d(rad) {
-  const raw = Number(rad) || 0;
+  const num = Number(rad);
+  const raw = Number.isFinite(num) ? num : 0;
   let a = ((raw + Math.PI) % TWO_PI + TWO_PI) % TWO_PI - Math.PI;
   if (a === -Math.PI && raw > 0) a = Math.PI;
   return a === 0 ? 0 : a;

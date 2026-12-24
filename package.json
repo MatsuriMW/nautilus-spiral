@@ -20,6 +20,7 @@
     "build:sync": "node esbuild.config.mjs --target=local --sync-vault --reload && node esbuild.config.mjs --target=public",
     "check:public": "node scripts/check-public.mjs",
     "check:release": "node scripts/check-release.mjs",
+    "bench:render": "node scripts/bench-spiral-render.mjs",
     "test": "node scripts/run-tests.mjs"
   },
   "keywords": [
