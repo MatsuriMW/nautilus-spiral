@@ -781,7 +781,7 @@ export function checkTestHygiene(testFilesByRel) {
         }
         return;
       }
-      if (node.type === "AssignmentExpression" && node.left?.type === "Identifier") {
+      if (node.type === "AssignmentExpression" && node.operator === "=" && node.left?.type === "Identifier") {
         if (node.right) walkScoped(node.right);
         const next = node.right?.type === "Literal" && isPosixAbsLit(node.right.value)
           ? { kind: "posix" }

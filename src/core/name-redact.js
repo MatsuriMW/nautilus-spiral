@@ -240,8 +240,12 @@ function collectCustomNameSpans(raw, customNames, addSpan) {
       ? new RegExp(`${esc}(?![A-Za-z0-9_])`, "gi")
       : new RegExp(esc, "g");
     const repl = isAscii ? "***" : "某人";
-    for (const m of raw.matchAll(re)) {
-      if (isAscii && m.index > 0 && /[A-Za-z0-9_]/.test(raw[m.index - 1])) continue;
+    let m;
+    while ((m = re.exec(raw)) !== null) {
+      if (isAscii && m.index > 0 && /[A-Za-z0-9_]/.test(raw[m.index - 1])) {
+        re.lastIndex = m.index + 1;
+        continue;
+      }
       addSpan(m.index, m.index + m[0].length, repl);
     }
   }

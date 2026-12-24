@@ -430,6 +430,10 @@ async function lintText(eslint, code, relPath) {
     1,
   );
   assert.deepEqual(
+    arch.checkTestHygiene({ "sample.test.cjs": 'let root = os.tmpdir();\nroot += "/sub";\nnormProjPath(path.join(root, "b"));' }),
+    [],
+  );
+  assert.deepEqual(
     arch.checkTestHygiene({ "sample.test.cjs": 'let root = "/Users/a";\nroot = os.tmpdir();\nnormProjPath(path.join(root, "b"));' }),
     [],
   );
@@ -472,6 +476,7 @@ async function lintText(eslint, code, relPath) {
   assert.equal(timeMod.parseDuration("半小时候"), null);
   assert.equal(timeMod.parseEnglishRange("foo9am-10am 2pm-3pm")?.raw, "2pm-3pm");
   assert.equal(redactMod.redactPersonNames("Alice,Alice xAlice Alice2", { customNames: ["Alice"] }), "***,*** xAlice Alice2");
+  assert.equal(redactMod.redactPersonNames("xab ab ab", { customNames: ["ab ab"] }), "xab ***");
 
   // Real repo pass
   const realRes = await arch.runArchLint(ROOT_DIR);
