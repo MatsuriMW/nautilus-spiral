@@ -1,0 +1,64 @@
+name: Weekly Housekeeping
+
+on:
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-housekeeping-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  housekeeping:
+    name: Verify full & dead-code report
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run full verification loop
+        run: node scripts/verify-loop.mjs --mode full --base origin/main
+
+      - name: Run dead-code scan (knip) and summarize
+        run: |
+          npm run check:dead > knip-report.txt 2>&1 || true
+          {
+            echo "## Weekly Housekeeping Summary"
+            echo ""
+            echo "### Artifact Sizes"
+            for f in main.js styles.css .build/core/nautilus-core.js; do
+              if [ -f "$f" ]; then
+                echo "- \`$f\`: $(wc -c < "$f" | tr -d ' ') bytes"
+              fi
+            done
+            echo ""
+            echo "### Knip Report"
+            echo "- Total report lines: $(wc -l < knip-report.txt | tr -d ' ')"
+            echo ""
+            echo '```text'
+            head -n 30 knip-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload knip report
+        uses: actions/upload-artifact@v4
+        with:
+          name: nautilus-spiral-knip-report
+          path: knip-report.txt
+          retention-days: 14

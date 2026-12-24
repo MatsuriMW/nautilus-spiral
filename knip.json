@@ -7,13 +7,5 @@
     "src/**/*.js",
     "scripts/*.mjs",
     "test/**/*.{js,cjs,mjs}"
-  ],
-  "ignoreDependencies": [
-    "@types/node"
-  ],
-  "ignoreUnresolved": [
-    "obsidian",
-    "@codemirror/.*",
-    "electron"
   ]
 }
