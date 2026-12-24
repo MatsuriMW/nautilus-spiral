@@ -281,6 +281,23 @@ const { ROOT_DIR } = require("./helpers.cjs");
     fs.rmSync(budgetDir, { recursive: true, force: true });
   }
 
+  // 15. CI verify job npm commands stay covered by verify-loop full mode
+  const ci = fs.readFileSync(path.join(ROOT_DIR, ".github", "workflows", "ci.yml"), "utf8");
+  const verifySection = ci.split(/\n  verify:\n/)[1]?.split(/\n  [a-z-]+:\n/)[0] || "";
+  assert.ok(verifySection.length > 0, "missing verify job in .github/workflows/ci.yml");
+  const ciCommands = [...verifySection.matchAll(/run:\s*(npm (?:run [\w:-]+|test))\b/g)].map((m) => m[1]);
+  assert.ok(ciCommands.length >= 5, `unexpected CI npm commands: ${ciCommands.join(", ")}`);
+
+  const ciParityPlan = planVerification({ changedFiles: ["README.md"], mode: "full", hasEntryLocal: false });
+  const planNpmCommands = new Set(
+    ciParityPlan.steps
+      .filter((s) => s.cmd === "npm" || s.cmd === "npm.cmd")
+      .map((s) => `npm ${s.args.join(" ")}`),
+  );
+  for (const cmd of ciCommands) {
+    assert.ok(planNpmCommands.has(cmd), `verify-loop full mode missing CI command: ${cmd}`);
+  }
+
   console.log("PASS unit-verify-loop");
 })().catch((err) => {
   console.error(err);
