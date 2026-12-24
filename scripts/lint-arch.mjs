@@ -571,6 +571,230 @@ export function checkHostSubprocessWindowsHide(filesByRel) {
   return errors;
 }
 
+const BARE_PATH_PROPS = new Set(["join", "resolve", "normalize", "dirname", "basename", "extname", "relative", "isAbsolute", "sep", "delimiter"]);
+
+function hasPlatformParam(params) {
+  let found = false;
+  const check = (p) => {
+    if (!p || found) return;
+    if (p.type === "Identifier" && p.name === "platform") found = true;
+    else if (p.type === "AssignmentPattern") check(p.left);
+    else if (p.type === "ObjectPattern") {
+      for (const prop of p.properties || []) {
+        if (prop.type === "Property") {
+          if (prop.key?.name === "platform" || prop.key?.value === "platform") found = true;
+          check(prop.value);
+        }
+      }
+    }
+  };
+  for (const p of params || []) check(p);
+  return found;
+}
+
+export function checkPlatformPathPrimitives(filesByRel) {
+  const errors = [];
+  for (const [rel, code] of Object.entries(filesByRel || {})) {
+    if (!code || !code.includes("platform") || !/\bpath(?:\.|\[)/.test(code)) continue;
+    const norm = rel.replace(/\\/g, "/");
+    const ast = parseModuleAst(code);
+    const inspectBody = (fnNode) => {
+      let hasExplicit = false;
+      const bare = [];
+      const walk = (n) => {
+        if (!n || typeof n !== "object") return;
+        if (
+          n !== fnNode
+          && (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression")
+          && hasPlatformParam(n.params)
+        ) {
+          return;
+        }
+        if (n.type === "MemberExpression" && n.object?.type === "Identifier" && n.object.name === "path") {
+          const prop = !n.computed
+            ? n.property?.name
+            : (n.property?.type === "Literal" && typeof n.property.value === "string" ? n.property.value : "");
+          if (prop === "win32" || prop === "posix") hasExplicit = true;
+          else if (BARE_PATH_PROPS.has(prop)) bare.push({ prop, line: n.loc?.start?.line || 0 });
+        }
+        for (const [k, v] of Object.entries(n)) {
+          if (k === "loc" || k === "range" || k === "start" || k === "end") continue;
+          if (Array.isArray(v)) {
+            for (const item of v) walk(item);
+          } else if (v && typeof v === "object" && typeof v.type === "string") {
+            walk(v);
+          }
+        }
+      };
+      walk(fnNode.body);
+      if (hasExplicit && bare.length > 0) {
+        const name = fnNode.id?.name || "anonymous";
+        const detail = bare.map((b) => `path.${b.prop}@L${b.line}`).join(", ");
+        errors.push(`Cross-platform path guard: src/${norm} function ${name}() mixes explicit path.win32/path.posix with bare host ${detail}; use explicit path.win32.* / path.posix.*`);
+      }
+    };
+    walkAst(ast, (node) => {
+      if (
+        (node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression")
+        && hasPlatformParam(node.params)
+      ) {
+        inspectBody(node);
+      }
+    });
+  }
+  return errors;
+}
+
+const TEST_PATH_NORMALIZERS = new Set([
+  "normProjPath",
+  "pathCmpKey",
+  "isTempProjectPath",
+  "isPathInside",
+  "normalizeProjectFolder",
+  "pathKey",
+  "sameFolder",
+]);
+
+const isPosixAbsLit = (val) => typeof val === "string" && /^\/(?!\/)/.test(val);
+
+export function checkTestHygiene(testFilesByRel) {
+  const errors = [];
+  for (const [rel, code] of Object.entries(testFilesByRel || {})) {
+    if (!code || !/\bpath\.join\s*\(/.test(code)) continue;
+    const norm = rel.replace(/\\/g, "/");
+    const ast = parseModuleAst(code);
+    const scopes = [new Map()];
+    const seenLines = new Set();
+    const lookup = (name) => {
+      for (let i = scopes.length - 1; i >= 0; i -= 1) {
+        if (scopes[i].has(name)) return scopes[i].get(name);
+      }
+      return null;
+    };
+    const bind = (name, entry) => {
+      if (name) scopes[scopes.length - 1].set(name, entry);
+    };
+    const bindPattern = (pat, entry = { kind: "other" }) => {
+      if (!pat || typeof pat !== "object") return;
+      if (pat.type === "Identifier") bind(pat.name, entry);
+      else if (pat.type === "AssignmentPattern") bindPattern(pat.left, entry);
+      else if (pat.type === "RestElement") bindPattern(pat.argument, entry);
+      else if (pat.type === "ArrayPattern") {
+        for (const el of pat.elements || []) bindPattern(el, entry);
+      } else if (pat.type === "ObjectPattern") {
+        for (const prop of pat.properties || []) {
+          if (prop.type === "Property") bindPattern(prop.value, entry);
+          else if (prop.type === "RestElement") bindPattern(prop.argument, entry);
+        }
+      }
+    };
+    const isBadHostJoin = (expr) => {
+      if (
+        expr?.type !== "CallExpression"
+        || expr.callee?.type !== "MemberExpression"
+        || expr.callee.computed
+        || expr.callee.object?.type !== "Identifier"
+        || expr.callee.object.name !== "path"
+        || expr.callee.property?.name !== "join"
+      ) {
+        return false;
+      }
+      const first = expr.arguments?.[0];
+      if (first?.type === "Literal" && isPosixAbsLit(first.value)) return true;
+      return first?.type === "Identifier" && lookup(first.name)?.kind === "posix";
+    };
+    const emit = (line) => {
+      if (!seenLines.has(line)) {
+        seenLines.add(line);
+        errors.push(`Test hygiene violation: test/${norm}:L${line} passes POSIX absolute literal into host path.join() inside a path normalizer; use path.posix.join(), os.tmpdir(), or a win32/posix branch`);
+      }
+    };
+    const checkArgExpr = (expr) => {
+      if (!expr || typeof expr !== "object") return;
+      if (isBadHostJoin(expr)) {
+        emit(expr.loc?.start?.line || 0);
+      } else if (expr.type === "Identifier" && lookup(expr.name)?.kind === "badJoin") {
+        emit(expr.loc?.start?.line || 0);
+      }
+      for (const [k, v] of Object.entries(expr)) {
+        if (k === "loc" || k === "range" || k === "start" || k === "end") continue;
+        if (k === "callee" && expr.type === "CallExpression") continue;
+        if (k === "key" && expr.type === "Property" && !expr.computed) continue;
+        if (k === "property" && expr.type === "MemberExpression" && !expr.computed) continue;
+        if (Array.isArray(v)) {
+          for (const item of v) checkArgExpr(item);
+        } else if (v && typeof v === "object" && typeof v.type === "string") {
+          checkArgExpr(v);
+        }
+      }
+    };
+    const walkScoped = (node) => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        for (const item of node) walkScoped(item);
+        return;
+      }
+      if (typeof node.type !== "string") return;
+
+      if (node.type === "FunctionDeclaration") {
+        if (node.id?.type === "Identifier") bind(node.id.name, { kind: "other" });
+        scopes.push(new Map());
+        for (const p of node.params || []) bindPattern(p);
+        walkScoped(node.body);
+        scopes.pop();
+        return;
+      }
+      if (node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression") {
+        scopes.push(new Map());
+        if (node.id?.type === "Identifier") bind(node.id.name, { kind: "other" });
+        for (const p of node.params || []) bindPattern(p);
+        walkScoped(node.body);
+        scopes.pop();
+        return;
+      }
+      if (node.type === "BlockStatement" || node.type === "ForStatement" || node.type === "ForInStatement" || node.type === "ForOfStatement" || node.type === "CatchClause") {
+        scopes.push(new Map());
+        if (node.type === "CatchClause") bindPattern(node.param);
+        for (const [k, v] of Object.entries(node)) {
+          if (k === "type" || k === "start" || k === "end" || k === "loc" || k === "range" || k === "param") continue;
+          if (v && typeof v === "object") walkScoped(v);
+        }
+        scopes.pop();
+        return;
+      }
+      if (node.type === "VariableDeclarator") {
+        if (node.init) walkScoped(node.init);
+        if (node.id?.type === "Identifier") {
+          if (node.init?.type === "Literal" && isPosixAbsLit(node.init.value)) {
+            bind(node.id.name, { kind: "posix" });
+          } else if (isBadHostJoin(node.init)) {
+            bind(node.id.name, { kind: "badJoin" });
+          } else {
+            bind(node.id.name, { kind: "other" });
+          }
+        } else {
+          bindPattern(node.id);
+        }
+        return;
+      }
+      if (node.type === "CallExpression") {
+        const calleeName = node.callee?.type === "Identifier"
+          ? node.callee.name
+          : (node.callee?.type === "MemberExpression" && !node.callee.computed ? node.callee.property?.name : "");
+        if (TEST_PATH_NORMALIZERS.has(calleeName)) {
+          for (const arg of node.arguments || []) checkArgExpr(arg);
+        }
+      }
+      for (const [k, v] of Object.entries(node)) {
+        if (k === "type" || k === "start" || k === "end" || k === "loc" || k === "range") continue;
+        if (v && typeof v === "object") walkScoped(v);
+      }
+    };
+    walkScoped(ast);
+  }
+  return errors;
+}
+
 export function checkTestRegistry(testFiles, runnerSource) {
   const errors = [];
   const ast = parseModuleAst(runnerSource);
@@ -892,6 +1116,16 @@ export function checkDocBloat(docsByRel, { caps = DOC_SIZE_CAPS, maxLineChars = 
   return errors;
 }
 
+function walkTestScriptFiles(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, ent.name);
+    if (ent.isDirectory()) walkTestScriptFiles(abs, out);
+    else if (/\.(?:cjs|mjs)$/.test(ent.name)) out.push(abs);
+  }
+  return out.sort();
+}
+
 export async function runArchLint(root = DEFAULT_ROOT) {
   const srcDir = path.join(root, "src");
   const absFiles = walkJsFiles(srcDir);
@@ -913,6 +1147,7 @@ export async function runArchLint(root = DEFAULT_ROOT) {
   errors.push(...checkCoreEntryIsolation(graph));
   errors.push(...checkFileSizes(filesByRel));
   errors.push(...checkHostSubprocessWindowsHide(filesByRel));
+  errors.push(...checkPlatformPathPrimitives(filesByRel));
   errors.push(...checkDirectiveComments(filesByRel));
   const stylesDir = path.join(srcDir, "styles");
   if (fs.existsSync(stylesDir)) {
@@ -972,9 +1207,17 @@ export async function runArchLint(root = DEFAULT_ROOT) {
 
   const testDir = path.join(root, "test");
   const runnerPath = path.join(root, "scripts/run-tests.mjs");
-  if (fs.existsSync(testDir) && fs.existsSync(runnerPath)) {
-    const testFiles = fs.readdirSync(testDir).filter((f) => f.endsWith(".test.cjs"));
-    errors.push(...checkTestRegistry(testFiles, fs.readFileSync(runnerPath, "utf8")));
+  if (fs.existsSync(testDir)) {
+    const testFilesByRel = {};
+    for (const abs of walkTestScriptFiles(testDir)) {
+      const rel = path.relative(testDir, abs).replace(/\\/g, "/");
+      testFilesByRel[rel] = fs.readFileSync(abs, "utf8");
+    }
+    errors.push(...checkTestHygiene(testFilesByRel));
+    if (fs.existsSync(runnerPath)) {
+      const testFiles = fs.readdirSync(testDir).filter((f) => f.endsWith(".test.cjs"));
+      errors.push(...checkTestRegistry(testFiles, fs.readFileSync(runnerPath, "utf8")));
+    }
   }
 
   const assetsDir = path.join(root, "assets");

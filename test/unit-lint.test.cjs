@@ -381,6 +381,63 @@ async function lintText(eslint, code, relPath) {
   assert.ok(badCssErrs.some((e) => e.includes("ownership conflict: .naut-st-shared")));
   assert.ok(badCssErrs.some((e) => e.includes("Cross-view CSS leak: src/ui/spiral/view.js references view-private class .naut-focus-bar owned by views/focus.css")));
 
+  // Cross-platform path primitive & test hygiene guards
+  assert.equal(
+    arch.checkPlatformPathPrimitives({
+      "host/demo.js": 'export function f(p, platform = process.platform) { return platform === "win32" ? path.win32.resolve(p) : path.resolve(p); }',
+    }).length,
+    1,
+  );
+  assert.equal(
+    arch.checkPlatformPathPrimitives({
+      "host/demo.js": 'export function f(p, platform = process.platform) { return platform === "win32" ? path.win32.resolve(p) : path["resolve"](p); }',
+    }).length,
+    1,
+  );
+  assert.equal(
+    arch.checkPlatformPathPrimitives({
+      "host/demo.js": 'export const f = ({ platform = "darwin", p }) => platform === "win32" ? path.win32.join(p, "a") : path.join(p, "a");',
+    }).length,
+    1,
+  );
+  assert.deepEqual(
+    arch.checkPlatformPathPrimitives({
+      "host/demo.js": 'export function f(p, platform = process.platform) { return platform === "win32" ? path.win32.resolve(p) : path.posix.resolve(p); }',
+    }),
+    [],
+  );
+  assert.deepEqual(
+    arch.checkPlatformPathPrimitives({
+      "host/demo.js": 'export function f(p, platform = "darwin") { const h = (x, platform = "linux") => path.join(x, "a"); return platform === "win32" ? path.win32.join(p, "b") : h(p); }',
+    }),
+    [],
+  );
+
+  assert.equal(
+    arch.checkTestHygiene({ "sample.test.cjs": 'normProjPath(path.join("/Users/example/work", "demo"));' }).length,
+    1,
+  );
+  assert.equal(
+    arch.checkTestHygiene({ "sample.test.cjs": 'const root = "/Users/example/work";\npathCmpKey(path.join(root, "demo"));' }).length,
+    1,
+  );
+  assert.equal(
+    arch.checkTestHygiene({ "sample.test.cjs": 'const root = "/Users/example/work";\nconst dir = path.join(root, "demo");\nnormProjPath(dir);' }).length,
+    1,
+  );
+  assert.deepEqual(
+    arch.checkTestHygiene({ "sample.test.cjs": '{ const root = "/Users/a"; }\n{ const root = os.tmpdir(); normProjPath(path.join(root, "b")); }' }),
+    [],
+  );
+  assert.deepEqual(
+    arch.checkTestHygiene({ "sample.test.cjs": 'normProjPath(path.posix.join("/Users/example/work", "demo"));' }),
+    [],
+  );
+  assert.deepEqual(
+    arch.checkTestHygiene({ "sample.test.cjs": 'assert.equal(foo(), path.join("/Users/a", "Library"));' }),
+    [],
+  );
+
   // Real repo pass
   const realRes = await arch.runArchLint(ROOT_DIR);
   assert.equal(realRes.ok, true, `real arch lint must pass: ${realRes.errors.join("; ")}`);
