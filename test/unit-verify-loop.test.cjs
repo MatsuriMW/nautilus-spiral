@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -8,9 +9,12 @@ const { ROOT_DIR } = require("./helpers.cjs");
 (async () => {
   const modPath = path.join(ROOT_DIR, "scripts", "verify-loop.mjs");
   const {
+    collectGitChanges,
+    extractTopErrors,
     normalizeRelPath,
     parseStatusPorcelain,
     planVerification,
+    pruneOldVerifyDirs,
     readArtifactSummary,
   } = await import(pathToFileURL(modPath).href);
 
@@ -128,6 +132,119 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(summary.find((a) => a.file === "styles.css").exists, false);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // 9. Mixed commit Layer C fallback & dirtyOnDefaultBranch
+  const mixedFallback = planVerification({
+    changedFiles: ["src/core/schedule.js", "src/plugin/unmapped-helper.js"],
+    mode: "fast",
+    branch: "chore/harden-verify-loop-v2",
+    hasWorktreeChanges: true,
+  });
+  assert.equal(mixedFallback.flags.dirtyOnDefaultBranch, false);
+  assert.equal(mixedFallback.flags.fallbackUsed, true);
+  assert.deepEqual(mixedFallback.unmappedSrcFiles, ["src/plugin/unmapped-helper.js"]);
+  assert.ok(mixedFallback.steps.some((s) => s.id === "lint"));
+
+  const dirtyMain = planVerification({
+    changedFiles: ["src/core/schedule.js"],
+    mode: "fast",
+    branch: "main",
+    hasWorktreeChanges: true,
+  });
+  assert.equal(dirtyMain.flags.dirtyOnDefaultBranch, true);
+
+  // 10. bundleTests auto-insert build before bundle-* when src/ changed or main.js is missing
+  const bundleWithSrc = planVerification({
+    changedFiles: ["src/core/schedule.js", "test/pomodoro.test.cjs"],
+    mode: "fast",
+    hasMainBundle: true,
+  });
+  const bwIds = bundleWithSrc.steps.map((s) => s.id);
+  assert.ok(bwIds.includes("build"), `expected build step: ${bwIds.join(",")}`);
+  assert.ok(bwIds.indexOf("build") < bwIds.indexOf("bundle-pomodoro"));
+
+  const bundleMissingMain = planVerification({
+    changedFiles: ["test/pomodoro.test.cjs"],
+    mode: "fast",
+    hasMainBundle: false,
+  });
+  const bmIds = bundleMissingMain.steps.map((s) => s.id);
+  assert.ok(bmIds.includes("build"), `expected build step when main.js missing: ${bmIds.join(",")}`);
+  assert.ok(bmIds.indexOf("build") < bmIds.indexOf("bundle-pomodoro"));
+
+  const bundleCleanOnly = planVerification({
+    changedFiles: ["test/pomodoro.test.cjs"],
+    mode: "fast",
+    hasMainBundle: true,
+  });
+  assert.ok(!bundleCleanOnly.steps.some((s) => s.id === "build"));
+
+  // 11. extractTopErrors strips ANSI and filters npm wrapper noise
+  const esc = String.fromCharCode(27);
+  const errors = extractTopErrors([
+    "npm error code 1",
+    "npm error Lifecycle script `test` failed",
+    "ELIFECYCLE Command failed with exit code 1.",
+    `${esc}[31m✖${esc}[0m failing test bar`,
+    "src/core/a.js:8:2: error: unexpected token",
+  ].join("\n"));
+  assert.equal(errors.length, 2);
+  assert.ok(errors[0].includes("failing test bar"));
+  assert.ok(!errors[0].includes(esc));
+  assert.ok(errors[1].includes("src/core/a.js:8:2: error: unexpected token"));
+
+  // 12. pruneOldVerifyDirs keeps only the newest directories
+  const pruneRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ns-prune-test-"));
+  try {
+    for (let i = 0; i < 5; i += 1) {
+      const dir = path.join(pruneRoot, `nautilus-spiral-verify-run-${i}`);
+      fs.mkdirSync(dir);
+      const t = 1_700_000_000 + i * 10;
+      fs.utimesSync(dir, t, t);
+    }
+    const removed = pruneOldVerifyDirs(pruneRoot, 2);
+    assert.equal(removed, 3);
+    assert.deepEqual(
+      fs.readdirSync(pruneRoot).sort(),
+      ["nautilus-spiral-verify-run-3", "nautilus-spiral-verify-run-4"],
+    );
+  } finally {
+    fs.rmSync(pruneRoot, { recursive: true, force: true });
+  }
+
+  // 13. collectGitChanges unions branch diff and dirty worktree on feature branches
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "ns-git-union-"));
+  try {
+    const git = (...args) => {
+      const res = spawnSync("git", args, { cwd: repo, encoding: "utf8", windowsHide: true });
+      assert.equal(res.status, 0, `git ${args.join(" ")} failed: ${res.stderr || res.stdout}`);
+    };
+    git("init", "-b", "main");
+    git("config", "user.email", "test@example.com");
+    git("config", "user.name", "Test");
+    fs.writeFileSync(path.join(repo, "README.md"), "base\n", "utf8");
+    git("add", "README.md");
+    git("commit", "-m", "base");
+
+    git("checkout", "-b", "feat/x");
+    fs.mkdirSync(path.join(repo, "src", "core"), { recursive: true });
+    fs.writeFileSync(path.join(repo, "src", "core", "a.js"), "export const a = 1;\n", "utf8");
+    git("add", "src/core/a.js");
+    git("commit", "-m", "add a");
+
+    fs.writeFileSync(path.join(repo, "README.md"), "dirty\n", "utf8");
+
+    const unionInfo = collectGitChanges(repo, null);
+    assert.equal(unionInfo.diffBase, "main...HEAD+worktree");
+    assert.equal(unionInfo.hasWorktreeChanges, true);
+    assert.deepEqual(unionInfo.changedFiles, ["README.md", "src/core/a.js"]);
+
+    const wtInfo = collectGitChanges(repo, null, { worktreeOnly: true });
+    assert.equal(wtInfo.diffBase, "HEAD+worktree");
+    assert.deepEqual(wtInfo.changedFiles, ["README.md"]);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
   }
 
   console.log("PASS unit-verify-loop");

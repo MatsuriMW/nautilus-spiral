@@ -19,7 +19,7 @@ npm run verify:fast
 node scripts/verify-loop.mjs --mode fast --dry-run --json
 ```
 
-完整输出只写入系统临时目录（`summary.json` 与分步日志），终端仅打印精简 Scorecard、耗时、首个错误摘录、产物摘要与日志路径。
+完整输出只写入系统临时目录（`summary.json` 与分步日志，自动清理仅保留最近 10 份），终端仅打印精简 Scorecard、耗时、`topErrors`（剥离 ANSI 码并合并 stdout/stderr 保序）、产物摘要与日志路径。非默认分支默认汇总 `base...HEAD` 与工作区改动的并集（单步调试可加 `--worktree-only`）；默认分支存在未提交改动时输出 `WARN` 并置 `flags.dirtyOnDefaultBranch`。`fast` 命中 `bundle-*` 且改动涉及 `src/`/`esbuild.config.mjs` 或缺 `main.js` 时会自动前置 `build`。
 
 ## 2. 条件触发项
 

@@ -2,13 +2,19 @@
 // Diff-routed verification runner for nautilus-spiral.
 // Shared by developers and Antigravity's repository-level verify skill.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DEFAULT_BRANCHES = new Set(["main", "master"]);
+const ANSI_ESC = String.fromCharCode(27);
+const ANSI_BEL = String.fromCharCode(7);
+const ANSI_OSC_RE = new RegExp(`${ANSI_ESC}\\]8;;.*?(?:${ANSI_ESC}\\\\|${ANSI_BEL})`, "g");
+const ANSI_CSI_RE = new RegExp(`${ANSI_ESC}\\[[0-9;?]*[ -/]*[@-~]`, "g");
+const NODE_WRAPPER_RE = /^(?:npm error\s+(?:Lifecycle script|code|path|command|errno|A complete log)|npm ERR!|ELIFECYCLE\b|Node\.js v\d)/i;
 
 const BUNDLE_SUITES = new Set([
   "agents.test.cjs",
@@ -75,12 +81,90 @@ function makeStep(id, label, cmd, args, { skipReason = null, stripGitEnv = false
   return { id, label, cmd, args, skipReason, stripGitEnv };
 }
 
+export function stripAnsi(text) {
+  return String(text || "").replace(ANSI_OSC_RE, "").replace(ANSI_CSI_RE, "");
+}
+
+export function extractTopErrors(text, limit = 5) {
+  const cleanedLines = stripAnsi(text)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const highSignal = [];
+  const fallback = [];
+  const seen = new Set();
+
+  const push = (bucket, line) => {
+    const snippet = line.slice(0, 240);
+    if (!seen.has(snippet)) {
+      seen.add(snippet);
+      bucket.push(snippet);
+    }
+  };
+
+  for (const line of cleanedLines) {
+    if (NODE_WRAPPER_RE.test(line)) continue;
+    if (
+      /^(?:✗|✖|×|not ok\b|AssertionError\b|SyntaxError\b|TypeError\b|ReferenceError\b|error\[E\d+\])/i.test(line)
+      || /\berror TS\d+:/i.test(line)
+      || /\S+:\d+(?::\d+)?:\s*error:\s+/i.test(line)
+    ) {
+      push(highSignal, line);
+      continue;
+    }
+    if (/^(?:error\b|err\b|fail\b|failed\b)/i.test(line) || /error:|failed|✗|✖|assertionerror/i.test(line)) {
+      push(fallback, line);
+    }
+  }
+
+  const results = [...highSignal, ...fallback].slice(0, limit);
+  if (results.length === 0 && cleanedLines.length > 0) {
+    return [cleanedLines[cleanedLines.length - 1].slice(0, 240)];
+  }
+  return results;
+}
+
+export function pruneOldVerifyDirs(baseDir, keep = 10, prefix = "nautilus-spiral-verify-") {
+  let entries;
+  try {
+    entries = fs.readdirSync(baseDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  const candidates = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !entry.name.startsWith(prefix)) continue;
+    const full = path.join(baseDir, entry.name);
+    try {
+      const mtimeNs = fs.statSync(full, { bigint: true }).mtimeNs;
+      candidates.push({ full, mtimeNs });
+    } catch {
+      continue;
+    }
+  }
+  candidates.sort((a, b) => (b.mtimeNs > a.mtimeNs ? 1 : b.mtimeNs < a.mtimeNs ? -1 : 0));
+  let removed = 0;
+  for (const item of candidates.slice(Math.max(keep, 0))) {
+    try {
+      fs.rmSync(item.full, { recursive: true, force: true });
+      removed += 1;
+    } catch {
+      continue;
+    }
+  }
+  return removed;
+}
+
 export function planVerification({
   changedFiles = [],
   mode = "fast",
   hasStaged = false,
   hasOxlint = false,
   hasEntryLocal = false,
+  hasMainBundle = true,
+  branch = null,
+  hasWorktreeChanges = false,
 } = {}) {
   const normalizedFiles = [...new Set(changedFiles.map(normalizeRelPath).filter(Boolean))].sort();
   const unitTests = new Set();
@@ -90,6 +174,7 @@ export function planVerification({
     coreBundleChanged: false,
     contractGuardRequired: false,
     fallbackUsed: false,
+    dirtyOnDefaultBranch: Boolean(DEFAULT_BRANCHES.has(branch) && hasWorktreeChanges),
   };
 
   let needsLint = false;
@@ -224,8 +309,8 @@ export function planVerification({
     (file) => file.startsWith("src/") && !matchedSrcFiles.has(file),
   );
 
-  // Layer C: fallback when src/** changed but no unit or bundle tests were matched
-  if (mode === "fast" && unmappedSrcFiles.length > 0 && unitTests.size === 0 && bundleTests.size === 0) {
+  // Layer C: fallback whenever any src/** file is unmapped in fast mode (including mixed commits)
+  if (mode === "fast" && unmappedSrcFiles.length > 0) {
     flags.fallbackUsed = true;
     if (hasOxlint) needsOxlint = true;
     needsLint = true;
@@ -279,6 +364,12 @@ export function planVerification({
     for (const testFile of [...unitTests].sort()) {
       const id = `unit-${path.posix.basename(testFile, ".test.cjs")}`;
       steps.push(makeStep(id, `node ${testFile}`, "node", [testFile], { stripGitEnv: true }));
+    }
+    if (
+      bundleTests.size > 0
+      && (!hasMainBundle || normalizedFiles.some((f) => f.startsWith("src/") || f === "esbuild.config.mjs"))
+    ) {
+      steps.push(makeStep("build", "npm run build", "npm", ["run", "build"]));
     }
     for (const testFile of [...bundleTests].sort()) {
       const id = `bundle-${path.posix.basename(testFile, ".test.cjs")}`;
@@ -342,7 +433,14 @@ function commandAvailable(bin, probeArgs = ["--version"]) {
   return !res.error && res.status === 0;
 }
 
-function collectGitChanges(root, baseOverride) {
+export function collectGitChanges(root, baseOverride, { worktreeOnly = false } = {}) {
+  const branchRes = spawnSync(
+    "git",
+    ["-c", "core.quotepath=false", "rev-parse", "--abbrev-ref", "HEAD"],
+    { cwd: root, encoding: "utf8", windowsHide: true },
+  );
+  const branch = branchRes.status === 0 ? String(branchRes.stdout || "").trim() || "unknown" : "unknown";
+
   const statusRes = spawnSync(
     "git",
     ["-c", "core.quotepath=false", "status", "--porcelain=v1", "-uall"],
@@ -352,6 +450,7 @@ function collectGitChanges(root, baseOverride) {
     throw new Error(`git status failed: ${(statusRes.stderr || statusRes.stdout || "").trim()}`);
   }
   const status = parseStatusPorcelain(statusRes.stdout);
+  let worktreeFiles = [];
   if (status.hasChanges) {
     const diffRes = spawnSync(
       "git",
@@ -361,30 +460,108 @@ function collectGitChanges(root, baseOverride) {
     const diffFiles = diffRes.status === 0
       ? String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean)
       : [];
-    return {
-      diffBase: "HEAD+worktree",
-      hasStaged: status.hasStaged,
-      changedFiles: [...new Set([...diffFiles, ...status.untracked, ...status.changed])].sort(),
-    };
+    worktreeFiles = [...new Set([...diffFiles, ...status.untracked, ...status.changed])].sort();
   }
+
   const base = baseOverride || "main";
-  const diffRes = spawnSync(
-    "git",
-    ["-c", "core.quotepath=false", "diff", "--no-ext-diff", "--name-only", `${base}...HEAD`],
-    { cwd: root, encoding: "utf8", windowsHide: true },
-  );
-  if (diffRes.status !== 0) {
-    throw new Error(`git diff ${base}...HEAD failed: ${(diffRes.stderr || diffRes.stdout || "").trim()}`);
+  const includeBranchDiff = !worktreeOnly && (Boolean(baseOverride) || !DEFAULT_BRANCHES.has(branch));
+  let branchFiles = [];
+  let branchDiffUsed = false;
+  if (includeBranchDiff) {
+    const diffRes = spawnSync(
+      "git",
+      ["-c", "core.quotepath=false", "diff", "--no-ext-diff", "--name-only", `${base}...HEAD`],
+      { cwd: root, encoding: "utf8", windowsHide: true },
+    );
+    if (diffRes.status === 0) {
+      branchFiles = [...new Set(String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean))].sort();
+      branchDiffUsed = true;
+    } else if (!status.hasChanges) {
+      throw new Error(`git diff ${base}...HEAD failed: ${(diffRes.stderr || diffRes.stdout || "").trim()}`);
+    }
   }
-  const changedFiles = [...new Set(String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean))].sort();
-  return { diffBase: `${base}...HEAD`, hasStaged: false, changedFiles };
+
+  const changedFiles = [...new Set([...branchFiles, ...worktreeFiles])].sort();
+  let diffBase;
+  if (branchDiffUsed && status.hasChanges) diffBase = `${base}...HEAD+worktree`;
+  else if (branchDiffUsed) diffBase = `${base}...HEAD`;
+  else if (status.hasChanges) diffBase = "HEAD+worktree";
+  else if (worktreeOnly) diffBase = "worktree-only";
+  else diffBase = `${base}...HEAD`;
+
+  return {
+    branch,
+    diffBase,
+    hasWorktreeChanges: status.hasChanges,
+    hasStaged: status.hasStaged,
+    changedFiles,
+  };
 }
 
-function extractFirstError(text) {
-  const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const hit = lines.find((l) => /^(?:✗|✖|×|error\b|err\b|fail\b|failed\b|syntaxerror\b|typeerror\b|assertionerror\b)/i.test(l)
-    || /error:|failed|✗|✖|assertionerror/i.test(l));
-  return hit ? hit.slice(0, 220) : (lines[lines.length - 1] || "").slice(0, 220);
+function runCommandCapture(bin, args, { cwd, env, timeoutMs = 600_000, maxBytes = 64 * 1024 * 1024 } = {}) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    let totalBytes = 0;
+    let truncated = false;
+    let timedOut = false;
+    let settled = false;
+
+    const finish = (status, err = null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const output = Buffer.concat(chunks).toString("utf8")
+        + (truncated ? "\n[output truncated at 64 MiB]\n" : "")
+        + (timedOut ? `\nTimed out after ${Math.round(timeoutMs / 1000)}s\n` : "")
+        + (err ? `\n${String(err)}\n` : "");
+      resolve({ status, output, error: err, timedOut });
+    };
+
+    const child = spawn(bin, args, {
+      cwd,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    });
+
+    const appendChunk = (buf) => {
+      if (truncated) return;
+      const remaining = maxBytes - totalBytes;
+      if (remaining <= 0) {
+        truncated = true;
+        return;
+      }
+      if (buf.length > remaining) {
+        chunks.push(buf.subarray(0, remaining));
+        totalBytes += remaining;
+        truncated = true;
+      } else {
+        chunks.push(buf);
+        totalBytes += buf.length;
+      }
+    };
+
+    child.stdout?.on("data", appendChunk);
+    child.stderr?.on("data", appendChunk);
+    child.on("error", (err) => finish(127, err));
+    child.on("close", (code) => finish(timedOut ? 124 : (code ?? 1)));
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        child.kill("SIGTERM");
+      } catch {
+        // Ignore kill failures on already-exited processes.
+      }
+      setTimeout(() => {
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          // Ignore kill failures on already-exited processes.
+        }
+      }, 2000).unref();
+    }, timeoutMs);
+  });
 }
 
 function parseArgs(argv) {
@@ -392,6 +569,7 @@ function parseArgs(argv) {
   let base = null;
   let json = false;
   let dryRun = false;
+  let worktreeOnly = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -409,6 +587,8 @@ function parseArgs(argv) {
       json = true;
     } else if (arg === "--dry-run") {
       dryRun = true;
+    } else if (arg === "--worktree-only") {
+      worktreeOnly = true;
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -417,7 +597,7 @@ function parseArgs(argv) {
   if (mode !== "fast" && mode !== "full") {
     throw new Error(`Invalid --mode "${mode}" (expected "fast" or "full")`);
   }
-  return { mode, base, json, dryRun };
+  return { mode, base, json, dryRun, worktreeOnly };
 }
 
 function formatDuration(ms) {
@@ -428,23 +608,28 @@ function formatKiB(bytes) {
   return `${(bytes / 1024).toFixed(1)} KiB`;
 }
 
-function main() {
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const gitInfo = collectGitChanges(DEFAULT_ROOT, opts.base);
+  const gitInfo = collectGitChanges(DEFAULT_ROOT, opts.base, { worktreeOnly: opts.worktreeOnly });
   const hasOxlint = opts.mode === "fast" ? commandAvailable("oxlint") : false;
   const hasEntryLocal = fs.existsSync(path.join(DEFAULT_ROOT, "src", "entry-local.js"));
+  const hasMainBundle = fs.existsSync(path.join(DEFAULT_ROOT, "main.js"));
   const plan = planVerification({
     changedFiles: gitInfo.changedFiles,
     mode: opts.mode,
     hasStaged: gitInfo.hasStaged,
     hasOxlint,
     hasEntryLocal,
+    hasMainBundle,
+    branch: gitInfo.branch,
+    hasWorktreeChanges: gitInfo.hasWorktreeChanges,
   });
 
   if (opts.dryRun) {
     const payload = {
       repo: "nautilus-spiral",
       dryRun: true,
+      branch: gitInfo.branch,
       diffBase: gitInfo.diffBase,
       changedFiles: gitInfo.changedFiles,
       artifacts: readArtifactSummary(DEFAULT_ROOT),
@@ -453,7 +638,10 @@ function main() {
     if (opts.json) {
       console.log(JSON.stringify(payload, null, 2));
     } else {
-      console.log(`DRY-RUN nautilus-spiral (${opts.mode}) diffBase=${gitInfo.diffBase} files=${gitInfo.changedFiles.length}`);
+      console.log(`DRY-RUN nautilus-spiral (${opts.mode}) branch=${gitInfo.branch} diffBase=${gitInfo.diffBase} files=${gitInfo.changedFiles.length}`);
+      if (plan.flags.dirtyOnDefaultBranch) {
+        console.log(`WARN: working tree has uncommitted changes on '${gitInfo.branch}' — switch to a feature branch before committing.`);
+      }
       if (plan.flags.fallbackUsed) {
         console.log(`FALLBACK: unmapped src files triggered default lint + typecheck + arch/lint tests: ${plan.unmappedSrcFiles.join(", ")}`);
       }
@@ -465,9 +653,11 @@ function main() {
     return;
   }
 
+  const tmpRoot = os.tmpdir();
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const logDir = path.join(os.tmpdir(), `nautilus-spiral-verify-${stamp}-${process.pid}`);
+  const logDir = path.join(tmpRoot, `nautilus-spiral-verify-${stamp}-${process.pid}`);
   fs.mkdirSync(logDir, { recursive: true });
+  pruneOldVerifyDirs(tmpRoot, 10);
 
   const stepResults = [];
   let failed = false;
@@ -475,11 +665,11 @@ function main() {
   for (let i = 0; i < plan.steps.length; i += 1) {
     const step = plan.steps[i];
     if (step.skipReason) {
-      stepResults.push({ id: step.id, label: step.label, status: "SKIP", durationMs: 0, exitCode: 0, reason: step.skipReason, logPath: null });
+      stepResults.push({ id: step.id, label: step.label, status: "SKIP", durationMs: 0, exitCode: 0, reason: step.skipReason, logPath: null, topErrors: [], firstError: null });
       continue;
     }
     if (failed) {
-      stepResults.push({ id: step.id, label: step.label, status: "SKIP", durationMs: 0, exitCode: null, reason: "previous step failed", logPath: null });
+      stepResults.push({ id: step.id, label: step.label, status: "SKIP", durationMs: 0, exitCode: null, reason: "previous step failed", logPath: null, topErrors: [], firstError: null });
       continue;
     }
 
@@ -487,18 +677,12 @@ function main() {
     const resolved = resolveExecutable(step.cmd, step.args);
     const env = step.stripGitEnv ? stripGitEnvVars(process.env) : process.env;
     const started = Date.now();
-    const res = spawnSync(resolved.bin, resolved.args, {
-      cwd: DEFAULT_ROOT,
-      env,
-      encoding: "utf8",
-      windowsHide: true,
-      maxBuffer: 64 * 1024 * 1024,
-    });
+    const res = await runCommandCapture(resolved.bin, resolved.args, { cwd: DEFAULT_ROOT, env });
     const durationMs = Date.now() - started;
-    const combined = [res.stdout || "", res.stderr || "", res.error ? String(res.error) : ""].filter(Boolean).join("\n");
-    fs.writeFileSync(logPath, combined, "utf8");
+    fs.writeFileSync(logPath, res.output, "utf8");
 
-    const ok = !res.error && res.status === 0;
+    const ok = !res.error && !res.timedOut && res.status === 0;
+    const topErrors = ok ? [] : extractTopErrors(res.output, 5);
     stepResults.push({
       id: step.id,
       label: step.label,
@@ -506,7 +690,8 @@ function main() {
       durationMs,
       exitCode: res.status ?? (res.error ? 1 : 0),
       logPath,
-      firstError: ok ? null : extractFirstError(combined),
+      topErrors,
+      firstError: topErrors[0] || null,
     });
     if (!ok) failed = true;
   }
@@ -517,6 +702,7 @@ function main() {
     ok: !failed,
     mode: opts.mode,
     platform: process.platform,
+    branch: gitInfo.branch,
     diffBase: gitInfo.diffBase,
     changedFiles: gitInfo.changedFiles,
     flags: plan.flags,
@@ -532,7 +718,10 @@ function main() {
     console.log(JSON.stringify({ ...summary, summaryPath }, null, 2));
   } else {
     console.log(`\n=== nautilus-spiral verify (${opts.mode}) [${summary.ok ? "PASS" : "FAIL"}] ===`);
-    console.log(`Diff base: ${gitInfo.diffBase} (${gitInfo.changedFiles.length} file(s))`);
+    console.log(`Branch: ${gitInfo.branch} | Diff base: ${gitInfo.diffBase} (${gitInfo.changedFiles.length} file(s))`);
+    if (plan.flags.dirtyOnDefaultBranch) {
+      console.log(`WARN: uncommitted changes on '${gitInfo.branch}' — create/checkout a feature branch before committing.`);
+    }
     if (plan.flags.fallbackUsed) {
       console.log(`FALLBACK: unmapped src files triggered lint + typecheck + arch/lint tests (${plan.unmappedSrcFiles.join(", ")})`);
     }
@@ -541,7 +730,9 @@ function main() {
         ? `(${s.reason})`
         : `${formatDuration(s.durationMs)} -> ${s.logPath}`;
       console.log(`  [${s.status}] ${s.id.padEnd(24)} ${s.label}  ${extra}`);
-      if (s.firstError) console.log(`         first error: ${s.firstError}`);
+      for (const err of (s.topErrors || []).slice(0, 3)) {
+        console.log(`         error: ${err}`);
+      }
     }
     console.log("Artifacts:");
     for (const a of artifacts) {
@@ -565,10 +756,8 @@ function main() {
 const normEntry = (p) => (process.platform === "win32" ? path.resolve(p).toLowerCase() : path.resolve(p));
 const isCli = Boolean(process.argv[1] && normEntry(process.argv[1]) === normEntry(fileURLToPath(import.meta.url)));
 if (isCli) {
-  try {
-    main();
-  } catch (err) {
+  main().catch((err) => {
     console.error(`verify-loop failed: ${err?.message || err}`);
     process.exit(1);
-  }
+  });
 }
