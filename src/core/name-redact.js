@@ -237,10 +237,11 @@ function collectCustomNameSpans(raw, customNames, addSpan) {
     const esc = escapeRegExp(name);
     const isAscii = isAsciiWord(name);
     const re = isAscii
-      ? new RegExp(`(?<![A-Za-z0-9_])${esc}(?![A-Za-z0-9_])`, "gi")
+      ? new RegExp(`${esc}(?![A-Za-z0-9_])`, "gi")
       : new RegExp(esc, "g");
     const repl = isAscii ? "***" : "某人";
     for (const m of raw.matchAll(re)) {
+      if (isAscii && m.index > 0 && /[A-Za-z0-9_]/.test(raw[m.index - 1])) continue;
       addSpan(m.index, m.index + m[0].length, repl);
     }
   }

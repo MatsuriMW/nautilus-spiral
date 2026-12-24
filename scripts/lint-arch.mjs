@@ -660,7 +660,7 @@ const isPosixAbsLit = (val) => typeof val === "string" && /^\/(?!\/)/.test(val);
 export function checkTestHygiene(testFilesByRel) {
   const errors = [];
   for (const [rel, code] of Object.entries(testFilesByRel || {})) {
-    if (!code || !/\bpath\.join\s*\(/.test(code)) continue;
+    if (!code || !/\bpath(?:\.join|\[\s*["']join["']\s*\])\s*\(/.test(code)) continue;
     const norm = rel.replace(/\\/g, "/");
     const ast = parseModuleAst(code);
     const scopes = [new Map()];
@@ -692,13 +692,17 @@ export function checkTestHygiene(testFilesByRel) {
       if (
         expr?.type !== "CallExpression"
         || expr.callee?.type !== "MemberExpression"
-        || expr.callee.computed
         || expr.callee.object?.type !== "Identifier"
         || expr.callee.object.name !== "path"
-        || expr.callee.property?.name !== "join"
       ) {
         return false;
       }
+      const propName = !expr.callee.computed
+        ? expr.callee.property?.name
+        : (expr.callee.property?.type === "Literal" && typeof expr.callee.property.value === "string"
+          ? expr.callee.property.value
+          : "");
+      if (propName !== "join") return false;
       const first = expr.arguments?.[0];
       if (first?.type === "Literal" && isPosixAbsLit(first.value)) return true;
       return first?.type === "Identifier" && lookup(first.name)?.kind === "posix";
@@ -775,6 +779,21 @@ export function checkTestHygiene(testFilesByRel) {
         } else {
           bindPattern(node.id);
         }
+        return;
+      }
+      if (node.type === "AssignmentExpression" && node.left?.type === "Identifier") {
+        if (node.right) walkScoped(node.right);
+        const next = node.right?.type === "Literal" && isPosixAbsLit(node.right.value)
+          ? { kind: "posix" }
+          : (isBadHostJoin(node.right) ? { kind: "badJoin" } : { kind: "other" });
+        let targetScope = scopes[scopes.length - 1];
+        for (let i = scopes.length - 1; i >= 0; i -= 1) {
+          if (scopes[i].has(node.left.name)) {
+            targetScope = scopes[i];
+            break;
+          }
+        }
+        targetScope.set(node.left.name, next);
         return;
       }
       if (node.type === "CallExpression") {
@@ -1126,6 +1145,99 @@ function walkTestScriptFiles(dir, out = []) {
   return out.sort();
 }
 
+function getStaticStringValue(node) {
+  if (!node) return null;
+  if (node.type === "Literal" && typeof node.value === "string") return node.value;
+  if (node.type === "TemplateLiteral") {
+    let out = "";
+    for (let i = 0; i < node.quasis.length; i += 1) {
+      out += node.quasis[i].value.cooked ?? node.quasis[i].value.raw;
+      if (i < node.expressions.length) {
+        const exprVal = getStaticStringValue(node.expressions[i]);
+        if (exprVal == null) return null;
+        out += exprVal;
+      }
+    }
+    return out;
+  }
+  if (node.type === "BinaryExpression" && node.operator === "+") {
+    const left = getStaticStringValue(node.left);
+    if (left == null) return null;
+    const right = getStaticStringValue(node.right);
+    if (right == null) return null;
+    return left + right;
+  }
+  return null;
+}
+
+export function hasRegexLookbehind(pattern) {
+  const s = String(pattern || "");
+  let inClass = false;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (ch === "\\") {
+      i += 1;
+      continue;
+    }
+    if (inClass) {
+      if (ch === "]") inClass = false;
+      continue;
+    }
+    if (ch === "[") {
+      inClass = true;
+      continue;
+    }
+    if (ch === "(" && s[i + 1] === "?" && s[i + 2] === "<" && (s[i + 3] === "=" || s[i + 3] === "!")) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function checkNoRegexLookbehind(filesByRel) {
+  const errors = [];
+  for (const [rel, code] of Object.entries(filesByRel || {})) {
+    if (!code || (!code.includes("?<") && !code.includes("RegExp"))) continue;
+    const norm = rel.replace(/\\/g, "/");
+    let ast;
+    try {
+      ast = espree.parse(String(code), { ecmaVersion: "latest", sourceType: "module", loc: true });
+    } catch {
+      continue;
+    }
+    walkAst(ast, (node) => {
+      const line = node.loc?.start?.line || 0;
+      if (node.type === "Literal" && node.regex && hasRegexLookbehind(node.regex.pattern)) {
+        errors.push(`Regex compatibility violation: src/${norm}:${line} uses lookbehind unsupported on iOS < 16.4`);
+        return;
+      }
+      if (node.type === "NewExpression" || node.type === "CallExpression") {
+        const isRegExp = (node.callee?.type === "Identifier" && node.callee.name === "RegExp")
+          || (node.callee?.type === "MemberExpression" && !node.callee.computed && node.callee.property?.name === "RegExp");
+        if (!isRegExp) return;
+        const arg0 = node.arguments?.[0];
+        const staticVal = getStaticStringValue(arg0);
+        if (staticVal != null) {
+          if (hasRegexLookbehind(staticVal)) {
+            errors.push(`Regex compatibility violation: src/${norm}:${line} constructs RegExp with lookbehind unsupported on iOS < 16.4`);
+          }
+          return;
+        }
+        if (arg0?.type === "TemplateLiteral") {
+          for (const q of arg0.quasis || []) {
+            const chunk = q.value?.cooked ?? q.value?.raw ?? "";
+            if (hasRegexLookbehind(chunk)) {
+              errors.push(`Regex compatibility violation: src/${norm}:${line} constructs RegExp template with lookbehind unsupported on iOS < 16.4`);
+              break;
+            }
+          }
+        }
+      }
+    });
+  }
+  return errors;
+}
+
 export async function runArchLint(root = DEFAULT_ROOT) {
   const srcDir = path.join(root, "src");
   const absFiles = walkJsFiles(srcDir);
@@ -1148,6 +1260,7 @@ export async function runArchLint(root = DEFAULT_ROOT) {
   errors.push(...checkFileSizes(filesByRel));
   errors.push(...checkHostSubprocessWindowsHide(filesByRel));
   errors.push(...checkPlatformPathPrimitives(filesByRel));
+  errors.push(...checkNoRegexLookbehind(filesByRel));
   errors.push(...checkDirectiveComments(filesByRel));
   const stylesDir = path.join(srcDir, "styles");
   if (fs.existsSync(stylesDir)) {

@@ -418,12 +418,20 @@ async function lintText(eslint, code, relPath) {
     1,
   );
   assert.equal(
+    arch.checkTestHygiene({ "sample.test.cjs": 'normProjPath(path["join"]("/Users/a", "b"));' }).length,
+    1,
+  );
+  assert.equal(
     arch.checkTestHygiene({ "sample.test.cjs": 'const root = "/Users/example/work";\npathCmpKey(path.join(root, "demo"));' }).length,
     1,
   );
   assert.equal(
     arch.checkTestHygiene({ "sample.test.cjs": 'const root = "/Users/example/work";\nconst dir = path.join(root, "demo");\nnormProjPath(dir);' }).length,
     1,
+  );
+  assert.deepEqual(
+    arch.checkTestHygiene({ "sample.test.cjs": 'let root = "/Users/a";\nroot = os.tmpdir();\nnormProjPath(path.join(root, "b"));' }),
+    [],
   );
   assert.deepEqual(
     arch.checkTestHygiene({ "sample.test.cjs": '{ const root = "/Users/a"; }\n{ const root = os.tmpdir(); normProjPath(path.join(root, "b")); }' }),
@@ -437,6 +445,33 @@ async function lintText(eslint, code, relPath) {
     arch.checkTestHygiene({ "sample.test.cjs": 'assert.equal(foo(), path.join("/Users/a", "Library"));' }),
     [],
   );
+
+  // Regex lookbehind guard (iOS < 16.4) + ESLint Obsidian review rules
+  assert.equal(arch.checkNoRegexLookbehind({ "a.js": "export const r = /(?<=a)b/;" }).length, 1);
+  assert.equal(arch.checkNoRegexLookbehind({ "a.js": "export const r = /(?<!a)b/;" }).length, 1);
+  assert.equal(arch.checkNoRegexLookbehind({ "a.js": 'export const r = new RegExp("(?<=a)b");' }).length, 1);
+  assert.equal(arch.checkNoRegexLookbehind({ "a.js": "export const r = (x) => new RegExp(`(?<!a)${x}`);" }).length, 1);
+  assert.deepEqual(arch.checkNoRegexLookbehind({ "a.js": "export const r = /(?=a)(?!b)(?<name>c)/;" }), []);
+  assert.deepEqual(arch.checkNoRegexLookbehind({ "a.js": "export const r = /\\(\\?<=a\\)/;" }), []);
+  assert.deepEqual(arch.checkNoRegexLookbehind({ "a.js": "export const r = /[(?<=]/;" }), []);
+
+  const consoleMsgs = await lintText(eslint, 'export const f = () => console.log("hi");\n', "src/core/review.js");
+  assert.ok(consoleMsgs.some((m) => m.ruleId === "no-console"));
+  const emptyCatchMsgs = await lintText(eslint, "export const f = (g) => { try { return g(); } catch {} return 0; };\n", "src/core/review.js");
+  assert.ok(emptyCatchMsgs.some((m) => m.ruleId === "no-empty"));
+  const wsMsgs = await lintText(eslint, "export const f = () => `a\u3000b`;\n", "src/core/review.js");
+  assert.ok(wsMsgs.some((m) => m.ruleId === "no-irregular-whitespace"));
+
+  // Lookbehind-free time.js & name-redact.js behavioral edge-case parity
+  const timeMod = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/time.js")).href);
+  const redactMod = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/name-redact.js")).href);
+  assert.equal(timeMod.execRange("123:45 开会 9:00-10:00")?.[0], "9:00-10:00");
+  assert.equal(timeMod.parseDuration("v1.5h"), null);
+  assert.equal(timeMod.parseDuration("读了半小时"), 30);
+  assert.equal(timeMod.parseDuration("七个半小时"), null);
+  assert.equal(timeMod.parseDuration("半小时候"), null);
+  assert.equal(timeMod.parseEnglishRange("foo9am-10am 2pm-3pm")?.raw, "2pm-3pm");
+  assert.equal(redactMod.redactPersonNames("Alice,Alice xAlice Alice2", { customNames: ["Alice"] }), "***,*** xAlice Alice2");
 
   // Real repo pass
   const realRes = await arch.runArchLint(ROOT_DIR);
