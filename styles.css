@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.13.11 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
+/* Nautilus Spiral 2.13.12 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
 /* src/styles/base/tokens.css */
 :where(.workspace-leaf-content[data-type=nautilus-spiral], .workspace-leaf-content[data-type=nautilus-spiral-review], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-bg: var(--background-primary, #ffffff);
