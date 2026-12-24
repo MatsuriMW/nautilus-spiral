@@ -1,0 +1,59 @@
+name: Nightly Fuzz & Render Bench
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Number of fuzz seeds (>= 40)"
+        required: false
+        default: "80"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz-and-bench:
+    name: UI interaction fuzz & spiral render bench
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run randomized UI interaction fuzz
+        env:
+          FUZZ_SEEDS: ${{ inputs.seeds || '80' }}
+        run: |
+          SEED="$(date +%s)"
+          echo "Using FUZZ_SEED=${SEED}, FUZZ_SEEDS=${FUZZ_SEEDS}"
+          echo "FUZZ_SEED=${SEED}" >> "$GITHUB_STEP_SUMMARY"
+          FUZZ_SEED="${SEED}" node --test test/unit-ui-interaction-fuzz.test.cjs
+
+      - name: Run spiral render benchmark
+        run: |
+          npm run bench:render -- --runs=3 --warmup=1 | tee bench-report.txt
+          {
+            echo ""
+            echo "## Spiral Render Benchmark"
+            echo '```text'
+            cat bench-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
