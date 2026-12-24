@@ -237,6 +237,9 @@ export default [
       "no-var": "error",
       "prefer-const": ["error", { destructuring: "all" }],
       "eqeqeq": ["error", "always", { null: "ignore" }],
+      "no-console": ["error", { allow: ["warn", "error", "debug"] }],
+      "no-empty": "error",
+      "no-irregular-whitespace": "error",
     },
   },
   // 1. Core & i18n & protocol: strict zero-host isolation + local barrier + AST guards

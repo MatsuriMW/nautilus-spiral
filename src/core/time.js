@@ -207,8 +207,42 @@ export function scheduleConflictHint(cfg) {
 export const CN_PERIOD = String.raw`(?:(凌晨|早上|早晨|清晨|上午|中午|下午|傍晚|晚上|夜里)\s*)?`;
 export const CN_NEXT = String.raw`(?:(次日|第二天|明日)\s*)?`;
 export const TIME = String.raw`(\d{1,2})(?:[:：](\d{2})|点(?:(半)|(\d{1,2})分?)?)`;
-export const RANGE_RE = new RegExp(String.raw`${CN_PERIOD}(?<![\d:：])${TIME}\s*(?:-|–|—|~|～|到|至)\s*${CN_NEXT}(?:${CN_PERIOD}${TIME}|${CN_PERIOD}(\d{1,2})(?![\d:：点]))`);
-export const SINGLE_RE = new RegExp(String.raw`${CN_PERIOD}(?<![\d:：])${TIME}(?![\d])`);
+function execWithPrevGuard(re, text, forbidPrevRe, { afterOptionalPrefix = false } = {}) {
+  const s = String(text || "");
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  let m;
+  while ((m = g.exec(s)) !== null) {
+    const blocked = !(afterOptionalPrefix && m[1]) && m.index > 0 && forbidPrevRe.test(s[m.index - 1]);
+    if (!blocked) return m;
+    g.lastIndex = m.index + 1;
+  }
+  return null;
+}
+
+function hasPrecedingCnNum(str, idx) {
+  if (idx <= 0) return false;
+  let prev = idx - 1;
+  if (str[prev] === "个") prev -= 1;
+  return prev >= 0 && /[\d一两二三四五六七八九十]/.test(str[prev]);
+}
+
+function stripDurationTokens(s) {
+  return String(s || "")
+    .replace(/(?:(\bfor\s+|做了|用了|花了))?\d+(?:\.\d+)?\s*(?:h|小时)\s*\d+\s*(?:m|min|分钟)(?![A-Za-z0-9_])/g, (m, pfx, offset, str) => (
+      !pfx && offset > 0 && /[A-Za-z0-9_.]/.test(str[offset - 1]) ? m : ""
+    ))
+    .replace(/(?:(\bfor\s+|做了|用了|花了))?\d+(?:\.\d+)?\s*(?:[~～\-–到至]\s*\d+(?:\.\d+)?\s*)?(?:hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/g, (m, pfx, offset, str) => (
+      !pfx && offset > 0 && /[A-Za-z0-9_.]/.test(str[offset - 1]) ? m : ""
+    ))
+    .replace(/([一两二三四五六]个?半?|半)个?小时(?!候)/g, (m, head, offset, str) => (
+      head === "半" && hasPrecedingCnNum(str, offset) ? m : ""
+    ));
+}
+
+export const RANGE_RE = new RegExp(String.raw`${CN_PERIOD}${TIME}\s*(?:-|–|—|~|～|到|至)\s*${CN_NEXT}(?:${CN_PERIOD}${TIME}|${CN_PERIOD}(\d{1,2})(?![\d:：点]))`);
+export const SINGLE_RE = new RegExp(String.raw`${CN_PERIOD}${TIME}(?![\d])`);
+export const execRange = (text) => execWithPrevGuard(RANGE_RE, text, /[\d:：]/, { afterOptionalPrefix: true });
+export const execSingle = (text) => execWithPrevGuard(SINGLE_RE, text, /[\d:：]/, { afterOptionalPrefix: true });
 export const CN_POINT_NOUN_RE = /^(?:心得|反馈|建议|意见|想法|思考|问题|总结|要求|注意|结论|理由|原因|改进|说明|优化|收获|体会|启发|感悟|经验|教训|要点|重点|难点|痛点|亮点|区别|变化|内容|思路|方法|技巧|原则|标准|目标|事项|补充)/;
 export const CN_NUM = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 };
 
@@ -340,17 +374,20 @@ function stripDurationIgnored(text) {
 export function parseDuration(text) {
   const clean = stripDurationIgnored(text);
   let m;
-  if ((m = /(?<![A-Za-z0-9_.])(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![A-Za-z0-9_])/.exec(clean))) {
+  if ((m = execWithPrevGuard(/(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![A-Za-z0-9_])/, clean, /[A-Za-z0-9_.]/))) {
     const d = Math.round(+m[1] * 60 + +m[2]);
     return d > 0 ? d : null;
   }
-  if ((m = /(?<![A-Za-z0-9_.])(\d+(?:\.\d+)?)\s*(?:[~～\-–到至]\s*(\d+(?:\.\d+)?)\s*)?(hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/.exec(clean))) {
+  if ((m = execWithPrevGuard(/(\d+(?:\.\d+)?)\s*(?:[~～\-–到至]\s*(\d+(?:\.\d+)?)\s*)?(hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/, clean, /[A-Za-z0-9_.]/))) {
     const v = m[2] ? +m[2] : +m[1];
     const d = Math.round(/h|小时/.test(m[3]) ? v * 60 : v);
     return d > 0 ? d : null;
   }
   if ((m = /([一两二三四五六])个?(半)?小时/.exec(clean))) return CN_NUM[m[1]] * 60 + (m[2] ? 30 : 0);
-  if (/(?<![\d一两二三四五六七八九十]个?)半个?小时(?!候)/.test(clean)) return 30;
+  const halfRe = /半个?小时(?!候)/g;
+  while ((m = halfRe.exec(clean)) !== null) {
+    if (!hasPrecedingCnNum(clean, m.index)) return 30;
+  }
   return null;
 }
 
@@ -386,11 +423,7 @@ export const CARRY_TAIL_RE = /\s*←\s*\S+\s*$/;
 export const isCarriedOverLabel = (label) => CARRY_TAIL_RE.test(String(label || ""));
 export const workKey = (label) => String(label || "").replace(CARRY_TAIL_RE, "").trim();
 
-export const stripDuration = (s) => s
-  .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:h|小时)\s*\d+\s*(?:m|min|分钟)(?![A-Za-z0-9_])/g, "")
-  .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:[~～\-–到至]\s*\d+(?:\.\d+)?\s*)?(?:hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/g, "")
-  .replace(/(?:[一两二三四五六]个?半?|(?<![\d一两二三四五六七八九十]个?)半)个?小时(?!候)/g, "")
-  .replace(/\s+/g, " ").trim();
+export const stripDuration = (s) => stripDurationTokens(s).replace(/\s+/g, " ").trim();
 
 export function stripLinkUrls(s) {
   const spans = [];
@@ -404,11 +437,11 @@ export function stripLinkUrls(s) {
     .replace(/\u0000(\d+)\u0000/g, (_, n) => spans[Number(n)] ?? "");
 }
 
-export const ENG_RANGE_RE = /(?<![\d:：A-Za-z])(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|–|—|~|～|\bto\b)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?![\d:：A-Za-z])/i;
+export const ENG_RANGE_RE = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|–|—|~|～|\bto\b)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?![\d:：A-Za-z])/i;
 
 export function parseEnglishRange(text) {
   const clean = stripLinkUrls(text);
-  const m = ENG_RANGE_RE.exec(clean);
+  const m = execWithPrevGuard(ENG_RANGE_RE, clean, /[\d:：A-Za-z]/);
   if (!m) return null;
   const hasTo = /\bto\b/i.test(m[0]);
   const a1 = m[3] ? m[3].toLowerCase() : "";
@@ -430,11 +463,11 @@ export function parseEnglishRange(text) {
   return { start, end, raw: m[0], explicitAp: Boolean(a1 || a2) };
 }
 
-export const ENG_SINGLE_RE = /(?<![\d:：A-Za-z])(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?![A-Za-z])/i;
+export const ENG_SINGLE_RE = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?![A-Za-z])/i;
 
 export function parseEnglishSingle(text) {
   const clean = stripLinkUrls(text);
-  const m = ENG_SINGLE_RE.exec(clean);
+  const m = execWithPrevGuard(ENG_SINGLE_RE, clean, /[\d:：A-Za-z]/);
   if (!m) return null;
   const h = +m[1], min = m[2] != null ? +m[2] : 0;
   if (h < 1 || h > 12 || min > 59) return null;
@@ -448,23 +481,20 @@ export function cleanLabel(s) {
   const er = parseEnglishRange(base);
   if (er) base = base.replace(er.raw, " ");
   else {
-    const rm = RANGE_RE.exec(base);
+    const rm = execRange(base);
     if (rm && parseRangeMatch(rm)) base = base.replace(rm[0], "");
     else {
       const es = parseEnglishSingle(base);
       if (es) base = base.replace(es.raw, " ");
       else {
-        const sm = SINGLE_RE.exec(base);
+        const sm = execSingle(base);
         if (sm && parseSingleMatch(sm) != null) base = base.replace(sm[0], "");
       }
     }
   }
-  return base
+  return stripDurationTokens(base
     .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/\s\^[A-Za-z0-9-]+\s*$/, "")
-    .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:h|小时)\s*\d+\s*(?:m|min|分钟)(?![A-Za-z0-9_])/g, "")
-    .replace(/(?:(?:\bfor\s+|做了|用了|花了)|(?<![A-Za-z0-9_.]))\d+(?:\.\d+)?\s*(?:[~～\-–到至]\s*\d+(?:\.\d+)?\s*)?(?:hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/g, "")
-    .replace(/(?:[一两二三四五六]个?半?|(?<![\d一两二三四五六七八九十]个?)半)个?小时(?!候)/g, "")
+    .replace(/\s\^[A-Za-z0-9-]+\s*$/, ""))
     .replace(/\s+([，,。；;])/g, "$1")
     .replace(/[，,]\s*$|^\s*[，,]/g, "")
     .replace(/!?\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1")

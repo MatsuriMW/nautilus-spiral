@@ -1,7 +1,7 @@
 import { GAME_MARK } from "./constants.js";
 import { splitList, stripOuterQuotes } from "./path-utils.js";
 import {
-  RANGE_RE,
+  execRange,
   clock,
   dayCutoffMinutes,
   fmtDate,
@@ -688,7 +688,7 @@ export function findExistingGameLine(lines, seg, cfg = {}) {
     const lm = LIST_RE.exec(raw);
     if (!lm || !lm[2].includes(mark)) continue;
 
-    const rmRaw = RANGE_RE.exec(lm[2]);
+    const rmRaw = execRange(lm[2]);
     const rm = rmRaw ? parseRangeMatch(rmRaw) : null;
     if (!rm) continue;
     const [start, end] = resolveGameRange(rm, cfg);

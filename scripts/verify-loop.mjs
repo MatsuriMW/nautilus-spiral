@@ -138,7 +138,7 @@ export function extractTopErrors(text, limit = 5) {
     if (NODE_WRAPPER_RE.test(line)) continue;
     if (/^(?:✗|✖|×)\s*failing tests:?$/i.test(line)) continue;
     if (
-      /^(?:✗|✖|×|not ok\b|test at \S+:\d+(?::\d+)?$|AssertionError\b|SyntaxError\b|TypeError\b|ReferenceError\b|error\[E\d+\])/i.test(line)
+      /^(?:✗|✖|×|not ok\b|test at .+:\d+(?::\d+)?$|AssertionError\b|SyntaxError\b|TypeError\b|ReferenceError\b|error\[E\d+\])/i.test(line)
       || /\berror TS\d+:/i.test(line)
       || /\S+:\d+(?::\d+)?:\s*error:\s+/i.test(line)
     ) {

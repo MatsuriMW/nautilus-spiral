@@ -95,6 +95,8 @@ import {
 import {
   SINGLE_RE,
   RANGE_RE,
+  execRange,
+  execSingle,
   addDaysYmd,
   cleanLabel,
   FMT_TOKEN_RE,
@@ -673,7 +675,7 @@ export function parseJournal(content, cfg) {
 
     if (!(state === "none" && underItem)) {
       const erm = parseEnglishRange(ps);
-      const rm = erm ? null : parseRangeMatch(RANGE_RE.exec(ps));
+      const rm = erm ? null : parseRangeMatch(execRange(ps));
       const eventRange = erm || rm;
       if (eventRange) {
         const morningSleep = eventRange.start < sleepCutoff && eventRange.end >= sleepCutoff && eventRange.end < 1440
@@ -700,7 +702,7 @@ export function parseJournal(content, cfg) {
       nodeAnc.push({ indent, kind: "event" });
       return;
     }
-    const singleRaw = SINGLE_RE.exec(ps);
+    const singleRaw = execSingle(ps);
     const single = singleRaw ? parseSingleMatch(singleRaw) : null;
     if (single != null) {
       const start = normalize(single, cfg);
