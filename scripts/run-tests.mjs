@@ -31,6 +31,7 @@ const unitTests = [
   "unit-ios-state.test.cjs",
   "unit-tidy.test.cjs",
   "unit-property-invariants.test.cjs",
+  "unit-ui-interaction-fuzz.test.cjs",
   "unit-verify-loop.test.cjs",
 ];
 

@@ -437,14 +437,16 @@ export function clampSpiral25dCam(cam = {}) {
  * @returns {[number, number]}
  */
 export function projectSpiral25d(x, y, z = 0, { c = 160, pitch = SPIRAL_25D_PITCH, yaw = 0, zoom = 1 } = {}) {
-  if (!yaw && zoom === 1) return [x, c + (y - c) * pitch - z];
-  const cosY = Math.cos(yaw);
-  const sinY = Math.sin(yaw);
+  const safeYaw = Number.isFinite(yaw) ? yaw : 0;
+  const safeZoom = Number.isFinite(zoom) ? zoom : 1;
+  if (!safeYaw && safeZoom === 1) return [x, c + (y - c) * pitch - z];
+  const cosY = Math.cos(safeYaw);
+  const sinY = Math.sin(safeYaw);
   const dx = x - c;
   const dy = y - c;
   const rx = dx * cosY - dy * sinY;
   const ry = dx * sinY + dy * cosY;
-  return [c + rx * zoom, c + (ry * pitch - z) * zoom];
+  return [c + rx * safeZoom, c + (ry * pitch - z) * safeZoom];
 }
 
 /**

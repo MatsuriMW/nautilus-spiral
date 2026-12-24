@@ -298,9 +298,11 @@ export function buildSpiral25dSliceSkeleton({
  */
 export function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITCH, yaw = 0, zoom = 1 } = {}) {
   if (!skeleton) return [];
-  const cosY = Math.cos(yaw || 0);
-  const sinY = Math.sin(yaw || 0);
-  const isIdentity = !yaw && zoom === 1;
+  const safeYaw = Number.isFinite(yaw) ? yaw : 0;
+  const safeZoom = Number.isFinite(zoom) ? zoom : 1;
+  const cosY = Math.cos(safeYaw);
+  const sinY = Math.sin(safeYaw);
+  const isIdentity = !safeYaw && safeZoom === 1;
   const slices = [];
 
   for (const run of skeleton.runs || []) {
@@ -319,12 +321,12 @@ export function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITC
       } else {
         const odx = ox[i] - c;
         const ody = oy[i] - c;
-        ogx[i] = c + (odx * cosY - ody * sinY) * zoom;
-        ogy[i] = c + (odx * sinY + ody * cosY) * pitch * zoom;
+        ogx[i] = c + (odx * cosY - ody * sinY) * safeZoom;
+        ogy[i] = c + (odx * sinY + ody * cosY) * pitch * safeZoom;
         const idx = ix[i] - c;
         const idy = iy[i] - c;
-        igx[i] = c + (idx * cosY - idy * sinY) * zoom;
-        igy[i] = c + (idx * sinY + idy * cosY) * pitch * zoom;
+        igx[i] = c + (idx * cosY - idy * sinY) * safeZoom;
+        igy[i] = c + (idx * sinY + idy * cosY) * pitch * safeZoom;
       }
     }
 
@@ -348,14 +350,14 @@ export function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITC
       }
       const zb0 = zBot[i];
       const zb1 = zBot[i + 1];
-      const oby0 = ogy0 - zb0 * zoom;
-      const oby1 = ogy1 - zb1 * zoom;
-      const iby0 = igy0 - zb0 * zoom;
-      const iby1 = igy1 - zb1 * zoom;
-      const oty0 = ogy0 - zt0 * zoom;
-      const oty1 = ogy1 - zt1 * zoom;
-      const ity0 = igy0 - zt0 * zoom;
-      const ity1 = igy1 - zt1 * zoom;
+      const oby0 = ogy0 - zb0 * safeZoom;
+      const oby1 = ogy1 - zb1 * safeZoom;
+      const iby0 = igy0 - zb0 * safeZoom;
+      const iby1 = igy1 - zb1 * safeZoom;
+      const oty0 = ogy0 - zt0 * safeZoom;
+      const oty1 = ogy1 - zt1 * safeZoom;
+      const ity0 = igy0 - zt0 * safeZoom;
+      const ity1 = igy1 - zt1 * safeZoom;
       const frontOuter = ogy0 + ogy1 >= igy0 + igy1;
       const lightK = +computeSliceLightK(ogx0, ogy0, ogx1, ogy1, igx0, igy0, igx1, igy1, frontOuter).toFixed(3);
       const slice = {
@@ -401,14 +403,14 @@ export function projectSpiral25dSlices(skeleton, { c = 160, pitch = DEFAULT_PITC
     let d = "M ";
     for (let i = 0; i < nPts; i++) {
       const x = rb.outX[i], y = rb.outY[i];
-      const px = isIdentity ? x : c + ((x - c) * cosY - (y - c) * sinY) * zoom;
-      const py = isIdentity ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch * zoom;
+      const px = isIdentity ? x : c + ((x - c) * cosY - (y - c) * sinY) * safeZoom;
+      const py = isIdentity ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch * safeZoom;
       d += (i ? " L " : "") + fmtPt(px, py);
     }
     for (let i = nPts - 1; i >= 0; i--) {
       const x = rb.inX[i], y = rb.inY[i];
-      const px = isIdentity ? x : c + ((x - c) * cosY - (y - c) * sinY) * zoom;
-      const py = isIdentity ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch * zoom;
+      const px = isIdentity ? x : c + ((x - c) * cosY - (y - c) * sinY) * safeZoom;
+      const py = isIdentity ? c + (y - c) * pitch : c + ((x - c) * sinY + (y - c) * cosY) * pitch * safeZoom;
       d += " L " + fmtPt(px, py);
     }
     d += " Z";

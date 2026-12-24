@@ -83,6 +83,14 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.ok(proPlan.steps.some((s) => s.id === "lint-eslint"));
   assert.ok(proPlan.steps.some((s) => s.args.includes("test/unit-pro-activation.test.cjs")));
 
+  // 5b. bench-spiral-render.mjs routes to eslint and ui-interaction-fuzz unit test
+  const benchPlan = planVerification({
+    changedFiles: ["scripts/bench-spiral-render.mjs"],
+    mode: "fast",
+  });
+  assert.ok(benchPlan.steps.some((s) => s.id === "lint-eslint"));
+  assert.ok(benchPlan.steps.some((s) => s.args.includes("test/unit-ui-interaction-fuzz.test.cjs")));
+
   // 6. Layer C fallback for unmapped src/ files
   const fallbackPlan = planVerification({
     changedFiles: ["src/plugin/unmapped-helper.js"],

@@ -339,6 +339,11 @@ export function planVerification({
       unitTests.add("test/unit-verify-loop.test.cjs");
     }
 
+    if (file === "scripts/bench-spiral-render.mjs") {
+      needsEslint = true;
+      unitTests.add("test/unit-ui-interaction-fuzz.test.cjs");
+    }
+
     if (
       file === "scripts/run-tests.mjs"
       || file === "package.json"
