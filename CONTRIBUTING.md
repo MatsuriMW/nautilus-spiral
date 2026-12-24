@@ -27,6 +27,13 @@ npm run lint && npm run typecheck && npm run build && git diff --exit-code -- ma
 - **Ownership & Read-Only Boundaries**: Markdown daily notes remain the sole task and schedule source of truth. When coexisting with Agent Deck, AI-managed `autoKeys` / `🤖` items are read-only in Nautilus Spiral — never write manual timers or `- ⏱` onto them. External calendars (macOS Calendar, Google Calendar, and iCal subscriptions) are read-only pull only and never written back.
 - **Cross-Platform, i18n, Styling & Hygiene**: Preserve original `\r\n`/`\n` line endings by recording the original delimiter before `splitLines()` (which strips CRLF) and reapplying it when joining, with `stripCr()` / `withLineCr()` for line-level helpers, normalize paths via `normPath()`, pass `windowsHide: true` on child processes, and never hardcode `.obsidian`. Keep `src/i18n/zh.js` and `src/i18n/en.js` key/placeholder parity 100% aligned. Style via `src/styles/` `--naut-*` tokens with zero `!important` and no `.theme-dark` overrides in view stylesheets. Never commit personal machine paths or private data.
 
+## Review Focus
+
+- **Cross-repo core contract**: Changes under `src/core/` or `src/protocol/` feed `npm run build:core` (`nautilus-core.js`) consumed by `nautilus-spiral-app` — check DTO/RPC backward compatibility and keep `npm run check:public` clean of `@local` markers or retired local-only symbols.
+- **Semantic ownership & round-trip safety**: Confirm Agent Deck `autoKeys` / `🤖` entries and external calendars remain strictly read-only, CRLF/LF delimiters survive `splitLines()` / `stripCr()` / `withLineCr()` edits, and paths pass through `normPath()`.
+- **Async UI races**: Watch for stale async renders missing `_renderSeq` guards or replacing `observeStableWidth()` with fixed `setTimeout` delays.
+- **Skip during review**: Generated `main.js`, `styles.css`, and `package-lock.json`.
+
 ---
 
 # 贡献指南（中文简版）
