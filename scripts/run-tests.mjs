@@ -48,9 +48,17 @@ const bundleSuites = [
 
 const PUBLIC_ONLY_SUITES = new Set(["pomodoro.test.cjs", "priority.test.cjs", "welcome-guide.test.cjs"]);
 
+function cleanGitEnv() {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("GIT_")) delete env[key];
+  }
+  return env;
+}
+
 function runTest(file, args = []) {
   const abs = path.join(testDir, file);
-  execFileSync(process.execPath, [abs, ...args], { stdio: "inherit", cwd: ROOT });
+  execFileSync(process.execPath, [abs, ...args], { stdio: "inherit", cwd: ROOT, env: cleanGitEnv() });
 }
 
 console.log("=== Module Unit Tests (src/) ===");

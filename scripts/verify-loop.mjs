@@ -464,18 +464,27 @@ function commandAvailable(bin, probeArgs = ["--version"]) {
   return !res.error && res.status === 0;
 }
 
+function cleanGitEnv() {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("GIT_")) delete env[key];
+  }
+  return env;
+}
+
 export function collectGitChanges(root, baseOverride, { worktreeOnly = false } = {}) {
+  const gitEnv = cleanGitEnv();
   const branchRes = spawnSync(
     "git",
     ["-c", "core.quotepath=false", "rev-parse", "--abbrev-ref", "HEAD"],
-    { cwd: root, encoding: "utf8", windowsHide: true },
+    { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
   );
   const branch = branchRes.status === 0 ? String(branchRes.stdout || "").trim() || "unknown" : "unknown";
 
   const statusRes = spawnSync(
     "git",
     ["-c", "core.quotepath=false", "status", "--porcelain=v1", "-uall"],
-    { cwd: root, encoding: "utf8", windowsHide: true },
+    { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
   );
   if (statusRes.status !== 0) {
     throw new Error(`git status failed: ${(statusRes.stderr || statusRes.stdout || "").trim()}`);
@@ -486,7 +495,7 @@ export function collectGitChanges(root, baseOverride, { worktreeOnly = false } =
     const diffRes = spawnSync(
       "git",
       ["-c", "core.quotepath=false", "diff", "--no-ext-diff", "--name-only", "HEAD"],
-      { cwd: root, encoding: "utf8", windowsHide: true },
+      { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
     );
     const diffFiles = diffRes.status === 0
       ? String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean)
@@ -502,7 +511,7 @@ export function collectGitChanges(root, baseOverride, { worktreeOnly = false } =
     const diffRes = spawnSync(
       "git",
       ["-c", "core.quotepath=false", "diff", "--no-ext-diff", "--name-only", `${base}...HEAD`],
-      { cwd: root, encoding: "utf8", windowsHide: true },
+      { cwd: root, env: gitEnv, encoding: "utf8", windowsHide: true },
     );
     if (diffRes.status === 0) {
       branchFiles = [...new Set(String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean))].sort();

@@ -217,8 +217,9 @@ const { ROOT_DIR } = require("./helpers.cjs");
   // 13. collectGitChanges unions branch diff and dirty worktree on feature branches
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "ns-git-union-"));
   try {
+    const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
     const git = (...args) => {
-      const res = spawnSync("git", args, { cwd: repo, encoding: "utf8", windowsHide: true });
+      const res = spawnSync("git", args, { cwd: repo, env: gitEnv, encoding: "utf8", windowsHide: true });
       assert.equal(res.status, 0, `git ${args.join(" ")} failed: ${res.stderr || res.stdout}`);
     };
     git("init", "-b", "main");
