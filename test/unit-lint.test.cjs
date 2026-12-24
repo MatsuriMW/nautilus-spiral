@@ -390,6 +390,12 @@ async function lintText(eslint, code, relPath) {
   );
   assert.equal(
     arch.checkPlatformPathPrimitives({
+      "host/demo.js": 'export function f(p, platform = process.platform) { return platform === "win32" ? path.win32.resolve(p) : path["resolve"](p); }',
+    }).length,
+    1,
+  );
+  assert.equal(
+    arch.checkPlatformPathPrimitives({
       "host/demo.js": 'export const f = ({ platform = "darwin", p }) => platform === "win32" ? path.win32.join(p, "a") : path.join(p, "a");',
     }).length,
     1,
@@ -414,6 +420,14 @@ async function lintText(eslint, code, relPath) {
   assert.equal(
     arch.checkTestHygiene({ "sample.test.cjs": 'const root = "/Users/example/work";\npathCmpKey(path.join(root, "demo"));' }).length,
     1,
+  );
+  assert.equal(
+    arch.checkTestHygiene({ "sample.test.cjs": 'const root = "/Users/example/work";\nconst dir = path.join(root, "demo");\nnormProjPath(dir);' }).length,
+    1,
+  );
+  assert.deepEqual(
+    arch.checkTestHygiene({ "sample.test.cjs": '{ const root = "/Users/a"; }\n{ const root = os.tmpdir(); normProjPath(path.join(root, "b")); }' }),
+    [],
   );
   assert.deepEqual(
     arch.checkTestHygiene({ "sample.test.cjs": 'normProjPath(path.posix.join("/Users/example/work", "demo"));' }),
