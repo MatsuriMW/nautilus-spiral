@@ -37,7 +37,8 @@ jobs:
 
       - name: Run dead-code scan (knip) and summarize
         run: |
-          npm run check:dead > knip-report.txt 2>&1 || true
+          KNIP_RC=0
+          npm run check:dead > knip-report.txt 2>&1 || KNIP_RC=$?
           {
             echo "## Weekly Housekeeping Summary"
             echo ""
@@ -49,6 +50,10 @@ jobs:
             done
             echo ""
             echo "### Knip Report"
+            echo "- Exit code: $KNIP_RC"
+            if [ "$KNIP_RC" -ne 0 ]; then
+              echo "- Warning: check:dead exited with code $KNIP_RC (non-knip / npx error)"
+            fi
             echo "- Total report lines: $(wc -l < knip-report.txt | tr -d ' ')"
             echo ""
             echo '```text'

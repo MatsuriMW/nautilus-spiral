@@ -507,7 +507,7 @@ export function collectGitChanges(root, baseOverride, { worktreeOnly = false } =
     if (diffRes.status === 0) {
       branchFiles = [...new Set(String(diffRes.stdout || "").split(/\r?\n/).map(normalizeRelPath).filter(Boolean))].sort();
       branchDiffUsed = true;
-    } else if (!status.hasChanges) {
+    } else if (baseOverride || !status.hasChanges) {
       throw new Error(`git diff ${base}...HEAD failed: ${(diffRes.stderr || diffRes.stdout || "").trim()}`);
     }
   }
@@ -518,7 +518,7 @@ export function collectGitChanges(root, baseOverride, { worktreeOnly = false } =
   else if (branchDiffUsed) diffBase = `${base}...HEAD`;
   else if (status.hasChanges) diffBase = "HEAD+worktree";
   else if (worktreeOnly) diffBase = "worktree-only";
-  else diffBase = `${base}...HEAD`;
+  else diffBase = "HEAD";
 
   return {
     branch,
@@ -536,11 +536,13 @@ function runCommandCapture(bin, args, { cwd, env, timeoutMs = 600_000, maxBytes 
     let truncated = false;
     let timedOut = false;
     let settled = false;
+    let killTimer = null;
 
     const finish = (status, err = null) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (killTimer) clearTimeout(killTimer);
       const output = Buffer.concat(chunks).toString("utf8")
         + (truncated ? "\n[output truncated at 64 MiB]\n" : "")
         + (timedOut ? `\nTimed out after ${Math.round(timeoutMs / 1000)}s\n` : "")
@@ -584,13 +586,15 @@ function runCommandCapture(bin, args, { cwd, env, timeoutMs = 600_000, maxBytes 
       } catch {
         // Ignore kill failures on already-exited processes.
       }
-      setTimeout(() => {
+      killTimer = setTimeout(() => {
+        if (settled) return;
         try {
           child.kill("SIGKILL");
         } catch {
           // Ignore kill failures on already-exited processes.
         }
-      }, 2000).unref();
+      }, 2000);
+      killTimer.unref();
     }, timeoutMs);
   });
 }
