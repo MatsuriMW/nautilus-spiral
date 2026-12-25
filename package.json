@@ -13,6 +13,7 @@
     "verify:full": "node scripts/verify-loop.mjs --mode full",
     "typecheck": "tsc -p scripts/typecheck.config.json",
     "check:dead": "knip --no-exit-code",
+    "check:dead:ratchet": "node scripts/check-dead-ratchet.mjs",
     "lint:sonar": "SONAR_SCANNER_OPTS=\"-Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=7897 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=7897\" sonar-scanner",
     "build": "node esbuild.config.mjs --target=public",
     "build:local": "node esbuild.config.mjs --target=local",

@@ -162,6 +162,27 @@ const { ROOT_DIR } = require("./helpers.cjs");
     skipBench: true,
   });
   assert.ok(!fullSkipBench.steps.some((s) => s.id === "bench-render"), "--skip-bench must skip bench-render in full mode");
+  const fullJsDead = planVerification({
+    changedFiles: ["src/core/schedule.js"],
+    mode: "full",
+  });
+  assert.equal(fullJsDead.steps.find((s) => s.id === "dead-exports")?.cmd, "node");
+  const fullDocDead = planVerification({
+    changedFiles: ["README.md"],
+    mode: "full",
+  });
+  assert.ok(fullDocDead.steps.find((s) => s.id === "dead-exports")?.skipReason);
+  const fullSkipDead = planVerification({
+    changedFiles: ["src/core/schedule.js"],
+    mode: "full",
+    skipDead: true,
+  });
+  assert.ok(!fullSkipDead.steps.some((s) => s.id === "dead-exports"));
+  const testChangePlan = planVerification({
+    changedFiles: ["test/unit-core.test.cjs"],
+    mode: "fast",
+  });
+  assert.ok(testChangePlan.steps.some((s) => s.id === "lint-arch"), "test changes must trigger lint-arch registry check");
   const buildLocalSkip = fullNoLocal.steps.find((s) => s.id === "build-local");
   assert.ok(buildLocalSkip?.skipReason?.includes("src/entry-local.js not present"));
 
@@ -414,6 +435,53 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.equal(benchFail.t120Cam25dMesh.budget, "OVER");
   assert.equal(benchFail.worstCold.p95Ms, 12.34);
   assert.equal(parseRenderBenchMetrics("unrelated output"), null);
+
+  // 19. check-staged-files blocks >1024KB staged blobs (including CJK renames) while allowlisting main.js
+  const { validateStagedFiles } = await import(pathToFileURL(path.join(ROOT_DIR, "scripts", "check-staged-files.mjs")).href);
+  const { evaluateKnipRatchet } = await import(pathToFileURL(path.join(ROOT_DIR, "scripts", "check-dead-ratchet.mjs")).href);
+  const stagedRepo = fs.mkdtempSync(path.join(os.tmpdir(), "ns-staged-size-"));
+  try {
+    const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+    const git = (...args) => {
+      const r = spawnSync("git", args, { cwd: stagedRepo, env: gitEnv, encoding: "utf8", windowsHide: true });
+      assert.equal(r.status, 0, r.stderr || r.stdout);
+    };
+    git("init", "-q");
+    git("config", "user.email", "test@example.com");
+    git("config", "user.name", "Test");
+    fs.writeFileSync(path.join(stagedRepo, "seed.txt"), "seed\n", "utf8");
+    git("add", "seed.txt");
+    git("commit", "-qm", "seed");
+
+    fs.writeFileSync(path.join(stagedRepo, "大截图.png"), Buffer.alloc(1100 * 1024));
+    fs.writeFileSync(path.join(stagedRepo, "main.js"), Buffer.alloc(1200 * 1024));
+    git("add", "大截图.png", "main.js");
+    fs.writeFileSync(path.join(stagedRepo, "大截图.png"), "small");
+
+    const blocked = validateStagedFiles({ root: stagedRepo, allowLarge: false });
+    assert.equal(blocked.ok, false);
+    assert.ok(blocked.errors.some((e) => e.includes("大截图.png")));
+    assert.ok(!blocked.errors.some((e) => e.includes("main.js")));
+
+    const bypassed = validateStagedFiles({ root: stagedRepo, allowLarge: true });
+    assert.equal(bypassed.ok, true);
+    assert.ok(bypassed.warnings.length >= 1);
+  } finally {
+    fs.rmSync(stagedRepo, { recursive: true, force: true });
+  }
+
+  // 20. knip ratchet handles v6 per-issue files and catches newly added dead exports
+  const ratchetSame = evaluateKnipRatchet(
+    { issues: [{ file: "src/old.js", files: [{ name: "src/old.js" }], exports: [{ name: "legacyFn", line: 1 }] }] },
+    ["src/old.js::file::*", "src/old.js::exports::legacyFn"],
+  );
+  assert.equal(ratchetSame.ok, true);
+  const ratchetFail = evaluateKnipRatchet(
+    { issues: [{ file: "src/new.js", exports: [{ name: "deadFn", line: 5 }] }] },
+    ["src/old.js::file::*"],
+  );
+  assert.equal(ratchetFail.ok, false);
+  assert.deepEqual(ratchetFail.added.map((e) => e.name), ["deadFn"]);
 
   console.log("PASS unit-verify-loop");
 })().catch((err) => {

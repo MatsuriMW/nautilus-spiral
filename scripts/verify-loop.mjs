@@ -233,6 +233,7 @@ export function planVerification({
   hasWorktreeChanges = false,
   runBench = false,
   skipBench = false,
+  skipDead = false,
 } = {}) {
   const normalizedFiles = [...new Set(changedFiles.map(normalizeRelPath).filter(Boolean))].sort();
   const unitTests = new Set();
@@ -403,6 +404,7 @@ export function planVerification({
     }
 
     if (/^test\/[^/]+\.test\.cjs$/.test(file)) {
+      needsArch = true;
       const base = path.posix.basename(file);
       if (BUNDLE_SUITES.has(base)) {
         bundleTests.add(file);
@@ -447,6 +449,15 @@ export function planVerification({
       makeStep("check-release", "npm run check:release", "npm", ["run", "check:release"]),
       makeStep("check-public", "npm run check:public", "npm", ["run", "check:public"]),
       makeStep("test", "npm test", "npm", ["test"], { stripGitEnv: true }),
+      ...(skipDead
+        ? []
+        : [
+          normalizedFiles.some((f) => /^(?:src\/.+\.js|scripts\/.+\.mjs)$/.test(f) || f === "knip.json" || f === "scripts/knip-baseline.json")
+            ? makeStep("dead-exports", "node scripts/check-dead-ratchet.mjs", "node", ["scripts/check-dead-ratchet.mjs"])
+            : makeStep("dead-exports", "knip dead-export ratchet", "noop", [], {
+              skipReason: "no changed JS/knip files to audit with knip",
+            }),
+        ]),
       ...(skipBench
         ? []
         : [makeStep("bench-render", "npm run bench:render -- --runs=3 --warmup=1", "npm", ["run", "bench:render", "--", "--runs=3", "--warmup=1"])]),
@@ -703,6 +714,7 @@ function parseArgs(argv) {
   let worktreeOnly = false;
   let bench = false;
   let skipBench = false;
+  let skipDead = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -726,6 +738,8 @@ function parseArgs(argv) {
       bench = true;
     } else if (arg === "--skip-bench") {
       skipBench = true;
+    } else if (arg === "--skip-dead") {
+      skipDead = true;
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -734,7 +748,7 @@ function parseArgs(argv) {
   if (mode !== "fast" && mode !== "full") {
     throw new Error(`Invalid --mode "${mode}" (expected "fast" or "full")`);
   }
-  return { mode, base, json, dryRun, worktreeOnly, bench, skipBench };
+  return { mode, base, json, dryRun, worktreeOnly, bench, skipBench, skipDead };
 }
 
 function formatDuration(ms) {
@@ -762,6 +776,7 @@ async function main() {
     hasWorktreeChanges: gitInfo.hasWorktreeChanges,
     runBench: opts.bench,
     skipBench: opts.skipBench,
+    skipDead: opts.skipDead,
   });
 
   if (opts.dryRun) {
@@ -823,12 +838,18 @@ async function main() {
     const durationMs = Date.now() - started;
     fs.writeFileSync(logPath, res.output, "utf8");
 
+    let ok = !res.error && !res.timedOut && res.status === 0;
+    let topErrors = [];
     if (step.id === "bench-render") {
       renderBench = parseRenderBenchMetrics(res.output);
+      if (ok && (!renderBench || !renderBench.allPassed)) {
+        ok = false;
+        topErrors = ["bench-render exited 0 without valid passing render benchmark output"];
+      }
     }
-
-    const ok = !res.error && !res.timedOut && res.status === 0;
-    const topErrors = ok ? [] : extractTopErrors(res.output, 5);
+    if (!ok && topErrors.length === 0) {
+      topErrors = extractTopErrors(res.output, 5);
+    }
     stepResults.push({
       id: step.id,
       label: step.label,
