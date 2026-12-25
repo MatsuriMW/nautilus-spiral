@@ -9,6 +9,8 @@ pre-commit:
       run: npm run lint:arch
     diff-whitespace:
       run: git diff --cached --check
+    staged-size:
+      run: node scripts/check-staged-files.mjs
     secrets:
       run: gitleaks protect --staged --no-banner
 

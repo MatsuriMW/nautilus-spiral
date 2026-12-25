@@ -1,7 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "src/entry-public.js"
+    "src/entry-public.js",
+    "src/entry-core.js",
+    "scripts/*.mjs",
+    "test/*.test.cjs"
   ],
   "project": [
     "src/**/*.js",
