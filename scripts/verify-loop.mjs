@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bundleSuites } from "./run-tests.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_BRANCHES = new Set(["main", "master"]);
@@ -22,17 +23,7 @@ const ARTIFACT_BUDGET_SPECS = Object.freeze([
   { file: ".build/core/nautilus-core.js", maxBytes: Math.floor(1.2 * 1024 * 1024), warnRemainingBytes: 160 * 1024 },
 ]);
 
-const BUNDLE_SUITES = new Set([
-  "agents.test.cjs",
-  "deck-linkage.test.cjs",
-  "e2e-user-bugs.test.cjs",
-  "enhanced.test.cjs",
-  "pomodoro.test.cjs",
-  "priority.test.cjs",
-  "secrets.test.cjs",
-  "review.test.cjs",
-  "welcome-guide.test.cjs",
-]);
+const BUNDLE_SUITES = new Set(bundleSuites);
 
 export function normalizeRelPath(filePath) {
   return String(filePath || "")
@@ -288,6 +279,7 @@ export function planVerification({
         || base === "spiral-2d.js"
         || base === "spiral-scene.js"
         || base === "spiral-math.js"
+        || base === "overview-3d.js"
         || base.includes("25d")
       ) {
         unitTests.add("test/unit-ui-interaction-fuzz.test.cjs");
@@ -367,6 +359,7 @@ export function planVerification({
       unitTests.add("test/unit-secret-store.test.cjs");
       unitTests.add("test/unit-deck-projects.test.cjs");
       unitTests.add("test/unit-ical.test.cjs");
+      unitTests.add("test/calendar-ical.test.cjs");
       flags.contractGuardRequired = true;
       matchedSrcFiles.add(file);
     }
@@ -401,6 +394,10 @@ export function planVerification({
       || file === "versions.json"
     ) {
       needsArch = true;
+    }
+
+    if (file === "scripts/run-tests.mjs" || file === "scripts/check-public.mjs") {
+      unitTests.add("test/unit-verify-loop.test.cjs");
     }
 
     if (/^test\/[^/]+\.test\.cjs$/.test(file)) {

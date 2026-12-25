@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ROOT = process.cwd();
 const testDir = path.join(ROOT, "test");
@@ -35,7 +36,7 @@ const unitTests = [
   "unit-verify-loop.test.cjs",
 ];
 
-const bundleSuites = [
+export const bundleSuites = [
   "agents.test.cjs",
   "deck-linkage.test.cjs",
   "e2e-user-bugs.test.cjs",
@@ -62,24 +63,29 @@ function runTest(file, args = []) {
   execFileSync(process.execPath, [abs, ...args], { stdio: "inherit", cwd: ROOT, env: cleanGitEnv() });
 }
 
-console.log("=== Module Unit Tests (src/) ===");
-for (const file of unitTests) {
-  runTest(file);
-}
+const normEntry = (p) => (process.platform === "win32" ? path.resolve(p).toLowerCase() : path.resolve(p));
+const isCli = Boolean(process.argv[1] && normEntry(process.argv[1]) === normEntry(fileURLToPath(import.meta.url)));
 
-const targets = ["main.js"];
-if (fs.existsSync(path.join(ROOT, ".build/local/main.js"))) {
-  targets.push(".build/local/main.js");
-}
-
-let bundleRuns = 0;
-for (const target of targets) {
-  console.log(`\n=== Bundle Regression Suite (${target}) ===`);
-  for (const file of bundleSuites) {
-    if (target !== "main.js" && PUBLIC_ONLY_SUITES.has(file)) continue;
-    runTest(file, [target]);
-    bundleRuns++;
+if (isCli) {
+  console.log("=== Module Unit Tests (src/) ===");
+  for (const file of unitTests) {
+    runTest(file);
   }
-}
 
-console.log(`\nALL PASSED: ${unitTests.length} module unit suites + ${bundleRuns} bundle runs across ${targets.length} build target(s).`);
+  const targets = ["main.js"];
+  if (fs.existsSync(path.join(ROOT, ".build/local/main.js"))) {
+    targets.push(".build/local/main.js");
+  }
+
+  let bundleRuns = 0;
+  for (const target of targets) {
+    console.log(`\n=== Bundle Regression Suite (${target}) ===`);
+    for (const file of bundleSuites) {
+      if (target !== "main.js" && PUBLIC_ONLY_SUITES.has(file)) continue;
+      runTest(file, [target]);
+      bundleRuns++;
+    }
+  }
+
+  console.log(`\nALL PASSED: ${unitTests.length} module unit suites + ${bundleRuns} bundle runs across ${targets.length} build target(s).`);
+}

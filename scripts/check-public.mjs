@@ -47,6 +47,10 @@ if (!fs.existsSync(stylesCss)) {
 execFileSync(process.execPath, ["--check", mainJs], { stdio: "inherit" });
 
 const targets = ["main.js", "styles.css"];
+const coreBundleRel = ".build/core/nautilus-core.js";
+if (fs.existsSync(path.join(ROOT, ".build", "core", "nautilus-core.js"))) {
+  targets.push(coreBundleRel);
+}
 for (const name of fs.readdirSync(ROOT)) {
   if (/^README.*\.md$/.test(name)) targets.push(name);
 }
