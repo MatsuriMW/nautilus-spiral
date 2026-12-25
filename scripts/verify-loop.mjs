@@ -396,6 +396,10 @@ export function planVerification({
       needsArch = true;
     }
 
+    if (file === "scripts/run-tests.mjs" || file === "scripts/check-public.mjs") {
+      unitTests.add("test/unit-verify-loop.test.cjs");
+    }
+
     if (/^test\/[^/]+\.test\.cjs$/.test(file)) {
       needsArch = true;
       const base = path.posix.basename(file);

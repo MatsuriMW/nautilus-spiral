@@ -131,6 +131,11 @@ const { ROOT_DIR } = require("./helpers.cjs");
       `expected bundleSuite ${suite} to run with main.js`,
     );
   }
+  const runTestsPlan = planVerification({ changedFiles: ["scripts/run-tests.mjs"], mode: "fast" });
+  assert.ok(runTestsPlan.steps.some((s) => s.id === "lint-arch"));
+  assert.ok(runTestsPlan.steps.some((s) => s.args.includes("test/unit-verify-loop.test.cjs")));
+  const checkPublicPlan = planVerification({ changedFiles: ["scripts/check-public.mjs"], mode: "fast" });
+  assert.ok(checkPublicPlan.steps.some((s) => s.args.includes("test/unit-verify-loop.test.cjs")));
 
   // 6. Layer C fallback for unmapped src/ files
   const fallbackPlan = planVerification({
