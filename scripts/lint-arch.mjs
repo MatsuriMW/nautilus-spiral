@@ -1089,6 +1089,10 @@ export function checkDirectiveComments(filesByRel) {
           }
           continue;
         }
+        if (/^@ts-nocheck(?=$|\s|:)/i.test(text)) {
+          errors.push(`Forbidden @ts-nocheck in src/${rel}:${line}: fix the types instead of disabling checking for the file`);
+          continue;
+        }
         if (/^@ts-ignore(?=$|\s|:)/i.test(text)) {
           errors.push(`Forbidden @ts-ignore in src/${rel}:${line}: fix the type or use "@ts-expect-error -- <reason>"`);
           continue;

@@ -13,7 +13,7 @@ You retain full copyright to your own code. If a change only touches community d
 ## Development Workflow
 
 1. Edit source files under `src/` (never hand-edit generated `main.js` or `styles.css`; run `npm run build` to regenerate them).
-2. Use a semantic lowercase `kebab-case` branch name (`<type>/<optional-issue>-<verb-object>`, where `<type>` is `feat`/`fix`/`perf`/`refactor`/`docs`/`chore`) and organize each PR as a single-theme, structurally complete change—fix root causes and clean up superseded paths rather than splitting half-finished contracts or piling on workarounds just to keep diffs small. Open with `--draft` until local checks pass, describe scope, layers, and exact verification commands in the PR body, and address review feedback with follow-up commits on the same branch.
+2. Use a semantic lowercase `kebab-case` branch name (`<type>/[<issue>-]<verb-object>`, omitting `<issue>-` when there is no issue ID; `<type>` is `feat`/`fix`/`perf`/`refactor`/`docs`/`chore`) and organize each PR as a single-theme, structurally complete change—fix root causes and clean up superseded paths rather than splitting half-finished contracts or piling on workarounds just to keep diffs small. Open with `--draft` until local checks pass, describe scope, layers, and exact verification commands in the PR body, and address review feedback with follow-up commits on the same branch.
 3. Register any new `test/*.test.cjs` file in `scripts/run-tests.mjs`.
 4. Before opening or marking a PR ready, run the full validation gate:
 
@@ -29,7 +29,7 @@ npm run lint && npm run typecheck && npm run build && git diff --exit-code -- ma
 
 ## Review Focus
 
-- **Cross-repo core contract**: Changes under `src/core/` or `src/protocol/` feed `npm run build:core` (`nautilus-core.js`) consumed by `nautilus-spiral-app` — check DTO/RPC backward compatibility and keep `npm run check:public` clean of `@local` markers or retired local-only symbols.
+- **Cross-repo core contract**: Changes under `src/core/` or `src/protocol/` feed `npm run build:core` (`nautilus-core.js`) consumed by `nautilus-spiral-app` — check DTO/RPC backward compatibility, and keep `npm run check:public` clean of `@local` markers or retired local-only symbols (`check:public` scans `main.js`, `styles.css`, `README*.md`, `docs/*.md`, and `.build/core/nautilus-core.js` when built — run `npm run build:core` first locally; `verify:full` does this automatically).
 - **Semantic ownership & round-trip safety**: Confirm Agent Deck `autoKeys` / `🤖` entries and external calendars remain strictly read-only, CRLF/LF delimiters survive `splitLines()` / `stripCr()` / `withLineCr()` edits, and paths pass through `normPath()`.
 - **Async UI races**: Watch for stale async renders missing `_renderSeq` guards or replacing `observeStableWidth()` with fixed `setTimeout` delays.
 - **Skip during review**: Generated `main.js`, `styles.css`, and `package-lock.json`.

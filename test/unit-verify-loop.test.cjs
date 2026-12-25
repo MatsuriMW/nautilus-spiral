@@ -100,6 +100,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
     "src/core/spiral-2d.js",
     "src/core/spiral-scene.js",
     "src/core/spiral-math.js",
+    "src/core/overview-3d.js",
     "src/core/cycle-25d.js",
     "src/ui/camera-25d.js",
     "src/ui/spiral/slot-menus.js",
@@ -115,6 +116,21 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.ok(fastBenchFlag.steps.some((s) => s.id === "bench-render"));
   const fastBenchSkipped = planVerification({ changedFiles: ["src/core/schedule.js"], mode: "fast", runBench: true, skipBench: true });
   assert.ok(!fastBenchSkipped.steps.some((s) => s.id === "bench-render"), "--skip-bench must win over --bench in fast mode");
+
+  const hostPlan = planVerification({ changedFiles: ["src/host/calendar-ical.js"], mode: "fast" });
+  assert.ok(hostPlan.steps.some((s) => s.args.includes("test/unit-ical.test.cjs")));
+  assert.ok(hostPlan.steps.some((s) => s.args.includes("test/calendar-ical.test.cjs")));
+
+  // 5d. bundleSuites stays single-sourced from scripts/run-tests.mjs
+  const { bundleSuites } = await import(pathToFileURL(path.join(ROOT_DIR, "scripts", "run-tests.mjs")).href);
+  assert.ok(Array.isArray(bundleSuites) && bundleSuites.length >= 9);
+  for (const suite of bundleSuites) {
+    const bp = planVerification({ changedFiles: [`test/${suite}`], mode: "fast", hasMainBundle: true });
+    assert.ok(
+      bp.steps.some((s) => s.args.includes(`test/${suite}`) && s.args.includes("main.js")),
+      `expected bundleSuite ${suite} to run with main.js`,
+    );
+  }
 
   // 6. Layer C fallback for unmapped src/ files
   const fallbackPlan = planVerification({
@@ -403,14 +419,16 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.ok(revRunPlan.steps.some((s) => s.args.includes(expected)), `missing ${expected}`);
   }
 
-  // 17. extractTopErrors filters empty failing-tests header and promotes test-at lines
+  // 17. extractTopErrors filters empty failing-tests header and promotes test-at lines (including spaces)
   const nodeTestErrors = extractTopErrors([
     "✖ failing tests:",
     "test at test/unit-deck-projects.test.cjs:570:3",
+    "test at /Users/with space/nautilus-spiral/test/sample.test.cjs:12:3",
     "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal",
   ].join("\n"));
   assert.equal(nodeTestErrors.some((e) => /^✖ failing tests:?$/i.test(e)), false);
   assert.ok(nodeTestErrors.some((e) => e.includes("test at test/unit-deck-projects.test.cjs:570:3")));
+  assert.ok(nodeTestErrors.some((e) => e.includes("test at /Users/with space/nautilus-spiral/test/sample.test.cjs:12:3")));
   assert.ok(nodeTestErrors.some((e) => e.includes("AssertionError")));
 
   // 18. parseRenderBenchMetrics extracts t120-cam-25d-mesh, worstCold, and allPassed
@@ -482,6 +500,30 @@ const { ROOT_DIR } = require("./helpers.cjs");
   );
   assert.equal(ratchetFail.ok, false);
   assert.deepEqual(ratchetFail.added.map((e) => e.name), ["deadFn"]);
+
+  // 21. check-public.mjs scans .build/core/nautilus-core.js when present and ignores when absent
+  const checkPublicScript = path.join(ROOT_DIR, "scripts", "check-public.mjs");
+  const pubDir = fs.mkdtempSync(path.join(os.tmpdir(), "ns-check-public-"));
+  try {
+    fs.writeFileSync(path.join(pubDir, "main.js"), "export const ok = 1;\n", "utf8");
+    fs.writeFileSync(path.join(pubDir, "styles.css"), ".ok { color: inherit; }\n", "utf8");
+    const noCore = spawnSync(process.execPath, [checkPublicScript], { cwd: pubDir, encoding: "utf8", windowsHide: true });
+    assert.equal(noCore.status, 0, noCore.stderr || noCore.stdout);
+    assert.ok(!noCore.stdout.includes("nautilus-core.js"));
+
+    fs.mkdirSync(path.join(pubDir, ".build", "core"), { recursive: true });
+    fs.writeFileSync(path.join(pubDir, ".build", "core", "nautilus-core.js"), "export const ok = 1;\n", "utf8");
+    const cleanCore = spawnSync(process.execPath, [checkPublicScript], { cwd: pubDir, encoding: "utf8", windowsHide: true });
+    assert.equal(cleanCore.status, 0, cleanCore.stderr || cleanCore.stdout);
+    assert.ok(cleanCore.stdout.includes(".build/core/nautilus-core.js"));
+
+    fs.writeFileSync(path.join(pubDir, ".build", "core", "nautilus-core.js"), "// @local marker leak\n", "utf8");
+    const leakCore = spawnSync(process.execPath, [checkPublicScript], { cwd: pubDir, encoding: "utf8", windowsHide: true });
+    assert.equal(leakCore.status, 1, "check-public must fail on @local leak in nautilus-core.js");
+    assert.ok((leakCore.stderr || "").includes(".build/core/nautilus-core.js"));
+  } finally {
+    fs.rmSync(pubDir, { recursive: true, force: true });
+  }
 
   console.log("PASS unit-verify-loop");
 })().catch((err) => {

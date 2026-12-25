@@ -242,7 +242,7 @@ async function lintText(eslint, code, relPath) {
   assert.ok(assetErrs.some((e) => e.includes("Asset bloat guard: assets/too-big.png")));
   assert.ok(assetErrs.some((e) => e.includes("Broken asset link: docs reference assets/missing.png")));
 
-  // Undescribed eslint-disable / @ts-ignore / @ts-expect-error directive guard
+  // Undescribed eslint-disable / @ts-nocheck / @ts-ignore / @ts-expect-error directive guard
   const dirErrs = arch.checkDirectiveComments({
     "core/bad.js": [
       "// eslint-disable-next-line no-control-regex",
@@ -256,6 +256,8 @@ async function lintText(eslint, code, relPath) {
       " */",
       "/** @ts-expect-error */",
       "// @ts-expect-error --nospace",
+      "// @ts-nocheck",
+      "/* @ts-nocheck */",
       "const b = 2;",
     ].join("\n"),
     "core/good.js": [
@@ -266,9 +268,9 @@ async function lintText(eslint, code, relPath) {
       "/** @ts-expect-error -- Obsidian internal property */",
       "const b = 2;",
     ].join("\n"),
-    "core/string-safe.js": 'const s = "// eslint-disable-next-line foo // @ts-ignore // @ts-expect-error";',
+    "core/string-safe.js": 'const s = "// eslint-disable-next-line foo // @ts-nocheck // @ts-ignore // @ts-expect-error";',
   });
-  assert.equal(dirErrs.length, 8, `expected 8 directive errors, got: ${dirErrs.join("; ")}`);
+  assert.equal(dirErrs.length, 10, `expected 10 directive errors, got: ${dirErrs.join("; ")}`);
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:1")));
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:3")));
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:4") && e.includes("Forbidden @ts-ignore")));
@@ -277,6 +279,8 @@ async function lintText(eslint, code, relPath) {
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:8") && e.includes("Forbidden @ts-ignore")));
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:10") && e.includes("Undescribed @ts-expect-error")));
   assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:11") && e.includes("Undescribed @ts-expect-error")));
+  assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:12") && e.includes("Forbidden @ts-nocheck")));
+  assert.ok(dirErrs.some((e) => e.includes("src/core/bad.js:13") && e.includes("Forbidden @ts-nocheck")));
 
   // Doc bloat & single-line mega-paragraph guard (tables & code fences exempted)
   const longText = "x".repeat(arch.DOC_MAX_PROSE_LINE_CHARS + 20);
