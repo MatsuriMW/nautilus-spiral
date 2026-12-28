@@ -1530,12 +1530,11 @@ registerHooks({
     assert.deepEqual(events[0], ["slide", 60, 89, 75, true]);
     assert.deepEqual(events[1], ["commitWin", 60, 89, 75]);
 
-    // Click inside window body without moving -> falls back to hysteresis pick at clicked day
+    // Click inside window body without moving -> hysteresis pick only (no redundant commitPick)
     events.length = 0;
     svgFull.dispatch("pointerdown", { target: winTarget, clientX: 62, clientY: 40 });
     svgFull.dispatch("pointerup", { target: winTarget, clientX: 62, clientY: 40 });
-    assert.deepEqual(events[0], ["pick", 62, false, true]);
-    assert.deepEqual(events[1], ["commitPick", 62]);
+    assert.deepEqual(events, [["pick", 62, false, true]]);
 
     // Drag focus thumb -> emits scrub-focus & commitPick
     events.length = 0;
@@ -1585,11 +1584,15 @@ registerHooks({
         segs: [{ a: 540, b: 600, k: "plan", l: "部署 #复盘" }],
         pts: [], ai: [[600, 630]], aiProj: [{ a: 600, b: 630, p: "nautilus-spiral" }],
         aiSegs: [{ a: 600, b: 630, p: "nautilus-spiral", ag: "codex", t: "部署 #复盘" }],
-        aiTasks: [], aiPts: [], aiAgents: { codex: 30 }, logN: 2, aiSessions: 1, pomoN: 1,
+        aiTasks: [], aiPts: [], aiAgents: { codex: 30 }, aiModels: { "gemini-2.5-pro": 1200 }, logN: 2, aiSessions: 1, pomoN: 1,
       },
     ];
     const jsonSr = JSON.parse(JSON.stringify(entryCore.evaluateOverviewSearch(jsonDays, "#复盘")));
     assert.equal(entryCore.getDaySearchMatch(jsonSr, 0)?.matched, true, "entry-core getDaySearchMatch accepts JSON searchResult");
+    const modelSr = JSON.parse(JSON.stringify(entryCore.evaluateOverviewSearch(jsonDays, "gemini")));
+    const modelMatch = entryCore.getDaySearchMatch(modelSr, 0);
+    assert.equal(modelMatch?.matched, true, "entry-core getDaySearchMatch preserves model-only day match");
+    assert.deepEqual(modelMatch?.matchedModels, ["gemini-2.5-pro"]);
     const jsonStream = entryCore.resolveStreamMatchedKeys(jsonSr, "projects", [{ key: "nautilus-spiral", label: "nautilus-spiral", raw: [30] }], jsonDays);
     assert.deepEqual(jsonStream.matchedKeys, ["nautilus-spiral"]);
     const jsonTicks = entryCore.buildCycleDualTrackTicks({ cycle: "month", len: 31, slots: [{ k: 0, dom: 1, month: 12, wd: 1, d: jsonDays[0] }] }, { searchResult: jsonSr });

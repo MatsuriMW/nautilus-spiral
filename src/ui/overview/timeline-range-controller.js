@@ -192,7 +192,6 @@ export function bindTimelinePointerController(svg, state, callbacks, signal) {
     if (cur.mode === "slide-win") {
       if (!cur.moved) {
         callbacks.onPickDay?.(cur.startIdx, { live: false, fromWindowClick: true });
-        callbacks.onCommitPick?.(cur.startIdx);
       } else if (typeof callbacks.onCommitWindow === "function") {
         callbacks.onCommitWindow({ a: cur.lastA, b: cur.lastB, focus: cur.lastFocus });
         callbacks.onHideTip?.();

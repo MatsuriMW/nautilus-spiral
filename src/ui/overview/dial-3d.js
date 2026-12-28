@@ -192,7 +192,19 @@ export function createDial3dController({
     if (state.view === "cyc") {
       const P0 = computeCyclePeriod(allDays, state.model?.dayIdxMap, state.focus, state.cycle);
       if (!P0) return null;
-      const notesCount = Object.keys(state.meta?.notes || {}).length;
+      let cycleHash = 0x811c9dc5;
+      const mix = (s) => {
+        for (let i = 0; i < s.length; i++) {
+          cycleHash ^= s.charCodeAt(i);
+          cycleHash = Math.imul(cycleHash, 0x01000193);
+        }
+      };
+      for (const sl of P0.slots) {
+        const d0 = sl?.d;
+        if (!d0) continue;
+        mix(`${d0.date}|${d0.vol || 0}|${d0.aiMin || 0}|${d0.pomoN || 0}|${d0.logN || 0}|${d0.aiSessions || 0}|${state.meta?.notes?.[d0.date] || ""};`);
+      }
+      const cycleDataSig = (cycleHash >>> 0).toString(36);
       const key = [
         "cyc",
         allDays.length,
@@ -203,7 +215,7 @@ export function createDial3dController({
         showAi ? 1 : 0,
         ds,
         anomalies.size,
-        notesCount,
+        cycleDataSig,
         searchSig,
       ].join("|");
       if (cachedMesh && cachedMeshKey === key) return cachedMesh;

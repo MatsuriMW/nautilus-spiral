@@ -302,6 +302,7 @@ function hydrateSearchResult(raw) {
         ...dm,
         matchedProjects: dm.matchedProjects instanceof Set ? dm.matchedProjects : new Set(dm.matchedProjects || []),
         matchedAgents: dm.matchedAgents instanceof Set ? dm.matchedAgents : new Set(dm.matchedAgents || []),
+        matchedModels: dm.matchedModels instanceof Set ? dm.matchedModels : new Set(dm.matchedModels || []),
         matchedKinds: dm.matchedKinds instanceof Set ? dm.matchedKinds : new Set(dm.matchedKinds || []),
       });
     }
