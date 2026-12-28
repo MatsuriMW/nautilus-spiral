@@ -1,5 +1,6 @@
 import { t } from "../../i18n/index.js";
 import { AI_PROJ_OTHER_KEY, OVERVIEW_KIND_MAP, buildAiProjectPalette, computeCyclePeriod, formatOverviewDayTip, groupDialUnits, unitFirst, unitLast } from "../../core/overview.js";
+import { computeCycleDayEventFreq } from "../../core/cycle-dual-track.js";
 import { buildCycleReliefMesh, pickCycleGround } from "../../core/cycle-25d.js";
 import { clamp } from "../../core/projection-25d.js";
 import {
@@ -186,23 +187,27 @@ export function createDial3dController({
     const showAi = Boolean(state.aiLine || state.filter === "ai");
     const anomalies = state.anomalies || new Map();
     const ds = state.model?.dayStartMin ?? 420;
+    const searchSig = state.searchResult?.active ? String(state.searchQuery || "").trim().toLowerCase() : "";
 
     if (state.view === "cyc") {
+      const P0 = computeCyclePeriod(allDays, state.model?.dayIdxMap, state.focus, state.cycle);
+      if (!P0) return null;
+      const notesCount = Object.keys(state.meta?.notes || {}).length;
       const key = [
         "cyc",
         allDays.length,
-        state.focus,
+        P0.startStr,
         state.cycle,
         state.filter,
         state.aiProjFilter || "",
         showAi ? 1 : 0,
         ds,
         anomalies.size,
+        notesCount,
+        searchSig,
       ].join("|");
       if (cachedMesh && cachedMeshKey === key) return cachedMesh;
 
-      const P0 = computeCyclePeriod(allDays, state.model?.dayIdxMap, state.focus, state.cycle);
-      if (!P0) return null;
       const periodDays = P0.slots.map((sl) => sl.d).filter(Boolean);
       const aiProjPal = showAi ? buildAiProjectPalette(periodDays) : null;
       syncActiveProj(aiProjPal);
@@ -215,10 +220,16 @@ export function createDial3dController({
         ds,
         focusDayIdx: state.focus,
         anomalies,
+        meta: state.meta,
+        searchResult: state.searchResult,
         angle: camCtrl?.getCam().angle || "iso",
         formatDayTip: (d0) => {
           const anomTxt = anomalies.has(d0.i) ? `\n⚑ ${anomalies.get(d0.i).join("；")}` : "";
-          return formatOverviewDayTip(d0, { withListed: true }) + anomTxt;
+          const freq = state.cycle !== "week" ? computeCycleDayEventFreq(d0, state.meta) : null;
+          const evTxt = freq && freq.total > 0
+            ? `\n${t("overview.tip_cycle_events_tpl", { v0: freq.total, v1: freq.notes, v2: freq.aiSessions, v3: freq.pomos })}`
+            : "";
+          return formatOverviewDayTip(d0, { withListed: true }) + evTxt + anomTxt;
         },
         formatSegTip,
         formatAiTip,
@@ -271,6 +282,7 @@ export function createDial3dController({
       goals.start || "",
       goals.end || "",
       anomalies.size,
+      searchSig,
     ].join("|");
     if (cachedMesh && cachedMeshKey === key) return cachedMesh;
 
@@ -292,6 +304,7 @@ export function createDial3dController({
       ds,
       goalMins,
       anomalies,
+      searchResult: state.searchResult,
       angle: camCtrl?.getCam().angle || "iso",
       formatRingTip: (u, d0) => {
         const anomTxt = !weekly && anomalies.has(d0.i) ? `\n⚑ ${anomalies.get(d0.i).join("；")}` : "";
@@ -597,6 +610,24 @@ export function createDial3dController({
       }
       help.close();
       return state.view === "cyc" ? (renderCycle2d?.() || null) : (render2d?.(), null);
+    },
+    renderLive(zoomLab) {
+      zoomLabEl = zoomLab || zoomLabEl;
+      if (state.dial3d) {
+        hitsDirty = true;
+        hullDirty = true;
+        getMesh();
+        draw({ buildHits: false });
+        return state.view === "cyc" ? (cachedMesh?.period || null) : null;
+      }
+      return state.view === "cyc" ? (renderCycle2d?.() || null) : (render2d?.(), null);
+    },
+    scheduleDraw(withHits = false) {
+      if (state.dial3d) scheduleDraw(withHits);
+    },
+    markDirty() {
+      hitsDirty = true;
+      hullDirty = true;
     },
     zoomBy(factor, zoomLab) {
       zoomLabEl = zoomLab || zoomLabEl;

@@ -1,4 +1,5 @@
 import { angle24, dayAiProjectList, dayVisibleAiPts, dayVisibleAiTasks, halfHourBinsForSeg, median } from "./overview.js";
+import { getDaySearchMatch } from "./overview-search-distribution.js";
 import {
   clamp,
   clampTurntable25dCam,
@@ -173,34 +174,39 @@ export function buildDial3dCurves(units = [], weekly = false) {
   };
 }
 
-function daySegmentsForFilter(d, filter, aiProjFilter = null, aiProjPal = null) {
+function daySegmentsForFilter(d, filter, aiProjFilter = null, aiProjPal = null, dm = null) {
   const segOn = (k) => filter === "all" || filter === k;
   if (filter === "ai") {
-    const all = [...dayAiProjectList(d), ...dayVisibleAiTasks(d)];
+    const aiProj = dayAiProjectList(d).filter((_, idx) => !dm || Boolean(dm.aiProjMask?.[idx]));
+    const aiTasks = dayVisibleAiTasks(d).filter((_, idx) => !dm || Boolean(dm.aiTaskMask?.[idx]));
+    const all = [...aiProj, ...aiTasks];
     return aiProjFilter && aiProjPal ? all.filter((sg) => aiProjPal.matches(sg.p, aiProjFilter)) : all;
   }
   if (filter === "done") return [];
-  return (d?.segs || []).filter((x) => segOn(x.k));
+  return (d?.segs || []).filter((x, idx) => segOn(x.k) && (!dm || Boolean(dm.segMask?.[idx])));
 }
 
 /**
  * Compute 48-bin half-hour day-count footprint histogram across `days` for the 3D floor plate.
  * @param {Array<Record<string, any>>} days
- * @param {{ filter?: string, aiProjFilter?: string | null, aiProjPal?: any }} [opts]
+ * @param {{ filter?: string, aiProjFilter?: string | null, aiProjPal?: any, searchResult?: Record<string, any> | null }} [opts]
  * @returns {{ hist: number[], hmax: number }}
  */
-export function computeFloorDensityHist(days = [], { filter = "all", aiProjFilter = null, aiProjPal = null } = {}) {
+export function computeFloorDensityHist(days = [], { filter = "all", aiProjFilter = null, aiProjPal = null, searchResult = null } = {}) {
   const hist = new Array(48).fill(0);
   const ptOn = (p) => filter === "all" || filter === "done" || (p.k === "mainDone" && filter === "main");
+  const srActive = Boolean(searchResult?.active);
   for (const d of days) {
+    const dm = srActive ? getDaySearchMatch(searchResult, d?.i) : null;
+    if (srActive && !dm?.matched) continue;
     const hit = new Set();
-    for (const sg of daySegmentsForFilter(d, filter, aiProjFilter, aiProjPal)) {
+    for (const sg of daySegmentsForFilter(d, filter, aiProjFilter, aiProjPal, dm)) {
       for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
     }
     if (filter !== "ai") {
-      for (const p of d.pts || []) {
-        if (ptOn(p)) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
-      }
+      (d.pts || []).forEach((p, idx) => {
+        if (ptOn(p) && (!dm || Boolean(dm.ptMask?.[idx]))) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
+      });
     }
     for (const bin of hit) hist[bin]++;
   }
@@ -373,6 +379,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
     ds = 420,
     goalMins = [],
     anomalies = new Map(),
+    searchResult = null,
     angle = "iso",
     refPeak = OVERVIEW_25D_REF_PEAK,
     formatRingTip = () => "",
@@ -534,6 +541,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
     }
     runs.push({
       unitIdx, dayIdx, colorKey,
+      srcKind: extra.srcKind || "", srcIdx: extra.srcIdx ?? -1,
       projRank: extra.projRank ?? -1, projIsOther: Boolean(extra.projIsOther),
       alphaScale: extra.alphaScale ?? 1, dimmed: Boolean(extra.dimmed),
       m: nPts - 1, ox, oy, ix, iy, zBot, zTop, tip: extra.tip || "",
@@ -562,6 +570,8 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
       unitIdx,
       dayIdx,
       colorKey,
+      srcKind: extra.srcKind || "",
+      srcIdx: extra.srcIdx ?? -1,
       dimmed: Boolean(extra.dimmed),
       isGame: Boolean(extra.isGame),
       alphaScale: extra.alphaScale ?? 1,
@@ -573,6 +583,8 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
       hitPt: [mx, my, 0],
     });
   };
+
+  const srActive = Boolean(searchResult?.active);
 
   units.forEach((u, k) => {
     const r = rOf(k);
@@ -601,100 +613,139 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
     });
 
     if (!weekly) {
+      const dm = srActive ? getDaySearchMatch(searchResult, d0.i) : null;
       const stackHuman = showAi && filter !== "ai";
-      for (const sg of d0.segs || []) {
+      (d0.segs || []).forEach((sg, sIdx) => {
         const isOn = segOn(sg.k);
+        const searchDim = Boolean(srActive && !dm?.segMask?.[sIdx]);
         const tip = formatSegTip(d0, sg);
         if (sg.k === "game" || !isOn) {
-          sampleFlat(k, ringDayIdx, r, halfW * 0.9, sg.a, sg.b, sg.k, { isGame: sg.k === "game", dimmed: !isOn, tip });
+          sampleFlat(k, ringDayIdx, r, halfW * 0.9, sg.a, sg.b, sg.k, { isGame: sg.k === "game", dimmed: !isOn || searchDim, srcKind: "seg", srcIdx: sIdx, tip });
         } else {
-          sampleRun(k, ringDayIdx, r, halfW, sg.a, sg.b, sg.k, { layer: stackHuman ? "human" : "total", tip });
+          sampleRun(k, ringDayIdx, r, halfW, sg.a, sg.b, sg.k, { layer: stackHuman ? "human" : "total", dimmed: searchDim, srcKind: "seg", srcIdx: sIdx, tip });
         }
-      }
+      });
       if (showAi && aiProjPal) {
         const aiList = dayAiProjectList(d0);
         const aiTaskList = dayVisibleAiTasks(d0);
         if (filter === "ai") {
-          for (const [arr, isTask, rw] of [[aiList, false, 0.72], [aiTaskList, true, 0.85]]) {
-            for (const sg of arr) {
+          for (const [arr, isTask, rw, mask, sKind] of [
+            [aiList, false, 0.72, dm?.aiProjMask, "aiProj"],
+            [aiTaskList, true, 0.85, dm?.aiTaskMask, "aiTask"],
+          ]) {
+            arr.forEach((sg, aIdx) => {
               const info = aiProjPal.resolve(sg.p), matched = aiProjPal.matches(sg.p, aiProjFilter);
+              const searchDim = Boolean(srActive && !mask?.[aIdx]);
               const tip = formatAiTip(d0, sg, info, isTask);
-              if (matched) sampleRun(k, ringDayIdx, r, halfW * rw, sg.a, sg.b, "ai", { projRank: info.rank, projIsOther: info.isOther, tip });
-              else sampleFlat(k, ringDayIdx, r, halfW * rw, sg.a, sg.b, "ai", { dimmed: true, tip });
-            }
-          }
-        } else {
-          const allAi = [...aiList, ...aiTaskList].filter((sg) => aiProjPal.matches(sg.p, aiProjFilter));
-          const mergedAi = unionSegs(allAi.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
-          const fInfo = aiProjFilter ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
-          for (const [a, b] of mergedAi) {
-            const labels = fInfo ? [fInfo.label] : [...new Set(allAi.filter((s) => s.b > a && s.a < b).map((s) => aiProjPal.resolve(s.p).label).filter(Boolean))];
-            sampleRun(k, ringDayIdx, r, halfW * 0.94, a, b, "ai", {
-              layer: "aiStack",
-              projRank: fInfo ? fInfo.rank : -1,
-              projIsOther: fInfo ? fInfo.isOther : false,
-              tip: formatAiTip(d0, { a, b, l: "" }, { label: labels.slice(0, 2).join(" / ") }, false),
+              if (matched) sampleRun(k, ringDayIdx, r, halfW * rw, sg.a, sg.b, "ai", { projRank: info.rank, projIsOther: info.isOther, dimmed: searchDim, srcKind: sKind, srcIdx: aIdx, tip });
+              else sampleFlat(k, ringDayIdx, r, halfW * rw, sg.a, sg.b, "ai", { dimmed: true, srcKind: sKind, srcIdx: aIdx, tip });
             });
           }
+        } else {
+          const aiSrc = Array.isArray(d0.aiSegs) && d0.aiSegs.length
+            ? d0.aiSegs.map((sg, idx) => ({ sg, hit: !srActive || Boolean(dm?.aiSegMask?.[idx]) }))
+            : aiList.map((sg, idx) => ({ sg, hit: !srActive || Boolean(dm?.aiProjMask?.[idx]) }));
+          const aiTagged = [
+            ...aiSrc,
+            ...aiTaskList.map((sg, idx) => ({ sg, hit: !srActive || Boolean(dm?.aiTaskMask?.[idx]) })),
+          ].filter(({ sg }) => aiProjPal.matches(sg.p, aiProjFilter));
+          const fInfo = aiProjFilter ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
+          const emitAiGroup = (group, isDim) => {
+            if (!group.length) return;
+            const mergedAi = unionSegs(group.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
+            for (const [a, b] of mergedAi) {
+              const labels = fInfo ? [fInfo.label] : [...new Set(group.filter((s) => s.b > a && s.a < b).map((s) => aiProjPal.resolve(s.p).label).filter(Boolean))];
+              sampleRun(k, ringDayIdx, r, halfW * 0.94, a, b, "ai", {
+                layer: "aiStack",
+                dimmed: isDim,
+                srcKind: "aiStack",
+                projRank: fInfo ? fInfo.rank : -1,
+                projIsOther: fInfo ? fInfo.isOther : false,
+                tip: formatAiTip(d0, { a, b, l: "" }, { label: labels.slice(0, 2).join(" / ") }, false),
+              });
+            }
+          };
+          if (srActive) {
+            emitAiGroup(aiTagged.filter((x) => !x.hit).map((x) => x.sg), true);
+            emitAiGroup(aiTagged.filter((x) => x.hit).map((x) => x.sg), false);
+          } else {
+            emitAiGroup(aiTagged.map((x) => x.sg), false);
+          }
         }
-        for (const p of dayVisibleAiPts(d0)) {
+        dayVisibleAiPts(d0).forEach((p, pIdx) => {
           const info = aiProjPal.resolve(p.p);
           const [px, py] = dial3dPolarXY(filter === "ai" ? r : r - halfW * 0.66, p.t);
+          const searchDim = Boolean(srActive && !dm?.aiPtMask?.[pIdx]);
           dots.push({
-            unitIdx: k, dayIdx: ringDayIdx, colorKey: "ai", projRank: info.rank, projIsOther: info.isOther,
-            x: px, y: py, z: heightAt(k, p.t) + 1.5, radius: 2.0, dimmed: !aiProjPal.matches(p.p, aiProjFilter), tip: "",
+            unitIdx: k, dayIdx: ringDayIdx, colorKey: "ai", srcKind: "aiPt", srcIdx: pIdx,
+            projRank: info.rank, projIsOther: info.isOther,
+            x: px, y: py, z: heightAt(k, p.t) + 1.5, radius: 2.0, dimmed: !aiProjPal.matches(p.p, aiProjFilter) || searchDim, tip: "",
           });
-        }
+        });
       }
-      for (const p of d0.pts || []) {
+      (d0.pts || []).forEach((p, pIdx) => {
         const isMain = p.k === "mainDone";
         const [px, py] = dial3dPolarXY(r, p.t);
+        const searchDim = Boolean(srActive && !dm?.ptMask?.[pIdx]);
         dots.push({
           unitIdx: k,
           dayIdx: ringDayIdx,
           colorKey: isMain ? "main" : "plan",
+          srcKind: "pt",
+          srcIdx: pIdx,
           projRank: -1,
           projIsOther: false,
           x: px,
           y: py,
           z: heightAt(k, p.t) + 2,
           radius: isMain ? 2.9 : 2.1,
-          dimmed: !ptOn(p),
+          dimmed: !ptOn(p) || searchDim,
           tip: formatPtTip(d0, p, isMain),
         });
-      }
+      });
       if (anomalies.has(d0.i)) {
         const [ax, ay] = dial3dPolarXY(r, ds - 6);
         dots.push({
           unitIdx: k,
           dayIdx: ringDayIdx,
           colorKey: "orange",
+          srcKind: "anom",
+          srcIdx: -1,
           projRank: -1,
           projIsOther: false,
           x: ax,
           y: ay,
           z: heightAt(k, ds - 6) + 2,
           radius: 2.3,
-          dimmed: false,
+          dimmed: Boolean(srActive && !dm?.matched),
           tip: `${d0.date}\n⚑ ${anomalies.get(d0.i).join("；")}`,
         });
       }
     } else if (filter === "ai" && aiProjPal) {
-      const bins = Array.from({ length: 48 }, () => ({ total: 0, byKey: new Map() }));
+      const bins = Array.from({ length: 48 }, () => ({ total: 0, matched: 0, byKey: new Map() }));
       for (const d of u.days) {
+        const dm = srActive ? getDaySearchMatch(searchResult, d.i) : null;
         const dayAll = new Set();
+        const dayHit = new Set();
         const dayByKey = new Map();
-        for (const sg of [...dayAiProjectList(d), ...dayVisibleAiTasks(d)]) {
-          if (!aiProjPal.matches(sg.p, aiProjFilter)) continue;
-          const info = aiProjPal.resolve(sg.p);
-          const set = dayByKey.get(info.key) || new Set();
-          dayByKey.set(info.key, set);
-          for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
-            dayAll.add(bin);
-            set.add(bin);
-          }
-        }
+        const pushWeekAi = (arr, mask) => {
+          arr.forEach((sg, idx) => {
+            if (!aiProjPal.matches(sg.p, aiProjFilter)) return;
+            const info = aiProjPal.resolve(sg.p);
+            const isHit = !srActive || Boolean(mask?.[idx]);
+            const set = dayByKey.get(info.key) || new Set();
+            dayByKey.set(info.key, set);
+            for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
+              dayAll.add(bin);
+              if (isHit) dayHit.add(bin);
+              set.add(bin);
+            }
+          });
+        };
+        pushWeekAi(dayAiProjectList(d), dm?.aiProjMask);
+        pushWeekAi(dayVisibleAiTasks(d), dm?.aiTaskMask);
         for (const bin of dayAll) bins[bin].total++;
+        for (const bin of dayHit) bins[bin].matched++;
         for (const [key, set] of dayByKey.entries()) {
           for (const bin of set) bins[bin].byKey.set(key, (bins[bin].byKey.get(key) || 0) + 1);
         }
@@ -707,13 +758,16 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
           if (cnt > domCnt) { domCnt = cnt; domKey = key; }
         }
         const info = aiProjPal.resolve((aiProjFilter || domKey) === "__other__" ? "" : (aiProjFilter || domKey));
-        return { total: e.total, info, key: info.isOther ? "__other__" : info.key };
+        const dimmed = srActive && e.matched === 0;
+        const baseKey = info.isOther ? "__other__" : info.key;
+        return { total: e.total, info, dimmed, key: srActive ? `${baseKey}|${dimmed ? 0 : 1}` : baseKey };
       });
       for (const span of mergeContiguousBins48(binInfos.map((b) => b?.key || null))) {
         const lead = binInfos[span.startBin];
         sampleRun(k, ringDayIdx, r, halfW, span.startBin * 30, span.endBin * 30, "ai", {
           projRank: lead.info.rank,
           projIsOther: lead.info.isOther,
+          dimmed: lead.dimmed,
           alphaScale: 1,
           tipForMin: (m) => {
             const b = ((Math.floor(m / 30) % 48) + 48) % 48;
@@ -724,28 +778,59 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
       }
     } else {
       const cnt = new Array(48).fill(0);
+      const matchCnt = new Array(48).fill(0);
       const aiCnt = new Array(48).fill(0);
+      const aiMatchCnt = new Array(48).fill(0);
       for (const d of u.days) {
+        const dm = srActive ? getDaySearchMatch(searchResult, d.i) : null;
         const hit = new Set();
-        for (const sg of filter === "done" ? [] : (d.segs || []).filter((x) => x.k !== "game" && segOn(x.k))) {
-          for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+        const mHit = new Set();
+        if (filter !== "done") {
+          (d.segs || []).forEach((sg, idx) => {
+            if (sg.k === "game" || !segOn(sg.k)) return;
+            const isM = !srActive || Boolean(dm?.segMask?.[idx]);
+            for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
+              hit.add(bin);
+              if (isM) mHit.add(bin);
+            }
+          });
         }
-        for (const p of d.pts || []) if (ptOn(p)) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
+        (d.pts || []).forEach((p, idx) => {
+          if (!ptOn(p)) return;
+          const bin = ((Math.floor(p.t / 30) % 48) + 48) % 48;
+          hit.add(bin);
+          if (!srActive || Boolean(dm?.ptMask?.[idx])) mHit.add(bin);
+        });
         for (const bin of hit) cnt[bin]++;
+        for (const bin of mHit) matchCnt[bin]++;
         if (showAi && aiProjPal) {
           const aiHit = new Set();
-          for (const sg of [...dayAiProjectList(d), ...dayVisibleAiTasks(d)]) {
-            if (aiProjPal.matches(sg.p, aiProjFilter)) for (const bin of halfHourBinsForSeg(sg.a, sg.b)) aiHit.add(bin);
-          }
+          const aiMHit = new Set();
+          const scanAi = (arr, mask) => {
+            arr.forEach((sg, idx) => {
+              if (!aiProjPal.matches(sg.p, aiProjFilter)) return;
+              const isM = !srActive || Boolean(mask?.[idx]);
+              for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
+                aiHit.add(bin);
+                if (isM) aiMHit.add(bin);
+              }
+            });
+          };
+          scanAi(dayAiProjectList(d), dm?.aiProjMask);
+          scanAi(dayVisibleAiTasks(d), dm?.aiTaskMask);
           for (const bin of aiHit) aiCnt[bin]++;
+          for (const bin of aiMHit) aiMatchCnt[bin]++;
         }
       }
       const cKey = filter === "all" ? "plan" : filter;
       const denom = Math.max(1, u.days.length);
       const fInfo = aiProjFilter && aiProjPal ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
-      for (const span of mergeContiguousBins48(cnt.map((c) => (c > 0 ? cKey : null)))) {
+      const humanSpanKeys = cnt.map((c, b) => (c > 0 ? (srActive ? `${cKey}|${matchCnt[b] > 0 ? 1 : 0}` : cKey) : null));
+      for (const span of mergeContiguousBins48(humanSpanKeys)) {
+        const isDim = srActive && matchCnt[span.startBin] === 0;
         sampleRun(k, ringDayIdx, r, halfW, span.startBin * 30, span.endBin * 30, cKey, {
           layer: showAi ? "human" : "total",
+          dimmed: isDim,
           alphaScale: 1,
           tipForMin: (m) => {
             const b = ((Math.floor(m / 30) % 48) + 48) % 48;
@@ -754,9 +839,12 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
         });
       }
       if (showAi) {
-        for (const span of mergeContiguousBins48(aiCnt.map((ac) => (ac > 0 ? "ai" : null)))) {
+        const aiSpanKeys = aiCnt.map((ac, b) => (ac > 0 ? (srActive ? `ai|${aiMatchCnt[b] > 0 ? 1 : 0}` : "ai") : null));
+        for (const span of mergeContiguousBins48(aiSpanKeys)) {
+          const isDim = srActive && aiMatchCnt[span.startBin] === 0;
           sampleRun(k, ringDayIdx, r, halfW * 0.94, span.startBin * 30, span.endBin * 30, "ai", {
             layer: "aiStack",
+            dimmed: isDim,
             projRank: fInfo ? fInfo.rank : -1,
             projIsOther: fInfo ? fInfo.isOther : false,
             alphaScale: 1,
@@ -785,7 +873,7 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
     const [gx2, gy2] = dial3dPolarXY(rOuter + 4, gm);
     return [gx1, gy1, gx2, gy2];
   });
-  const { hist: fHist, hmax: fMax } = computeFloorDensityHist(days, { filter, aiProjFilter, aiProjPal });
+  const { hist: fHist, hmax: fMax } = computeFloorDensityHist(days, { filter, aiProjFilter, aiProjPal, searchResult });
   const floorPetals = [];
   fHist.forEach((v, bin) => {
     if (!v) return;

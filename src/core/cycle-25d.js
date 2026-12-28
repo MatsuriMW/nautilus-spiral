@@ -1,4 +1,6 @@
 import { OVERVIEW_KIND_MAP, dayAiProjectList, dayVisibleAiPts, dayVisibleAiTasks } from "./overview.js";
+import { CYCLE_OUTER_ARC_RANGE, buildCycleDualTrackTicks } from "./cycle-dual-track.js";
+import { getDaySearchMatch } from "./overview-search-distribution.js";
 import { clamp, sampleCircleXY } from "./projection-25d.js";
 import {
   DIAL_3D_CENTER,
@@ -115,6 +117,8 @@ export function buildCycleReliefMesh(period, opts = {}) {
     ds = 420,
     focusDayIdx = -1,
     anomalies = new Map(),
+    meta = null,
+    searchResult = null,
     angle = "iso",
     refPeak = OVERVIEW_25D_REF_PEAK,
     formatDayTip = () => "",
@@ -210,9 +214,11 @@ export function buildCycleReliefMesh(period, opts = {}) {
   const runs = [];
   const flatRibbons = [];
   const dots = [];
+  let innerTicks = [];
   let peakZ = 0;
   let ruler;
   const rulerY0 = +(DIAL_3D_CENTER + (CYCLE_25D_R0 - 10) * pitch).toFixed(2);
+  const srActive = Boolean(searchResult?.active);
 
   if (fine) {
     const rawSlots = slots.map((sl) => {
@@ -329,58 +335,79 @@ export function buildCycleReliefMesh(period, opts = {}) {
     slots.forEach((sl, slotIdx) => {
       const d = sl.d;
       if (!d) return;
+      const dm = srActive ? getDaySearchMatch(searchResult, d.i) : null;
       const stackHuman = showAi && filter !== "ai";
-      for (const sg of d.segs || []) {
+      (d.segs || []).forEach((sg, sIdx) => {
         const isOn = segOn(sg.k);
+        const searchDim = Boolean(srActive && !dm?.segMask?.[sIdx]);
         const tip = formatSegTip(d, sg);
         if (sg.k === "game" || !isOn) {
-          sampleFineFlat(slotIdx, sl.k, d.i, -12, 12, sg.a, sg.b, sg.k, { isGame: sg.k === "game", dimmed: !isOn, tip });
+          sampleFineFlat(slotIdx, sl.k, d.i, -12, 12, sg.a, sg.b, sg.k, { isGame: sg.k === "game", dimmed: !isOn || searchDim, tip });
         } else {
-          sampleFineRun(slotIdx, sl.k, d.i, -12, 12, sg.a, sg.b, sg.k, { layer: stackHuman ? "human" : "total", tip });
+          sampleFineRun(slotIdx, sl.k, d.i, -12, 12, sg.a, sg.b, sg.k, { layer: stackHuman ? "human" : "total", dimmed: searchDim, tip });
         }
-      }
+      });
       if (showAi) {
         const aiList = dayAiProjectList(d);
         const aiTaskList = dayVisibleAiTasks(d);
         if (filter === "ai") {
-          for (const [arr, isTask, rw] of [[aiList, false, 9], [aiTaskList, true, 10.5]]) {
-            for (const sg of arr) {
+          for (const [arr, isTask, rw, mask] of [[aiList, false, 9, dm?.aiProjMask], [aiTaskList, true, 10.5, dm?.aiTaskMask]]) {
+            arr.forEach((sg, aIdx) => {
               const info = aiProjPal ? aiProjPal.resolve(sg.p) : { rank: -1, isOther: false, label: "" };
               const matched = aiProjPal ? aiProjPal.matches(sg.p, aiProjFilter) : true;
+              const searchDim = Boolean(srActive && !mask?.[aIdx]);
               const tip = formatAiTip(d, sg, info, isTask);
-              if (matched) sampleFineRun(slotIdx, sl.k, d.i, -rw, rw, sg.a, sg.b, "ai", { projRank: info.rank, projIsOther: info.isOther, tip });
+              if (matched) sampleFineRun(slotIdx, sl.k, d.i, -rw, rw, sg.a, sg.b, "ai", { projRank: info.rank, projIsOther: info.isOther, dimmed: searchDim, tip });
               else sampleFineFlat(slotIdx, sl.k, d.i, -rw, rw, sg.a, sg.b, "ai", { dimmed: true, tip });
-            }
+            });
           }
         } else {
-          const allAi = [...aiList, ...aiTaskList].filter((sg) => !aiProjPal || aiProjPal.matches(sg.p, aiProjFilter));
-          const mergedAi = unionSegs(allAi.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
+          const aiSrc = Array.isArray(d.aiSegs) && d.aiSegs.length
+            ? d.aiSegs.map((sg, idx) => ({ sg, hit: !srActive || Boolean(dm?.aiSegMask?.[idx]) }))
+            : aiList.map((sg, idx) => ({ sg, hit: !srActive || Boolean(dm?.aiProjMask?.[idx]) }));
+          const aiTagged = [
+            ...aiSrc,
+            ...aiTaskList.map((sg, idx) => ({ sg, hit: !srActive || Boolean(dm?.aiTaskMask?.[idx]) })),
+          ].filter(({ sg }) => !aiProjPal || aiProjPal.matches(sg.p, aiProjFilter));
           const fInfo = aiProjPal && aiProjFilter ? aiProjPal.resolve(aiProjFilter === "__other__" ? "" : aiProjFilter) : null;
-          for (const [a, b] of mergedAi) {
-            const labels = fInfo
-              ? [fInfo.label]
-              : (aiProjPal ? [...new Set(allAi.filter((s) => s.b > a && s.a < b).map((s) => aiProjPal.resolve(s.p).label).filter(Boolean))] : []);
-            sampleFineRun(slotIdx, sl.k, d.i, -11.5, 11.5, a, b, "ai", {
-              layer: "aiStack",
-              projRank: fInfo ? fInfo.rank : -1,
-              projIsOther: fInfo ? fInfo.isOther : false,
-              tip: formatAiTip(d, { a, b, l: "" }, { label: labels.slice(0, 2).join(" / ") }, false),
-            });
+          const emitAiFine = (group, isDim) => {
+            if (!group.length) return;
+            const mergedAi = unionSegs(group.map((sg) => [sg.a, Math.max(sg.b, sg.a + 8)]));
+            for (const [a, b] of mergedAi) {
+              const labels = fInfo
+                ? [fInfo.label]
+                : (aiProjPal ? [...new Set(group.filter((s) => s.b > a && s.a < b).map((s) => aiProjPal.resolve(s.p).label).filter(Boolean))] : []);
+              sampleFineRun(slotIdx, sl.k, d.i, -11.5, 11.5, a, b, "ai", {
+                layer: "aiStack",
+                dimmed: isDim,
+                projRank: fInfo ? fInfo.rank : -1,
+                projIsOther: fInfo ? fInfo.isOther : false,
+                tip: formatAiTip(d, { a, b, l: "" }, { label: labels.slice(0, 2).join(" / ") }, false),
+              });
+            }
+          };
+          if (srActive) {
+            emitAiFine(aiTagged.filter((x) => !x.hit).map((x) => x.sg), true);
+            emitAiFine(aiTagged.filter((x) => x.hit).map((x) => x.sg), false);
+          } else {
+            emitAiFine(aiTagged.map((x) => x.sg), false);
           }
         }
         const aiDotOff = filter === "ai" ? 0 : -19.25;
-        for (const p of dayVisibleAiPts(d)) {
+        dayVisibleAiPts(d).forEach((p, pIdx) => {
           const info = aiProjPal ? aiProjPal.resolve(p.p) : { rank: -1, isOther: false };
           const matched = aiProjPal ? aiProjPal.matches(p.p, aiProjFilter) : true;
+          const searchDim = Boolean(srActive && !dm?.aiPtMask?.[pIdx]);
           const [px, py] = cycleSpiralXY(frac(sl.k, p.t), aiDotOff);
           dots.push({
             unitIdx: slotIdx, dayIdx: d.i, colorKey: "ai", projRank: info.rank, projIsOther: info.isOther,
-            x: px, y: py, z: heightAt(slotIdx, p.t) + 1.5, radius: 2.0, dimmed: !matched, tip: "",
+            x: px, y: py, z: heightAt(slotIdx, p.t) + 1.5, radius: 2.0, dimmed: !matched || searchDim, tip: "",
           });
-        }
+        });
       }
-      for (const p of d.pts || []) {
+      (d.pts || []).forEach((p, pIdx) => {
         const isMain = p.k === "mainDone";
+        const searchDim = Boolean(srActive && !dm?.ptMask?.[pIdx]);
         const [px, py] = cycleSpiralXY(frac(sl.k, p.t), 0);
         dots.push({
           unitIdx: slotIdx,
@@ -392,10 +419,10 @@ export function buildCycleReliefMesh(period, opts = {}) {
           y: py,
           z: heightAt(slotIdx, p.t) + 3,
           radius: isMain ? 4.4 : 2.5,
-          dimmed: !ptOn(p),
+          dimmed: !ptOn(p) || searchDim,
           tip: formatPtTip(d, p, isMain),
         });
-      }
+      });
     });
 
     ruler = {
@@ -427,14 +454,14 @@ export function buildCycleReliefMesh(period, opts = {}) {
     const padF = Math.min(0.0008, 0.08 / Math.max(1, len));
     const stepsPerDay = cycle === "month" ? 4 : cycle === "quarter" ? 2 : 1;
 
-    const pushCoarseRun = (slotIdx, dayIdx, fa, fb, z0, z1, colorKey, tip) => {
-      const rib = sampleSpiralRibbon(fa, fb, -12, 12, stepsPerDay);
+    const pushCoarseRun = (slotIdx, dayIdx, fa, fb, z0, z1, colorKey, tip, dimmed = false) => {
+      const rib = sampleSpiralRibbon(fa, fb, CYCLE_OUTER_ARC_RANGE.offIn, CYCLE_OUTER_ARC_RANGE.offOut, stepsPerDay);
       const zBot = new Float64Array(stepsPerDay + 1).fill(z0);
       const zTop = new Float64Array(stepsPerDay + 1).fill(z1);
-      const [mx, my] = cycleSpiralXY((fa + fb) * 0.5, 0);
+      const [mx, my] = cycleSpiralXY((fa + fb) * 0.5, CYCLE_OUTER_ARC_RANGE.centerOff);
       runs.push({
         unitIdx: slotIdx, dayIdx, colorKey, projRank: -1, projIsOther: false,
-        alphaScale: 1, dimmed: false, m: stepsPerDay,
+        alphaScale: 1, dimmed: Boolean(dimmed), m: stepsPerDay,
         ox: rib.outX, oy: rib.outY, ix: rib.inX, iy: rib.inY, zBot, zTop, tip,
         hitPts: [[mx, my, z1]],
       });
@@ -443,6 +470,8 @@ export function buildCycleReliefMesh(period, opts = {}) {
     slots.forEach((sl, slotIdx) => {
       const d = sl.d;
       if (!d) return;
+      const dm = srActive ? getDaySearchMatch(searchResult, d.i) : null;
+      const slotDimmed = Boolean(srActive && !dm?.matched);
       const { vH, vA, vTot } = slotTotals[slotIdx];
       const f0 = frac(sl.k);
       const f1 = frac(sl.k + 1);
@@ -456,27 +485,35 @@ export function buildCycleReliefMesh(period, opts = {}) {
           if (zTotal > peakZ) peakZ = zTotal;
           const tip = formatDayTip(d, sl);
           if (filter === "ai") {
-            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, "ai", tip);
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, "ai", tip, slotDimmed);
           } else if (vH > 0 && vA > 0) {
             const zHuman = clamp(zTotal * (vH / vTot), 2.5, Math.max(2.5, zTotal - 2.5));
-            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zHuman, heatKey, tip);
-            pushCoarseRun(slotIdx, d.i, fa, fb, zHuman, zTotal, "ai", tip);
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zHuman, heatKey, tip, slotDimmed);
+            pushCoarseRun(slotIdx, d.i, fa, fb, zHuman, zTotal, "ai", tip, slotDimmed);
           } else if (vH > 0) {
-            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, heatKey, tip);
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, heatKey, tip, slotDimmed);
           } else {
-            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, "ai", tip);
+            pushCoarseRun(slotIdx, d.i, fa, fb, 0, zTotal, "ai", tip, slotDimmed);
           }
         }
       }
 
       if (d.mainDone && (filter === "all" || filter === "main")) {
-        const [px, py] = cycleSpiralXY(frac(sl.k + 0.5), 0);
+        const [px, py] = cycleSpiralXY(frac(sl.k + 0.5), CYCLE_OUTER_ARC_RANGE.centerOff);
         dots.push({
           unitIdx: slotIdx, dayIdx: d.i, colorKey: "main", projRank: -1, projIsOther: false,
-          x: px, y: py, z: zTotal + 3.5, radius: 3.4, dimmed: false, tip: formatDayTip(d, sl),
+          x: px, y: py, z: zTotal + 3.5, radius: 3.4, dimmed: slotDimmed, tip: formatDayTip(d, sl),
         });
       }
     });
+
+    innerTicks = buildCycleDualTrackTicks(period, {
+      meta,
+      searchResult,
+      r0: CYCLE_25D_R0,
+      r1: CYCLE_25D_R1,
+      center: 0,
+    }).ticks;
 
     ruler = {
       x: 20,
@@ -502,6 +539,7 @@ export function buildCycleReliefMesh(period, opts = {}) {
     trackRibbon,
     missingRibbons,
     ticks,
+    innerTicks,
     labels,
     slotRails,
     knobs: [cycleSpiralXY(0, 0), cycleSpiralXY(1, 0)],

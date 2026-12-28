@@ -41,6 +41,31 @@ import {
 import { buildOverviewReliefMesh as rawBuildOverviewReliefMesh } from "./core/overview-3d.js";
 import { buildCycleReliefMesh as rawBuildCycleReliefMesh } from "./core/cycle-25d.js";
 import {
+  CYCLE_AI_SHOULDER_OFF,
+  CYCLE_INNER_TICK_CORRIDOR,
+  CYCLE_OUTER_ARC_RANGE,
+  buildCycleDualTrackTicks as rawBuildCycleDualTrackTicks,
+  computeCycleDayEventFreq as rawComputeCycleDayEventFreq,
+  mergePreservedPomoCount as rawMergePreservedPomoCount,
+  resolvePomoSnapshotKey as rawResolvePomoSnapshotKey,
+} from "./core/cycle-dual-track.js";
+import {
+  computeHysteresisMargin as rawComputeHysteresisMargin,
+  resolveHysteresisFocus as rawResolveHysteresisFocus,
+  slideWindowByDelta as rawSlideWindowByDelta,
+} from "./core/overview-range-hysteresis.js";
+import {
+  extractLabelTags as rawExtractLabelTags,
+  matchesAllSearchTerms as rawMatchesAllSearchTerms,
+  matchesSearchTerm as rawMatchesSearchTerm,
+  parseOverviewSearchQuery as rawParseOverviewSearchQuery,
+} from "./core/overview-search-query.js";
+import {
+  evaluateOverviewSearch as rawEvaluateOverviewSearch,
+  getDaySearchMatch as rawGetDaySearchMatch,
+  resolveStreamMatchedKeys as rawResolveStreamMatchedKeys,
+} from "./core/overview-search-distribution.js";
+import {
   buildCompareSets as rawBuildCompareSets,
   buildFindings as rawBuildFindings,
   buildSuggestions as rawBuildSuggestions,
@@ -262,6 +287,26 @@ function toDayIdxMap(raw) {
     for (const [k, v] of Object.entries(raw)) out.set(k, v);
   }
   return out;
+}
+
+function hydrateSearchResult(raw) {
+  if (!raw || typeof raw !== "object" || !raw.active) return raw;
+  if (raw.byDayIdx instanceof Map) return raw;
+  const byDayIdx = new Map();
+  if (raw.byDayIdx && typeof raw.byDayIdx === "object") {
+    for (const [k, dm] of Object.entries(raw.byDayIdx)) {
+      const idx = Number(k);
+      const key = Number.isFinite(idx) ? idx : k;
+      if (!dm || typeof dm !== "object") continue;
+      byDayIdx.set(key, {
+        ...dm,
+        matchedProjects: dm.matchedProjects instanceof Set ? dm.matchedProjects : new Set(dm.matchedProjects || []),
+        matchedAgents: dm.matchedAgents instanceof Set ? dm.matchedAgents : new Set(dm.matchedAgents || []),
+        matchedKinds: dm.matchedKinds instanceof Set ? dm.matchedKinds : new Set(dm.matchedKinds || []),
+      });
+    }
+  }
+  return { ...raw, byDayIdx };
 }
 
 const wrapPure = (fn) => (...args) => toPureJson(fn(...args));
@@ -507,12 +552,18 @@ export const buildOverviewReliefMesh = (units = [], opts = {}) => {
   if (safeOpts.anomalies && !(safeOpts.anomalies instanceof Map)) {
     safeOpts.anomalies = toAnomalyMap(safeOpts.anomalies);
   }
+  if (safeOpts.searchResult) {
+    safeOpts.searchResult = hydrateSearchResult(safeOpts.searchResult);
+  }
   return toPureJson(rawBuildOverviewReliefMesh(units, safeOpts));
 };
 export const buildCycleReliefMesh = (period, opts = {}) => {
   const safeOpts = opts && typeof opts === "object" ? { ...opts } : {};
   if (safeOpts.anomalies && !(safeOpts.anomalies instanceof Map)) {
     safeOpts.anomalies = toAnomalyMap(safeOpts.anomalies);
+  }
+  if (safeOpts.searchResult) {
+    safeOpts.searchResult = hydrateSearchResult(safeOpts.searchResult);
   }
   return toPureJson(rawBuildCycleReliefMesh(period, safeOpts));
 };
@@ -578,3 +629,27 @@ export const projectDeckWork = (items, lines, day) => toPureJson(rawProjectDeckW
 export const extractDeckProjectRegistry = wrapPure(rawExtractDeckProjectRegistry);
 export const normalizeProjectSnapshot = wrapPure(rawNormalizeProjectSnapshot);
 export const parseIcal = wrapPure(rawParseIcal);
+
+export { CYCLE_AI_SHOULDER_OFF, CYCLE_INNER_TICK_CORRIDOR, CYCLE_OUTER_ARC_RANGE };
+export const parseOverviewSearchQuery = wrapPure(rawParseOverviewSearchQuery);
+export const extractLabelTags = wrapPure(rawExtractLabelTags);
+export const matchesSearchTerm = wrapPure(rawMatchesSearchTerm);
+export const matchesAllSearchTerms = wrapPure(rawMatchesAllSearchTerms);
+export const evaluateOverviewSearch = wrapPure(rawEvaluateOverviewSearch);
+export const resolveStreamMatchedKeys = (searchResult, facet, series, scopeDays, catalog) =>
+  toPureJson(rawResolveStreamMatchedKeys(hydrateSearchResult(searchResult), facet, series, scopeDays, catalog));
+export const getDaySearchMatch = (searchResult, dayIdx) =>
+  toPureJson(rawGetDaySearchMatch(hydrateSearchResult(searchResult), dayIdx));
+export const mergePreservedPomoCount = wrapPure(rawMergePreservedPomoCount);
+export const resolvePomoSnapshotKey = wrapPure(rawResolvePomoSnapshotKey);
+export const computeCycleDayEventFreq = wrapPure(rawComputeCycleDayEventFreq);
+export const buildCycleDualTrackTicks = (period, opts = {}) => {
+  const safeOpts = opts && typeof opts === "object" ? { ...opts } : {};
+  if (safeOpts.searchResult) {
+    safeOpts.searchResult = hydrateSearchResult(safeOpts.searchResult);
+  }
+  return toPureJson(rawBuildCycleDualTrackTicks(period, safeOpts));
+};
+export const computeHysteresisMargin = wrapPure(rawComputeHysteresisMargin);
+export const resolveHysteresisFocus = wrapPure(rawResolveHysteresisFocus);
+export const slideWindowByDelta = wrapPure(rawSlideWindowByDelta);

@@ -1,6 +1,7 @@
 import { t } from "../../i18n/index.js";
 import { fmtTok } from "../../core/ai-core.js";
 import { AI_PROJ_OTHER_KEY } from "../../core/overview.js";
+import { resolveStreamMatchedKeys } from "../../core/overview-search-distribution.js";
 import {
   STREAM_FACETS,
   buildStreamGeometry,
@@ -100,8 +101,27 @@ export function createOverviewStreamController({ container, state, plugin, signa
   };
 
   const focusKey = () => hoverLegendKey || hoverSeriesKey || state.streamSolo || null;
+  let curSearchMatch = { matchedKeys: null, matchedDayMask: null };
+  const refreshSearchMatch = () => {
+    const deckCatalog = plugin?.agentDeck?.()?.agentCatalog?.() || null;
+    curSearchMatch = curGeom
+      ? resolveStreamMatchedKeys(state.searchResult, state.streamFacet, curGeom.series, curDays, deckCatalog)
+      : { matchedKeys: null, matchedDayMask: null };
+    return curSearchMatch;
+  };
+  const effectiveFocusKeys = () => {
+    const single = focusKey();
+    if (single != null) return null;
+    return curSearchMatch.matchedKeys;
+  };
   const currentDpr = () => clampCanvasDpr(win);
-  const computeStaticSig = (dpr) => `${state.streamSkin}|${focusKey() || ""}|${dpr}|${palRev}`;
+  const computeStaticSig = (dpr) => {
+    const single = focusKey();
+    const fkSig = single != null
+      ? `1:${single}`
+      : (curSearchMatch.matchedKeys != null ? `S:${[...curSearchMatch.matchedKeys].sort().join(",")}` : "");
+    return `${state.streamSkin}|${fkSig}|${dpr}|${palRev}`;
+  };
 
   const drawOverlay = () => {
     if (!curGeom || !curPal || !canvas.width || !canvas.height) return;
@@ -121,6 +141,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
       hoverIdx,
       focusDayIdx: focusDayIdx >= 0 && focusDayIdx < curDays.length ? focusDayIdx : -1,
       hoverSeriesKey: hoverSeriesKey || hoverLegendKey,
+      matchedDayMask: curSearchMatch.matchedDayMask,
     });
   };
 
@@ -148,6 +169,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
       skin: state.streamSkin,
       pal: curPal,
       focusKey: focusKey(),
+      focusKeys: effectiveFocusKeys(),
       driftPhase,
     });
     lastStaticSig = computeStaticSig(dpr);
@@ -358,6 +380,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
     }
 
     if (expBtnEl) expBtnEl.disabled = !curGeom.layers.length;
+    refreshSearchMatch();
     renderEmptyState();
     const nextSig = computeStaticSig(currentDpr());
     if (!geomUnchanged || nextSig !== lastStaticSig) {
@@ -416,6 +439,7 @@ export function createOverviewStreamController({ container, state, plugin, signa
           skin: state.streamSkin,
           pal,
           focusKey: fk,
+          focusKeys: effectiveFocusKeys(),
           driftPhase: 0,
           redact: shouldRedact ? { customNames } : null,
         });
@@ -626,6 +650,10 @@ export function createOverviewStreamController({ container, state, plugin, signa
       mountSubbar(subbar);
     },
     render,
+    drawOverlayOnly() {
+      drawOverlay();
+      renderReadout();
+    },
     pause() {
       popoverCtrl?.close?.();
       stopDrift();

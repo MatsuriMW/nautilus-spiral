@@ -29,7 +29,7 @@ import { readNautTheme } from "../theme-tokens.js";
 /** Read CSS theme tokens and precompute 2.5D prism shade ramps for the Overview dial. */
 export function readOverviewDialPalette(win, dialWrap) {
   const {
-    cs, bg, border, track, text, muted, faint, light, shade, contactShadow, task, main, kwDone, done, event, game, ai, orange,
+    cs, bg, border, track, text, muted, faint, light, shade, contactShadow, task, main, kwDone, done, event, game, ai, orange, purple, pomo,
     proj: projRaw, projOther, themeId, isDarkSurface, material,
   } = readNautTheme(dialWrap, win);
   const kindBase = {
@@ -66,7 +66,7 @@ export function readOverviewDialPalette(win, dialWrap) {
   const dimProj = projRaw.map((col) => mixCssColors(col, bg, 0.28));
   const dimProjOther = mixCssColors(projOther, bg, 0.28);
   return {
-    bg, border, track, contactShadow, text, muted, faint, task, ...kindBase, proj: projRaw, projOther,
+    bg, border, track, contactShadow, text, muted, faint, task, purple, pomo, ...kindBase, proj: projRaw, projOther,
     kindPrisms, dimKindPrisms, projPrisms, dimProjPrisms, projOtherPrism, dimProjOtherPrism,
     dimKindColors, dimProj, dimProjOther,
     themeId,
@@ -255,6 +255,28 @@ export function renderOverview25dFrame({
     for (const tk of mesh.ticks) {
       ctx.globalAlpha = tk.strong ? 0.9 : 0.6;
       strokeLine(ctx, px25(tk.x1, tk.y1), py25(tk.x1, tk.y1), px25(tk.x2, tk.y2), py25(tk.x2, tk.y2), tk.strong ? pal.faint : pal.bg, cam.zoom);
+    }
+
+    if (mesh.innerTicks?.length) {
+      const tickCols = { notes: pal.purple, ai: pal.ai, pomo: pal.pomo, neutral: pal.muted };
+      const buckets = new Map();
+      for (const it of mesh.innerTicks) {
+        const bk = `${it.colorKey}|${it.dimmed ? 1 : 0}|${it.sw}`;
+        let b = buckets.get(bk);
+        if (!b) { b = { col: tickCols[it.colorKey] || pal.muted, dim: it.dimmed, sw: it.sw, items: [] }; buckets.set(bk, b); }
+        b.items.push(it);
+      }
+      for (const b of buckets.values()) {
+        ctx.globalAlpha = b.dim ? 0.12 : 0.78;
+        ctx.strokeStyle = b.col;
+        ctx.lineWidth = b.sw * cam.zoom;
+        ctx.beginPath();
+        for (const it of b.items) {
+          ctx.moveTo(px25(it.x1, it.y1), py25(it.x1, it.y1));
+          ctx.lineTo(px25(it.x2, it.y2), py25(it.x2, it.y2));
+        }
+        ctx.stroke();
+      }
     }
 
     const titleTxt = mesh.centerMeta?.title || "";
@@ -504,8 +526,8 @@ export function renderOverview25dFrame({
       growAlpha = clamp((playCur - run.unitIdx) / 1.15, 0, 1);
       if (growAlpha <= 0.01) continue;
     }
-    const isDim = isUnitDimmed(run.unitIdx, run.dayIdx);
-    const runAlpha = growAlpha * run.alphaScale;
+    const isDim = Boolean(run.dimmed) || isUnitDimmed(run.unitIdx, run.dayIdx);
+    const runAlpha = growAlpha * run.alphaScale * (run.dimmed ? 0.24 : 1);
     const runZScale = zScale * growAlpha;
     const prism = prismFor(run.colorKey, run.projRank, run.projIsOther, isDim);
     const nPts = run.m + 1;
@@ -564,7 +586,7 @@ export function renderOverview25dFrame({
       alpha = clamp((playCur - dt.unitIdx) / 1.15, 0, 1);
       if (alpha <= 0.01) continue;
     }
-    const isDim = isUnitDimmed(dt.unitIdx, dt.dayIdx);
+    const isDim = Boolean(dt.dimmed) || isUnitDimmed(dt.unitIdx, dt.dayIdx);
     const gyGround = py25(dt.x, dt.y);
     const dx = px25(dt.x, dt.y);
     const dy = gyGround - dt.z * alpha * zMul;

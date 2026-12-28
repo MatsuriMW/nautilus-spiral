@@ -139,3 +139,9 @@ path.naut-ov-seg { stroke: color-mix(in srgb, var(--naut-seg-col, var(--naut-tas
 .naut-ov-ring-note { fill: var(--naut-purple); stroke: var(--naut-bg); stroke-width: 0.7; cursor: pointer; }
 .naut-ov-ring-rate { fill: var(--naut-kw-done); stroke: var(--naut-bg); stroke-width: 0.7; }
 .naut-ov-cyc-anom { fill: none; stroke: var(--naut-orange); stroke-width: 1.1; stroke-dasharray: 2.5 2; opacity: 0.6; pointer-events: none; }
+.naut-ov-cyc-rim { fill: none; stroke: var(--naut-border); stroke-width: 0.7; opacity: 0.65; pointer-events: none; }
+.naut-ov-cyc-evtick { stroke: var(--naut-text-muted); stroke-linecap: round; opacity: 0.82; pointer-events: none; }
+.naut-ov-cyc-evtick.is-notes { stroke: var(--naut-purple); }
+.naut-ov-cyc-evtick.is-ai { stroke: var(--naut-ai); }
+.naut-ov-cyc-evtick.is-pomo { stroke: var(--naut-pomo); }
+.naut-ov-cyc-evtick.is-search-dim { opacity: 0.10; }

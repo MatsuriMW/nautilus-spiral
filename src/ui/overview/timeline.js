@@ -1,6 +1,7 @@
 import { t } from "../../i18n/index.js";
-import { formatOverviewDayTip } from "../../core/overview.js";
+import { getDaySearchMatch } from "../../core/overview-search-distribution.js";
 import { observeStableWidth, svgEl } from "../dom-helpers.js";
+import { bindTimelinePointerController } from "./timeline-range-controller.js";
 
 const TL_HEIGHT = 114;
 const TL_BASE_Y = 66;
@@ -206,10 +207,13 @@ export function renderTimeline(svg, state, els, opts = {}) {
   const dayIdxMap = state.model?.dayIdxMap;
   const phases = compact ? [] : (state.phases || []);
   const anomalies = compact ? new Map() : (state.anomalies || new Map());
+  const sr = state.searchResult;
+  const srActive = Boolean(sr?.active);
   const winX = r0 * step;
   const winW = Math.max(2, (state.end - r0 + 1) * step);
+  const canDragWin = !compact && winW >= 14;
 
-  // Active window shading
+  // Active window shading (+ grab target when not compact)
   svgEl("rect", {
     x: winX.toFixed(1),
     y: winTop,
@@ -217,7 +221,21 @@ export function renderTimeline(svg, state, els, opts = {}) {
     height: winH,
     rx: 6,
     class: "naut-ov-tl-win",
+    ...(canDragWin ? { "data-win-drag": "body", "data-tip": t("overview.tip_tl_win_drag") } : {}),
   }, svg, doc);
+  if (canDragWin) {
+    const gripW = Math.min(28, Math.max(8, winW * 0.32));
+    svgEl("rect", {
+      x: (winX + (winW - gripW) * 0.5).toFixed(1),
+      y: winTop + 2,
+      width: gripW.toFixed(1),
+      height: 3,
+      rx: 1.5,
+      class: "naut-ov-tl-win-grip",
+      "data-win-drag": "body",
+      "data-tip": t("overview.tip_tl_win_drag"),
+    }, svg, doc);
+  }
 
   // Context bands
   if (!compact && dayIdxMap) {
@@ -284,6 +302,10 @@ export function renderTimeline(svg, state, els, opts = {}) {
     const d = days[i];
     const x = i * step + step / 2;
     const isFocus = i === state.focus;
+    const dm = srActive ? getDaySearchMatch(sr, d.i) : null;
+    const isSearchDim = srActive && !dm?.matched;
+    const isSearchHit = srActive && Boolean(dm?.matched);
+    const searchCls = isSearchDim ? " is-search-dim" : (isSearchHit ? " is-search-hit" : "");
     const h = d.vol ? 4 + Math.sqrt(d.vol / maxH) * barScale : (d.has ? 2 : 0);
 
     if (state.hl?.has(i)) {
@@ -302,7 +324,8 @@ export function renderTimeline(svg, state, els, opts = {}) {
         y: (base - h).toFixed(1),
         width: barW.toFixed(1),
         height: h.toFixed(1),
-        class: "naut-ov-tl-bar" + (isFocus ? " is-focus" : "") + (d.has ? "" : " is-ghost"),
+        "data-tl-idx": String(i),
+        class: "naut-ov-tl-bar" + (isFocus ? " is-focus" : "") + (d.has ? "" : " is-ghost") + searchCls,
       }, svg, doc);
     }
 
@@ -313,7 +336,8 @@ export function renderTimeline(svg, state, els, opts = {}) {
         y: base + 2,
         width: barW.toFixed(1),
         height: ah.toFixed(1),
-        class: "naut-ov-tl-ai" + (isFocus ? " is-focus" : ""),
+        "data-tl-idx": String(i),
+        class: "naut-ov-tl-ai" + (isFocus ? " is-focus" : "") + searchCls,
       }, svg, doc);
     }
 
@@ -324,7 +348,16 @@ export function renderTimeline(svg, state, els, opts = {}) {
         cx: x.toFixed(1),
         cy: Math.max(3, cy).toFixed(1),
         r: dotR.toFixed(1),
-        class: "naut-ov-tl-maindot",
+        class: "naut-ov-tl-maindot" + (isSearchDim ? " is-search-dim" : ""),
+      }, svg, doc);
+    }
+
+    if (isSearchHit) {
+      svgEl("circle", {
+        cx: x.toFixed(1),
+        cy: base.toFixed(1),
+        r: "1.7",
+        class: "naut-ov-tl-search-dot",
       }, svg, doc);
     }
 
@@ -425,7 +458,7 @@ export function renderTimeline(svg, state, els, opts = {}) {
     }, svg, doc);
   }
 
-  // Focus vertical dashed line
+  // Focus vertical dashed line (+ draggable focus thumb in full Overview)
   const fx = state.focus * step + step / 2;
   svgEl("line", {
     x1: fx.toFixed(1),
@@ -435,6 +468,16 @@ export function renderTimeline(svg, state, els, opts = {}) {
     class: "naut-ov-tl-cursor",
     "data-role": "cursor",
   }, svg, doc);
+  if (!compact) {
+    svgEl("circle", {
+      cx: fx.toFixed(1),
+      cy: (winTop + 4).toFixed(1),
+      r: "4",
+      class: "naut-ov-tl-cursor-thumb hit",
+      "data-focus-drag": "1",
+      "data-tip": t("overview.tip_tl_focus_drag"),
+    }, svg, doc);
+  }
 
   // Update ghost watermark and range footers
   const focusDay = days[state.focus];
@@ -448,131 +491,40 @@ export function renderTimeline(svg, state, els, opts = {}) {
 }
 
 /**
- * Bind scrubbing, edge-resize, shift-brush, month-click, and hover tooltip handlers to the timeline SVG.
+ * Fast deadband cursor update: moves focus crosshair, focus thumb, bar highlight, and ghost date
+ * in place without rebuilding the 400-day SVG tree.
+ */
+export function syncTimelineCursorOnly(svg, state, els) {
+  const days = state.model?.days || [];
+  if (!days.length || !svg) return false;
+  const cursor = svg.querySelector?.('[data-role="cursor"]');
+  if (!cursor) return false;
+  const vb = String(svg.getAttribute?.("viewBox") || "").trim().split(/\s+/);
+  const W = Number(vb[2]) || Math.max(320, svg.clientWidth || 960);
+  const step = W / days.length;
+  const fx = (state.focus * step + step / 2).toFixed(1);
+  cursor.setAttribute?.("x1", fx);
+  cursor.setAttribute?.("x2", fx);
+  const thumb = svg.querySelector?.('[data-focus-drag="1"]');
+  if (thumb) thumb.setAttribute?.("cx", fx);
+  for (const prev of svg.querySelectorAll?.(".naut-ov-tl-bar.is-focus, .naut-ov-tl-ai.is-focus") || []) {
+    prev.classList?.remove?.("is-focus");
+  }
+  for (const next of svg.querySelectorAll?.(`[data-tl-idx="${state.focus}"]`) || []) {
+    next.classList?.add?.("is-focus");
+  }
+  const focusDay = days[state.focus];
+  if (els?.ghost && focusDay) {
+    const dt = new Date(`${focusDay.date}T00:00:00`);
+    els.ghost.setText(new Intl.DateTimeFormat(t("overview.intl_locale"), { day: "numeric", month: "short", year: "numeric" }).format(dt));
+  }
+  return true;
+}
+
+/**
+ * Bind scrubbing, window-slide, edge-resize, shift-brush, month-click, and hover tooltip handlers to the timeline SVG.
+ * Delegates to `bindTimelinePointerController` while preserving the existing signature for compact ReviewView callers.
  */
 export function bindTimelineInteractions(svg, state, callbacks, signal) {
-  if (typeof svg?.addEventListener !== "function") return;
-  let drag = null;
-  const idxFromEvent = (ev) => {
-    const days = state.model?.days || [];
-    if (!days.length) return 0;
-    const r = svg.getBoundingClientRect();
-    if (!(r.width > 0)) return state.focus;
-    return Math.max(0, Math.min(days.length - 1, Math.floor(((ev.clientX - r.left) / r.width) * days.length)));
-  };
-
-  const phaseKeyAt = (ev) => {
-    const direct = ev.target?.closest?.("[data-phase-key]")?.dataset?.phaseKey;
-    if (direct) return direct;
-    const r = svg.getBoundingClientRect();
-    if (r.height > 0 && ev.clientY - r.top <= 16) {
-      const idx = idxFromEvent(ev);
-      return (state.phases || []).find((p) => idx >= p.a && idx <= p.b)?.key || null;
-    }
-    return null;
-  };
-
-  svg.addEventListener("pointerdown", (e) => {
-    const mon = e.target?.closest?.("[data-mon]");
-    if (mon) {
-      callbacks.onSelectMonth?.(mon.dataset.mon);
-      return;
-    }
-    const resizeEdge = e.target?.closest?.("[data-resize]")?.dataset?.resize;
-    if (resizeEdge) {
-      const r0 = Math.max(0, state.end - state.N + 1);
-      drag = {
-        mode: resizeEdge === "start" ? "resize-start" : "resize-end",
-        anchor: resizeEdge === "start" ? state.end : r0,
-        lastA: r0,
-        lastB: state.end,
-      };
-      svg.classList?.add?.("is-resizing");
-      svg.setPointerCapture?.(e.pointerId);
-      return;
-    }
-    const phaseKey = phaseKeyAt(e);
-    if (phaseKey) {
-      if (e.button === 0) callbacks.onSelectPhase?.(phaseKey);
-      return;
-    }
-    const ex = e.target?.closest?.("[data-exp-idx]");
-    if (ex) {
-      callbacks.onOpenExp?.(Number(ex.dataset.expIdx));
-      return;
-    }
-    const i = idxFromEvent(e);
-    if (e.shiftKey) {
-      drag = { mode: "brush", anchor: i, lastA: i, lastB: i };
-      svg.classList?.add?.("is-resizing");
-      svg.setPointerCapture?.(e.pointerId);
-      callbacks.onResizeRange?.(i, i, { live: true });
-      return;
-    }
-    drag = { mode: "slide", anchor: i, lastIdx: i };
-    svg.setPointerCapture?.(e.pointerId);
-    callbacks.onPickDay?.(i, { live: true });
-  }, { signal });
-
-  svg.addEventListener("dblclick", (e) => {
-    const phaseKey = phaseKeyAt(e);
-    if (phaseKey) callbacks.onRenamePhase?.(phaseKey);
-  }, { signal });
-
-  svg.addEventListener("contextmenu", (e) => {
-    const phaseKey = phaseKeyAt(e);
-    if (phaseKey) {
-      e.preventDefault();
-      callbacks.onRenamePhase?.(phaseKey);
-    }
-  }, { signal });
-
-  svg.addEventListener("pointermove", (e) => {
-    if (drag) {
-      const i = idxFromEvent(e);
-      if (drag.mode === "slide") {
-        drag.lastIdx = i;
-        callbacks.onPickDay?.(i, { live: true });
-      } else {
-        const a = Math.min(drag.anchor, i);
-        const b = Math.max(drag.anchor, i);
-        drag.lastA = a;
-        drag.lastB = b;
-        callbacks.onResizeRange?.(a, b, { live: true });
-        const days = state.model?.days || [];
-        if (days[a] && days[b]) {
-          callbacks.onShowTip?.(e, t("overview.range_span_tpl", { v0: days[a].date, v1: days[b].date, v2: b - a + 1 }));
-        }
-      }
-      return;
-    }
-    const mon = e.target?.closest?.("[data-mon]");
-    if (mon) {
-      callbacks.onShowTip?.(e, t("overview.tip_click_month_tpl", { v0: mon.dataset.mon }));
-      return;
-    }
-    const tipNode = e.target?.closest?.("[data-tip]");
-    if (tipNode) {
-      callbacks.onShowTip?.(e, tipNode.dataset.tip);
-      return;
-    }
-    const days = state.model?.days || [];
-    const d = days[idxFromEvent(e)];
-    if (d) callbacks.onShowTip?.(e, formatOverviewDayTip(d));
-  }, { signal });
-
-  const stopDrag = () => {
-    if (!drag) return;
-    const cur = drag;
-    drag = null;
-    svg.classList?.remove?.("is-resizing");
-    if (cur.mode === "slide") callbacks.onCommitPick?.(cur.lastIdx);
-    else {
-      callbacks.onCommitRange?.(cur.lastA, cur.lastB);
-      callbacks.onHideTip?.();
-    }
-  };
-  svg.addEventListener("pointerup", stopDrag, { signal });
-  svg.addEventListener("pointercancel", stopDrag, { signal });
-  svg.addEventListener("pointerleave", () => { if (!drag) callbacks.onHideTip?.(); }, { signal });
+  bindTimelinePointerController(svg, state, callbacks, signal);
 }

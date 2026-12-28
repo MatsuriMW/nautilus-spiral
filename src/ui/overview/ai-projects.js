@@ -12,6 +12,7 @@ import {
   polarPoint,
   angle24,
 } from "../../core/overview.js";
+import { getDaySearchMatch } from "../../core/overview-search-distribution.js";
 import { dur } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
 
@@ -86,7 +87,7 @@ export function renderAiProjectBar(container, days, state, onChange) {
 /**
  * Render per-project colored AI arcs and completion triangles on a 2D daily dial ring.
  */
-export function renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm, dialC }) {
+export function renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm, dialC, dm = null, srActive = false }) {
   const aiList = dayAiProjectList(d);
 
   const distinctProjects = [...new Set(aiList.map((sg) => aiProjPal.resolve(sg.p).key))];
@@ -97,53 +98,53 @@ export function renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjP
   };
 
   const baseW = state.filter === "ai" ? Math.max(1.2, w * 0.45) : Math.max(0.7, w * 0.18);
-  for (const sg of aiList) {
+  aiList.forEach((sg, idx) => {
     const info = aiProjPal.resolve(sg.p);
-    const matched = aiProjPal.matches(sg.p, state.aiProjFilter);
+    const matched = aiProjPal.matches(sg.p, state.aiProjFilter) && (!srActive || Boolean(dm?.aiProjMask?.[idx]));
     const ap = arcPath24(dialC, dialC, r - w * 0.3 - laneOf(info.key), sg.a, Math.max(sg.b, sg.a + 4));
-    if (!ap) continue;
+    if (!ap) return;
     const projLabel = info.label || t("overview.ai_proj_untagged");
     svgEl("path", {
       d: ap,
       stroke: info.color,
       "stroke-width": f1(matched && state.aiProjFilter ? Math.max(baseW, w * 0.36) : baseW),
       fill: "none",
-      opacity: matched ? "0.94" : "0.12",
+      opacity: matched ? "0.94" : "0.10",
       class: "hit",
       "data-tip": `${d.date}  ${hm(sg.a)}–${hm(sg.b)}  AI · ${projLabel}`,
     }, ringG, doc);
-  }
+  });
 
-  for (const sg of dayVisibleAiTasks(d)) {
+  dayVisibleAiTasks(d).forEach((sg, idx) => {
     const info = aiProjPal.resolve(sg.p);
-    const matched = aiProjPal.matches(sg.p, state.aiProjFilter);
+    const matched = aiProjPal.matches(sg.p, state.aiProjFilter) && (!srActive || Boolean(dm?.aiTaskMask?.[idx]));
     const ap = arcPath24(dialC, dialC, r, sg.a, Math.max(sg.b, sg.a + 4));
-    if (!ap) continue;
+    if (!ap) return;
     const suffix = info.label ? ` · ${info.label}` : "";
     svgEl("path", {
       d: ap,
       stroke: info.color,
       "stroke-width": f1(state.filter === "ai" ? sw * 0.8 : Math.max(0.7, sw * 0.25)),
       fill: "none",
-      opacity: matched ? "0.95" : "0.12",
+      opacity: matched ? "0.95" : "0.10",
       class: "hit",
       "data-tip": `${d.date}  ${hm(sg.a)}–${hm(sg.b)}  AI${suffix}\n${sg.l}`,
     }, ringG, doc);
-  }
+  });
 
-  for (const p of dayVisibleAiPts(d)) {
+  dayVisibleAiPts(d).forEach((p, idx) => {
     const info = aiProjPal.resolve(p.p);
-    const matched = aiProjPal.matches(p.p, state.aiProjFilter);
+    const matched = aiProjPal.matches(p.p, state.aiProjFilter) && (!srActive || Boolean(dm?.aiPtMask?.[idx]));
     const [x, y] = polarPoint(dialC, dialC, r - w * 0.3, angle24(p.t));
     const suffix = info.label ? ` · ${info.label}` : "";
     svgEl("path", {
       d: `M${f1(x - ptZ * 0.6)},${f1(y - ptZ * 0.8)}L${f1(x + ptZ * 0.8)},${f1(y)}L${f1(x - ptZ * 0.6)},${f1(y + ptZ * 0.8)}Z`,
       fill: info.color,
-      opacity: matched ? "0.95" : "0.12",
+      opacity: matched ? "0.95" : "0.10",
       class: "hit",
       "data-tip": `${d.date}  ${hm(p.t)} AI${suffix}\n${p.l}`,
     }, ringG, doc);
-  }
+  });
 }
 
 /**
@@ -162,24 +163,35 @@ export function renderDial2dAiWeek(ringG, doc, {
   isFocusRing,
   isPrimaryAiFilter,
 }) {
-  const bins = Array.from({ length: 48 }, () => ({ total: 0, byKey: new Map() }));
+  const sr = state.searchResult;
+  const srActive = Boolean(sr?.active);
+  const bins = Array.from({ length: 48 }, () => ({ total: 0, matched: 0, byKey: new Map() }));
   for (const d of u.days) {
+    const dm = srActive ? getDaySearchMatch(sr, d.i) : null;
     const dayHitAll = new Set();
+    const dayHitMatch = new Set();
     const dayHitByKey = new Map();
-    for (const sg of [...dayAiProjectList(d), ...dayVisibleAiTasks(d)]) {
-      if (!aiProjPal.matches(sg.p, state.aiProjFilter)) continue;
-      const info = aiProjPal.resolve(sg.p);
-      let keySet = dayHitByKey.get(info.key);
-      if (!keySet) {
-        keySet = new Set();
-        dayHitByKey.set(info.key, keySet);
-      }
-      for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
-        dayHitAll.add(bin);
-        keySet.add(bin);
-      }
-    }
+    const scanAi = (arr, mask) => {
+      arr.forEach((sg, idx) => {
+        if (!aiProjPal.matches(sg.p, state.aiProjFilter)) return;
+        const info = aiProjPal.resolve(sg.p);
+        const isHit = !srActive || Boolean(mask?.[idx]);
+        let keySet = dayHitByKey.get(info.key);
+        if (!keySet) {
+          keySet = new Set();
+          dayHitByKey.set(info.key, keySet);
+        }
+        for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
+          dayHitAll.add(bin);
+          if (isHit) dayHitMatch.add(bin);
+          keySet.add(bin);
+        }
+      });
+    };
+    scanAi(dayAiProjectList(d), dm?.aiProjMask);
+    scanAi(dayVisibleAiTasks(d), dm?.aiTaskMask);
     for (const bin of dayHitAll) bins[bin].total++;
+    for (const bin of dayHitMatch) bins[bin].matched++;
     for (const [key, set] of dayHitByKey.entries()) {
       for (const bin of set) bins[bin].byKey.set(key, (bins[bin].byKey.get(key) || 0) + 1);
     }
@@ -206,12 +218,13 @@ export function renderDial2dAiWeek(ringG, doc, {
     const ap = arcPath24(dialC, dialC, rad, bin * 30, bin * 30 + 30);
     if (!ap) return;
     const projSuffix = info.label ? ` · ${info.label}` : "";
+    const op = srActive && !entry.matched ? 0.10 : (0.15 + (0.85 * entry.total) / u.days.length);
     svgEl("path", {
       d: ap,
       stroke: info.color,
       "stroke-width": f1(strokeW),
       fill: "none",
-      opacity: (0.15 + (0.85 * entry.total) / u.days.length).toFixed(2),
+      opacity: op.toFixed(2),
       class: "hit",
       "data-tip": t("overview.tip_week_ai_bin_tpl", {
         v0: d0.date.slice(5),
@@ -279,6 +292,10 @@ export function drawLegendIcon(svg, doc, kind) {
   } else if (kind === "aiStack") {
     svgEl("rect", { x: 2, y: 6, width: 8, height: 4, rx: 1, fill: "var(--naut-kw-done)" }, svg, doc);
     svgEl("rect", { x: 2, y: 2, width: 8, height: 4, rx: 1, fill: "var(--naut-ai)" }, svg, doc);
+  } else if (kind === "eventTicks") {
+    svgEl("line", { x1: 2, y1: 11, x2: 2, y2: 5, stroke: "var(--naut-purple)", "stroke-width": 1.6, "stroke-linecap": "round" }, svg, doc);
+    svgEl("line", { x1: 6, y1: 11, x2: 6, y2: 2, stroke: "var(--naut-ai)", "stroke-width": 1.6, "stroke-linecap": "round" }, svg, doc);
+    svgEl("line", { x1: 10, y1: 11, x2: 10, y2: 6, stroke: "var(--naut-pomo)", "stroke-width": 1.6, "stroke-linecap": "round" }, svg, doc);
   } else if (kind === "focus") {
     svgEl("rect", { x: 0, y: 2, width: 12, height: 8, fill: "var(--naut-text)", "fill-opacity": 0.08 }, svg, doc);
     svgEl("line", { x1: 0, y1: 2, x2: 12, y2: 2, stroke: "var(--naut-text-muted)", "stroke-opacity": 0.65, "stroke-width": 1 }, svg, doc);

@@ -150,6 +150,7 @@ export function readNautTheme(el, win = null) {
     proSage: tok("--naut-pro-sage", isDark ? "#8da598" : "#60786c"),
     now: tok("--naut-now", "#5c6370"),
     pomo: tok("--naut-pomo", "#d45d4a"),
+    purple: tok("--naut-purple", "#8f7fb6"),
     orange: tok("--naut-orange", "#bf7a45"),
     streamSpace: tok("--naut-stream-space", "#050608"),
     event: toneColors["is-event"],
