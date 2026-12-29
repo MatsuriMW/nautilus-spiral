@@ -25,17 +25,9 @@
 界面跟着 Obsidian 的语言自动切换中文或英文。
 
 <p align="center">
-  <img src="./assets/overview-stream-showcase-1.png" width="840" alt="长程纵览流向图（星流 Galaxy）：AI 项目投入时长（左）与 AI 模型 Token 消耗（右）随时间演变" />
-</p>
-<p align="center">
-  <img src="./assets/overview-stream-showcase-2.png" width="840" alt="长程纵览流向图（星流 Galaxy）：AI 助手协作时长（左）与精力结构配比（右）随时间演变" />
-</p>
-<p align="center"><sub><b>长程纵览 · 流向图（星流 Galaxy）</b> — 直观追踪不同项目的投入时长、AI 模型 Token 消耗、各 AI 助手协作时长与精力结构随时间的起伏与重心迁徙（支持一键切换低饱和壳纹 Ink 皮肤）。</sub></p>
-
-<p align="center">
   <img src="https://matsuri.site/images/nautilus-spiral-guide/guide-overview-search-cycle.webp" width="840" alt="长程纵览原地搜索即分布（400 天时间线同步高亮）与 2.5D 周期螺旋双轨短刺编码" />
 </p>
-<p align="center"><sub><b>v2.14.0 长程纵览新交互</b> — 原地搜索即分布（7 面同步联动）与 2.5D 周期螺旋双轨编码（外弧时长 × 内沿对数短刺）。</sub></p>
+<p align="center"><sub><b>v2.14 长程纵览新交互</b> — 原地搜索即分布（7 面同步联动）与 2.5D 周期螺旋双轨编码（外弧时长 × 内沿对数短刺）。</sub></p>
 
 <p align="center">
   <a href="https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream.mp4"><img src="https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream.gif" width="840" alt="长程纵览时间线滞后拖拽与流向图实时响应演示（30 秒，无声）" /></a>
@@ -57,7 +49,10 @@
 
 ## What's New
 
-近期版本（含 **v2.14.0**）新增了 **长程纵览原地搜索即分布、周期螺旋双轨编码与时间线滞后联动拖拽**、**聚焦视图**（此刻 1h / 单任务聚焦，支持 2.5D 立体展开）、**2.5D 工作量立体视图**（主螺旋 2.5D 工作量浮雕 + 长程纵览多日钟盘 & 周期螺旋 2.5D）、**长程纵览「流向图（Streamgraph）」**（星流 Galaxy / 壳纹 Ink 双皮肤，追踪各项目时间、模型 Token、AI 助手与精力结构随时间的演变）、**长程纵览（多日历史复盘工作台）**、**螺旋外圈引导标签**、**悬停联动高亮与未记录时段查看**、**紧凑顶栏作息与标签开关**、**日记内嵌只读螺旋图**（`nautilus-spiral` 代码块）、**七页设置导航**（含「Pro」专页、预估优先轻量预设与独立「复盘与计时」页）、**中英双语示例与使用指南**，以及**六维螺旋复盘面板**（支持日 / 周 / 月视角）。
+近期版本（含 **v2.14**）新增了 **长程纵览原地搜索即分布、周期螺旋双轨编码与时间线滞后联动拖拽**、**4 套视觉主题与跨端兼容**、**聚焦视图**（此刻 1h / 单任务聚焦，支持 2.5D 立体展开）、**2.5D 工作量立体视图**（主螺旋 2.5D 工作量浮雕 + 长程纵览多日钟盘 & 周期螺旋 2.5D）、**长程纵览「流向图（Streamgraph）」**（星流 Galaxy / 壳纹 Ink 双皮肤，追踪各项目时间、模型 Token、AI 助手与精力结构随时间的演变）、**长程纵览（多日历史复盘工作台）**、**螺旋外圈引导标签**、**悬停联动高亮与未记录时段查看**、**紧凑顶栏作息与标签开关**、**日记内嵌只读螺旋图**（`nautilus-spiral` 代码块）、**七页设置导航**（含「Pro」专页、预估优先轻量预设与独立「复盘与计时」页）、**中英双语示例与使用指南**，以及**六维螺旋复盘面板**（支持日 / 周 / 月视角）。
+
+- **长程纵览新交互（v2.14）**：支持在顶栏按任务标题、`#标签`、`proj:`、`agent:`/`@` 进行原地「搜索即分布」（同步点亮 7 个视图面，单行显示命中天数、累计时长与峰值周）；周期螺旋月 / 季 / 年视角新增外弧持续时长 × 内沿对数短刺（笔记 / AI 会话 / 番茄钟频次）双轨编码；400 天时间线支持窗口刚性平移与焦点指针滞后联动拖拽。
+- **4 套视觉主题、侧栏效率与跨端兼容**：内置 **Paper / Parchment / Ink Dark / Vivid** 四套视觉主题；支持侧栏分区折叠、任务多选批量操作、任务行悬停聚焦与 `Alt+Click` 右分栏跳转、手写日记稳态整理（支持单次撤销）及第 3 天作息自检卡；补齐平板与移动端触控适配（长按菜单、2.5D 双指捏合缩放、兼容 iOS < 16.4 Safari 零正则后行断言），并支持只读合并来自伴生 iOS 版的 `.nautilus-spiral/ios-state` LWW 边车状态。
 
 - **聚焦视图（此刻 1h · 单任务聚焦）**：点主螺旋顶栏准星图标（或运行「切换聚焦此时此刻视图」），螺旋展开成「此刻前 15 分钟 → 后 45 分钟」的水平卷轴，顶部一句话告诉你正在做什么、下一项还有多久；在任意任务或日程弧段 / 外圈标签上右键选 **「◎ 聚焦此任务」**，时间轴自动缩放到这件事的完整跨度，拆出已投入 / 计划片段、关联 AI 会话与并行事项。开着 2.5D 时，进出聚焦是一段从螺旋到卷轴的立体展开动画；聚焦画面同样可以复制或导出 PNG。
 - **2.5D 工作量立体视图**：在主螺旋顶栏或「长程纵览」点击 **`2.5D`**（主螺旋支持右键切换等轴 / 高俯视视角），将人工投入、AI 并发、番茄钟与当日笔记脉冲抬升为可交互立体地形，配 `1×–3×` / 当日总量标尺、360° 拖拽旋转、滚轮缩放平移、双击复位与 `?` 读图浮卡。
@@ -194,34 +189,17 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
   </tr>
 </table>
 
-<p align="center">
-  <img src="./assets/overview-stream-projects.png" width="840" alt="长程纵览流向图（星流 Galaxy · AI 项目）：展示近 30 天各项目投入时间随日期变化的流动与重心迁徙" />
-</p>
-<p align="center"><b>流向图 · AI 项目（星流 Galaxy 默认皮肤）</b> — 直观追踪随着时间推移，你在不同项目上投入时长的此消彼长与工作重心迁徙（悬停单行实时读数条 · 双击流带或点击图例单选聚焦 · 点击画布跳到当日 · <code>⤢</code> 占满宽度）。</p>
-
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="./assets/overview-stream-models.png" width="420" alt="流向图 AI 模型视图（星流 Galaxy）：展示不同 AI 模型的 Token 消耗随时间演变" />
+      <img src="./assets/overview-stream-projects.png" width="420" alt="长程纵览流向图（星流 Galaxy · AI 项目）：展示近 30 天各项目投入时间随日期变化的流动与重心迁徙" />
       <br />
-      <sub><b>流向图 · AI 模型（Tokens 演变）</b> — 追踪各模型 Token 消耗随时间更替的趋势</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="./assets/overview-stream-agents.png" width="420" alt="流向图 AI 助手视图（星流 Galaxy）：展示各 AI 助手协作时长随日期的分布与切换" />
-      <br />
-      <sub><b>流向图 · AI 助手（协作时长）</b> — 对比不同 AI 助手协作时长的阶段性切换</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="./assets/overview-stream-energy.png" width="420" alt="流向图精力结构视图（星流 Galaxy）：展示主线、计划内外、事件、游戏与 AI 协作投入结构变化" />
-      <br />
-      <sub><b>流向图 · 精力结构</b> — 主线、计划内外、事件、游戏与 AI 协作的长期配比变化</sub>
+      <sub><b>流向图 · 星流 Galaxy（默认）</b> — 追踪 AI 项目投入、模型 Token、AI 助手协作与精力结构的演变（悬停读数条 · 双击单选 · 点击跳当日）</sub>
     </td>
     <td align="center" width="50%">
       <img src="./assets/overview-stream-ink.png" width="420" alt="流向图壳纹 Ink 皮肤（AI 项目）：适配 Obsidian 浅/深主题的低饱和纸面墨水与鹦鹉螺生长纹" />
       <br />
-      <sub><b>流向图 · 壳纹 Ink 皮肤</b> — 一键切回低饱和纸面墨水与鹦鹉螺生长纹，融入日常主题</sub>
+      <sub><b>流向图 · 壳纹 Ink 皮肤</b> — 一键切回低饱和纸面墨水与鹦鹉螺生长纹，适配 Obsidian 浅 / 深主题</sub>
     </td>
   </tr>
 </table>
@@ -339,24 +317,21 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
   <img src="./assets/spiral-agent-outline.png" width="820" alt="左侧螺旋日程与右侧日记大纲联动展示 Agent 任务状态、轮次与消耗">
 </p>
 
-- **自动记录 AI 工作轨迹**：Agent Deck 负责把 Claude Code、Codex、WorkBuddy、DeepSeek Harness、Antigravity 等会话自动写进日记，更新运行状态、对话轮次、结论摘要和归档完成。
+- **自动记录 AI 工作轨迹**：Agent Deck 覆盖 22 家内置客户端（Claude Code、Codex、WorkBuddy、DeepSeek Harness、Antigravity 等）与自定义追踪源，并隔离 `/btw` 旁问；会自动把会话写进日记，更新运行状态、对话轮次、结论摘要和归档完成。
 - **螺旋内圈可视化呈现**：螺旋日程把各个 Agent 的活跃时段按不同颜色画在螺旋内圈，在容量区汇总人机协作时长与 token 消耗。
-- **状态色实时同步**：螺旋块与「接下来」列表会自动同步 Agent 的实时状态（运行中、待检视、等你允许、排队、限额、出错），点开任务旁的 AI 徽章可直接查看关联会话并跳转回去。
-- **跨天续聊按日追踪**：Agent Deck 的跨天续聊条目（`📎` / `ad-cont:`）按原块 ID 归入独立的 **跨天续聊** 分组，展示当日实际活跃区间与实时轮次状态——不重新排入人类待办也不计入人工容量，并在复盘与长程纵览中准确折算当日时段。
+- **状态色实时同步与项目对齐**：螺旋块与「接下来」列表会自动同步 Agent 的实时状态（运行中、待检视、等你允许、排队、限额、出错），点开任务旁的 AI 徽章可直接查看关联会话并跳转回去；螺旋复盘与长程纵览严格对齐 Agent Deck 可见项目，并自动将 git worktree 归并回主项目。
+- **跨天续聊按日追踪**：Agent Deck 的跨天续聊条目（`📎` / `ad-cont:`）按原块 ID 归入独立的 **跨天续聊** 分组，展示当日实际活跃区间与实时轮次状态，并补齐右键菜单、置顶、多选、单任务聚焦与安全跳回源笔记——不重新排入人类待办也不计入人工容量，并在复盘与长程纵览中准确折算当日时段。
 - **同一套日界标准**：两者共用螺旋日程的每日分界时间，深夜加班的会话也能准确归入当天。
 
 ---
 
 ## 用户群
 
-两个群，喜欢哪个加哪个：
+三个群，喜欢哪个加哪个：
 
+- **抖音用户群**：https://v.douyin.com/group/730667959339
 - **Discord**（永久邀请，不过期、不限次数）：https://discord.gg/hVPpAnChv7
-- **小红书「agent deck 螺旋日程用户群」**：复制下面整段，打开小红书 App 就能加入（12 月 17 日截止）：
-
-  ```
-  0【全部复制—打开🍠APP】 12月17日截止，"agent deck螺旋日程用户群"欢迎有缘人 CZ3798 :/#s🐂🥭😊😘😏🥒🥭🍟🍟😗🐱🍌
-  ```
+- **小红书「agent deck 螺旋日程用户群」**：请在插件「设置 → 关于 → 用户群」悬停小红书图标扫码，或打开 https://matsuri.site/portfolio/journal-workflow/#community 获取最新入群入口。
 
 也可以继续在 [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral/issues) 提问。
 

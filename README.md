@@ -25,17 +25,9 @@ Turn today's daily note into a spiral timeline: fixed events stay pinned to thei
 The interface switches automatically between English and Chinese based on Obsidian's language setting.
 
 <p align="center">
-  <img src="./assets/overview-stream-showcase-1.png" width="840" alt="Long-Range Overview Streamgraph (Galaxy skin): AI Projects time investment (left) and AI Models token consumption (right) over time" />
-</p>
-<p align="center">
-  <img src="./assets/overview-stream-showcase-2.png" width="840" alt="Long-Range Overview Streamgraph (Galaxy skin): AI Agents collaboration hours (left) and Energy Mix breakdown (right) over time" />
-</p>
-<p align="center"><sub><b>Long-Range Overview · Streamgraph (Galaxy skin)</b> — Track how your AI projects, model tokens, AI assistants, and energy mix rise, shift, and migrate over time (also switchable to low-saturation Ink skin).</sub></p>
-
-<p align="center">
   <img src="https://matsuri.site/images/nautilus-spiral-guide/guide-overview-search-cycle.webp" width="840" alt="Long-Range Overview live search-as-distribution across the 400-day timeline and 2.5D Cycle Spiral dual-track ticks" />
 </p>
-<p align="center"><sub><b>v2.14.0 Overview Interactions</b> — live search-as-distribution projected across all 7 surfaces alongside the 2.5D Cycle Spiral dual-track encoding (outer duration arcs × inner-rim log-scaled ticks).</sub></p>
+<p align="center"><sub><b>v2.14 Overview Interactions</b> — live search-as-distribution projected across all 7 surfaces alongside the 2.5D Cycle Spiral dual-track encoding (outer duration arcs × inner-rim log-scaled ticks).</sub></p>
 
 <p align="center">
   <a href="https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream.mp4"><img src="https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream.gif" width="840" alt="Long-Range Overview hysteresis timeline drag and live Streamgraph demo (30s, silent)" /></a>
@@ -57,7 +49,10 @@ The interface switches automatically between English and Chinese based on Obsidi
 
 ## What's New
 
-Recent updates (including **v2.14.0**) introduce **Overview live search-as-distribution, Cycle Spiral dual-track ticks, and hysteresis timeline dragging**, the **Focus view** (1-hour Focus Now / single-task focus, with a 2.5D unfold), **2.5D Workload Relief Views** (Main Spiral 2.5D terrain + Long-Range Overview Multi-Day Concentric Dial & Cycle Spiral 2.5D), the **Long-Range Overview Streamgraph** (Galaxy & Ink skins tracking how your project time, model tokens, AI assistants, and energy mix evolve over time), the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **7-tab settings panel** (with a dedicated **Pro** tab, an estimate-first lightweight preset, and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
+Recent updates (including **v2.14**) introduce **Overview live search-as-distribution, Cycle Spiral dual-track ticks, and hysteresis timeline dragging**, **4 visual themes & cross-device support**, the **Focus view** (1-hour Focus Now / single-task focus, with a 2.5D unfold), **2.5D Workload Relief Views** (Main Spiral 2.5D terrain + Long-Range Overview Multi-Day Concentric Dial & Cycle Spiral 2.5D), the **Long-Range Overview Streamgraph** (Galaxy & Ink skins tracking how your project time, model tokens, AI assistants, and energy mix evolve over time), the **Long-Range Overview (multi-day history review workspace)**, **outer spiral callout labels**, **interactive segment & unrecorded-gap inspection**, a **compact schedule & label toolbar**, **embedded daily spirals** (`nautilus-spiral` code blocks), a **7-tab settings panel** (with a dedicated **Pro** tab, an estimate-first lightweight preset, and a dedicated **Review & timing** tab), a **bilingual interactive example & guide note**, and a **6-dimensional Spiral Review dashboard** (Day / Week / Month).
+
+- **Long-Range Overview interactions (v2.14)**: Search inline by task title, `#tag`, `proj:`, or `agent:`/`@` to highlight distributions in place across all 7 surfaces (with a single-line matched-days / total duration / peak-week readout); Month/Quarter/Year Cycle Spirals combine outer duration arcs with inner-rim log-scaled ticks (notes, AI sessions, Pomodoros); the 400-day timeline supports rigid window dragging and hysteresis focus-cursor scrubbing.
+- **4 visual themes, sidebar workflow & cross-device support**: Built-in **Paper / Parchment / Ink Dark / Vivid** visual themes; collapsible sidebar sections, multi-select task batch actions, hover-focus & `Alt+Click` right-split navigation, stable handwritten-journal Tidy with single undo, and a Day-3 schedule check-in card; tablet/mobile touch support (long-press menus, 2.5D pinch-zoom, zero-lookbehind iOS < 16.4 Safari compatibility) plus read-only merging of `.nautilus-spiral/ios-state` LWW sidecars from the companion iOS app.
 
 - **Focus view (1h Focus Now · single-task focus)**: Click the crosshair icon in the Main Spiral header (or run **Toggle Focus Now view**) to unroll the spiral into a horizontal timeline from 15 minutes before now to 45 minutes after, with a one-line headline telling you what's running and how long until the next item. Right-click any task or event arc / outer label and pick **◎ Focus this task** to zoom the timeline to that item's full span, split into worked / planned sessions alongside linked AI sessions and overlapping items. With 2.5D on, entering and leaving focus plays a 3D unfold from spiral to timeline; the focus view can also be copied or exported as PNG.
 - **2.5D Workload Relief Views**: Click the **2.5D** toggle in the Main Spiral header (right-click to switch Isometric / High-Angle camera) or inside **Long-Range Overview** (`Dial` / `Cycle`) to extrude human effort, concurrent AI sessions, Pomodoros, and daily note pulses into an interactive 3D relief with `1×–3×` / daily-total rulers, 360° turntable rotation, zoom/pan, double-click reset, and a `?` reading guide.
@@ -194,34 +189,17 @@ Switch to the **Overview** tab in the Spiral Review view, or run **Open long-ter
   </tr>
 </table>
 
-<p align="center">
-  <img src="./assets/overview-stream-projects.png" width="840" alt="Long-Range Overview Streamgraph (Galaxy skin · AI projects) showing 30-day shifts in time invested per project" />
-</p>
-<p align="center"><b>Streamgraph · AI Projects (Galaxy default skin)</b> — track how your time spent on each project rises, shifts, and migrates over time (hover single-line daily readout · double-click ribbon or click chip to solo · click canvas to inspect day · <code>⤢</code> full width).</p>
-
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="./assets/overview-stream-models.png" width="420" alt="Streamgraph Models view (Galaxy skin) showing AI model token consumption evolving over 60 days" />
+      <img src="./assets/overview-stream-projects.png" width="420" alt="Long-Range Overview Streamgraph (Galaxy skin · AI projects) showing 30-day shifts in time invested per project" />
       <br />
-      <sub><b>Streamgraph · AI Models (Tokens)</b> — watch token volume shift across models over time</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="./assets/overview-stream-agents.png" width="420" alt="Streamgraph Agents view (Galaxy skin) showing collaboration hours across AI assistants over time" />
-      <br />
-      <sub><b>Streamgraph · AI Agents (Hours)</b> — track handoffs and active share across AI assistants</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="./assets/overview-stream-energy.png" width="420" alt="Streamgraph Energy view (Galaxy skin) showing mainline, planned, unplanned, events, games, and AI collaboration mix over time" />
-      <br />
-      <sub><b>Streamgraph · Energy Mix</b> — long-term balance of mainline, planned, events, games &amp; AI</sub>
+      <sub><b>Streamgraph · Galaxy Skin (Default)</b> — track AI projects, model tokens, AI assistants, and energy mix over time (hover readout · double-click to solo · click to inspect day)</sub>
     </td>
     <td align="center" width="50%">
       <img src="./assets/overview-stream-ink.png" width="420" alt="Streamgraph Ink skin (AI projects) showing low-saturation paper-ink ribbons and Nautilus shell growth lines" />
       <br />
-      <sub><b>Streamgraph · Ink Skin</b> — switch anytime to low-saturation paper ink with Nautilus shell striations</sub>
+      <sub><b>Streamgraph · Ink Skin</b> — switch anytime to low-saturation paper ink with Nautilus shell striations for light and dark themes</sub>
     </td>
   </tr>
 </table>
@@ -339,24 +317,21 @@ On its own, Nautilus Spiral is a focused personal planner and Pomodoro tool. Pai
   <img src="./assets/spiral-agent-outline.png" width="820" alt="Nautilus Spiral side by side with the daily note outline showing Agent Deck statuses, rounds, and token usage">
 </p>
 
-- **Automatic AI session logging**: Agent Deck writes sessions from Claude Code, Codex, WorkBuddy, DeepSeek Harness, and Antigravity into your daily note, keeping status, rounds, summaries, and completion up to date.
+- **Automatic AI session logging**: Agent Deck covers 22 built-in clients (Claude Code, Codex, WorkBuddy, DeepSeek Harness, Antigravity, and more) plus custom tracking sources with `/btw` side-question isolation, writing sessions into your daily note with live status, rounds, summaries, and completion.
 - **Inner-ring visualization**: Nautilus Spiral draws each agent's active spans on color-coded inner rings and summarizes collaboration time and token usage under the capacity bar.
-- **Live status sync**: Spiral blocks and "Up next" rows reflect each agent's live state (running, to review, needs approval, queued, hit limit, errored), and clicking a task's AI badge opens the linked session details.
-- **Cross-day continuation tracking**: Continued Agent Deck sessions (`📎` / `ad-cont:`) appear in a dedicated **Continued sessions** group as today's worked intervals with live round and activity status—without rescheduling them as open human to-dos or counting them toward human capacity—while normalizing cross-day clocks cleanly across Overview and Review.
+- **Live status sync & project alignment**: Spiral blocks and "Up next" rows reflect each agent's live state (running, to review, needs approval, queued, hit limit, errored), and clicking a task's AI badge opens the linked session details. Spiral Review and Long-Range Overview align strictly with Agent Deck's visible projects and fold git worktrees back into their main project automatically.
+- **Cross-day continuation tracking**: Continued Agent Deck sessions (`📎` / `ad-cont:`) appear in a dedicated **Continued sessions** group as today's worked intervals with live round and activity status, full right-click menu, pinning, multi-select, single-task focus, and safe jump-to-source-note navigation—without rescheduling them as open human to-dos or counting them toward human capacity—while normalizing cross-day clocks cleanly across Overview and Review.
 - **Shared day cutoff**: Both plugins share the same day boundary so late-night sessions stay grouped under the right day.
 
 ---
 
 ## Community
 
-Two groups — join whichever you like:
+Three groups — join whichever you like:
 
+- **Douyin (抖音)**: https://v.douyin.com/group/730667959339
 - **Discord** (permanent invite; never expires, unlimited uses): https://discord.gg/hVPpAnChv7
-- **Xiaohongshu (小红书) group "agent deck 螺旋日程用户群"**: copy the whole block below and open the Xiaohongshu app (valid until December 17; the group is in Chinese):
-
-  ```
-  0【全部复制—打开🍠APP】 12月17日截止，"agent deck螺旋日程用户群"欢迎有缘人 CZ3798 :/#s🐂🥭😊😘😏🥒🥭🍟🍟😗🐱🍌
-  ```
+- **Xiaohongshu (小红书) group "agent deck 螺旋日程用户群"** (Chinese): hover the Xiaohongshu icon under **Settings → About → Community** to scan its QR code, or open https://matsuri.site/portfolio/journal-workflow/#community for the latest invite.
 
 You can also ask in [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral/issues).
 
