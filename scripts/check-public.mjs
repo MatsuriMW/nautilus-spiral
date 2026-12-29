@@ -44,7 +44,7 @@ if (!fs.existsSync(stylesCss)) {
   process.exit(1);
 }
 
-execFileSync(process.execPath, ["--check", mainJs], { stdio: "inherit" });
+execFileSync(process.execPath, ["--check", mainJs], { stdio: "inherit", windowsHide: true });
 
 const targets = ["main.js", "styles.css"];
 const coreBundleRel = ".build/core/nautilus-core.js";
@@ -57,7 +57,7 @@ for (const name of fs.readdirSync(ROOT)) {
 const docsDir = path.join(ROOT, "docs");
 if (fs.existsSync(docsDir)) {
   for (const name of fs.readdirSync(docsDir)) {
-    if (name.endsWith(".md")) targets.push(path.join("docs", name));
+    if (name.endsWith(".md") || name.endsWith(".json")) targets.push(path.join("docs", name));
   }
 }
 
