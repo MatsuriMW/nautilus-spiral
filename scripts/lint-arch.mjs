@@ -75,6 +75,187 @@ export const FILE_SIZE_CAPS = {
 
 export const LEGACY_COMPAT_CONFIG_EXCEPTIONS = new Set(["agentStatus"]);
 
+export const SEMANTIC_DIR_HINTS = Object.freeze([
+  "src/core/",
+  "src/i18n/",
+  "src/protocol/",
+  "src/host/",
+  "src/editor/",
+  "src/plugin/",
+  "src/ui/",
+]);
+
+export const LEGACY_GENERIC_FILES = new Set();
+
+export const LEGACY_HIGH_EXPORT_FILES = new Set([
+  "core/ai-core.js",
+  "core/game-core.js",
+  "core/journal-edits.js",
+  "core/journal.js",
+  "core/overview.js",
+  "core/spiral-math.js",
+  "core/task-semantics.js",
+  "core/time.js",
+  "plugin/journal-service.js",
+]);
+
+const GENERIC_DUMP_BASENAME_RE = /^(?:utils?|helpers?|common|shared|misc|temp|tmp|tools?|lib|base)\.(?:[cm]?js|tsx?)$/i;
+const GENERIC_ROLE_BASENAME_RE = /^(?:service|manager|controller|handler)\.(?:[cm]?js|tsx?)$/i;
+const EXPORT_CAP_SKIP_BASENAME_RE = /^(?:index|i18n|constants|types)\.(?:[cm]?js|tsx?)$|-contract\.(?:[cm]?js|tsx?)$/i;
+
+function normalizeRelPosix(rel) {
+  return path.posix.normalize(String(rel || "").replace(/\\/g, "/")).replace(/^\.\//, "");
+}
+
+function isFunctionLikeNode(node) {
+  return Boolean(
+    node
+    && (
+      node.type === "FunctionDeclaration"
+      || node.type === "FunctionExpression"
+      || node.type === "ArrowFunctionExpression"
+    ),
+  );
+}
+
+function countTopLevelExportedFunctions(code) {
+  let ast;
+  try {
+    ast = parseModuleAst(code);
+  } catch {
+    return 0;
+  }
+  const topFns = new Set();
+  for (const stmt of ast.body || []) {
+    if (stmt.type === "FunctionDeclaration" && stmt.id?.name) {
+      topFns.add(stmt.id.name);
+    } else if (stmt.type === "VariableDeclaration") {
+      for (const decl of stmt.declarations || []) {
+        if (decl.id?.type === "Identifier" && isFunctionLikeNode(decl.init)) {
+          topFns.add(decl.id.name);
+        }
+      }
+    }
+  }
+  const exported = new Set();
+  for (const stmt of ast.body || []) {
+    if (stmt.type === "ExportNamedDeclaration" && !stmt.source) {
+      if (stmt.declaration?.type === "FunctionDeclaration" && stmt.declaration.id?.name) {
+        exported.add(stmt.declaration.id.name);
+      } else if (stmt.declaration?.type === "VariableDeclaration") {
+        for (const decl of stmt.declaration.declarations || []) {
+          if (decl.id?.type === "Identifier" && isFunctionLikeNode(decl.init)) {
+            exported.add(decl.id.name);
+          }
+        }
+      }
+      for (const spec of stmt.specifiers || []) {
+        const local = spec.local?.name;
+        const exp = spec.exported?.name || spec.exported?.value;
+        if (local && topFns.has(local)) exported.add(String(exp || local));
+      }
+    }
+  }
+  return exported.size;
+}
+
+export function checkGenericFilenameRatchet(
+  filesByRel,
+  legacySet = LEGACY_GENERIC_FILES,
+  hints = SEMANTIC_DIR_HINTS,
+  { checkStale = true } = {},
+) {
+  const errors = [];
+  const hintText = hints.join(", ");
+  const normalizedFiles = new Set();
+  for (const rawRel of Object.keys(filesByRel || {})) {
+    const rel = normalizeRelPosix(rawRel);
+    if (rel && rel !== ".") normalizedFiles.add(rel);
+  }
+  const normalizedLegacy = new Set();
+  for (const rawLegacy of legacySet || []) {
+    const rel = normalizeRelPosix(rawLegacy);
+    if (rel && rel !== ".") normalizedLegacy.add(rel);
+  }
+
+  for (const rel of [...normalizedFiles].sort()) {
+    const base = path.posix.basename(rel);
+    const depth = rel.split("/").length - 1;
+    const isTier1 = GENERIC_DUMP_BASENAME_RE.test(base);
+    const isTier2 = !isTier1 && depth <= 1 && GENERIC_ROLE_BASENAME_RE.test(base);
+    if (!isTier1 && !isTier2) continue;
+    if (normalizedLegacy.has(rel)) continue;
+    if (isTier1) {
+      errors.push(`Generic filename ratchet violation: src/${rel} uses a catch-all generic basename; give it a domain-prefixed name under a semantic directory (${hintText}).`);
+    } else {
+      errors.push(`Generic filename ratchet violation: src/${rel} uses a bare role name at depth ${depth} (<= 1); move it under a domain subdir (depth >= 2) or add a domain prefix (${hintText}).`);
+    }
+  }
+
+  if (checkStale) {
+    for (const rel of [...normalizedLegacy].sort()) {
+      if (!normalizedFiles.has(rel)) {
+        errors.push(`Stale LEGACY_GENERIC_FILES entry: src/${rel} no longer exists; remove it to tighten the ratchet.`);
+        continue;
+      }
+      const base = path.posix.basename(rel);
+      const depth = rel.split("/").length - 1;
+      const stillFlagged = GENERIC_DUMP_BASENAME_RE.test(base)
+        || (depth <= 1 && GENERIC_ROLE_BASENAME_RE.test(base));
+      if (!stillFlagged) {
+        errors.push(`Stale LEGACY_GENERIC_FILES entry: src/${rel} no longer violates the generic filename ratchet; remove it to tighten the ratchet.`);
+      }
+    }
+  }
+  return errors;
+}
+
+export function checkExportedFunctionCap(
+  filesByRel,
+  { maxExports = 20, legacySet = LEGACY_HIGH_EXPORT_FILES, hints = SEMANTIC_DIR_HINTS, checkStale = true } = {},
+) {
+  const errors = [];
+  const hintText = hints.join(", ");
+  const normalizedFiles = new Map();
+  for (const [rawRel, code] of Object.entries(filesByRel || {})) {
+    const rel = normalizeRelPosix(rawRel);
+    if (rel && rel !== ".") normalizedFiles.set(rel, code);
+  }
+  const normalizedLegacy = new Set();
+  for (const rawLegacy of legacySet || []) {
+    const rel = normalizeRelPosix(rawLegacy);
+    if (rel && rel !== ".") normalizedLegacy.add(rel);
+  }
+
+  for (const rel of [...normalizedFiles.keys()].sort()) {
+    const base = path.posix.basename(rel);
+    if (EXPORT_CAP_SKIP_BASENAME_RE.test(base) || /(?:^|\/)i18n\//.test(rel)) continue;
+    const count = countTopLevelExportedFunctions(normalizedFiles.get(rel));
+    if (count > maxExports && !normalizedLegacy.has(rel)) {
+      errors.push(`Exported function cap violation: src/${rel} exports ${count} top-level functions (limit ${maxExports}); split cohesive modules under (${hintText}).`);
+    }
+  }
+
+  if (checkStale) {
+    for (const rel of [...normalizedLegacy].sort()) {
+      if (!normalizedFiles.has(rel)) {
+        errors.push(`Stale LEGACY_HIGH_EXPORT_FILES entry: src/${rel} no longer exists; remove it to tighten the ratchet.`);
+        continue;
+      }
+      const base = path.posix.basename(rel);
+      if (EXPORT_CAP_SKIP_BASENAME_RE.test(base) || /(?:^|\/)i18n\//.test(rel)) {
+        errors.push(`Stale LEGACY_HIGH_EXPORT_FILES entry: src/${rel} is exempt from the exported-function cap; remove it to tighten the ratchet.`);
+        continue;
+      }
+      const count = countTopLevelExportedFunctions(normalizedFiles.get(rel));
+      if (count <= maxExports) {
+        errors.push(`Stale LEGACY_HIGH_EXPORT_FILES entry: src/${rel} now exports ${count} <= ${maxExports} functions; remove it to tighten the ratchet.`);
+      }
+    }
+  }
+  return errors;
+}
+
 export const ASSET_MAX_BYTES = 1024 * 1024;
 export const LEGACY_ASSET_SIZE_CAPS = {
   "demo.gif": 3.5 * 1024 * 1024,
@@ -1262,6 +1443,12 @@ export async function runArchLint(root = DEFAULT_ROOT) {
   errors.push(...checkPublicLocalIsolation(graph));
   errors.push(...checkCoreEntryIsolation(graph));
   errors.push(...checkFileSizes(filesByRel));
+  const publicFilesByRel = Object.fromEntries(
+    Object.entries(filesByRel).filter(([rel]) => !rel.startsWith("local/") && rel !== "entry-local.js"),
+  );
+  const isDefaultRoot = path.resolve(root) === path.resolve(DEFAULT_ROOT);
+  errors.push(...checkGenericFilenameRatchet(publicFilesByRel, LEGACY_GENERIC_FILES, SEMANTIC_DIR_HINTS, { checkStale: isDefaultRoot }));
+  errors.push(...checkExportedFunctionCap(publicFilesByRel, { maxExports: 20, legacySet: LEGACY_HIGH_EXPORT_FILES, hints: SEMANTIC_DIR_HINTS, checkStale: isDefaultRoot }));
   errors.push(...checkHostSubprocessWindowsHide(filesByRel));
   errors.push(...checkPlatformPathPrimitives(filesByRel));
   errors.push(...checkNoRegexLookbehind(filesByRel));

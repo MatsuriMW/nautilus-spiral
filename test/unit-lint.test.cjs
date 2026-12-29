@@ -482,6 +482,60 @@ async function lintText(eslint, code, relPath) {
   assert.equal(redactMod.redactPersonNames("Alice,Alice xAlice Alice2", { customNames: ["Alice"] }), "***,*** xAlice Alice2");
   assert.equal(redactMod.redactPersonNames("xab ab ab", { customNames: ["ab ab"] }), "xab ***");
 
+  // Generic filename & exported-function cap ratchets (incl. bypass probes, stale checks, dir existence)
+  for (const dir of arch.SEMANTIC_DIR_HINTS) {
+    assert.equal(fsSync.existsSync(path.join(ROOT_DIR, dir)), true, `SEMANTIC_DIR_HINTS entry missing on disk: ${dir}`);
+  }
+  assert.equal(arch.LEGACY_GENERIC_FILES.size, 0, "src/ starts clean with zero legacy generic files");
+
+  const genErrs = arch.checkGenericFilenameRatchet({
+    "core/utils.js": "",
+    "ui/common.js": "",
+    "core/service.js": "",
+    "./core/service.js": "",
+    "core//service.js": "",
+    "core/sub/manager.js": "",
+    "core/date-helpers.js": "",
+  }, new Set());
+  assert.ok(genErrs.some((e) => e.includes("src/core/utils.js")), JSON.stringify(genErrs));
+  assert.ok(genErrs.some((e) => e.includes("src/ui/common.js")), JSON.stringify(genErrs));
+  assert.ok(genErrs.some((e) => e.includes("src/core/service.js")), JSON.stringify(genErrs));
+  assert.equal(genErrs.filter((e) => e.includes("src/core/service.js")).length, 1, "bypass variants normalize to one canonical entry");
+  assert.equal(genErrs.some((e) => e.includes("src/core/sub/manager.js")), false);
+  assert.equal(genErrs.some((e) => e.includes("src/core/date-helpers.js")), false);
+  assert.ok(genErrs.every((e) => arch.SEMANTIC_DIR_HINTS.every((dir) => e.includes(dir))));
+
+  const genBypass = arch.checkGenericFilenameRatchet({
+    "./core/service.js": "",
+    "core//controller.js": "",
+    "core\\./handler.js": "",
+  }, new Set());
+  assert.equal(genBypass.length, 3, JSON.stringify(genBypass));
+
+  const genStale = arch.checkGenericFilenameRatchet(
+    { "core/sub/service.js": "" },
+    new Set(["core/ghost-utils.js", "core/sub/service.js"]),
+  );
+  assert.equal(genStale.length, 2, JSON.stringify(genStale));
+  assert.ok(genStale.some((e) => e.includes("Stale LEGACY_GENERIC_FILES") && e.includes("core/ghost-utils.js")));
+  assert.ok(genStale.some((e) => e.includes("Stale LEGACY_GENERIC_FILES") && e.includes("core/sub/service.js")));
+
+  const makeEsm = (n) => Array.from({ length: n }, (_, i) => `export function fn${i}() { return ${i}; }`).join("\n");
+  const capErrs = arch.checkExportedFunctionCap({
+    "core/over.js": makeEsm(21),
+    "core/at-cap.js": makeEsm(20),
+    "core/index.js": makeEsm(25),
+    "i18n/zh.js": makeEsm(25),
+    "core/constants.js": makeEsm(25),
+    "core/types.js": makeEsm(25),
+    "protocol/api-contract.js": makeEsm(25),
+  }, { maxExports: 20, legacySet: new Set(["core/at-cap.js", "core/gone.js", "core/index.js"]) });
+  assert.equal(capErrs.length, 4, JSON.stringify(capErrs));
+  assert.ok(capErrs.some((e) => e.includes("src/core/over.js") && e.includes("21")));
+  assert.ok(capErrs.some((e) => e.includes("Stale LEGACY_HIGH_EXPORT_FILES") && e.includes("core/at-cap.js")));
+  assert.ok(capErrs.some((e) => e.includes("Stale LEGACY_HIGH_EXPORT_FILES") && e.includes("core/gone.js")));
+  assert.ok(capErrs.some((e) => e.includes("Stale LEGACY_HIGH_EXPORT_FILES") && e.includes("core/index.js")));
+
   // Real repo pass
   const realRes = await arch.runArchLint(ROOT_DIR);
   assert.equal(realRes.ok, true, `real arch lint must pass: ${realRes.errors.join("; ")}`);
