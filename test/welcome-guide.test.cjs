@@ -189,11 +189,6 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-dial-25d.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-cycle-25d.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-search-cycle.webp',
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-entry.webp',
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-projects.webp',
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-models.webp',
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-agents.webp',
-      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-energy.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-ink.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-focus-now-25d.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-focus-task-25d.webp',
@@ -201,7 +196,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
     const extImgUrls = [...md.matchAll(/!\[[^\]]*\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
-    assert.equal(extImgUrls.length, 31, `${label}: embeds 1 hero + 15 ZH + 15 EN external images`);
+    assert.equal(extImgUrls.length, 21, `${label}: embeds 1 hero + 10 ZH + 10 EN external images`);
     assert.ok(
       md.includes('https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream.mp4')
       && md.includes('https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream-poster.webp'),
@@ -212,18 +207,29 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       false,
       `${label}: guide uses domestic-accessible matsuri.site URLs exclusively`,
     );
+    {
+      let inFence = false;
+      md.split('\n').forEach((line, idx) => {
+        if (/^\s*```/.test(line)) { inFence = !inFence; return; }
+        if (!inFence) {
+          assert.equal(line.includes('）**：'), false, `${label}: line ${idx + 1} avoids fullwidth-paren bold delimiter followed by colon (Live Preview literal ** bug)`);
+        }
+      });
+    }
     assert.ok(md.includes('原地搜索即分布') && md.includes('Live Search-as-Distribution'), `${label}: documents v2.14.0 search-as-distribution`);
-    assert.ok(md.includes('双轨编码') && md.includes('Dual-Track'), `${label}: documents v2.14.0 dual-track cycle ticks`);
+    assert.ok(md.includes('**外弧持续时长 × 内沿对数短刺**') && md.includes('Dual-Track'), `${label}: documents v2.14.0 dual-track cycle ticks cleanly`);
     assert.ok(md.includes('滞后拖拽') && md.includes('Hysteresis Timeline Drag'), `${label}: documents v2.14.0 hysteresis timeline drag`);
     assert.ok(
-      md.indexOf('6. **流向图入口在哪**') > 0
-      && md.indexOf('6. **流向图入口在哪**') < md.indexOf('7. **流向图 Streamgraph'),
-      `${label}: places ZH Streamgraph entry item directly before Streamgraph showcase`,
+      md.indexOf('6. **流向图 Streamgraph') > 0
+      && md.indexOf('流向图 →') > md.indexOf('6. **流向图 Streamgraph')
+      && md.indexOf('6. **流向图 Streamgraph') < md.indexOf('7. **时间线滞后拖拽'),
+      `${label}: places concise ZH Streamgraph entry + Ink image before item 7 demo video`,
     );
     assert.ok(
-      md.indexOf('6. **Where to open Streamgraph**') > 0
-      && md.indexOf('6. **Where to open Streamgraph**') < md.indexOf('7. **Streamgraph'),
-      `${label}: places EN Streamgraph entry item directly before Streamgraph showcase`,
+      md.indexOf('6. **Streamgraph (Galaxy default / Ink toggle)**') > 0
+      && md.indexOf('Streamgraph →') > md.indexOf('6. **Streamgraph (Galaxy default / Ink toggle)**')
+      && md.indexOf('6. **Streamgraph (Galaxy default / Ink toggle)**') < md.indexOf('7. **Hysteresis Timeline Drag'),
+      `${label}: places concise EN Streamgraph entry + Ink image before item 7 demo video`,
     );
     for (const u of extImgUrls) {
       assert.ok(u.startsWith('https://matsuri.site/images/nautilus-spiral-guide/') && u.endsWith('.webp'), `${label}: image uses domestic-accessible matsuri.site WebP host (${u})`);
