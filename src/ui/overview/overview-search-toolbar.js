@@ -30,7 +30,8 @@ export function mountOverviewSearchToolbar({
   debounceMs = 80,
 }) {
   const wrap = parent.createDiv({ cls: "naut-ov-search" });
-  const input = wrap.createEl("input", {
+  const field = wrap.createDiv({ cls: "naut-ov-search-field" });
+  const input = field.createEl("input", {
     cls: "naut-ov-search-input",
     attr: {
       type: "search",
@@ -41,7 +42,7 @@ export function mountOverviewSearchToolbar({
   });
   input.value = String(state.searchQuery || "");
 
-  const clearBtn = wrap.createEl("button", {
+  const clearBtn = field.createEl("button", {
     cls: "naut-ov-search-clear is-hidden",
     text: "×",
     attr: {
@@ -107,6 +108,7 @@ export function mountOverviewSearchToolbar({
 
   return {
     el: wrap,
+    field,
     input,
     clearBtn,
     readoutEl,

@@ -272,7 +272,10 @@ export function planVerification({
       if (base.startsWith("ai-")) unitTests.add("test/unit-ai-planner.test.cjs");
       if (base.startsWith("ios-")) unitTests.add("test/unit-ios-state.test.cjs");
       if (base.startsWith("deck-")) unitTests.add("test/unit-deck-projects.test.cjs");
-      if (base.startsWith("overview") || base === "cycle-25d.js") unitTests.add("test/unit-overview.test.cjs");
+      if (base.startsWith("overview") || base.startsWith("cycle-")) unitTests.add("test/unit-overview.test.cjs");
+      if (base === "overview-3d.js" || base.startsWith("overview-search-") || base.startsWith("cycle-")) {
+        unitTests.add("test/unit-25d-ui.test.cjs");
+      }
       if (
         base === "projection-25d.js"
         || base === "spiral-25d.js"
@@ -280,6 +283,8 @@ export function planVerification({
         || base === "spiral-scene.js"
         || base === "spiral-math.js"
         || base === "overview-3d.js"
+        || base === "overview-range-hysteresis.js"
+        || base.startsWith("cycle-")
         || base.includes("25d")
       ) {
         unitTests.add("test/unit-ui-interaction-fuzz.test.cjs");
@@ -313,6 +318,9 @@ export function planVerification({
       needsTypecheck = true;
       unitTests.add("test/unit-protocol-golden.test.cjs");
       unitTests.add("test/unit-architecture.test.cjs");
+      if (file === "src/entry-core.js") {
+        unitTests.add("test/unit-overview.test.cjs");
+      }
       flags.contractGuardRequired = true;
       if (file.startsWith("src/protocol/") || file === "src/entry-core.js") {
         flags.coreBundleChanged = true;
@@ -323,7 +331,19 @@ export function planVerification({
     if (file.startsWith("src/i18n/")) {
       needsArch = true;
       unitTests.add("test/unit-core.test.cjs");
+      if (file === "src/i18n/overview.js") unitTests.add("test/unit-overview.test.cjs");
       flags.coreBundleChanged = true;
+      matchedSrcFiles.add(file);
+    }
+
+    if (file === "src/ui/theme-tokens.js") {
+      needsLint = true;
+      needsTypecheck = true;
+      unitTests.add("test/unit-25d-ui.test.cjs");
+      unitTests.add("test/unit-design-lint.test.cjs");
+      unitTests.add("test/unit-lint.test.cjs");
+      unitTests.add("test/unit-property-invariants.test.cjs");
+      flags.uiChanged = true;
       matchedSrcFiles.add(file);
     }
 
@@ -333,6 +353,9 @@ export function planVerification({
       unitTests.add("test/unit-review-cache.test.cjs");
       unitTests.add("test/unit-chart-export.test.cjs");
       unitTests.add("test/unit-export.test.cjs");
+      if (file.startsWith("src/ui/overview/stream")) {
+        unitTests.add("test/unit-25d-ui.test.cjs");
+      }
       flags.uiChanged = true;
       matchedSrcFiles.add(file);
     }
@@ -343,7 +366,10 @@ export function planVerification({
       matchedSrcFiles.add(file);
     }
 
-    if (file.startsWith("src/ui/") && (file.includes("25d") || file.startsWith("src/ui/spiral/"))) {
+    if (
+      file.startsWith("src/ui/")
+      && (file.includes("25d") || file.startsWith("src/ui/spiral/") || file.startsWith("src/ui/overview/dial-3d"))
+    ) {
       unitTests.add("test/unit-25d-ui.test.cjs");
       unitTests.add("test/unit-ui-interaction-fuzz.test.cjs");
       flags.uiChanged = true;

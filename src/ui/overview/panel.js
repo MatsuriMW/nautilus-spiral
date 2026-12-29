@@ -106,19 +106,8 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
   const showTip = tip.show;
   const hideTip = tip.hide;
 
-  // Toolbar
+  // Primary controls bar (decoupled from dynamic search readout width so range controls stay anchored)
   const bar = root.createDiv({ cls: "naut-ov-bar" });
-  const rangeLabel = bar.createSpan({ cls: "naut-ov-range-lbl" });
-  const loadBadge = bar.createSpan({ cls: "naut-ov-load-badge" });
-  const searchToolbar = mountOverviewSearchToolbar({
-    parent: bar,
-    state,
-    signal,
-    onFastUpdate: () => renderSearchFast(),
-    onMeshUpdate: () => renderSearchMesh(),
-  });
-  bar.createSpan({ cls: "naut-ov-spacer" });
-
   const viewSeg = bar.createSpan({ cls: "naut-seg-ctrl" });
   const dialTabBtn = viewSeg.createEl("button", { text: t("overview.view_dial"), attr: { type: "button" } });
   const cycTabBtn = viewSeg.createEl("button", { text: t("overview.view_cycle"), attr: { type: "button" } });
@@ -127,6 +116,7 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
 
   const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
   const asideToggleBtn = bar.createEl("button", { cls: "naut-ov-toggle is-hidden", text: t("overview.day_aside_toggle"), attr: { type: "button" } });
+  bar.createSpan({ cls: "naut-ov-spacer" });
 
   const rangeSeg = bar.createSpan({ cls: "naut-seg-ctrl" });
   const rangeCtrl = mountRangeSelector(rangeSeg, {
@@ -143,6 +133,19 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
   const refreshBtn = bar.createEl("button", { cls: "naut-mini-btn", text: t("reviewView.refresh"), attr: { type: "button" } });
   const planBtn = bar.createEl("button", { cls: "naut-mini-btn", text: t("overview.copy_ai_plan"), attr: { type: "button", title: t("overview.copy_ai_plan_tip") } });
   planBtn.onclick = (ev) => { plugin.openAiPlanMenu?.(ev); };
+
+  // Query & active-range strip hugging the 400d timeline (steady row height; readout expands into open slack)
+  const queryBar = root.createDiv({ cls: "naut-ov-querybar" });
+  const searchToolbar = mountOverviewSearchToolbar({
+    parent: queryBar,
+    state,
+    signal,
+    onFastUpdate: () => renderSearchFast(),
+    onMeshUpdate: () => renderSearchMesh(),
+  });
+  queryBar.createSpan({ cls: "naut-ov-spacer" });
+  const loadBadge = queryBar.createSpan({ cls: "naut-ov-load-badge" });
+  const rangeLabel = queryBar.createSpan({ cls: "naut-ov-range-lbl" });
 
   // Timeline
   const tl = mountTimelineBox(root, {

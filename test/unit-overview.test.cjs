@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { registerHooks } = require("node:module");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -6,7 +7,12 @@ const { ROOT_DIR, makeMockEl } = require("./helpers.cjs");
 
 registerHooks({
   resolve(specifier, ctx, next) {
-    if (specifier === "obsidian") return { shortCircuit: true, url: "data:text/javascript,export default {};" };
+    if (specifier === "obsidian") {
+      return {
+        shortCircuit: true,
+        url: "data:text/javascript,export class Notice {} export class Modal {} export class Menu {} export function setIcon() {} export default {};",
+      };
+    }
     return next(specifier, ctx);
   },
 });
@@ -23,6 +29,7 @@ registerHooks({
     timelineUi,
     timelineCtrlUi,
     searchToolbarUi,
+    panelUi,
     searchQueryMod,
     searchDistMod,
     cycleDualTrackMod,
@@ -39,6 +46,7 @@ registerHooks({
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline-range-controller.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/overview-search-toolbar.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/panel.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-search-query.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-search-distribution.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-dual-track.js")).href),
@@ -1348,6 +1356,11 @@ registerHooks({
       onFastUpdate: () => { fastCalls++; },
       onMeshUpdate: () => { meshCalls++; },
     });
+    assert.equal(tb.field.hasClass("naut-ov-search-field"), true, "input + clear button live inside .naut-ov-search-field");
+    assert.equal(tb.field.children.includes(tb.input), true);
+    assert.equal(tb.field.children.includes(tb.clearBtn), true);
+    assert.equal(tb.el.children.includes(tb.field), true);
+    assert.equal(tb.el.children.includes(tb.readoutEl), true);
     tb.input.value = "#复盘";
     tb.input.dispatch("input");
     assert.equal(tbState.searchQuery, "#复盘");
@@ -1369,6 +1382,110 @@ registerHooks({
     tb.input.dispatch("keydown", { key: "Escape" });
     assert.equal(tb.input._blurred, true, "second Escape blurs empty search input");
     ac.abort();
+
+    // Steady-state layout regression: mountOverviewPanel isolates search + readout in .naut-ov-querybar so .naut-ov-bar range controls never shift
+    const makePanelEl = (tag = "div", opts = {}, ownerDocument = null) => {
+      const el = makeMockEl(tag, opts);
+      el.ownerDocument = ownerDocument;
+      el.clientWidth = 960;
+      el.clientHeight = 640;
+      el.isConnected = true;
+      el.dataset = {};
+      el.value = "";
+      const listeners = new Map();
+      el.addEventListener = (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      };
+      el.removeEventListener = () => {};
+      el.dispatch = (type, ev = {}) => {
+        for (const fn of listeners.get(type) || []) fn({ preventDefault() {}, stopPropagation() {}, ...ev });
+      };
+      el.replaceChildren = () => { el.children = []; };
+      el.remove = () => {};
+      el.focus = () => {};
+      el.blur = () => {};
+      el.select = () => {};
+      el.getContext = () => null;
+      el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 114 });
+      el.querySelector = () => null;
+      el.querySelectorAll = () => [];
+      el.createDiv = (o = {}) => el.createEl("div", o);
+      el.createSpan = (o = {}) => el.createEl("span", o);
+      el.createEl = (t, o = {}) => {
+        const c = makePanelEl(t, o, el.ownerDocument);
+        el.children.push(c);
+        return c;
+      };
+      return el;
+    };
+    const panelDoc = {
+      defaultView: {
+        devicePixelRatio: 1,
+        requestAnimationFrame: (cb) => { cb(); return 1; },
+        cancelAnimationFrame: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      createElement: (t) => makePanelEl(t, {}, panelDoc),
+      createElementNS: (_ns, t) => makePanelEl(t, {}, panelDoc),
+      createTextNode: (txt) => ({ nodeType: 3, text: String(txt ?? ""), textContent: String(txt ?? "") }),
+    };
+    panelDoc.body = makePanelEl("body", {}, panelDoc);
+    const panelHost = makePanelEl("div", {}, panelDoc);
+    const walkEls = (node, pred, out = []) => {
+      if (!node || typeof node !== "object") return out;
+      if (pred(node)) out.push(node);
+      for (const ch of node.children || []) walkEls(ch, pred, out);
+      return out;
+    };
+    const panelCtrl = panelUi.mountOverviewPanel(panelHost, {
+      settings: cfg,
+      today: () => ({ format: () => "2026-12-08" }),
+      checkProScope: () => ({ allowed: true }),
+      loadOverviewMeta: async () => ({}),
+      loadOverview: async () => ({ model: searchModel, loadedDays: 2, totalDays: 2, done: true }),
+    }, {
+      initialView: "dial",
+      initialModelRes: { model: searchModel, meta: {}, loadedDays: 2, totalDays: 2, loadingMore: false },
+    });
+    const ovRoot = panelHost.children.find((c) => c.hasClass?.("naut-ov-root"));
+    const ovBar = ovRoot?.children.find((c) => c.hasClass?.("naut-ov-bar"));
+    const ovQueryBar = ovRoot?.children.find((c) => c.hasClass?.("naut-ov-querybar"));
+    const ovTlWrap = ovRoot?.children.find((c) => c.hasClass?.("naut-ov-tl-wrap"));
+    assert.ok(ovBar && ovQueryBar && ovTlWrap, "mountOverviewPanel renders .naut-ov-bar, .naut-ov-querybar, and .naut-ov-tl-wrap");
+    assert.ok(
+      ovRoot.children.indexOf(ovBar) < ovRoot.children.indexOf(ovQueryBar)
+        && ovRoot.children.indexOf(ovQueryBar) < ovRoot.children.indexOf(ovTlWrap),
+      ".naut-ov-querybar sits directly between .naut-ov-bar and .naut-ov-tl-wrap",
+    );
+    assert.equal(walkEls(ovBar, (n) => n.hasClass?.("naut-ov-search") || n.hasClass?.("naut-ov-search-readout")).length, 0, "primary .naut-ov-bar excludes search box and dynamic readout");
+    const barButtons = walkEls(ovBar, (n) => n.tag === "button").map((b) => b.textContent);
+    assert.ok(barButtons.includes("7天") && barButtons.includes("30天") && barButtons.includes("自定义"), "range controls stay anchored inside .naut-ov-bar");
+    const qInput = walkEls(ovQueryBar, (n) => n.hasClass?.("naut-ov-search-input"))[0];
+    const qReadout = walkEls(ovQueryBar, (n) => n.hasClass?.("naut-ov-search-readout"))[0];
+    const qRangeLbl = walkEls(ovQueryBar, (n) => n.hasClass?.("naut-ov-range-lbl"))[0];
+    assert.ok(qInput && qReadout && qRangeLbl, ".naut-ov-querybar hosts search input, readout, and range label");
+    assert.equal(qReadout.hasClass("is-hidden"), true, "search readout starts hidden");
+    const barSnapshotBefore = ovBar.children.map((c) => c.cls);
+    qInput.value = "#复盘";
+    qInput.dispatch("input");
+    assert.equal(qReadout.hasClass("is-hidden"), false, "typing activates readout inside .naut-ov-querybar");
+    assert.match(qReadout.textContent, /命中 2 天.*W49/);
+    assert.deepEqual(ovBar.children.map((c) => c.cls), barSnapshotBefore, ".naut-ov-bar remains untouched when readout activates");
+    qInput.dispatch("keydown", { key: "Escape" });
+    assert.equal(qReadout.hasClass("is-hidden"), true, "Escape hides readout again");
+    assert.deepEqual(ovBar.children.map((c) => c.cls), barSnapshotBefore, ".naut-ov-bar remains untouched when readout clears");
+    panelCtrl.destroy();
+
+    const shellCss = fs.readFileSync(path.join(ROOT_DIR, "src/styles/views/overview-shell.css"), "utf8");
+    assert.match(shellCss, /\.naut-ov-querybar\s*\{[^}]*display:\s*flex/, "overview-shell.css styles .naut-ov-querybar as flex row");
+    assert.match(shellCss, /\.naut-ov-search-field\s*\{[^}]*position:\s*relative/, "overview-shell.css isolates search input + clear button in relative field");
+    assert.match(shellCss, /\.naut-ov-search-field\s+button\.naut-ov-search-clear\s*\{[^}]*position:\s*absolute/, "clear button is absolutely positioned inside field without negative margin reflow");
+    assert.equal(shellCss.includes("!important"), false, "overview-shell.css keeps zero !important");
   }
 
   // 25. Feature 2: Cycle Dual-Track invariants (CYCLE_INNER_TICK_CORRIDOR safety floor + 45d pomo preservation + 2.5D innerTicks)
