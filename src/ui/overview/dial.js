@@ -20,6 +20,7 @@ import {
   winLen,
 } from "../../core/overview.js";
 import { parseGoalMin } from "../../core/overview-analysis.js";
+import { getDaySearchMatch } from "../../core/overview-search-distribution.js";
 import { clock, dur } from "../../core/time.js";
 import { svgEl } from "../dom-helpers.js";
 import { renderDial2dAiDay, renderDial2dAiWeek } from "./ai-projects.js";
@@ -99,6 +100,29 @@ export function updateDialWindowOnly(svg, state) {
 }
 
 /**
+ * Update only the 2D dial focus ring overlay in place (zero SVG rebuild during deadband scrub).
+ */
+export function syncDial2dFocusOnly(svg, state) {
+  const focusLayer = svg?.querySelector?.('[data-layer="focus"]');
+  if (!focusLayer) return false;
+  const rings = [...(svg.querySelectorAll?.(".naut-ov-ring-g") || [])];
+  const hitG = rings.find((g) => (g.dataset?.dayList || "").split(",").includes(String(state.focus)));
+  focusLayer.replaceChildren();
+  const hasDim = Boolean(state.dialFocusDim && hitG);
+  svg.classList.toggle("has-ring-focus", hasDim);
+  for (const g of rings) {
+    g.classList.toggle("is-focus", hasDim && g === hitG);
+    g.classList.toggle("is-dim", hasDim && g !== hitG);
+  }
+  if (!hitG) return false;
+  const r = Number(hitG.dataset.r), w = Number(hitG.dataset.w), doc = svg.ownerDocument;
+  svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f1(r), "stroke-width": f1(w), class: "naut-ov-ring-focus-band" }, focusLayer, doc);
+  svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f1(r - w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+  svgEl("circle", { cx: DIAL_C, cy: DIAL_C, r: f1(r + w / 2), class: "naut-ov-ring-focus" }, focusLayer, doc);
+  return true;
+}
+
+/**
  * Render the 24h concentric multi-day (or multi-week) dial SVG.
  */
 export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
@@ -123,6 +147,8 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   const meta = state.meta || {};
   const goals = meta.goals || {};
   const cfg = state.cfg || {};
+  const sr = state.searchResult;
+  const srActive = Boolean(sr?.active);
   const hasFocusDim = !mini && Boolean(state.dialFocusDim) && U.some((u) => u.days.some((d) => d.i === state.focus));
   svg.classList.toggle("has-ring-focus", hasFocusDim);
 
@@ -230,6 +256,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
     const ringG = svgEl("g", { class: "naut-ov-ring-g" + (hasFocusDim ? (isFocusRing ? " is-focus" : " is-dim") : "") }, base, doc);
     const segW = hasFocusDim && isFocusRing ? Math.min(10, sw * 1.25) : sw;
     ringG.dataset.ringIdx = String(u.days[u.days.length - 1].i);
+    ringG.dataset.dayList = u.days.map((d) => d.i).join(",");
     ringG.dataset.unitK = String(k);
     ringG.dataset.r = f1(r);
     ringG.dataset.w = f1(w);
@@ -273,6 +300,7 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
 
     if (!weekly) {
       const d = d0;
+      const dm = srActive ? getDaySearchMatch(sr, d.i) : null;
       const nextFirst = allDays[d.i + 1]?.first;
       const restGap = d.last != null && nextFirst != null ? nextFirst + 1440 - d.last : 0;
       if (restGap >= 240 && restGap < 1440) {
@@ -301,69 +329,81 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
         }
       }
       if (showAi && aiProjPal) {
-        renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm: clock, dialC: DIAL_C });
+        renderDial2dAiDay(ringG, doc, { d, r, w, sw, ptZ, state, aiProjPal, hm: clock, dialC: DIAL_C, dm, srActive });
       }
 
-      for (const sg of d.segs) {
+      d.segs.forEach((sg, idx) => {
         const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
         const sp = arcPath24(DIAL_C, DIAL_C, r, sg.a, Math.max(sg.b, sg.a + 4));
-        if (!sp) continue;
+        if (!sp) return;
+        const hit = segOn(sg.k) && (!srActive || Boolean(dm?.segMask?.[idx]));
         const segPath = svgEl("path", {
           d: sp,
-          "stroke-width": f1(segW),
+          "stroke-width": f1(srActive && hit ? Math.min(10, segW * 1.12) : segW),
           fill: "none",
-          opacity: segOn(sg.k) ? "1" : "0.1",
+          opacity: hit ? "1" : "0.10",
           class: "naut-ov-seg hit",
           "data-tip": `${d.date}  ${clock(sg.a)}–${clock(sg.b)}  ${t(K.labelKey)}\n${sg.l}`,
         }, ringG, doc);
         segPath?.style?.setProperty?.("--naut-seg-col", K.color);
-      }
+      });
 
-      for (const p of d.pts) {
+      d.pts.forEach((p, idx) => {
         const [x, y] = polarPoint(DIAL_C, DIAL_C, r, angle24(p.t));
         const isMain = p.k === "mainDone";
+        const hit = ptOn(p) && (!srActive || Boolean(dm?.ptMask?.[idx]));
         svgEl("circle", {
           cx: f1(x),
           cy: f1(y),
           r: f1(isMain ? Math.max(2.4, Math.min(4, w * 0.55)) : Math.max(1.8, Math.min(3.4, w * 0.45))),
           fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
           class: "naut-ov-pt hit",
-          opacity: ptOn(p) ? "1" : "0.1",
+          opacity: hit ? "1" : "0.10",
           "data-tip": `${d.date}  ${clock(p.t)} ${isMain ? t("overview.tip_done_main") : t("overview.tip_done")}\n${p.l}`,
         }, ringG, doc);
-      }
-
-      if (showAi && d.aiPts.length) {
-        // Rendered via renderDial2dAiDay above.
-      }
+      });
     } else if (state.filter === "ai" && aiProjPal) {
       renderDial2dAiWeek(ringG, doc, {
         u, d0, r, w, state, aiProjPal, hm: clock, dialC: DIAL_C, hasFocusDim, isFocusRing, isPrimaryAiFilter: true,
       });
     } else {
       const cnt = new Array(48).fill(0);
+      const matchCnt = new Array(48).fill(0);
       for (const d of u.days) {
+        const dm = srActive ? getDaySearchMatch(sr, d.i) : null;
         const hit = new Set();
-        const segs = state.filter === "done" ? [] : d.segs.filter((x) => segOn(x.k));
-        for (const sg of segs) {
-          for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
+        const mHit = new Set();
+        if (state.filter !== "done") {
+          d.segs.forEach((sg, idx) => {
+            if (!segOn(sg.k)) return;
+            const isM = !srActive || Boolean(dm?.segMask?.[idx]);
+            for (const bin of halfHourBinsForSeg(sg.a, sg.b)) {
+              hit.add(bin);
+              if (isM) mHit.add(bin);
+            }
+          });
         }
-        for (const p of d.pts) {
-          if (ptOn(p)) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
-        }
+        d.pts.forEach((p, idx) => {
+          if (!ptOn(p)) return;
+          const bin = ((Math.floor(p.t / 30) % 48) + 48) % 48;
+          hit.add(bin);
+          if (!srActive || Boolean(dm?.ptMask?.[idx])) mHit.add(bin);
+        });
         for (const bin of hit) cnt[bin]++;
+        for (const bin of mHit) matchCnt[bin]++;
       }
       const col = OVERVIEW_KIND_MAP[state.filter]?.color || "var(--naut-kw-done)";
       cnt.forEach((c, bin) => {
         if (!c) return;
         const ap = arcPath24(DIAL_C, DIAL_C, r, bin * 30, bin * 30 + 30);
         if (!ap) return;
+        const op = srActive && !matchCnt[bin] ? 0.10 : (0.12 + (0.88 * c) / u.days.length);
         svgEl("path", {
           d: ap,
           stroke: col,
           "stroke-width": f1(w * (hasFocusDim && isFocusRing ? 0.92 : 0.8)),
           fill: "none",
-          opacity: (0.12 + (0.88 * c) / u.days.length).toFixed(2),
+          opacity: op.toFixed(2),
           class: "hit",
           "data-tip": t("overview.tip_week_bin_tpl", {
             v0: d0.date.slice(5),
@@ -496,26 +536,31 @@ export function renderDial(svg, state, zoomLabEl = null, opts = {}) {
   drawCurve(weekly ? unitFirst : (u) => u.d.first, "firstSrc", false, t("overview.first_record"));
   drawCurve(weekly ? unitLast : (u) => u.d.last, "lastSrc", true, t("overview.last_record"));
 
-  // Inner 48 half-hour petal histogram
+  // Inner 48 half-hour petal histogram (scoped to search matches when active)
   const hist = new Array(48).fill(0);
   for (const d of days) {
+    const dm = srActive ? getDaySearchMatch(sr, d.i) : null;
+    if (srActive && !dm?.matched) continue;
     const hit = new Set();
     const aiSegsForDay = () => {
-      const all = [...dayAiProjectList(d), ...dayVisibleAiTasks(d)];
+      const all = [
+        ...dayAiProjectList(d).filter((_, idx) => !dm || Boolean(dm.aiProjMask?.[idx])),
+        ...dayVisibleAiTasks(d).filter((_, idx) => !dm || Boolean(dm.aiTaskMask?.[idx])),
+      ];
       return state.aiProjFilter && aiProjPal ? all.filter((sg) => aiProjPal.matches(sg.p, state.aiProjFilter)) : all;
     };
     const segs = state.filter === "ai"
       ? aiSegsForDay()
       : state.filter === "done"
         ? []
-        : d.segs.filter((x) => segOn(x.k));
+        : d.segs.filter((x, idx) => segOn(x.k) && (!dm || Boolean(dm.segMask?.[idx])));
     for (const sg of segs) {
       for (const bin of halfHourBinsForSeg(sg.a, sg.b)) hit.add(bin);
     }
     if (state.filter !== "ai") {
-      for (const p of d.pts) {
-        if (ptOn(p)) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
-      }
+      d.pts.forEach((p, idx) => {
+        if (ptOn(p) && (!dm || Boolean(dm.ptMask?.[idx]))) hit.add(((Math.floor(p.t / 30) % 48) + 48) % 48);
+      });
     }
     for (const bin of hit) hist[bin]++;
   }

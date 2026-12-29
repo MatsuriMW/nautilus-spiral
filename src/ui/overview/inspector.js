@@ -3,10 +3,13 @@ import { t } from "../../i18n/index.js";
 import {
   OVERVIEW_KIND_MAP,
   computeWindowStats,
+  dayAiProjectList,
+  dayVisibleAiTasks,
   f1,
   typicalDayOf,
   winLen,
 } from "../../core/overview.js";
+import { getDaySearchMatch } from "../../core/overview-search-distribution.js";
 import { spiralGeometry } from "../../core/spiral-math.js";
 import { clock, dur } from "../../core/time.js";
 import { isVaultFile } from "../../host/obsidian-guards.js";
@@ -191,73 +194,88 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
     lbl.textContent = String(h === 0 ? 12 : h);
   }
 
+  const sr = state.searchResult;
+  const srActive = Boolean(sr?.active);
+  const dm = srActive ? getDaySearchMatch(sr, d.i) : null;
+
   if (showAi) {
-    for (const [a, b] of d.ai) {
-      const ad = geom.arc(a, b, -11.5);
-      if (ad) svgEl("path", { d: ad, class: "naut-ov-dsp-ai" }, svg, doc);
-    }
-    for (const sg of d.aiTasks) {
+    dayAiProjectList(d).forEach((sg, idx) => {
+      const ad = geom.arc(sg.a, sg.b, -11.5);
+      if (ad) {
+        const hit = !srActive || Boolean(dm?.aiProjMask?.[idx]);
+        svgEl("path", { d: ad, class: "naut-ov-dsp-ai", ...(hit ? {} : { opacity: "0.14" }) }, svg, doc);
+      }
+    });
+    dayVisibleAiTasks(d).forEach((sg, idx) => {
       const ad = geom.arc(sg.a, Math.max(sg.b, sg.a + 3), 0);
       if (ad) {
+        const hit = !srActive || Boolean(dm?.aiTaskMask?.[idx]);
         svgEl("path", {
           d: ad,
           stroke: "var(--naut-ai)",
           "stroke-width": "5",
           fill: "none",
+          opacity: hit ? "1" : "0.14",
         }, svg, doc);
       }
-    }
+    });
   }
 
-  for (const sg of d.segs) {
+  d.segs.forEach((sg, idx) => {
     const K = OVERVIEW_KIND_MAP[sg.k] || OVERVIEW_KIND_MAP.plan;
     const sd = geom.arc(sg.a, Math.max(sg.b, sg.a + 3), 0);
-    if (!sd) continue;
+    if (!sd) return;
+    const hit = !srActive || Boolean(dm?.segMask?.[idx]);
     const pathEl = svgEl("path", {
       d: sd,
       stroke: K.color,
       "stroke-width": "17",
       fill: "none",
+      opacity: hit ? "1" : "0.14",
       class: sg.line != null && d.has ? "hit" : "",
     }, svg, doc);
     svgEl("title", {}, pathEl, doc).textContent = `${clock(sg.a)}–${clock(sg.b)} ${sg.l}`;
     if (sg.line != null && d.has) {
       pathEl.onclick = () => openNoteLine(plugin, d.path, sg.line);
     }
-  }
+  });
 
-  for (const p of d.pts) {
-    if (p.t < S || p.t > E) continue;
+  d.pts.forEach((p, idx) => {
+    if (p.t < S || p.t > E) return;
     const [x, y] = geom.pt(p.t, 0);
     const isMain = p.k === "mainDone";
+    const hit = !srActive || Boolean(dm?.ptMask?.[idx]);
     const ptEl = svgEl("circle", {
       cx: f1(x),
       cy: f1(y),
       r: isMain ? "4.6" : "2.5",
       fill: isMain ? OVERVIEW_KIND_MAP.main.color : "var(--naut-kw-done)",
+      opacity: hit ? "1" : "0.14",
       class: "naut-ov-pt" + (p.line != null && d.has ? " hit" : ""),
     }, svg, doc);
     svgEl("title", {}, ptEl, doc).textContent = `${clock(p.t)} ${p.l}`;
     if (p.line != null && d.has) {
       ptEl.onclick = () => openNoteLine(plugin, d.path, p.line);
     }
-  }
+  });
 
   const centerDate = svgEl("text", { x: geom.c, y: geom.c + 4, class: "naut-ov-dsp-center" }, svg, doc);
   centerDate.textContent = d.date.slice(5);
 
   // Item list
   const segLabels = new Set(d.segs.map((x) => x.l));
+  const visAiTasks = dayVisibleAiTasks(d);
   const rows = [
-    ...d.segs.map((x) => ({ t: x.a, txt: `${clock(x.a)}–${clock(x.b)}`, k: x.k, l: x.l, line: x.line })),
-    ...d.pts.filter((p) => !segLabels.has(p.l)).map((p) => ({
+    ...d.segs.map((x, idx) => ({ t: x.a, txt: `${clock(x.a)}–${clock(x.b)}`, k: x.k, l: x.l, line: x.line, hit: !srActive || Boolean(dm?.segMask?.[idx]) })),
+    ...d.pts.map((p, idx) => ({ p, idx })).filter(({ p }) => !segLabels.has(p.l)).map(({ p, idx }) => ({
       t: p.t,
       txt: `${clock(p.t)} ✓`,
       k: p.k === "mainDone" ? "main" : "done",
       l: p.l,
       line: p.line,
+      hit: !srActive || Boolean(dm?.ptMask?.[idx]),
     })),
-    ...(showAi ? d.aiTasks.map((x) => ({ t: x.a, txt: `${clock(x.a)}–${clock(x.b)}`, k: "ai", l: x.l, line: x.line })) : []),
+    ...(showAi ? visAiTasks.map((x, idx) => ({ t: x.a, txt: `${clock(x.a)}–${clock(x.b)}`, k: "ai", l: x.l, line: x.line, hit: !srActive || Boolean(dm?.aiTaskMask?.[idx]) })) : []),
   ].sort((x, y) => x.t - y.t);
 
   const itemsWrap = cardEl.createDiv({ cls: "naut-ov-items" });
@@ -269,8 +287,9 @@ export function renderFocusedDay(cardEl, state, plugin, callbacks) {
   } else {
     for (const r of rows) {
       const canOpen = r.line != null && d.has;
+      const searchCls = srActive ? (r.hit ? " is-search-hit" : " is-search-dim") : "";
       const row = itemsWrap.createDiv({
-        cls: "naut-ov-item-row" + (r.k === "ai" ? " is-ai" : "") + (canOpen ? " is-link" : ""),
+        cls: "naut-ov-item-row" + (r.k === "ai" ? " is-ai" : "") + (canOpen ? " is-link" : "") + searchCls,
       });
       row.createSpan({ cls: "naut-ov-item-t", text: r.txt });
       const sym = r.k === "main" || r.k === "done" ? "●" : r.k === "ai" ? "▸" : "━";

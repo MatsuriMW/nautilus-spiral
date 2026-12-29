@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const { registerHooks } = require("node:module");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -6,7 +7,12 @@ const { ROOT_DIR, makeMockEl } = require("./helpers.cjs");
 
 registerHooks({
   resolve(specifier, ctx, next) {
-    if (specifier === "obsidian") return { shortCircuit: true, url: "data:text/javascript,export default {};" };
+    if (specifier === "obsidian") {
+      return {
+        shortCircuit: true,
+        url: "data:text/javascript,export class Notice {} export class Modal {} export class Menu {} export function setIcon() {} export default {};",
+      };
+    }
     return next(specifier, ctx);
   },
 });
@@ -21,6 +27,13 @@ registerHooks({
     cycle25d,
     overviewAnalysis,
     timelineUi,
+    timelineCtrlUi,
+    searchToolbarUi,
+    panelUi,
+    searchQueryMod,
+    searchDistMod,
+    cycleDualTrackMod,
+    hysteresisMod,
     deckProjMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
@@ -31,6 +44,13 @@ registerHooks({
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-analysis.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/timeline-range-controller.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/overview-search-toolbar.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/panel.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-search-query.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-search-distribution.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-dual-track.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-range-hysteresis.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/deck-projects.js")).href),
   ]);
 
@@ -800,9 +820,9 @@ registerHooks({
     assert.equal(cycle25d.pickCycleGround(0, 0, weekMesh), null);
   }
 
-  // 22. Streamgraph cache v5 extraction, model name normalization, 4 facets, 3 baselines, and hit-testing
+  // 22. Streamgraph cache v9 extraction, model name normalization, 4 facets, 3 baselines, and hit-testing
   {
-    assert.equal(overview.OVERVIEW_CACHE_VERSION, 8);
+    assert.equal(overview.OVERVIEW_CACHE_VERSION, 9);
     const r0 = overview.extractOverviewDay({
       dateStr: "2026-12-01",
       dayKey: "2026-12-01",
@@ -1185,5 +1205,516 @@ registerHooks({
     assert.equal(standaloneModel.days[0].aiTasks[0].p, "stray-dir");
   }
 
-  console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, analytics, and streamgraph verified");
+  // 24. Feature 1: Live Search-as-Distribution (zero-lookbehind query parser, 400d mask, readout, Streamgraph keys & toolbar)
+  {
+    assert.deepEqual(searchQueryMod.extractLabelTags("修复 #复盘 和 (#dev/core) 忽略 a#b #BUG"), ["复盘", "dev/core", "bug"]);
+    const emptyQ = searchQueryMod.parseOverviewSearchQuery("   ");
+    assert.equal(emptyQ.active, false);
+    assert.deepEqual(emptyQ.terms, []);
+
+    const q = searchQueryMod.parseOverviewSearchQuery('#复盘 proj:"Spiral Core" @codex title:"代码 审查" extra');
+    assert.equal(q.active, true);
+    assert.deepEqual(
+      q.terms.map((t) => [t.field, t.value]),
+      [
+        ["tag", "复盘"],
+        ["project", "spiral core"],
+        ["agent", "codex"],
+        ["title", "代码 审查"],
+        ["any", "extra"],
+      ],
+    );
+
+    const d0Raw = overview.extractOverviewDay({
+      dateStr: "2026-12-01",
+      dayKey: "2026-12-01",
+      has: true,
+      content: [
+        "- **09:00** 晨间记录",
+        "- DONE 10:00-11:00 [#A] 架构评审 #复盘",
+        "- DONE 14:00 随手完成 #复盘",
+        "- TODO 后续优化 #backlog",
+      ].join("\n"),
+      cfg,
+      pomoDone: [{ minutes: 25 }, { minutes: 25 }],
+      pomoInterrupted: [{ elapsed: 5 }],
+      aiDay: {
+        sessions: 2,
+        wall: 90,
+        segs: [[600, 690]],
+        by: { claude: { wall: 60 }, codex: { wall: 30 } },
+        models: { "claude-opus-4-5": 100000 },
+        list: [
+          { sid: "s1", agent: "claude", title: "Fix parser", dir: "Alpha", segs: [[600, 660]] },
+          { sid: "s2", agent: "codex", title: "Add unit tests", dir: "Alpha", segs: [[660, 690]] },
+        ],
+      },
+    });
+    assert.equal(d0Raw.logN, 1, "extractOverviewDay counts kind === 'log' entries");
+    assert.equal(d0Raw.pomoN, 3, "extractOverviewDay sums completed + interrupted pomodoros");
+    assert.equal(d0Raw.aiSegs.length, 2, "extractOverviewDay preserves per-(proj, agent, title) aiSegs");
+
+    // Pre-v9 legacy raw day lacking aiSegs / logN / pomoN falls back gracefully
+    const legacyV8Day = {
+      date: "2026-12-08",
+      dayKey: "2026-12-08",
+      has: true,
+      segs: [{ a: 600, b: 630, k: "plan", l: "周会 #复盘" }],
+      pts: [],
+      ai: [[660, 720]],
+      aiProj: [{ a: 660, b: 720, p: "Beta" }],
+      aiSessions: 1,
+      aiModels: { "gpt-5": 50000 },
+      aiAgents: { codex: 60 },
+      mainTotal: 0,
+      mainDone: 0,
+      main: [],
+      open: [],
+      est: [],
+    };
+    const searchModel = overview.buildOverviewModel([d0Raw, legacyV8Day], cfg);
+    assert.equal(searchModel.days[1].logN, 0);
+    assert.equal(searchModel.days[1].pomoN, 0);
+    assert.deepEqual(searchModel.days[1].aiSegs, []);
+
+    // Tag search spans both days, counts unioned seg + 15m point-only, and computes ISO peakWeek
+    const tagRes = searchDistMod.evaluateOverviewSearch(searchModel.days, "#复盘", { rangeStart: 0, rangeEnd: 1 });
+    assert.equal(tagRes.active, true);
+    assert.deepEqual([...tagRes.dayMatchedMask], [1, 1]);
+    assert.equal(tagRes.matchedDays, 2);
+    assert.equal(tagRes.totalMatchedMin, 60 + 15 + 30);
+    assert.equal(tagRes.peakWeek?.weekKey, "2026-W49");
+    assert.equal(tagRes.peakWeek?.label, "W49");
+    assert.equal(searchDistMod.getDaySearchMatch(tagRes, 0)?.segMask[0], 1);
+    assert.equal(searchDistMod.getDaySearchMatch(tagRes, 0)?.ptMask[1], 1);
+
+    // Per-agent search via aiSegs attributes strictly Codex's 30m (not Claude's 60m) on day 0, plus v8 fallback on day 1
+    const codexRes = searchDistMod.evaluateOverviewSearch(searchModel.days, "agent:codex", { rangeStart: 0, rangeEnd: 1 });
+    assert.equal(codexRes.matchedDays, 2);
+    assert.equal(searchDistMod.getDaySearchMatch(codexRes, 0)?.matchedMin, 30);
+    assert.equal(searchDistMod.getDaySearchMatch(codexRes, 1)?.matchedMin, 60);
+
+    // Streamgraph resolveStreamMatchedKeys across projects, agents, models, energy
+    const projSeries = overviewStream.extractStreamSeries(searchModel.days, "projects").series;
+    const projMatch = searchDistMod.resolveStreamMatchedKeys(codexRes, "projects", projSeries, searchModel.days);
+    assert.equal(projMatch.matchedKeys.has("Alpha"), true);
+    assert.equal(projMatch.matchedKeys.has("Beta"), true);
+    assert.deepEqual([...projMatch.matchedDayMask], [1, 1]);
+
+    const agentSeries = overviewStream.extractStreamSeries(searchModel.days, "agents").series;
+    const agentMatch = searchDistMod.resolveStreamMatchedKeys(codexRes, "agents", agentSeries, searchModel.days);
+    assert.equal(agentMatch.matchedKeys.has("codex"), true);
+    assert.equal(agentMatch.matchedKeys.has("claude"), false);
+
+    const modelRes = searchDistMod.evaluateOverviewSearch(searchModel.days, "opus", { rangeStart: 0, rangeEnd: 1 });
+    const modelSeries = overviewStream.extractStreamSeries(searchModel.days, "models").series;
+    const modelMatch = searchDistMod.resolveStreamMatchedKeys(modelRes, "models", modelSeries, searchModel.days);
+    assert.equal(modelMatch.matchedKeys.has("Opus 4.5"), true);
+    assert.equal(modelMatch.matchedKeys.has("GPT-5"), false);
+
+    const energySeries = overviewStream.extractStreamSeries(searchModel.days, "energy").series;
+    const energyMatch = searchDistMod.resolveStreamMatchedKeys(tagRes, "energy", energySeries, searchModel.days);
+    assert.equal(energyMatch.matchedKeys.has("main"), true);
+    assert.equal(energyMatch.matchedKeys.has("plan"), true);
+    assert.equal(energyMatch.matchedKeys.has("ai"), false);
+
+    // Zero-match readout + search toolbar debouncing & Escape clearing
+    const zeroRes = searchDistMod.evaluateOverviewSearch(searchModel.days, "nonexistent_token_xyz");
+    assert.equal(zeroRes.matchedDays, 0);
+
+    const makeToolbarEl = (tag = "div", opts = {}) => {
+      const el = makeMockEl(tag, opts);
+      const listeners = new Map();
+      el.addEventListener = (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      };
+      el.dispatch = (type, ev = {}) => {
+        for (const fn of listeners.get(type) || []) fn({ preventDefault() {}, stopPropagation() {}, ...ev });
+      };
+      el.blur = () => { el._blurred = true; };
+      el.focus = () => { el._focused = true; };
+      el.createDiv = (o = {}) => el.createEl("div", o);
+      el.createSpan = (o = {}) => el.createEl("span", o);
+      el.createEl = (t, o = {}) => {
+        const c = makeToolbarEl(t, o);
+        el.children.push(c);
+        return c;
+      };
+      return el;
+    };
+    const barHost = makeToolbarEl("div");
+    const tbState = { searchQuery: "" };
+    const ac = new AbortController();
+    let fastCalls = 0;
+    let meshCalls = 0;
+    const tb = searchToolbarUi.mountOverviewSearchToolbar({
+      parent: barHost,
+      state: tbState,
+      signal: ac.signal,
+      debounceMs: 15,
+      onFastUpdate: () => { fastCalls++; },
+      onMeshUpdate: () => { meshCalls++; },
+    });
+    assert.equal(tb.field.hasClass("naut-ov-search-field"), true, "input + clear button live inside .naut-ov-search-field");
+    assert.equal(tb.field.children.includes(tb.input), true);
+    assert.equal(tb.field.children.includes(tb.clearBtn), true);
+    assert.equal(tb.el.children.includes(tb.field), true);
+    assert.equal(tb.el.children.includes(tb.readoutEl), true);
+    tb.input.value = "#复盘";
+    tb.input.dispatch("input");
+    assert.equal(tbState.searchQuery, "#复盘");
+    assert.equal(fastCalls, 1);
+    assert.equal(meshCalls, 0, "2.5D mesh update is debounced");
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(meshCalls, 1, "debounced 2.5D mesh update fires after delay");
+    tb.syncReadout(zeroRes);
+    assert.equal(tb.readoutEl.textContent, "命中 0 天 · 0m");
+    assert.equal(tb.readoutEl.classList.contains("is-zero"), true);
+    tb.syncReadout(tagRes);
+    assert.equal(tb.readoutEl.classList.contains("is-hidden"), false);
+    assert.equal(tb.readoutEl.classList.contains("is-zero"), false);
+    assert.match(tb.readoutEl.textContent, /命中 2 天.*W49/);
+    tb.input.dispatch("keydown", { key: "Escape" });
+    assert.equal(tbState.searchQuery, "");
+    assert.equal(tb.input.value, "");
+    assert.equal(meshCalls, 2, "Escape clear flushes mesh update immediately");
+    tb.input.dispatch("keydown", { key: "Escape" });
+    assert.equal(tb.input._blurred, true, "second Escape blurs empty search input");
+    ac.abort();
+
+    // Steady-state layout regression: mountOverviewPanel isolates search + readout in .naut-ov-querybar so .naut-ov-bar range controls never shift
+    const makePanelEl = (tag = "div", opts = {}, ownerDocument = null) => {
+      const el = makeMockEl(tag, opts);
+      el.ownerDocument = ownerDocument;
+      el.clientWidth = 960;
+      el.clientHeight = 640;
+      el.isConnected = true;
+      el.dataset = {};
+      el.value = "";
+      const listeners = new Map();
+      el.addEventListener = (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      };
+      el.removeEventListener = () => {};
+      el.dispatch = (type, ev = {}) => {
+        for (const fn of listeners.get(type) || []) fn({ preventDefault() {}, stopPropagation() {}, ...ev });
+      };
+      el.replaceChildren = () => { el.children = []; };
+      el.remove = () => {};
+      el.focus = () => {};
+      el.blur = () => {};
+      el.select = () => {};
+      el.getContext = () => null;
+      el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 114 });
+      el.querySelector = () => null;
+      el.querySelectorAll = () => [];
+      el.createDiv = (o = {}) => el.createEl("div", o);
+      el.createSpan = (o = {}) => el.createEl("span", o);
+      el.createEl = (t, o = {}) => {
+        const c = makePanelEl(t, o, el.ownerDocument);
+        el.children.push(c);
+        return c;
+      };
+      return el;
+    };
+    const panelDoc = {
+      defaultView: {
+        devicePixelRatio: 1,
+        requestAnimationFrame: (cb) => { cb(); return 1; },
+        cancelAnimationFrame: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      createElement: (t) => makePanelEl(t, {}, panelDoc),
+      createElementNS: (_ns, t) => makePanelEl(t, {}, panelDoc),
+      createTextNode: (txt) => ({ nodeType: 3, text: String(txt ?? ""), textContent: String(txt ?? "") }),
+    };
+    panelDoc.body = makePanelEl("body", {}, panelDoc);
+    const panelHost = makePanelEl("div", {}, panelDoc);
+    const walkEls = (node, pred, out = []) => {
+      if (!node || typeof node !== "object") return out;
+      if (pred(node)) out.push(node);
+      for (const ch of node.children || []) walkEls(ch, pred, out);
+      return out;
+    };
+    const panelCtrl = panelUi.mountOverviewPanel(panelHost, {
+      settings: cfg,
+      today: () => ({ format: () => "2026-12-08" }),
+      checkProScope: () => ({ allowed: true }),
+      loadOverviewMeta: async () => ({}),
+      loadOverview: async () => ({ model: searchModel, loadedDays: 2, totalDays: 2, done: true }),
+    }, {
+      initialView: "dial",
+      initialModelRes: { model: searchModel, meta: {}, loadedDays: 2, totalDays: 2, loadingMore: false },
+    });
+    const ovRoot = panelHost.children.find((c) => c.hasClass?.("naut-ov-root"));
+    const ovBar = ovRoot?.children.find((c) => c.hasClass?.("naut-ov-bar"));
+    const ovQueryBar = ovRoot?.children.find((c) => c.hasClass?.("naut-ov-querybar"));
+    const ovTlWrap = ovRoot?.children.find((c) => c.hasClass?.("naut-ov-tl-wrap"));
+    assert.ok(ovBar && ovQueryBar && ovTlWrap, "mountOverviewPanel renders .naut-ov-bar, .naut-ov-querybar, and .naut-ov-tl-wrap");
+    assert.ok(
+      ovRoot.children.indexOf(ovBar) < ovRoot.children.indexOf(ovQueryBar)
+        && ovRoot.children.indexOf(ovQueryBar) < ovRoot.children.indexOf(ovTlWrap),
+      ".naut-ov-querybar sits directly between .naut-ov-bar and .naut-ov-tl-wrap",
+    );
+    assert.equal(walkEls(ovBar, (n) => n.hasClass?.("naut-ov-search") || n.hasClass?.("naut-ov-search-readout")).length, 0, "primary .naut-ov-bar excludes search box and dynamic readout");
+    const barButtons = walkEls(ovBar, (n) => n.tag === "button").map((b) => b.textContent);
+    assert.ok(barButtons.includes("7天") && barButtons.includes("30天") && barButtons.includes("自定义"), "range controls stay anchored inside .naut-ov-bar");
+    const qInput = walkEls(ovQueryBar, (n) => n.hasClass?.("naut-ov-search-input"))[0];
+    const qReadout = walkEls(ovQueryBar, (n) => n.hasClass?.("naut-ov-search-readout"))[0];
+    const qRangeLbl = walkEls(ovQueryBar, (n) => n.hasClass?.("naut-ov-range-lbl"))[0];
+    assert.ok(qInput && qReadout && qRangeLbl, ".naut-ov-querybar hosts search input, readout, and range label");
+    assert.equal(qReadout.hasClass("is-hidden"), true, "search readout starts hidden");
+    const barSnapshotBefore = ovBar.children.map((c) => c.cls);
+    qInput.value = "#复盘";
+    qInput.dispatch("input");
+    assert.equal(qReadout.hasClass("is-hidden"), false, "typing activates readout inside .naut-ov-querybar");
+    assert.match(qReadout.textContent, /命中 2 天.*W49/);
+    assert.deepEqual(ovBar.children.map((c) => c.cls), barSnapshotBefore, ".naut-ov-bar remains untouched when readout activates");
+    qInput.dispatch("keydown", { key: "Escape" });
+    assert.equal(qReadout.hasClass("is-hidden"), true, "Escape hides readout again");
+    assert.deepEqual(ovBar.children.map((c) => c.cls), barSnapshotBefore, ".naut-ov-bar remains untouched when readout clears");
+    panelCtrl.destroy();
+
+    const shellCss = fs.readFileSync(path.join(ROOT_DIR, "src/styles/views/overview-shell.css"), "utf8");
+    assert.match(shellCss, /\.naut-ov-querybar\s*\{[^}]*display:\s*flex/, "overview-shell.css styles .naut-ov-querybar as flex row");
+    assert.match(shellCss, /\.naut-ov-search-field\s*\{[^}]*position:\s*relative/, "overview-shell.css isolates search input + clear button in relative field");
+    assert.match(shellCss, /\.naut-ov-search-field\s+button\.naut-ov-search-clear\s*\{[^}]*position:\s*absolute/, "clear button is absolutely positioned inside field without negative margin reflow");
+    assert.equal(shellCss.includes("!important"), false, "overview-shell.css keeps zero !important");
+  }
+
+  // 25. Feature 2: Cycle Dual-Track invariants (CYCLE_INNER_TICK_CORRIDOR safety floor + 45d pomo preservation + 2.5D innerTicks)
+  {
+    const C = cycleDualTrackMod.CYCLE_INNER_TICK_CORRIDOR;
+    assert.ok(C.maxOff > C.safetyFloorOff, "max inner tick offset (-27) stays strictly inside safety floor (-28)");
+    assert.ok(C.safetyFloorOff > C.turn2LabelTopOff, "safety floor (-28) clears Turn 2 outer labels (-32)");
+    assert.equal(cycleDualTrackMod.mergePreservedPomoCount(0, 4, false, false), 4, "preserves cached pomoN after 45d prune");
+    assert.equal(cycleDualTrackMod.mergePreservedPomoCount(0, 4, true, false), 0, "respects live empty entry while still within 45d");
+    assert.equal(cycleDualTrackMod.mergePreservedPomoCount(2, 4, true, true), 2, "today always uses live pomoN");
+    assert.equal(cycleDualTrackMod.resolvePomoSnapshotKey(0, "3", false), "3", "pomo snapshot preserves key after prune");
+
+    const fLow = cycleDualTrackMod.computeCycleDayEventFreq({ date: "2026-12-01", logN: 1, aiSessions: 0, pomoN: 0 }, null);
+    const fMid = cycleDualTrackMod.computeCycleDayEventFreq({ date: "2026-12-02", logN: 2, aiSessions: 3, pomoN: 2 }, { notes: { "2026-12-02": "good" } });
+    const fHigh = cycleDualTrackMod.computeCycleDayEventFreq({ date: "2026-12-03", logN: 20, aiSessions: 50, pomoN: 30 }, null);
+    assert.equal(fMid.total, 8);
+    assert.ok(fLow.logVal < fMid.logVal && fMid.logVal < fHigh.logVal, "event frequency logVal is strictly monotonic");
+
+    for (const [cycle, len] of [["month", 31], ["quarter", 92], ["year", 366]]) {
+      const slots = Array.from({ length: len }, (_, k) => ({
+        k,
+        dom: (k % 28) + 1,
+        month: (Math.floor(k / 30) % 12) + 1,
+        wd: k % 7,
+        d: {
+          i: k,
+          date: `2026-${String((Math.floor(k / 30) % 12) + 1).padStart(2, "0")}-${String((k % 28) + 1).padStart(2, "0")}`,
+          has: true,
+          vol: 90,
+          humanMin: 90,
+          aiMin: 30,
+          doneN: 1,
+          mainDone: k % 5 === 0 ? 1 : 0,
+          segs: [{ a: 540, b: 630, k: "plan", l: k === 0 ? "target" : "other" }],
+          pts: [],
+          ai: [],
+          aiProj: [],
+          aiTasks: [],
+          aiPts: [],
+          logN: k === 0 ? 5000 : (k % 3),
+          aiSessions: k % 4,
+          pomoN: k % 2,
+        },
+      }));
+      const period = { cycle, len, slots, missingSpans: [], title: cycle, sub: "2026", startStr: "2026-01-01", endStr: "2026-12-31" };
+      const dt2d = cycleDualTrackMod.buildCycleDualTrackTicks(period, { center: 320 });
+      const dt25d = cycleDualTrackMod.buildCycleDualTrackTicks(period, { center: 0 });
+      assert.ok(dt2d.ticks.length > 0 && dt2d.ticks.length === dt25d.ticks.length);
+
+      const perSlotCount = new Map();
+      for (const tk of dt25d.ticks) {
+        assert.ok(Number.isFinite(tk.x1) && Number.isFinite(tk.y1) && Number.isFinite(tk.x2) && Number.isFinite(tk.y2));
+        assert.equal(tk.off1, C.rimOff);
+        assert.ok(tk.off2 >= C.maxOff && tk.off2 > C.safetyFloorOff, `${cycle}: tick off2=${tk.off2} violates safety corridor`);
+        perSlotCount.set(tk.slotK, (perSlotCount.get(tk.slotK) || 0) + 1);
+      }
+      if (cycle === "month") {
+        assert.ok([...perSlotCount.values()].some((c) => c >= 2), "month emits multi-channel micro-ticks when >1 channel active");
+      } else {
+        assert.ok([...perSlotCount.values()].every((c) => c <= 1), `${cycle} emits at most 1 tick per day to avoid aliasing`);
+      }
+
+      const sr = searchDistMod.evaluateOverviewSearch(slots.map((s) => s.d), "target", { cycleSlots: slots });
+      const mesh = cycle25d.buildCycleReliefMesh(period, { showAi: true, searchResult: sr });
+      assert.equal(mesh.innerTicks.length, dt25d.ticks.length);
+      assert.ok(mesh.runs.some((r) => r.dayIdx === 0 && !r.dimmed), "matched day run is not dimmed");
+      assert.ok(mesh.runs.some((r) => r.dayIdx > 0 && r.dimmed), "unmatched day run is dimmed");
+      assert.ok(mesh.innerTicks.some((tk) => tk.dayIdx === 0 && !tk.dimmed));
+      assert.ok(mesh.innerTicks.some((tk) => tk.dayIdx > 0 && tk.dimmed));
+    }
+  }
+
+  // 26. Feature 3: Range Hysteresis math + Timeline pointer state machine (full Overview vs compact ReviewView)
+  {
+    assert.equal(hysteresisMod.computeHysteresisMargin(1), 0);
+    assert.equal(hysteresisMod.computeHysteresisMargin(3), 0);
+    assert.equal(hysteresisMod.computeHysteresisMargin(7), 1);
+    assert.equal(hysteresisMod.computeHysteresisMargin(14), 2);
+    assert.equal(hysteresisMod.computeHysteresisMargin(30), 5);
+    assert.equal(hysteresisMod.computeHysteresisMargin(60), 9);
+    assert.equal(hysteresisMod.computeHysteresisMargin(90), 14);
+    for (let n = 1; n <= 400; n++) {
+      assert.ok(2 * hysteresisMod.computeHysteresisMargin(n) < n, `deadband non-empty for N=${n}`);
+    }
+
+    // Deadband keeps [r0, end] anchored
+    const stay = hysteresisMod.resolveHysteresisFocus({ nextFocus: 85, prevFocus: 84, end: 99, N: 30, totalDays: 120 });
+    assert.deepEqual(stay, { focus: 85, r0: 70, end: 99, N: 30, rangeMoved: false });
+
+    // Entering right cushion pushes gently by margin=5
+    const pushR = hysteresisMod.resolveHysteresisFocus({ nextFocus: 96, prevFocus: 94, end: 99, N: 30, totalDays: 120 });
+    assert.deepEqual(pushR, { focus: 96, r0: 72, end: 101, N: 30, rangeMoved: true });
+
+    // Reversing left inside the new window does NOT snap back
+    const revL = hysteresisMod.resolveHysteresisFocus({ nextFocus: 95, prevFocus: 96, end: 101, N: 30, totalDays: 120 });
+    assert.deepEqual(revL, { focus: 95, r0: 72, end: 101, N: 30, rangeMoved: false });
+
+    // Entering left cushion pushes left gently
+    const pushL = hysteresisMod.resolveHysteresisFocus({ nextFocus: 74, prevFocus: 77, end: 101, N: 30, totalDays: 120 });
+    assert.deepEqual(pushL, { focus: 74, r0: 69, end: 98, N: 30, rangeMoved: true });
+
+    // Rigid window slide preserves N and focusOffset and clamps cleanly
+    const slRight = hysteresisMod.slideWindowByDelta({ startR0: 70, N: 30, deltaDays: 10, focusOffset: 12, totalDays: 120 });
+    assert.deepEqual(slRight, { a: 80, b: 109, focus: 92, N: 30 });
+    const slClamp = hysteresisMod.slideWindowByDelta({ startR0: 70, N: 30, deltaDays: 999, focusOffset: 12, totalDays: 120 });
+    assert.deepEqual(slClamp, { a: 90, b: 119, focus: 102, N: 30 });
+
+    // Pointer controller: full Overview slide-win / click-inside / focus-thumb vs compact ReviewView
+    const makeSvgStub = () => {
+      const listeners = new Map();
+      const cls = new Set();
+      return {
+        classList: {
+          add: (...xs) => xs.forEach((x) => cls.add(x)),
+          remove: (...xs) => xs.forEach((x) => cls.delete(x)),
+          contains: (x) => cls.has(x),
+        },
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 114 }),
+        setPointerCapture() {},
+        addEventListener(type, fn) {
+          if (!listeners.has(type)) listeners.set(type, []);
+          listeners.get(type).push(fn);
+        },
+        dispatch(type, ev = {}) {
+          for (const fn of listeners.get(type) || []) fn({ button: 0, pointerId: 1, preventDefault() {}, ...ev });
+        },
+      };
+    };
+    const targetWith = (attrMap = {}) => ({
+      dataset: attrMap,
+      closest(sel) {
+        if (sel === '[data-win-drag="body"]' && attrMap.winDrag === "body") return this;
+        if (sel === "[data-focus-drag]" && attrMap.focusDrag) return this;
+        if (sel === "[data-resize]" && attrMap.resize) return this;
+        return null;
+      },
+    });
+    const days100 = Array.from({ length: 100 }, (_, i) => ({ i, date: `2026-01-${String((i % 28) + 1).padStart(2, "0")}`, wd: i % 7, vol: 60, humanMin: 60, aiMin: 0, doneN: 1, has: true }));
+    const tlState = { model: { days: days100 }, end: 79, N: 30, focus: 65 };
+    const svgFull = makeSvgStub();
+    const events = [];
+    timelineUi.bindTimelineInteractions(svgFull, tlState, {
+      onSlideWindow: (res, opts) => events.push(["slide", res.a, res.b, res.focus, opts.live]),
+      onCommitWindow: (res) => events.push(["commitWin", res.a, res.b, res.focus]),
+      onScrubFocus: (i, opts) => events.push(["scrub", i, opts.live]),
+      onPickDay: (i, opts) => events.push(["pick", i, Boolean(opts?.live), Boolean(opts?.fromWindowClick)]),
+      onCommitPick: (i) => events.push(["commitPick", i]),
+      onResizeRange: (a, b) => events.push(["resize", a, b]),
+      onCommitRange: (a, b) => events.push(["commitRange", a, b]),
+    });
+
+    // Drag window body by +10 days -> rigid slide preserving N=30 & focusOffset=15
+    const winTarget = targetWith({ winDrag: "body" });
+    svgFull.dispatch("pointerdown", { target: winTarget, clientX: 60, clientY: 40 });
+    assert.equal(svgFull.classList.contains("is-sliding"), true);
+    svgFull.dispatch("pointermove", { target: winTarget, clientX: 70, clientY: 40 });
+    svgFull.dispatch("pointerup", { target: winTarget, clientX: 70, clientY: 40 });
+    assert.equal(svgFull.classList.contains("is-sliding"), false);
+    assert.deepEqual(events[0], ["slide", 60, 89, 75, true]);
+    assert.deepEqual(events[1], ["commitWin", 60, 89, 75]);
+
+    // Click inside window body without moving -> hysteresis pick only (no redundant commitPick)
+    events.length = 0;
+    svgFull.dispatch("pointerdown", { target: winTarget, clientX: 62, clientY: 40 });
+    svgFull.dispatch("pointerup", { target: winTarget, clientX: 62, clientY: 40 });
+    assert.deepEqual(events, [["pick", 62, false, true]]);
+
+    // Drag focus thumb -> emits scrub-focus & commitPick
+    events.length = 0;
+    const focusTarget = targetWith({ focusDrag: "1" });
+    svgFull.dispatch("pointerdown", { target: focusTarget, clientX: 65, clientY: 18 });
+    svgFull.dispatch("pointermove", { target: focusTarget, clientX: 72, clientY: 18 });
+    svgFull.dispatch("pointerup", { target: focusTarget, clientX: 72, clientY: 18 });
+    assert.deepEqual(events, [["scrub", 65, true], ["scrub", 72, true], ["commitPick", 72]]);
+
+    // Compact ReviewView (no onSlideWindow/onScrubFocus) keeps original slide/commitPick behavior
+    const svgCompact = makeSvgStub();
+    const compactEvs = [];
+    timelineUi.bindTimelineInteractions(svgCompact, tlState, {
+      onPickDay: (i, opts) => compactEvs.push(["pick", i, opts.live]),
+      onCommitPick: (i) => compactEvs.push(["commitPick", i]),
+    });
+    svgCompact.dispatch("pointerdown", { target: winTarget, clientX: 60, clientY: 20 });
+    svgCompact.dispatch("pointermove", { target: winTarget, clientX: 68, clientY: 20 });
+    svgCompact.dispatch("pointerup", { target: winTarget, clientX: 68, clientY: 20 });
+    assert.deepEqual(compactEvs, [["pick", 60, true], ["pick", 68, true], ["commitPick", 68]]);
+
+    // Render scheduler coalesces live frames onto 1 rAF and preserves rangeMoved=true across batch
+    const rafQueue = [];
+    const schedLog = [];
+    const sched = timelineCtrlUi.createOverviewRenderScheduler({
+      win: {
+        requestAnimationFrame: (cb) => { rafQueue.push(cb); return rafQueue.length; },
+        cancelAnimationFrame: () => {},
+      },
+      onLiveFrame: (p) => schedLog.push(["live", p.rangeMoved]),
+      onCommitFrame: () => schedLog.push(["commit"]),
+    });
+    sched.scheduleLive({ rangeMoved: false });
+    sched.scheduleLive({ rangeMoved: true });
+    sched.scheduleLive({ rangeMoved: false });
+    assert.equal(rafQueue.length, 1, "multiple live moves coalesce into 1 rAF");
+    rafQueue.shift()();
+    assert.deepEqual(schedLog, [["live", true]]);
+    sched.commit();
+    assert.deepEqual(schedLog, [["live", true], ["commit"]]);
+
+    // entry-core pure-JSON round-trip for searchResult across downstream consumers
+    const entryCore = await import(pathToFileURL(path.join(ROOT_DIR, "src/entry-core.js")).href);
+    const jsonDays = [
+      {
+        i: 0, date: "2026-12-01", wd: 1, has: true, vol: 60, humanMin: 60, aiMin: 30, doneN: 1,
+        segs: [{ a: 540, b: 600, k: "plan", l: "部署 #复盘" }],
+        pts: [], ai: [[600, 630]], aiProj: [{ a: 600, b: 630, p: "nautilus-spiral" }],
+        aiSegs: [{ a: 600, b: 630, p: "nautilus-spiral", ag: "codex", t: "部署 #复盘" }],
+        aiTasks: [], aiPts: [], aiAgents: { codex: 30 }, aiModels: { "gemini-2.5-pro": 1200 }, logN: 2, aiSessions: 1, pomoN: 1,
+      },
+    ];
+    const jsonSr = JSON.parse(JSON.stringify(entryCore.evaluateOverviewSearch(jsonDays, "#复盘")));
+    assert.equal(entryCore.getDaySearchMatch(jsonSr, 0)?.matched, true, "entry-core getDaySearchMatch accepts JSON searchResult");
+    const modelSr = JSON.parse(JSON.stringify(entryCore.evaluateOverviewSearch(jsonDays, "gemini")));
+    const modelMatch = entryCore.getDaySearchMatch(modelSr, 0);
+    assert.equal(modelMatch?.matched, true, "entry-core getDaySearchMatch preserves model-only day match");
+    assert.deepEqual(modelMatch?.matchedModels, ["gemini-2.5-pro"]);
+    const jsonStream = entryCore.resolveStreamMatchedKeys(jsonSr, "projects", [{ key: "nautilus-spiral", label: "nautilus-spiral", raw: [30] }], jsonDays);
+    assert.deepEqual(jsonStream.matchedKeys, ["nautilus-spiral"]);
+    const jsonTicks = entryCore.buildCycleDualTrackTicks({ cycle: "month", len: 31, slots: [{ k: 0, dom: 1, month: 12, wd: 1, d: jsonDays[0] }] }, { searchResult: jsonSr });
+    assert.ok(jsonTicks.ticks.length >= 1 && jsonTicks.ticks.every((tk) => tk.dimmed === false));
+  }
+
+  console.log("PASS unit-overview: cutoff, substep dedup, vol, 30m boundary, window union, rollover, cycle periods, typical day, custom range, analytics, streamgraph, live search, cycle dual-track, and hysteresis verified");
 })();

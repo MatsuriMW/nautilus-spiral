@@ -1,15 +1,18 @@
 import * as OB from "obsidian";
 import { PRO_SCOPES } from "../../core/license.js";
 import { t } from "../../i18n/index.js";
-import { computeWindowStats } from "../../core/overview.js";
+import { computeCyclePeriod, computeWindowStats } from "../../core/overview.js";
 import { anomaliesOf, computeCorrelations, computePhases, normalizeOverviewMeta } from "../../core/overview-analysis.js";
+import { resolveHysteresisFocus } from "../../core/overview-range-hysteresis.js";
+import { evaluateOverviewSearch } from "../../core/overview-search-distribution.js";
 import { assessOverviewDefaultView } from "../../core/review-maturity.js";
 import { mountOverviewDialExport } from "../export/chart-export.js";
 import { createFloatingTip, mountVisualThemeButton, svgEl } from "../dom-helpers.js";
 import { renderCompareView } from "./compare.js";
 import { bindCycleInteractions, renderCycle } from "./cycle.js";
-import { applyDialZoom, bindDialInteractions, renderDial } from "./dial.js";
+import { applyDialZoom, bindDialInteractions, renderDial, syncDial2dFocusOnly } from "./dial.js";
 import { createDial3dController } from "./dial-3d.js";
+import { mountOverviewSearchToolbar } from "./overview-search-toolbar.js";
 import { createDialPlayback } from "./playback.js";
 import { createOverviewStreamController } from "./stream.js";
 import {
@@ -28,7 +31,8 @@ import {
   renderSuggestionsCard,
 } from "./insights.js";
 import { renderFocusedDay, renderWindowCard } from "./inspector.js";
-import { bindTimelineInteractions, monthOfRange, mountRangeSelector, mountTimelineBox, renderTimeline } from "./timeline.js";
+import { bindTimelineInteractions, monthOfRange, mountRangeSelector, mountTimelineBox, renderTimeline, syncTimelineCursorOnly } from "./timeline.js";
+import { createOverviewRenderScheduler } from "./timeline-range-controller.js";
 
 /**
  * Mount the Multi-Day Overview workspace inside `container`.
@@ -85,6 +89,8 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     hl: null,
     hlLabel: "",
     hlRestore: null,
+    searchQuery: "",
+    searchResult: null,
     dayCollapsed: false,
     zoom: { k: 1, cx: 320, cy: 320 },
     loadingMore: false,
@@ -100,12 +106,8 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
   const showTip = tip.show;
   const hideTip = tip.hide;
 
-  // Toolbar
+  // Primary controls bar (decoupled from dynamic search readout width so range controls stay anchored)
   const bar = root.createDiv({ cls: "naut-ov-bar" });
-  const rangeLabel = bar.createSpan({ cls: "naut-ov-range-lbl" });
-  const loadBadge = bar.createSpan({ cls: "naut-ov-load-badge" });
-  bar.createSpan({ cls: "naut-ov-spacer" });
-
   const viewSeg = bar.createSpan({ cls: "naut-seg-ctrl" });
   const dialTabBtn = viewSeg.createEl("button", { text: t("overview.view_dial"), attr: { type: "button" } });
   const cycTabBtn = viewSeg.createEl("button", { text: t("overview.view_cycle"), attr: { type: "button" } });
@@ -114,6 +116,7 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
 
   const liteBtn = bar.createEl("button", { cls: "naut-ov-toggle", text: t("overview.expand_adv"), attr: { type: "button" } });
   const asideToggleBtn = bar.createEl("button", { cls: "naut-ov-toggle is-hidden", text: t("overview.day_aside_toggle"), attr: { type: "button" } });
+  bar.createSpan({ cls: "naut-ov-spacer" });
 
   const rangeSeg = bar.createSpan({ cls: "naut-seg-ctrl" });
   const rangeCtrl = mountRangeSelector(rangeSeg, {
@@ -130,6 +133,19 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
   const refreshBtn = bar.createEl("button", { cls: "naut-mini-btn", text: t("reviewView.refresh"), attr: { type: "button" } });
   const planBtn = bar.createEl("button", { cls: "naut-mini-btn", text: t("overview.copy_ai_plan"), attr: { type: "button", title: t("overview.copy_ai_plan_tip") } });
   planBtn.onclick = (ev) => { plugin.openAiPlanMenu?.(ev); };
+
+  // Query & active-range strip hugging the 400d timeline (steady row height; readout expands into open slack)
+  const queryBar = root.createDiv({ cls: "naut-ov-querybar" });
+  const searchToolbar = mountOverviewSearchToolbar({
+    parent: queryBar,
+    state,
+    signal,
+    onFastUpdate: () => renderSearchFast(),
+    onMeshUpdate: () => renderSearchMesh(),
+  });
+  queryBar.createSpan({ cls: "naut-ov-spacer" });
+  const loadBadge = queryBar.createSpan({ cls: "naut-ov-load-badge" });
+  const rangeLabel = queryBar.createSpan({ cls: "naut-ov-range-lbl" });
 
   // Timeline
   const tl = mountTimelineBox(root, {
@@ -171,7 +187,11 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     state,
     plugin,
     signal,
-    onPickDay: (i) => { state.macroAsideOpen = true; pickDay(i, true); },
+    onPickDay: (i) => {
+      const needAside = !state.macroAsideOpen;
+      state.macroAsideOpen = true;
+      pickDay(i, true, { forceFull: needAside });
+    },
     onToggleFull: () => { state.full = !state.full; renderAll(); },
   });
   const cmpWrap = stage.createDiv({ cls: "naut-ov-cmp-wrap" });
@@ -204,6 +224,120 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     state.anomalies = anomaliesOf(rDays, state.todayStr);
     state.correlations = computeCorrelations(days, state.meta.ratings);
   };
+
+  const evaluateCurrentSearch = () => {
+    const days = state.model?.days || [];
+    if (!days.length || !String(state.searchQuery || "").trim()) {
+      state.searchResult = null;
+      searchToolbar.syncReadout(null);
+      return null;
+    }
+    const r0 = Math.max(0, state.end - state.N + 1);
+    const cycleSlots = state.view === "cyc"
+      ? (computeCyclePeriod(days, state.model.dayIdxMap, state.focus, state.cycle)?.slots || null)
+      : null;
+    const catalog = plugin?.agentDeck?.()?.agentCatalog?.() || null;
+    state.searchResult = evaluateOverviewSearch(days, state.searchQuery, {
+      catalog,
+      rangeStart: r0,
+      rangeEnd: state.end,
+      cycleSlots,
+    });
+    searchToolbar.syncReadout(state.searchResult);
+    return state.searchResult;
+  };
+
+  const syncRangeHeader = (days) => {
+    const mon = monthOfRange(days, state.end, state.N);
+    rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
+    const r0 = Math.max(0, state.end - state.N + 1);
+    const rDays = days.slice(r0, state.end + 1);
+    if (!rDays.length) return { r0, rDays };
+    rangeLabel.setText(mon
+      ? t("overview.range_month_tpl", { v0: mon.slice(0, 4), v1: Number(mon.slice(5)), v2: rDays.length })
+      : t("overview.range_span_tpl", { v0: rDays[0].date, v1: rDays[rDays.length - 1].date, v2: rDays.length }));
+    return { r0, rDays };
+  };
+
+  const focusedDayCallbacks = {
+    onStepDay: (delta) => pickDay(state.focus + delta, true),
+    onToggleDayCollapse: () => { state.dayCollapsed = !state.dayCollapsed; renderAll(); },
+    onToggleDayExtra: (open) => { state.dayExtraOpen = Boolean(open); },
+    onSetRating: (dateStr, n) => {
+      if (n) state.meta.ratings[dateStr] = n;
+      else delete state.meta.ratings[dateStr];
+      persistMeta();
+      renderAll();
+    },
+    onSetNote: (dateStr, val) => {
+      if (val) state.meta.notes[dateStr] = val;
+      else delete state.meta.notes[dateStr];
+      persistMeta();
+      renderAll();
+    },
+  };
+
+  const renderSearchFast = () => {
+    const days = state.model?.days || [];
+    if (!days.length) return;
+    evaluateCurrentSearch();
+    renderTimeline(tlSvg, state, tl);
+    renderFocusedDay(dayCard, state, plugin, focusedDayCallbacks);
+    if (state.view === "stream") {
+      const r0 = Math.max(0, state.end - state.N + 1);
+      streamCtrl.render(days.slice(r0, state.end + 1), r0);
+    } else if (state.view === "cmp") {
+      renderAll();
+    } else if (!state.dial3d) {
+      dial3d.render(zoomLab);
+    }
+  };
+
+  const renderSearchMesh = () => {
+    const days = state.model?.days || [];
+    if (!days.length) return;
+    if ((state.view === "dial" || state.view === "cyc") && state.dial3d) {
+      dial3d.render(zoomLab);
+    }
+  };
+
+  const renderLiveFrame = ({ rangeMoved }) => {
+    const days = state.model?.days || [];
+    if (!days.length) return;
+    if (!rangeMoved) {
+      if (!syncTimelineCursorOnly(tlSvg, state, tl)) renderTimeline(tlSvg, state, tl);
+      if (state.view === "dial") {
+        if (state.dial3d) dial3d.scheduleDraw(false);
+        else if (!syncDial2dFocusOnly(dialSvg, state)) renderDial(dialSvg, state, zoomLab);
+      } else if (state.view === "cyc") {
+        if (state.dial3d) dial3d.scheduleDraw(false);
+        else renderCycle(cycSvg, state);
+      } else if (state.view === "stream") {
+        streamCtrl.drawOverlayOnly();
+      }
+      renderFocusedDay(dayCard, state, plugin, focusedDayCallbacks);
+      return;
+    }
+    if (state.searchQuery) evaluateCurrentSearch();
+    const { r0, rDays } = syncRangeHeader(days);
+    renderTimeline(tlSvg, state, tl);
+    if (state.view === "dial" || state.view === "cyc") {
+      dial3d.renderLive(zoomLab);
+    } else if (state.view === "stream") {
+      streamCtrl.render(rDays, r0);
+    }
+    renderFocusedDay(dayCard, state, plugin, focusedDayCallbacks);
+  };
+
+  const renderScheduler = createOverviewRenderScheduler({
+    win: doc.defaultView || globalThis,
+    signal,
+    onLiveFrame: renderLiveFrame,
+    onCommitFrame: () => {
+      dial3d.markDirty();
+      renderAll();
+    },
+  });
 
   const renderStatusState = () => {
     loadBadge.setText(state.loadingMore ? t("overview.loading_history_tpl", { v0: state.loadedDays, v1: state.totalDays }) : "");
@@ -245,6 +379,7 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     state.end = Math.max(0, Math.min(days.length - 1, state.end));
 
     recomputeAnalytics();
+    evaluateCurrentSearch();
 
     root.classList.toggle("is-lite", state.lite);
     liteBtn.classList.toggle("is-on", !state.lite);
@@ -254,8 +389,6 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     cycTabBtn.classList.toggle("is-on", state.view === "cyc");
     streamTabBtn.classList.toggle("is-on", state.view === "stream");
     cmpTabBtn.classList.toggle("is-on", state.view === "cmp");
-    const mon = monthOfRange(days, state.end, state.N);
-    rangeCtrl.sync({ n: state.N, isMonth: Boolean(mon), maxDays: Math.max(days.length, state.totalDays || 400) });
 
     const isMacro = state.view === "stream" || state.view === "cmp";
     asideToggleBtn.classList.toggle("is-hidden", !isMacro);
@@ -269,11 +402,7 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     streamWrap.style.display = state.view === "stream" ? "" : "none";
     cmpWrap.style.display = state.view === "cmp" ? "" : "none";
 
-    const r0 = Math.max(0, state.end - state.N + 1);
-    const rDays = days.slice(r0, state.end + 1);
-    rangeLabel.setText(mon
-      ? t("overview.range_month_tpl", { v0: mon.slice(0, 4), v1: Number(mon.slice(5)), v2: rDays.length })
-      : t("overview.range_span_tpl", { v0: rDays[0].date, v1: rDays[rDays.length - 1].date, v2: rDays.length }));
+    const { r0, rDays } = syncRangeHeader(days);
 
     renderStatusState();
     renderHighlightBar();
@@ -319,23 +448,7 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     }
     renderFiltersAndLegend(cyclePeriod);
 
-    renderFocusedDay(dayCard, state, plugin, {
-      onStepDay: (delta) => pickDay(state.focus + delta, true),
-      onToggleDayCollapse: () => { state.dayCollapsed = !state.dayCollapsed; renderAll(); },
-      onToggleDayExtra: (open) => { state.dayExtraOpen = Boolean(open); },
-      onSetRating: (dateStr, n) => {
-        if (n) state.meta.ratings[dateStr] = n;
-        else delete state.meta.ratings[dateStr];
-        persistMeta();
-        renderAll();
-      },
-      onSetNote: (dateStr, val) => {
-        if (val) state.meta.notes[dateStr] = val;
-        else delete state.meta.notes[dateStr];
-        persistMeta();
-        renderAll();
-      },
-    });
+    renderFocusedDay(dayCard, state, plugin, focusedDayCallbacks);
     renderWindowCard(winCard, state);
     renderCorrCard(corrCard, state, { onHighlight: applyHighlight });
     renderExpCard(expCard, state, {
@@ -398,17 +511,31 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
     });
   };
 
-  const pickDay = (idx, keepRangeIfInside = false) => {
+  const pickDay = (idx, _keepRangeIfInside = true, { live = false, forceFull = false } = {}) => {
     const days = state.model?.days || [];
     if (!days.length) return;
-    state.focus = Math.max(0, Math.min(days.length - 1, idx));
-    if (keepRangeIfInside) {
-      if (state.focus > state.end) state.end = state.focus;
-      if (state.focus < state.end - state.N + 1) state.end = state.focus + state.N - 1;
+    const prevFocus = state.focus;
+    const prevCycleStart = state.view === "cyc"
+      ? computeCyclePeriod(days, state.model?.dayIdxMap, prevFocus, state.cycle)?.startStr
+      : null;
+    const next = resolveHysteresisFocus({
+      nextFocus: idx,
+      prevFocus,
+      end: state.end,
+      N: state.N,
+      totalDays: days.length,
+    });
+    state.focus = next.focus;
+    state.end = next.end;
+    const cycleChanged = state.view === "cyc"
+      && prevCycleStart !== computeCyclePeriod(days, state.model?.dayIdxMap, state.focus, state.cycle)?.startStr;
+    if (live) {
+      renderScheduler.scheduleLive({ rangeMoved: next.rangeMoved || cycleChanged });
+    } else if (!next.rangeMoved && !cycleChanged && !forceFull && state.view !== "cmp") {
+      renderLiveFrame({ rangeMoved: false });
     } else {
-      state.end = state.focus;
+      renderAll();
     }
-    renderAll();
   };
 
   const zoomBy = (factor, at = null) => {
@@ -451,13 +578,36 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
   zFullBtn.onclick = () => { state.full = !state.full; renderAll(); };
 
   bindTimelineInteractions(tlSvg, state, {
-    onPickDay: (i) => { if (i !== state.focus || i !== state.end) pickDay(i, false); },
-    onResizeRange: (a, b) => {
+    onPickDay: (i, opts) => pickDay(i, true, { live: Boolean(opts?.live) }),
+    onScrubFocus: (i, opts) => pickDay(i, true, { live: Boolean(opts?.live) }),
+    onCommitPick: () => renderScheduler.commit(),
+    onSlideWindow: ({ a, b, focus }, opts) => {
+      state.end = b;
+      state.focus = focus;
+      state.N = Math.max(1, b - a + 1);
+      if (opts?.live) renderScheduler.scheduleLive({ rangeMoved: true });
+      else renderAll();
+    },
+    onCommitWindow: ({ a, b, focus }) => {
+      state.end = b;
+      state.focus = focus;
+      state.N = Math.max(1, b - a + 1);
+      renderScheduler.commit();
+    },
+    onResizeRange: (a, b, opts) => {
       state.end = b;
       state.focus = b;
       state.N = Math.max(1, b - a + 1);
       state.unit = state.N >= 90 ? "week" : "day";
-      renderAll();
+      if (opts?.live) renderScheduler.scheduleLive({ rangeMoved: true });
+      else renderAll();
+    },
+    onCommitRange: (a, b) => {
+      state.end = b;
+      state.focus = b;
+      state.N = Math.max(1, b - a + 1);
+      state.unit = state.N >= 90 ? "week" : "day";
+      renderScheduler.commit();
     },
     onSelectMonth: (ymKey) => {
       const days = state.model?.days || [];
@@ -589,7 +739,7 @@ export function mountOverviewPanel(container, plugin, opts = {}) {
   startLoad(false).catch((e) => console.error("[nautilus-spiral] overview load failed", e));
 
   return {
-    destroy() { dialPlayback.stop(); dial3d.destroy(); streamCtrl.destroy(); ac.abort(); tip.destroy(); },
+    destroy() { renderScheduler.cancel(); searchToolbar.destroy(); dialPlayback.stop(); dial3d.destroy(); streamCtrl.destroy(); ac.abort(); tip.destroy(); },
     refresh() { return startLoad(false); },
     repaint() { if (state.model) renderAll(); },
     getSelection() {

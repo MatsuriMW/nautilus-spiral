@@ -4,8 +4,9 @@ import { aiPick } from "../core/ai-core.js";
 import { fastHash } from "../core/cache-sig.js";
 import { crossDayRefCount } from "../core/deck-work.js";
 import { OVERVIEW_CACHE_VERSION, buildOverviewModel, extractOverviewDay } from "../core/overview.js";
+import { resolvePomoSnapshotKey } from "../core/cycle-dual-track.js";
 import { normalizeOverviewMeta } from "../core/overview-analysis.js";
-import { addDaysYmd, journalDayCutoff, normalize, resolveDayBounds } from "../core/time.js";
+import { addDaysYmd, fmtDate, journalDayCutoff, normalize, resolveDayBounds } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
 import { setHostTimeout } from "../host/capabilities.js";
 import { applyIosSidecarToOverviewMeta } from "../core/ios-state.js";
@@ -61,7 +62,34 @@ async function saveOverviewCache(plugin, cache, todayStr) {
   }
 }
 
-function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry = null) {
+function readPomoDayState(cfg, dayKey) {
+  const histMap = cfg?.pomodoroHistory && typeof cfg.pomodoroHistory === "object" ? cfg.pomodoroHistory : {};
+  const intMap = cfg?.pomodoroInterrupted && typeof cfg.pomodoroInterrupted === "object" ? cfg.pomodoroInterrupted : {};
+  const hasPomoEntry = Object.prototype.hasOwnProperty.call(histMap, dayKey)
+    || Object.prototype.hasOwnProperty.call(intMap, dayKey);
+  const pomoDone = Array.isArray(histMap[dayKey]) ? histMap[dayKey] : [];
+  const pomoInterrupted = Array.isArray(intMap[dayKey]) ? intMap[dayKey] : [];
+  return { pomoDone, pomoInterrupted, hasPomoEntry, freshPomoN: pomoDone.length + pomoInterrupted.length };
+}
+
+function collectVaultNoteCountsByDate(plugin) {
+  const counts = new Map();
+  const files = plugin?.app?.vault?.getMarkdownFiles?.();
+  if (!Array.isArray(files) || !files.length) return counts;
+  const folderRaw = String(plugin?.settings?.folder || "").trim().replace(/^\/+|\/+$/g, "");
+  const folderPrefix = folderRaw ? `${folderRaw}/` : "";
+  for (const f of files) {
+    const mtime = Number(f?.stat?.mtime);
+    if (!Number.isFinite(mtime) || mtime <= 0) continue;
+    const p = String(f?.path || "");
+    if (folderPrefix && p.startsWith(folderPrefix)) continue;
+    const ymd = fmtDate(new Date(mtime), "YYYY-MM-DD");
+    counts.set(ymd, (counts.get(ymd) || 0) + 1);
+  }
+  return counts;
+}
+
+function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry = null, prevSnap = null) {
   const mtime = has ? (Number(file?.stat?.mtime) || 0) : 0;
   const rawWork = (cfg.workLog || {})[dayKey];
   const workSnap = rawWork ? JSON.stringify(rawWork) : "null";
@@ -78,14 +106,16 @@ function dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegist
     const sessProjSig = list.length
       ? fastHash(list.map((s) => {
         const asg = s?.assignedProject || (s?.sid ? projectRegistry?.assignedBySid?.[s.sid] : null);
-        return `${s?.sid || ""}|${s?.cwd || ""}|${s?.dir || ""}|${s?.proj || ""}|${s?.project || ""}|${s?.remoteHost || ""}|${asg?.name || ""}|${asg?.root || ""}`;
+        return `${s?.sid || ""}|${s?.agent || ""}|${s?.title || s?.label || ""}|${s?.cwd || ""}|${s?.dir || ""}|${s?.proj || ""}|${s?.project || ""}|${s?.remoteHost || ""}|${asg?.name || ""}|${asg?.root || ""}`;
       }).join("\n"))
       : "";
     aiSnap = `${aiDay.sessions || 0}:${(aiDay.segs || []).length}:${list.length}:${Math.round(aiDay.wall || aiDay.min || 0)}:${Object.keys(aiDay.models || {}).length}:${Math.round(modelTok)}:${Object.keys(aiDay.by || {}).length}:${Math.round(agentWall)}${deckKeyCount ? `:${deckKeyCount}` : ""}${sessProjSig ? `:${sessProjSig}` : ""}`;
   }
   const lastGameEnd = gameSegs.length ? Number(gameSegs[gameSegs.length - 1]?.[1]) || 0 : 0;
   const gameSnap = gameSegs.length ? `${gameSegs.length}:${lastGameEnd}` : "";
-  return { has, mtime, workSnap, aiSnap, gameSnap };
+  const pomo = readPomoDayState(cfg, dayKey);
+  const pomoSnap = resolvePomoSnapshotKey(pomo.freshPomoN, prevSnap?.pomoSnap || "", pomo.hasPomoEntry);
+  return { has, mtime, workSnap, aiSnap, gameSnap, pomoSnap };
 }
 
 function snapMatches(prev, next) {
@@ -96,6 +126,7 @@ function snapMatches(prev, next) {
     && prev.workSnap === next.workSnap
     && prev.aiSnap === next.aiSnap
     && prev.gameSnap === next.gameSnap
+    && (prev.pomoSnap || "") === (next.pomoSnap || "")
     && prev.summary,
   );
 }
@@ -139,11 +170,14 @@ export async function loadOverviewHistory(plugin, {
 
   const nowDt = new Date();
   const realNow = normalize(nowDt.getHours() * 60 + nowDt.getMinutes(), cfg);
+  const vaultNotesByDate = collectVaultNoteCountsByDate(plugin);
 
   const buildChronologicalModelFrom = (arr, maxOffsetBack) => {
     const list = [];
     for (let i = maxOffsetBack; i >= 0; i--) {
-      if (arr[i]) list.push(arr[i]);
+      if (!arr[i]) continue;
+      const vn = vaultNotesByDate.get(arr[i].date) || 0;
+      list.push(vn > 0 ? { ...arr[i], vaultNotesN: vn } : arr[i]);
     }
     return buildOverviewModel(list, cfg);
   };
@@ -172,9 +206,10 @@ export async function loadOverviewHistory(plugin, {
       const isToday = i === 0;
       const aiDay = aiPick(aiStore?.days?.[dayKey], cfg);
       const gameSegs = gLog?.days?.[dayKey] || [];
-      const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry);
+      const prevSnap = prevModel.snapByOffset[i];
+      const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry, prevSnap);
 
-      if (!isToday && snapMatches(prevModel.snapByOffset[i], snap)) continue;
+      if (!isToday && snapMatches(prevSnap, snap)) continue;
 
       let content = "";
       if (has) {
@@ -193,6 +228,7 @@ export async function loadOverviewHistory(plugin, {
         if (snapMatches(prevModel.snapByOffset[0], snap) && prevModel.todaySig === nextTodaySig) continue;
         prevModel.todaySig = nextTodaySig;
       }
+      const pomo = readPomoDayState(cfg, dayKey);
       const summary = extractOverviewDay({
         dateStr,
         dayKey,
@@ -207,6 +243,10 @@ export async function loadOverviewHistory(plugin, {
         gameSegs,
         autoKeys,
         projectRegistry,
+        pomoDone: pomo.pomoDone,
+        pomoInterrupted: pomo.pomoInterrupted,
+        prevPomoN: prevSnap?.summary?.pomoN || cache.entries[dateStr]?.summary?.pomoN || 0,
+        hasPomoEntry: pomo.hasPomoEntry,
       });
       prevModel.rawByOffset[i] = summary;
       prevModel.snapByOffset[i] = { ...snap, summary };
@@ -244,9 +284,10 @@ export async function loadOverviewHistory(plugin, {
     const isToday = offsetBack === 0;
     const aiDay = aiPick(aiStore?.days?.[dayKey], cfg);
     const gameSegs = gLog?.days?.[dayKey] || [];
-    const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry);
-
     const cached = !isToday && !forceRefresh ? cache.entries[dateStr] : null;
+    const prevEntry = !isToday ? cache.entries[dateStr] : null;
+    const snap = dayInputSnapshot(file, has, cfg, dayKey, aiDay, gameSegs, projectRegistry, prevEntry);
+
     if (snapMatches(cached, snap)) {
       rawByOffset[offsetBack] = cached.summary;
       snapByOffset[offsetBack] = cached;
@@ -266,6 +307,7 @@ export async function loadOverviewHistory(plugin, {
 
     const autoKeys = typeof plugin.autoKeys === "function" ? plugin.autoKeys(dayKey) : new Set();
     const bounds = resolveDayBounds(cfg, dayKey).bounds;
+    const pomo = readPomoDayState(cfg, dayKey);
     const summary = extractOverviewDay({
       dateStr,
       dayKey,
@@ -280,6 +322,10 @@ export async function loadOverviewHistory(plugin, {
       gameSegs,
       autoKeys,
       projectRegistry,
+      pomoDone: pomo.pomoDone,
+      pomoInterrupted: pomo.pomoInterrupted,
+      prevPomoN: prevEntry?.summary?.pomoN || 0,
+      hasPomoEntry: pomo.hasPomoEntry,
     });
     const stored = { ...snap, summary };
     rawByOffset[offsetBack] = summary;

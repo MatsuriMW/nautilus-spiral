@@ -20,6 +20,8 @@
 .naut-ov-item-row:hover { background: var(--naut-hover-bg); }
 .naut-ov-item-row.is-link { cursor: pointer; }
 .naut-ov-item-row.is-ai { color: var(--naut-text-faint); }
+.naut-ov-item-row.is-search-dim { opacity: 0.28; }
+.naut-ov-item-row.is-search-hit { background: color-mix(in srgb, var(--naut-task) 10%, transparent); }
 .naut-ov-item-t { color: var(--naut-text-muted); }
 .naut-ov-item-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .naut-ov-item-lbl.is-muted { color: var(--naut-text-faint); }

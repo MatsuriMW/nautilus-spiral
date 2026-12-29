@@ -190,7 +190,9 @@ export function renderOverviewFiltersAndLegend({ filtersEl, projBar, legendEl, b
     bigCount.setText(t("overview.bigcount_rec_tpl", { v0: cycRec, v1: slots.length }));
     const cycName = t(CYCLE_MODES.find((c) => c.id === state.cycle)?.labelKey || "overview.cycle_week");
     caption.setText(state.dial3d ? "" : t(state.cycle === "week" ? "overview.caption_cyc_week_tpl" : "overview.caption_cyc_coarse_tpl", { v0: cycName }));
-    legendKeys = [["overview.kind_main", "main"], ["overview.legend_missing", "hatch"], ["overview.selected_day", "focus"]];
+    legendKeys = state.cycle === "week"
+      ? [["overview.kind_main", "main"], ["overview.legend_missing", "hatch"], ["overview.selected_day", "focus"]]
+      : [["overview.kind_main", "main"], ["overview.legend_event_ticks", "eventTicks"], ["overview.legend_missing", "hatch"], ["overview.selected_day", "focus"]];
   }
   renderOverviewLegendPopover(legendEl, doc, {
     items: legendKeys.map(([key, kind]) => [t(key), kind]),

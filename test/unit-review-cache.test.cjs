@@ -94,6 +94,7 @@ registerHooks({
     protoMod,
     reviewRunner,
     overviewService,
+    overviewSearchDist,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/constants.js")).href),
@@ -103,6 +104,7 @@ registerHooks({
     import(pathToFileURL(path.join(ROOT_DIR, "src/protocol/agent-deck.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/plugin/review-runner.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/plugin/overview-service.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-search-distribution.js")).href),
   ]);
 
   setLocale("zh");
@@ -500,7 +502,66 @@ registerHooks({
     assert.deepEqual([...plugin._reads].sort(), ["日记/2026-12-13.md", "日记/2026-12-15.md"], "only today and the reassigned past day are re-read");
   }
 
-  console.log("PASS unit-review-cache: DayReviewFact LRU, incremental overview, idle eviction & bridge memo verified");
+  // 9. 45-day Pomodoro pruning preserves cached pomoN + search stays synchronized across streaming backfill chunks
+  {
+    const files = {};
+    for (let i = 0; i < 8; i++) {
+      const ds = makeCalMoment("2026-12-15").subtract(i, "days").format("YYYY-MM-DD");
+      files[`日记/${ds}.md`] = {
+        mtime: 5000 + i,
+        content: `- **09:30** 记录点\n- DONE 10:00-11:00 ${i >= 4 ? "历史里程碑 #archive" : "近期任务"}\n`,
+      };
+    }
+    const plugin = createMockPlugin(files);
+    plugin.settings.pomodoroHistory = {
+      "2026-12-12": [{ minutes: 25 }, { minutes: 25 }],
+      "2026-12-15": [{ minutes: 25 }],
+    };
+    plugin.settings.pomodoroInterrupted = {
+      "2026-12-12": [{ elapsed: 5 }],
+    };
+
+    const rInit = await overviewService.loadOverviewHistory(plugin, { totalDays: 8, initialDays: 8 });
+    assert.equal(rInit.model.days.find((d) => d.date === "2026-12-12")?.pomoN, 3);
+    assert.equal(rInit.model.days.find((d) => d.date === "2026-12-12")?.logN, 1);
+
+    // Simulate 45-day pruning removing old pomodoroHistory/pomodoroInterrupted keys
+    delete plugin.settings.pomodoroHistory["2026-12-12"];
+    delete plugin.settings.pomodoroInterrupted["2026-12-12"];
+    plugin._reads.length = 0;
+    const rAfterPrune = await overviewService.loadOverviewHistory(plugin, { totalDays: 8, initialDays: 8 });
+    assert.equal(rAfterPrune.model.days.find((d) => d.date === "2026-12-12")?.pomoN, 3, "45d prune does not wipe cached pomoN");
+    assert.deepEqual(plugin._reads, ["日记/2026-12-15.md"], "45d prune does not trigger false past-day cache invalidation");
+
+    // Even if that past day note is edited later (forcing re-extraction), cached pomoN stays preserved
+    plugin._files.set("日记/2026-12-12.md", { mtime: 9999, content: "- 09:30 更新记录\n- DONE 10:00-11:30 近期任务\n" });
+    const rAfterEdit = await overviewService.loadOverviewHistory(plugin, { totalDays: 8, initialDays: 8 });
+    assert.equal(rAfterEdit.model.days.find((d) => d.date === "2026-12-12")?.pomoN, 3, "post-prune re-extraction preserves historical pomoN");
+
+    // Streaming backfill: initial 3 days miss #archive, background chunk brings all 8 days and search sees all 4 matches
+    overviewService.clearOverviewMemory(plugin);
+    plugin._writes.clear();
+    const updateCounts = [];
+    const donePromise = new Promise((resolve) => {
+      overviewService.loadOverviewHistory(plugin, {
+        totalDays: 8,
+        initialDays: 3,
+        onUpdate: (upd) => {
+          const sr = overviewSearchDist.evaluateOverviewSearch(upd.model.days, "#archive");
+          updateCounts.push(sr.matchedDays);
+          if (upd.done) resolve(upd);
+        },
+      }).then((firstRes) => {
+        const sr0 = overviewSearchDist.evaluateOverviewSearch(firstRes.model.days, "#archive");
+        assert.equal(sr0.matchedDays, 0, "initial 3-day slice has 0 #archive hits before backfill");
+      });
+    });
+    const finalUpd = await donePromise;
+    assert.equal(finalUpd.model.days.length, 8);
+    assert.equal(updateCounts.at(-1), 4, "re-evaluating search on backfill onUpdate catches all 4 older #archive days");
+  }
+
+  console.log("PASS unit-review-cache: DayReviewFact LRU, incremental overview, idle eviction, bridge memo & 45d pomo retention verified");
 })().catch((err) => {
   console.error(err);
   process.exit(1);

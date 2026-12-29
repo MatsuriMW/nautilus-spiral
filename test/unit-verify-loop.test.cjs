@@ -101,8 +101,13 @@ const { ROOT_DIR } = require("./helpers.cjs");
     "src/core/spiral-scene.js",
     "src/core/spiral-math.js",
     "src/core/overview-3d.js",
+    "src/core/overview-range-hysteresis.js",
     "src/core/cycle-25d.js",
+    "src/core/cycle-dual-track.js",
     "src/ui/camera-25d.js",
+    "src/ui/overview/dial-3d.js",
+    "src/ui/overview/dial-3d-render.js",
+    "src/ui/overview/dial-3d-help.js",
     "src/ui/spiral/slot-menus.js",
   ]) {
     const p25 = planVerification({ changedFiles: [target], mode: "fast" });
@@ -111,6 +116,57 @@ const { ROOT_DIR } = require("./helpers.cjs");
       `expected ${target} to route to test/unit-ui-interaction-fuzz.test.cjs`,
     );
     assert.ok(!p25.steps.some((s) => s.id === "bench-render"), `${target} should not force bench-render without --bench`);
+  }
+
+  // 5c-bis. PR #26 overview/cycle/dial-3d/stream/theme-tokens/entry-core/i18n-overview precise fast routes
+  {
+    const cycDual = planVerification({ changedFiles: ["src/core/cycle-dual-track.js"], mode: "fast" });
+    assert.equal(cycDual.flags.coreBundleChanged, true);
+    assert.equal(cycDual.flags.fallbackUsed, false);
+    for (const expected of ["test/unit-overview.test.cjs", "test/unit-25d-ui.test.cjs", "test/unit-ui-interaction-fuzz.test.cjs"]) {
+      assert.ok(cycDual.steps.some((s) => s.args.includes(expected)), `cycle-dual-track missing ${expected}`);
+    }
+
+    for (const target of ["src/core/overview-search-query.js", "src/core/overview-search-distribution.js"]) {
+      const sp = planVerification({ changedFiles: [target], mode: "fast" });
+      assert.ok(sp.steps.some((s) => s.args.includes("test/unit-overview.test.cjs")), `${target} missing unit-overview`);
+      assert.ok(sp.steps.some((s) => s.args.includes("test/unit-25d-ui.test.cjs")), `${target} missing unit-25d-ui`);
+    }
+
+    for (const target of ["src/ui/overview/dial-3d.js", "src/ui/overview/dial-3d-render.js", "src/ui/overview/dial-3d-help.js"]) {
+      const dp = planVerification({ changedFiles: [target], mode: "fast" });
+      assert.equal(dp.flags.uiChanged, true);
+      for (const expected of ["test/unit-overview.test.cjs", "test/unit-25d-ui.test.cjs", "test/unit-ui-interaction-fuzz.test.cjs"]) {
+        assert.ok(dp.steps.some((s) => s.args.includes(expected)), `${target} missing ${expected}`);
+      }
+    }
+
+    for (const target of ["src/ui/overview/stream.js", "src/ui/overview/stream-render.js"]) {
+      const st = planVerification({ changedFiles: [target], mode: "fast" });
+      assert.ok(st.steps.some((s) => s.args.includes("test/unit-25d-ui.test.cjs")), `${target} missing unit-25d-ui`);
+    }
+
+    const themePlan = planVerification({ changedFiles: ["src/ui/theme-tokens.js"], mode: "fast" });
+    assert.equal(themePlan.flags.fallbackUsed, false);
+    assert.equal(themePlan.flags.uiChanged, true);
+    assert.ok(themePlan.steps.some((s) => s.id === "lint"));
+    assert.ok(themePlan.steps.some((s) => s.id === "typecheck"));
+    for (const expected of [
+      "test/unit-25d-ui.test.cjs",
+      "test/unit-design-lint.test.cjs",
+      "test/unit-lint.test.cjs",
+      "test/unit-property-invariants.test.cjs",
+    ]) {
+      assert.ok(themePlan.steps.some((s) => s.args.includes(expected)), `theme-tokens missing ${expected}`);
+    }
+
+    const entryCorePlan = planVerification({ changedFiles: ["src/entry-core.js"], mode: "fast" });
+    assert.equal(entryCorePlan.flags.coreBundleChanged, true);
+    assert.ok(entryCorePlan.steps.some((s) => s.args.includes("test/unit-overview.test.cjs")));
+
+    const i18nOvPlan = planVerification({ changedFiles: ["src/i18n/overview.js"], mode: "fast" });
+    assert.ok(i18nOvPlan.steps.some((s) => s.id === "lint-arch"));
+    assert.ok(i18nOvPlan.steps.some((s) => s.args.includes("test/unit-overview.test.cjs")));
   }
   const fastBenchFlag = planVerification({ changedFiles: ["src/core/schedule.js"], mode: "fast", runBench: true });
   assert.ok(fastBenchFlag.steps.some((s) => s.id === "bench-render"));

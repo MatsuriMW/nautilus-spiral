@@ -1,4 +1,4 @@
-/* Nautilus Spiral 2.13.13 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
+/* Nautilus Spiral 2.14.0 — built from src/styles/ by `npm run build` — do not edit styles.css directly. */
 /* src/styles/base/tokens.css */
 :where(.workspace-leaf-content[data-type=nautilus-spiral], .workspace-leaf-content[data-type=nautilus-spiral-review], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-bg: var(--background-primary, #ffffff);
@@ -4259,18 +4259,101 @@ span.naut-block-id-hidden {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+}
+.naut-ov-querybar {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  min-height: 24px;
+  margin-bottom: 4px;
 }
 .naut-ov-range-lbl {
   font-size: var(--naut-font-sm);
   color: var(--naut-text-muted);
+  white-space: nowrap;
 }
 .naut-ov-load-badge {
   font-size: var(--naut-font-xs);
   color: var(--naut-task);
+  white-space: nowrap;
+}
+.naut-ov-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.naut-ov-search-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  max-width: 100%;
+}
+.naut-ov-search-input {
+  width: 204px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 22px 0 8px;
+  border: 1px solid var(--naut-border);
+  border-radius: 6px;
+  background: var(--naut-bg);
+  color: var(--naut-text);
+  font: inherit;
+  font-size: var(--naut-font-xs);
+}
+.naut-ov-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.naut-ov-search-input:focus {
+  border-color: var(--naut-accent);
+  outline: none;
+}
+.naut-ov-search-field button.naut-ov-search-clear {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--naut-text-faint);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.naut-ov-search-field button.naut-ov-search-clear:hover {
+  color: var(--naut-text);
+}
+.naut-ov-search-field button.naut-ov-search-clear.is-hidden {
+  display: none;
+}
+.naut-ov-search-readout {
+  font-size: var(--naut-font-xs);
+  color: var(--naut-task);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.naut-ov-search-readout.is-zero {
+  color: var(--naut-text-faint);
+}
+.naut-ov-search-readout.is-hidden {
+  display: none;
 }
 .naut-ov-spacer {
   flex: 1;
+  min-width: 0;
 }
 .naut-ov-toggle,
 .naut-ov-filters button {
@@ -4365,9 +4448,25 @@ span.naut-block-id-hidden {
   cursor: ew-resize;
   touch-action: none;
 }
+.naut-ov-tl-svg.is-sliding {
+  cursor: grabbing;
+}
 .naut-ov-tl-win {
   fill: var(--naut-task);
   fill-opacity: 0.08;
+}
+.naut-ov-tl-win[data-win-drag=body] {
+  cursor: grab;
+}
+.naut-ov-tl-win-grip {
+  fill: var(--naut-task);
+  fill-opacity: 0.36;
+  cursor: grab;
+  transition: fill-opacity .12s;
+}
+.naut-ov-tl-win-grip:hover,
+.naut-ov-tl-svg.is-sliding .naut-ov-tl-win-grip {
+  fill-opacity: 0.82;
 }
 .naut-ov-tl-base {
   stroke: var(--naut-border);
@@ -4390,6 +4489,19 @@ span.naut-block-id-hidden {
 }
 .naut-ov-tl-maindot {
   fill: color-mix(in srgb, var(--naut-main) 45%, var(--naut-kw-done));
+}
+.naut-ov-tl-bar.is-search-dim,
+.naut-ov-tl-ai.is-search-dim,
+.naut-ov-tl-maindot.is-search-dim {
+  opacity: 0.14;
+}
+.naut-ov-tl-bar.is-search-hit,
+.naut-ov-tl-ai.is-search-hit {
+  opacity: 1;
+}
+.naut-ov-tl-search-dot {
+  fill: var(--naut-accent);
+  pointer-events: none;
 }
 .naut-ov-tl-cov.is-seg {
   fill: var(--naut-text-muted);
@@ -4416,6 +4528,15 @@ span.naut-block-id-hidden {
   stroke-width: 0.7;
   stroke-dasharray: 2 2;
   pointer-events: none;
+}
+.naut-ov-tl-cursor-thumb {
+  fill: var(--naut-bg);
+  stroke: var(--naut-text-muted);
+  stroke-width: 1.4;
+  cursor: ew-resize;
+}
+.naut-ov-tl-cursor-thumb:hover {
+  stroke: var(--naut-text);
 }
 .naut-ov-tl-edge {
   stroke: var(--naut-task);
@@ -5294,6 +5415,31 @@ path.naut-ov-seg {
   opacity: 0.6;
   pointer-events: none;
 }
+.naut-ov-cyc-rim {
+  fill: none;
+  stroke: var(--naut-border);
+  stroke-width: 0.7;
+  opacity: 0.65;
+  pointer-events: none;
+}
+.naut-ov-cyc-evtick {
+  stroke: var(--naut-text-muted);
+  stroke-linecap: round;
+  opacity: 0.82;
+  pointer-events: none;
+}
+.naut-ov-cyc-evtick.is-notes {
+  stroke: var(--naut-purple);
+}
+.naut-ov-cyc-evtick.is-ai {
+  stroke: var(--naut-ai);
+}
+.naut-ov-cyc-evtick.is-pomo {
+  stroke: var(--naut-pomo);
+}
+.naut-ov-cyc-evtick.is-search-dim {
+  opacity: 0.10;
+}
 
 /* src/styles/views/overview-stream.css */
 .naut-ov-stream-wrap {
@@ -5570,6 +5716,12 @@ path.naut-ov-seg {
 }
 .naut-ov-item-row.is-ai {
   color: var(--naut-text-faint);
+}
+.naut-ov-item-row.is-search-dim {
+  opacity: 0.28;
+}
+.naut-ov-item-row.is-search-hit {
+  background: color-mix(in srgb, var(--naut-task) 10%, transparent);
 }
 .naut-ov-item-t {
   color: var(--naut-text-muted);

@@ -18,6 +18,7 @@ function buildGuideRows(state) {
       rows: [
         [t("overview.help_3d_k_path"), t("overview.help_3d_cyc_coarse_path")],
         [t("overview.help_3d_k_height"), t("overview.help_3d_cyc_coarse_height")],
+        [t("overview.help_3d_k_ticks"), t("overview.help_3d_cyc_coarse_ticks")],
         [t("overview.help_3d_k_layer"), t("overview.help_3d_layer_desc")],
       ],
     };

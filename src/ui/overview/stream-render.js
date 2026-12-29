@@ -268,7 +268,17 @@ function drawCapsuleText(ctx, text, lx, ly, maxW, textColor, pillBg, inkColor, r
   ctx.textAlign = prevAlign;
 }
 
-function renderInkBuffer(ctx, geom, pal, focusKey, redact = null) {
+function resolveFocusState(focusKey, focusKeys) {
+  if (focusKeys instanceof Set) {
+    return { active: true, matches: (k) => focusKeys.has(k) };
+  }
+  if (focusKey != null) {
+    return { active: true, matches: (k) => k === focusKey };
+  }
+  return { active: false, matches: () => true };
+}
+
+function renderInkBuffer(ctx, geom, pal, focusKey, focusKeys = null, redact = null) {
   const { W, H, padL, padR, padT, padB, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
@@ -277,10 +287,11 @@ function renderInkBuffer(ctx, geom, pal, focusKey, redact = null) {
 
   const textRgb = colorToRgb(pal.text, pal.isDark ? [218, 218, 218] : [34, 34, 34]);
   const bgRgb = colorToRgb(pal.bg, pal.isDark ? [30, 30, 30] : [255, 255, 255]);
+  const focus = resolveFocusState(focusKey, focusKeys);
 
   for (const L of layers) {
-    const isDim = focusKey != null && L.key !== focusKey;
-    const isHit = focusKey != null && L.key === focusKey;
+    const isDim = focus.active && !focus.matches(L.key);
+    const isHit = focus.active && focus.matches(L.key);
     const col = pal.resolveToken(L.tokenVar, L.fallbackColor);
     const rgb = colorToRgb(col);
 
@@ -340,7 +351,7 @@ function renderInkBuffer(ctx, geom, pal, focusKey, redact = null) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const lb of labels) {
-    const isDim = focusKey != null && lb.key !== focusKey;
+    const isDim = focus.active && !focus.matches(lb.key);
     ctx.globalAlpha = isDim ? 0.22 : 0.96;
     const col = pal.resolveToken(lb.tokenVar, lb.fallbackColor);
     const w = Math.min(180, ctx.measureText(lb.label).width + 14);
@@ -357,7 +368,7 @@ function renderInkBuffer(ctx, geom, pal, focusKey, redact = null) {
   ctx.restore();
 }
 
-function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact = null) {
+function renderGalaxyBuffer(ctx, geom, pal, focusKey, focusKeys, driftPhase, redact = null) {
   const { W, H, padL, padR, xs, samples, layers, labels } = geom;
   ctx.fillStyle = pal.streamSpace;
   ctx.fillRect(0, 0, W, H);
@@ -381,10 +392,12 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact = null)
   drawDateAxis(ctx, geom, pal, true);
   if (!samples || !layers.length) return;
 
+  const focus = resolveFocusState(focusKey, focusKeys);
+
   for (let li = 0; li < layers.length; li++) {
     const L = layers[li];
-    const isDim = focusKey != null && L.key !== focusKey;
-    const isHit = focusKey != null && L.key === focusKey;
+    const isDim = focus.active && !focus.matches(L.key);
+    const isHit = focus.active && focus.matches(L.key);
     const rgb = colorToRgb(L.galaxyColor);
     const coreWhite = mixRgb(rgb, [255, 252, 245], 0.62);
     const deepTint = mixRgb(rgb, [10, 12, 18], 0.58);
@@ -458,7 +471,7 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact = null)
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const lb of labels) {
-    const isDim = focusKey != null && lb.key !== focusKey;
+    const isDim = focus.active && !focus.matches(lb.key);
     ctx.globalAlpha = isDim ? 0.25 : 0.98;
     const text = lb.label;
     const w = Math.min(180, ctx.measureText(text).width + 14);
@@ -477,21 +490,57 @@ function renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact = null)
 
 /**
  * Render static offscreen Streamgraph buffer in either `"galaxy"` or `"ink"` skin.
+ * Accepts either a single `focusKey` or a multi-key `focusKeys` Set (preserves `galaxyCache` particle buffer).
  */
-export function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, driftPhase = 0, redact = null }) {
+export function renderStreamStaticBuffer({ ctx, geom, skin = "galaxy", pal, focusKey = null, focusKeys = null, driftPhase = 0, redact = null }) {
   if (!ctx || !geom) return;
-  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey, redact);
-  else renderGalaxyBuffer(ctx, geom, pal, focusKey, driftPhase, redact);
+  if (skin === "ink") renderInkBuffer(ctx, geom, pal, focusKey, focusKeys, redact);
+  else renderGalaxyBuffer(ctx, geom, pal, focusKey, focusKeys, driftPhase, redact);
 }
 
 /**
- * Render interactive day focus & hover crosshair overlay on top of the cached Streamgraph buffer.
+ * Render interactive day focus, search day markers & hover crosshair overlay on top of the cached Streamgraph buffer.
  */
-export function renderStreamOverlay({ ctx, geom, skin = "galaxy", pal, hoverIdx = -1, focusDayIdx = -1, hoverSeriesKey = null }) {
+export function renderStreamOverlay({
+  ctx,
+  geom,
+  skin = "galaxy",
+  pal,
+  hoverIdx = -1,
+  focusDayIdx = -1,
+  hoverSeriesKey = null,
+  matchedDayMask = null,
+}) {
   if (!ctx || !geom || !geom.days?.length) return;
   const { days, padL, plotW, padT, padB, H } = geom;
   const isGalaxy = skin !== "ink";
   const xAtIdx = (idx) => (days.length === 1 ? padL + plotW * 0.5 : padL + (plotW * idx) / (days.length - 1));
+
+  if (matchedDayMask && matchedDayMask.length === days.length) {
+    const stepX = days.length > 1 ? plotW / (days.length - 1) : plotW;
+    const veilCol = isGalaxy ? "rgba(5, 6, 8, 0.34)" : rgba(colorToRgb(pal.bg), 0.34);
+    const tickCol = isGalaxy ? "rgba(244, 246, 251, 0.85)" : pal.text;
+    ctx.save();
+    ctx.fillStyle = veilCol;
+    for (let i = 0; i < days.length; i++) {
+      if (matchedDayMask[i]) continue;
+      const cx = xAtIdx(i);
+      const x0 = Math.max(padL, cx - stepX * 0.5);
+      const x1 = Math.min(padL + plotW, cx + stepX * 0.5);
+      if (x1 > x0) ctx.fillRect(x0, padT, x1 - x0, H - padB - padT);
+    }
+    ctx.strokeStyle = tickCol;
+    ctx.lineWidth = Math.max(1.2, Math.min(2.4, stepX * 0.35));
+    ctx.beginPath();
+    for (let i = 0; i < days.length; i++) {
+      if (!matchedDayMask[i]) continue;
+      const mx = xAtIdx(i);
+      ctx.moveTo(mx, H - padB + 1);
+      ctx.lineTo(mx, H - padB + 6);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
 
   if (focusDayIdx >= 0 && focusDayIdx < days.length) {
     const fx = xAtIdx(focusDayIdx);

@@ -301,6 +301,8 @@ function makeInstrumentedCanvasCtx() {
     dial3dMod,
     dial3dRenderMod,
     streamMod,
+    streamRenderMod,
+    searchDistMod,
     themeTokensMod,
   ] = await Promise.all([
     import(pathToFileURL(path.join(ROOT_DIR, "src/i18n/index.js")).href),
@@ -313,6 +315,8 @@ function makeInstrumentedCanvasCtx() {
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/dial-3d-render.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/stream.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/ui/overview/stream-render.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-search-distribution.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/ui/theme-tokens.js")).href),
   ]);
   setLocale("zh");
@@ -866,6 +870,38 @@ function makeInstrumentedCanvasCtx() {
     assert.ok(textCalls.some((t) => t.text.includes("→")), "playback frame renders progress span label");
     ctrl.endPlayback();
 
+    // Active search in 2.5D Dial dims non-matching prisms (run.dimmed -> globalAlpha < 0.5) while matched prisms stay opaque
+    state.view = "dial";
+    state.unit = "day";
+    state.dialFocusDim = false;
+    state.searchQuery = "核心";
+    state.model.days[28].segs[0].l = "核心重构";
+    state.searchResult = searchDistMod.evaluateOverviewSearch(state.model.days, state.searchQuery, { rangeStart: 0, rangeEnd: 29 });
+    fillCalls.length = 0;
+    ctrl.render(zoomLab);
+    const searchQuads = fillCalls.filter((f) => f.ops === "MLLLZ");
+    assert.ok(searchQuads.some((f) => f.globalAlpha < 0.5), "2.5D Dial renders run.dimmed prisms at reduced alpha under active search");
+    assert.ok(searchQuads.some((f) => Math.abs(f.globalAlpha - 1) < 1e-6), "2.5D Dial keeps matched prisms opaque");
+    state.searchQuery = "";
+    state.searchResult = null;
+
+    // 2.5D Cycle (month/quarter/year) draws ground innerTicks cleanly and caches mesh by P0.startStr across same-period focus scrubs
+    state.view = "cyc";
+    state.cycle = "month";
+    state.model.days[25].logN = 3;
+    state.model.days[25].pomoN = 2;
+    state.focus = 25;
+    let strokeCalls = 0;
+    const origStroke = ctx.stroke;
+    ctx.stroke = () => { strokeCalls++; };
+    const pFirst = ctrl.render(zoomLab);
+    assert.ok(pFirst && strokeCalls > 0, "2.5D Cycle month renders ground-plane innerTicks without error");
+    state.focus = 26;
+    const pSecond = ctrl.render(zoomLab);
+    assert.equal(pSecond, pFirst, "scrubbing focus within same Cycle period reuses cached mesh by P0.startStr");
+    ctx.stroke = origStroke;
+    state.view = "dial";
+
     // Switching Overview relief sub-views (dial <-> cyc) or calling pause() resets camera transform
     ctrl.render(zoomLab);
     ctrl.zoomBy(1.5, zoomLab);
@@ -1164,6 +1200,33 @@ function makeInstrumentedCanvasCtx() {
     assert.equal(state.streamFacet, "energy");
     assert.equal(subbar.children[0].children[3].classList.contains("is-on"), true, "empty-state switch syncs subbar highlight");
     assert.equal(subbar.children[2].children[0].disabled, false, "export PNG re-enabled after switching to non-empty facet");
+
+    // Active search in Streamgraph dims non-matching ribbons via focusKeys Set while keeping galaxyCache warm & drawing overlay markers
+    state.streamSkin = "galaxy";
+    state.streamFacet = "projects";
+    state.streamFacetTouched = true;
+    state.streamSolo = null;
+    state.searchQuery = "proj:agent-deck";
+    state.searchResult = searchDistMod.evaluateOverviewSearch(days, state.searchQuery, { rangeStart: 0, rangeEnd: 1 });
+    const drawsBeforeSearch = drawImageCount;
+    streamCtrl.render(days, 10);
+    assert.ok(drawImageCount > drawsBeforeSearch, "Streamgraph repaints cleanly under active search");
+    streamCtrl.drawOverlayOnly();
+    assert.ok(drawImageCount > drawsBeforeSearch + 1, "drawOverlayOnly updates crosshair & search day markers without static rebuild");
+    streamRenderMod.renderStreamStaticBuffer({
+      ctx,
+      geom: {
+        W: 600, H: 300, padL: 16, padR: 16, padT: 22, padB: 30, plotW: 568, plotH: 248,
+        days, samples: 2, xs: new Float64Array([16, 584]),
+        layers: [{ key: "agent-deck", label: "agent-deck", tokenVar: "--naut-proj-0", galaxyColor: "#f39b6d", y0: new Float64Array([200, 200]), y1: new Float64Array([100, 100]) }],
+        labels: [],
+      },
+      skin: "galaxy",
+      pal: streamRenderMod.readStreamInkPalette(win, box),
+      focusKeys: new Set(["agent-deck"]),
+    });
+    state.searchQuery = "";
+    state.searchResult = null;
 
     streamCtrl.pause();
     assert.equal(win.pendingRafCount(), 0);

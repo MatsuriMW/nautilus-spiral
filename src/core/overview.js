@@ -1,4 +1,5 @@
-import { projectAiDay } from "./ai-core.js";
+import { aiAgent, projectAiDay } from "./ai-core.js";
+import { mergePreservedPomoCount } from "./cycle-dual-track.js";
 import { projectDeckWork } from "./deck-work.js";
 import { splitLines } from "./tokens.js";
 import { resolveEffectiveAiProject } from "./deck-projects.js";
@@ -10,7 +11,7 @@ import { spiralGeometry } from "./spiral-math.js";
 import { isCountedDoneTask, isMainItem, isScheduledTask } from "./task-semantics.js";
 import { addDaysYmd, cleanLabel, clock, dur, pad, projectDaySegs, unionMin, unionSegs, workKey } from "./time.js";
 
-export const OVERVIEW_CACHE_VERSION = 8;
+export const OVERVIEW_CACHE_VERSION = 9;
 export const AI_PROJ_OTHER_KEY = "__other__";
 export const AI_PROJ_MAX_TOP = 6;
 
@@ -151,6 +152,10 @@ export function extractOverviewDay({
   gameSegs = [],
   autoKeys = null,
   projectRegistry = null,
+  pomoDone = [],
+  pomoInterrupted = [],
+  prevPomoN = 0,
+  hasPomoEntry = undefined,
 } = {}) {
   const segs = [];
   const pts = [];
@@ -160,12 +165,14 @@ export function extractOverviewDay({
   let main = [];
   let mainTotal = 0;
   let mainDone = 0;
+  let logN = 0;
 
   for (const [a, b] of projectDaySegs(aiDay?.segs, cfg)) {
     const end = Math.min(b, a + 1440);
     if (end > a) ai.push([Math.round(a), Math.round(end)]);
   }
   const byProjMap = new Map();
+  const byProjAgMap = new Map();
   let hiddenAiCount = 0;
   for (const item of aiDay?.list || []) {
     const res = resolveEffectiveAiProject(
@@ -178,11 +185,16 @@ export function extractOverviewDay({
       continue;
     }
     const p = normalizeAiProjectName(res.name);
+    const ag = aiAgent(item);
+    const title = String(item?.title || item?.label || "").trim().slice(0, 48);
+    const agKey = `${p}\0${ag}\0${title}`;
     for (const [a, b] of projectDaySegs(item?.segs, cfg)) {
       const end = Math.min(b, a + 1440);
       if (end > a) {
         if (!byProjMap.has(p)) byProjMap.set(p, []);
         byProjMap.get(p).push([Math.round(a), Math.round(end)]);
+        if (!byProjAgMap.has(agKey)) byProjAgMap.set(agKey, { p, ag, t: title, segs: [] });
+        byProjAgMap.get(agKey).segs.push([Math.round(a), Math.round(end)]);
       }
     }
   }
@@ -196,6 +208,21 @@ export function extractOverviewDay({
     for (const [a, b] of ai) aiProj.push({ a, b, p: "" });
   }
   aiProj.sort((x, y) => x.a - y.a || x.b - y.b);
+  const aiSegs = [];
+  for (const bucket of byProjAgMap.values()) {
+    for (const [a, b] of unionSegs(bucket.segs)) {
+      if (b > a) {
+        aiSegs.push({
+          a: Math.round(a),
+          b: Math.round(b),
+          p: bucket.p,
+          ag: bucket.ag,
+          ...(bucket.t ? { t: bucket.t } : {}),
+        });
+      }
+    }
+  }
+  aiSegs.sort((x, y) => x.a - y.a || x.b - y.b);
   const aiSessions = Number(aiDay?.sessions) || 0;
   const aiModels = {};
   for (const [m, v] of Object.entries(aiDay?.models || {})) {
@@ -241,6 +268,10 @@ export function extractOverviewDay({
     };
 
     for (const it of items) {
+      if (it.kind === "log") {
+        logN++;
+        continue;
+      }
       const isMain = isMainItem(it);
       if (it.kind === "event" && it.start != null && it.end > it.start) {
         if (!isSleepEvent(it)) {
@@ -287,6 +318,7 @@ export function extractOverviewDay({
               ? "plan"
               : "unplan";
       const aiProjMeta = (k === "ai" || auto) ? resolveJournalAiProj(it.label) : null;
+      const aiWho = (k === "ai" || auto) ? String(it.clock?.who || "").trim() : "";
       const taskSegs = resolveTaskWorkSegments(it).filter(([a, b]) => b > a);
       for (const [a, b] of taskSegs) {
         if (k === "game" && coveredByGameLog(a, b)) continue;
@@ -297,6 +329,7 @@ export function extractOverviewDay({
           l: it.label,
           line: it.line,
           ...(aiProjMeta ? { p: aiProjMeta.p, ...(aiProjMeta.pHidden ? { pHidden: true } : {}) } : {}),
+          ...(aiWho ? { ag: aiWho } : {}),
         });
       }
       const at = it.doneAt ?? (taskSegs.length ? taskSegs[taskSegs.length - 1][1] : null);
@@ -307,11 +340,20 @@ export function extractOverviewDay({
           l: it.label,
           line: it.line,
           hasSeg: taskSegs.length > 0,
-          ...(auto ? { isAi: true, p: aiProjMeta?.p || "", ...(aiProjMeta?.pHidden ? { pHidden: true } : {}) } : {}),
+          ...(auto ? { isAi: true, p: aiProjMeta?.p || "", ...(aiProjMeta?.pHidden ? { pHidden: true } : {}), ...(aiWho ? { ag: aiWho } : {}) } : {}),
         });
       }
     }
   }
+
+  const freshPomoN = (Array.isArray(pomoDone) ? pomoDone.length : 0)
+    + (Array.isArray(pomoInterrupted) ? pomoInterrupted.length : 0);
+  const pomoN = mergePreservedPomoCount(
+    freshPomoN,
+    prevPomoN,
+    hasPomoEntry ?? (freshPomoN > 0),
+    isToday,
+  );
 
   return {
     date: dateStr,
@@ -322,6 +364,7 @@ export function extractOverviewDay({
     pts,
     ai,
     aiProj,
+    aiSegs,
     aiSessions,
     aiModels,
     aiAgents,
@@ -330,6 +373,8 @@ export function extractOverviewDay({
     main,
     open,
     est,
+    logN,
+    pomoN,
   };
 }
 
@@ -356,6 +401,10 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       ? src.aiProj.filter((s) => s && Number.isFinite(s.a) && Number.isFinite(s.b) && s.b > s.a)
         .map((s) => ({ a: s.a, b: s.b, p: normalizeAiProjectName(s.p) }))
       : ai.map(([a, b]) => ({ a, b, p: "" }));
+    const aiSegs = Array.isArray(src.aiSegs)
+      ? src.aiSegs.filter((s) => s && Number.isFinite(s.a) && Number.isFinite(s.b) && s.b > s.a)
+        .map((s) => ({ a: s.a, b: s.b, p: normalizeAiProjectName(s.p), ag: String(s.ag || ""), ...(s.t ? { t: String(s.t) } : {}) }))
+      : [];
     const pts = (src.pts || []).filter((p) => !p.isAi && !/🤖/u.test(p.l || ""));
     const aiPts = (src.pts || []).filter((p) => p.isAi || /🤖/u.test(p.l || ""))
       .map((pt) => ({ ...pt, p: resolveTaskP(pt) }));
@@ -391,12 +440,16 @@ export function buildOverviewModel(rawDays = [], cfg = DEFAULTS) {
       aiTasks,
       ai,
       aiProj,
+      aiSegs,
       aiProjCount: new Set(aiProj.map((s) => s.p).filter(Boolean)).size,
       pts,
       aiPts,
       aiSessions: src.aiSessions || 0,
       aiModels: src.aiModels && typeof src.aiModels === "object" ? src.aiModels : {},
       aiAgents: src.aiAgents && typeof src.aiAgents === "object" ? src.aiAgents : {},
+      logN: Math.max(0, Number(src.logN) || 0),
+      pomoN: Math.max(0, Number(src.pomoN) || 0),
+      vaultNotesN: Math.max(0, Number(src.vaultNotesN) || 0),
       mainTotal: src.mainTotal || 0,
       mainDone: src.mainDone || 0,
       mainList: src.main || [],

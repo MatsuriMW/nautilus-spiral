@@ -155,6 +155,9 @@ function makeInitialDoc(rng, useCrlf) {
     spiral25d,
     projection25d,
     overview3d,
+    cycle25d,
+    cycleDualTrack,
+    hysteresis,
     tokens,
     time,
     benchMod,
@@ -169,6 +172,9 @@ function makeInitialDoc(rng, useCrlf) {
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/projection-25d.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-3d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-25d.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/cycle-dual-track.js")).href),
+    import(pathToFileURL(path.join(ROOT_DIR, "src/core/overview-range-hysteresis.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/tokens.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/time.js")).href),
     import(pathToFileURL(path.join(ROOT_DIR, "scripts/bench-spiral-render.mjs")).href),
@@ -497,9 +503,82 @@ function makeInitialDoc(rng, useCrlf) {
     }
   }
 
+  // -----------------------------------------------------------------------
+  // Part 3: Overview Range Hysteresis & Cycle Dual-Track Tick Fuzz Invariants
+  // -----------------------------------------------------------------------
+  {
+    const hRng = mulberry32(baseSeed ^ 0x51a7c3);
+    for (let trial = 0; trial < 200; trial++) {
+      const totalDays = randInt(hRng, 1, 400);
+      const N = randInt(hRng, 1, 400);
+      const effN = Math.min(N, totalDays);
+      let end = randInt(hRng, effN - 1, totalDays - 1);
+      let focus = randInt(hRng, Math.max(0, end - effN + 1), end);
+      for (let step = 0; step < 30; step++) {
+        const roll = hRng();
+        if (roll < 0.7) {
+          const nextFocus = roll < 0.35
+            ? focus + randInt(hRng, -5, 5)
+            : randInt(hRng, -20, totalDays + 20);
+          const res = hysteresis.resolveHysteresisFocus({ nextFocus, prevFocus: focus, end, N, totalDays });
+          assert.ok(res.r0 >= 0 && res.r0 <= res.focus && res.focus <= res.end && res.end < totalDays,
+            `hysteresis invariant failed: ${JSON.stringify(res)} (totalDays=${totalDays}, N=${N})`);
+          assert.equal(res.end - res.r0 + 1, effN, `hysteresis span drift: ${JSON.stringify(res)}`);
+          focus = res.focus;
+          end = res.end;
+        } else {
+          const startR0 = end - effN + 1;
+          const focusOffset = focus - startR0;
+          const deltaDays = randInt(hRng, -totalDays, totalDays);
+          const sl = hysteresis.slideWindowByDelta({ startR0, N, deltaDays, focusOffset, totalDays });
+          assert.ok(sl.a >= 0 && sl.a <= sl.focus && sl.focus <= sl.b && sl.b < totalDays,
+            `slideWindow invariant failed: ${JSON.stringify(sl)} (totalDays=${totalDays}, N=${N})`);
+          assert.equal(sl.b - sl.a + 1, effN, `slideWindow span drift: ${JSON.stringify(sl)}`);
+          focus = sl.focus;
+          end = sl.b;
+        }
+      }
+    }
+
+    const cCorridor = cycleDualTrack.CYCLE_INNER_TICK_CORRIDOR;
+    for (const [cycle, len] of [["month", 31], ["quarter", 91], ["year", 365]]) {
+      const slots = Array.from({ length: len }, (_, k) => ({
+        k,
+        dom: (k % 28) + 1,
+        month: (Math.floor(k / 30) % 12) + 1,
+        wd: k % 7,
+        d: {
+          i: k,
+          date: `2026-${String((Math.floor(k / 30) % 12) + 1).padStart(2, "0")}-${String((k % 28) + 1).padStart(2, "0")}`,
+          has: true,
+          vol: randInt(hRng, 0, 600),
+          humanMin: randInt(hRng, 0, 400),
+          aiMin: randInt(hRng, 0, 300),
+          doneN: randInt(hRng, 0, 10),
+          mainDone: randInt(hRng, 0, 2),
+          segs: [],
+          pts: [],
+          ai: [],
+          aiProj: [],
+          aiTasks: [],
+          aiPts: [],
+          logN: hRng() < 0.2 ? randInt(hRng, 0, 500) : randInt(hRng, 0, 5),
+          aiSessions: randInt(hRng, 0, 25),
+          pomoN: randInt(hRng, 0, 12),
+        },
+      }));
+      const period = { cycle, len, slots, missingSpans: [], title: cycle, sub: "2026" };
+      const mesh = cycle25d.buildCycleReliefMesh(period, { showAi: true });
+      for (const tk of mesh.innerTicks) {
+        assert.ok(Number.isFinite(tk.x1) && Number.isFinite(tk.y1) && Number.isFinite(tk.x2) && Number.isFinite(tk.y2));
+        assert.ok(tk.off2 >= cCorridor.maxOff && tk.off2 > cCorridor.safetyFloorOff, `fuzz ${cycle} tick off2=${tk.off2}`);
+      }
+    }
+  }
+
   console.log(
     `PASS unit-ui-interaction-fuzz: ${numSeeds} seeds × ${stepsPerSeed} steps = ${totalSteps} steps ` +
-    `(cam=${camOps}, toggle=${toggleOps}, edits=${editOps}, seed=${baseSeed}) + bench helper unit tests`,
+    `(cam=${camOps}, toggle=${toggleOps}, edits=${editOps}, seed=${baseSeed}) + hysteresis/cycle-dual-track fuzz + bench helper unit tests`,
   );
 })().catch((err) => {
   console.error(err);
