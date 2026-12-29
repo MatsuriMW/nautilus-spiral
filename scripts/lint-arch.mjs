@@ -82,6 +82,7 @@ export const SEMANTIC_DIR_HINTS = Object.freeze([
   "src/host/",
   "src/editor/",
   "src/plugin/",
+  "src/storage/",
   "src/ui/",
 ]);
 
