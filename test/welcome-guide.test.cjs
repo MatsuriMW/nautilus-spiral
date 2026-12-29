@@ -188,6 +188,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       'https://matsuri.site/images/nautilus-spiral-guide/guide-spiral-25d.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-dial-25d.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-cycle-25d.webp',
+      'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-search-cycle.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-entry.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-projects.webp',
       'https://matsuri.site/images/nautilus-spiral-guide/guide-overview-stream-models.webp',
@@ -200,15 +201,28 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       assert.ok(md.includes(imgUrl), `${label}: embeds hosted screenshot ${imgUrl}`);
     }
     const extImgUrls = [...md.matchAll(/!\[[^\]]*\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
-    assert.equal(extImgUrls.length, 29, `${label}: embeds 1 hero + 14 ZH + 14 EN external images`);
+    assert.equal(extImgUrls.length, 31, `${label}: embeds 1 hero + 15 ZH + 15 EN external images`);
     assert.ok(
-      md.indexOf('5. **流向图入口在哪**') > 0
-      && md.indexOf('5. **流向图入口在哪**') < md.indexOf('6. **流向图 Streamgraph'),
+      md.includes('https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream.mp4')
+      && md.includes('https://matsuri.site/images/nautilus-spiral-guide/guide-overview-timeline-stream-poster.webp'),
+      `${label}: embeds domestic-accessible timeline-stream demo video and poster`,
+    );
+    assert.equal(
+      md.includes('github.com/user-attachments') || md.includes('raw.githubusercontent.com') || md.includes('cdn.jsdelivr.net'),
+      false,
+      `${label}: guide uses domestic-accessible matsuri.site URLs exclusively`,
+    );
+    assert.ok(md.includes('原地搜索即分布') && md.includes('Live Search-as-Distribution'), `${label}: documents v2.14.0 search-as-distribution`);
+    assert.ok(md.includes('双轨编码') && md.includes('Dual-Track'), `${label}: documents v2.14.0 dual-track cycle ticks`);
+    assert.ok(md.includes('滞后拖拽') && md.includes('Hysteresis Timeline Drag'), `${label}: documents v2.14.0 hysteresis timeline drag`);
+    assert.ok(
+      md.indexOf('6. **流向图入口在哪**') > 0
+      && md.indexOf('6. **流向图入口在哪**') < md.indexOf('7. **流向图 Streamgraph'),
       `${label}: places ZH Streamgraph entry item directly before Streamgraph showcase`,
     );
     assert.ok(
-      md.indexOf('5. **Where to open Streamgraph**') > 0
-      && md.indexOf('5. **Where to open Streamgraph**') < md.indexOf('6. **Streamgraph'),
+      md.indexOf('6. **Where to open Streamgraph**') > 0
+      && md.indexOf('6. **Where to open Streamgraph**') < md.indexOf('7. **Streamgraph'),
       `${label}: places EN Streamgraph entry item directly before Streamgraph showcase`,
     );
     for (const u of extImgUrls) {
