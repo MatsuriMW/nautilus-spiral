@@ -44,7 +44,7 @@ if (!fs.existsSync(stylesCss)) {
   process.exit(1);
 }
 
-execFileSync(process.execPath, ["--check", mainJs], { stdio: "inherit" });
+execFileSync(process.execPath, ["--check", mainJs], { stdio: "inherit", windowsHide: true });
 
 const targets = ["main.js", "styles.css"];
 const coreBundleRel = ".build/core/nautilus-core.js";

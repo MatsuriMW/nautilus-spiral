@@ -25,8 +25,8 @@ node scripts/verify-loop.mjs --mode fast --dry-run --json
 
 - **`flags.coreBundleChanged === true`**（涉及 `src/core/**`、`src/protocol/**`、`src/i18n/**`、`src/entry-core.js`）：发布核心变动时，提示在下游 `nautilus-spiral-app` 执行 `./scripts/sync-core.sh` 同步只读 `nautilus-core.js` 与黄金夹具。
 - **`flags.contractGuardRequired === true`**（涉及 `src/protocol/**`、`src/storage/**`、`src/host/**`）：联动全局 `contract-guard` 核对 `plugin.api` v1、`clientBridge`、`HostAdapter` 与跨平台换行/路径守卫。
-- **`flags.uiChanged === true`**：确认 `lint:design` 通过；若改动布局、主题、画布或独立 HTML 视图：
-  1. 已授权/已配沙箱 Vault 时跑重载与 `obsidian dev:errors` 核验零运行时报错；
+- **`flags.uiChanged === true`**：确认 `lint:design` 通过；先查阅 [docs/feature-map.json](../../../docs/feature-map.json) 中受影响条目的 `uiSurfaces`（入口、选择器与建议校验命令）；若改动布局、主题、画布或独立 HTML 视图：
+  1. 已授权/已配沙箱 Vault 时跑重载与 `obsidian dev:errors` 核验零运行时报错（可选环境变量 `NAUTILUS_SANDBOX_VAULT` / `AGENT_DECK_SANDBOX_VAULT` 指定沙箱库）；
   2. 对静态复现页或独立 HTML 视觉改动走全局 `web-visual-qa`（多视口截图、对比度与溢出检查），并在汇报中显式声明未测平台（如未在 Windows 实机验证）。
 
 ## 3. 交卷前全量门禁

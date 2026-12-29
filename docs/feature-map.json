@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "project": "nautilus-spiral",
+  "features": [
+    {
+      "id": "spiral-canvas",
+      "title": "螺旋 2D/2.5D 主画布与交互渲染",
+      "owners": [
+        "src/core/spiral-math.js",
+        "src/core/spiral-2d.js",
+        "src/core/spiral-25d.js",
+        "src/core/spiral-scene.js",
+        "src/core/projection-25d.js",
+        "src/ui/spiral/view.js",
+        "src/ui/spiral/svg-renderer.js",
+        "src/ui/spiral/svg-2d-layers.js",
+        "src/ui/spiral/canvas-25d.js",
+        "src/ui/spiral/canvas-25d-layers.js",
+        "src/ui/spiral/labels-renderer.js",
+        "src/ui/spiral/orbit-3d.js",
+        "src/ui/camera-25d.js"
+      ],
+      "entrypoints": [
+        "src/ui/spiral/view.js",
+        "src/plugin/nautilus-spiral.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "SpiralView",
+          "entry": "src/ui/spiral/view.js",
+          "selectors": [
+            ".workspace-leaf-content[data-type=\"nautilus-spiral\"]",
+            ".naut-root",
+            ".naut-svg-stage",
+            ".naut-svg",
+            ".naut-25d-canvas",
+            ".naut-25d-controls"
+          ],
+          "verifyCmd": "npm run lint:design && npm run bench:render -- --runs=3 --warmup=1"
+        }
+      ],
+      "invariants": [
+        "src/core/ 零 Obsidian/DOM/Node 依赖且零循环引用",
+        "2D SVG 与 2.5D Canvas 共用 buildSpiralScene 单一场景数据源",
+        "样式仅使用 --naut-* 令牌且视图表禁用 .theme-dark 与 !important",
+        "容器宽度监听统一收口在 src/ui/dom-helpers.js observeStableWidth"
+      ],
+      "unitTests": [
+        "test/unit-core.test.cjs",
+        "test/unit-25d-ui.test.cjs",
+        "test/unit-property-invariants.test.cjs",
+        "test/unit-ui-interaction-fuzz.test.cjs",
+        "test/unit-design-lint.test.cjs"
+      ],
+      "runtimeVerify": [
+        "scripts/bench-spiral-render.mjs",
+        "test/enhanced.test.cjs",
+        "test/e2e-user-bugs.test.cjs"
+      ],
+      "coverage": "automated"
+    },
+    {
+      "id": "focus-timeline",
+      "title": "聚焦时间线（Focus Now）与 2.5D 形变过渡",
+      "owners": [
+        "src/core/focus-now.js",
+        "src/ui/focus/view.js",
+        "src/ui/focus/morph-25d.js",
+        "src/i18n/focus.js"
+      ],
+      "entrypoints": [
+        "src/ui/focus/view.js",
+        "src/ui/spiral/view.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "FocusTimeline",
+          "entry": "src/ui/focus/view.js",
+          "selectors": [
+            ".naut-focus-stage",
+            ".naut-focus-svg",
+            ".naut-focus-headline",
+            ".naut-focus-morph-canvas",
+            ".naut-focus-now-line",
+            ".naut-focus-card"
+          ],
+          "verifyCmd": "node test/unit-focus-now.test.cjs && npm run lint:design"
+        }
+      ],
+      "invariants": [
+        "聚焦视图仅由 buildFocusNowModel 派生，不二次清洗或分叉日评估",
+        "时间窗内的片段、空隙、番茄钟与 AI 轨道严格对齐同一轴坐标",
+        "形变过渡遵守 prefers-reduced-motion 降级"
+      ],
+      "unitTests": [
+        "test/unit-focus-now.test.cjs",
+        "test/unit-25d-ui.test.cjs"
+      ],
+      "runtimeVerify": [
+        "test/enhanced.test.cjs",
+        "scripts/bench-spiral-render.mjs"
+      ],
+      "coverage": "automated"
+    },
+    {
+      "id": "capacity-ledger",
+      "title": "容量账单、排程填缝与时间界",
+      "owners": [
+        "src/core/schedule.js",
+        "src/core/time.js",
+        "src/core/priority.js",
+        "src/core/journal.js",
+        "src/core/journal-edits.js",
+        "src/ui/spiral/capacity-bar.js",
+        "src/ui/spiral/task-list.js",
+        "src/ui/modals/bounds-modal.js"
+      ],
+      "entrypoints": [
+        "src/ui/spiral/capacity-bar.js",
+        "src/ui/spiral/view.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "CapacityBar",
+          "entry": "src/ui/spiral/capacity-bar.js",
+          "selectors": [
+            ".naut-cap",
+            ".naut-cap-row",
+            ".naut-cap-budget",
+            ".naut-cap-main",
+            ".naut-cap-plan",
+            ".naut-bar"
+          ],
+          "verifyCmd": "node test/unit-core.test.cjs && node test/unit-property-invariants.test.cjs"
+        }
+      ],
+      "invariants": [
+        "固定事件钉时刻，待办从当前时刻按优先级与主线顺序填缝",
+        "容量账单总预算、事件占用、主线/计划与剩余空间满足守恒约束",
+        "写回日记保留原文件 LF/CRLF 换行符并经 JournalWriteQueue 串行化"
+      ],
+      "unitTests": [
+        "test/unit-core.test.cjs",
+        "test/unit-property-invariants.test.cjs",
+        "test/unit-tidy.test.cjs"
+      ],
+      "runtimeVerify": [
+        "test/priority.test.cjs",
+        "test/e2e-user-bugs.test.cjs"
+      ],
+      "coverage": "automated"
+    },
+    {
+      "id": "inline-fence",
+      "title": "Markdown 内嵌螺旋围栏与编辑器微交互",
+      "owners": [
+        "src/editor/embed-spiral.js",
+        "src/editor/kw-live.js",
+        "src/editor/main-slider.js",
+        "src/editor/priority-dom.js",
+        "src/editor/tidy-fold.js",
+        "src/editor/widget-id-dom.js"
+      ],
+      "entrypoints": [
+        "src/editor/embed-spiral.js",
+        "src/plugin/nautilus-spiral.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "InlineSpiralEmbed",
+          "entry": "src/editor/embed-spiral.js",
+          "selectors": [
+            ".naut-embed",
+            ".naut-embed-wrap",
+            ".naut-embed-controls",
+            ".naut-embed-btn",
+            ".naut-main-slider",
+            ".naut-prio-badge"
+          ],
+          "verifyCmd": "npm run build && node test/enhanced.test.cjs main.js"
+        }
+      ],
+      "invariants": [
+        "nautilus-spiral 代码块内嵌视图与侧栏共享同一场景与主题令牌",
+        "内嵌控件不侵入或篡改手写正文内容",
+        "编辑器修饰元素在浅深色及全部主题下保持高对比度"
+      ],
+      "unitTests": [
+        "test/unit-architecture.test.cjs",
+        "test/unit-design-lint.test.cjs"
+      ],
+      "runtimeVerify": [
+        "test/enhanced.test.cjs",
+        "test/priority.test.cjs"
+      ],
+      "coverage": "partial"
+    },
+    {
+      "id": "periodic-review-flowchart",
+      "title": "周期复盘、长程纵览与流向图/钟盘",
+      "owners": [
+        "src/core/review.js",
+        "src/core/review-day-fact.js",
+        "src/core/review-maturity.js",
+        "src/core/overview.js",
+        "src/core/overview-3d.js",
+        "src/core/overview-stream.js",
+        "src/core/overview-analysis.js",
+        "src/core/overview-search-query.js",
+        "src/core/overview-search-distribution.js",
+        "src/core/cycle-25d.js",
+        "src/core/cycle-dual-track.js",
+        "src/plugin/review-runner.js",
+        "src/plugin/overview-service.js",
+        "src/ui/review/review-view.js",
+        "src/ui/review/review-sections.js",
+        "src/ui/review/review-charts.js",
+        "src/ui/overview/panel.js",
+        "src/ui/overview/stream.js",
+        "src/ui/overview/stream-render.js",
+        "src/ui/overview/dial.js",
+        "src/ui/overview/dial-3d.js",
+        "src/ui/overview/cycle.js",
+        "src/ui/overview/compare.js"
+      ],
+      "entrypoints": [
+        "src/ui/review/review-view.js",
+        "src/ui/overview/panel.js",
+        "src/plugin/nautilus-spiral.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "SpiralReviewView",
+          "entry": "src/ui/review/review-view.js",
+          "selectors": [
+            ".workspace-leaf-content[data-type=\"nautilus-spiral-review\"]",
+            ".naut-rev-root",
+            ".naut-rev-head",
+            ".naut-rev-grid",
+            ".naut-rev-kpi",
+            ".naut-rev-daily"
+          ],
+          "verifyCmd": "node test/unit-overview.test.cjs && node test/unit-review-cache.test.cjs && node test/unit-review-maturity.test.cjs"
+        },
+        {
+          "name": "OverviewStreamAndDial",
+          "entry": "src/ui/overview/stream.js",
+          "selectors": [
+            ".naut-ov-root",
+            ".naut-ov-stream-wrap",
+            ".naut-ov-stream-canvas",
+            ".naut-ov-dial-wrap",
+            ".naut-ov-dial-svg",
+            ".naut-ov-cyc-svg"
+          ],
+          "verifyCmd": "node test/unit-overview.test.cjs && node test/unit-chart-export.test.cjs && npm run lint:design"
+        }
+      ],
+      "invariants": [
+        "流向图、钟盘与周期对比均由核心模型（overview/review-day-fact）单一派生",
+        "复盘缓存签名受 cache-sig.js 约束，日记变更后必须失效重算",
+        "图表导出与视图渲染共用几何数据并支持中英双语标签"
+      ],
+      "unitTests": [
+        "test/unit-overview.test.cjs",
+        "test/unit-review-cache.test.cjs",
+        "test/unit-review-maturity.test.cjs",
+        "test/unit-chart-export.test.cjs",
+        "test/unit-export.test.cjs",
+        "test/unit-25d-ui.test.cjs"
+      ],
+      "runtimeVerify": [
+        "test/review.test.cjs",
+        "test/agents.test.cjs",
+        "test/deck-linkage.test.cjs"
+      ],
+      "coverage": "automated"
+    },
+    {
+      "id": "pomodoro-status-timer",
+      "title": "番茄钟、状态栏计时与耗时写回",
+      "owners": [
+        "src/core/pomodoro.js",
+        "src/core/timing-rules.js",
+        "src/plugin/pomodoro-controller.js",
+        "src/plugin/status-main-controller.js",
+        "src/plugin/doing-controller.js",
+        "src/ui/spiral/pomo-bar.js",
+        "src/ui/modals/pomodoro-done-modal.js",
+        "src/ui/modals/status-modal.js",
+        "src/ui/modals/actual-time-modal.js"
+      ],
+      "entrypoints": [
+        "src/plugin/pomodoro-controller.js",
+        "src/plugin/status-main-controller.js",
+        "src/ui/spiral/pomo-bar.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "PomodoroBar",
+          "entry": "src/ui/spiral/pomo-bar.js",
+          "selectors": [
+            ".naut-pomo",
+            ".naut-pomo-row",
+            ".naut-pomo-cd",
+            ".naut-pomo-prog",
+            ".naut-pomo-modal"
+          ],
+          "verifyCmd": "npm run build && node test/pomodoro.test.cjs main.js"
+        },
+        {
+          "name": "StatusBarAndModal",
+          "entry": "src/ui/modals/status-modal.js",
+          "selectors": [
+            ".status-bar-item.naut-status",
+            ".naut-status-modal",
+            ".naut-st-head",
+            ".naut-st-btns"
+          ],
+          "verifyCmd": "node test/unit-timing.test.cjs && npm run lint:design"
+        }
+      ],
+      "invariants": [
+        "严禁对 autoKeys 或 AI 会话任务写入人工计时或 - ⏱",
+        "桌面状态栏能力受 host.capabilities / isDesktop 降级保护",
+        "番茄钟完成与手动耗时写回经 timing-rules.js 统一生成并保留换行符"
+      ],
+      "unitTests": [
+        "test/unit-timing.test.cjs",
+        "test/unit-core.test.cjs"
+      ],
+      "runtimeVerify": [
+        "test/pomodoro.test.cjs",
+        "test/e2e-user-bugs.test.cjs"
+      ],
+      "coverage": "automated"
+    },
+    {
+      "id": "settings-tab",
+      "title": "设置页、主题切换与配置持久化",
+      "owners": [
+        "src/core/visual-themes.js",
+        "src/core/validation.js",
+        "src/storage/settings-store.js",
+        "src/ui/settings/settings-tab.js",
+        "src/ui/settings/controls.js",
+        "src/ui/settings/schedule-section.js",
+        "src/ui/settings/calendars-section.js",
+        "src/ui/settings/review-section.js",
+        "src/ui/settings/activity-section.js",
+        "src/ui/settings/pro-section.js",
+        "src/ui/theme-tokens.js"
+      ],
+      "entrypoints": [
+        "src/ui/settings/settings-tab.js",
+        "src/plugin/nautilus-spiral.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "NautilusSettingTab",
+          "entry": "src/ui/settings/settings-tab.js",
+          "selectors": [
+            ".naut-settings",
+            ".naut-settings-header",
+            ".naut-settings-tabs",
+            ".naut-settings-body",
+            ".naut-settings-toc",
+            ".naut-theme-grid"
+          ],
+          "verifyCmd": "node test/unit-lint.test.cjs && node test/unit-design-lint.test.cjs && node test/unit-architecture.test.cjs"
+        }
+      ],
+      "invariants": [
+        "设置持久化统一经 SettingsStore v2 校验与读写",
+        "src/i18n/zh.js 与 src/i18n/en.js 键名与占位符 100% 对等",
+        "敏感凭据仅走 SecretStore，不以明文落盘公开配置"
+      ],
+      "unitTests": [
+        "test/unit-core.test.cjs",
+        "test/unit-secret-store.test.cjs",
+        "test/unit-license.test.cjs",
+        "test/unit-design-lint.test.cjs"
+      ],
+      "runtimeVerify": [
+        "test/secrets.test.cjs",
+        "test/welcome-guide.test.cjs"
+      ],
+      "coverage": "automated"
+    },
+    {
+      "id": "core-bridge-export",
+      "title": "独立核心包（entry-core.js）、plugin.api v1 与跨端桥接",
+      "owners": [
+        "src/entry-core.js",
+        "src/protocol/plugin-api.js",
+        "src/protocol/contracts.js",
+        "src/protocol/agent-deck.js",
+        "src/plugin/widget-bridge.js",
+        "src/plugin/ios-state-service.js",
+        "src/core/ios-state.js",
+        "src/storage/journal-queue.js"
+      ],
+      "entrypoints": [
+        "src/entry-core.js",
+        "src/protocol/plugin-api.js",
+        "src/plugin/widget-bridge.js"
+      ],
+      "uiSurfaces": [
+        {
+          "name": "CoreAndWidgetBridge",
+          "entry": "src/entry-core.js",
+          "selectors": [
+            ".workspace-leaf-content[data-type=\"nautilus-spiral\"]",
+            ".naut-root"
+          ],
+          "verifyCmd": "npm run build:core && npm run check:public && node test/unit-protocol-golden.test.cjs"
+        }
+      ],
+      "invariants": [
+        "entry-core.js 物理排除 license、update-check、welcome-guide 与 host 模块",
+        "plugin.api v1、clientBridge 与 widgets.json 载荷通过黄金夹具协议校验",
+        "导出结果经 toPureJson 净化，零函数、DOM 或循环引用泄漏"
+      ],
+      "unitTests": [
+        "test/unit-protocol-golden.test.cjs",
+        "test/unit-architecture.test.cjs",
+        "test/unit-ios-state.test.cjs",
+        "test/unit-deck-projects.test.cjs",
+        "test/unit-verify-loop.test.cjs"
+      ],
+      "runtimeVerify": [
+        "scripts/check-public.mjs",
+        "scripts/check-release.mjs",
+        "test/deck-linkage.test.cjs"
+      ],
+      "coverage": "automated"
+    }
+  ]
+}

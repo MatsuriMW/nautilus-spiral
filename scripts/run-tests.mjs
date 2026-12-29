@@ -60,7 +60,7 @@ function cleanGitEnv() {
 
 function runTest(file, args = []) {
   const abs = path.join(testDir, file);
-  execFileSync(process.execPath, [abs, ...args], { stdio: "inherit", cwd: ROOT, env: cleanGitEnv() });
+  execFileSync(process.execPath, [abs, ...args], { stdio: "inherit", cwd: ROOT, env: cleanGitEnv(), windowsHide: true });
 }
 
 const normEntry = (p) => (process.platform === "win32" ? path.resolve(p).toLowerCase() : path.resolve(p));

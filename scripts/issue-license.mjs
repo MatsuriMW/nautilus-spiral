@@ -27,7 +27,7 @@ function readOnlineAdminToken() {
     return execFileSync(
       "security",
       ["find-generic-password", "-s", KEYCHAIN_ONLINE_ADMIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w"],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true },
     ).trim();
   } catch {
     return "";
@@ -64,7 +64,7 @@ function readPrivateJwk(keyFile) {
     const raw = execFileSync(
       "security",
       ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w"],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true },
     ).trim();
     return JSON.parse(raw);
   } catch (e) {
@@ -357,7 +357,7 @@ async function main() {
     execFileSync(
       "security",
       ["add-generic-password", "-U", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w", JSON.stringify(priv)],
-      { stdio: "ignore" },
+      { stdio: "ignore", windowsHide: true },
     );
     console.log("Stored Ed25519 private key in macOS Keychain:", KEYCHAIN_SERVICE);
     console.log("Public key x (put into src/core/license.js PRO_PUBLIC_KEY_JWK.x):", priv.x);
@@ -482,7 +482,7 @@ async function main() {
     execFileSync(
       "security",
       ["add-generic-password", "-U", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w", JSON.stringify(privJwk)],
-      { stdio: "ignore" },
+      { stdio: "ignore", windowsHide: true },
     );
     console.log(`Restored Ed25519 private key to macOS Keychain (${KEYCHAIN_SERVICE}/${KEYCHAIN_ACCOUNT}, pubX=${privJwk.x})`);
     return;
