@@ -331,11 +331,7 @@ Three groups — join whichever you like:
 
 - **Douyin (抖音)**: https://v.douyin.com/group/730667959339
 - **Discord** (permanent invite; never expires, unlimited uses): https://discord.gg/hVPpAnChv7
-- **Xiaohongshu (小红书) group "agent deck 螺旋日程用户群"**: copy the whole block below and open the Xiaohongshu app (valid until December 17; the group is in Chinese), or hover the Xiaohongshu icon under **Settings → About → Community** to scan its QR code / click for the latest invite at https://matsuri.site/portfolio/journal-workflow/#community:
-
-  ```
-  0【全部复制—打开🍠APP】 12月17日截止，"agent deck螺旋日程用户群"欢迎有缘人 CZ3798 :/#s🐂🥭😊😘😏🥒🥭🍟🍟😗🐱🍌
-  ```
+- **Xiaohongshu (小红书) group "agent deck 螺旋日程用户群"** (Chinese): hover the Xiaohongshu icon under **Settings → About → Community** to scan its QR code, or open https://matsuri.site/portfolio/journal-workflow/#community for the latest invite.
 
 You can also ask in [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral/issues).
 

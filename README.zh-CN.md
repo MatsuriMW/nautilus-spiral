@@ -331,11 +331,7 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
 
 - **抖音用户群**：https://v.douyin.com/group/730667959339
 - **Discord**（永久邀请，不过期、不限次数）：https://discord.gg/hVPpAnChv7
-- **小红书「agent deck 螺旋日程用户群」**：复制下面整段，打开小红书 App 就能加入（12 月 17 日截止）；也可在插件「设置 → 关于 → 用户群」悬停小红书图标扫码或点击获取最新入口（https://matsuri.site/portfolio/journal-workflow/#community ）：
-
-  ```
-  0【全部复制—打开🍠APP】 12月17日截止，"agent deck螺旋日程用户群"欢迎有缘人 CZ3798 :/#s🐂🥭😊😘😏🥒🥭🍟🍟😗🐱🍌
-  ```
+- **小红书「agent deck 螺旋日程用户群」**：请在插件「设置 → 关于 → 用户群」悬停小红书图标扫码，或打开 https://matsuri.site/portfolio/journal-workflow/#community 获取最新入群入口。
 
 也可以继续在 [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral/issues) 提问。
 
