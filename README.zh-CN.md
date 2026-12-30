@@ -11,7 +11,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/MatsuriMW/nautilus-spiral?color=ef5b5b&label=release)](https://github.com/MatsuriMW/nautilus-spiral/releases)
 
-[**安装插件**](#快速开始安装与使用) · [What's New](#whats-new) · [螺旋日程 iOS](#螺旋日程-ios) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [功能文档 (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki) · [与 Agent Deck 联动](#与-agent-deck-联动) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [用户群](#用户群) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
+[**安装插件**](#快速开始安装与使用) · [What's New](#whats-new) · [螺旋日程 iOS](#螺旋日程-ios) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [功能文档 (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki) · [与 Agent Deck 联动](#与-agent-deck-联动) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) · [用户群](#用户群) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
 
 </div>
 
@@ -249,7 +249,7 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
   </tr>
 </table>
 
-> 当前 iOS 版仍在持续打磨交互手感与视觉细节，欢迎在 [用户群](#用户群) 或 [Roadmap](https://matsuri.site/portfolio/journal-workflow/#ios) 关注进展与反馈建议。
+> 当前 iOS 版仍在持续打磨交互手感与视觉细节，欢迎在 [用户群](#用户群) 或 [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#ios) 关注进展与反馈建议。
 
 ---
 
@@ -273,9 +273,9 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
   - 对作息节律、精力高峰的洞察
   - ……
 - **买断制（含半年免费更新）**：早鸟价 **¥48（国内）/$9（国外）** 一次买断永久可用，含半年内全部版本免费更新（到期后已购版本永久可用、无订阅续费；第 2 次开启 Pro 功能起享 14 天免费试用，支持离线 Key 与在线兑换码多设备激活，不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。
-- **我们重视付费用户的意见**：欢迎在 [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) 提建议享优先考虑，或加入 [用户群](#用户群) 直接沟通。
+- **我们重视付费用户的意见**：欢迎在 [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) 提建议享优先考虑，或加入 [用户群](#用户群) 直接沟通。
 
-👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**
+👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#pro)**
 
 ---
 
@@ -331,7 +331,7 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
 
 - **抖音用户群**：https://v.douyin.com/group/730667959339
 - **Discord**（永久邀请，不过期、不限次数）：https://discord.gg/hVPpAnChv7
-- **小红书「agent deck 螺旋日程用户群」**：请在插件「设置 → 关于 → 用户群」悬停小红书图标扫码，或打开 https://matsuri.site/portfolio/journal-workflow/#community 获取最新入群入口。
+- **小红书「agent deck 螺旋日程用户群」**：请在插件「设置 → 关于 → 用户群」悬停小红书图标扫码，或打开 https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#community 获取最新入群入口。
 
 也可以继续在 [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral/issues) 提问。
 
@@ -339,6 +339,6 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
 
 ## 反馈与后续
 
-后续规划与功能需求整理在 [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist)，欢迎提出建议或为你想要的功能投票。也可以在 Twitter 上关注进展与反馈问题：[@Matsurimywaifu](https://x.com/Matsurimywaifu)。
+后续规划与功能需求整理在 [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist)，欢迎提出建议或为你想要的功能投票。也可以在 Twitter 上关注进展与反馈问题：[@Matsurimywaifu](https://x.com/Matsurimywaifu)。
 
 采用 [GNU AGPL v3.0 或更高版本](LICENSE)（`AGPL-3.0-or-later`）开源许可；代码贡献约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
