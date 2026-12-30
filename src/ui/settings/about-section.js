@@ -18,6 +18,56 @@ const AUTHOR_XHS_URL = "https://www.xiaohongshu.com/user/profile/622da76b0000000
 const GROUP_DOUYIN_URL = "https://v.douyin.com/group/730667959339";
 const GROUP_DISCORD_URL = "https://discord.gg/hVPpAnChv7";
 const SVG_NS = "http://www.w3.org/2000/svg";
+const OTHER_WORKS = Object.freeze([
+  {
+    id: "agent-deck",
+    nameKey: "settings.about_work_agent_deck_name",
+    descKey: "settings.about_work_agent_deck_desc",
+    source: "obsidian",
+    url: "https://community.obsidian.md/plugins/agent-deck",
+  },
+  {
+    id: "whiteboard-sidebar",
+    nameKey: "settings.about_work_whiteboard_name",
+    descKey: "settings.about_work_whiteboard_desc",
+    source: "github",
+    url: "https://github.com/MatsuriMW/whiteboard-sidebar",
+  },
+  {
+    id: "notchpad",
+    nameKey: "settings.about_work_notchpad_name",
+    descKey: "settings.about_work_notchpad_desc",
+    source: "github",
+    url: "https://github.com/MatsuriMW/notchpad",
+  },
+  {
+    id: "roam-backlinks",
+    nameKey: "settings.about_work_roam_backlinks_name",
+    descKey: "settings.about_work_roam_backlinks_desc",
+    source: "obsidian",
+    url: "https://community.obsidian.md/plugins/roam-backlinks",
+  },
+  {
+    id: "logseq-style-tasks",
+    nameKey: "settings.about_work_logseq_tasks_name",
+    descKey: "settings.about_work_logseq_tasks_desc",
+    source: "obsidian",
+    url: "https://community.obsidian.md/plugins/logseq-style-tasks",
+  },
+  {
+    id: "blog",
+    nameKey: "settings.about_work_blog_name",
+    descKey: "settings.about_work_blog_desc",
+    source: "blog",
+    url: "https://matsuri.site/",
+  },
+]);
+
+const WORK_SOURCE_LABEL_KEY = Object.freeze({
+  obsidian: "settings.about_work_src_obsidian",
+  github: "settings.about_work_src_github",
+  blog: "settings.about_work_src_blog",
+});
 
 function renderAuthorSocialIcon(hostEl, kind) {
   const doc = hostEl?.ownerDocument;
@@ -59,33 +109,44 @@ export function renderAboutSettings(tab, containerEl) {
 
   const intro = stack.createDiv({ cls: "naut-about-card naut-about-intro" });
   const introHead = intro.createDiv({ cls: "naut-about-card-head" });
-  introHead.createDiv({ cls: "naut-about-card-title", text: "Nautilus Spiral" });
-  introHead.createSpan({ cls: "naut-about-version-pill", text: `v${version}` });
+  const brand = introHead.createDiv({ cls: "naut-about-brand" });
+  brand.createDiv({ cls: "naut-about-card-title", text: "Nautilus Spiral" });
+  brand.createSpan({ cls: "naut-about-version-pill", text: `v${version}` });
+  const guideBtn = introHead.createEl("button", {
+    cls: "naut-about-guide-btn",
+    text: t("settings.open_guide_example"),
+    attr: { type: "button" },
+  });
+  guideBtn.onclick = () => tab.plugin.openWelcomeGuide?.();
   intro.createDiv({ cls: "naut-about-sub", text: t("settings.about_tagline") });
 
   const metaRows = intro.createDiv({ cls: "naut-about-meta-rows" });
-  const authorRow = metaRows.createDiv({ cls: "naut-about-author" });
-  authorRow.createSpan({ cls: "naut-about-author-label", text: t("settings.about_developer") });
-  const socialLinks = authorRow.createSpan({ cls: "naut-about-author-links" });
-  for (const [kind, label, url] of [
-    ["douyin", t("settings.about_social_douyin"), AUTHOR_DOUYIN_URL],
-    ["xiaohongshu", t("settings.about_social_xhs"), AUTHOR_XHS_URL],
+  const authorRow = metaRows.createDiv({ cls: "naut-about-meta-row naut-about-author" });
+  authorRow.createSpan({ cls: "naut-about-meta-label", text: t("settings.about_developer_label") });
+  const authorVal = authorRow.createDiv({ cls: "naut-about-meta-value" });
+  authorVal.createSpan({ cls: "naut-about-dev-name", text: t("settings.about_developer_name") });
+  const socialLinks = authorVal.createSpan({ cls: "naut-about-author-links" });
+  for (const [kind, shortLabel, label, url] of [
+    ["douyin", t("settings.about_social_douyin"), t("settings.about_social_douyin"), AUTHOR_DOUYIN_URL],
+    ["xiaohongshu", t("settings.about_social_xhs"), t("settings.about_social_xhs"), AUTHOR_XHS_URL],
   ]) {
     const socialBtn = socialLinks.createEl("button", {
       cls: "naut-about-social-btn",
       attr: { type: "button", title: label, "aria-label": label, "data-social": kind },
     });
     renderAuthorSocialIcon(socialBtn, kind);
+    socialBtn.createSpan({ cls: "naut-about-social-text", text: shortLabel });
     socialBtn.onclick = () => host.openExternalUrl(url);
   }
 
-  const groupRow = metaRows.createDiv({ cls: "naut-about-author naut-about-community" });
-  groupRow.createSpan({ cls: "naut-about-author-label", text: t("settings.about_community") });
-  const groupLinks = groupRow.createSpan({ cls: "naut-about-author-links" });
-  for (const [kind, label, url] of [
-    ["douyin", t("settings.about_group_douyin"), GROUP_DOUYIN_URL],
-    ["xiaohongshu", t("settings.about_group_xhs"), COMMUNITY_URL],
-    ["discord", t("settings.about_group_discord"), GROUP_DISCORD_URL],
+  const groupRow = metaRows.createDiv({ cls: "naut-about-meta-row naut-about-community" });
+  groupRow.createSpan({ cls: "naut-about-meta-label", text: t("settings.about_community_label") });
+  const groupVal = groupRow.createDiv({ cls: "naut-about-meta-value" });
+  const groupLinks = groupVal.createSpan({ cls: "naut-about-author-links" });
+  for (const [kind, shortLabel, label, url] of [
+    ["douyin", t("settings.about_group_douyin_short"), t("settings.about_group_douyin"), GROUP_DOUYIN_URL],
+    ["xiaohongshu", t("settings.about_group_xhs_short"), t("settings.about_group_xhs"), COMMUNITY_URL],
+    ["discord", t("settings.about_group_discord_short"), t("settings.about_group_discord"), GROUP_DISCORD_URL],
   ]) {
     const btnHost = kind === "xiaohongshu" ? groupLinks.createSpan({ cls: "naut-about-qr-wrap" }) : groupLinks;
     const communityBtn = btnHost.createEl("button", {
@@ -93,6 +154,7 @@ export function renderAboutSettings(tab, containerEl) {
       attr: { type: "button", title: label, "aria-label": label, "data-community": kind },
     });
     renderAuthorSocialIcon(communityBtn, kind);
+    communityBtn.createSpan({ cls: "naut-about-social-text", text: shortLabel });
     communityBtn.onclick = () => host.openExternalUrl(url);
     if (kind === "xiaohongshu") {
       const pop = btnHost.createDiv({ cls: "naut-about-qr-pop", attr: { role: "tooltip" } });
@@ -104,9 +166,27 @@ export function renderAboutSettings(tab, containerEl) {
     }
   }
 
-  const introBtns = intro.createDiv({ cls: "naut-about-actions" });
-  const guideBtn = introBtns.createEl("button", { text: t("settings.open_guide_example"), attr: { type: "button" } });
-  guideBtn.onclick = () => tab.plugin.openWelcomeGuide?.();
+  const worksCard = stack.createDiv({ cls: "naut-about-card naut-about-works" });
+  const worksHead = worksCard.createDiv({ cls: "naut-about-card-head" });
+  worksHead.createDiv({ cls: "naut-about-card-title", text: t("settings.about_other_works") });
+  worksCard.createDiv({ cls: "naut-about-works-sub", text: t("settings.about_other_works_sub") });
+  const worksList = worksCard.createDiv({ cls: "naut-about-works-list" });
+  for (const work of OTHER_WORKS) {
+    const srcLabel = t(WORK_SOURCE_LABEL_KEY[work.source] || "settings.about_work_src_github");
+    const itemBtn = worksList.createEl("button", {
+      cls: "naut-about-work-item",
+      attr: { type: "button", "data-work": work.id, title: work.url },
+    });
+    const main = itemBtn.createDiv({ cls: "naut-about-work-main" });
+    main.createDiv({ cls: "naut-about-work-name", text: t(work.nameKey) });
+    main.createDiv({ cls: "naut-about-work-desc", text: t(work.descKey) });
+    itemBtn.createSpan({
+      cls: "naut-about-work-src",
+      text: `${srcLabel} ↗`,
+      attr: { "data-source": work.source },
+    });
+    itemBtn.onclick = () => host.openExternalUrl(work.url);
+  }
 
   const support = stack.createDiv({ cls: "naut-about-card naut-about-support" });
   const supportHead = support.createDiv({ cls: "naut-about-card-head" });
@@ -204,17 +284,19 @@ export function renderAboutSettings(tab, containerEl) {
   copyBtn.onclick = () => tab.plugin.copyDebugInfo?.();
 
   const linksRow = support.createDiv({ cls: "naut-about-links" });
-  for (const [key, url] of [
+  const supportLinks = [
     ["settings.open_github_repo", GITHUB_REPO_URL],
     ["settings.report_issue", GITHUB_ISSUES_URL],
     ["settings.view_roadmap", ROADMAP_URL],
     ["settings.our_vision", VISION_URL],
-  ]) {
+  ];
+  supportLinks.forEach(([key, url], idx) => {
+    if (idx > 0) linksRow.createSpan({ cls: "naut-about-link-sep", text: "·", attr: { "aria-hidden": "true" } });
     const linkBtn = linksRow.createEl("button", {
       cls: "naut-about-link-btn",
       text: t(key),
       attr: { type: "button" },
     });
     linkBtn.onclick = () => host.openExternalUrl(url);
-  }
+  });
 }

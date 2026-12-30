@@ -283,6 +283,25 @@ function renderGallerySection(tab, containerEl, host) {
   addLinkButton(foot, t("settings.open_guide_example"), () => tab.plugin.openWelcomeGuide?.());
 }
 
+function addQuietLink(parent, label, onClick) {
+  const btn = parent.createEl("button", {
+    cls: "naut-pro-link-btn",
+    text: label,
+    attr: { type: "button" },
+  });
+  btn.onclick = onClick;
+  return btn;
+}
+
+function addQuietLinkRow(parent, items) {
+  const row = parent.createDiv({ cls: "naut-pro-text-links" });
+  items.forEach(([label, onClick], idx) => {
+    if (idx > 0) row.createSpan({ cls: "naut-pro-link-sep", text: "·", attr: { "aria-hidden": "true" } });
+    addQuietLink(row, label, onClick);
+  });
+  return row;
+}
+
 function renderPurchaseSection(containerEl, host) {
   containerEl.createEl("h3", { text: t("proPage.sec_purchase") });
 
@@ -294,53 +313,65 @@ function renderPurchaseSection(containerEl, host) {
   const priceRow = buyCard.createDiv({ cls: "naut-pro-price-row" });
   priceRow.createSpan({ cls: "naut-pro-price", text: t("proPage.buy_price") });
   priceRow.createSpan({ cls: "naut-pro-orig", text: t("proPage.buy_orig") });
-  buyCard.createEl("p", { cls: "naut-pro-page-lead", text: t("proPage.buy_lead") });
 
-  const intlBox = buyCard.createDiv({ cls: "naut-pro-intl-box" });
-  const intlHead = intlBox.createDiv({ cls: "naut-pro-intl-head" });
-  intlHead.createEl("h4", { text: t("proPage.intl_title") });
-  intlHead.createSpan({ cls: "naut-pro-intl-badge", text: t("proPage.intl_badge") });
-  intlBox.createEl("p", { text: t("proPage.intl_desc") });
-  const intlActions = intlBox.createDiv({ cls: "naut-pro-link-row" });
-  addLinkButton(intlActions, t("proPage.btn_buy_creem"), () => host.openExternalUrl(PRO_CREEM_CHECKOUT_URL), { cta: true });
-  addLinkButton(intlActions, t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL));
+  const perks = buyCard.createDiv({ cls: "naut-pro-perks" });
+  for (const key of ["proPage.perk_plugin", "proPage.perk_ios", "proPage.perk_terms"]) {
+    const perk = perks.createSpan({ cls: "naut-pro-perk" });
+    perk.createSpan({ cls: "naut-pro-perk-mark", text: "✓", attr: { "aria-hidden": "true" } });
+    perk.createSpan({ text: t(key) });
+  }
 
-  const qrBox = buyCard.createDiv({ cls: "naut-pro-qr-box" });
-  const qrFig = qrBox.createDiv({ cls: "naut-pro-qr-figure" });
-  qrFig.createEl("img", {
-    cls: "naut-pro-qr-img",
-    attr: { src: PRO_WECHAT_QR_URL, alt: t("proPage.qr_alt"), loading: "lazy" },
+  const payGrid = buyCard.createDiv({ cls: "naut-pro-pay-grid" });
+
+  const onlineCol = payGrid.createDiv({ cls: "naut-pro-pay-online" });
+  const onlineBody = onlineCol.createDiv({ cls: "naut-pro-pay-body" });
+  onlineBody.createEl("h4", { text: t("proPage.intl_title") });
+  onlineBody.createEl("p", { text: t("proPage.intl_desc") });
+  const onlineCta = onlineCol.createDiv({ cls: "naut-pro-pay-cta" });
+  addLinkButton(onlineCta, t("proPage.btn_buy_creem"), () => host.openExternalUrl(PRO_CREEM_CHECKOUT_URL), { cta: true });
+  onlineCta.createSpan({ cls: "naut-pro-pay-methods", text: t("proPage.intl_methods") });
+
+  const wechatCol = payGrid.createDiv({ cls: "naut-pro-pay-wechat" });
+  const qrAlt = t("proPage.qr_alt");
+  const qrOpenLabel = t("proPage.qr_open_img");
+  const qrBtn = wechatCol.createEl("button", {
+    cls: "naut-pro-qr-btn",
+    attr: { type: "button", title: qrOpenLabel, "aria-label": qrOpenLabel },
   });
-  const qrCap = qrFig.createDiv({ cls: "naut-pro-qr-cap" });
-  qrCap.createSpan({ text: t("proPage.qr_cap") });
-  addLinkButton(qrCap, t("proPage.qr_open_img"), () => host.openExternalUrl(PRO_WECHAT_QR_URL));
+  qrBtn.createEl("img", {
+    cls: "naut-pro-qr-img",
+    attr: { src: PRO_WECHAT_QR_URL, alt: qrAlt, loading: "lazy" },
+  });
+  qrBtn.onclick = () => host.openExternalUrl(PRO_WECHAT_QR_URL);
 
-  const qrInfo = qrBox.createDiv({ cls: "naut-pro-qr-info" });
+  const qrInfo = wechatCol.createDiv({ cls: "naut-pro-qr-info" });
   qrInfo.createEl("h4", { text: t("proPage.qr_title") });
   qrInfo.createEl("p", { text: t("proPage.qr_desc") });
-  const qrActions = qrInfo.createDiv({ cls: "naut-pro-link-row" });
-  addLinkButton(qrActions, t("proPage.btn_email_receipt"), () => host.openExternalUrl(PRO_MAILTO_URL));
-  addLinkButton(qrActions, t("proPage.btn_copy_email"), async () => {
-    await host.writeClipboard?.(PRO_CONTACT_EMAIL);
-    notify(t("proPage.copied_email_tpl", { v0: PRO_CONTACT_EMAIL }));
-  });
+  addQuietLinkRow(qrInfo, [
+    [t("proPage.btn_email_receipt"), () => host.openExternalUrl(PRO_MAILTO_URL)],
+    [t("proPage.btn_copy_email"), async () => {
+      await host.writeClipboard?.(PRO_CONTACT_EMAIL);
+      notify(t("proPage.copied_email_tpl", { v0: PRO_CONTACT_EMAIL }));
+    }],
+  ]);
 
   const steps = buyCard.createEl("ol", { cls: "naut-pro-steps" });
   for (let i = 1; i <= 3; i++) {
-    addBoldLeadItem(steps, `proPage.step${i}_b`, `proPage.step${i}`);
+    const li = steps.createEl("li", { cls: "naut-pro-step" });
+    const stepHead = li.createDiv({ cls: "naut-pro-step-head" });
+    stepHead.createSpan({ cls: "naut-pro-step-num", text: `0${i}` });
+    stepHead.createEl("strong", { cls: "naut-pro-step-title", text: t(`proPage.step${i}_b`) });
+    li.createEl("p", { cls: "naut-pro-step-desc", text: t(`proPage.step${i}`) });
   }
 
-  buyCard.createEl("p", { cls: "naut-pro-buy-foot", text: t("proPage.buy_foot") });
-  const footLinks = buyCard.createDiv({ cls: "naut-pro-link-row" });
-  for (const [key, url] of [
-    ["proPage.btn_community", COMMUNITY_URL],
-    ["proPage.btn_roadmap", ROADMAP_URL],
-    ["proPage.link_terms", PRO_TERMS_URL],
-    ["proPage.link_privacy", PRO_PRIVACY_URL],
-    ["proPage.link_refund", PRO_REFUND_URL],
-  ]) {
-    addLinkButton(footLinks, t(key), () => host.openExternalUrl(url));
-  }
+  const footer = buyCard.createDiv({ cls: "naut-pro-buy-footer" });
+  addQuietLinkRow(footer, [
+    [t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL)],
+    [t("proPage.link_terms"), () => host.openExternalUrl(PRO_TERMS_URL)],
+    [t("proPage.link_privacy"), () => host.openExternalUrl(PRO_PRIVACY_URL)],
+    [t("proPage.link_refund"), () => host.openExternalUrl(PRO_REFUND_URL)],
+    [t("proPage.link_contact"), () => host.openExternalUrl(PRO_MAILTO_URL)],
+  ]);
 }
 
 function renderFaqSection(containerEl, host) {

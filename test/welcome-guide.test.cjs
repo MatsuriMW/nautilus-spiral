@@ -799,13 +799,14 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     aboutRoot.ownerDocument = { createElementNS: (_ns, t) => makeEl(t) };
     aboutTab.renderAbout(aboutRoot);
     const aboutStack = aboutRoot.children[0];
-    assert.ok(aboutStack.children[0].children.some((c) => c.children?.some((n) => n.textContent === 'Nautilus Spiral')), 'Nautilus Spiral intro is the first card in About');
-    assert.ok(aboutStack.children[1].children.some((c) => c.children?.some((n) => n.textContent === '版本与支持')), 'Version & support is the second card in About');
     const findNodes = (node, pred, out = []) => {
       if (pred(node)) out.push(node);
       for (const ch of node.children || []) findNodes(ch, pred, out);
       return out;
     };
+    assert.ok(findNodes(aboutStack.children[0], (n) => n.textContent === 'Nautilus Spiral').length === 1, 'Nautilus Spiral intro is the first card in About');
+    assert.ok(findNodes(aboutStack.children[1], (n) => n.textContent === '其他作品').length === 1, 'More Works is the second card in About');
+    assert.ok(findNodes(aboutStack.children[2], (n) => n.textContent === '版本与支持').length === 1, 'Version & support is the third card in About');
     const aboutBtnNodes = findNodes(aboutRoot, (n) => n.tagName === 'BUTTON');
     const aboutButtons = aboutBtnNodes.map((b) => b.textContent);
     assert.ok(aboutButtons.includes('检查更新'));
@@ -824,9 +825,11 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     ]);
 
     const introCard = aboutStack.children[0];
-    assert.ok(findNodes(introCard, (n) => n.textContent === '开发者：马自立').length === 1);
-    assert.ok(findNodes(introCard, (n) => n.textContent === '用户群：').length === 1);
-    assert.ok(findNodes(aboutStack.children[1], (n) => n.hasClass?.('naut-about-link-btn')).length === 4, 'secondary repo/issue/roadmap/vision links use quiet link buttons');
+    assert.ok(findNodes(introCard, (n) => n.textContent === '开发者').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.textContent === '马自立').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.textContent === '用户群').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.hasClass?.('naut-about-guide-btn')).length === 1, 'guide button sits inside intro header');
+    assert.ok(findNodes(aboutStack.children[2], (n) => n.hasClass?.('naut-about-link-btn')).length === 4, 'secondary repo/issue/roadmap/vision links use quiet link buttons');
 
     const expectedSocialUrls = [
       ['data-social', 'douyin', 'https://v.douyin.com/jZEnPKH5etA/'],
@@ -839,10 +842,32 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       const btn = findNodes(introCard, (n) => n.tagName === 'BUTTON' && n.attrs?.[attrName] === kind)[0];
       assert.ok(btn, `missing ${attrName}=${kind} button`);
       assert.ok(btn.children.some((c) => c.tagName === 'SVG'), `${attrName}=${kind} button renders svg icon`);
+      assert.ok(btn.children.some((c) => c.hasClass?.('naut-about-social-text')), `${attrName}=${kind} chip renders short text label`);
       aboutOpenedUrls.length = 0;
       btn.onclick();
       assert.deepEqual(aboutOpenedUrls, [expectedUrl]);
     }
+
+    const worksCard = aboutStack.children[1];
+    assert.ok(worksCard && findNodes(worksCard, (n) => n.textContent === '其他作品').length === 1, 'More Works is the second card in About');
+    const expectedWorks = [
+      ['agent-deck', 'obsidian', 'https://community.obsidian.md/plugins/agent-deck'],
+      ['whiteboard-sidebar', 'github', 'https://github.com/MatsuriMW/whiteboard-sidebar'],
+      ['notchpad', 'github', 'https://github.com/MatsuriMW/notchpad'],
+      ['roam-backlinks', 'obsidian', 'https://community.obsidian.md/plugins/roam-backlinks'],
+      ['logseq-style-tasks', 'obsidian', 'https://community.obsidian.md/plugins/logseq-style-tasks'],
+      ['blog', 'blog', 'https://matsuri.site/'],
+    ];
+    const workBtns = findNodes(worksCard, (n) => n.hasClass?.('naut-about-work-item'));
+    assert.equal(workBtns.length, expectedWorks.length, 'More Works renders all 6 works');
+    expectedWorks.forEach(([id, src, url], idx) => {
+      assert.equal(workBtns[idx].attrs?.['data-work'], id);
+      const srcEl = findNodes(workBtns[idx], (n) => n.hasClass?.('naut-about-work-src'))[0];
+      assert.equal(srcEl?.attrs?.['data-source'], src);
+      aboutOpenedUrls.length = 0;
+      workBtns[idx].onclick();
+      assert.deepEqual(aboutOpenedUrls, [url]);
+    });
 
     const qrWrap = findNodes(introCard, (n) => n.hasClass?.('naut-about-qr-wrap'))[0];
     assert.ok(qrWrap, 'Xiaohongshu community button is wrapped in .naut-about-qr-wrap');
@@ -1048,9 +1073,9 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
         '一键 AI 日规划画像',
         '解锁插件版 + 后续 iOS 版',
         '我们重视付费用户的意见',
-        '付款拿码（早鸟价 · 含插件 Pro + iOS 双版本）：',
-        '更新并打开激活入口：',
-        '邮箱验证在线激活（最多 2 台设备）：',
+        '付款拿码',
+        '打开激活入口',
+        '邮箱验证绑定',
         '支持几台设备与几个库？',
         '换电脑或重装系统怎么恢复？',
         '日记或日程数据会上云吗？',
@@ -1062,17 +1087,25 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       const proBtns = findNodes(proTab.containerEl, (n) => n.tagName === 'BUTTON');
       assert.equal(proBtns.filter((b) => b.textContent === '前往官网购买页').length, 1, 'purchase page link is not duplicated across payment boxes');
       assert.equal(findByCls(proTab.containerEl, 'naut-pro-panel').length, 1, 'Pro tab wraps status & activation controls in unified .naut-pro-panel');
-      const intlBoxes = findByCls(proTab.containerEl, 'naut-pro-intl-box');
-      assert.equal(intlBoxes.length, 1, 'Pro tab renders dedicated online checkout box');
-      assert.equal(findByCls(intlBoxes[0], 'naut-pro-intl-badge')[0]?.textContent, '已上线 · 秒发码');
-      const creemBtn = findNodes(intlBoxes[0], (n) => n.tagName === 'BUTTON' && n.textContent.includes('早鸟价在线直付'))[0];
-      assert.ok(creemBtn, 'online checkout box exposes Creem primary CTA');
+      const onlineCols = findByCls(proTab.containerEl, 'naut-pro-pay-online');
+      const wechatCols = findByCls(proTab.containerEl, 'naut-pro-pay-wechat');
+      const stepItems = findByCls(proTab.containerEl, 'naut-pro-step');
+      assert.equal(onlineCols.length, 1, 'Pro tab renders dedicated online checkout column');
+      assert.equal(wechatCols.length, 1, 'Pro tab renders dedicated WeChat QR column');
+      assert.equal(stepItems.length, 3, 'Pro tab renders horizontal 3-step activation strip');
+      const creemBtn = findNodes(onlineCols[0], (n) => n.tagName === 'BUTTON' && n.textContent === '在线直付 · $9 秒发码')[0];
+      assert.ok(creemBtn, 'online column exposes single compact Creem primary CTA');
       creemBtn.onclick();
       assert.ok(proUrls.includes('https://www.creem.io/payment/prod_32sTauJcSojrghSoAxtBb6'), 'Pro tab primary CTA opens Creem checkout');
-      const receiptBtn = proBtns.find((b) => b.textContent === '忘了留备注？发账单截图');
-      assert.ok(receiptBtn, 'WeChat QR box exposes receipt email button');
+      const qrBtn = findByCls(wechatCols[0], 'naut-pro-qr-btn')[0];
+      assert.ok(qrBtn, 'QR image is directly clickable to open full image');
+      qrBtn.onclick();
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/assets/wechat-pay-48.png'), 'clicking QR opens full image');
+      const receiptBtn = proBtns.find((b) => b.textContent === '发账单截图');
+      assert.ok(receiptBtn, 'WeChat QR column exposes quiet receipt link');
       receiptBtn.onclick();
-      assert.ok(proUrls.some((u) => u.startsWith('mailto:klauschen2799@gmail.com')), 'receipt email button opens mailto');
+      assert.ok(proUrls.some((u) => u.startsWith('mailto:klauschen2799@gmail.com')), 'receipt link opens mailto');
+      proBtns.find((b) => b.textContent === '售前 / 发票咨询').onclick();
       proBtns.find((b) => b.textContent === '打开示例与使用指南').onclick();
       assert.equal(guideOpened, 1);
       await proBtns.find((b) => b.textContent === '复制邮箱').onclick();
@@ -1594,6 +1627,20 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       assert.equal(p.settings.scheduleCheckin.dismissed, true);
       assert.equal(p.onSpiralPanelVisit(leftLeaf), false);
     }
+  }
+
+  // Theme cards wrap cleanly without colliding with the checkmark, and chip input suppresses inner focus rings
+  {
+    const settingsCss = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles', 'views', 'settings.css'), 'utf8');
+    const cardBlock = settingsCss.match(/button\.naut-theme-card\s*\{([^}]*)\}/)?.[1] || '';
+    assert.ok(cardBlock.includes('white-space: normal'), 'theme card overrides Obsidian button nowrap');
+    assert.ok(cardBlock.includes('overflow: hidden'), 'theme card clips unexpected overflow');
+    const metaBlock = settingsCss.match(/\.naut-theme-meta\s*\{([^}]*)\}/)?.[1] || '';
+    assert.ok(metaBlock.includes('flex: 1 1 auto'), 'theme meta shrinks and grows within card');
+    assert.ok(metaBlock.includes('min-width: 0'), 'theme meta allows text wrapping inside flex row');
+    assert.ok(settingsCss.includes('.naut-chips-input:focus-visible'), 'chip input resets :focus-visible');
+    const chipFocusBlock = settingsCss.match(/\.naut-chips-input:active\s*\{([^}]*)\}/)?.[1] || '';
+    assert.ok(chipFocusBlock.includes('outline: none') && chipFocusBlock.includes('box-shadow: none'), 'chip input suppresses inner focus ring');
   }
 
   console.log('PASS welcome-guide: version rules, bilingual content, code-block safety, upgrade & fresh-install triggers, manual reopen, and clean public defaults');
