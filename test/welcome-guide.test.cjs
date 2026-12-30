@@ -1171,11 +1171,9 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     const presetSettingRow = createdSettings.find((x) => x.name === '作息预设');
     assert.equal(presetSettingRow?.el.hasClass('naut-setting-stack'), true, 'schedule preset multi-button row stacks vertically');
     const autoPauseH3 = findNodes(revTab.containerEl, (n) => n.tagName === 'H3').map((n) => n.textContent);
-    assert.ok(autoPauseH3.includes('DOING 自动暂停（仅今日）'), 'Schedule tab uses updated DOING auto-pause heading');
-    const doingLimitRow = createdSettings.find((x) => x.name === '同时进行中上限（DOING）');
-    const staleHoursRow = createdSettings.find((x) => x.name === '长时间未更新自动暂停（小时）');
-    assert.equal(doingLimitRow?.texts[0].inputEl.hasClass('naut-num-input'), true, 'doingLimit uses compact numeric input class');
-    assert.equal(doingLimitRow?.texts[0].inputEl.attrs.inputmode, 'decimal');
+    assert.ok(autoPauseH3.includes('防忘关计时守护（仅今日）'), 'Schedule tab uses updated stale DOING guard heading');
+    assert.equal(createdSettings.find((x) => x.name === '同时进行中上限（DOING）'), undefined, 'doingLimit setting is removed');
+    const staleHoursRow = createdSettings.find((x) => x.name === '疑似忘关提醒阈值（小时）');
     assert.equal(staleHoursRow?.texts[0].inputEl.hasClass('naut-num-input'), true, 'staleHours uses compact numeric input class');
     assert.equal(staleHoursRow?.texts[0].inputEl.attrs.inputmode, 'decimal');
     assert.equal(findByCls(revTab.containerEl, 'naut-setting-sub').length >= 2, true, 'Schedule tab indents conditional sub-settings');

@@ -427,7 +427,6 @@ function withStyleSheets(doc = {}) {
         dayStart: 8,
         dayEnd: 28,
         dayCutoff: 4,
-        doingLimit: 1,
         staleHours: 3,
         requireMainGoal: true,
         workLog: {
@@ -443,7 +442,7 @@ function withStyleSheets(doc = {}) {
     // 2A. enforce() + mainTick() + checkStale(): no overflow pause, no child GoalModal, no substep/inherited doingTouch
     const prev = new Map();
     await p.enforce(tf, contents.get(dailyPath), prev);
-    assert.equal(notifications.length, 0, "inherited DOING child must NOT trigger doingLimit overflow pause");
+    assert.equal(notifications.length, 0, "inherited DOING child must NOT trigger any overflow pause");
     assert.equal(openedModals.length, 1, "only parent mainline asks for GoalModal");
     assert.equal(openedModals[0].label, "今日备研", "GoalModal targets parent mainline, never inherited child");
 
@@ -1353,6 +1352,88 @@ function withStyleSheets(doc = {}) {
       contents.get(pastPath).includes("- TODO 🤖 旧已完成任务"),
       `past-day DONE AI -> TODO reopens cleanly: ${contents.get(pastPath)}`,
     );
+  }
+
+  // =========================================================================
+  // E2E 9: Stale DOING Guard (Option B) — ask-before-pause banner, rollback, linked-note touch, legacy doingLimit strip
+  // =========================================================================
+  {
+    const dailyPath = "日记/2026-12-02.md";
+    const linkedPath = "projects/spec-note.md";
+    const { p, view, root, files, contents } = makeHarness(
+      {
+        [dailyPath]: "- DOING 09:00 写方案 [[spec-note]] 60m\n",
+        [linkedPath]: "# Spec draft\n",
+      },
+      {
+        folder: "日记",
+        format: "YYYY-MM-DD",
+        dayStart: 8,
+        dayEnd: 28,
+        dayCutoff: 4,
+        staleHours: 2,
+        showAi: false,
+        workLog: { "2026-12-02": { "写方案 spec-note": [[9 * 60, null]] } },
+      },
+    );
+    const tf = files.get(dailyPath);
+    const lf = files.get(linkedPath);
+    const lastActiveMs = new Date(2026, 11, 2, 9, 40, 0, 0).getTime();
+    const realNowFn = Date.now;
+    const origMoment = OB.moment;
+    try {
+      Date.now = () => lastActiveMs + 3 * 3600e3;
+      const initialSig = `${contents.get(dailyPath)}`;
+      p.settings.doingTouch = {
+        "写方案 spec-note": { sig: initialSig, at: lastActiveMs },
+      };
+      OB.moment = (arg) => (arg == null ? origMoment("2026-12-02 12:40") : origMoment(arg));
+      p.states.set(dailyPath, new Map([["写方案 spec-note", { doing: true, state: "open", startedAt: 9 * 60 }]]));
+
+      // 1. checkStale() never mutates journal silently; populates alert + notification
+      notifications.length = 0;
+      await p.checkStale();
+      assert.ok(contents.get(dailyPath).startsWith("- DOING 09:00 写方案 [[spec-note]]"), "checkStale must not auto-pause silently");
+      assert.equal(p.getStaleDoingAlerts().length, 1);
+      assert.equal(notifications.length, 1);
+
+      // 2. SpiralView renders .naut-stale-guard banner with keep / rollback / pause-now controls
+      await view.render({ force: true });
+      const banner = findByCls(root, "naut-stale-guard")[0];
+      assert.ok(banner, "SpiralView renders .naut-stale-guard banner");
+      assert.ok(collectText(banner).includes("写方案 spec-note"));
+      assert.ok(collectText(banner).includes("按 09:40 暂停"));
+
+      // 3. Editing a [[linked note]] refreshes doingTouch and dismisses the stale alert
+      await p.onFileChange(lf);
+      assert.equal(p.getStaleDoingAlerts().length, 0, "editing [[linked note]] dismisses stale alert");
+      assert.ok(p.settings.doingTouch["写方案 spec-note"].at >= lastActiveMs + 3 * 3600e3);
+
+      // 4. Trigger alert again, then pause with rollback -> settles workLog at 09:40 instead of 12:40
+      p.settings.doingTouch["写方案 spec-note"] = { sig: initialSig, at: lastActiveMs };
+      await p.checkStale();
+      assert.equal(p.getStaleDoingAlerts().length, 1);
+      await p.pauseStaleDoing("写方案 spec-note", { mode: "rollback" });
+      assert.ok(contents.get(dailyPath).startsWith("- PAUSED 写方案 [[spec-note]]"));
+      p.observe(tf, contents.get(dailyPath), true);
+      assert.deepEqual(
+        p.settings.workLog["2026-12-02"]["写方案 spec-note"],
+        [[9 * 60, 9 * 60 + 40]],
+        "rollback pause settles workLog at last active 09:40 instead of 12:40",
+      );
+      assert.equal(p.getStaleDoingAlerts().length, 0);
+
+      // 5. Legacy doingLimit key is stripped during SettingsStore migration
+      const { pathToFileURL } = require("node:url");
+      const { migrateSettingsPayload } = await import(pathToFileURL(path.join(__dirname, "..", "src", "storage", "settings-store.js")).href);
+      const mig = migrateSettingsPayload({ doingLimit: 3, staleHours: 2 });
+      assert.equal("doingLimit" in mig.config, false, "legacy doingLimit is stripped via REMOVED_SETTINGS");
+      assert.equal(mig.meta.removedKeys.includes("doingLimit"), true, "removedKeys records doingLimit");
+      assert.equal(mig.config.staleHours, 2);
+    } finally {
+      Date.now = realNowFn;
+      OB.moment = origMoment;
+    }
   }
 
   console.log("PASS e2e-user-bugs: dropped-task exclusion, - ⏱ range display & ordering, nested DOING GoalModal/overflow/stale guards, duplicate mainline, backfill, 3-layer unification & boundary E2E verified");

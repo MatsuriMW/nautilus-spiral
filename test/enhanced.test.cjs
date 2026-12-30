@@ -885,7 +885,7 @@ const { DEFAULTS } = C;
             '- DOING 09:00 [#A] 写周报 30m',
           ].join('\n'),
         },
-        { folder: '日记', format: 'YYYY/MM/YYYY-MM-DD', doingLimit: 1, requireMainGoal: true },
+        { folder: '日记', format: 'YYYY/MM/YYYY-MM-DD', requireMainGoal: true },
       );
       const tf = files.get(dailyPath);
       await p.pause(tf, [{ label: '写周报', line: 1 }]);
@@ -893,7 +893,7 @@ const { DEFAULTS } = C;
       assert.ok(afterPause[0].startsWith('- TODO'), 'same-name TODO above DOING stays untouched');
       assert.ok(afterPause[1].startsWith('- PAUSED'), 'actual DOING line is paused');
 
-      // enforce() pauses overflow victim BEFORE goalCheck(), and askGoal cancel only reverts DOING line
+      // enforce() touches born tasks and runs goalCheck() WITHOUT pausing existing DOING tasks
       contents.set(dailyPath, [
         '- TODO [#A] 写周报 30m',
         '- DOING 08:30 最早任务 30m',
@@ -904,8 +904,8 @@ const { DEFAULTS } = C;
       openedModals.length = 0;
       await p.enforce(tf, contents.get(dailyPath), prev);
       const afterEnforce = contents.get(dailyPath).split('\n');
-      assert.ok(afterEnforce[1].startsWith('- PAUSED'), 'overflow victim paused using journalKey(file) workLog');
-      assert.equal(openedModals.length, 1, 'goalCheck runs after victim pause for remaining DOING mainline');
+      assert.ok(afterEnforce[1].startsWith('- DOING 08:30 最早任务'), 'earliest DOING task stays DOING (doingLimit removed)');
+      assert.equal(openedModals.length, 1, 'goalCheck runs for newly started DOING mainline');
       // Cancel GoalModal on line 2 -> must revert line 2, not line 0
       await openedModals[0].done('');
       const afterCancel = contents.get(dailyPath).split('\n');
@@ -1995,7 +1995,7 @@ const { DEFAULTS } = C;
     assert.equal(legacy.settings.agentStatus, false, 'agentStatus is preserved for Agent Deck compatibility');
     assert.equal(legacy.settings.showAi, true, 'read-only AI display is preserved');
     const pEnf = Object.create(Plugin.prototype);
-    pEnf.settings = { ...DEFAULTS, doingLimit: 0 };
+    pEnf.settings = { ...DEFAULTS };
     pEnf.todayFile = () => ({ path: 'today.md' });
     pEnf.autoKeys = () => new Set();
     pEnf.touch = () => {};

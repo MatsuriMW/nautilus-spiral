@@ -99,6 +99,7 @@ export function spiralViewRenderSig({
   holdCount = 0,
   debugLabels = false,
   scheduleCheckinVisible = false,
+  staleAlertSig = "",
   locale = "",
 } = {}) {
   if (!hasFile) {
@@ -134,6 +135,7 @@ export function spiralViewRenderSig({
     holdCount,
     Boolean(debugLabels),
     Boolean(scheduleCheckinVisible),
+    staleAlertSig,
     locale,
   ]);
 }

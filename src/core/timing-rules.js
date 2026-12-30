@@ -24,6 +24,37 @@ export const CLOCK_WRITE_STATUSES = Object.freeze(
 );
 
 export const TERMINAL_DROP_KW_RE = /^(?:CANCELLED|CANCELED|FAILED|NO)$/i;
+export const STALE_SLEEP_GAP_MS = 30 * 60 * 1000;
+
+/**
+ * Extract normalized wikilink note targets (full path without `.md` and basename)
+ * from a task subtree so edits to referenced notes can refresh `DOING` activity.
+ */
+export function extractLinkedNoteTargets(text) {
+  const out = new Set();
+  const raw = String(text || "");
+  let idx = 0;
+  while (idx < raw.length) {
+    const open = raw.indexOf("[[", idx);
+    if (open === -1) break;
+    if (open > 0 && raw[open - 1] === "!") {
+      idx = open + 2;
+      continue;
+    }
+    const close = raw.indexOf("]]", open + 2);
+    if (close === -1) break;
+    const inner = raw.slice(open + 2, close);
+    const beforeSep = inner.split(/[|#]/)[0].trim();
+    const norm = beforeSep.replace(/\\/g, "/").replace(/^\.?\//, "").replace(/\.md$/i, "").toLowerCase();
+    if (norm) {
+      out.add(norm);
+      const slash = norm.lastIndexOf("/");
+      if (slash >= 0 && slash < norm.length - 1) out.add(norm.slice(slash + 1));
+    }
+    idx = close + 2;
+  }
+  return [...out];
+}
 
 /**
  * True when transitioning into `kw` should write back `- ⏱` actual time into the daily note.
@@ -113,6 +144,7 @@ export function reconcileObservedTiming({
   activePomo = null,
   liveItems = null,
   pomoModalTask = null,
+  stopOverrides = null,
 }) {
   const items = parseJournal(content, cfg);
   const cur = new Map();
@@ -255,7 +287,10 @@ export function reconcileObservedTiming({
 
         if (!c.doing && p && p.doing) {
           const seg = openSeg(k);
-          const stopAt = resolveStopMinute({ prev: p, cur: c, openSeg: seg, now });
+          const overrideStop = stopOverrides?.get?.(k);
+          const stopAt = Number.isFinite(overrideStop)
+            ? Math.max(seg ? seg[0] : (p.startedAt ?? overrideStop), Math.min(now, overrideStop))
+            : resolveStopMinute({ prev: p, cur: c, openSeg: seg, now });
           closedKw.set(k, cEffKw);
           recordHint(k, c);
           if (seg) stop(k, stopAt);
@@ -655,32 +690,35 @@ export function isAiSubtreeTask(lines, items, auto = new Set()) {
 }
 
 /**
- * Pick human `DOING` tasks that newly exceed `cfg.doingLimit` (oldest started first), excluding AI subtrees.
+ * Return human `DOING` tasks newly entering `DOING` compared to `prev`, excluding AI auto-tasks.
  */
-export function selectDoingOverflowVictims({ items, lines, prev, work = {}, cfg, auto = new Set(), activePomoKey = "" }) {
-  const doing = items.filter((i) => isOwnDoingTask(i) && !isAutoTask(i, auto));
-  const born = doing.filter((i) => !prev?.get(i.label)?.doing && !prev?.get(i.label)?.agentKw);
-  if (!born.length) return { born: [], victims: [] };
-  const ai = isAiSubtreeTask(lines, items, auto);
-  const mine = doing.filter((tk) => !ai(tk));
-  if (!(cfg.doingLimit > 0) || mine.length <= cfg.doingLimit) return { born, victims: [] };
-  const since = (tk) => (work[workKey(tk.label)] || []).find((x) => x[1] == null)?.[0] ?? tk.startedAt ?? 1e6 + tk.line;
-  const victims = mine
-    .filter((tk) => !born.includes(tk) && !(activePomoKey && workKey(tk.label) === activePomoKey))
-    .sort((a, b) => since(a) - since(b))
-    .slice(0, mine.length - cfg.doingLimit);
-  return { born, victims };
+export function findBornHumanDoingTasks({ items, prev, auto = new Set() }) {
+  return items.filter((i) => isOwnDoingTask(i) && !isAutoTask(i, auto) && !prev?.get(i.label)?.doing && !prev?.get(i.label)?.agentKw);
 }
 
 /**
- * Reconcile `cfg.doingTouch` subtree signatures and identify human `DOING` tasks untouched past `cfg.staleHours`.
+ * Reconcile `cfg.doingTouch` subtree signatures and detect human `DOING` tasks that appear idle
+ * or were left open across a system sleep/away gap, excluding AI subtrees and active Pomodoros.
  */
-export function reconcileStaleDoingTasks({ items, lines, touch = {}, cfg, auto = new Set(), activePomoKey = "", nowMs = Date.now() }) {
+export function reconcileStaleDoingTasks({
+  items,
+  lines,
+  touch = {},
+  cfg,
+  auto = new Set(),
+  activePomoKey = "",
+  nowMs = Date.now(),
+  lastTickMs = 0,
+}) {
   const seen = new Set();
-  const stale = [];
+  const candidates = [];
+  const ai = isAiSubtreeTask(lines, items, auto);
+  const sleepGapMs = lastTickMs > 0 && nowMs - lastTickMs >= STALE_SLEEP_GAP_MS ? nowMs - lastTickMs : 0;
+  const staleHours = Number(cfg?.staleHours) || 0;
+  const staleMs = staleHours > 0 ? staleHours * 3600e3 : 0;
   let changed = false;
   for (const tk of items) {
-    if (!isOwnDoingTask(tk) || isAutoTask(tk, auto)) continue;
+    if (!isOwnDoingTask(tk) || isAutoTask(tk, auto) || ai(tk)) continue;
     const k = workKey(tk.label);
     const sig = subtree(lines, tk.line);
     seen.add(k);
@@ -689,8 +727,25 @@ export function reconcileStaleDoingTasks({ items, lines, touch = {}, cfg, auto =
       changed = true;
     }
     if (activePomoKey && k === activePomoKey) continue;
-    if (cfg.staleHours > 0 && nowMs - touch[k].at > cfg.staleHours * 3600e3) {
-      stale.push(tk);
+    if (!(staleHours > 0)) continue;
+    if (sleepGapMs >= STALE_SLEEP_GAP_MS && touch[k].at <= lastTickMs) {
+      const lastActiveAt = Math.min(touch[k].at, lastTickMs);
+      candidates.push({
+        task: tk,
+        key: k,
+        reason: "sleep",
+        lastActiveAt,
+        idleMinutes: Math.max(1, Math.round((nowMs - lastActiveAt) / 60e3)),
+      });
+    } else if (nowMs - touch[k].at > staleMs) {
+      const lastActiveAt = touch[k].at;
+      candidates.push({
+        task: tk,
+        key: k,
+        reason: "idle",
+        lastActiveAt,
+        idleMinutes: Math.max(1, Math.round((nowMs - lastActiveAt) / 60e3)),
+      });
     }
   }
   for (const k of Object.keys(touch)) {
@@ -699,5 +754,5 @@ export function reconcileStaleDoingTasks({ items, lines, touch = {}, cfg, auto =
       changed = true;
     }
   }
-  return { stale, changed };
+  return { stale: candidates.map((c) => c.task), candidates, changed };
 }

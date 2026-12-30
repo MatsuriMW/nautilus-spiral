@@ -664,52 +664,59 @@ const rgbLuma = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
   );
 
   // =========================================================================
-  // P12: selectDoingOverflowVictims protects AI, inherited children, activePomo, born
+  // P12: reconcileStaleDoingTasks protects AI subtrees, inherited children, activePomo & sleep gaps
   // =========================================================================
   runProp(
-    "P12 selectDoingOverflowVictims respects doingLimit and protects AI/inherited/pomo/born",
+    "P12 reconcileStaleDoingTasks respects staleHours, sleep gaps, and protects AI/inherited/pomo",
     genRecord({
-      doingLimit: genInt(1, 3),
-      nExisting: genInt(1, 6),
-      pomoSlot: genInt(0, 5),
+      staleHours: genInt(0, 4),
+      nTasks: genInt(1, 5),
+      pomoSlot: genInt(0, 4),
       includeAi: genBool(),
+      elapsedHours: genInt(1, 6),
+      sleepGap: genBool(),
     }),
-    ({ doingLimit, nExisting, pomoSlot, includeAi }) => {
-      const cfg = { ...baseCfg, doingLimit };
+    ({ staleHours, nTasks, pomoSlot, includeAi, elapsedHours, sleepGap }) => {
+      const cfg = { ...baseCfg, staleHours };
       const lines = [];
-      const prev = new Map();
-      const work = {};
-      for (let i = 0; i < nExisting; i++) {
-        const label = `Old_${i}`;
+      const touch = {};
+      const baseMs = 1_000_000;
+      for (let i = 0; i < nTasks; i++) {
+        const label = `Task_${i}`;
         lines.push(`- DOING ${time.clock(500 + i * 20)} ${label}`);
-        prev.set(label, { doing: true, state: "open" });
-        work[label] = [[500 + i * 20, null]];
+        touch[label] = { sig: lines.at(-1), at: baseMs };
       }
       if (includeAi) {
         lines.push(`- DOING 09:00 🤖 AiTask`);
-        prev.set("🤖 AiTask", { doing: true, state: "open", auto: true });
+        lines.push(`- DOING 09:30 AiLinkedParent`);
+        lines.push(`  - 🔗 [Codex](codex://threads/11111111-2222-3333-4444-555555555555)`);
       }
-      lines.push(`- DOING 11:00 NewlyBorn`);
       const items = journal.parseJournal(lines.join("\n"), cfg);
-      const activePomoKey = `Old_${pomoSlot % nExisting}`;
-      const { born, victims } = timingRules.selectDoingOverflowVictims({
+      const activePomoKey = `Task_${pomoSlot % nTasks}`;
+      const nowMs = baseMs + elapsedHours * 3600e3;
+      const lastTickMs = sleepGap ? baseMs + 10 * 60e3 : nowMs - 60e3;
+      const { candidates } = timingRules.reconcileStaleDoingTasks({
         items,
         lines,
-        prev,
-        work,
+        touch,
         cfg,
         activePomoKey,
+        nowMs,
+        lastTickMs,
       });
-      assert.equal(born.length, 1);
-      assert.equal(born[0].label, "NewlyBorn");
-      for (const v of victims) {
-        assert.equal(v.auto, undefined);
-        assert.notEqual(time.workKey(v.label), activePomoKey);
-        assert.notEqual(v.label, "NewlyBorn");
+      if (staleHours === 0) {
+        assert.equal(candidates.length, 0);
+        return;
       }
-      const totalHuman = nExisting + 1;
-      const expectedCap = Math.max(0, totalHuman - doingLimit);
-      assert.ok(victims.length <= expectedCap);
+      for (const c of candidates) {
+        assert.notEqual(c.key, activePomoKey);
+        assert.notEqual(c.key, "🤖 AiTask");
+        assert.notEqual(c.key, "AiLinkedParent");
+        assert.ok(c.lastActiveAt <= nowMs);
+        if (c.reason === "sleep") {
+          assert.ok(c.lastActiveAt <= lastTickMs);
+        }
+      }
     },
   );
 
