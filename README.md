@@ -255,7 +255,7 @@ Below are preview screenshots captured from the current iOS Simulator build:
 
 ## Nautilus Spiral Pro
 
-Core 2D spiral scheduling, journal parsing, Pomodoro, and sidebar Day review stay **free forever and open-source (AGPL-3.0)**. Focus View, 2.5D workload relief, multi-day analytics, and AI daily planning belong to **Nautilus Spiral Pro**, including a **14-day full-feature free trial** starting on your 2nd open.
+Core 2D spiral scheduling, journal parsing, Pomodoro, and sidebar Day review stay **free forever and open-source (AGPL-3.0-or-later)**. Focus View, 2.5D workload relief, multi-day analytics, and AI daily planning belong to **Nautilus Spiral Pro**, including a **14-day full-feature free trial** starting on your 2nd open of Review, Focus View, or Main Spiral 2.5D.
 
 - **Free Forever (Core)**: 12-hour spiral scheduling, auto-flow to-dos, schedule presets & auto-expanding bounds, outer-rail Pomodoro with multi-segment `⏱` writeback, `A/B/C` priorities, read-only calendar sync, Agent Deck inner rings, and sidebar Day review.
 - **Pro Capabilities**:
