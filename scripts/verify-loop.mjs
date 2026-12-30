@@ -267,6 +267,7 @@ export function planVerification({
 
       const base = path.posix.basename(file);
       if (base === "license.js") unitTests.add("test/unit-license.test.cjs");
+      if (base === "welcome-guide.js" || base === "update-check.js") bundleTests.add("test/welcome-guide.test.cjs");
       if (base.startsWith("game")) unitTests.add("test/unit-game.test.cjs");
       if (base.startsWith("ical")) unitTests.add("test/unit-ical.test.cjs");
       if (base.startsWith("ai-")) unitTests.add("test/unit-ai-planner.test.cjs");
@@ -311,6 +312,15 @@ export function planVerification({
       unitTests.add("test/unit-review-cache.test.cjs");
       unitTests.add("test/unit-review-maturity.test.cjs");
       unitTests.add("test/unit-deck-projects.test.cjs");
+      matchedSrcFiles.add(file);
+    }
+
+    if (file === "src/plugin/client-bridge.js" || file === "src/plugin/todo-index.js") {
+      needsLint = true;
+      needsTypecheck = true;
+      unitTests.add("test/unit-protocol-golden.test.cjs");
+      unitTests.add("test/unit-architecture.test.cjs");
+      flags.contractGuardRequired = true;
       matchedSrcFiles.add(file);
     }
 
@@ -366,6 +376,24 @@ export function planVerification({
       matchedSrcFiles.add(file);
     }
 
+    if (file.startsWith("src/ui/settings/")) {
+      needsLint = true;
+      needsTypecheck = true;
+      unitTests.add("test/unit-design-lint.test.cjs");
+      bundleTests.add("test/welcome-guide.test.cjs");
+      flags.uiChanged = true;
+      matchedSrcFiles.add(file);
+    }
+
+    if (file.startsWith("src/ui/modals/") || file === "src/ui/dom-helpers.js") {
+      needsLint = true;
+      needsTypecheck = true;
+      unitTests.add("test/unit-architecture.test.cjs");
+      unitTests.add("test/unit-design-lint.test.cjs");
+      flags.uiChanged = true;
+      matchedSrcFiles.add(file);
+    }
+
     if (
       file.startsWith("src/ui/")
       && (file.includes("25d") || file.startsWith("src/ui/spiral/") || file.startsWith("src/ui/overview/dial-3d"))
@@ -386,6 +414,10 @@ export function planVerification({
       unitTests.add("test/unit-deck-projects.test.cjs");
       unitTests.add("test/unit-ical.test.cjs");
       unitTests.add("test/calendar-ical.test.cjs");
+      if (path.posix.basename(file) === "pro-activation.js") {
+        unitTests.add("test/unit-license.test.cjs");
+        unitTests.add("test/unit-pro-activation.test.cjs");
+      }
       flags.contractGuardRequired = true;
       matchedSrcFiles.add(file);
     }
