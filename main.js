@@ -7378,7 +7378,12 @@ path.naut-ov-seg {
   font-size: var(--naut-font-sm);
 }
 .vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus,
-.naut-chips-box input.naut-chips-input:focus {
+.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:focus-visible,
+.vertical-tab-content.naut-settings .naut-chips-box input.naut-chips-input:active,
+.naut-chips-box input.naut-chips-input:focus,
+.naut-chips-box input.naut-chips-input:focus-visible,
+.naut-chips-box input.naut-chips-input:active {
+  border: none;
   outline: none;
   box-shadow: none;
 }
@@ -7409,23 +7414,31 @@ path.naut-ov-seg {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+.naut-settings button.naut-theme-card,
 button.naut-theme-card {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
   height: auto;
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-radius: var(--naut-radius-md);
   border: 1px solid var(--naut-border);
   background: var(--naut-bg-2);
   box-shadow: none;
   text-align: left;
+  white-space: normal;
+  overflow: hidden;
   cursor: pointer;
   transition: border-color .15s ease, background-color .15s ease;
 }
+.naut-settings button.naut-theme-card:hover,
 button.naut-theme-card:hover {
   background: var(--naut-hover-bg);
 }
+.naut-settings button.naut-theme-card.is-on,
 button.naut-theme-card.is-on {
   border-color: var(--naut-task);
   background: color-mix(in srgb, var(--naut-task) 9%, var(--naut-bg));
@@ -7469,19 +7482,24 @@ button.naut-theme-card.is-on {
   background: var(--naut-sw-b, var(--naut-event));
 }
 .naut-theme-meta {
+  flex: 1 1 auto;
   min-width: 0;
 }
 .naut-theme-name {
   font-size: var(--naut-font-sm);
   font-weight: 600;
   color: var(--naut-text);
-  line-height: 1.3;
+  line-height: 1.35;
+  white-space: normal;
 }
 .naut-theme-desc {
   font-size: var(--naut-font-xs);
   color: var(--naut-text-muted);
-  line-height: 1.35;
-  margin-top: 2px;
+  line-height: 1.45;
+  margin-top: 3px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 .naut-theme-check {
   margin-left: auto;

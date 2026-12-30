@@ -1629,6 +1629,20 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     }
   }
 
+  // Theme cards wrap cleanly without colliding with the checkmark, and chip input suppresses inner focus rings
+  {
+    const settingsCss = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles', 'views', 'settings.css'), 'utf8');
+    const cardBlock = settingsCss.match(/button\.naut-theme-card\s*\{([^}]*)\}/)?.[1] || '';
+    assert.ok(cardBlock.includes('white-space: normal'), 'theme card overrides Obsidian button nowrap');
+    assert.ok(cardBlock.includes('overflow: hidden'), 'theme card clips unexpected overflow');
+    const metaBlock = settingsCss.match(/\.naut-theme-meta\s*\{([^}]*)\}/)?.[1] || '';
+    assert.ok(metaBlock.includes('flex: 1 1 auto'), 'theme meta shrinks and grows within card');
+    assert.ok(metaBlock.includes('min-width: 0'), 'theme meta allows text wrapping inside flex row');
+    assert.ok(settingsCss.includes('.naut-chips-input:focus-visible'), 'chip input resets :focus-visible');
+    const chipFocusBlock = settingsCss.match(/\.naut-chips-input:active\s*\{([^}]*)\}/)?.[1] || '';
+    assert.ok(chipFocusBlock.includes('outline: none') && chipFocusBlock.includes('box-shadow: none'), 'chip input suppresses inner focus ring');
+  }
+
   console.log('PASS welcome-guide: version rules, bilingual content, code-block safety, upgrade & fresh-install triggers, manual reopen, and clean public defaults');
 })().catch((err) => {
   console.error(err);
