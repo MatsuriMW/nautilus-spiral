@@ -805,7 +805,8 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       return out;
     };
     assert.ok(findNodes(aboutStack.children[0], (n) => n.textContent === 'Nautilus Spiral').length === 1, 'Nautilus Spiral intro is the first card in About');
-    assert.ok(findNodes(aboutStack.children[1], (n) => n.textContent === '版本与支持').length === 1, 'Version & support is the second card in About');
+    assert.ok(findNodes(aboutStack.children[1], (n) => n.textContent === '其他作品').length === 1, 'More Works is the second card in About');
+    assert.ok(findNodes(aboutStack.children[2], (n) => n.textContent === '版本与支持').length === 1, 'Version & support is the third card in About');
     const aboutBtnNodes = findNodes(aboutRoot, (n) => n.tagName === 'BUTTON');
     const aboutButtons = aboutBtnNodes.map((b) => b.textContent);
     assert.ok(aboutButtons.includes('检查更新'));
@@ -828,7 +829,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(findNodes(introCard, (n) => n.textContent === '马自立').length === 1);
     assert.ok(findNodes(introCard, (n) => n.textContent === '用户群').length === 1);
     assert.ok(findNodes(introCard, (n) => n.hasClass?.('naut-about-guide-btn')).length === 1, 'guide button sits inside intro header');
-    assert.ok(findNodes(aboutStack.children[1], (n) => n.hasClass?.('naut-about-link-btn')).length === 4, 'secondary repo/issue/roadmap/vision links use quiet link buttons');
+    assert.ok(findNodes(aboutStack.children[2], (n) => n.hasClass?.('naut-about-link-btn')).length === 4, 'secondary repo/issue/roadmap/vision links use quiet link buttons');
 
     const expectedSocialUrls = [
       ['data-social', 'douyin', 'https://v.douyin.com/jZEnPKH5etA/'],
@@ -847,17 +848,18 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       assert.deepEqual(aboutOpenedUrls, [expectedUrl]);
     }
 
-    const worksCard = aboutStack.children[2];
-    assert.ok(worksCard && findNodes(worksCard, (n) => n.textContent === '其他作品').length === 1, 'More Works is the third card in About');
+    const worksCard = aboutStack.children[1];
+    assert.ok(worksCard && findNodes(worksCard, (n) => n.textContent === '其他作品').length === 1, 'More Works is the second card in About');
     const expectedWorks = [
       ['agent-deck', 'obsidian', 'https://community.obsidian.md/plugins/agent-deck'],
       ['whiteboard-sidebar', 'github', 'https://github.com/MatsuriMW/whiteboard-sidebar'],
       ['notchpad', 'github', 'https://github.com/MatsuriMW/notchpad'],
       ['roam-backlinks', 'obsidian', 'https://community.obsidian.md/plugins/roam-backlinks'],
       ['logseq-style-tasks', 'obsidian', 'https://community.obsidian.md/plugins/logseq-style-tasks'],
+      ['blog', 'blog', 'https://matsuri.site/'],
     ];
     const workBtns = findNodes(worksCard, (n) => n.hasClass?.('naut-about-work-item'));
-    assert.equal(workBtns.length, expectedWorks.length, 'More Works renders all 5 works');
+    assert.equal(workBtns.length, expectedWorks.length, 'More Works renders all 6 works');
     expectedWorks.forEach(([id, src, url], idx) => {
       assert.equal(workBtns[idx].attrs?.['data-work'], id);
       const srcEl = findNodes(workBtns[idx], (n) => n.hasClass?.('naut-about-work-src'))[0];

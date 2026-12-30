@@ -54,7 +54,20 @@ const OTHER_WORKS = Object.freeze([
     source: "obsidian",
     url: "https://community.obsidian.md/plugins/logseq-style-tasks",
   },
+  {
+    id: "blog",
+    nameKey: "settings.about_work_blog_name",
+    descKey: "settings.about_work_blog_desc",
+    source: "blog",
+    url: "https://matsuri.site/",
+  },
 ]);
+
+const WORK_SOURCE_LABEL_KEY = Object.freeze({
+  obsidian: "settings.about_work_src_obsidian",
+  github: "settings.about_work_src_github",
+  blog: "settings.about_work_src_blog",
+});
 
 function renderAuthorSocialIcon(hostEl, kind) {
   const doc = hostEl?.ownerDocument;
@@ -151,6 +164,28 @@ export function renderAboutSettings(tab, containerEl) {
       });
       pop.createDiv({ cls: "naut-about-qr-pop-cap", text: t("settings.about_group_xhs_qr_cap") });
     }
+  }
+
+  const worksCard = stack.createDiv({ cls: "naut-about-card naut-about-works" });
+  const worksHead = worksCard.createDiv({ cls: "naut-about-card-head" });
+  worksHead.createDiv({ cls: "naut-about-card-title", text: t("settings.about_other_works") });
+  worksCard.createDiv({ cls: "naut-about-works-sub", text: t("settings.about_other_works_sub") });
+  const worksList = worksCard.createDiv({ cls: "naut-about-works-list" });
+  for (const work of OTHER_WORKS) {
+    const srcLabel = t(WORK_SOURCE_LABEL_KEY[work.source] || "settings.about_work_src_github");
+    const itemBtn = worksList.createEl("button", {
+      cls: "naut-about-work-item",
+      attr: { type: "button", "data-work": work.id, title: work.url },
+    });
+    const main = itemBtn.createDiv({ cls: "naut-about-work-main" });
+    main.createDiv({ cls: "naut-about-work-name", text: t(work.nameKey) });
+    main.createDiv({ cls: "naut-about-work-desc", text: t(work.descKey) });
+    itemBtn.createSpan({
+      cls: "naut-about-work-src",
+      text: `${srcLabel} ↗`,
+      attr: { "data-source": work.source },
+    });
+    itemBtn.onclick = () => host.openExternalUrl(work.url);
   }
 
   const support = stack.createDiv({ cls: "naut-about-card naut-about-support" });
@@ -264,26 +299,4 @@ export function renderAboutSettings(tab, containerEl) {
     });
     linkBtn.onclick = () => host.openExternalUrl(url);
   });
-
-  const worksCard = stack.createDiv({ cls: "naut-about-card naut-about-works" });
-  const worksHead = worksCard.createDiv({ cls: "naut-about-card-head" });
-  worksHead.createDiv({ cls: "naut-about-card-title", text: t("settings.about_other_works") });
-  worksCard.createDiv({ cls: "naut-about-works-sub", text: t("settings.about_other_works_sub") });
-  const worksList = worksCard.createDiv({ cls: "naut-about-works-list" });
-  for (const work of OTHER_WORKS) {
-    const srcLabel = t(work.source === "obsidian" ? "settings.about_work_src_obsidian" : "settings.about_work_src_github");
-    const itemBtn = worksList.createEl("button", {
-      cls: "naut-about-work-item",
-      attr: { type: "button", "data-work": work.id, title: work.url },
-    });
-    const main = itemBtn.createDiv({ cls: "naut-about-work-main" });
-    main.createDiv({ cls: "naut-about-work-name", text: t(work.nameKey) });
-    main.createDiv({ cls: "naut-about-work-desc", text: t(work.descKey) });
-    itemBtn.createSpan({
-      cls: "naut-about-work-src",
-      text: `${srcLabel} ↗`,
-      attr: { "data-source": work.source },
-    });
-    itemBtn.onclick = () => host.openExternalUrl(work.url);
-  }
 }

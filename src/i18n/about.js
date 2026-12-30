@@ -18,9 +18,10 @@ export const ABOUT_ZH = {
   "settings.about_group_discord": "Discord 用户群",
   "settings.about_group_discord_short": "Discord",
   "settings.about_other_works": "其他作品",
-  "settings.about_other_works_sub": "同样以本地文件与清晰记号为核心的插件与工具",
+  "settings.about_other_works_sub": "同样以本地文件与清晰记号为核心的插件、工具与文字",
   "settings.about_work_src_obsidian": "Obsidian",
   "settings.about_work_src_github": "GitHub",
+  "settings.about_work_src_blog": "matsuri.site",
   "settings.about_work_agent_deck_name": "Agent Deck",
   "settings.about_work_agent_deck_desc": "统一追踪与编排 22+ 本地 AI Agent 会话，与螺旋日程同源联动",
   "settings.about_work_whiteboard_name": "白板侧边栏",
@@ -31,6 +32,8 @@ export const ABOUT_ZH = {
   "settings.about_work_roam_backlinks_desc": "按块就地编辑反链、面包屑展开上下文与带反链导出 PDF",
   "settings.about_work_logseq_tasks_name": "Logseq Style Tasks",
   "settings.about_work_logseq_tasks_desc": "Logseq 风格关键词任务（TODO / DOING / DONE）、优先级简写与循环快捷键",
+  "settings.about_work_blog_name": "我的博客",
+  "settings.about_work_blog_desc": "记录工具设计、AI 协作工作流与长期思考的个人主页",
 };
 
 export const ABOUT_EN = {
@@ -53,9 +56,10 @@ export const ABOUT_EN = {
   "settings.about_group_discord": "Discord Community",
   "settings.about_group_discord_short": "Discord",
   "settings.about_other_works": "More Works",
-  "settings.about_other_works_sub": "Companion plugins and tools built around local files and clear notation",
+  "settings.about_other_works_sub": "Companion plugins, tools, and writing built around local files and clear notation",
   "settings.about_work_src_obsidian": "Obsidian",
   "settings.about_work_src_github": "GitHub",
+  "settings.about_work_src_blog": "matsuri.site",
   "settings.about_work_agent_deck_name": "Agent Deck",
   "settings.about_work_agent_deck_desc": "Track and orchestrate 22+ local AI agent sessions in sync with Nautilus Spiral",
   "settings.about_work_whiteboard_name": "Whiteboard Sidebar",
@@ -66,4 +70,6 @@ export const ABOUT_EN = {
   "settings.about_work_roam_backlinks_desc": "Edit backlinks inline block by block with breadcrumb context and backlink-included PDF export",
   "settings.about_work_logseq_tasks_name": "Logseq Style Tasks",
   "settings.about_work_logseq_tasks_desc": "Logseq-style keyword tasks (TODO / DOING / DONE), priority shorthands, and cycle hotkeys",
+  "settings.about_work_blog_name": "Personal Blog",
+  "settings.about_work_blog_desc": "Personal site for tool design, AI workflows, and long-form essays",
 };
