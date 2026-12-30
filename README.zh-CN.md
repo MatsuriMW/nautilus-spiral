@@ -272,7 +272,7 @@ https://github.com/user-attachments/assets/5d0b1f2a-335b-49c9-8504-fa37d5e4a60c
   - 完整清晰的长期日记复盘
   - 对作息节律、精力高峰的洞察
   - ……
-- **买断制（含半年免费更新）**：早鸟价 **¥48（国内）/$9（国外）** 一次买断永久可用，含半年内全部版本免费更新（到期后已购版本永久可用、无订阅续费；第 2 次开启 Pro 功能起享 14 天免费试用，支持离线 Key 与在线兑换码多设备激活，不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。
+- **买断制（含半年免费更新）**：早鸟价 **¥48（国内）/$9（国外）** 一次买断永久可用，含半年内全部版本免费更新（到期后已购版本永久可用、无订阅续费；第 2 次开启 Pro 功能起享 14 天免费试用，支持离线 Key 与在线兑换码多设备激活，不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**；支持 Creem 在线直付（支付宝 / 国际卡 / Apple Pay 自动秒发码）与国内微信扫码 ¥48。
 - **我们重视付费用户的意见**：欢迎在 [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) 提建议享优先考虑，或加入 [用户群](#用户群) 直接沟通。
 
 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#pro)**

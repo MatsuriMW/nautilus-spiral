@@ -272,7 +272,7 @@ Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics, Foc
   - Clear, complete long-term journal review
   - Insights into daily rhythm & peak energy windows
   - ...
-- **One-Time Purchase (6 Months Free Updates)**: Early-bird **$9** one-time perpetual purchase (no subscription; includes **6 months of free version updates**, owned versions remain usable forever; 14-day free trial starting on your 2nd open of Review, Focus View, or 2.5D Spiral, supporting both offline Keys and online two-device activation—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**.
+- **One-Time Purchase (6 Months Free Updates)**: Early-bird **$9** one-time perpetual purchase (no subscription; includes **6 months of free version updates**, owned versions remain usable forever; 14-day free trial starting on your 2nd open of Review, Focus View, or 2.5D Spiral, supporting both offline Keys and online two-device activation—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**; instant checkout via Creem supports Card, Apple Pay, and Alipay with automatic email delivery (plus WeChat Pay ¥48 for Mainland China).
 - **We value paid users' feedback**: Share ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
 
 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#pro)**

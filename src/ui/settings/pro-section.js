@@ -1,5 +1,5 @@
 import * as OB from "obsidian";
-import { PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
+import { PRO_BUILD_DATE, PRO_CREEM_CHECKOUT_URL, PRO_PURCHASE_URL } from "../../core/license.js";
 import { COMMUNITY_URL, ROADMAP_URL } from "../../core/update-check.js";
 import { WELCOME_GUIDE_IMAGE_BASE } from "../../core/welcome-guide.js";
 import { defaultHost } from "../../host/desktop-adapter.js";
@@ -296,6 +296,15 @@ function renderPurchaseSection(containerEl, host) {
   priceRow.createSpan({ cls: "naut-pro-orig", text: t("proPage.buy_orig") });
   buyCard.createEl("p", { cls: "naut-pro-page-lead", text: t("proPage.buy_lead") });
 
+  const intlBox = buyCard.createDiv({ cls: "naut-pro-intl-box" });
+  const intlHead = intlBox.createDiv({ cls: "naut-pro-intl-head" });
+  intlHead.createEl("h4", { text: t("proPage.intl_title") });
+  intlHead.createSpan({ cls: "naut-pro-intl-badge", text: t("proPage.intl_badge") });
+  intlBox.createEl("p", { text: t("proPage.intl_desc") });
+  const intlActions = intlBox.createDiv({ cls: "naut-pro-link-row" });
+  addLinkButton(intlActions, t("proPage.btn_buy_creem"), () => host.openExternalUrl(PRO_CREEM_CHECKOUT_URL), { cta: true });
+  addLinkButton(intlActions, t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL));
+
   const qrBox = buyCard.createDiv({ cls: "naut-pro-qr-box" });
   const qrFig = qrBox.createDiv({ cls: "naut-pro-qr-figure" });
   qrFig.createEl("img", {
@@ -310,20 +319,11 @@ function renderPurchaseSection(containerEl, host) {
   qrInfo.createEl("h4", { text: t("proPage.qr_title") });
   qrInfo.createEl("p", { text: t("proPage.qr_desc") });
   const qrActions = qrInfo.createDiv({ cls: "naut-pro-link-row" });
-  addLinkButton(qrActions, t("proPage.btn_email_receipt"), () => host.openExternalUrl(PRO_MAILTO_URL), { cta: true });
+  addLinkButton(qrActions, t("proPage.btn_email_receipt"), () => host.openExternalUrl(PRO_MAILTO_URL));
   addLinkButton(qrActions, t("proPage.btn_copy_email"), async () => {
     await host.writeClipboard?.(PRO_CONTACT_EMAIL);
     notify(t("proPage.copied_email_tpl", { v0: PRO_CONTACT_EMAIL }));
   });
-
-  const intlBox = buyCard.createDiv({ cls: "naut-pro-intl-box" });
-  const intlHead = intlBox.createDiv({ cls: "naut-pro-intl-head" });
-  intlHead.createEl("h4", { text: t("proPage.intl_title") });
-  intlHead.createSpan({ cls: "naut-pro-intl-badge", text: t("proPage.intl_badge") });
-  intlBox.createEl("p", { text: t("proPage.intl_desc") });
-  const intlActions = intlBox.createDiv({ cls: "naut-pro-link-row" });
-  addLinkButton(intlActions, t("proPage.btn_intl_email"), () => host.openExternalUrl(PRO_MAILTO_URL));
-  addLinkButton(intlActions, t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL));
 
   const steps = buyCard.createEl("ol", { cls: "naut-pro-steps" });
   for (let i = 1; i <= 3; i++) {
