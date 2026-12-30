@@ -170,8 +170,10 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('长程纵览') && md.includes('Long-Range Overview'), `${label}: covers Long-Range Overview`);
     assert.ok(md.includes('Nautilus Spiral Pro') && md.includes('iOS'), `${label}: announces Nautilus Spiral Pro + upcoming iOS unlock`);
     assert.ok(md.includes('Pro（买断制 · 含半年免费更新') && md.includes('One-Time Purchase · 6 Months Free Updates'), `${label}: highlights one-time purchase with 6 months free updates right after Pro`);
-    assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#pro') && md.includes('想体验或支持 Nautilus Spiral Pro') && md.includes('Want to Try or Support Nautilus Spiral Pro'), `${label}: includes explicit Pro purchase callout link`);
-    assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#community'), `${label}: includes user group link`);
+    const expectedUtmBase = 'https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings';
+    assert.ok(md.includes(`${expectedUtmBase}#pro`) && md.includes('想体验或支持 Nautilus Spiral Pro') && md.includes('Want to Try or Support Nautilus Spiral Pro'), `${label}: includes explicit Pro purchase callout link`);
+    assert.ok(md.includes(`${expectedUtmBase}#community`), `${label}: includes user group link`);
+    assert.ok(md.includes(`${expectedUtmBase}#wishlist`), `${label}: includes roadmap link with UTM`);
     assert.ok(md.includes('**聚焦视图图览（此刻 1h · 单任务聚焦）**') && md.includes('**Focus View (1h Focus Now · Single-Task Focus)**'), `${label}: lists Focus View under Pro capabilities`);
     assert.ok(md.includes('**我们重视付费用户的意见**') && md.includes("**we value paid users' feedback**"), `${label}: emphasizes paid users' feedback in Pro benefits`);
     assert.ok(md.includes('¥48（国内）/$9（国外）') && md.includes('$9'), `${label}: includes clean pricing copy`);
@@ -818,7 +820,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     aboutBtnNodes.find((b) => b.textContent === '我们的愿景').onclick();
     assert.deepEqual(aboutOpenedUrls, [
       'https://github.com/MatsuriMW/nautilus-spiral/wiki',
-      'https://matsuri.site/portfolio/journal-workflow/#vision',
+      'https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#vision',
     ]);
 
     const introCard = aboutStack.children[0];
@@ -830,7 +832,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       ['data-social', 'douyin', 'https://v.douyin.com/jZEnPKH5etA/'],
       ['data-social', 'xiaohongshu', 'https://www.xiaohongshu.com/user/profile/622da76b00000000100083ac'],
       ['data-community', 'douyin', 'https://v.douyin.com/group/730667959339'],
-      ['data-community', 'xiaohongshu', 'https://matsuri.site/portfolio/journal-workflow/#community'],
+      ['data-community', 'xiaohongshu', 'https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#community'],
       ['data-community', 'discord', 'https://discord.gg/hVPpAnChv7'],
     ];
     for (const [attrName, kind, expectedUrl] of expectedSocialUrls) {
@@ -1072,9 +1074,15 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       await proBtns.find((b) => b.textContent === '复制邮箱').onclick();
       assert.deepEqual(proCopied, ['klauschen2799@gmail.com']);
       assert.ok(proNotices.some((m) => m.includes('klauschen2799@gmail.com')));
+      proBtns.find((b) => b.textContent === '前往官网购买页').onclick();
+      proBtns.find((b) => b.textContent === '加入用户群').onclick();
+      proBtns.find((b) => b.textContent === '功能路线图').onclick();
       proBtns.find((b) => b.textContent === '退款政策').onclick();
       proBtns.find((b) => b.textContent === '服务条款').onclick();
       proBtns.find((b) => b.textContent === '隐私政策').onclick();
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#pro'));
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#community'));
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#wishlist'));
       assert.ok(proUrls.includes('https://matsuri.site/legal/refund/'));
       assert.ok(proUrls.includes('https://matsuri.site/legal/terms/'));
       assert.ok(proUrls.includes('https://matsuri.site/legal/privacy/'));

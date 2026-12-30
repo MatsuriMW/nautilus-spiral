@@ -1,3 +1,5 @@
+import { SITE_WORKFLOW_URL } from "./update-check.js";
+
 export const PRO_PRODUCT_ID = "ns-pro";
 export const PRO_KEY_PREFIX = "NSPRO-";
 export const PRO_TRIAL_DAYS = 14;
@@ -5,7 +7,7 @@ export const PRO_TRIAL_TRIGGER_OPENS = 2;
 export const PRO_ENFORCE_LOCK = true;
 export const PRO_GATE_START_DATE = "2026-12-04";
 export const PRO_BUILD_DATE = "2026-12-30";
-export const PRO_PURCHASE_URL = "https://matsuri.site/portfolio/journal-workflow/#pro";
+export const PRO_PURCHASE_URL = `${SITE_WORKFLOW_URL}#pro`;
 export const PRO_ACTIVATION_URL = "https://matsuri.site/api/nautilus-license";
 export const ONLINE_PRO_CHECK_INTERVAL_MS = 30 * 60_000;
 export const ONLINE_PRO_CHECK_JITTER_MS = 5 * 60_000;

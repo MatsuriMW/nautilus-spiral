@@ -3,6 +3,8 @@ import { normPath, normVaultPath } from "./path-utils.js";
 import { fmtDate, pad } from "./time.js";
 import { splitLines } from "./tokens.js";
 import { DEFAULT_SCHEDULE, SPIRAL_AI_ANCHOR_COMMENT } from "./constants.js";
+import { PRO_PURCHASE_URL } from "./license.js";
+import { COMMUNITY_URL, ROADMAP_URL } from "./update-check.js";
 
 export const WELCOME_GUIDE_FLOOR = "2.8.3";
 export const WELCOME_GUIDE_PATH = "Nautilus Spiral/螺旋日程示例 - Nautilus Spiral Guide.md";
@@ -176,8 +178,8 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     ">   - 对作息节律、精力高峰的洞察",
     ">   - ……",
     "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用、不强制续费）；从第 2 次开启复盘面板、聚焦视图或主螺旋 2.5D 视图起享 14 天全功能免费试用，支持离线激活码或在线两台设备激活（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
-    "> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](https://matsuri.site/portfolio/journal-workflow/#wishlist) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](https://matsuri.site/portfolio/journal-workflow/#community)。",
-    "> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**",
+    `> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](${ROADMAP_URL}) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](${COMMUNITY_URL})。`,
+    `> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](${PRO_PURCHASE_URL})**`,
     "",
     "### 🎯 聚焦视图图览（此刻 1h · 单任务聚焦）",
     "",
@@ -400,8 +402,8 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     ">   - Insights into daily rhythm & peak energy windows",
     ">   - ...",
     "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (owned versions remain usable forever with no forced renewal). Includes a 14-day full free trial starting on your 2nd open of Review, Focus View, or 2.5D Spiral, unlocks offline with your License Key or online across 2 devices (zero journal data leaves your device), and **unlocks both the desktop plugin edition and the upcoming standalone iOS edition**.",
-    "> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) will be prioritized—or join the [User Group](https://matsuri.site/portfolio/journal-workflow/#community) for direct discussion.",
-    "> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**",
+    `> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](${ROADMAP_URL}) will be prioritized—or join the [User Group](${COMMUNITY_URL}) for direct discussion.`,
+    `> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](${PRO_PURCHASE_URL})**`,
     "",
     "### 🎯 Focus View Visual Guide (1h Focus Now · Single-Task Focus)",
     "",

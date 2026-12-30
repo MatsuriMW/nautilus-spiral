@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import {
+  COMMUNITY_URL,
   GITHUB_ISSUES_URL,
   GITHUB_REPO_URL,
   GITHUB_WIKI_URL,
@@ -15,7 +16,6 @@ import xhsGroupQr from "./xhs-group-qr.png";
 const AUTHOR_DOUYIN_URL = "https://v.douyin.com/jZEnPKH5etA/";
 const AUTHOR_XHS_URL = "https://www.xiaohongshu.com/user/profile/622da76b00000000100083ac";
 const GROUP_DOUYIN_URL = "https://v.douyin.com/group/730667959339";
-const GROUP_XHS_URL = "https://matsuri.site/portfolio/journal-workflow/#community";
 const GROUP_DISCORD_URL = "https://discord.gg/hVPpAnChv7";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -84,7 +84,7 @@ export function renderAboutSettings(tab, containerEl) {
   const groupLinks = groupRow.createSpan({ cls: "naut-about-author-links" });
   for (const [kind, label, url] of [
     ["douyin", t("settings.about_group_douyin"), GROUP_DOUYIN_URL],
-    ["xiaohongshu", t("settings.about_group_xhs"), GROUP_XHS_URL],
+    ["xiaohongshu", t("settings.about_group_xhs"), COMMUNITY_URL],
     ["discord", t("settings.about_group_discord"), GROUP_DISCORD_URL],
   ]) {
     const btnHost = kind === "xiaohongshu" ? groupLinks.createSpan({ cls: "naut-about-qr-wrap" }) : groupLinks;

@@ -1309,7 +1309,11 @@ function walkJsFiles(dir) {
     assert.equal("reviewCustomReasons" in dbg.config, false);
     assert.equal("reviewAiPrompt" in dbg.config, false);
     assert.equal(updateCheck.GITHUB_WIKI_URL, "https://github.com/MatsuriMW/nautilus-spiral/wiki");
-    assert.equal(updateCheck.VISION_URL, "https://matsuri.site/portfolio/journal-workflow/#vision");
+    const expectedSiteBase = "https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings";
+    assert.equal(updateCheck.SITE_WORKFLOW_URL, expectedSiteBase);
+    assert.equal(updateCheck.ROADMAP_URL, `${expectedSiteBase}#wishlist`);
+    assert.equal(updateCheck.VISION_URL, `${expectedSiteBase}#vision`);
+    assert.equal(updateCheck.COMMUNITY_URL, `${expectedSiteBase}#community`);
   }
 
   // Agent Deck cross-day continuation reference line (<!-- ad-cont:... -->) must never be parsed as a fixed event

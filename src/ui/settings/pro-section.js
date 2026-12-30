@@ -1,6 +1,6 @@
 import * as OB from "obsidian";
 import { PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
-import { ROADMAP_URL } from "../../core/update-check.js";
+import { COMMUNITY_URL, ROADMAP_URL } from "../../core/update-check.js";
 import { WELCOME_GUIDE_IMAGE_BASE } from "../../core/welcome-guide.js";
 import { defaultHost } from "../../host/desktop-adapter.js";
 import { ONLINE_PRO_KEY } from "../../host/pro-activation.js";
@@ -8,7 +8,6 @@ import { t } from "../../i18n/index.js";
 import { OnlineProModal } from "../modals/online-pro-modal.js";
 import { formatProBadgeMeta, formatProStatusText } from "../modals/pro-modal.js";
 
-const PRO_COMMUNITY_URL = "https://matsuri.site/portfolio/journal-workflow/#community";
 const PRO_WECHAT_QR_URL = "https://matsuri.site/portfolio/assets/wechat-pay-48.png";
 const PRO_CONTACT_EMAIL = "klauschen2799@gmail.com";
 const PRO_MAILTO_URL = "mailto:klauschen2799@gmail.com?subject=Nautilus%20Spiral%20Pro%20License%20Key";
@@ -247,7 +246,7 @@ function renderCompareSection(containerEl, host) {
 
   const links = hero.createDiv({ cls: "naut-pro-link-row" });
   addLinkButton(links, t("proPage.btn_roadmap"), () => host.openExternalUrl(ROADMAP_URL));
-  addLinkButton(links, t("proPage.btn_community"), () => host.openExternalUrl(PRO_COMMUNITY_URL));
+  addLinkButton(links, t("proPage.btn_community"), () => host.openExternalUrl(COMMUNITY_URL));
 }
 
 function renderGallerySection(tab, containerEl, host) {
@@ -334,7 +333,7 @@ function renderPurchaseSection(containerEl, host) {
   buyCard.createEl("p", { cls: "naut-pro-buy-foot", text: t("proPage.buy_foot") });
   const footLinks = buyCard.createDiv({ cls: "naut-pro-link-row" });
   for (const [key, url] of [
-    ["proPage.btn_community", PRO_COMMUNITY_URL],
+    ["proPage.btn_community", COMMUNITY_URL],
     ["proPage.btn_roadmap", ROADMAP_URL],
     ["proPage.link_terms", PRO_TERMS_URL],
     ["proPage.link_privacy", PRO_PRIVACY_URL],
