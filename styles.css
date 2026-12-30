@@ -7346,13 +7346,20 @@ button.naut-theme-card.is-on {
   gap: 16px;
 }
 .naut-about-card {
-  padding: 18px 20px;
+  padding: 20px 22px;
   border: 1px solid var(--naut-border);
   border-radius: var(--naut-radius-md);
   background: var(--naut-bg);
 }
 .naut-about-card-head {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+.naut-about-brand {
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
@@ -7382,38 +7389,54 @@ button.naut-theme-card.is-on {
   font-variant-numeric: tabular-nums;
   color: var(--naut-text-muted);
 }
+.naut-about-guide-btn {
+  height: auto;
+  padding: 5px 11px;
+  font-size: var(--naut-font-xs);
+  cursor: pointer;
+}
 .naut-about-sub {
   margin-top: 8px;
   font-size: var(--naut-font-sm);
   line-height: 1.6;
-  max-width: 58ch;
+  max-width: 44em;
   color: var(--naut-text-muted);
   text-wrap: pretty;
 }
 .naut-about-meta-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: var(--naut-radius-sm);
-  background: var(--naut-bg-2);
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--naut-border) 55%, transparent);
 }
-.naut-about-author {
+.naut-about-meta-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: var(--naut-font-xs);
+}
+.naut-about-meta-label {
+  color: var(--naut-text-faint);
+  font-weight: 500;
+}
+.naut-about-meta-value {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: var(--naut-font-xs);
-  color: var(--naut-text-muted);
+  gap: 8px 10px;
+  color: var(--naut-text);
 }
-.naut-about-author-label {
-  color: var(--naut-text-muted);
-  font-weight: 500;
+.naut-about-dev-name {
+  font-weight: 600;
+  color: var(--naut-text);
 }
 .naut-about-author-links {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .naut-settings .naut-about-intro button.naut-about-social-btn,
@@ -7421,14 +7444,16 @@ button.naut-theme-card.is-on {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
+  gap: 5px;
   height: 26px;
   min-height: 0;
-  padding: 0;
+  padding: 0 9px;
   border: 1px solid var(--naut-border);
-  border-radius: var(--naut-radius-sm);
-  background: var(--naut-bg);
+  border-radius: var(--naut-radius-pill);
+  background: var(--naut-bg-2);
   color: var(--naut-text-muted);
+  font-size: var(--naut-font-xs);
+  line-height: 1;
   box-shadow: none;
   cursor: pointer;
   transition:
@@ -7438,9 +7463,9 @@ button.naut-theme-card.is-on {
 }
 .naut-settings .naut-about-intro button.naut-about-social-btn:hover,
 .naut-about-intro button.naut-about-social-btn:hover {
-  color: var(--naut-accent);
-  border-color: color-mix(in srgb, var(--naut-interactive) 48%, var(--naut-border));
-  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));
+  color: var(--naut-text);
+  border-color: color-mix(in srgb, var(--naut-interactive) 45%, var(--naut-border));
+  background: var(--naut-hover-bg);
 }
 .naut-settings .naut-about-intro button.naut-about-social-btn:focus-visible,
 .naut-about-intro button.naut-about-social-btn:focus-visible {
@@ -7448,8 +7473,9 @@ button.naut-theme-card.is-on {
   outline-offset: 2px;
 }
 .naut-about-intro button.naut-about-social-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
+  flex: none;
   display: block;
 }
 .naut-about-qr-wrap {
@@ -7460,9 +7486,9 @@ button.naut-theme-card.is-on {
 .naut-about-qr-pop {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%) translateY(4px);
-  z-index: 20;
+  top: calc(100% + 8px);
+  transform: translateX(-50%) translateY(-4px);
+  z-index: 30;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7500,9 +7526,6 @@ button.naut-theme-card.is-on {
   line-height: 1.3;
   color: var(--naut-text-muted);
   white-space: nowrap;
-}
-.naut-about-intro .naut-about-actions {
-  margin-top: 14px;
 }
 .naut-about-meta {
   display: grid;
@@ -7566,29 +7589,134 @@ button.naut-theme-card.is-on {
 .naut-about-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 12px;
-  padding-top: 10px;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--naut-border) 55%, transparent);
+}
+.naut-about-link-sep {
+  font-size: var(--naut-font-2xs);
+  color: var(--naut-text-faint);
+  user-select: none;
 }
 .naut-settings button.naut-about-link-btn,
 button.naut-about-link-btn {
   height: auto;
-  min-height: 24px;
-  padding: 2px 6px;
+  min-height: 0;
+  padding: 0;
   border: none;
-  border-radius: var(--naut-radius-sm);
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
   font-size: var(--naut-font-xs);
+  line-height: 1.5;
   color: var(--naut-text-muted);
   cursor: pointer;
-  transition: color .15s ease, background-color .15s ease;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--naut-text-faint) 65%, transparent);
+  text-underline-offset: 3px;
+  transition: color .15s ease, text-decoration-color .15s ease;
 }
 .naut-settings button.naut-about-link-btn:hover,
 button.naut-about-link-btn:hover {
   color: var(--naut-text);
+  text-decoration-color: currentColor;
+}
+.naut-about-works-sub {
+  margin-top: 4px;
+  font-size: var(--naut-font-xs);
+  line-height: 1.5;
+  color: var(--naut-text-muted);
+}
+.naut-about-works-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--naut-border) 55%, transparent);
+}
+.naut-settings button.naut-about-work-item,
+button.naut-about-work-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: calc(100% + 20px);
+  height: auto;
+  min-height: 0;
+  padding: 11px 10px;
+  margin: 0 -10px;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--naut-border) 45%, transparent);
+  border-radius: var(--naut-radius-sm);
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+.naut-settings button.naut-about-work-item:last-child,
+button.naut-about-work-item:last-child {
+  border-bottom: none;
+}
+.naut-settings button.naut-about-work-item:hover,
+button.naut-about-work-item:hover {
   background: var(--naut-hover-bg);
+}
+.naut-settings button.naut-about-work-item:focus-visible,
+button.naut-about-work-item:focus-visible {
+  outline: 2px solid var(--naut-interactive);
+  outline-offset: -2px;
+}
+.naut-about-work-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.naut-about-work-name {
+  font-size: var(--naut-font-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--naut-text);
+}
+.naut-about-work-desc {
+  font-size: var(--naut-font-xs);
+  line-height: 1.5;
+  color: var(--naut-text-muted);
+  text-wrap: pretty;
+}
+.naut-about-work-src {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--naut-radius-pill);
+  border: 1px solid var(--naut-border);
+  background: var(--naut-bg-2);
+  font-size: var(--naut-font-2xs);
+  font-weight: 500;
+  color: var(--naut-text-muted);
+  white-space: nowrap;
+  transition: color .15s ease, border-color .15s ease;
+}
+.naut-about-work-src[data-source=obsidian] {
+  color: var(--naut-pro-sage);
+  border-color: color-mix(in srgb, var(--naut-pro-sage) 35%, var(--naut-border));
+  background: color-mix(in srgb, var(--naut-pro-sage) 9%, var(--naut-bg));
+}
+button.naut-about-work-item:hover .naut-about-work-src {
+  color: var(--naut-text);
+  border-color: color-mix(in srgb, var(--naut-interactive) 45%, var(--naut-border));
+}
+@media (max-width: 520px) {
+  .naut-about-meta-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .naut-settings button.naut-about-work-item,
+  button.naut-about-work-item {
+    align-items: flex-start;
+  }
 }
 
 /* src/styles/views/settings-pro.css */

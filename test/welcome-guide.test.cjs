@@ -799,13 +799,13 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     aboutRoot.ownerDocument = { createElementNS: (_ns, t) => makeEl(t) };
     aboutTab.renderAbout(aboutRoot);
     const aboutStack = aboutRoot.children[0];
-    assert.ok(aboutStack.children[0].children.some((c) => c.children?.some((n) => n.textContent === 'Nautilus Spiral')), 'Nautilus Spiral intro is the first card in About');
-    assert.ok(aboutStack.children[1].children.some((c) => c.children?.some((n) => n.textContent === '版本与支持')), 'Version & support is the second card in About');
     const findNodes = (node, pred, out = []) => {
       if (pred(node)) out.push(node);
       for (const ch of node.children || []) findNodes(ch, pred, out);
       return out;
     };
+    assert.ok(findNodes(aboutStack.children[0], (n) => n.textContent === 'Nautilus Spiral').length === 1, 'Nautilus Spiral intro is the first card in About');
+    assert.ok(findNodes(aboutStack.children[1], (n) => n.textContent === '版本与支持').length === 1, 'Version & support is the second card in About');
     const aboutBtnNodes = findNodes(aboutRoot, (n) => n.tagName === 'BUTTON');
     const aboutButtons = aboutBtnNodes.map((b) => b.textContent);
     assert.ok(aboutButtons.includes('检查更新'));
@@ -824,8 +824,10 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     ]);
 
     const introCard = aboutStack.children[0];
-    assert.ok(findNodes(introCard, (n) => n.textContent === '开发者：马自立').length === 1);
-    assert.ok(findNodes(introCard, (n) => n.textContent === '用户群：').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.textContent === '开发者').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.textContent === '马自立').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.textContent === '用户群').length === 1);
+    assert.ok(findNodes(introCard, (n) => n.hasClass?.('naut-about-guide-btn')).length === 1, 'guide button sits inside intro header');
     assert.ok(findNodes(aboutStack.children[1], (n) => n.hasClass?.('naut-about-link-btn')).length === 4, 'secondary repo/issue/roadmap/vision links use quiet link buttons');
 
     const expectedSocialUrls = [
@@ -839,10 +841,31 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       const btn = findNodes(introCard, (n) => n.tagName === 'BUTTON' && n.attrs?.[attrName] === kind)[0];
       assert.ok(btn, `missing ${attrName}=${kind} button`);
       assert.ok(btn.children.some((c) => c.tagName === 'SVG'), `${attrName}=${kind} button renders svg icon`);
+      assert.ok(btn.children.some((c) => c.hasClass?.('naut-about-social-text')), `${attrName}=${kind} chip renders short text label`);
       aboutOpenedUrls.length = 0;
       btn.onclick();
       assert.deepEqual(aboutOpenedUrls, [expectedUrl]);
     }
+
+    const worksCard = aboutStack.children[2];
+    assert.ok(worksCard && findNodes(worksCard, (n) => n.textContent === '其他作品').length === 1, 'More Works is the third card in About');
+    const expectedWorks = [
+      ['agent-deck', 'obsidian', 'https://community.obsidian.md/plugins/agent-deck'],
+      ['whiteboard-sidebar', 'github', 'https://github.com/MatsuriMW/whiteboard-sidebar'],
+      ['notchpad', 'github', 'https://github.com/MatsuriMW/notchpad'],
+      ['roam-backlinks', 'obsidian', 'https://community.obsidian.md/plugins/roam-backlinks'],
+      ['logseq-style-tasks', 'obsidian', 'https://community.obsidian.md/plugins/logseq-style-tasks'],
+    ];
+    const workBtns = findNodes(worksCard, (n) => n.hasClass?.('naut-about-work-item'));
+    assert.equal(workBtns.length, expectedWorks.length, 'More Works renders all 5 works');
+    expectedWorks.forEach(([id, src, url], idx) => {
+      assert.equal(workBtns[idx].attrs?.['data-work'], id);
+      const srcEl = findNodes(workBtns[idx], (n) => n.hasClass?.('naut-about-work-src'))[0];
+      assert.equal(srcEl?.attrs?.['data-source'], src);
+      aboutOpenedUrls.length = 0;
+      workBtns[idx].onclick();
+      assert.deepEqual(aboutOpenedUrls, [url]);
+    });
 
     const qrWrap = findNodes(introCard, (n) => n.hasClass?.('naut-about-qr-wrap'))[0];
     assert.ok(qrWrap, 'Xiaohongshu community button is wrapped in .naut-about-qr-wrap');
