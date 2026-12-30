@@ -96,10 +96,13 @@ import {
 } from "./calendar-service.js";
 import {
   checkStaleDoing,
-  enforceDoingLimit,
+  enforceDoingRules,
   flushClockWriteback,
+  getStaleDoingAlerts,
   handleJournalFileChange,
+  keepStaleDoing,
   observeJournalTiming,
+  pauseStaleDoing,
   pauseTasks,
   queueClockWriteback,
   touchDoingKey,
@@ -279,6 +282,10 @@ export default class NautilusSpiral extends OB.Plugin {
 
     this.states = new Map();
     this.pastDayCache = new Map();
+    this._staleDoingAlerts = new Map();
+    this._pauseStopOverrides = new Map();
+    this._doingLinkTargets = new Map();
+    this._lastStaleTickMs = 0;
     this.cal = new MacCalendar(this.host);
     const http = async (req) => {
       const r = await OB.requestUrl({ ...req, throw: false });
@@ -711,10 +718,13 @@ export default class NautilusSpiral extends OB.Plugin {
     return isVaultFile(f) ? f : null;
   }
 
-  async enforce(file, content, prev) { return enforceDoingLimit(this, file, content, prev); }
+  async enforce(file, content, prev) { return enforceDoingRules(this, file, content, prev); }
   aiWork(lines, items, auto) { return isAiSubtreeTask(lines, items, auto); }
   async pause(file, tasks) { return pauseTasks(this, file, tasks); }
   async checkStale() { return checkStaleDoing(this); }
+  getStaleDoingAlerts() { return getStaleDoingAlerts(this); }
+  keepStaleDoing(key) { return keepStaleDoing(this, key); }
+  async pauseStaleDoing(key, opts) { return pauseStaleDoing(this, key, opts); }
 
   async toDiscord(text) { return sendDiscordNotification(this, text); }
   notify(title, body, file, line, actions = {}) { return queueNotification(this, title, body, file, line, actions); }
@@ -1038,6 +1048,10 @@ export default class NautilusSpiral extends OB.Plugin {
     clearHostTimeout(this._clockTimer);
     clearHostTimeout(this._minuteTimer);
     clearHostTimeout(this._onlineProTimer);
+    this._staleDoingAlerts?.clear?.();
+    this._pauseStopOverrides?.clear?.();
+    this._doingLinkTargets?.clear?.();
+    this._lastStaleTickMs = 0;
     if (typeof document !== "undefined") {
       document.querySelectorAll(".naut-dot-tip").forEach((el) => el.remove());
       clearVisualTheme(document);

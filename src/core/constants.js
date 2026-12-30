@@ -127,7 +127,6 @@ export function createDefaults() {
     minChunk: 25,
     calendar: false,
     calendarSkip: "",
-    doingLimit: 3,
     staleHours: 3,
     doingTouch: {},
     parallelDoing: true,
@@ -193,7 +192,7 @@ export const REMOVED_SETTINGS = [
   "autoLogSince", "autoLogState", "breakApps", "breakMinAway", "claudePath", "codexPath",
   "dirLog", "focusDirs", "focusKey", "lastDir", "lastDirMinutes", "lastSnapshot",
   "progBind", "resultMax", "weeklyDirs", "weeklySent", "autoCreateJournal",
-  "widgets", "widgetPlan",
+  "widgets", "widgetPlan", "doingLimit",
 ];
 
 export function getSchedulePresets() {
@@ -218,7 +217,6 @@ export function getExperiencePresets() {
         showDayReview: false,
         showReview: false,
         requireMainGoal: false,
-        doingLimit: 0,
         staleHours: 0,
       },
     },
@@ -233,7 +231,6 @@ export function getExperiencePresets() {
         showDayReview: true,
         showReview: true,
         requireMainGoal: true,
-        doingLimit: 3,
         staleHours: 3,
       },
     },

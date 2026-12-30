@@ -421,7 +421,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
     assert.equal(withoutHint, expectedDup);
   }
 
-  // 11. Unified resolveTaskActualMinutes, isAutoKey/isAutoTask, selectDoingOverflowVictims & reconcileStaleDoingTasks
+  // 11. Unified resolveTaskActualMinutes, isAutoKey/isAutoTask, findBornHumanDoingTasks & reconcileStaleDoingTasks
   {
     assert.equal(timing.isAutoKey("🤖 重命名会话"), true);
     assert.equal(timing.isAutoKey("人工任务", new Set(["人工任务"])), true);
@@ -462,81 +462,97 @@ const { ROOT_DIR } = require("./helpers.cjs");
       55,
     );
 
-    const overflowText = [
-      "- DOING 09:00 旧人工任务",
+    const aiSubtreeText = [
+      "- DOING 09:00 久置人工任务",
       "- DOING 09:30 🤖 重命名AI任务",
       "- DOING 10:00 AI绑定母任务",
       "  - 🔗 [Codex](codex://threads/11111111-2222-3333-4444-555555555555)",
       "- DOING 11:00 新人工任务",
     ].join("\n");
-    const overflowItems = journal.parseJournal(overflowText, cfg);
-    const overflowLines = overflowText.split("\n");
+    const aiSubtreeItems = journal.parseJournal(aiSubtreeText, cfg);
+    const aiSubtreeLines = aiSubtreeText.split("\n");
     const prevMap = new Map([
-      ["旧人工任务", { doing: true }],
+      ["久置人工任务", { doing: true }],
       ["🤖 重命名AI任务", { doing: true }],
       ["AI绑定母任务", { doing: true }],
     ]);
-    const { born, victims } = timing.selectDoingOverflowVictims({
-      items: overflowItems,
-      lines: overflowLines,
+    const born = timing.findBornHumanDoingTasks({
+      items: aiSubtreeItems,
       prev: prevMap,
-      work: { "旧人工任务": [[9 * 60, null]], "新人工任务": [[11 * 60, null]] },
-      cfg: { ...cfg, doingLimit: 1 },
       auto: new Set(),
     });
     assert.deepEqual(born.map((tk) => tk.label), ["新人工任务"]);
-    assert.deepEqual(victims.map((tk) => tk.label), ["旧人工任务"]);
 
-    // Active Pomodoro task is protected from both doingLimit overflow and stale auto-pause
-    const pomoProtected = timing.selectDoingOverflowVictims({
-      items: overflowItems,
-      lines: overflowLines,
-      prev: prevMap,
-      work: { "旧人工任务": [[9 * 60, null]], "新人工任务": [[11 * 60, null]] },
-      cfg: { ...cfg, doingLimit: 1 },
-      auto: new Set(),
-      activePomoKey: "旧人工任务",
-    });
-    assert.deepEqual(pomoProtected.victims, [], "active Pomodoro task is protected from doingLimit auto-pause");
+    assert.deepEqual(
+      timing.extractLinkedNoteTargets("- DOING 写稿 [[projects/draft.md#提纲|草稿]] ![[img.png]] [[日常复盘]]").sort(),
+      ["draft", "projects/draft", "日常复盘"],
+    );
 
     const touchState = {};
-    const staleText = [
-      "- DOING 09:00 久置人工任务",
-      "- DOING 09:30 🤖 重命名AI任务",
-    ].join("\n");
-    const staleItems = journal.parseJournal(staleText, cfg);
-    const staleLines = staleText.split("\n");
     const sRes0 = timing.reconcileStaleDoingTasks({
-      items: staleItems,
-      lines: staleLines,
+      items: aiSubtreeItems,
+      lines: aiSubtreeLines,
       touch: touchState,
       cfg: { ...cfg, staleHours: 2 },
       auto: new Set(),
       nowMs: 1000,
     });
     assert.deepEqual(sRes0.stale, []);
+    assert.ok(touchState["久置人工任务"]);
+    assert.equal(touchState["AI绑定母任务"], undefined, "AI-linked parent subtree is exempt from stale guard");
+    assert.equal(touchState["🤖 重命名AI任务"], undefined, "auto AI task is exempt from stale guard");
+
     const sResPomo = timing.reconcileStaleDoingTasks({
-      items: staleItems,
-      lines: staleLines,
+      items: aiSubtreeItems,
+      lines: aiSubtreeLines,
       touch: touchState,
       cfg: { ...cfg, staleHours: 2 },
       auto: new Set(),
       activePomoKey: "久置人工任务",
       nowMs: 1000 + 3 * 3600e3,
     });
-    assert.deepEqual(sResPomo.stale, [], "active Pomodoro task is protected from stale auto-pause");
+    assert.deepEqual(sResPomo.candidates.filter((c) => c.key === "久置人工任务"), [], "active Pomodoro task is protected from stale guard");
+
     const sRes1 = timing.reconcileStaleDoingTasks({
-      items: staleItems,
-      lines: staleLines,
+      items: aiSubtreeItems,
+      lines: aiSubtreeLines,
       touch: touchState,
       cfg: { ...cfg, staleHours: 2 },
       auto: new Set(),
       nowMs: 1000 + 3 * 3600e3,
     });
-    assert.deepEqual(sRes1.stale.map((tk) => tk.label), ["久置人工任务"]);
+    const idleCand = sRes1.candidates.find((c) => c.key === "久置人工任务");
+    assert.ok(idleCand);
+    assert.equal(idleCand.reason, "idle");
+    assert.equal(idleCand.lastActiveAt, 1000);
+    assert.equal(idleCand.idleMinutes, 180);
+
+    // Sleep/away gap detection (>= 30m between ticks) reports reason: "sleep" and clamps lastActiveAt <= lastTickMs
+    const sleepBase = 10_000;
+    const sleepTouch = { "久置人工任务": { sig: aiSubtreeLines[0], at: sleepBase } };
+    const sleepRes = timing.reconcileStaleDoingTasks({
+      items: aiSubtreeItems,
+      lines: aiSubtreeLines,
+      touch: sleepTouch,
+      cfg: { ...cfg, staleHours: 3 },
+      auto: new Set(),
+      nowMs: sleepBase + 45 * 60e3,
+      lastTickMs: sleepBase + 5 * 60e3,
+    });
+    const sleepCand = sleepRes.candidates.find((c) => c.key === "久置人工任务");
+    assert.ok(sleepCand, "sleep gap >= 30m triggers ask-before-pause alert even before staleHours elapses");
+    assert.equal(sleepCand.reason, "sleep");
+    assert.equal(sleepCand.lastActiveAt, sleepBase);
 
     // Updating subtree resets the stale clock
-    const touchedLines = ["- DOING 09:00 久置人工任务", "\t- 补充记录", "- DOING 09:30 🤖 重命名AI任务"];
+    const touchedLines = [
+      "- DOING 09:00 久置人工任务",
+      "\t- 补充记录",
+      "- DOING 09:30 🤖 重命名AI任务",
+      "- DOING 10:00 AI绑定母任务",
+      "  - 🔗 [Codex](codex://threads/11111111-2222-3333-4444-555555555555)",
+      "- DOING 11:00 新人工任务",
+    ];
     const sRes2 = timing.reconcileStaleDoingTasks({
       items: journal.parseJournal(touchedLines.join("\n"), cfg),
       lines: touchedLines,
@@ -546,7 +562,40 @@ const { ROOT_DIR } = require("./helpers.cjs");
       nowMs: 1000 + 4 * 3600e3,
     });
     assert.equal(sRes2.changed, true);
-    assert.deepEqual(sRes2.stale, []);
+    assert.deepEqual(sRes2.candidates.filter((c) => c.key === "久置人工任务"), []);
+
+    // stopOverrides rolls back settled workLog segment end minute instead of using wall-clock now
+    const workLogRb = { "2026-12-02": { "久置人工任务": [[9 * 60, null]] } };
+    const rbRes = timing.reconcileObservedTiming({
+      content: "- PAUSED 09:00 久置人工任务\n",
+      cfg,
+      prev: new Map([["久置人工任务", { doing: true, state: "open", startedAt: 9 * 60 }]]),
+      workLog: workLogRb,
+      doneTimes: {},
+      dayKey: "2026-12-02",
+      isToday: true,
+      record: true,
+      now: 13 * 60,
+      stopOverrides: new Map([["久置人工任务", 9 * 60 + 40]]),
+    });
+    assert.deepEqual(workLogRb["2026-12-02"]["久置人工任务"], [[9 * 60, 9 * 60 + 40]]);
+    assert.ok(rbRes.clockKeys.includes("久置人工任务"));
+
+    // Rollback to start minute drops < 1m bogus segment cleanly
+    const workLogDrop = { "2026-12-02": { "久置人工任务": [[9 * 60, null]] } };
+    timing.reconcileObservedTiming({
+      content: "- PAUSED 09:00 久置人工任务\n",
+      cfg,
+      prev: new Map([["久置人工任务", { doing: true, state: "open", startedAt: 9 * 60 }]]),
+      workLog: workLogDrop,
+      doneTimes: {},
+      dayKey: "2026-12-02",
+      isToday: true,
+      record: true,
+      now: 13 * 60,
+      stopOverrides: new Map([["久置人工任务", 9 * 60]]),
+    });
+    assert.equal(workLogDrop["2026-12-02"], undefined);
   }
 
   // 11. Dropped (FAILED/CANCELLED) task acts as clock boundary & explicit manual total preserved on disjoint Pomodoro

@@ -29,6 +29,7 @@ import {
 } from "./menus.js";
 import { renderPomodoroBar } from "./pomo-bar.js";
 import { bindScheduleCheckinPointer } from "./schedule-checkin.js";
+import { renderStaleDoingBanner } from "./stale-doing-banner.js";
 import { buildLiveAiSig, collectDayNotePulses, collectDeckAiPulses, resolveViewTaskSessions } from "./session-context.js";
 import { appendSpiralSlotEntry, openEmptyBlockMenu, openScheduleMenu } from "./slot-menus.js";
 import { prepareSvgHost, renderSpiralSvg } from "./svg-renderer.js";
@@ -318,6 +319,8 @@ export class SpiralView extends OB.ItemView {
       : null;
     const pinnedKeys = getPinnedTaskKeys(cfg.pinnedTasks, dayKey);
     const checkinVisible = isScheduleCheckinVisible(cfg);
+    const staleAlerts = realRel === 0 && !playing ? (this.plugin.getStaleDoingAlerts?.() || []) : [];
+    const staleAlertSig = staleAlerts.map((a) => `${a.key}:${a.reason}:${a.lastActiveAt}:${a.idleMinutes}`).join("|");
     const pastRenderKey = isPastStatic && computeSig != null && !hasTaskTarget && !focusNowCfgActive && !checkinVisible
       ? pastDayRenderSig({
         computeSig, cfg: renderCfg, aiDay: aiDayRaw, gameDay: gameDayRaw,
@@ -341,7 +344,7 @@ export class SpiralView extends OB.ItemView {
       gameDay: gameDayRaw, deckCount: deckBindings ? deckBindings.size : 0, hasDeck: Boolean(agentDeck),
       wideLabels, widthBucket, pinnedKeys, nowMin: realRel === 0 ? realNow : null,
       pomoSig, focusSig, rvSig, holdCount: this._upNextHold?.get(dayKey)?.size || 0,
-      debugLabels: Boolean(this.plugin.debugSpiralLabels), scheduleCheckinVisible: checkinVisible, locale: getLocale(),
+      debugLabels: Boolean(this.plugin.debugSpiralLabels), scheduleCheckinVisible: checkinVisible, staleAlertSig, locale: getLocale(),
     }) : null;
     if (!allow25d) this._spiral25dCam = null;
     const skipUnchanged = (renderKey && this._lastRenderKey === renderKey) || (pastRenderKey && this._lastPastRenderKey === pastRenderKey);
@@ -377,6 +380,7 @@ export class SpiralView extends OB.ItemView {
     const focusNowActive = hasTaskTarget || focusNowCfgActive;
     const hdr = renderSpiralHeader({ root, view: this, plugin: this.plugin, file, date, dayKey, cfg, labelPolicy, playing, depth25dActive: allow25d, focusNowActive });
     if (hdr.missingFile) return;
+    renderStaleDoingBanner({ root, plugin: this.plugin, realRel, playing });
 
     const now = playing ? this._play : realNow;
     const dayRel = playing ? 0 : realRel;

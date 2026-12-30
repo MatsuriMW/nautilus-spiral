@@ -251,6 +251,5 @@ export function renderScheduleSettings(tab, containerEl) {
   });
 
   containerEl.createEl("h3", { text: t("settings.hard_rules_today_s_note") });
-  tab.numberSetting(containerEl, t("settings.max_doing_at_once"), t("settings.when_one_more_starts_the"), "doingLimit", 0, 20);
   tab.numberSetting(containerEl, t("settings.pause_doing_after_idle_hours"), t("settings.if_neither_the_line_nor"), "staleHours", 0, 48);
 }
