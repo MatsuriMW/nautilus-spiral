@@ -73,7 +73,6 @@ export function createHostCapabilities({
     gameTracking: desktop && hasChildProcess && (macOS || windows),
     terminalLaunch: desktop && hasChildProcess && (macOS || windows),
     dshPortDiscovery: desktop && hasChildProcess && (macOS || windows || plat === "linux"),
-    widgets: desktop && hasFs,
     localAiScan: desktop && hasFs,
     localAudioFile: desktop && hasChildProcess && hasFs && (macOS || windows),
     googleOAuthLoopback: desktop && hasHttp && hasCrypto,

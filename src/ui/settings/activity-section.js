@@ -5,6 +5,7 @@ import { aiOn, aiPrimary } from "../../core/ai-core.js";
 import { codexHome } from "../../host/ai-usage.js";
 import { defaultHost } from "../../host/desktop-adapter.js";
 import { discoverSteamRootAsync, inspectSteamRoot } from "../../host/game-tracker.js";
+import { configureCompactNumericInput } from "./controls.js";
 
 /**
  * Render the "Agents & activity" settings tab.
@@ -84,11 +85,14 @@ export function renderActivitySettings(tab, containerEl) {
       new OB.Setting(options)
         .setName(t("settings.deepseek_harness_api_port"))
         .setDesc(t("settings.0_find_the_port_dsh"))
-        .addText((inp) => inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
-          s.dshApiPort = Math.max(0, parseInt(v, 10) || 0);
-          await tab.plugin.saveData(s);
-          reset();
-        }));
+        .addText((inp) => {
+          configureCompactNumericInput(inp.inputEl);
+          inp.setValue(String(s.dshApiPort || 0)).onChange(async (v) => {
+            s.dshApiPort = Math.max(0, parseInt(v, 10) || 0);
+            await tab.plugin.saveData(s);
+            reset();
+          });
+        });
     }
   }
 
@@ -102,7 +106,8 @@ export function renderActivitySettings(tab, containerEl) {
       },
     });
     if (s.trackGames) {
-      const steamStatusEl = containerEl.createDiv({ cls: "setting-item-description" });
+      const gameSub = tab.subGroup(containerEl);
+      const steamStatusEl = gameSub.createDiv({ cls: "naut-setting-status" });
       let statusSeq = 0;
       const renderSteamInfo = (info) => {
         if (!steamStatusEl.isConnected) return;
@@ -125,7 +130,7 @@ export function renderActivitySettings(tab, containerEl) {
       };
       updateSteamStatus();
 
-      tab.toggleSetting(containerEl, t("settings.game_auto_log"), t("settings.game_auto_log_desc"), "gameAutoLog", {
+      tab.toggleSetting(gameSub, t("settings.game_auto_log"), t("settings.game_auto_log_desc"), "gameAutoLog", {
         defaultOn: true,
         redraw: true,
         after: async (v) => {
@@ -133,28 +138,30 @@ export function renderActivitySettings(tab, containerEl) {
         },
       });
       if (s.gameAutoLog !== false) {
-        tab.numberSetting(containerEl, t("settings.game_auto_log_min"), t("settings.game_auto_log_min_desc"), "gameAutoLogMinMinutes", 1, 240);
+        const logSub = tab.subGroup(gameSub);
+        tab.numberSetting(logSub, t("settings.game_auto_log_min"), t("settings.game_auto_log_min_desc"), "gameAutoLogMinMinutes", 1, 240);
       }
 
-      tab.toggleSetting(containerEl, t("settings.track_non_steam_games"), t("settings.track_non_steam_games_desc"), "trackNonSteamGames", {
+      tab.toggleSetting(gameSub, t("settings.track_non_steam_games"), t("settings.track_non_steam_games_desc"), "trackNonSteamGames", {
         redraw: true,
         after: async (v) => {
           if (v) await tab.plugin.pollGames?.({ force: true });
         },
       });
       if (s.trackNonSteamGames) {
-        tab.chipListSetting(containerEl, t("settings.game_process_keywords"), t("settings.playing_counts_when_a_process"), "gameProcs", {
+        const nonSteamSub = tab.subGroup(gameSub);
+        tab.chipListSetting(nonSteamSub, t("settings.game_process_keywords"), t("settings.playing_counts_when_a_process"), "gameProcs", {
           defaultValue: DEFAULTS.gameProcs,
           placeholder: "Minecraft, Genshin",
         });
         if (macOS) {
-          tab.chipListSetting(containerEl, t("settings.apps_that_count_only_in"), t("settings.these_apps_stay_running_in"), "gameFrontApps", {
+          tab.chipListSetting(nonSteamSub, t("settings.apps_that_count_only_in"), t("settings.these_apps_stay_running_in"), "gameFrontApps", {
             placeholder: "Steam",
           });
         }
       }
 
-      const options = tab.advancedSettings(containerEl, t("settings.customize_game_detection"));
+      const options = tab.advancedSettings(gameSub, t("settings.customize_game_detection"));
       new OB.Setting(options)
         .setName(t("settings.steam_dir"))
         .setDesc(t("settings.steam_dir_desc"))

@@ -255,7 +255,6 @@ function withStyleSheets(doc = {}) {
       p._main = M;
       if (M) p.goalCheck(file, content, M);
     };
-    p.widgetTick = async () => {};
     p.withCalendar = () => null;
     p.agentDeck = () => null;
     p.autoKeys = () => new Set();
@@ -522,10 +521,10 @@ function withStyleSheets(doc = {}) {
     await p.mainTick();
     assert.equal(openedModals.length, 0, "duplicate mainline does not re-prompt after goal is written");
 
-    const widgetSnap = await p.buildClientSnapshot({ writeIds: false, includeLive: true });
-    assert.deepEqual(Array.from(widgetSnap.doing, (d) => d.label), ["今日备研"], "widget doing list includes only own DOING parent");
-    const mainActive = widgetSnap.main.tasks.find((tk) => tk.label === "今日备研" && tk.state === "doing");
-    assert.equal(mainActive.goal, "完成刑法精讲", "widget mainline reflects newly written goal");
+    const clientSnap = await p.buildClientSnapshot({ includeLive: true });
+    assert.deepEqual(Array.from(clientSnap.doing, (d) => d.label), ["今日备研"], "clientBridge doing list includes only own DOING parent");
+    const mainActive = clientSnap.main.tasks.find((tk) => tk.label === "今日备研" && tk.state === "doing");
+    assert.equal(mainActive.goal, "完成刑法精讲", "clientBridge mainline reflects newly written goal");
   }
 
   // =========================================================================
@@ -631,20 +630,20 @@ function withStyleSheets(doc = {}) {
     };
     p.autoKeys = (dayKey) => (dayKey === "2026-12-02" ? new Set(["自动代理"]) : new Set());
 
-    // 1. Unified evaluateJournalDay parity across SpiralView, statusData, capacityText, telegramReport & widgets
+    // 1. Unified evaluateJournalDay parity across SpiralView, statusData, capacityText, telegramReport & clientBridge
     await view.render({ force: true });
-    await p.refreshCapacity({ deferWidget: true });
+    await p.refreshCapacity();
     const evalDay = await p.evaluateDay({ live: true, includeMirrors: true, includeCapacity: true });
     const stData = await p.statusData();
     const capTxt = await p.capacityText();
     const tgTxt = await p.telegramReport("Daily");
-    const widgetSnap = await p.buildClientSnapshot({ writeIds: false, includeLive: true });
+    const clientSnap = await p.buildClientSnapshot({ includeLive: true });
 
     assert.equal(evalDay.items.filter(core.isCountedDoneTask).length, 3, "counts mirror + 今日备研 + 写代码 (excludes substep & CANCELED)");
     assert.equal(stData.done, 3, "StatusModal agrees on counted done = 3");
     assert.equal(stData.open, 1, "StatusModal agrees on open = 1 (写总结)");
     assert.equal(stData.C.available, evalDay.C.available, "StatusModal capacity matches evaluateDay");
-    assert.equal(widgetSnap.capacity.available, evalDay.C.available, "widget live capacity matches evaluateDay (with mirrors)");
+    assert.equal(clientSnap.capacity.available, evalDay.C.available, "clientBridge live capacity matches evaluateDay (with mirrors)");
     assert.ok(capTxt.includes("做完 3 件") && capTxt.includes("还有 1 件"), `capacityText uses unified counts & mirror: ${capTxt}`);
     assert.ok(tgTxt.includes("做完 <b>3</b> · ⬜ 还剩 <b>1</b>"), `telegramReport uses unified counts & mirror: ${tgTxt}`);
     assert.ok(p._capText && p._capText.length > 0, "refreshCapacity populates status bar capacity via evaluateJournalDay");
@@ -680,7 +679,7 @@ function withStyleSheets(doc = {}) {
   }
 
   // =========================================================================
-  // E2E 5: Round 1 & 2 Audit Flows (Embeds, Widget DONE, DoingAI, nautilus-open, Menus, PomoJump)
+  // E2E 5: Round 1 & 2 Audit Flows (Embeds, clientBridge DONE, DoingAI, nautilus-open, Menus, PomoJump)
   // =========================================================================
   {
     const dailyPath = "日记/2026-12-02.md";
@@ -744,16 +743,16 @@ function withStyleSheets(doc = {}) {
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(findByCls(embedEl, "naut-svg").length, 1, "embed re-renders cleanly on toggle");
 
-    // 2. applyWidgetCommand respects existing - ⏱ clock and picks own DOING parent over inherited child
-    await p.widgetApply({
+    // 2. applyClientCommand respects existing - ⏱ clock and picks own DOING parent over inherited child
+    await p.applyClientCommand({
       kind: "doing",
       day: "2026-12-02",
       text: "写核心算法",
       done: true,
     });
-    const afterWidget = contents.get(dailyPath);
-    assert.ok(afterWidget.includes("- DONE 01:06 写核心算法 45m"), `hasClock preserves DONE HH:mm without fabricating 09:00-01:06: ${afterWidget}`);
-    assert.equal(afterWidget.includes("09:00-01:06"), false);
+    const afterCmd = contents.get(dailyPath);
+    assert.ok(afterCmd.includes("- DONE 01:06 写核心算法 45m"), `hasClock preserves DONE HH:mm without fabricating 09:00-01:06: ${afterCmd}`);
+    assert.equal(afterCmd.includes("09:00-01:06"), false);
 
     // 3. showDoingAiModal discovers mirrored DOING task via evaluateJournalDay & computePeriodReview counts mirrored done task
     openedModals.length = 0;
@@ -794,7 +793,6 @@ function withStyleSheets(doc = {}) {
     p.addCommand = () => {};
     p.addSettingTab = () => {};
     p.setupStatusBar = () => {};
-    p.setupWidgetInbox = () => {};
     p.actions = () => [];
     p.pruneLogs = () => {};
     p.app.vault.on = () => ({});
@@ -832,7 +830,6 @@ function withStyleSheets(doc = {}) {
       addCommand: () => {},
       addSettingTab: () => {},
       setupStatusBar: () => {},
-      setupWidgetInbox: () => {},
       actions: () => [],
       journalDetect: () => {},
       pruneLogs: () => {},
@@ -880,6 +877,16 @@ function withStyleSheets(doc = {}) {
     assert.ok(typeof protoHandler === "function", "onload registers nautilus-open protocol handler");
     await protoHandler({ note: blockNotePath, kind: "todo", text: "真目标", id: "nw-abc" });
     assert.deepEqual(openedLines, [[blockNotePath, 3]], "nautilus-open skips ^nw-abc inside fenced code block and opens line 3");
+    openedLines.length = 0;
+    await protoHandler({ note: dailyPath, kind: "doing", text: "写核心算法" });
+    assert.equal(openedLines.length, 1, "nautilus-open handles kind=doing");
+    assert.equal(openedLines[0][0], dailyPath);
+    openedLines.length = 0;
+    await protoHandler({ note: dailyPath, kind: "main", text: "主线任务" });
+    assert.equal(openedLines.length, 1, "nautilus-open handles kind=main");
+    openedLines.length = 0;
+    await protoHandler({ note: dailyPath, kind: "plan", text: "旧计划" });
+    assert.deepEqual(openedLines, [[dailyPath, 0]], "nautilus-open falls back safely when deprecated kind=plan arrives");
     protoPlugin._unloaded = true;
     protoPlugin.onunload?.();
 
@@ -1094,19 +1101,20 @@ function withStyleSheets(doc = {}) {
     assert.ok(afterCancel[2].startsWith("- TODO [#A] 今日备研"), "only targeted DOING mainline reverted to TODO");
     assert.equal(p._goalAsking.has("今日备研"), false, "cancel releases _goalAsking lock");
 
-    // 3. Widget command boundary cases + nautilus-open regex metacharacter safety
+    // 3. clientBridge command boundary cases + nautilus-open regex metacharacter safety
     contents.set(dailyPath, [
       "- DOING 09:00 [#A] 主线收口 30m",
       "  - ⏱ 09:10-09:25",
     ].join("\n"));
-    assert.equal(await p.widgetApply({ kind: "doing", vault: "OtherVault", day: "2026-12-02", text: "主线收口", done: true }), false);
-    assert.equal(await p.widgetApply({ kind: "main", day: "2026-12-02", text: "主线收口", done: true }), true);
-    assert.ok(contents.get(dailyPath).includes("- DONE 01:06 [#A] 主线收口 30m"), "main widget DONE respects hasClock");
-    assert.equal(await p.widgetApply({ kind: "main", day: "2026-12-02", text: "主线收口", done: false }), true);
-    assert.ok(contents.get(dailyPath).includes("- TODO [#A] 主线收口 30m"), "main widget undone reverts to TODO");
+    assert.equal(await p.applyClientCommand({ kind: "doing", vault: "OtherVault", day: "2026-12-02", text: "主线收口", done: true }), false);
+    assert.equal(await p.applyClientCommand({ kind: "plan", day: "2026-12-02", text: "主线收口", done: true }), false);
+    assert.equal(await p.applyClientCommand({ kind: "main", day: "2026-12-02", text: "主线收口", done: true }), true);
+    assert.ok(contents.get(dailyPath).includes("- DONE 01:06 [#A] 主线收口 30m"), "main clientBridge DONE respects hasClock");
+    assert.equal(await p.applyClientCommand({ kind: "main", day: "2026-12-02", text: "主线收口", done: false }), true);
+    assert.ok(contents.get(dailyPath).includes("- TODO [#A] 主线收口 30m"), "main clientBridge undone reverts to TODO");
     const snapBeforeMissing = contents.get(dailyPath);
-    assert.equal(await p.widgetApply({ kind: "doing", day: "2026-12-02", text: "不存在的任务", done: true }), true);
-    assert.equal(contents.get(dailyPath), snapBeforeMissing, "missing widget task is a safe no-op");
+    assert.equal(await p.applyClientCommand({ kind: "doing", day: "2026-12-02", text: "不存在的任务", done: true }), true);
+    assert.equal(contents.get(dailyPath), snapBeforeMissing, "missing clientBridge task is a safe no-op");
 
     // nautilus-open strips non-word chars in id instead of letting regex metacharacters match wrong line
     const regexPath = "notes/regex-id.md";
@@ -1136,7 +1144,6 @@ function withStyleSheets(doc = {}) {
       addCommand: () => {},
       addSettingTab: () => {},
       setupStatusBar: () => {},
-      setupWidgetInbox: () => {},
       actions: () => [],
       journalDetect: () => {},
       pruneLogs: () => {},

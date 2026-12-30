@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { formatChipList, mergeChipValues, parseChipTokens, splitList } from "../../core/path-utils.js";
+import { createDisclosure } from "../dom-helpers.js";
 
 /**
  * Render and wire scroll-tracking for the sticky per-tab settings table of contents.
@@ -53,9 +54,23 @@ export function renderSettingsToc(containerEl, toc, header, headings, scrollTop)
  * Create a collapsible `<details>` block for secondary/advanced settings.
  */
 export function createAdvancedSection(containerEl, label) {
-  const details = containerEl.createEl("details", { cls: "naut-settings-advanced" });
-  details.createEl("summary", { text: label });
-  return details;
+  return createDisclosure(containerEl, label, "naut-settings-advanced");
+}
+
+/**
+ * Create an indented container grouping conditional child settings under their controlling toggle.
+ */
+export function createSettingSubgroup(containerEl) {
+  return containerEl.createDiv({ cls: "naut-setting-sub" });
+}
+
+/**
+ * Apply shared compact right-aligned tabular numeric styling to an `<input>` element.
+ */
+export function configureCompactNumericInput(el) {
+  el?.addClass?.("naut-num-input");
+  el?.setAttribute?.("inputmode", "decimal");
+  el?.setAttribute?.("autocomplete", "off");
 }
 
 /**
@@ -75,9 +90,10 @@ export function addTextSetting(plugin, containerEl, name, desc, key) {
 /**
  * Bind a validated text setting with `naut-bad-input` feedback and blur-time value restoration.
  */
-export function addValidatedTextSetting(containerEl, { name, desc, placeholder = "", format, parse, onValid }) {
+export function addValidatedTextSetting(containerEl, { name, desc, placeholder = "", format, parse, onValid, configureInput = null }) {
   return new OB.Setting(containerEl).setName(name).setDesc(desc).addText((inp) => {
     if (placeholder) inp.setPlaceholder(placeholder);
+    if (configureInput) configureInput(inp.inputEl);
     inp.setValue(format()).onChange(async (v) => {
       const parsed = parse(v);
       const ok = parsed != null;
@@ -105,6 +121,7 @@ export function addNumberSetting(plugin, containerEl, name, desc, key, min, max,
       const n = Number(v);
       return Number.isFinite(n) && n >= min && n <= max ? n : null;
     },
+    configureInput: configureCompactNumericInput,
     onValid: async (n) => {
       s[key] = n;
       await plugin.saveData(s);

@@ -245,15 +245,6 @@ export function markUndone(raw) {
   return p ? `${p.prefix}TODO ${p.rest.replace(/^\d{1,2}[:：]\d{2}(?:\s*[-–~～]\s*\d{1,2}[:：]\d{2})?\s*/, "")}${p.cr}` : raw;
 }
 
-export function planDone(raw, done, day) {
-  return withLineCr(raw, (clean) => {
-    let s = clean.replace(/\s*✅\uFE0F?\s*\d{4}-\d{2}-\d{2}/u, "");
-    s = s.replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[[ xX]\]/, (x, a) => `${a}[${done ? "x" : " "}]`)
-      .replace(/^(\s*(?:[-*+]|\d+[.)])\s+)(?:[Tt][Oo][Dd][Oo]|DOING|DONE)\s+/, (x, a) => `${a}${done ? "DONE" : "TODO"} `);
-    return done ? `${s.replace(/\s+$/, "")} ✅ ${day}` : s;
-  });
-}
-
 export const OPEN_TASK_RE = /^(\s*(?:[-*+]|\d+[.)])\s+(?:\*\*\d{1,2}[:：]\d{2}\*\*\s*)?)([Tt][Oo][Dd][Oo]|LATER|\[ \])\s+(.*)$/;
 
 export const todoDone = (raw) => withLineCr(raw, (s) => s.replace(OPEN_TASK_RE, (x, a, k, rest) => `${a}${k === "[ ]" ? "[x]" : "DONE"} ${rest}`));

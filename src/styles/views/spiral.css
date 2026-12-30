@@ -74,7 +74,7 @@
     user-select: none;
   }
 }
-.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn { height: 22px; min-height: 0; padding: 0 6px; border: 0; border-radius: 99px; background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: 10.5px; line-height: 1; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
+.naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn { height: 22px; min-height: 0; padding: 0 6px; border: 0; border-radius: var(--naut-radius-pill); background: transparent; box-shadow: none; color: var(--naut-text-muted); font-size: var(--naut-font-2xs); line-height: 1; cursor: pointer; transition: background-color .14s ease, color .14s ease; }
 .naut-svg-stage .naut-25d-controls button.naut-25d-ctrl-btn.is-toggle { display: inline-flex; align-items: center; justify-content: center; width: 20px; padding: 0; font-size: 11px; font-weight: 600; }
 .naut-25d-toggle-glyph { display: inline-block; transition: transform .18s var(--naut-ease); }
 .naut-25d-controls:not(.is-collapsed) .naut-25d-toggle-glyph { transform: rotate(180deg); }

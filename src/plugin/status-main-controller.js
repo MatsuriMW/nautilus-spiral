@@ -6,13 +6,12 @@ import { isOwnDoingTask } from "../core/task-semantics.js";
 import { truncText } from "../core/spiral-math.js";
 import { elapsedText, normalize, normalizePersistedMinute, parseHourClock, workKey } from "../core/time.js";
 import { splitLines } from "../core/tokens.js";
-import { setHostTimeout } from "../host/capabilities.js";
 import { isVaultFile } from "../host/obsidian-guards.js";
 import { GoalModal } from "../ui/modals/goal-modal.js";
 import { evaluateJournalDay, resolveJournalDayKey } from "./journal-service.js";
 
 /**
- * Initialize the Obsidian status bar item, refresh intervals, and initial widget/capacity boot tick.
+ * Initialize the Obsidian status bar item, refresh intervals, and initial capacity boot tick.
  */
 export function setupStatusBarItem(plugin) {
   const canStatusBar = plugin.host?.isDesktop?.() !== false && typeof plugin.addStatusBarItem === "function";
@@ -32,13 +31,7 @@ export function setupStatusBarItem(plugin) {
   }
   plugin.registerInterval(window.setInterval(() => plugin.refreshCapacity(), 60 * 1000));
   plugin.app.workspace.onLayoutReady(() => {
-    plugin.refreshCapacity({ deferWidget: true });
-    if (plugin.host?.capabilities?.widgets) {
-      plugin._widgetBootT = setHostTimeout(() => {
-        plugin._widgetBootT = null;
-        plugin.widgetTick().catch((e) => console.error("[螺旋日程] 小组件", e));
-      }, 1500);
-    }
+    plugin.refreshCapacity();
   });
 }
 
@@ -87,14 +80,11 @@ export function tickStatusBar(plugin) {
 }
 
 /**
- * Recompute today's capacity summary, mainline progress, and optional desktop widget snapshot.
+ * Recompute today's capacity summary and mainline progress.
  */
-export async function refreshStatusCapacity(plugin, opts = {}) {
+export async function refreshStatusCapacity(plugin) {
   try { plugin.journalDetect(); await plugin.ensureToday(); } catch (e) { console.error("[螺旋日程] 日记位置", e); }
   try { await plugin.mainTick(); } catch (e) { console.error("[螺旋日程] 主线", e); }
-  if (!opts.deferWidget) {
-    try { await plugin.widgetTick(); } catch (e) { console.error("[螺旋日程] 小组件", e); }
-  }
   try {
     const cfg = plugin.settings;
     if (cfg.statusBar === false || plugin.host?.isDesktop?.() === false) { plugin._capText = ""; plugin._capWarn = false; return; }

@@ -28,10 +28,7 @@ export const NAUTILUS_SPIRAL_DESIGN_CONFIG = {
     "styles/views/editor.css": 1, // .naut-main-slider track (--naut-ai-antigravity-grad is a token in tokenFiles)
     "styles.css": 2,
   },
-  chromaticColorCaps: {
-    "styles/base/primitives.css": 2, // .naut-bad-input border & focus ring
-    "styles.css": 2,
-  },
+  chromaticColorCaps: {},
 };
 
 function walkFiles(dir, ext, baseDir = dir, out = {}) {

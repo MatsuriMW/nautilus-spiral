@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { clockDay, resolveBoundInput, resolveDayBounds } from "../../core/time.js";
+import { addModalFieldRow, createModalForm } from "./modal-form.js";
 
 export class BoundsModal extends OB.Modal {
   constructor(app, plugin, date) {
@@ -37,14 +38,14 @@ export class BoundsModal extends OB.Modal {
       new OB.Notice(`${this.date.format("M/D")} ☀️ ${clockDay(s1)} → 🌙 ${clockDay(e1)}`);
       this.close();
     };
+    const form = createModalForm(contentEl);
     const row = (kind, name, def) => {
-      const r = contentEl.createDiv({ cls: "naut-modal-row" });
-      r.createSpan({ cls: "naut-modal-label", text: name });
-      const inp = r.createEl("input", { type: "text", placeholder: kind === "end" ? t("modals.leave_empty_until_you_stop") : t("modals.default_tpl", { v0: fmtVal(def) }) });
+      const { fieldEl } = addModalFieldRow(form, name);
+      const inp = fieldEl.createEl("input", { type: "text", placeholder: kind === "end" ? t("modals.leave_empty_until_you_stop") : t("modals.default_tpl", { v0: fmtVal(def) }) });
       inp.value = b[kind] != null ? fmtVal(b[kind]) : "";
       inputs[kind] = inp;
-      if (isToday) r.createEl("button", { text: t("modals.now_1") }).onclick = () => { inp.value = OB.moment().format("HH:mm"); inp.focus(); };
-      r.createEl("button", { text: t("journal.default") }).onclick = () => { inp.value = ""; inp.focus(); };
+      if (isToday) fieldEl.createEl("button", { text: t("modals.now_1") }).onclick = () => { inp.value = OB.moment().format("HH:mm"); inp.focus(); };
+      fieldEl.createEl("button", { text: t("journal.default") }).onclick = () => { inp.value = ""; inp.focus(); };
       inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.isComposing) { ev.preventDefault(); save(); } });
     };
     row("start", t("modals.start"), S);

@@ -33,16 +33,15 @@ const { ROOT_DIR } = require("./helpers.cjs");
     import(pathToFileURL(path.join(ROOT_DIR, "src/core/spiral-scene.js")).href),
   ]);
 
-  // 1. widgets.json v1 contract snapshot
-  const wg = golden.widgetsV1;
-  assert.equal(contracts.WIDGETS_SCHEMA_VERSION, wg.schemaVersion);
-  assert.equal(contracts.WIDGETS_JSON_SCHEMA.schemaVersion, wg.schemaVersion);
-  assert.deepEqual([...contracts.WIDGETS_JSON_SCHEMA.requiredFields], wg.requiredFields);
-  assert.deepEqual([...contracts.WIDGETS_JSON_SCHEMA.optionalFields], wg.optionalFields);
-  assert.deepEqual([...contracts.WIDGETS_JSON_SCHEMA.inboxKinds], wg.inboxKinds);
-  assert.equal(contracts.WIDGETS_JSON_SCHEMA.urlScheme, wg.urlScheme);
-  assert.equal(contracts.WIDGETS_JSON_SCHEMA.reloadScheme, wg.reloadScheme);
-  assert.deepEqual(contracts.normalizeWidgetInboxCommand(wg.inboxSampleInput), wg.inboxSampleExpected);
+  // 1. clientBridge v1 contract snapshot
+  const cb = golden.clientBridgeV1;
+  assert.equal(contracts.CLIENT_BRIDGE_SCHEMA_VERSION, cb.schemaVersion);
+  assert.equal(contracts.CLIENT_BRIDGE_SNAPSHOT_SCHEMA.schemaVersion, cb.schemaVersion);
+  assert.deepEqual([...contracts.CLIENT_BRIDGE_SNAPSHOT_SCHEMA.requiredFields], cb.requiredFields);
+  assert.deepEqual([...contracts.CLIENT_BRIDGE_SNAPSHOT_SCHEMA.optionalFields], cb.optionalFields);
+  assert.deepEqual([...contracts.CLIENT_BRIDGE_SNAPSHOT_SCHEMA.commandKinds], cb.commandKinds);
+  assert.equal(contracts.CLIENT_BRIDGE_SNAPSHOT_SCHEMA.urlScheme, cb.urlScheme);
+  assert.deepEqual(contracts.normalizeClientCommand(cb.commandSampleInput), cb.commandSampleExpected);
 
   // 2. plugin.api v1 contract snapshot
   const pg = golden.pluginApiV1;
@@ -146,7 +145,7 @@ const { ROOT_DIR } = require("./helpers.cjs");
   assert.equal(scene.center.subText, scg.centerSubText);
   assert.equal(JSON.stringify(scene).includes("NaN"), false, "spiral scene ViewModel must never emit NaN");
 
-  console.log("PASS unit-protocol-golden: widgets v1, plugin.api v1, SettingsStore v2, Markdown & spiralScene v1 contracts locked");
+  console.log("PASS unit-protocol-golden: clientBridge v1, plugin.api v1, SettingsStore v2, Markdown & spiralScene v1 contracts locked");
 })().catch((err) => {
   console.error(err);
   process.exit(1);

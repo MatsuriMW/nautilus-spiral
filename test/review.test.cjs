@@ -1047,7 +1047,6 @@ const { DEFAULTS } = C;
       pInit.registerMarkdownPostProcessor = () => {};
       pInit.addSettingTab = () => {};
       pInit.registerObsidianProtocolHandler = () => {};
-      pInit.setupWidgetInbox = () => {};
       pInit.setupStatusBar = () => {};
       pInit.addStatusBarItem = () => ({ setText() {}, onclick: null });
       pInit.setupStatus = () => {};

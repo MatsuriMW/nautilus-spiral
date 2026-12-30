@@ -103,7 +103,8 @@ function renderStatusSection(tab, containerEl, host) {
   const plugin = tab.plugin;
   containerEl.createEl("h3", { text: t("proPage.sec_status") });
 
-  const card = containerEl.createDiv({ cls: "naut-pro-card" });
+  const panel = containerEl.createDiv({ cls: "naut-pro-panel" });
+  const card = panel.createDiv({ cls: "naut-pro-card" });
   const badgeEl = card.createSpan({ cls: "naut-pro-badge" });
   const statusEl = card.createDiv({ cls: "naut-pro-status" });
   card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
@@ -125,15 +126,15 @@ function renderStatusSection(tab, containerEl, host) {
     }).catch(() => {});
   }
 
-  const msgEl = containerEl.createDiv({ cls: "naut-pro-msg", attr: { role: "status" } });
-  containerEl.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
-  const input = containerEl.createEl("textarea", {
+  const msgEl = panel.createDiv({ cls: "naut-pro-msg", attr: { role: "status" } });
+  panel.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
+  const input = panel.createEl("textarea", {
     cls: "naut-pro-input",
     attr: { rows: "2", spellcheck: "false", placeholder: "NSR-... / NSPRO-..." },
   });
   input.value = initialSt.key || "";
 
-  const actions = containerEl.createDiv({ cls: "naut-pro-actions" });
+  const actions = panel.createDiv({ cls: "naut-pro-actions" });
   const openOnline = (code = "") => {
     if (typeof OnlineProModal !== "function" || !plugin.proActivation) return;
     new OnlineProModal(plugin, { code, onChanged: () => tab.display() }).open();
@@ -315,7 +316,15 @@ function renderPurchaseSection(containerEl, host) {
     await host.writeClipboard?.(PRO_CONTACT_EMAIL);
     notify(t("proPage.copied_email_tpl", { v0: PRO_CONTACT_EMAIL }));
   });
-  addLinkButton(qrActions, t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL));
+
+  const intlBox = buyCard.createDiv({ cls: "naut-pro-intl-box" });
+  const intlHead = intlBox.createDiv({ cls: "naut-pro-intl-head" });
+  intlHead.createEl("h4", { text: t("proPage.intl_title") });
+  intlHead.createSpan({ cls: "naut-pro-intl-badge", text: t("proPage.intl_badge") });
+  intlBox.createEl("p", { text: t("proPage.intl_desc") });
+  const intlActions = intlBox.createDiv({ cls: "naut-pro-link-row" });
+  addLinkButton(intlActions, t("proPage.btn_intl_email"), () => host.openExternalUrl(PRO_MAILTO_URL));
+  addLinkButton(intlActions, t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL));
 
   const steps = buyCard.createEl("ol", { cls: "naut-pro-steps" });
   for (let i = 1; i <= 3; i++) {

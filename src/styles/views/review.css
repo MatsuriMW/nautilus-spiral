@@ -195,14 +195,14 @@
 .naut-rev-badge { font-size: var(--naut-font-xs); padding: 1px 6px; background: var(--naut-border); }
 .naut-rev-badge.is-over { background: color-mix(in srgb, var(--naut-main) 18%, transparent); color: var(--naut-main); font-weight: 600; }
 .naut-rev-badge.is-under { background: color-mix(in srgb, var(--naut-kw-done) 18%, transparent); color: var(--naut-kw-done); font-weight: 600; }
-.naut-rev-delta { padding: 1px 6px; font-size: 10.5px; font-weight: 600; }
+.naut-rev-delta { padding: 1px 6px; font-size: var(--naut-font-2xs); font-weight: 600; }
 .naut-rev-delta.is-up { background: color-mix(in srgb, var(--naut-kw-done) 14%, transparent); color: var(--naut-kw-done); }
 .naut-rev-delta.is-down { background: var(--naut-bg-2); color: var(--naut-text-muted); }
 .naut-rev-delta.is-new { background: color-mix(in srgb, var(--naut-task) 14%, transparent); color: var(--naut-task); }
 .naut-rev-src-tag { font-size: 10px; padding: 0 6px; border: 1px solid var(--naut-border); color: var(--naut-text-faint); background: var(--naut-bg); }
 .naut-rev-src-tag.is-ai { color: var(--naut-ai-claude); border-color: color-mix(in srgb, var(--naut-ai-claude) 35%, var(--naut-border)); }
 .naut-rev-src-tag.is-hybrid { color: var(--naut-task); border-color: color-mix(in srgb, var(--naut-task) 35%, var(--naut-border)); }
-.naut-rev-manual-badge { margin-left: auto; font-size: 10.5px; font-weight: 500; padding: 1px 7px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); color: var(--naut-text-muted); }
+.naut-rev-manual-badge { margin-left: auto; font-size: var(--naut-font-2xs); font-weight: 500; padding: 1px 7px; border: 1px solid var(--naut-border); background: var(--naut-bg-2); color: var(--naut-text-muted); }
 .naut-rev-table td.is-over { color: var(--naut-main); font-weight: 600; }
 .naut-rev-table td.is-under { color: var(--naut-kw-done); font-weight: 600; }
 .naut-rev-roll { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--naut-border); font-size: var(--naut-font-sm); }

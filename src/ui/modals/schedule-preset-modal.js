@@ -10,6 +10,7 @@ import {
   sanitizeCustomPresets,
   scheduleConflictHint,
 } from "../../core/time.js";
+import { addModalFieldRow, createModalForm } from "./modal-form.js";
 
 /**
  * Modal for editing default daily schedule bounds and custom schedule presets.
@@ -32,10 +33,10 @@ export class SchedulePresetModal extends OB.Modal {
     contentEl.addClass("naut-preset-modal");
     contentEl.createEl("h3", { text: t("modals.custom_schedule_presets") });
     contentEl.createDiv({ cls: "naut-proj-note", text: t("modals.a_schedule_sets_defaults_and") });
+    const form = createModalForm(contentEl);
     const makeRow = (label, val, placeholder, cls = "") => {
-      const r = contentEl.createDiv({ cls: "naut-modal-row" });
-      r.createSpan({ cls: "naut-modal-label", text: label });
-      const inp = r.createEl("input", { type: "text", cls, attr: { placeholder } });
+      const { fieldEl } = addModalFieldRow(form, label);
+      const inp = fieldEl.createEl("input", { type: "text", cls, attr: { placeholder } });
       inp.value = val;
       return inp;
     };

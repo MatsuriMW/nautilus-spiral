@@ -4,6 +4,7 @@ import { formatSpiralEntryLine } from "../../core/journal.js";
 import { suggestSlotRange } from "../../core/spiral-math.js";
 import { clock, clockRange, dur, durTag, parseActualTimeInput } from "../../core/time.js";
 import { setHostTimeout } from "../../host/capabilities.js";
+import { addModalFieldRow, createModalForm } from "./modal-form.js";
 
 const RANGE_PRESETS = [
   ["15m", 15],
@@ -72,26 +73,24 @@ export class SpiralSlotEntryModal extends OB.Modal {
       done: "modals.entry_mode_done",
     };
 
-    const titleRow = contentEl.createDiv({ cls: "naut-modal-row" });
-    titleRow.createSpan({ cls: "naut-modal-label", text: t("modals.entry_content_label") });
-    const titleInp = titleRow.createEl("input", {
+    const form = createModalForm(contentEl);
+    const { fieldEl: titleField } = addModalFieldRow(form, t("modals.entry_content_label"));
+    const titleInp = titleField.createEl("input", {
       type: "text",
       cls: "naut-preset-name-inp",
       attr: { placeholder: t("modals.entry_content_placeholder") },
     });
 
-    const timeRow = contentEl.createDiv({ cls: "naut-modal-row" });
-    const timeLabel = timeRow.createSpan({ cls: "naut-modal-label" });
-    const timeInp = timeRow.createEl("input", {
+    const { labelEl: timeLabel, fieldEl: timeField } = addModalFieldRow(form, "");
+    const timeInp = timeField.createEl("input", {
       type: "text",
       cls: "naut-preset-name-inp",
     });
 
-    const presetsEl = contentEl.createDiv({ cls: "naut-actual-presets" });
+    const presetsEl = form.createDiv({ cls: "naut-actual-presets" });
 
-    const prioRow = contentEl.createDiv({ cls: "naut-modal-row" });
-    prioRow.createSpan({ cls: "naut-modal-label", text: t("modals.entry_priority_label") });
-    const prioBar = prioRow.createDiv({ cls: "naut-slot-pills naut-slot-prio" });
+    const { row: prioRow, fieldEl: prioField } = addModalFieldRow(form, t("modals.entry_priority_label"));
+    const prioBar = prioField.createDiv({ cls: "naut-slot-pills naut-slot-prio" });
     const prioBtns = new Map();
 
     const previewEl = contentEl.createDiv({ cls: "naut-proj-note naut-slot-preview" });

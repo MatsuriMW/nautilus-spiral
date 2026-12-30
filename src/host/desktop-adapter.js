@@ -2,7 +2,7 @@ import * as OB from "obsidian";
 import { splitList, stripOuterQuotes } from "../core/path-utils.js";
 import { hasSecretStorage as hasSecretStorageApi, supportsEncryptedSecretStore } from "../core/secret-store.js";
 import { splitLines } from "../core/tokens.js";
-import { WIDGETS_JSON_SCHEMA } from "../protocol/contracts.js";
+import { CLIENT_BRIDGE_SNAPSHOT_SCHEMA } from "../protocol/contracts.js";
 import {
   buildWindowsTerminalArgs,
   createHostCapabilities,
@@ -395,7 +395,7 @@ export class HostAdapter {
     try { window.open?.(target, "_blank", "noopener"); } catch (e) { onError?.(e); }
   }
 
-  openUrlScheme(fallback = WIDGETS_JSON_SCHEMA.urlScheme) {
+  openUrlScheme(fallback = CLIENT_BRIDGE_SNAPSHOT_SCHEMA.urlScheme) {
     return this._urlScheme || fallback;
   }
 
@@ -484,12 +484,6 @@ export class HostAdapter {
       return true;
     }
     return false;
-  }
-
-  triggerWidgetReload() {
-    if (!this.isMacDesktop()) return false;
-    this.run("/usr/bin/open", ["-g", "nautilus-widgets://reload"]);
-    return true;
   }
 
   playMacSound(soundSetting) {

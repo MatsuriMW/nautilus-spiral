@@ -1,7 +1,7 @@
 /* 颜色：按浅色底配的一套低饱和纸面墨水色。主带上挨着的黄 / 蓝 / 红 / 青 / 绿彼此区分、不刺眼；
    内圈细线一个 Agent 一种颜色（Claude 橙、Codex 灰黑、WorkBuddy 青绿、DeepSeek 蓝、Antigravity 柔彩渐变），游戏是紫的，靠位置和粗细再区分一层。
    Agent 以外的几种设置里能改：改过的由插件挂在 body 上（--naut-c-xxx），没改过用这里的默认值，和 main.js 的 COLORS 一致 */
-:where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+:where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .vertical-tab-content.naut-settings, .naut-settings, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-popover, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-bg: var(--background-primary, #ffffff);
   --naut-bg-2: var(--background-secondary, #f5f6f8);
   --naut-border: var(--background-modifier-border, #e0e2e6);
@@ -48,11 +48,16 @@
   --naut-ov-play-op: 0.42;
   --naut-font-sm: var(--font-ui-small, 13px);
   --naut-font-xs: var(--font-ui-smaller, 12px);
+  --naut-font-2xs: 11px;
   --naut-font-md: var(--font-ui-medium, 15px);
   --naut-font-mono: var(--font-monospace, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --naut-radius-sm: 6px;
+  --naut-radius-md: 10px;
+  --naut-radius-lg: 12px;
+  --naut-radius-pill: 999px;
 }
 @media (prefers-color-scheme: dark) {
-  body:not(.theme-light) :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+  body:not(.theme-light) :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .vertical-tab-content.naut-settings, .naut-settings, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-popover, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
     --naut-bg: #12161f;
     --naut-bg-2: #191f2c;
     --naut-border: #273044;
@@ -85,7 +90,7 @@
     --naut-ov-play-op: 0.58;
   }
 }
-.theme-dark :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
+.theme-dark :where(.workspace-leaf-content[data-type="nautilus-spiral"], .workspace-leaf-content[data-type="nautilus-spiral-review"], .naut-root, .naut-embed, .naut-rev-root, .naut-float-tip, .naut-ai-modal, .naut-status-modal, .naut-bounds-modal, .naut-pomo-modal, .naut-goal-modal, .naut-pro-modal, .naut-deck-modal, .naut-jsetup, .naut-dot-tip, .naut-quick-item, .status-bar-item.naut-status, .vertical-tab-content.naut-settings, .naut-settings, .naut-settings-header, .naut-settings-body, .naut-settings-advanced, .naut-popover, .naut-prio-raw, .naut-main-slider, .naut-ico, .naut-update-notice) {
   --naut-pro-sage: #8da598;
   --naut-3d-shade: #05070c;
   --naut-3d-light: #e8effc;
@@ -108,7 +113,7 @@
   --naut-pomo-plan-op: 0.68;
   --naut-ov-play-op: 0.58;
 }
-.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal {
+.naut-root, .naut-embed, .naut-rev-root, .naut-ai-modal, .naut-status-modal, .naut-settings, .naut-popover {
   --naut-event: var(--naut-c-event, #d9a441);
   --naut-task: var(--naut-c-task, #5c86b4);
   --naut-prio: var(--naut-c-prio, #c8635f);
@@ -452,11 +457,11 @@ body.theme-dark[data-naut-theme="vivid"] :where(.workspace-leaf-content[data-typ
 }
 
 /* 设置页视觉主题色板预览点 */
-.naut-theme-card.is-theme-paper { --naut-sw-bg: #ffffff; --naut-sw-a: #b4d2da; --naut-sw-b: #d9cc9f; }
+.naut-theme-card.is-theme-paper { --naut-sw-bg: #ffffff; --naut-sw-border: #e0e2e6; --naut-sw-track: #eceef2; --naut-sw-a: #5c86b4; --naut-sw-b: #d9a441; }
 @media (prefers-color-scheme: dark) {
-  body:not(.theme-light) .naut-theme-card.is-theme-paper { --naut-sw-bg: #12161f; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
+  body:not(.theme-light) .naut-theme-card.is-theme-paper { --naut-sw-bg: #12161f; --naut-sw-border: #273044; --naut-sw-track: #1e2636; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
 }
-body.theme-dark .naut-theme-card.is-theme-paper { --naut-sw-bg: #12161f; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
-.naut-theme-card.is-theme-ink-dark { --naut-sw-bg: #12161f; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
-.naut-theme-card.is-theme-parchment { --naut-sw-bg: #f7f3ea; --naut-sw-a: #b0cebf; --naut-sw-b: #d9c59a; }
-.naut-theme-card.is-theme-vivid { --naut-sw-bg: #f5f6f8; --naut-sw-a: #5c86b4; --naut-sw-b: #629c7f; }
+body.theme-dark .naut-theme-card.is-theme-paper { --naut-sw-bg: #12161f; --naut-sw-border: #273044; --naut-sw-track: #1e2636; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
+.naut-theme-card.is-theme-ink-dark { --naut-sw-bg: #12161f; --naut-sw-border: #273044; --naut-sw-track: #1e2636; --naut-sw-a: #6ca0d4; --naut-sw-b: #e48362; }
+.naut-theme-card.is-theme-parchment { --naut-sw-bg: #f7f3ea; --naut-sw-border: #ddd4c3; --naut-sw-track: #e8e0cf; --naut-sw-a: #5c86b4; --naut-sw-b: #d9a441; }
+.naut-theme-card.is-theme-vivid { --naut-sw-bg: #f8f9fb; --naut-sw-border: #d8dde6; --naut-sw-track: #e5e9f0; --naut-sw-a: #4f7eb2; --naut-sw-b: #549c79; }

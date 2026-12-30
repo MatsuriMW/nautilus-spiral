@@ -321,10 +321,10 @@ const rgbLuma = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
   );
 
   // =========================================================================
-  // P5: Case-insensitive TODO parity across parser, kwLine, OPEN_TASK_RE, planDone
+  // P5: Case-insensitive TODO parity across parser, kwLine, OPEN_TASK_RE, todoDone
   // =========================================================================
   runProp(
-    "P5 case-insensitive TODO matches across parseJournal, kwLine, OPEN_TASK_RE, planDone",
+    "P5 case-insensitive TODO matches across parseJournal, kwLine, OPEN_TASK_RE, todoDone",
     genRecord({
       t: genPick(["t", "T"]),
       o1: genPick(["o", "O"]),
@@ -345,8 +345,6 @@ const rgbLuma = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
       assert.ok(journalEdits.OPEN_TASK_RE.test(line.replace(/\r$/, "")));
       const td = journalEdits.todoDone(line);
       assert.ok(td.includes("DONE") && td.endsWith(cr ? "\r" : ""));
-      const pd = journalEdits.planDone(line, true, "2026-12-16");
-      assert.ok(pd.includes("DONE") && pd.endsWith(cr ? "\r" : ""));
     },
   );
 

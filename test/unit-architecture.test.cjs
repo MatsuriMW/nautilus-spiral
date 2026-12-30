@@ -58,7 +58,6 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
   assert.equal(mobileHost.capabilities.mobile, true);
   assert.equal(mobileHost.capabilities.hasFs, false);
   assert.equal(mobileHost.capabilities.macCalendar, false);
-  assert.equal(mobileHost.capabilities.widgets, false);
   assert.equal(mobileHost.capabilities.gameTracking, false);
   assert.equal(mobileHost.capabilities.localAiScan, false);
   assert.equal(mobileHost.pathJoin("日记", "2026-11-28.md"), "日记/2026-11-28.md");
@@ -262,12 +261,13 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
   assert.equal(contracts.formatLogicalToday(new Date(2026, 10, 28, 2, 30, 0).getTime(), 4, "YYYY-MM-DD"), "2026-11-27");
   assert.deepEqual(contracts.extractAdClockIds("- ⏱ 09:00–09:30 <!-- ad-clock:ab12cd34 -->"), ["ab12cd34"]);
   assert.equal(contracts.extractBlockId("- TODO 测协议 ^nw-123456"), "nw-123456");
-  assert.equal(contracts.validateWidgetSnapshot({
-    schemaVersion: 1, vault: "Test", today: "2026-11-28", dayCutoff: 4, bounds: { start: 480, end: 1440 }, todo: { total: 0, rows: [] }, planPath: "Plan.md",
+  assert.equal(contracts.validateClientSnapshot({
+    schemaVersion: 1, vault: "Test", today: "2026-11-28", dayCutoff: 4, bounds: { start: 480, end: 1440 }, todo: { total: 0, rows: [] },
   }).ok, true);
-  assert.equal(contracts.normalizeWidgetInboxCommand({ kind: "unknown", text: "x" }), null);
-  assert.equal(contracts.normalizeWidgetInboxCommand({ kind: "main", text: "Task", done: 1, day: "2026-11-28" }).done, true);
-  console.log("PASS protocol contracts (today/widgets/markers) & ReadOnlySnapshotAgentDeckAdapter verified");
+  assert.equal(contracts.normalizeClientCommand({ kind: "unknown", text: "x" }), null);
+  assert.equal(contracts.normalizeClientCommand({ kind: "plan", text: "Task", done: 1 }), null);
+  assert.equal(contracts.normalizeClientCommand({ kind: "main", text: "Task", done: 1, day: "2026-11-28" }).done, true);
+  console.log("PASS protocol contracts (today/clientBridge/markers) & ReadOnlySnapshotAgentDeckAdapter verified");
 
   // 6. Public/Local entrypoint boundary verification on built bundles
   const publicBundle = loadBuiltBundle(path.join(ROOT_DIR, "main.js"));
@@ -402,10 +402,18 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
     vault: { getAbstractFileByPath: (p) => (p === "Templates/Daily.md" ? { path: p, extension: "md" } : null) },
   }, "\\Templates\\Daily.md"));
   const winStore = new settingsMod.SettingsStore(constantsMod.DEFAULTS);
-  winStore.load({ folder: "\\Journal\\Sub\\", format: "YYYY\\MM\\DD", widgetPlan: "\\Plans\\Plan.md" }, constantsMod.DEFAULTS);
+  winStore.load({ folder: "\\Journal\\Sub\\", format: "YYYY\\MM\\DD" }, constantsMod.DEFAULTS);
   assert.equal(winStore.settings.folder, "Journal/Sub");
   assert.equal(winStore.settings.format, "YYYY/MM/DD");
-  assert.equal(winStore.settings.widgetPlan, "Plans/Plan.md");
+  const legacyWidgetStore = new settingsMod.SettingsStore(constantsMod.DEFAULTS);
+  const legacyWidgetMig = legacyWidgetStore.load({ widgets: true, widgetPlan: "Plan.md", folder: "Daily" }, constantsMod.DEFAULTS);
+  assert.ok(legacyWidgetMig.meta.removedKeys.includes("widgets"));
+  assert.ok(legacyWidgetMig.meta.removedKeys.includes("widgetPlan"));
+  assert.equal(legacyWidgetMig.meta.needsSave, true);
+  assert.equal("widgets" in legacyWidgetStore.config, false);
+  assert.equal("widgetPlan" in legacyWidgetStore.config, false);
+  assert.equal("widgets" in legacyWidgetStore.toJSON(), false);
+  assert.equal("widgetPlan" in legacyWidgetStore.toJSON(), false);
   const winQueue = new queueMod.JournalWriteQueue();
   assert.equal(winQueue.normalizeKey("Daily\\a.md"), winQueue.normalizeKey("Daily/a.md"));
   assert.equal(constantsMod.normalizeSpiralJournalPolicy({ templatePath: "\\Templates\\Daily.md" }).templatePath, "Templates/Daily.md");
@@ -455,213 +463,6 @@ const { ROOT_DIR, loadBuiltBundle, makeMockEl } = require("./helpers.cjs");
   assert.equal(badHostCheck.ok, false);
   assert.ok(badHostCheck.missingMethods.length > 0 && badHostCheck.missingCapabilities.length > 0);
   console.log("PASS HostAdapter contract & pure zero-Obsidian mock host validation verified");
-
-  // 11. Active widget gating: only export widgets.json / write ^nw-* when installed AND actively used
-  {
-    const makeWidgetPlugin = ({
-      appInstalled = true,
-      state = null,
-      pgrepCode = 1,
-      macDesktop = true,
-      inboxFiles = {},
-    } = {}) => {
-      const writes = { json: [], journal: 0, reload: 0, inboxStarted: 0, inboxStopped: 0 };
-      const host = {
-        capabilities: { ...pureMockCaps, macDesktop, widgets: true },
-        isMacDesktop: () => macDesktop,
-        expandHome: (p) => p.replace(/^~/, "/Users/mock"),
-        pathExists: (p) => appInstalled && p === "/Users/mock/Applications/NautilusWidgets.app",
-        pathJoin: (...parts) => parts.join("/"),
-        readJsonFile: async (p) => {
-          if (p.endsWith("/widget-state.json")) return state;
-          const name = path.basename(p);
-          return inboxFiles[name] || null;
-        },
-        readdir: async () => Object.keys(inboxFiles),
-        unlink: async (p) => { delete inboxFiles[path.basename(p)]; },
-        readTextFile: async () => "",
-        writeTextFile: async (p, text) => { writes.json.push({ path: p, text }); },
-        run: async (_cmd, _args) => ({ code: pgrepCode, stdout: "", stderr: "" }),
-        triggerWidgetReload: () => { writes.reload++; },
-      };
-      const jf = new publicBundle.OB.TFile("日记/2026_12_01.md");
-      let journalText = "- TODO [#A] 主线测试 30m\n- DOING 10:00 在做测试 20m\n";
-      const p = Object.create(publicBundle.Plugin.prototype);
-      p.setHost(host);
-      p.settings = { ...constantsMod.DEFAULTS, widgets: true, format: "YYYY_MM_DD", folder: "日记", widgetPlan: "Plan.md" };
-      p.app = {
-        vault: {
-          getName: () => "TestVault",
-          getAbstractFileByPath: (target) => (target === jf.path ? jf : null),
-          getMarkdownFiles: () => [],
-        },
-      };
-      p.today = () => ({
-        format: () => "2026_12_01",
-        clone: () => ({ subtract: () => ({ format: () => "2026_11_30" }) }),
-      });
-      p.journalPath = () => jf.path;
-      p.todayFile = () => jf;
-      p.journalView = () => null;
-      p.autoKeys = () => new Set();
-      p.readLiveContent = async () => journalText;
-      p.writeJournal = async (_file, _prev, next) => { journalText = next; writes.journal++; return true; };
-      p.mainHistory = () => [];
-      p.createPlan = async () => null;
-      p.todoScan = async () => [];
-      p.refreshCapacity = () => {};
-      p.widgetApply = async () => true;
-      p.widgetDir = () => "/tmp/mock-nautilus-widgets";
-      p.ensureWidgetInbox = () => { writes.inboxStarted++; };
-      p.stopWidgetInbox = () => { writes.inboxStopped++; };
-      p.widgetReload = () => { writes.reload++; };
-      return { p, writes, getJournalText: () => journalText };
-    };
-
-    // Case A: app not installed -> inactive, no writes
-    const caseA = makeWidgetPlugin({ appInstalled: false });
-    assert.deepEqual(JSON.parse(JSON.stringify(await caseA.p.widgetActiveUsage())), {
-      installed: false, active: false, needsBlockIds: false, kinds: [], reason: "not-installed",
-    });
-    await caseA.p.widgetTick();
-    assert.equal(caseA.writes.json.length, 0);
-    assert.equal(caseA.writes.journal, 0);
-    assert.equal(caseA.writes.reload, 0);
-    assert.equal(caseA.writes.inboxStopped, 1);
-
-    // Case B: app installed, widget-state.json active=false -> inactive, no writes
-    const caseB = makeWidgetPlugin({
-      appInstalled: true,
-      state: { installed: true, active: false, kinds: [], updatedAt: Date.now() },
-    });
-    assert.equal((await caseB.p.widgetActiveUsage()).active, false);
-    await caseB.p.widgetTick();
-    assert.equal(caseB.writes.json.length, 0);
-    assert.equal(caseB.writes.journal, 0);
-    assert.equal(caseB.writes.inboxStarted, 1);
-
-    // Case C: only "todo" widget active -> exports widgets.json, does NOT append ^nw-* block IDs
-    const caseC = makeWidgetPlugin({
-      appInstalled: true,
-      state: { installed: true, active: true, kinds: ["todo"], updatedAt: Date.now() },
-    });
-    const usageC = await caseC.p.widgetActiveUsage();
-    assert.equal(usageC.active, true);
-    assert.equal(usageC.needsBlockIds, false);
-    await caseC.p.widgetTick();
-    assert.equal(caseC.writes.json.length, 1);
-    assert.equal(caseC.writes.journal, 0);
-    assert.equal(/\^nw-/.test(caseC.getJournalText()), false);
-    assert.equal(caseC.writes.reload, 1);
-
-    // Case D: "main" widget active -> exports widgets.json AND appends ^nw-* block IDs
-    const caseD = makeWidgetPlugin({
-      appInstalled: true,
-      state: { installed: true, active: true, kinds: ["main"], updatedAt: Date.now() },
-    });
-    const usageD = await caseD.p.widgetActiveUsage();
-    assert.equal(usageD.active, true);
-    assert.equal(usageD.needsBlockIds, true);
-    await caseD.p.widgetTick();
-    assert.equal(caseD.writes.json.length, 1);
-    assert.equal(caseD.writes.journal, 1);
-    assert.equal(/\^nw-[a-z0-9]+/.test(caseD.getJournalText()), true);
-    assert.equal(caseD.writes.reload, 1);
-
-    // Case E: no widget-state.json yet, pgrep exit 1 -> idle; pgrep exit 0 -> active
-    const caseEIdle = makeWidgetPlugin({ appInstalled: true, state: null, pgrepCode: 1 });
-    assert.equal((await caseEIdle.p.widgetActiveUsage()).active, false);
-    const caseEActive = makeWidgetPlugin({ appInstalled: true, state: null, pgrepCode: 0 });
-    assert.equal((await caseEActive.p.widgetActiveUsage()).active, true);
-
-    // Case F: inbox refresh command wakes tracking immediately even without widget-state.json
-    const caseF = makeWidgetPlugin({
-      appInstalled: true,
-      state: null,
-      pgrepCode: 1,
-      inboxFiles: { "refresh-1.json": { kind: "refresh" } },
-    });
-    assert.equal((await caseF.p.widgetActiveUsage()).active, false);
-    await caseF.p.widgetInbox();
-    assert.equal(caseF.writes.json.length, 1);
-    assert.equal(caseF.writes.journal, 1);
-    console.log("PASS active widget gating (installed + mounted/used, kinds-scoped ^nw-* IDs, inbox wakeup) verified");
-  }
-
-  // 7. Widget block ID transaction guard: normal typing redirects around hidden tail, undo/redo/delete pass untouched
-  {
-    const esbuild = require("esbuild");
-    const os = require("node:os");
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ns-widget-dom-"));
-    try {
-      const built = await esbuild.build({
-        entryPoints: [path.join(ROOT_DIR, "src/editor/widget-id-dom.js")],
-        bundle: true,
-        write: false,
-        platform: "node",
-        format: "cjs",
-        plugins: [
-          {
-            name: "stub-obsidian",
-            setup(b) {
-              b.onResolve({ filter: /^obsidian$/ }, () => ({ path: "obsidian", namespace: "stub" }));
-              b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: "module.exports = { Plugin: class {}, TFile: class {}, MarkdownView: class {}, Platform: {} };" }));
-            },
-          },
-        ],
-      });
-      const modPath = path.join(tmpDir, "widget-id-dom.cjs");
-      fs.writeFileSync(modPath, built.outputFiles[0].text, "utf8");
-      const { createWidgetIdHideExtension } = require(modPath);
-      let capturedFilter = null;
-      const cmViewStub = {
-        Decoration: { replace: (spec) => ({ range: (from, to) => ({ from, to, spec }) }), set: (ranges) => ranges },
-        EditorView: { decorations: { from: () => ({}) }, atomicRanges: { of: () => ({}) } },
-      };
-      const cmStateStub = {
-        StateField: { define: (cfg) => cfg },
-        EditorState: { transactionFilter: { of: (fn) => { capturedFilter = fn; return fn; } } },
-      };
-      const fakePlugin = {
-        host: {
-          safeNode: (id) => (id === "@codemirror/view" ? cmViewStub : id === "@codemirror/state" ? cmStateStub : null),
-        },
-      };
-      const exts = createWidgetIdHideExtension(fakePlugin);
-      assert.equal(exts.length, 2);
-      assert.equal(typeof capturedFilter, "function");
-
-      const docStr = "- [ ] Demo ^nw-abc123";
-      const idStart = docStr.indexOf(" ^nw-");
-      const makeTr = (insert, userEvent = null) => ({
-        docChanged: true,
-        startState: {
-          doc: {
-            length: docStr.length,
-            lineAt: () => ({ from: 0, to: docStr.length, text: docStr }),
-          },
-          selection: { main: { empty: true, head: idStart + 3 } },
-        },
-        changes: {
-          iterChanges: (cb) => cb(idStart + 3, idStart + 3, 0, 0, { toString: () => insert }),
-        },
-        isUserEvent: (ev) => userEvent === ev,
-      });
-
-      const typedTr = makeTr("x", "input.type");
-      const redirected = capturedFilter(typedTr);
-      assert.ok(Array.isArray(redirected), "typing inside hidden ^nw- tail should redirect before tail");
-      assert.equal(redirected[0].changes.from, idStart);
-
-      for (const ev of ["undo", "redo", "delete"]) {
-        const passthroughTr = makeTr("x", ev);
-        assert.equal(capturedFilter(passthroughTr), passthroughTr, `${ev} transaction should bypass tail redirect`);
-      }
-      console.log("PASS widget-id transaction filter undo/redo/delete bypass verified");
-    } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  }
 
   // 13. Windows client fixes: atomic writes/cleanup, Pro bind without hardlinks, CRLF stylesheet matching
   {

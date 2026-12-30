@@ -1,25 +1,44 @@
 /* 弹窗共享表单原语与作息边界 / AI 会话 / 快捷操作 / 主线目标 / Pro / Agent Deck 弹窗 */
 
-/* 共享弹窗表单行、校验错误与底部按钮栏 */
-.naut-modal-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
-.naut-modal-label { width: 5em; }
-.naut-modal-row input { width: 7em; font-variant-numeric: tabular-nums; }
-.naut-modal-row input.naut-preset-name-inp { flex: 1; min-width: 10em; font-variant-numeric: normal; }
+/* 共享弹窗表单网格、校验错误与底部按钮栏 */
+.naut-modal-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  margin: 10px 0 8px;
+}
+.naut-modal-row { display: contents; }
 .naut-modal-row.is-hidden { display: none; }
+.naut-modal-label {
+  font-size: var(--naut-font-sm);
+  color: var(--naut-text-muted);
+  white-space: nowrap;
+}
+.naut-modal-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.naut-modal-field > input { flex: 1 1 8em; min-width: 0; font-variant-numeric: tabular-nums; }
+.naut-modal-field > input.naut-preset-name-inp { font-variant-numeric: normal; }
 .naut-modal-err { color: var(--naut-error); font-size: var(--naut-font-sm); min-height: 1.2em; margin: 4px 0; line-height: 1.4; }
 .naut-modal-err.is-warn { color: var(--naut-orange); }
 .naut-modal-actions { display: flex; gap: 8px; margin-top: 6px; }
 
 /* 实记耗时、空档插条与作息预设弹窗 */
-.naut-actual-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px 5.5em; }
+.naut-actual-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.naut-modal-form > .naut-actual-presets { grid-column: 2; margin: -4px 0 2px; }
 .naut-actual-presets button { font-size: var(--naut-font-sm); padding: 2px 10px; }
 .naut-slot-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
 .naut-slot-pills button { font-size: var(--naut-font-sm); padding: 3px 10px; }
 .naut-slot-pills button.is-active { background: var(--naut-interactive); color: var(--naut-on-accent); border-color: transparent; }
 .naut-slot-prio { margin: 0; }
-.naut-slot-preview { font-family: var(--font-monospace, monospace); opacity: .78; min-height: 1.2em; }
+.naut-slot-preview { font-family: var(--naut-font-mono); opacity: .78; min-height: 1.2em; }
 .naut-preset-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.naut-preset-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--naut-border); }
+.naut-preset-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: var(--naut-radius-sm); border: 1px solid var(--naut-border); }
 .naut-preset-info { display: flex; flex-direction: column; min-width: 0; }
 .naut-preset-title { font-weight: 600; font-size: var(--naut-font-sm); color: var(--naut-text); }
 .naut-preset-meta { font-size: var(--naut-font-xs); color: var(--naut-text-muted); font-variant-numeric: tabular-nums; }
@@ -34,7 +53,8 @@
 .naut-ai-group { font-weight: 600; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--naut-border); }
 .naut-quick-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .naut-ai-more { margin-top: 8px; }
-.naut-ai-more > summary { cursor: pointer; color: var(--naut-text-muted); font-size: var(--naut-font-sm); }
+.naut-ai-more > .naut-disclosure-sum { color: var(--naut-text-muted); font-size: var(--naut-font-sm); padding: 4px 0; }
+.naut-ai-more > .naut-disclosure-sum:hover { color: var(--naut-text); }
 
 /* 主线目标弹窗 */
 .naut-goal-modal { --naut-ease: cubic-bezier(.2, .7, .2, 1); width: min(460px, 92vw); }
@@ -52,7 +72,7 @@
 .naut-deck-step { font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.6; margin: 6px 0 8px; }
 .naut-deck-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: var(--naut-font-sm); color: var(--naut-text-muted); line-height: 1.5; }
 .naut-deck-install { margin-top: 12px; }
-.naut-deck-link-box { padding: 9px 12px; border: 1px solid var(--naut-border); border-radius: 8px; background: var(--naut-bg-2); }
+.naut-deck-link-box { padding: 9px 12px; border: 1px solid var(--naut-border); border-radius: var(--naut-radius-sm); background: var(--naut-bg-2); }
 .naut-deck-link-lbl { font-size: var(--naut-font-xs); color: var(--naut-text-muted); margin-bottom: 4px; }
 .naut-deck-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .naut-deck-link { font-family: var(--naut-font-mono); font-size: var(--naut-font-xs); color: var(--naut-interactive); word-break: break-all; }

@@ -860,7 +860,6 @@ const { DEFAULTS } = C;
       p.journalDetect = () => {};
       p.ensureToday = async () => {};
       p.mainTick = async () => {};
-      p.widgetTick = async () => {};
       p.withCalendar = () => null;
       p.agentDeck = () => null;
       p.autoKeys = () => new Set();

@@ -100,7 +100,6 @@ const SAFE_CONFIG_KEYS = [
   "clockToNote",
   "statusBar",
   "uiSound",
-  "widgets",
   "trackGames",
   "trackNonSteamGames",
   "gameAutoLog",

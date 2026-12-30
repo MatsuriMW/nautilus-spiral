@@ -1,4 +1,4 @@
-import { GANTT_DATE_RE, MIRROR_EMBED_RE } from "../core/journal.js";
+import { MIRROR_EMBED_RE } from "../core/journal.js";
 import { PRIO_TAG_RE } from "../core/tokens.js";
 import { fmtDate } from "../core/time.js";
 
@@ -9,7 +9,6 @@ import { fmtDate } from "../core/time.js";
  */
 
 export const CLIENT_BRIDGE_SCHEMA_VERSION = 1;
-export const WIDGETS_SCHEMA_VERSION = 1;
 export const HOST_ADAPTER_CONTRACT_VERSION = 1;
 
 export const HOST_CAPABILITY_KEYS = Object.freeze([
@@ -29,7 +28,6 @@ export const HOST_CAPABILITY_KEYS = Object.freeze([
   "gameTracking",
   "terminalLaunch",
   "dshPortDiscovery",
-  "widgets",
   "localAiScan",
   "localAudioFile",
   "googleOAuthLoopback",
@@ -78,7 +76,6 @@ export const HOST_ADAPTER_METHODS = Object.freeze([
   "openInTerminal",
   "openAppleCalendarApp",
   "activateObsidianApp",
-  "triggerWidgetReload",
   "playMacSound",
   "playSystemSound",
   "pollGames",
@@ -107,7 +104,6 @@ export const HOST_ADAPTER_METHODS = Object.freeze([
  * @property {boolean} gameTracking
  * @property {boolean} terminalLaunch
  * @property {boolean} dshPortDiscovery
- * @property {boolean} widgets
  * @property {boolean} localAiScan
  * @property {boolean} localAudioFile
  * @property {boolean} googleOAuthLoopback
@@ -121,37 +117,35 @@ export const HOST_ADAPTER_METHODS = Object.freeze([
  * @property {string[]} missingCapabilities
  */
 
-/** @typedef {{ start: number, end: number }} WidgetBounds */
-/** @typedef {{ label: string, state: string, goal: string, link: string }} WidgetMainTask */
-/** @typedef {{ label: string, main: boolean, start: number | null, link: string }} WidgetDoingItem */
-/** @typedef {{ label: string, note: string, ref: string, link: string }} WidgetTodoRow */
+/** @typedef {{ start: number, end: number }} ClientBridgeBounds */
+/** @typedef {{ label: string, state: string, goal: string, link: string }} ClientBridgeMainTask */
+/** @typedef {{ label: string, main: boolean, start: number | null, link: string }} ClientBridgeDoingItem */
+/** @typedef {{ label: string, note: string, ref: string, link: string }} ClientBridgeTodoRow */
 
 /**
- * @typedef {Object} WidgetClientSnapshot
+ * @typedef {Object} ClientBridgeSnapshot
  * @property {number} schemaVersion
  * @property {string} vault
  * @property {string} today
  * @property {number} dayCutoff
- * @property {WidgetBounds} bounds
+ * @property {ClientBridgeBounds} bounds
  * @property {string | null} [journal]
- * @property {{ done: number, total: number, link: string, tasks: WidgetMainTask[], next: WidgetMainTask | null, history: Array<{ date: string, done: number, total: number }> } | null} [main]
- * @property {WidgetDoingItem[] | null} [doing]
- * @property {{ total: number, rows: WidgetTodoRow[] }} todo
- * @property {string} planPath
- * @property {{ title: string, link: string, rows: Array<Record<string, any>> } | null} [plan]
+ * @property {{ done: number, total: number, link: string, tasks: ClientBridgeMainTask[], next: ClientBridgeMainTask | null, history: Array<{ date: string, done: number, total: number }> } | null} [main]
+ * @property {ClientBridgeDoingItem[] | null} [doing]
+ * @property {{ total: number, rows: ClientBridgeTodoRow[] }} todo
  * @property {number} [generatedAt]
  * @property {Record<string, any> | null} [capacity]
  */
 
 /**
- * @typedef {Object} WidgetSnapshotValidationResult
+ * @typedef {Object} ClientSnapshotValidationResult
  * @property {boolean} ok
  * @property {string[]} missing
  */
 
 /**
- * @typedef {Object} WidgetInboxCommand
- * @property {"main" | "doing" | "todo" | "plan"} kind
+ * @typedef {Object} ClientBridgeCommand
+ * @property {"main" | "doing" | "todo"} kind
  * @property {string} text
  * @property {boolean} done
  * @property {string} day
@@ -178,7 +172,7 @@ export function validateHostAdapter(host) {
 
 /**
  * `plugin.today()` logical day boundary contract.
- * External plugins (e.g. Agent Deck) and widgets consume `today()` as the
+ * External plugins (e.g. Agent Deck) and companion clients consume `today()` as the
  * canonical logical date after applying `dayCutoff`.
  */
 export const TODAY_API_CONTRACT = Object.freeze({
@@ -212,7 +206,7 @@ export function formatLogicalToday(nowMs = Date.now(), dayCutoffHours = 0, forma
 }
 
 /**
- * Markdown journal syntax markers shared across Obsidian, Agent Deck, widgets,
+ * Markdown journal syntax markers shared across Obsidian, Agent Deck,
  * and native companion apps.
  */
 export const JOURNAL_MARKERS = Object.freeze({
@@ -228,7 +222,6 @@ export const JOURNAL_MARKERS = Object.freeze({
   blockIdSuffixRe: /\s*\^([A-Za-z0-9-]+)\s*$/,
   priorityTagRe: PRIO_TAG_RE,
   mirrorEmbedRe: MIRROR_EMBED_RE,
-  ganttDateRe: GANTT_DATE_RE,
 });
 
 /**
@@ -254,41 +247,38 @@ export function extractBlockId(line) {
 }
 
 /**
- * `widgets.json` & `clientBridge.snapshot()` payload schema descriptor.
- * Note: persistent `widgets.json` omits volatile fields (`generatedAt`, `capacity`)
- * so WidgetKit reloads only when meaningful content changes.
+ * `clientBridge.snapshot()` payload schema descriptor shared across companion clients.
  */
-export const WIDGETS_JSON_SCHEMA = Object.freeze({
-  schemaVersion: WIDGETS_SCHEMA_VERSION,
-  requiredFields: ["schemaVersion", "vault", "today", "dayCutoff", "bounds", "todo", "planPath"],
-  optionalFields: ["journal", "main", "doing", "plan", "generatedAt", "capacity"],
-  inboxKinds: ["main", "doing", "todo", "plan"],
+export const CLIENT_BRIDGE_SNAPSHOT_SCHEMA = Object.freeze({
+  schemaVersion: CLIENT_BRIDGE_SCHEMA_VERSION,
+  requiredFields: ["schemaVersion", "vault", "today", "dayCutoff", "bounds", "todo"],
+  optionalFields: ["journal", "main", "doing", "generatedAt", "capacity"],
+  commandKinds: ["main", "doing", "todo"],
   urlScheme: "obsidian://nautilus-open",
-  reloadScheme: "nautilus-widgets://reload",
 });
 
 /**
- * Validate required fields of a `widgets.json` / `clientBridge.snapshot()` payload.
+ * Validate required fields of a `clientBridge.snapshot()` payload.
  * @param {any} snap
- * @returns {WidgetSnapshotValidationResult}
+ * @returns {ClientSnapshotValidationResult}
  */
-export function validateWidgetSnapshot(snap) {
-  if (!snap || typeof snap !== "object") return { ok: false, missing: [...WIDGETS_JSON_SCHEMA.requiredFields] };
-  const missing = WIDGETS_JSON_SCHEMA.requiredFields.filter((k) => snap[k] === undefined);
+export function validateClientSnapshot(snap) {
+  if (!snap || typeof snap !== "object") return { ok: false, missing: [...CLIENT_BRIDGE_SNAPSHOT_SCHEMA.requiredFields] };
+  const missing = CLIENT_BRIDGE_SNAPSHOT_SCHEMA.requiredFields.filter((k) => snap[k] === undefined);
   return { ok: missing.length === 0, missing };
 }
 
 /**
- * Normalize an incoming widget inbox command payload, or return `null` if invalid.
+ * Normalize an incoming `clientBridge.applyCommand()` payload, or return `null` if invalid.
  * @param {any} raw
- * @returns {WidgetInboxCommand | null}
+ * @returns {ClientBridgeCommand | null}
  */
-export function normalizeWidgetInboxCommand(raw) {
+export function normalizeClientCommand(raw) {
   if (!raw || typeof raw !== "object") return null;
   const kind = String(raw.kind || "").trim();
-  if (!WIDGETS_JSON_SCHEMA.inboxKinds.includes(kind)) return null;
+  if (!CLIENT_BRIDGE_SNAPSHOT_SCHEMA.commandKinds.includes(kind)) return null;
   return {
-    kind: /** @type {WidgetInboxCommand["kind"]} */ (kind),
+    kind: /** @type {ClientBridgeCommand["kind"]} */ (kind),
     text: String(raw.text || ""),
     done: Boolean(raw.done),
     day: String(raw.day || ""),

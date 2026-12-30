@@ -26,7 +26,8 @@ export function renderCalendarsSettings(tab, containerEl) {
         tab.display();
       }));
     if (s.calendar) {
-      const names = new OB.Setting(containerEl)
+      const macSub = tab.subGroup(containerEl);
+      const names = new OB.Setting(macSub)
         .setName(t("settings.calendars_on_this_mac"))
         .setDesc(t("settings.click_list_to_see_which"));
       names.addButton((b) => b.setButtonText(t("settings.list")).onClick(async () => {
@@ -73,14 +74,15 @@ export function renderCalendarsSettings(tab, containerEl) {
   }
 
   if (secureStore && s.googleCal && (canOAuth || gConnected)) {
-    new OB.Setting(containerEl)
+    const gSub = tab.subGroup(containerEl);
+    new OB.Setting(gSub)
       .setName(t("settings.client_id"))
       .setDesc(t("settings.looks_like_1234567890_xxxx_apps"))
       .addText((inp) => inp.setValue(s.googleClientId || "").onChange(async (v) => {
         s.googleClientId = v.trim();
         await tab.plugin.saveData(s);
       }));
-    new OB.Setting(containerEl)
+    new OB.Setting(gSub)
       .setName(t("settings.client_secret"))
       .setDesc(tab.plugin.secret("google-secret") ? t("settings.already_saved_enter_it_again") : t("settings.once_entered_it_is_stored"))
       .addText((inp) => {
@@ -89,12 +91,13 @@ export function renderCalendarsSettings(tab, containerEl) {
           if (v.trim()) tab.plugin.secret("google-secret", v.trim());
         });
       });
-    const conn = new OB.Setting(containerEl)
+    const conn = new OB.Setting(gSub)
       .setName(g.connected() ? t("settings.connected") : t("settings.not_connected"))
       .setDesc(g.connected()
         ? t("settings.the_authorization_is_kept_in")
         : (canOAuth ? t("settings.click_connect_to_open_the") : t("settings.google_calendar_desktop_oauth_only")));
     if (g.connected()) {
+      (conn.settingEl || conn.el)?.addClass?.("naut-setting-stack");
       conn.addButton((b) => b.setButtonText(t("settings.list_calendars")).onClick(async () => {
         try {
           conn.setDesc(
@@ -144,7 +147,7 @@ export function renderCalendarsSettings(tab, containerEl) {
         tab.plugin.refresh();
         tab.display();
       }));
-    if (s.icalCal) renderIcalFeeds(tab, containerEl);
+    if (s.icalCal) renderIcalFeeds(tab, tab.subGroup(containerEl));
   }
 
   if ((macOS && s.calendar) || s.googleCal || s.icalCal) {
@@ -174,6 +177,7 @@ export function renderCalendarsSettings(tab, containerEl) {
   const webhookSetting = new OB.Setting(options)
     .setName(t("settings.discord_webhook_reminders"))
     .setDesc(webhookDesc(Boolean(savedWebhook)));
+  (webhookSetting.settingEl || webhookSetting.el)?.addClass?.("naut-setting-stack");
   const syncWebhookUi = (saved) => {
     webhookSetting.setDesc(webhookDesc(saved));
     webhookText?.setPlaceholder(saved ? "••••••••" : "https://discord.com/api/webhooks/…");
@@ -241,6 +245,7 @@ function renderIcalFeeds(tab, containerEl) {
     .setDesc(saved.length
       ? t("settings.ical_saved_count", { v0: saved.length }) + (skipped ? t("settings.ical_unsupported", { v0: skipped }) : "")
       : t("settings.ical_no_addresses"));
+  (setting.settingEl || setting.el)?.addClass?.("naut-setting-stack");
   setting.addTextArea((ta) => {
     area = ta;
     ta.setPlaceholder(t("settings.ical_paste_placeholder"));

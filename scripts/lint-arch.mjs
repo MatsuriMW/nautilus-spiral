@@ -48,7 +48,7 @@ export const CSS_VIEW_OWNERS = {
   "views/review.css": ["ui/review/"],
   "views/editor.css": ["editor/"],
   "views/settings.css": ["ui/settings/"],
-  "views/settings-about.css": ["ui/settings/settings-tab.js"],
+  "views/settings-about.css": ["ui/settings/about-section.js"],
   "views/settings-pro.css": ["ui/settings/pro-section.js"],
   "views/modals.css": ["ui/modals/"],
   "views/status-modal.css": ["ui/modals/status-modal.js"],
