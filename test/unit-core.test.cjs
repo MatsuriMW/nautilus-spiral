@@ -98,10 +98,6 @@ function walkJsFiles(dir) {
     assert.deepEqual(journalEdits.kwLine(`- ${keyword} Draft notes 20m`), { kw: "TODO", body: "Draft notes 20m" });
     assert.deepEqual(journal.openTasks(`- ${keyword} Draft notes 20m`), journal.openTasks("- TODO Draft notes 20m"));
     assert.equal(journalEdits.todoDone(`- ${keyword} Draft notes 20m`), "- DONE Draft notes 20m");
-    assert.equal(
-      journalEdits.planDone(`- ${keyword} Ship v2 📅 2026-12-05`, true, "2026-12-03"),
-      "- DONE Ship v2 📅 2026-12-05 ✅ 2026-12-03",
-    );
     assert.deepEqual(
       journalEdits.kwLineChange(`- ${keyword.slice(0, 3)} Draft notes`, `- ${keyword} Draft notes`),
       { body: "Draft notes", from: "", to: "TODO" },
@@ -910,7 +906,6 @@ function walkJsFiles(dir) {
   assert.equal(crlfParsed[1].clock.humanMin, 15);
   assert.equal(journal.mainOf(crlfMd).total, 1);
   assert.equal(journal.openTasks("- TODO 一\r\n- [ ] 二\r\n").length, 2);
-  assert.equal(journal.ganttOf("# 分组\r\n- TODO 里程碑 📅 2026-11-30\r\n").length, 1);
   assert.equal(journal.toDone("- DOING 10:00 写报告 ^id1\r", "10:00", "10:25"), "- DONE 10:00-10:25 写报告 ^id1\r");
   assert.equal(journal.stepProgressLine("- TODO 写报告 10m ^id1\r", 25, "10:00").nextRaw, "- TODO 写报告 10m 25% ^id1\r");
   assert.equal(priority.toPriority("- TODO 写报告 ^id1\r", "A"), "- TODO [#A] 写报告 ^id1\r");
@@ -1045,56 +1040,7 @@ function walkJsFiles(dir) {
     delete Date.prototype.format;
   }
 
-  // Hidden widget block ID ranges, cursor/typing/Enter redirection, and core label stripping
-  const {
-    isWidgetBlockId,
-    widgetBlockIdRanges,
-    redirectHiddenWidgetIdTransaction,
-  } = await import(pathToFileURL(path.join(ROOT_DIR, "src/core/tokens.js")).href);
-  assert.equal(isWidgetBlockId("nw-t4mquj"), true);
-  assert.equal(isWidgetBlockId("NW-Ab12"), true);
-  assert.equal(isWidgetBlockId("ad-abc123"), false);
-  assert.equal(isWidgetBlockId("my-note"), false);
-
-  const widgetDoc = [
-    "- TODO [#A] 测试 ^nw-t4mquj",
-    "- TODO 用户自定义 ^my-block",
-    "```markdown",
-    "- TODO 代码示例 ^nw-ignore",
-    "```",
-    "- DOING 写文档 ^nw-9k2p1a\r",
-  ].join("\n");
-  const wRanges = widgetBlockIdRanges(widgetDoc);
-  assert.equal(wRanges.length, 2, "only non-fenced trailing ^nw-* IDs are matched");
-  assert.equal(widgetDoc.slice(wRanges[0].from, wRanges[0].to), " ^nw-t4mquj");
-  assert.equal(widgetDoc.slice(wRanges[1].from, wRanges[1].to), " ^nw-9k2p1a");
-  assert.equal(widgetDoc[wRanges[1].to], "\r", "CRLF ending stays intact outside range");
-
-  const lineText = "- TODO [#A] 测试 ^nw-t4mquj\n";
-  const r0 = widgetBlockIdRanges(lineText)[0];
-  assert.deepEqual(
-    redirectHiddenWidgetIdTransaction(lineText, { change: { from: r0.from + 3, to: r0.from + 3, insert: "x" } }),
-    { change: { from: r0.from, to: r0.from, insert: "x" }, head: r0.from + 1 },
-  );
-  assert.deepEqual(
-    redirectHiddenWidgetIdTransaction(lineText, { change: { from: r0.from, to: r0.from, insert: "\n- " } }),
-    { change: { from: r0.to, to: r0.to, insert: "\n- " }, head: r0.to + 3 },
-  );
-  assert.deepEqual(
-    redirectHiddenWidgetIdTransaction(lineText, { prevHead: r0.from + 2, nextHead: r0.from + 4, selectionEmpty: true }),
-    { head: r0.from },
-  );
-  assert.deepEqual(
-    redirectHiddenWidgetIdTransaction(lineText, { prevHead: r0.from, nextHead: r0.to, selectionEmpty: true }),
-    { head: r0.to + 1 },
-  );
-
-  const ganttRows = journal.ganttOf([
-    "# 工作 ^nw-h1a2b3",
-    "- TODO 核心任务 📅 2026-12-05 ^nw-a1b2c3",
-  ].join("\n"));
-  assert.equal(ganttRows[0].group, "工作");
-  assert.equal(ganttRows[0].label, "核心任务");
+  // Legacy ^nw-* block IDs are still stripped cleanly from goal text
   const goalHit = journal.goalUnder([
     "- TODO [#A] 主线 ^nw-a1b2c3",
     "  - 🎯 目标：跑通全流程 ^nw-g1h2j3",
@@ -1363,7 +1309,11 @@ function walkJsFiles(dir) {
     assert.equal("reviewCustomReasons" in dbg.config, false);
     assert.equal("reviewAiPrompt" in dbg.config, false);
     assert.equal(updateCheck.GITHUB_WIKI_URL, "https://github.com/MatsuriMW/nautilus-spiral/wiki");
-    assert.equal(updateCheck.VISION_URL, "https://matsuri.site/portfolio/journal-workflow/#vision");
+    const expectedSiteBase = "https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings";
+    assert.equal(updateCheck.SITE_WORKFLOW_URL, expectedSiteBase);
+    assert.equal(updateCheck.ROADMAP_URL, `${expectedSiteBase}#wishlist`);
+    assert.equal(updateCheck.VISION_URL, `${expectedSiteBase}#vision`);
+    assert.equal(updateCheck.COMMUNITY_URL, `${expectedSiteBase}#community`);
   }
 
   // Agent Deck cross-day continuation reference line (<!-- ad-cont:... -->) must never be parsed as a fixed event

@@ -113,7 +113,8 @@
         "src/core/journal-edits.js",
         "src/ui/spiral/capacity-bar.js",
         "src/ui/spiral/task-list.js",
-        "src/ui/modals/bounds-modal.js"
+        "src/ui/modals/bounds-modal.js",
+        "src/ui/modals/modal-form.js"
       ],
       "entrypoints": [
         "src/ui/spiral/capacity-bar.js",
@@ -158,8 +159,7 @@
         "src/editor/kw-live.js",
         "src/editor/main-slider.js",
         "src/editor/priority-dom.js",
-        "src/editor/tidy-fold.js",
-        "src/editor/widget-id-dom.js"
+        "src/editor/tidy-fold.js"
       ],
       "entrypoints": [
         "src/editor/embed-spiral.js",
@@ -288,7 +288,8 @@
         "src/ui/spiral/pomo-bar.js",
         "src/ui/modals/pomodoro-done-modal.js",
         "src/ui/modals/status-modal.js",
-        "src/ui/modals/actual-time-modal.js"
+        "src/ui/modals/actual-time-modal.js",
+        "src/ui/modals/modal-form.js"
       ],
       "entrypoints": [
         "src/plugin/pomodoro-controller.js",
@@ -344,11 +345,14 @@
         "src/storage/settings-store.js",
         "src/ui/settings/settings-tab.js",
         "src/ui/settings/controls.js",
+        "src/ui/settings/theme-picker.js",
         "src/ui/settings/schedule-section.js",
         "src/ui/settings/calendars-section.js",
+        "src/ui/settings/display-section.js",
         "src/ui/settings/review-section.js",
         "src/ui/settings/activity-section.js",
         "src/ui/settings/pro-section.js",
+        "src/ui/settings/about-section.js",
         "src/ui/theme-tokens.js"
       ],
       "entrypoints": [
@@ -395,7 +399,8 @@
         "src/protocol/plugin-api.js",
         "src/protocol/contracts.js",
         "src/protocol/agent-deck.js",
-        "src/plugin/widget-bridge.js",
+        "src/plugin/client-bridge.js",
+        "src/plugin/todo-index.js",
         "src/plugin/ios-state-service.js",
         "src/core/ios-state.js",
         "src/storage/journal-queue.js"
@@ -403,11 +408,11 @@
       "entrypoints": [
         "src/entry-core.js",
         "src/protocol/plugin-api.js",
-        "src/plugin/widget-bridge.js"
+        "src/plugin/client-bridge.js"
       ],
       "uiSurfaces": [
         {
-          "name": "CoreAndWidgetBridge",
+          "name": "CoreAndClientBridge",
           "entry": "src/entry-core.js",
           "selectors": [
             ".workspace-leaf-content[data-type=\"nautilus-spiral\"]",
@@ -418,7 +423,7 @@
       ],
       "invariants": [
         "entry-core.js 物理排除 license、update-check、welcome-guide 与 host 模块",
-        "plugin.api v1、clientBridge 与 widgets.json 载荷通过黄金夹具协议校验",
+        "plugin.api v1 与 clientBridge 载荷通过黄金夹具协议校验",
         "导出结果经 toPureJson 净化，零函数、DOM 或循环引用泄漏"
       ],
       "unitTests": [

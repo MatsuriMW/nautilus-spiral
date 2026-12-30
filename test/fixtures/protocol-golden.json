@@ -1,12 +1,11 @@
 {
-  "widgetsV1": {
+  "clientBridgeV1": {
     "schemaVersion": 1,
-    "requiredFields": ["schemaVersion", "vault", "today", "dayCutoff", "bounds", "todo", "planPath"],
-    "optionalFields": ["journal", "main", "doing", "plan", "generatedAt", "capacity"],
-    "inboxKinds": ["main", "doing", "todo", "plan"],
+    "requiredFields": ["schemaVersion", "vault", "today", "dayCutoff", "bounds", "todo"],
+    "optionalFields": ["journal", "main", "doing", "generatedAt", "capacity"],
+    "commandKinds": ["main", "doing", "todo"],
     "urlScheme": "obsidian://nautilus-open",
-    "reloadScheme": "nautilus-widgets://reload",
-    "inboxSampleInput": {
+    "commandSampleInput": {
       "kind": "doing",
       "text": "  Write spec  ",
       "done": 1,
@@ -14,7 +13,7 @@
       "ref": "block-1",
       "vault": "MainVault"
     },
-    "inboxSampleExpected": {
+    "commandSampleExpected": {
       "kind": "doing",
       "text": "  Write spec  ",
       "done": true,

@@ -110,8 +110,6 @@ export function createDefaults() {
     mainLog: {},
     mainClosed: "",
     mainNudged: {},
-    widgets: false,
-    widgetPlan: t("config.plan_md"),
     uiSound: true,
     workLog: {},
     dayBounds: {},
@@ -175,7 +173,7 @@ export function createDefaults() {
   };
 }
 
-// Keep DEFAULTS live-synchronized with localized folder/widgetPlan/local hooks at import time,
+// Keep DEFAULTS live-synchronized with localized folder/local hooks at import time,
 // and allow refreshLocalizedConstants() when locale changes at runtime.
 export const DEFAULTS = createDefaults();
 
@@ -195,6 +193,7 @@ export const REMOVED_SETTINGS = [
   "autoLogSince", "autoLogState", "breakApps", "breakMinAway", "claudePath", "codexPath",
   "dirLog", "focusDirs", "focusKey", "lastDir", "lastDirMinutes", "lastSnapshot",
   "progBind", "resultMax", "weeklyDirs", "weeklySent", "autoCreateJournal",
+  "widgets", "widgetPlan",
 ];
 
 export function getSchedulePresets() {
@@ -396,7 +395,6 @@ export const SOUND_VOLUME = 0.10;
 
 export function refreshLocalizedConstants() {
   DEFAULTS.folder = t("config.journal");
-  DEFAULTS.widgetPlan = t("config.plan_md");
   SCHEDULE_PRESETS.splice(0, SCHEDULE_PRESETS.length, ...getSchedulePresets());
   EXPERIENCE_PRESETS.splice(0, EXPERIENCE_PRESETS.length, ...getExperiencePresets());
   const nextColors = getColors();

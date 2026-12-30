@@ -1,6 +1,7 @@
 import * as OB from "obsidian";
 import { t } from "../../i18n/index.js";
 import { clock, clockRange, dur, durTag, parseActualTimeInput } from "../../core/time.js";
+import { addModalFieldRow, createModalForm } from "./modal-form.js";
 
 /**
  * Modal for entering actual duration or start-end range on a completed task.
@@ -36,16 +37,16 @@ export class ActualTimeModal extends OB.Modal {
       contentEl.createDiv({ cls: "naut-proj-note", text: this.item.label });
     }
 
-    const row = contentEl.createDiv({ cls: "naut-modal-row" });
-    row.createSpan({ cls: "naut-modal-label", text: t("modals.actual_time_label") });
-    const inp = row.createEl("input", {
+    const form = createModalForm(contentEl);
+    const { fieldEl } = addModalFieldRow(form, t("modals.actual_time_label"));
+    const inp = fieldEl.createEl("input", {
       type: "text",
       cls: "naut-preset-name-inp",
       attr: { placeholder: t("modals.actual_time_placeholder") },
     });
     inp.value = this._initialValue();
 
-    const presets = contentEl.createDiv({ cls: "naut-actual-presets" });
+    const presets = form.createDiv({ cls: "naut-actual-presets" });
     for (const label of ["15m", "30m", "45m", "1h"]) {
       const btn = presets.createEl("button", { type: "button", text: label });
       btn.onclick = () => {

@@ -36,6 +36,10 @@ const { ROOT_DIR } = require("./helpers.cjs");
   }
   assert.ok(tonesCss.includes('[data-naut-tone="kw-doing"]'), 'tones.css maps kw-doing via [data-naut-tone]');
   assert.equal(tonesCss.includes(".naut-st-row"), false, "tones.css has zero view class coupling");
+  assert.match(tokensCss, /\.naut-settings[^{]*\{[^}]*--naut-task:/, "tokens.css exposes semantic --naut-task to .naut-settings");
+  assert.deepEqual(NAUTILUS_SPIRAL_DESIGN_CONFIG.chromaticColorCaps, {}, "chromaticColorCaps tightened to empty after .naut-bad-input tokenized");
+  const settingsCss = fs.readFileSync(path.join(ROOT_DIR, "src", "styles", "views", "settings.css"), "utf8");
+  assert.match(settingsCss, /\.vertical-tab-content\.naut-settings\s+:is\(h1,\s*h2,\s*h3,\s*h4\)\s*\{[^}]*padding-inline:\s*0;/, "settings.css resets Obsidian default heading inline padding");
 
   // 2. Direct AI-slop & dark-mode architectural lint rules are blocked on clean fixtures
   const zeroCapCfg = {

@@ -50,7 +50,7 @@
 .naut-focus-card:hover .naut-focus-card-body, .naut-focus-card.is-hot .naut-focus-card-body { opacity: 1; }
 .naut-focus-card:hover .naut-focus-card-bg, .naut-focus-card.is-hot .naut-focus-card-bg { stroke: var(--naut-tone, var(--naut-task)); }
 .naut-focus-card:hover .naut-focus-card-span, .naut-focus-card.is-hot .naut-focus-card-span { opacity: 0.9; }
-.naut-focus-card-badge { font-size: 10.5px; font-weight: 600; fill: var(--naut-tone, var(--naut-task)); user-select: none; }
+.naut-focus-card-badge { font-size: var(--naut-font-2xs); font-weight: 600; fill: var(--naut-tone, var(--naut-task)); user-select: none; }
 .naut-focus-card-meta { font-size: 9.8px; fill: var(--naut-text-muted); user-select: none; }
 .naut-focus-card-goal { font-size: 9.5px; fill: var(--naut-text-muted); user-select: none; }
 .naut-focus-prog-track { fill: color-mix(in srgb, var(--naut-tone, var(--naut-task)) 18%, transparent); }

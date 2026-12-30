@@ -1,4 +1,4 @@
-/* 笔记编辑器与阅读视图扩展（主线进度滑块、优先级小方块、隐藏块号） */
+/* 笔记编辑器与阅读视图扩展（主线进度滑块、优先级小方块） */
 
 /* 主线进度条：紧贴在主线块第一行下面，细轨、主线色调淡，不抢正文；悬停或拖动时才清楚一点 */
 .naut-main-slider { display: block; max-width: 240px; margin: 0 0 3px; text-indent: 0; font-size: var(--naut-font-xs); color: var(--naut-text-faint); --naut-ms: color-mix(in srgb, var(--naut-c-main, #cf4d4a) 35%, var(--naut-text-faint)); --slider-thumb-width: 7px; --slider-thumb-height: 7px; --slider-thumb-radius: 50%; --slider-thumb-y: 1.5px; --slider-track-height: 2px; --slider-thumb-border-width: 1.5px; --slider-thumb-border-color: var(--naut-ms); animation: naut-prog-in .3s ease-out both; }
@@ -21,10 +21,6 @@
 .naut-prio-raw.is-prio-a { color: var(--naut-prio-a); background: color-mix(in srgb, var(--naut-prio-a) 12%, transparent); }
 .naut-prio-raw.is-prio-b { color: var(--naut-prio-b); background: color-mix(in srgb, var(--naut-prio-b) 12%, transparent); }
 .naut-prio-raw.is-prio-c { color: var(--naut-prio-c); background: color-mix(in srgb, var(--naut-prio-c) 12%, transparent); }
-.markdown-reading-view .naut-block-id-hidden,
-.markdown-preview-view .naut-block-id-hidden,
-.cm-line .naut-block-id-hidden,
-span.naut-block-id-hidden { display: none; }
 
 /* 日记内嵌螺旋块 */
 .naut-embed { margin-block: 12px; color: var(--naut-text-muted); text-align: center; }

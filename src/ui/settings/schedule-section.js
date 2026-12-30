@@ -14,7 +14,7 @@ import { detectObsidianDailyTemplatePath } from "../../core/welcome-guide.js";
 import { trimSlash } from "../../core/tokens.js";
 import { VaultTemplatePickerModal } from "../modals/journal-setup-modal.js";
 import { SchedulePresetModal } from "../modals/schedule-preset-modal.js";
-import { addValidatedTextSetting } from "./controls.js";
+import { addValidatedTextSetting, configureCompactNumericInput } from "./controls.js";
 
 /**
  * Render the "Schedule & daily notes" settings tab.
@@ -32,6 +32,7 @@ export function renderScheduleSettings(tab, containerEl) {
   const presetRow = new OB.Setting(containerEl)
     .setName(t("settings.schedule_preset"))
     .setDesc(t("settings.presets_only_set_your_default"));
+  (presetRow.settingEl || presetRow.el)?.addClass?.("naut-setting-stack");
   const presetBtns = [];
   const syncPresetBtns = () => {
     const cur = matchSchedulePreset(s);
@@ -61,6 +62,7 @@ export function renderScheduleSettings(tab, containerEl) {
     name,
     desc,
     format: () => fmtBoundHour(s[key]),
+    configureInput: configureCompactNumericInput,
     parse: (v) => {
       const n = parseScheduleHour(v, { min, max });
       return n != null && (!check || check(n)) ? n : null;
@@ -83,6 +85,7 @@ export function renderScheduleSettings(tab, containerEl) {
     name: t("settings.daily_note_cutoff"),
     desc: t("settings.before_this_time_it_still"),
     placeholder: "04:00",
+    configureInput: configureCompactNumericInput,
     format: () => fmtHourClock(s.dayCutoff ?? 4),
     parse: (v) => parseHourClock(v),
     onValid: async (h) => {
@@ -140,7 +143,7 @@ export function renderScheduleSettings(tab, containerEl) {
   const jp = tab.plugin.getJournalPolicy();
   const hasDeck = !!tab.plugin.agentDeck?.();
   const obsTpl = detectObsidianDailyTemplatePath(tab.app);
-  new OB.Setting(containerEl)
+  const creationRow = new OB.Setting(containerEl)
     .setName(t("settings.daily_note_creation"))
     .setDesc(hasDeck ? t("settings.shared_with_agent_deck_manual") : t("settings.what_to_do_when_today"))
     .addDropdown((d) => d
@@ -161,9 +164,11 @@ export function renderScheduleSettings(tab, containerEl) {
         }
         tab.display();
       }));
+  (creationRow.settingEl || creationRow.el)?.addClass?.("naut-setting-stack");
 
   if (jp.mode !== "manual") {
-    new OB.Setting(containerEl)
+    const jpSub = tab.subGroup(containerEl);
+    new OB.Setting(jpSub)
       .setName(t("settings.daily_note_template"))
       .setDesc(t("settings.template_used_when_auto_creating"))
       .addDropdown((d) => d
@@ -174,7 +179,7 @@ export function renderScheduleSettings(tab, containerEl) {
         .setValue(jp.templateSource || "obsidian")
         .onChange(async (v) => { await tab.plugin.updateJournalPolicy({ templateSource: v, configured: true }); tab.display(); }));
     if (jp.templateSource === "file") {
-      new OB.Setting(containerEl)
+      const tplFileRow = new OB.Setting(jpSub)
         .setName(t("settings.template_file_path"))
         .setDesc(t("settings.choose_a_markdown_file_in"))
         .addText((inp) => inp
@@ -187,10 +192,12 @@ export function renderScheduleSettings(tab, containerEl) {
             await tab.plugin.updateJournalPolicy({ templatePath: f.path, configured: true });
             tab.display();
           }).open()));
+      (tplFileRow.settingEl || tplFileRow.el)?.addClass?.("naut-setting-stack");
     } else if (jp.templateSource === "custom") {
-      const taSetting = new OB.Setting(containerEl)
+      const taSetting = new OB.Setting(jpSub)
         .setName(t("settings.template_content"))
         .setDesc(t("settings.enter_template_body_supports_title"));
+      (taSetting.settingEl || taSetting.el)?.addClass?.("naut-setting-stack");
       taSetting.addTextArea((ta) => {
         ta.setPlaceholder(t("settings.date_date_yyyy_mm_dd"));
         ta.setValue(jp.templateText || "");
@@ -213,7 +220,8 @@ export function renderScheduleSettings(tab, containerEl) {
         .setValue(jp.aiPlacement || "bottom")
         .onChange(async (v) => { await tab.plugin.updateJournalPolicy({ aiPlacement: v, configured: true }); tab.display(); }));
     if (jp.aiPlacement === "after-heading") {
-      new OB.Setting(containerEl)
+      const aiSub = tab.subGroup(containerEl);
+      new OB.Setting(aiSub)
         .setName(t("settings.target_heading"))
         .setDesc(t("settings.heading_from_your_template_e"))
         .addText((inp) => inp
@@ -232,7 +240,8 @@ export function renderScheduleSettings(tab, containerEl) {
     after: () => { tab.plugin.pastDayCache?.clear(); tab.plugin.refreshCapacity(); },
   });
   if (s.splitTasks !== false) {
-    tab.numberSetting(containerEl, t("settings.shortest_chunk_minutes"), t("settings.when_events_split_a_task"), "minChunk", 0, 240);
+    const splitSub = tab.subGroup(containerEl);
+    tab.numberSetting(splitSub, t("settings.shortest_chunk_minutes"), t("settings.when_events_split_a_task"), "minChunk", 0, 240);
   }
   tab.toggleSetting(containerEl, t("settings.top_level_budget_only"), t("settings.top_level_budget_only_desc"), "topLevelBudgetOnly", {
     after: () => { tab.plugin.pastDayCache?.clear(); tab.plugin.spiralJournalCache?.clear?.(); tab.plugin.refreshCapacity(); },

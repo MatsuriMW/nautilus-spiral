@@ -451,3 +451,13 @@ export function bindContextMenu(target, handler, opts) {
   target.addEventListener("contextmenu", handler);
   bindTouchContextMenu(target, handler, opts);
 }
+
+/**
+ * Create a styled `<details><summary>` disclosure using the shared `.naut-disclosure` chevron primitive.
+ */
+export function createDisclosure(parent, label, cls = "") {
+  const fullCls = cls ? `naut-disclosure ${cls}` : "naut-disclosure";
+  const details = parent.createEl("details", { cls: fullCls });
+  details.createEl("summary", { cls: "naut-disclosure-sum", text: label });
+  return details;
+}

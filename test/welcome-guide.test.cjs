@@ -170,8 +170,10 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('长程纵览') && md.includes('Long-Range Overview'), `${label}: covers Long-Range Overview`);
     assert.ok(md.includes('Nautilus Spiral Pro') && md.includes('iOS'), `${label}: announces Nautilus Spiral Pro + upcoming iOS unlock`);
     assert.ok(md.includes('Pro（买断制 · 含半年免费更新') && md.includes('One-Time Purchase · 6 Months Free Updates'), `${label}: highlights one-time purchase with 6 months free updates right after Pro`);
-    assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#pro') && md.includes('想体验或支持 Nautilus Spiral Pro') && md.includes('Want to Try or Support Nautilus Spiral Pro'), `${label}: includes explicit Pro purchase callout link`);
-    assert.ok(md.includes('https://matsuri.site/portfolio/journal-workflow/#community'), `${label}: includes user group link`);
+    const expectedUtmBase = 'https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings';
+    assert.ok(md.includes(`${expectedUtmBase}#pro`) && md.includes('想体验或支持 Nautilus Spiral Pro') && md.includes('Want to Try or Support Nautilus Spiral Pro'), `${label}: includes explicit Pro purchase callout link`);
+    assert.ok(md.includes(`${expectedUtmBase}#community`), `${label}: includes user group link`);
+    assert.ok(md.includes(`${expectedUtmBase}#wishlist`), `${label}: includes roadmap link with UTM`);
     assert.ok(md.includes('**聚焦视图图览（此刻 1h · 单任务聚焦）**') && md.includes('**Focus View (1h Focus Now · Single-Task Focus)**'), `${label}: lists Focus View under Pro capabilities`);
     assert.ok(md.includes('**我们重视付费用户的意见**') && md.includes("**we value paid users' feedback**"), `${label}: emphasizes paid users' feedback in Pro benefits`);
     assert.ok(md.includes('¥48（国内）/$9（国外）') && md.includes('$9'), `${label}: includes clean pricing copy`);
@@ -263,7 +265,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.ok(md.includes('空白/未记录块') && md.includes('Empty-slot right-click'), `${label}: covers empty-slot right-click entry`);
     assert.ok(md.includes('七页设置导航') && md.includes('7-tab settings'), `${label}: covers 7-tab settings`);
     assert.ok(md.includes('![[示例项目笔记#^demo-mirror-task]]') && md.includes('![[Example Project Note#^demo-mirror-task]]'), `${label}: includes mirror task examples`);
-    assert.deepEqual([...C.openTasks(md)], [], `${label}: sample tasks must stay inside code fences so widgets/TODOseq ignore them`);
+    assert.deepEqual([...C.openTasks(md)], [], `${label}: sample tasks must stay inside code fences so TODO scans ignore them`);
 
     // Ensure no unescaped ```nautilus-spiral block outside 4-backtick wrappers
     let inQuadFence = false;
@@ -296,7 +298,6 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     const activated = [];
     plugin.activate = async (focus, forceLeft) => { activated.push([focus, forceLeft]); return null; };
     plugin.setupStatusBar = () => {};
-    plugin.setupWidgetInbox = () => {};
     plugin.pollGames = () => {};
     plugin.tickPomodoro = () => {};
     plugin.applyColors = () => {};
@@ -383,7 +384,6 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     plugin.saveData = async (next) => { persisted = JSON.parse(JSON.stringify(next)); };
     plugin.activate = async () => null;
     plugin.setupStatusBar = () => {};
-    plugin.setupWidgetInbox = () => {};
     plugin.pollGames = () => {};
     plugin.tickPomodoro = () => {};
     plugin.applyColors = () => {};
@@ -414,7 +414,9 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
 
     assert.equal(C.DEFAULTS.trackGames, false, 'gaming time tracking is opt-in by default');
     assert.equal(C.DEFAULTS.gameProcs.includes('Hearthstone'), false, 'no personal game defaults');
-    assert.equal(C.DEFAULTS.widgetPlan.includes('上班计划'), false, 'neutral default plan note');
+    assert.equal('widgets' in C.DEFAULTS, false, 'widgets removed from defaults');
+    assert.equal('widgetPlan' in C.DEFAULTS, false, 'widgetPlan removed from defaults');
+    assert.ok(C.REMOVED_SETTINGS.includes('widgets') && C.REMOVED_SETTINGS.includes('widgetPlan'), 'legacy widget keys registered in REMOVED_SETTINGS');
 
     if (isStrippedPublic) {
       assert.equal('discordChannel' in C.DEFAULTS, false, 'local notify-discord setting stripped in public');
@@ -698,9 +700,8 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     vm.runInNewContext(code, ctxMob, { filename: source });
     const PMob = ctxMob.module.exports;
     const mobInst = Object.create(PMob.prototype);
-    mobInst.settings = { ...PMob.core.DEFAULTS, widgets: true };
+    mobInst.settings = { ...PMob.core.DEFAULTS };
     mobInst.app = { workspace: { onLayoutReady() {} } };
-    mobInst.setupWidgetInbox(); // Must not throw on mobile
 
     let mobStatusBarCalls = 0;
     let mobIntervalCalls = 0;
@@ -783,7 +784,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.equal(mobSubmenuCalls, 0, 'mobile/touch context menu flattens submenus without calling setSubmenu()');
     assert.ok(mobBuiltMenus.at(-1).items.some((it) => it.title && it.title.includes('DOING')), 'flattened mobile menu exposes status items directly');
 
-    // About page renders 版本与支持 first (with Wiki button), intro card second, and hides empty TOC
+    // About page puts brand intro card first, 版本与支持 second (with tiered Wiki primary button), and hides empty TOC
     const aboutOpenedUrls = [];
     const aboutTab = new SpiralSettings({}, {
       ...fakePlugin,
@@ -798,8 +799,8 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     aboutRoot.ownerDocument = { createElementNS: (_ns, t) => makeEl(t) };
     aboutTab.renderAbout(aboutRoot);
     const aboutStack = aboutRoot.children[0];
-    assert.ok(aboutStack.children[0].children.some((c) => c.children?.some((n) => n.textContent === '版本与支持')), 'Version & support is the first card in About');
-    assert.ok(aboutStack.children[1].children.some((c) => c.textContent === 'Nautilus Spiral'), 'Nautilus Spiral intro is the second card in About');
+    assert.ok(aboutStack.children[0].children.some((c) => c.children?.some((n) => n.textContent === 'Nautilus Spiral')), 'Nautilus Spiral intro is the first card in About');
+    assert.ok(aboutStack.children[1].children.some((c) => c.children?.some((n) => n.textContent === '版本与支持')), 'Version & support is the second card in About');
     const findNodes = (node, pred, out = []) => {
       if (pred(node)) out.push(node);
       for (const ch of node.children || []) findNodes(ch, pred, out);
@@ -819,18 +820,19 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     aboutBtnNodes.find((b) => b.textContent === '我们的愿景').onclick();
     assert.deepEqual(aboutOpenedUrls, [
       'https://github.com/MatsuriMW/nautilus-spiral/wiki',
-      'https://matsuri.site/portfolio/journal-workflow/#vision',
+      'https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#vision',
     ]);
 
-    const introCard = aboutStack.children[1];
+    const introCard = aboutStack.children[0];
     assert.ok(findNodes(introCard, (n) => n.textContent === '开发者：马自立').length === 1);
     assert.ok(findNodes(introCard, (n) => n.textContent === '用户群：').length === 1);
+    assert.ok(findNodes(aboutStack.children[1], (n) => n.hasClass?.('naut-about-link-btn')).length === 4, 'secondary repo/issue/roadmap/vision links use quiet link buttons');
 
     const expectedSocialUrls = [
       ['data-social', 'douyin', 'https://v.douyin.com/jZEnPKH5etA/'],
       ['data-social', 'xiaohongshu', 'https://www.xiaohongshu.com/user/profile/622da76b00000000100083ac'],
       ['data-community', 'douyin', 'https://v.douyin.com/group/730667959339'],
-      ['data-community', 'xiaohongshu', 'https://matsuri.site/portfolio/journal-workflow/#community'],
+      ['data-community', 'xiaohongshu', 'https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#community'],
       ['data-community', 'discord', 'https://discord.gg/hVPpAnChv7'],
     ];
     for (const [attrName, kind, expectedUrl] of expectedSocialUrls) {
@@ -902,7 +904,13 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     resetBtn.onclick({ preventDefault() {}, stopPropagation() {} });
     assert.equal(dispPlugin.settings.priorityMarkers, '⭐, ‼️');
 
-    const nudgeRow = dispRoot.children.find((c) => c.children.some((n) => n.textContent === '主线提醒时刻'));
+    const themePreviews = findByCls(dispRoot, 'naut-theme-preview');
+    assert.equal(themePreviews.length, 4, 'all 4 visual theme cards render miniature surface/arc previews');
+    assert.equal(findByCls(dispRoot, 'naut-setting-sub').length >= 2, true, 'conditional sub-settings render inside indented .naut-setting-sub groups');
+    assert.equal(findByCls(dispRoot, 'naut-disclosure-sum').length >= 1, true, 'advanced settings use shared .naut-disclosure-sum chevron');
+
+    const nudgeRow = findNodes(dispRoot, (n) => n.hasClass?.('setting-item') && n.children.some((c) => n.hasClass?.('setting-item') && c.children?.some?.((t) => t.textContent === '主线提醒时刻')))[0]
+      || findNodes(dispRoot, (n) => n.children?.some?.((c) => c.textContent === '主线提醒时刻'))[0];
     const nudgeBox = findByCls(nudgeRow, 'naut-chips-box')[0];
     const nudgeInput = findByCls(nudgeRow, 'naut-chips-input')[0];
     nudgeInput.value = '99:99';
@@ -913,6 +921,17 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     nudgeInput.dispatch('keydown', { key: 'Enter' });
     assert.equal(nudgeBox.hasClass('naut-bad-input'), false);
     assert.equal(dispPlugin.settings.mainNudge, '15:00, 20:00, 18:30');
+
+    const expSettingRow = findNodes(dispRoot, (n) => n.hasClass?.('setting-item') && n.children.some((c) => c.textContent === '体验预设'))[0];
+    assert.equal(expSettingRow?.hasClass('naut-setting-stack'), true, 'experience preset multi-button row stacks vertically');
+    const collectDisplayTexts = (node) => [
+      node.textContent || '',
+      ...(node.children || []).flatMap(collectDisplayTexts),
+    ].join('\n');
+    const desktopDispText = collectDisplayTexts(dispRoot);
+    assert.equal(desktopDispText.includes('小组件'), false, 'desktop Display settings omits removed Widgets section');
+    assert.equal(desktopDispText.includes('外部客户端'), false, 'desktop Display settings omits removed External client bridge section');
+    assert.equal(desktopDispText.includes('计划笔记'), false, 'desktop Display settings omits removed Plan note setting');
 
     // Dedicated "复盘与计时" tab sits after "显示与外观" and renders all 3 groups + interactive controls
     const createdSettings = [];
@@ -1041,14 +1060,29 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       }
 
       const proBtns = findNodes(proTab.containerEl, (n) => n.tagName === 'BUTTON');
+      assert.equal(proBtns.filter((b) => b.textContent === '前往官网购买页').length, 1, 'purchase page link is not duplicated across payment boxes');
+      assert.equal(findByCls(proTab.containerEl, 'naut-pro-panel').length, 1, 'Pro tab wraps status & activation controls in unified .naut-pro-panel');
+      const intlBoxes = findByCls(proTab.containerEl, 'naut-pro-intl-box');
+      assert.equal(intlBoxes.length, 1, 'Pro tab renders dedicated international checkout preview box');
+      assert.equal(findByCls(intlBoxes[0], 'naut-pro-intl-badge')[0]?.textContent, '即将上线');
+      const intlEmailBtn = findNodes(intlBoxes[0], (n) => n.tagName === 'BUTTON' && n.textContent === '发邮件获取海外付款方式')[0];
+      assert.ok(intlEmailBtn, 'international box exposes email request button');
+      intlEmailBtn.onclick();
+      assert.ok(proUrls.some((u) => u.startsWith('mailto:klauschen2799@gmail.com')), 'international email button opens mailto');
       proBtns.find((b) => b.textContent === '打开示例与使用指南').onclick();
       assert.equal(guideOpened, 1);
       await proBtns.find((b) => b.textContent === '复制邮箱').onclick();
       assert.deepEqual(proCopied, ['klauschen2799@gmail.com']);
       assert.ok(proNotices.some((m) => m.includes('klauschen2799@gmail.com')));
+      proBtns.find((b) => b.textContent === '前往官网购买页').onclick();
+      proBtns.find((b) => b.textContent === '加入用户群').onclick();
+      proBtns.find((b) => b.textContent === '功能路线图').onclick();
       proBtns.find((b) => b.textContent === '退款政策').onclick();
       proBtns.find((b) => b.textContent === '服务条款').onclick();
       proBtns.find((b) => b.textContent === '隐私政策').onclick();
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#pro'));
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#community'));
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=settings#wishlist'));
       assert.ok(proUrls.includes('https://matsuri.site/legal/refund/'));
       assert.ok(proUrls.includes('https://matsuri.site/legal/terms/'));
       assert.ok(proUrls.includes('https://matsuri.site/legal/privacy/'));
@@ -1080,7 +1114,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       for (const ch of n.children || []) walkHeadings(ch);
     };
     walkHeadings(revTab.containerEl);
-    assert.deepEqual(revHeadingTexts, ['侧栏与计时', '📊 完整复盘视图', '🏷 偏差归因与 AI 复盘']);
+    assert.deepEqual(revHeadingTexts, ['侧栏与计时', '完整复盘视图', '偏差归因与 AI 复盘']);
 
     const openBtn = createdSettings.find((x) => x.name === '完整螺旋复盘')?.buttons?.[0];
     assert.ok(openBtn);
@@ -1109,6 +1143,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.equal(revPlugin.settings.reviewCustomReasons, '需求变更');
 
     const promptRow = createdSettings.find((x) => x.name === 'AI 复盘提示词模板');
+    assert.equal(promptRow.el.hasClass('naut-setting-stack'), true, 'AI review prompt row stacks vertically');
     const promptTa = promptRow.textAreas[0];
     const promptReset = promptRow.extraButtons[0];
     await promptTa.cb('自定义复盘指令');
@@ -1116,6 +1151,11 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     await promptReset.cb();
     assert.equal(revPlugin.settings.reviewAiPrompt, '');
     assert.equal(promptTa.inputEl.value, '');
+
+    const plannerRow = createdSettings.find((x) => x.name === 'AI 日工作规划提示词 & 本地 Agent Skill');
+    assert.ok(plannerRow, 'AI planner prompt row renders');
+    assert.equal(plannerRow.el.hasClass('naut-setting-stack'), true, 'AI planner multi-button row stacks vertically');
+    assert.deepEqual(plannerRow.buttons.map((b) => b.text), ['复制今日规划提示词', '复制 Agent Skill', '查看使用文档']);
 
     // Extracted Schedule (Tab 0) and Calendars (Tab 1) sections & addValidatedTextSetting
     revPlugin.host = { isMacDesktop: () => false, capabilities: { localAudioFile: false } };
@@ -1128,6 +1168,19 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     revTab.page = 0;
     revTab.display();
     const startRow = createdSettings.find((x) => x.name === '一天从几点开始');
+    const presetSettingRow = createdSettings.find((x) => x.name === '作息预设');
+    assert.equal(presetSettingRow?.el.hasClass('naut-setting-stack'), true, 'schedule preset multi-button row stacks vertically');
+    const autoPauseH3 = findNodes(revTab.containerEl, (n) => n.tagName === 'H3').map((n) => n.textContent);
+    assert.ok(autoPauseH3.includes('DOING 自动暂停（仅今日）'), 'Schedule tab uses updated DOING auto-pause heading');
+    const doingLimitRow = createdSettings.find((x) => x.name === '同时进行中上限（DOING）');
+    const staleHoursRow = createdSettings.find((x) => x.name === '长时间未更新自动暂停（小时）');
+    assert.equal(doingLimitRow?.texts[0].inputEl.hasClass('naut-num-input'), true, 'doingLimit uses compact numeric input class');
+    assert.equal(doingLimitRow?.texts[0].inputEl.attrs.inputmode, 'decimal');
+    assert.equal(staleHoursRow?.texts[0].inputEl.hasClass('naut-num-input'), true, 'staleHours uses compact numeric input class');
+    assert.equal(staleHoursRow?.texts[0].inputEl.attrs.inputmode, 'decimal');
+    assert.equal(findByCls(revTab.containerEl, 'naut-setting-sub').length >= 2, true, 'Schedule tab indents conditional sub-settings');
+    assert.equal(startRow?.texts[0].inputEl.hasClass('naut-num-input'), true, 'dayStart uses compact numeric input class');
+    assert.equal(startRow?.texts[0].inputEl.attrs.inputmode, 'decimal');
     assert.ok(startRow && startRow.texts.length === 1, 'Schedule section renders dayStart validated input');
     await startRow.texts[0].cb('not-a-time');
     assert.equal(startRow.texts[0].inputEl.hasClass('naut-bad-input'), true, 'addValidatedTextSetting flags invalid input');
@@ -1143,11 +1196,15 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     assert.equal(startRow.texts[0].inputEl.hasClass('naut-bad-input'), true, 'dayStart >= dayEnd rejected');
 
     const endRow = createdSettings.find((x) => x.name === '一天到几点结束');
+    assert.equal(endRow?.texts[0].inputEl.hasClass('naut-num-input'), true, 'dayEnd uses compact numeric input class');
+    assert.equal(endRow?.texts[0].inputEl.attrs.inputmode, 'decimal');
     await endRow.texts[0].cb('36');
     assert.equal(endRow.texts[0].inputEl.hasClass('naut-bad-input'), false);
     assert.equal(revPlugin.settings.dayEnd, 36, 'dayEnd=36 accepted');
 
     const cutoffRow = createdSettings.find((x) => x.name === '日记日期分界');
+    assert.equal(cutoffRow?.texts[0].inputEl.hasClass('naut-num-input'), true, 'dayCutoff uses compact numeric input class');
+    assert.equal(cutoffRow?.texts[0].inputEl.attrs.inputmode, 'decimal');
     await cutoffRow.texts[0].cb('24:00');
     assert.equal(cutoffRow.texts[0].inputEl.hasClass('naut-bad-input'), true, 'dayCutoff 24:00 rejected');
     await cutoffRow.texts[0].cb('23:59');
@@ -1274,6 +1331,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       render();
       const addressRow = rowOf('日历地址');
       assert.ok(addressRow, 'iCal address row renders once the toggle is on');
+      assert.equal(addressRow.el.hasClass('naut-setting-stack'), true, 'iCal address textarea row stacks vertically');
       assert.equal(addressRow.desc, '还没有地址。粘一个私密 iCal 地址，再点「保存地址」');
 
       addressRow.textAreas[0].inputEl.value = feedUrl;
@@ -1336,7 +1394,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       process.env = origEnv;
     }
 
-    // buildClientSnapshot: includeLive=false omits volatile generatedAt/capacity (protects WidgetKit dedupe);
+    // buildClientSnapshot: includeLive=false omits volatile generatedAt/capacity;
     // includeLive=true provides schemaVersion + live capacity
     const { Plugin: P, TFile } = loadPluginHarness({ lang: 'zh' });
     const app = makeFakeApp({ TFile, initialFiles: { '日记/2026-11-28.md': '- DOING 14:00 [#A] 交付核心层 1h\n- TODO 补单测 20m\n' } });
@@ -1345,20 +1403,22 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
     pSnap.settings = { ...C.DEFAULTS, folder: '日记', format: 'YYYY-MM-DD' };
     pSnap.todoScan = async () => [['日记/2026-11-28.md', { mtime: 1, tasks: [{ label: '补单测', line: 1 }] }]];
     pSnap.readLiveContent = async (f) => app.vault.read(f);
-    const stableSnap = await pSnap.buildClientSnapshot({ writeIds: false, includeLive: false });
+    const stableSnap = await pSnap.buildClientSnapshot({ includeLive: false });
     assert.equal(stableSnap.schemaVersion, 1);
     assert.equal(stableSnap.main.total, 1, 'snapshot computes mainline without requiring mainTick warmup');
-    assert.equal('generatedAt' in stableSnap, false, 'widgets.json snapshot omits volatile generatedAt');
-    assert.equal('capacity' in stableSnap, false, 'widgets.json snapshot omits volatile capacity');
+    assert.equal('generatedAt' in stableSnap, false, 'non-live snapshot omits volatile generatedAt');
+    assert.equal('capacity' in stableSnap, false, 'non-live snapshot omits volatile capacity');
+    assert.equal('planPath' in stableSnap, false, 'snapshot omits removed planPath');
+    assert.equal('plan' in stableSnap, false, 'snapshot omits removed plan');
     assert.equal(stableSnap.doing.length, 1);
-    const liveSnap = await pSnap.buildClientSnapshot({ writeIds: false, includeLive: true });
+    const liveSnap = await pSnap.buildClientSnapshot({ includeLive: true });
     assert.equal(liveSnap.schemaVersion, 1);
     assert.equal(typeof liveSnap.generatedAt, 'number');
     assert.equal(typeof liveSnap.capacity.available, 'number');
 
-    // widgetApply() ignores commands bound to a different vault
-    const foreignRes = await pSnap.widgetApply({ vault: 'OtherVault', kind: 'main', text: '交付核心层', done: true, day: liveSnap.today });
-    assert.equal(foreignRes, false, 'widgetApply ignores commands from another vault');
+    // applyClientCommand() ignores commands bound to a different vault
+    const foreignRes = await pSnap.applyClientCommand({ vault: 'OtherVault', kind: 'main', text: '交付核心层', done: true, day: liveSnap.today });
+    assert.equal(foreignRes, false, 'applyClientCommand ignores commands from another vault');
     assert.ok((await app.vault.read(app._files.get('日记/2026-11-28.md').file)).includes('DOING 14:00 [#A] 交付核心层'), 'foreign vault command leaves task untouched');
   }
 

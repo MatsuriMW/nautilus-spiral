@@ -30,14 +30,14 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
 .naut-muted { color: var(--naut-text-faint); }
 .naut-kbd { flex: none; font-size: var(--naut-font-xs); color: var(--naut-text-muted); }
 .naut-sec { margin: 10px 0 4px; font-size: var(--naut-font-xs); color: var(--naut-text-faint); text-transform: uppercase; letter-spacing: 0.05em; }
-.naut-proj-note { font-size: .78em; color: var(--naut-text-muted); padding: 2px 4px 4px; }
+.naut-proj-note { font-size: var(--naut-font-xs); line-height: 1.5; color: var(--naut-text-muted); padding: 2px 4px 4px; }
 .naut-sw { content: ""; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .naut-sw + .naut-sw { margin-left: -3px; }
 
 /* 校验异常与更新提示原语 */
 .vertical-tab-content.naut-settings .naut-bad-input,
 .modal .naut-bad-input,
-.naut-bad-input { border-color: #c8635f; box-shadow: 0 0 0 1px rgba(200, 99, 95, .25); }
+.naut-bad-input { border-color: var(--naut-error); box-shadow: 0 0 0 1px color-mix(in srgb, var(--naut-error) 25%, transparent); }
 .naut-update-notice { display: flex; flex-direction: column; gap: 8px; color: var(--naut-text); }
 .naut-update-notice-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .naut-update-notice-actions button { cursor: pointer; }
@@ -92,8 +92,8 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
   z-index: 9999;
   max-width: 240px;
   padding: 5px 9px;
-  border-radius: 7px;
-  font-size: 12px;
+  border-radius: var(--naut-radius-sm);
+  font-size: var(--naut-font-xs);
   line-height: 1.45;
   background: var(--naut-bg-2);
 }
@@ -101,7 +101,7 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
   z-index: 99;
   max-width: 320px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--naut-radius-sm);
   font-size: var(--naut-font-xs);
   background: var(--naut-bg);
 }
@@ -120,13 +120,13 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
 .naut-25d-help-row { display: grid; grid-template-columns: 44px 1fr; gap: 6px; padding: 2px 0; align-items: baseline; }
 .naut-25d-help-k { color: var(--naut-task); font-weight: 600; font-size: 11px; }
 .naut-25d-help-v { color: var(--naut-text-muted); font-size: 11px; }
-.naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: 10.5px; }
+.naut-25d-help-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--naut-border); color: var(--naut-text-faint); font-size: var(--naut-font-2xs); }
 
 /* 共享卡片骨架与标题栏 */
 .naut-card {
   padding: 12px 14px;
   border: 1px solid var(--naut-border);
-  border-radius: 10px;
+  border-radius: var(--naut-radius-md);
   background: var(--naut-bg);
   min-width: 0;
 }
@@ -150,7 +150,7 @@ body.is-translucent:not(.is-fullscreen) .mod-sidedock :is(.naut-root, .naut-rev-
   color: var(--naut-text-muted);
   cursor: pointer;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--naut-radius-sm);
   transition: background .15s, color .15s;
 }
 .naut-seg-ctrl button.is-on { color: var(--naut-text); background: var(--naut-hover-bg); font-weight: 600; }
@@ -168,7 +168,7 @@ button.naut-mini-btn,
   min-height: 22px;
   padding: 2px 9px;
   border: 1px solid var(--naut-border);
-  border-radius: 6px;
+  border-radius: var(--naut-radius-sm);
   background: var(--naut-bg);
   box-shadow: none;
   color: var(--naut-text-muted);
@@ -199,7 +199,7 @@ button.naut-mini-btn:disabled,
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--naut-radius-sm);
   background: transparent;
   box-shadow: none;
   color: var(--naut-text-muted);
@@ -222,7 +222,7 @@ button.naut-mini-btn:disabled,
 .naut-pill {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
+  border-radius: var(--naut-radius-pill);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   line-height: 1.35;
@@ -232,8 +232,10 @@ button.naut-mini-btn:disabled,
 .naut-disclosure-sum {
   display: flex;
   align-items: center;
+  gap: 6px;
   cursor: pointer;
   list-style: none;
+  transition: color .15s ease;
 }
 .naut-disclosure-sum::-webkit-details-marker { display: none; }
 .naut-disclosure-sum::before {

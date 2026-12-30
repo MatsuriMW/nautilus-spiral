@@ -3,6 +3,8 @@ import { normPath, normVaultPath } from "./path-utils.js";
 import { fmtDate, pad } from "./time.js";
 import { splitLines } from "./tokens.js";
 import { DEFAULT_SCHEDULE, SPIRAL_AI_ANCHOR_COMMENT } from "./constants.js";
+import { PRO_PURCHASE_URL } from "./license.js";
+import { COMMUNITY_URL, ROADMAP_URL } from "./update-check.js";
 
 export const WELCOME_GUIDE_FLOOR = "2.8.3";
 export const WELCOME_GUIDE_PATH = "Nautilus Spiral/螺旋日程示例 - Nautilus Spiral Guide.md";
@@ -176,8 +178,8 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     ">   - 对作息节律、精力高峰的洞察",
     ">   - ……",
     "> - **买断制早鸟权益**：**¥48（国内）/$9（国外）** 一次买断永久可用，含购买后半年内全部版本免费更新（到期后已购版本永久可用、不强制续费）；从第 2 次开启复盘面板、聚焦视图或主螺旋 2.5D 视图起享 14 天全功能免费试用，支持离线激活码或在线两台设备激活（不上传任何日记数据），**可同时解锁桌面插件版与后续推出的独立 iOS 版**。",
-    "> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](https://matsuri.site/portfolio/journal-workflow/#wishlist) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](https://matsuri.site/portfolio/journal-workflow/#community)。",
-    "> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](https://matsuri.site/portfolio/journal-workflow/#pro)**",
+    `> - **我们重视付费用户的意见**：付费用户有任何建议或新功能想法，欢迎写在 [功能路线图](${ROADMAP_URL}) 上，我们会优先考虑；希望更直接沟通也欢迎加入 [用户群](${COMMUNITY_URL})。`,
+    `> 👉 **[前往购买 Nautilus Spiral Pro 早鸟激活码（¥48（国内）/$9（国外））](${PRO_PURCHASE_URL})**`,
     "",
     "### 🎯 聚焦视图图览（此刻 1h · 单任务聚焦）",
     "",
@@ -245,8 +247,8 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "",
     "### 🚀 2. 基础使用教程（3 分钟上手）",
     "",
-    "> [!info] 安全练习说明（不影响你的真实日程、小组件与统计）",
-    `> - 这份笔记放在 \`${WELCOME_GUIDE_PATH}\`，位于日记目录之外，**不会污染真实日记统计、小组件待办列表或复盘数据**。`,
+    "> [!info] 安全练习说明（不影响你的真实日程与统计）",
+    `> - 这份笔记放在 \`${WELCOME_GUIDE_PATH}\`，位于日记目录之外，**不会污染真实日记统计或复盘数据**。`,
     "> - 下面所有示例日程都放在**代码块**里，可直接点右上角复制按钮粘贴到「今天的日记」里试跑，左侧螺旋会立刻实时画出排程。",
     "> - 以后随时可以在命令面板搜索 **「打开螺旋日程示例与使用指南」**（`Open Nautilus Spiral guide & example note`）重新打开本页。",
     "",
@@ -290,7 +292,7 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "| 点击「接下来」左侧圆点 | 一键循环状态：`DONE → SUSPENDED → 原状态`（不跳转日记） |",
     "| 右键任务行、螺旋色块或空白时段 | 启动/结束番茄钟、二级菜单改状态与 `A/B/C` 重要程度、`📌 置顶`、补录已完成用时，或在空白/未记录时段直接建项与设起止时间 |",
     "| 拖动螺旋两端空心圆点 / 点 `▷` | 微调今日实际起床与收工（5 分钟一格）/ 6 秒回放全天推进过程 |",
-    "| 顶部 `📏` / 长程纵览 | 查看 6 维日/周/月复盘与「长程纵览」多日历史洞察；可按需开启 macOS / Google 日历只读同步与 macOS 桌面小组件 |",
+    "| 顶部 `📏` / 长程纵览 | 查看 6 维日/周/月复盘与「长程纵览」多日历史洞察；可按需开启 macOS / Google 日历只读同步 |",
     "",
     "> [!tip] 快捷键提示",
     "> 插件默认**不占用任何全局快捷键**；可在 Obsidian **「设置 → 快捷键」** 搜索 **「螺旋日程」** 按需绑定（如快捷面板、用番茄钟开始光标所在任务等）。",
@@ -400,8 +402,8 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     ">   - Insights into daily rhythm & peak energy windows",
     ">   - ...",
     "> - **One-Time Perpetual License**: Pay **$9** once, own forever with 6 months of free version updates (owned versions remain usable forever with no forced renewal). Includes a 14-day full free trial starting on your 2nd open of Review, Focus View, or 2.5D Spiral, unlocks offline with your License Key or online across 2 devices (zero journal data leaves your device), and **unlocks both the desktop plugin edition and the upcoming standalone iOS edition**.",
-    "> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) will be prioritized—or join the [User Group](https://matsuri.site/portfolio/journal-workflow/#community) for direct discussion.",
-    "> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**",
+    `> - **Feedback priority**: Because **we value paid users' feedback**, any feature requests or ideas posted on the [Feature Roadmap](${ROADMAP_URL}) will be prioritized—or join the [User Group](${COMMUNITY_URL}) for direct discussion.`,
+    `> 👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](${PRO_PURCHASE_URL})**`,
     "",
     "### 🎯 Focus View Visual Guide (1h Focus Now · Single-Task Focus)",
     "",
@@ -469,8 +471,8 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "",
     "### 🚀 2. Getting Started (3-Minute Quickstart)",
     "",
-    "> [!info] Safe Practice Note (Zero Impact on Real Stats, Widgets, or Reviews)",
-    `> - This note lives at \`${WELCOME_GUIDE_PATH}\` outside your daily notes folder, so it **never pollutes your real schedule, widgets, or reviews**.`,
+    "> [!info] Safe Practice Note (Zero Impact on Real Stats or Reviews)",
+    `> - This note lives at \`${WELCOME_GUIDE_PATH}\` outside your daily notes folder, so it **never pollutes your real schedule or reviews**.`,
     "> - All sample schedules below are placed inside **fenced code blocks**—copy any block into today's daily note to watch the spiral update live.",
     "> - Reopen this note anytime from the Command Palette via **Open Nautilus Spiral guide & example note** (`打开螺旋日程示例与使用指南`).",
     "",
@@ -514,7 +516,7 @@ export function buildWelcomeGuideMarkdown({ zh = isZh(), version = WELCOME_GUIDE
     "| Click status dot in **Up next** | Cycles `DONE → SUSPENDED → original state` without leaving the note |",
     "| Right-click task, spiral arc, or empty slot | Start/stop Pomodoro, status/priority submenus, `📌 Pin`, backfill actual time on done items, or create items / set bounds from empty slots |",
     "| Drag hollow start/end handles / click `▷` | Adjust today's start/end in 5-min steps / replay the full day in 6 seconds |",
-    "| Header `📏` / Long-Range Overview | Open 6-dim Day/Week/Month review & multi-day Long-Range Overview; optionally enable macOS/Google Calendar & macOS widgets |",
+    "| Header `📏` / Long-Range Overview | Open 6-dim Day/Week/Month review & multi-day Long-Range Overview; optionally enable macOS/Google Calendar |",
     "",
     "> [!tip] Hotkeys",
     "> No global hotkeys are bound by default. Open **Obsidian Settings → Hotkeys** and search **Nautilus Spiral** to bind any command you like.",

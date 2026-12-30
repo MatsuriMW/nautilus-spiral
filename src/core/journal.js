@@ -40,7 +40,6 @@ export {
   kwSnapshot,
   markDone,
   markUndone,
-  planDone,
   reorderTaskSubtree,
   splitTask,
   stepProgressLine,
@@ -97,7 +96,6 @@ import {
   RANGE_RE,
   execRange,
   execSingle,
-  addDaysYmd,
   cleanLabel,
   FMT_TOKEN_RE,
   dayCutoffMinutes,
@@ -878,45 +876,6 @@ export function openTasks(content) {
     if (rest) out.push({ line, label: cleanLabel(stripProgress(rest)) || rest });
   });
   return out;
-}
-
-export function planTemplate(today) {
-  const todayStr = fmtDate(today || new Date(), "YYYY-MM-DD");
-  const d4 = addDaysYmd(todayStr, 4);
-  const d7 = addDaysYmd(todayStr, 7);
-  return [
-    t("journal.about_the_plan_gantt_widget"),
-    t("journal.how_to_write_it_give"),
-    t("journal.next_few_days"),
-    t("journal.first_thing_tpl", { v0: todayStr, v1: d4 }),
-    t("journal.a_milestone_tpl", { v0: d7 }),
-    "",
-  ].join("\n");
-}
-
-export const GANTT_DATE_RE = /([🛫⏳📅✅])\uFE0F?\s*(\d{4}-\d{2}-\d{2})/gu;
-const ganttLabel = (s) => s.replace(GANTT_DATE_RE, "").replace(KEYWORD_RE, "").replace(CHECKBOX_RE, "")
-  .replace(/[⏫🔼🔽🔺⏬🔁]\uFE0F?/gu, "").replace(/(^|\s)#[^\s#]+/g, "$1")
-  .replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/==|\*\*|~~|`/g, "")
-  .replace(/\s+\^[A-Za-z0-9-]+\s*$/, "")
-  .replace(/\s+/g, " ").trim();
-
-export function ganttOf(content) {
-  const rows = [];
-  let group = "";
-  splitLines(content).forEach((raw, line) => {
-    const h = /^#{1,6}\s+(.*)$/.exec(raw);
-    if (h) { group = ganttLabel(h[1]); return; }
-    const lm = LIST_RE.exec(raw);
-    if (!lm) return;
-    const d = {};
-    for (const m of lm[2].matchAll(GANTT_DATE_RE)) d[m[1]] = m[2];
-    const label = ganttLabel(lm[2]);
-    const a = d["🛫"] || d["⏳"] || d["📅"], b = d["📅"] || d["⏳"] || a;
-    if (!a) { if (!lm[1]) group = label; return; }
-    rows.push({ group, label, start: a < b ? a : b, end: a < b ? b : a, done: !!d["✅"] || /^(?:DONE\s|\[[xX]\])/.test(lm[2]), line });
-  });
-  return rows;
 }
 
 export function subtree(lines, n) {

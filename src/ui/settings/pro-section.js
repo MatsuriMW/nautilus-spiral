@@ -1,6 +1,6 @@
 import * as OB from "obsidian";
 import { PRO_BUILD_DATE, PRO_PURCHASE_URL } from "../../core/license.js";
-import { ROADMAP_URL } from "../../core/update-check.js";
+import { COMMUNITY_URL, ROADMAP_URL } from "../../core/update-check.js";
 import { WELCOME_GUIDE_IMAGE_BASE } from "../../core/welcome-guide.js";
 import { defaultHost } from "../../host/desktop-adapter.js";
 import { ONLINE_PRO_KEY } from "../../host/pro-activation.js";
@@ -8,7 +8,6 @@ import { t } from "../../i18n/index.js";
 import { OnlineProModal } from "../modals/online-pro-modal.js";
 import { formatProBadgeMeta, formatProStatusText } from "../modals/pro-modal.js";
 
-const PRO_COMMUNITY_URL = "https://matsuri.site/portfolio/journal-workflow/#community";
 const PRO_WECHAT_QR_URL = "https://matsuri.site/portfolio/assets/wechat-pay-48.png";
 const PRO_CONTACT_EMAIL = "klauschen2799@gmail.com";
 const PRO_MAILTO_URL = "mailto:klauschen2799@gmail.com?subject=Nautilus%20Spiral%20Pro%20License%20Key";
@@ -103,7 +102,8 @@ function renderStatusSection(tab, containerEl, host) {
   const plugin = tab.plugin;
   containerEl.createEl("h3", { text: t("proPage.sec_status") });
 
-  const card = containerEl.createDiv({ cls: "naut-pro-card" });
+  const panel = containerEl.createDiv({ cls: "naut-pro-panel" });
+  const card = panel.createDiv({ cls: "naut-pro-card" });
   const badgeEl = card.createSpan({ cls: "naut-pro-badge" });
   const statusEl = card.createDiv({ cls: "naut-pro-status" });
   card.createDiv({ cls: "naut-pro-terms", text: t("pro.terms_note") });
@@ -125,15 +125,15 @@ function renderStatusSection(tab, containerEl, host) {
     }).catch(() => {});
   }
 
-  const msgEl = containerEl.createDiv({ cls: "naut-pro-msg", attr: { role: "status" } });
-  containerEl.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
-  const input = containerEl.createEl("textarea", {
+  const msgEl = panel.createDiv({ cls: "naut-pro-msg", attr: { role: "status" } });
+  panel.createDiv({ cls: "naut-pro-lbl", text: t("pro.input_label") });
+  const input = panel.createEl("textarea", {
     cls: "naut-pro-input",
     attr: { rows: "2", spellcheck: "false", placeholder: "NSR-... / NSPRO-..." },
   });
   input.value = initialSt.key || "";
 
-  const actions = containerEl.createDiv({ cls: "naut-pro-actions" });
+  const actions = panel.createDiv({ cls: "naut-pro-actions" });
   const openOnline = (code = "") => {
     if (typeof OnlineProModal !== "function" || !plugin.proActivation) return;
     new OnlineProModal(plugin, { code, onChanged: () => tab.display() }).open();
@@ -246,7 +246,7 @@ function renderCompareSection(containerEl, host) {
 
   const links = hero.createDiv({ cls: "naut-pro-link-row" });
   addLinkButton(links, t("proPage.btn_roadmap"), () => host.openExternalUrl(ROADMAP_URL));
-  addLinkButton(links, t("proPage.btn_community"), () => host.openExternalUrl(PRO_COMMUNITY_URL));
+  addLinkButton(links, t("proPage.btn_community"), () => host.openExternalUrl(COMMUNITY_URL));
 }
 
 function renderGallerySection(tab, containerEl, host) {
@@ -315,7 +315,15 @@ function renderPurchaseSection(containerEl, host) {
     await host.writeClipboard?.(PRO_CONTACT_EMAIL);
     notify(t("proPage.copied_email_tpl", { v0: PRO_CONTACT_EMAIL }));
   });
-  addLinkButton(qrActions, t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL));
+
+  const intlBox = buyCard.createDiv({ cls: "naut-pro-intl-box" });
+  const intlHead = intlBox.createDiv({ cls: "naut-pro-intl-head" });
+  intlHead.createEl("h4", { text: t("proPage.intl_title") });
+  intlHead.createSpan({ cls: "naut-pro-intl-badge", text: t("proPage.intl_badge") });
+  intlBox.createEl("p", { text: t("proPage.intl_desc") });
+  const intlActions = intlBox.createDiv({ cls: "naut-pro-link-row" });
+  addLinkButton(intlActions, t("proPage.btn_intl_email"), () => host.openExternalUrl(PRO_MAILTO_URL));
+  addLinkButton(intlActions, t("proPage.btn_open_web"), () => host.openExternalUrl(PRO_PURCHASE_URL));
 
   const steps = buyCard.createEl("ol", { cls: "naut-pro-steps" });
   for (let i = 1; i <= 3; i++) {
@@ -325,7 +333,7 @@ function renderPurchaseSection(containerEl, host) {
   buyCard.createEl("p", { cls: "naut-pro-buy-foot", text: t("proPage.buy_foot") });
   const footLinks = buyCard.createDiv({ cls: "naut-pro-link-row" });
   for (const [key, url] of [
-    ["proPage.btn_community", PRO_COMMUNITY_URL],
+    ["proPage.btn_community", COMMUNITY_URL],
     ["proPage.btn_roadmap", ROADMAP_URL],
     ["proPage.link_terms", PRO_TERMS_URL],
     ["proPage.link_privacy", PRO_PRIVACY_URL],

@@ -84,6 +84,7 @@ export function renderReviewSettings(tab, containerEl) {
   const promptSetting = new OB.Setting(containerEl)
     .setName(t("settings.review_ai_prompt"))
     .setDesc(t("settings.review_ai_prompt_desc"));
+  (promptSetting.settingEl || promptSetting.el)?.addClass?.("naut-setting-stack");
   promptSetting.addTextArea((ta) => {
     promptTa = ta;
     ta.setPlaceholder(defaultReviewAiPrompt());
@@ -104,18 +105,21 @@ export function renderReviewSettings(tab, containerEl) {
       await tab.plugin.saveData(s);
     }));
 
-  new OB.Setting(containerEl)
+  const plannerSetting = new OB.Setting(containerEl)
     .setName(t("settings.ai_planner_prompt"))
     .setDesc(t("settings.ai_planner_prompt_desc"))
     .addButton((b) => b
       .setButtonText(t("settings.ai_planner_copy_today"))
+      .setCta()
       .onClick(() => tab.plugin.copyAiPlanPrompt?.({ offset: 0 })))
     .addButton((b) => b
       .setButtonText(t("settings.ai_planner_copy_skill"))
+      .setTooltip("SKILL.md")
       .onClick(() => tab.plugin.copyAiPlannerSkill?.()))
     .addButton((b) => b
       .setButtonText(t("settings.ai_planner_open_doc"))
       .onClick(() => (tab.plugin.host || defaultHost).openExternalUrl(
         `${GITHUB_REPO_URL}/blob/main/docs/${isZh() ? "ai-planner-prompt.zh-CN.md" : "ai-planner-prompt.md"}`,
       )));
+  (plannerSetting.settingEl || plannerSetting.el)?.addClass?.("naut-setting-stack");
 }

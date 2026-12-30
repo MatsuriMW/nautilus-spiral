@@ -1,40 +1,42 @@
-/* 设置「关于」页卡片、版本胶囊与社群链接浮层 */
+/* 设置「关于」页品牌名片、支持信息卡、版本胶囊与社群链接浮层 */
 
 .naut-about-stack { display: flex; flex-direction: column; gap: 16px; }
 .naut-about-card {
-  padding: 16px 18px;
+  padding: 18px 20px;
   border: 1px solid var(--naut-border);
-  border-radius: 10px;
+  border-radius: var(--naut-radius-md);
   background: var(--naut-bg);
 }
 .naut-about-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.naut-about-card-title { font-size: 16px; font-weight: 650; line-height: 1.45; color: var(--naut-text); }
+.naut-about-card-title { font-size: 15px; font-weight: 650; line-height: 1.4; color: var(--naut-text); text-wrap: balance; }
 .naut-about-intro { overflow: visible; }
-.naut-about-intro .naut-about-card-title { font-size: 22px; letter-spacing: -0.04em; }
+.naut-about-intro .naut-about-card-title { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
 .naut-about-version-pill {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--naut-radius-pill);
   border: 1px solid var(--naut-border);
   background: var(--naut-bg-2);
-  font-size: var(--naut-font-xs);
+  font-size: var(--naut-font-2xs);
   font-variant-numeric: tabular-nums;
   color: var(--naut-text-muted);
 }
-.naut-about-sub { margin-top: 6px; font-size: var(--naut-font-sm); line-height: 1.6; color: var(--naut-text-muted); }
-.naut-about-intro .naut-about-sub { font-size: var(--naut-font-xs); line-height: 1.7; }
+.naut-about-sub { margin-top: 8px; font-size: var(--naut-font-sm); line-height: 1.6; max-width: 58ch; color: var(--naut-text-muted); text-wrap: pretty; }
+.naut-about-meta-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--naut-radius-sm);
+  background: var(--naut-bg-2);
+}
 .naut-about-author {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
-  margin-bottom: 6px;
   font-size: var(--naut-font-xs);
   color: var(--naut-text-muted);
-}
-.naut-about-author.naut-about-community {
-  margin-top: 0;
-  margin-bottom: 10px;
 }
 .naut-about-author-label {
   color: var(--naut-text-muted);
@@ -55,8 +57,8 @@
   min-height: 0;
   padding: 0;
   border: 1px solid var(--naut-border);
-  border-radius: 7px;
-  background: var(--naut-bg-2);
+  border-radius: var(--naut-radius-sm);
+  background: var(--naut-bg);
   color: var(--naut-text-muted);
   box-shadow: none;
   cursor: pointer;
@@ -66,7 +68,7 @@
 .naut-about-intro button.naut-about-social-btn:hover {
   color: var(--naut-accent);
   border-color: color-mix(in srgb, var(--naut-interactive) 48%, var(--naut-border));
-  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg-2));
+  background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));
 }
 .naut-settings .naut-about-intro button.naut-about-social-btn:focus-visible,
 .naut-about-intro button.naut-about-social-btn:focus-visible {
@@ -95,9 +97,9 @@
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--naut-border);
-  border-radius: 10px;
+  border-radius: var(--naut-radius-md);
   background: var(--naut-bg);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  box-shadow: var(--naut-shadow-s);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -114,18 +116,18 @@
   width: 148px;
   height: 148px;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: var(--naut-radius-sm);
   background: #fff;
   image-rendering: pixelated;
 }
 .naut-about-qr-pop-cap {
-  font-size: 11px;
+  font-size: var(--naut-font-2xs);
   line-height: 1.3;
   color: var(--naut-text-muted);
   white-space: nowrap;
 }
-.naut-about-intro .naut-about-actions { margin-top: 12px; }
-.naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; font-size: var(--naut-font-xs); line-height: 1.65; color: var(--naut-text-muted); }
+.naut-about-intro .naut-about-actions { margin-top: 14px; }
+.naut-about-meta { display: grid; gap: 5px; margin: 10px 0 6px; max-width: 62ch; font-size: var(--naut-font-xs); line-height: 1.62; color: var(--naut-text-muted); text-wrap: pretty; }
 .naut-about-pro-note { color: var(--naut-text-muted); }
 .naut-about-pro-note.is-active { color: var(--naut-green); font-weight: 600; }
 .naut-about-pro-note.is-locked { color: var(--naut-text-muted); font-weight: 500; }
@@ -138,7 +140,7 @@
   margin: 10px 0 4px;
   padding: 8px 12px;
   border: 1px solid color-mix(in srgb, var(--naut-interactive) 40%, var(--naut-border));
-  border-radius: 8px;
+  border-radius: var(--naut-radius-sm);
   background: color-mix(in srgb, var(--naut-interactive) 10%, var(--naut-bg));
   font-size: var(--naut-font-xs);
   color: var(--naut-text);
@@ -152,6 +154,33 @@
   margin: 0;
 }
 .naut-about-card .setting-item:hover { background: transparent; }
-.naut-about-divider { height: 1px; background: var(--naut-border); margin: 4px 0 14px; }
+.naut-about-divider { height: 1px; background: color-mix(in srgb, var(--naut-border) 65%, transparent); margin: 4px 0 14px; }
 .naut-about-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .naut-about-actions button { cursor: pointer; }
+.naut-about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--naut-border) 55%, transparent);
+}
+.naut-settings button.naut-about-link-btn,
+button.naut-about-link-btn {
+  height: auto;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--naut-radius-sm);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--naut-font-xs);
+  color: var(--naut-text-muted);
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease;
+}
+.naut-settings button.naut-about-link-btn:hover,
+button.naut-about-link-btn:hover {
+  color: var(--naut-text);
+  background: var(--naut-hover-bg);
+}

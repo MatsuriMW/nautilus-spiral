@@ -5,7 +5,7 @@
   font-size: var(--naut-font-xs);
   color: var(--naut-text-muted);
   border: 1px solid var(--naut-border);
-  border-radius: 999px;
+  border-radius: var(--naut-radius-pill);
   padding: 2px 9px;
   background: var(--naut-bg-2);
   box-shadow: none;
@@ -35,7 +35,7 @@
   margin: 32px auto;
   padding: 20px 22px;
   border: 1px solid var(--naut-border);
-  border-radius: 12px;
+  border-radius: var(--naut-radius-lg);
   background: var(--naut-bg-2);
 }
 .naut-pro-lock-title { font-size: var(--naut-font-md); font-weight: 700; color: var(--naut-text-muted); margin: 4px 0 8px; }
@@ -44,7 +44,7 @@
 .naut-pro-card {
   padding: 12px 14px;
   border: 1px solid var(--naut-border);
-  border-radius: 10px;
+  border-radius: var(--naut-radius-md);
   background: var(--naut-bg-2);
   margin-bottom: 12px;
 }
@@ -52,7 +52,7 @@
   display: inline-block;
   font-size: var(--naut-font-xs);
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--naut-radius-pill);
   border: 1px solid var(--naut-border);
   color: var(--naut-text-muted);
   background: var(--naut-bg);
@@ -79,7 +79,7 @@
   font-size: var(--naut-font-xs);
   line-height: 1.45;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--naut-radius-sm);
   border: 1px solid var(--naut-border);
   background: var(--naut-bg);
   color: var(--naut-text);

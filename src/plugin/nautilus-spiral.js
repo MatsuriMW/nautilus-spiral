@@ -2,7 +2,7 @@ import * as OB from "obsidian";
 import { t } from "../i18n/index.js";
 import { DEFAULTS, REVIEW_VIEW_TYPE, VIEW_TYPE } from "../core/constants.js";
 import { getHooks } from "../core/hooks.js";
-import { ganttOf, kwChanges, kwCue, kwSnapshot, mainOf, openTasks, parseJournal } from "../core/journal.js";
+import { kwChanges, kwCue, kwSnapshot, mainOf, openTasks, parseJournal } from "../core/journal.js";
 import { isAiSubtreeTask, upsertAutoClockLine } from "../core/timing-rules.js";
 import { findBlockIdLine, inJournalDir, joinFolder, splitLines, trimSlash } from "../core/tokens.js";
 import { applyWork, fill, schedule } from "../core/schedule.js";
@@ -44,10 +44,6 @@ import {
   createPriorityBadgeExtension,
   registerPriorityMarkdownPostProcessor,
 } from "../editor/priority-dom.js";
-import {
-  createWidgetIdHideExtension,
-  registerWidgetIdMarkdownPostProcessor,
-} from "../editor/widget-id-dom.js";
 import { lucideWatch } from "../ui/dom-helpers.js";
 import { BoundsModal } from "../ui/modals/bounds-modal.js";
 import { ProModal } from "../ui/modals/pro-modal.js";
@@ -204,20 +200,8 @@ import {
   openDayInSpiral,
   saveOverviewMeta,
 } from "./overview-service.js";
-import {
-  applyWidgetCommand,
-  assignWidgetIds,
-  buildWidgetClientSnapshot,
-  createPlanNote,
-  detectActiveWidgetUsage,
-  ensureWidgetInboxWatcher,
-  markWidgetUsed,
-  processWidgetInbox,
-  scanVaultTodos,
-  stopWidgetInboxWatcher,
-  tickWidgetExport,
-  triggerWidgetReload,
-} from "./widget-bridge.js";
+import { applyClientCommand, buildClientSnapshot } from "./client-bridge.js";
+import { scanVaultTodos } from "./todo-index.js";
 
 /**
  * Nautilus Spiral Obsidian Plugin orchestrator.
@@ -326,10 +310,10 @@ export default class NautilusSpiral extends OB.Plugin {
     };
     this.clientBridge = {
       schemaVersion: CLIENT_BRIDGE_SCHEMA_VERSION,
-      dataDir: () => this.widgetDir(),
+      dataDir: () => this.host.appDataDir(),
       cacheDir: () => this.localCacheDir(),
-      snapshot: (opts = {}) => this.buildClientSnapshot({ writeIds: false, includeLive: true, ...opts }),
-      applyCommand: (cmd) => this.widgetApply(cmd),
+      snapshot: (opts = {}) => this.buildClientSnapshot({ includeLive: true, ...opts }),
+      applyCommand: (cmd) => this.applyClientCommand(cmd),
     };
     this.api = createNautilusSpiralApi(this, { schemaVersion: SETTINGS_SCHEMA_VERSION });
 
@@ -414,7 +398,6 @@ export default class NautilusSpiral extends OB.Plugin {
     this.registerObsidianProtocolHandler("nautilus-open", async (p) => {
       const f = this.app.vault.getAbstractFileByPath(trimSlash(p.note || ""));
       if (!isVaultFile(f)) return;
-      markWidgetUsed(this);
       const text = p.text ? await this.app.vault.cachedRead(f) : "";
       const W = (x) => { const s = String(x); return typeof s.toWellFormed === "function" ? s.toWellFormed() : s; };
       const same = (x) => (p.kind === "doing" ? workKey(W(x.label)) === workKey(p.text) : W(x.label) === p.text);
@@ -423,18 +406,15 @@ export default class NautilusSpiral extends OB.Plugin {
       if (byId >= 0) return this.openLine(f, byId);
       const list = !text
         ? []
-        : p.kind === "plan"
-          ? ganttOf(text)
-          : p.kind === "todo"
-            ? openTasks(text)
-            : p.kind === "doing"
-              ? parseJournal(text, this.settings).filter((i) => i.kind === "task")
-              : mainOf(text).tasks;
+        : p.kind === "todo"
+          ? openTasks(text)
+          : p.kind === "doing"
+            ? parseJournal(text, this.settings).filter((i) => i.kind === "task")
+            : mainOf(text).tasks;
       const hit = list.find((x) => same(x) && (p.line == null || x.line === +p.line)) || list.find(same);
       this.openLine(f, hit ? hit.line : 0);
     });
 
-    this.setupWidgetInbox();
     this.settingTab = new SpiralSettings(this.app, this);
     this.addSettingTab(this.settingTab);
     this.setupStatusBar();
@@ -460,9 +440,7 @@ export default class NautilusSpiral extends OB.Plugin {
     this.registerEditorExtension(this.priorityAutoExtension());
     this.registerEditorExtension(this.priorityBadgeExtension());
     this.registerEditorExtension(this.mainSliderExtension());
-    this.registerEditorExtension(createWidgetIdHideExtension(this));
     this.registerPriorityPostProcessor();
-    registerWidgetIdMarkdownPostProcessor(this);
     this.registerEvent(this.app.workspace.on("file-open", (f) => this.kwBaseline(f)));
     this.app.workspace.onLayoutReady(() => {
       this.app.workspace.iterateAllLeaves((l) => { if (l.view?.file) this.kwBaseline(l.view.file); });
@@ -790,30 +768,11 @@ export default class NautilusSpiral extends OB.Plugin {
   askGoal(file, label, line = null) { return promptMainlineGoal(this, file, label, line); }
   mainHistory(date) { return getMainlineHistory(this, date); }
 
-  // ---- Widget / Client Bridge ----
+  // ---- Client Bridge ----
 
-  widgetDir() { return this.host.appDataDir(); }
-  async buildClientSnapshot(opts = {}) { return buildWidgetClientSnapshot(this, opts); }
-  async widgetTick() { return tickWidgetExport(this); }
-  widgetReload() { return triggerWidgetReload(this); }
-  async createPlan(path) { return createPlanNote(this, path); }
-  async widgetIds(file, content, rows, items, dayKey) { return assignWidgetIds(this, file, content, rows, items, dayKey); }
-  async widgetActiveUsage(opts = {}) { return detectActiveWidgetUsage(this, opts); }
+  async buildClientSnapshot(opts = {}) { return buildClientSnapshot(this, opts); }
   async todoScan() { return scanVaultTodos(this); }
-  ensureWidgetInbox() { return ensureWidgetInboxWatcher(this); }
-  stopWidgetInbox() { return stopWidgetInboxWatcher(this); }
-  setupWidgetInbox() {
-    if (!this.host.capabilities.widgets) return;
-    this.inboxSoon = OB.debounce(() => this.widgetInbox(), 250, true);
-    this.ensureWidgetInbox();
-    if (!this.settings.widgets) return;
-    this.widgetInbox();
-    this.registerInterval(window.setInterval(() => {
-      if (this.settings.widgets) this.widgetInbox();
-    }, 30000));
-  }
-  async widgetInbox() { return processWidgetInbox(this); }
-  async widgetApply(cmd) { return applyWidgetCommand(this, cmd); }
+  async applyClientCommand(cmd) { return applyClientCommand(this, cmd); }
   async statusClick(ev) { return handleStatusBarClick(this, ev); }
 
   // ---- Clock Write-back ----
@@ -1071,14 +1030,10 @@ export default class NautilusSpiral extends OB.Plugin {
     releaseReviewMemory(this, { immediate: true });
     stopSteamLogWatcher(this);
     this.refresh?.cancel?.();
-    this.stopWidgetInbox?.();
     for (const embed of this.spiralEmbeds || []) embed.unload();
-    clearHostTimeout(this._reloadT);
-    clearHostTimeout(this._widgetBootT);
     clearHostTimeout(this._startupTimer);
     clearHostTimeout(this._gameBootTimer);
     clearHostTimeout(this._updateCheckTimer);
-    clearHostTimeout(this._inboxRefreshT);
     clearHostTimeout(this._nqTimer);
     clearHostTimeout(this._clockTimer);
     clearHostTimeout(this._minuteTimer);

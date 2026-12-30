@@ -4,6 +4,7 @@ import { AI_AGENTS } from "../../core/constants.js";
 import { aiAgent, aiAgentColor, aiWhere, fmtTok, tokUsed } from "../../core/ai-core.js";
 import { clock, dur } from "../../core/time.js";
 import { buildTerminalResumeCommand } from "../../host/capabilities.js";
+import { createDisclosure } from "../dom-helpers.js";
 
 export class AiSessionsModal extends OB.Modal {
   constructor(plugin, title, groups) {
@@ -35,8 +36,7 @@ export class AiSessionsModal extends OB.Modal {
       }
       for (const x of rel) this.session(contentEl, x);
       if (weak.length) {
-        const more = contentEl.createEl("details", { cls: "naut-ai-more" });
-        more.createEl("summary", { text: t("modals.other_sessions_in_the_same_tpl", { v0: weak.length }) });
+        const more = createDisclosure(contentEl, t("modals.other_sessions_in_the_same_tpl", { v0: weak.length }), "naut-ai-more");
         for (const x of weak) this.session(more, x);
       }
     }

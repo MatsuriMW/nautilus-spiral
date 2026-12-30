@@ -472,9 +472,7 @@ function makeInitialDoc(rng, useCrlf) {
         } else if (editKind === 4) {
           const idx = pick(rng, taskIndices);
           const hasCr = rawLines[idx].endsWith("\r");
-          const updated = rng() < 0.5
-            ? journalEdits.planDone(rawLines[idx], rng() < 0.5, dayKey)
-            : journalEdits.todoDone(rawLines[idx]);
+          const updated = journalEdits.todoDone(rawLines[idx]);
           assert.equal(updated.endsWith("\r"), hasCr, `${ctx}: done toggle broke CR`);
           rawLines[idx] = updated;
           doc = rawLines.join("\n");
