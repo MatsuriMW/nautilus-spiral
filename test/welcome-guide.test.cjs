@@ -1048,9 +1048,9 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
         '一键 AI 日规划画像',
         '解锁插件版 + 后续 iOS 版',
         '我们重视付费用户的意见',
-        '付款拿码（早鸟价 · 含插件 Pro + iOS 双版本）：',
-        '更新并打开激活入口：',
-        '邮箱验证在线激活（最多 2 台设备）：',
+        '付款拿码',
+        '打开激活入口',
+        '邮箱验证绑定',
         '支持几台设备与几个库？',
         '换电脑或重装系统怎么恢复？',
         '日记或日程数据会上云吗？',
@@ -1062,17 +1062,25 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       const proBtns = findNodes(proTab.containerEl, (n) => n.tagName === 'BUTTON');
       assert.equal(proBtns.filter((b) => b.textContent === '前往官网购买页').length, 1, 'purchase page link is not duplicated across payment boxes');
       assert.equal(findByCls(proTab.containerEl, 'naut-pro-panel').length, 1, 'Pro tab wraps status & activation controls in unified .naut-pro-panel');
-      const intlBoxes = findByCls(proTab.containerEl, 'naut-pro-intl-box');
-      assert.equal(intlBoxes.length, 1, 'Pro tab renders dedicated online checkout box');
-      assert.equal(findByCls(intlBoxes[0], 'naut-pro-intl-badge')[0]?.textContent, '已上线 · 秒发码');
-      const creemBtn = findNodes(intlBoxes[0], (n) => n.tagName === 'BUTTON' && n.textContent.includes('早鸟价在线直付'))[0];
-      assert.ok(creemBtn, 'online checkout box exposes Creem primary CTA');
+      const onlineCols = findByCls(proTab.containerEl, 'naut-pro-pay-online');
+      const wechatCols = findByCls(proTab.containerEl, 'naut-pro-pay-wechat');
+      const stepItems = findByCls(proTab.containerEl, 'naut-pro-step');
+      assert.equal(onlineCols.length, 1, 'Pro tab renders dedicated online checkout column');
+      assert.equal(wechatCols.length, 1, 'Pro tab renders dedicated WeChat QR column');
+      assert.equal(stepItems.length, 3, 'Pro tab renders horizontal 3-step activation strip');
+      const creemBtn = findNodes(onlineCols[0], (n) => n.tagName === 'BUTTON' && n.textContent === '在线直付 · $9 秒发码')[0];
+      assert.ok(creemBtn, 'online column exposes single compact Creem primary CTA');
       creemBtn.onclick();
       assert.ok(proUrls.includes('https://www.creem.io/payment/prod_32sTauJcSojrghSoAxtBb6'), 'Pro tab primary CTA opens Creem checkout');
-      const receiptBtn = proBtns.find((b) => b.textContent === '忘了留备注？发账单截图');
-      assert.ok(receiptBtn, 'WeChat QR box exposes receipt email button');
+      const qrBtn = findByCls(wechatCols[0], 'naut-pro-qr-btn')[0];
+      assert.ok(qrBtn, 'QR image is directly clickable to open full image');
+      qrBtn.onclick();
+      assert.ok(proUrls.includes('https://matsuri.site/portfolio/assets/wechat-pay-48.png'), 'clicking QR opens full image');
+      const receiptBtn = proBtns.find((b) => b.textContent === '发账单截图');
+      assert.ok(receiptBtn, 'WeChat QR column exposes quiet receipt link');
       receiptBtn.onclick();
-      assert.ok(proUrls.some((u) => u.startsWith('mailto:klauschen2799@gmail.com')), 'receipt email button opens mailto');
+      assert.ok(proUrls.some((u) => u.startsWith('mailto:klauschen2799@gmail.com')), 'receipt link opens mailto');
+      proBtns.find((b) => b.textContent === '售前 / 发票咨询').onclick();
       proBtns.find((b) => b.textContent === '打开示例与使用指南').onclick();
       assert.equal(guideOpened, 1);
       await proBtns.find((b) => b.textContent === '复制邮箱').onclick();
