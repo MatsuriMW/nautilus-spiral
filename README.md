@@ -255,27 +255,22 @@ Below are preview screenshots captured from the current iOS Simulator build:
 
 ## Nautilus Spiral Pro
 
-Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics, Focus View, and 2.5D workload relief views belong to **Nautilus Spiral Pro** (includes a **14-day full free trial** starting on your 2nd open of Review, Focus View, or Main Spiral 2.5D).
+Core 2D spiral scheduling, journal parsing, Pomodoro, and sidebar Day review stay **free forever and open-source (AGPL-3.0-or-later)**. Focus View, 2.5D workload relief, multi-day analytics, and AI daily planning belong to **Nautilus Spiral Pro**, including a **14-day full-feature free trial** starting on your 2nd open of Review, Focus View, or Main Spiral 2.5D.
 
-- **Free Forever**:
-  - Daily 2D spiral scheduling
-  - Journal parsing
-  - Outer-rail Pomodoro
-  - Read-only calendar sync & sidebar **Day review**
-  - ...
+- **Free Forever (Core)**: 12-hour spiral scheduling, auto-flow to-dos, schedule presets & auto-expanding bounds, outer-rail Pomodoro with multi-segment `⏱` writeback, `A/B/C` priorities, read-only calendar sync, Agent Deck inner rings, and sidebar Day review.
 - **Pro Capabilities**:
-  - **Focus View (1h Focus Now · Single-Task Focus)**
-  - **2.5D Main Spiral workload relief** (Isometric/High-Angle, 360° turntable, `1×–3×` concurrency height, smooth morph)
-  - **7–400d Long-Range Overview** (including **2.5D Multi-Day Dial & Cycle Spiral relief views**, plus **Streamgraph** with **Galaxy / Ink** skins tracking project time, model tokens, AI assistants, and energy mix over time)
-  - 6-dimensional Spiral Review (Day / Week / Month)
-  - One-click AI daily planning profile
-  - Clear, complete long-term journal review
-  - Insights into daily rhythm & peak energy windows
-  - ...
-- **One-Time Purchase (6 Months Free Updates)**: Early-bird **$9** one-time perpetual purchase (no subscription; includes **6 months of free version updates**, owned versions remain usable forever; 14-day free trial starting on your 2nd open of Review, Focus View, or 2.5D Spiral, supporting both offline Keys and online two-device activation—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**; instant checkout via Creem supports Card, Apple Pay, and Alipay with automatic email delivery (plus WeChat Pay ¥48 for Mainland China).
-- **We value paid users' feedback**: Share ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
+  - **Focus View (1h Focus Now · Single-Task Focus)**: Horizontal timeline from 15m before now to 45m after, or right-click **◎ Focus this task** to inspect worked vs. planned spans and linked AI sessions (with 2.5D unfold & PNG export).
+  - **2.5D Main Spiral Workload Relief**: Isometric / High-Angle camera, 360° turntable rotation, `1×–3×` concurrency height, and smooth 2D ↔ 2.5D transitions.
+  - **Long-Range Overview (7–400d)**: Multi-day concentric dial (2D / 2.5D), Rhythm Gravity Ring, dual-track Cycle Spiral (2D / 2.5D), **Galaxy / Ink** Streamgraph (project time, model tokens, AI assistants, energy mix), live search-as-distribution across all 7 surfaces, 5 Compare modes, and Key Findings.
+  - **6-Dimensional Spiral Review (Day / Week / Month)**: Estimate vs. actual calibration, over/under-estimate tags, rollover streaks, human–AI friction diagnostics, and long-term rhythm insights.
+  - **One-Click AI Daily Planning Profile**: Export your real median rhythm, peak windows, and category multipliers for any chat AI or local agent.
+- **Early-Bird One-Time Purchase · Both Editions Included**: **$9 USD (tax included, Reg. $12)** one-time perpetual purchase with **no subscription** — one license unlocks **both the Obsidian plugin Pro edition and the upcoming standalone iOS edition**.
+- **License Terms & Privacy**: Includes **6 months (183 days)** of free version updates (owned versions remain usable forever), up to **2 active devices** simultaneously (multiple vaults on one machine share 1 slot, with email-verified self-service unlinking), a **14-day free trial**, and a **14-day full refund** window. Pro only verifies device authorization online—**zero journal or note data leaves your device**.
+- **Instant Checkout**: Pay via **Creem** with **Card, Apple Pay, Google Pay, or Alipay** — your unique `NSR-...` redemption code is emailed automatically within seconds.
+- **We Value Paid Users' Feedback**: Post ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
 
-👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#pro)**
+👉 **[Early-Bird Instant Checkout ($9 · Card / Apple Pay / Google Pay / Alipay)](https://www.creem.io/payment/prod_32sTauJcSojrghSoAxtBb6)**
+📄 **[Full Pricing, FAQ & Activation Guide →](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#pro)**
 
 ---
 
