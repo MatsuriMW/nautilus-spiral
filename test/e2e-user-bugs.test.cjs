@@ -1404,10 +1404,34 @@ function withStyleSheets(doc = {}) {
       assert.ok(collectText(banner).includes("写方案 spec-note"));
       assert.ok(collectText(banner).includes("按 09:40 暂停"));
 
-      // 3. Editing a [[linked note]] refreshes doingTouch and dismisses the stale alert
+      // 3. Editing a non-Markdown file with the same basename must NOT dismiss alert; editing the [[linked note]] MUST
+      const nonMdAsset = new OB.TFile("attachments/spec-note.png");
+      await p.onFileChange(nonMdAsset);
+      assert.equal(p.getStaleDoingAlerts().length, 1, "modifying same-basename non-md asset must not dismiss stale alert");
+      assert.equal(p.settings.doingTouch["写方案 spec-note"].at, lastActiveMs, "non-md asset edit must not advance doingTouch");
       await p.onFileChange(lf);
       assert.equal(p.getStaleDoingAlerts().length, 0, "editing [[linked note]] dismisses stale alert");
       assert.ok(p.settings.doingTouch["写方案 spec-note"].at >= lastActiveMs + 3 * 3600e3);
+
+      // 3b. Sleep-gap alert persists across subsequent 60s checkStale() ticks until touched or dismissed
+      const sleepStart = new Date(2026, 11, 2, 10, 0, 0, 0).getTime();
+      p.settings.doingTouch["写方案 spec-note"] = { sig: initialSig, at: sleepStart };
+      p._lastStaleTickMs = sleepStart + 5 * 60e3;
+      Date.now = () => sleepStart + 45 * 60e3;
+      notifications.length = 0;
+      await p.checkStale();
+      assert.equal(p.getStaleDoingAlerts().length, 1, "sleep-gap alert created on wake tick");
+      assert.equal(p.getStaleDoingAlerts()[0].reason, "sleep");
+      assert.equal(notifications.length, 1);
+      Date.now = () => sleepStart + 46 * 60e3;
+      await p.checkStale();
+      assert.equal(p.getStaleDoingAlerts().length, 1, "sleep-gap alert must persist on the next 60s tick");
+      assert.equal(p.getStaleDoingAlerts()[0].reason, "sleep");
+      assert.equal(p.getStaleDoingAlerts()[0].lastActiveAt, sleepStart);
+      assert.equal(notifications.length, 1, "persisted sleep-gap alert must not re-notify every minute");
+      Date.now = () => lastActiveMs + 3 * 3600e3;
+      p._staleDoingAlerts.clear();
+      p._lastStaleTickMs = 0;
 
       // 4. Trigger alert again, then pause with rollback -> settles workLog at 09:40 instead of 12:40
       p.settings.doingTouch["写方案 spec-note"] = { sig: initialSig, at: lastActiveMs };

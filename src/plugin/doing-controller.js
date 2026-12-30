@@ -212,8 +212,32 @@ export async function checkStaleDoing(plugin) {
   const alerts = staleAlertsMap(plugin);
   const prevSig = staleAlertsSig(alerts);
   const activeKeys = new Set(candidates.map((c) => c.key));
-  for (const k of [...alerts.keys()]) {
-    if (!activeKeys.has(k)) alerts.delete(k);
+  const ai = isAiSubtreeTask(lines, items, auto);
+  const staleHoursOn = Number(cfg?.staleHours) > 0;
+  const liveEligibleByKey = new Map();
+  if (staleHoursOn) {
+    for (const tk of items) {
+      if (!isOwnDoingTask(tk) || isAutoTask(tk, auto) || ai(tk)) continue;
+      const k = workKey(tk.label);
+      if (activePomoKey && k === activePomoKey) continue;
+      if (!liveEligibleByKey.has(k)) liveEligibleByKey.set(k, tk);
+    }
+  }
+  for (const [k, prevAlert] of [...alerts.entries()]) {
+    if (activeKeys.has(k)) continue;
+    const liveTask = prevAlert?.reason === "sleep" && staleHoursOn ? liveEligibleByKey.get(k) : null;
+    const touchAt = Number(touch[k]?.at) || 0;
+    if (liveTask && touchAt <= prevAlert.lastActiveAt) {
+      alerts.set(k, {
+        ...prevAlert,
+        label: liveTask.label,
+        line: liveTask.line,
+        filePath: file.path,
+        idleMinutes: Math.max(1, Math.round((nowMs - prevAlert.lastActiveAt) / 60e3)),
+      });
+      continue;
+    }
+    alerts.delete(k);
   }
   const newlyAdded = [];
   for (const c of candidates) {
@@ -305,7 +329,8 @@ export async function handleJournalFileChange(plugin, f) {
   if (!isVaultFile(f)) return;
   if (!inJournalDir(f.path, plugin.settings.folder, plugin.settings.format)) {
     const linkIndex = plugin._doingLinkTargets;
-    if (linkIndex && linkIndex.size > 0) {
+    const isMarkdownFile = f.extension ? String(f.extension).toLowerCase() === "md" : /\.md$/i.test(String(f.path || ""));
+    if (isMarkdownFile && linkIndex && linkIndex.size > 0) {
       const normNoExt = normPath(f.path).replace(/\.md$/i, "").toLowerCase();
       const baseLower = String(f.basename || "").toLowerCase();
       const matched = new Set([
