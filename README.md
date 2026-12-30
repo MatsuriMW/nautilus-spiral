@@ -11,7 +11,7 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-3b82f6.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/MatsuriMW/nautilus-spiral?color=ef5b5b&label=release)](https://github.com/MatsuriMW/nautilus-spiral/releases)
 
-[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [Nautilus Spiral for iOS](#nautilus-spiral-for-ios) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [Documentation (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
+[**Install**](#quick-start-install--use) · [What's New](#whats-new) · [Nautilus Spiral for iOS](#nautilus-spiral-for-ios) · [Nautilus Spiral Pro](#nautilus-spiral-pro) · [Documentation (Wiki)](https://github.com/MatsuriMW/nautilus-spiral/wiki/Home.en) · [Works with Agent Deck](#works-with-agent-deck) · [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) · [Community](#community) · [X (@Matsurimywaifu)](https://x.com/Matsurimywaifu)
 
 </div>
 
@@ -249,7 +249,7 @@ Below are preview screenshots captured from the current iOS Simulator build:
   </tr>
 </table>
 
-> The iOS app is currently in active development as we refine interaction feel and visual polish. Follow progress or share feedback in the [Community](#community) or on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#ios).
+> The iOS app is currently in active development as we refine interaction feel and visual polish. Follow progress or share feedback in the [Community](#community) or on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#ios).
 
 ---
 
@@ -273,9 +273,9 @@ Daily 2D spiral scheduling stays **free forever**; deep multi-day analytics, Foc
   - Insights into daily rhythm & peak energy windows
   - ...
 - **One-Time Purchase (6 Months Free Updates)**: Early-bird **$9** one-time perpetual purchase (no subscription; includes **6 months of free version updates**, owned versions remain usable forever; 14-day free trial starting on your 2nd open of Review, Focus View, or 2.5D Spiral, supporting both offline Keys and online two-device activation—zero journal data leaves your device), **unlocking both the desktop plugin edition and the upcoming standalone iOS edition**.
-- **We value paid users' feedback**: Share ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
+- **We value paid users' feedback**: Share ideas on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist) for priority consideration or join the [Community](#community) for direct discussion.
 
-👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/#pro)**
+👉 **[Get Nautilus Spiral Pro Early-Bird Key ($9)](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#pro)**
 
 ---
 
@@ -331,7 +331,7 @@ Three groups — join whichever you like:
 
 - **Douyin (抖音)**: https://v.douyin.com/group/730667959339
 - **Discord** (permanent invite; never expires, unlimited uses): https://discord.gg/hVPpAnChv7
-- **Xiaohongshu (小红书) group "agent deck 螺旋日程用户群"** (Chinese): hover the Xiaohongshu icon under **Settings → About → Community** to scan its QR code, or open https://matsuri.site/portfolio/journal-workflow/#community for the latest invite.
+- **Xiaohongshu (小红书) group "agent deck 螺旋日程用户群"** (Chinese): hover the Xiaohongshu icon under **Settings → About → Community** to scan its QR code, or open https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#community for the latest invite.
 
 You can also ask in [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral/issues).
 
@@ -339,6 +339,6 @@ You can also ask in [GitHub Issues](https://github.com/MatsuriMW/nautilus-spiral
 
 ## Feedback & Updates
 
-Planned features and requests live on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/#wishlist)—feel free to suggest ideas or vote. You can also follow updates and share feedback on Twitter: [@Matsurimywaifu](https://x.com/Matsurimywaifu).
+Planned features and requests live on the [Roadmap](https://matsuri.site/portfolio/journal-workflow/?utm_source=nautilus-spiral&utm_medium=readme#wishlist)—feel free to suggest ideas or vote. You can also follow updates and share feedback on Twitter: [@Matsurimywaifu](https://x.com/Matsurimywaifu).
 
 Licensed under [GNU AGPL v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). Contributions are governed by [CONTRIBUTING.md](CONTRIBUTING.md).
