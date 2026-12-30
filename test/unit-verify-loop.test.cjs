@@ -586,6 +586,49 @@ const { ROOT_DIR } = require("./helpers.cjs");
     fs.rmSync(pubDir, { recursive: true, force: true });
   }
 
+  // 22. Precise fast-mode routes for settings, modals, dom-helpers, welcome-guide/update-check, client-bridge/todo-index, pro-activation
+  {
+    const settingsPlan = planVerification({
+      changedFiles: ["src/ui/settings/pro-section.js"],
+      mode: "fast",
+    });
+    assert.equal(settingsPlan.flags.fallbackUsed, false);
+    assert.equal(settingsPlan.flags.uiChanged, true);
+    const sIds = settingsPlan.steps.map((s) => s.id);
+    assert.ok(sIds.includes("lint"));
+    assert.ok(sIds.includes("typecheck"));
+    assert.ok(settingsPlan.steps.some((s) => s.args.includes("test/unit-design-lint.test.cjs")));
+    assert.ok(sIds.includes("build"));
+    assert.ok(sIds.indexOf("build") < sIds.indexOf("bundle-welcome-guide"));
+
+    for (const target of ["src/ui/modals/modal-form.js", "src/ui/dom-helpers.js"]) {
+      const mp = planVerification({ changedFiles: [target], mode: "fast" });
+      assert.equal(mp.flags.fallbackUsed, false, `${target} should not hit fallback`);
+      assert.equal(mp.flags.uiChanged, true, `${target} should set uiChanged`);
+      assert.ok(mp.steps.some((s) => s.args.includes("test/unit-architecture.test.cjs")), `${target} missing unit-architecture`);
+      assert.ok(mp.steps.some((s) => s.args.includes("test/unit-design-lint.test.cjs")), `${target} missing unit-design-lint`);
+    }
+
+    for (const target of ["src/core/welcome-guide.js", "src/core/update-check.js"]) {
+      const wp = planVerification({ changedFiles: [target], mode: "fast" });
+      const wIds = wp.steps.map((s) => s.id);
+      assert.ok(wIds.includes("build"), `${target} missing build`);
+      assert.ok(wIds.indexOf("build") < wIds.indexOf("bundle-welcome-guide"), `${target} build must precede bundle-welcome-guide`);
+    }
+
+    for (const target of ["src/plugin/client-bridge.js", "src/plugin/todo-index.js"]) {
+      const cp = planVerification({ changedFiles: [target], mode: "fast" });
+      assert.equal(cp.flags.fallbackUsed, false, `${target} should not hit fallback`);
+      assert.equal(cp.flags.contractGuardRequired, true, `${target} should set contractGuardRequired`);
+      assert.ok(cp.steps.some((s) => s.args.includes("test/unit-protocol-golden.test.cjs")), `${target} missing unit-protocol-golden`);
+      assert.ok(cp.steps.some((s) => s.args.includes("test/unit-architecture.test.cjs")), `${target} missing unit-architecture`);
+    }
+
+    const hostProPlan = planVerification({ changedFiles: ["src/host/pro-activation.js"], mode: "fast" });
+    assert.ok(hostProPlan.steps.some((s) => s.args.includes("test/unit-license.test.cjs")));
+    assert.ok(hostProPlan.steps.some((s) => s.args.includes("test/unit-pro-activation.test.cjs")));
+  }
+
   console.log("PASS unit-verify-loop");
 })().catch((err) => {
   console.error(err);

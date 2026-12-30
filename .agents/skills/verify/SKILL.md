@@ -35,7 +35,7 @@ node scripts/verify-loop.mjs --mode fast --dry-run --json
 npm run verify:full
 ```
 
-固定执行：`lint`（已内嵌 `lint:design`，不重复跑）→ `typecheck` → `build` → `build:local`（仅本机存在 `src/entry-local.js` 时执行，否则优雅 `SKIP`）→ `build:core` → `check:release` → `check:public` → `test` → `git diff --no-ext-diff --check`（有暂存则加 `--cached`）。
+固定执行：`lint`（已内嵌 `lint:design`，不重复跑）→ `typecheck` → `build` → `build:local`（仅本机存在 `src/entry-local.js` 时执行，否则优雅 `SKIP`）→ `build:core` → `check:release` → `check:public` → `test` → `dead-exports`（仅改动涉及 JS/knip 文件时执行 `check-dead-ratchet.mjs`，否则 `SKIP`）→ `bench-render`（`bench:render -- --runs=3 --warmup=1`）→ `git diff --no-ext-diff --check`（有暂存则加 `--cached`）。
 
 重点核对 Scorecard 中的 `artifactBudget`（`main.js` / `styles.css` / `.build/core/nautilus-core.js`）：任一项触发 `[BUDGET WARN]` 时必须在汇报中显式提示。
 
