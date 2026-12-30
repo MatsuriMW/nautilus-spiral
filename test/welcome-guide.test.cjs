@@ -1048,7 +1048,7 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
         '一键 AI 日规划画像',
         '解锁插件版 + 后续 iOS 版',
         '我们重视付费用户的意见',
-        '付款拿码：',
+        '付款拿码（早鸟价 · 含插件 Pro + iOS 双版本）：',
         '更新并打开激活入口：',
         '邮箱验证在线激活（最多 2 台设备）：',
         '支持几台设备与几个库？',
@@ -1063,12 +1063,16 @@ function makeFakeApp({ TFile, initialFiles = {} } = {}) {
       assert.equal(proBtns.filter((b) => b.textContent === '前往官网购买页').length, 1, 'purchase page link is not duplicated across payment boxes');
       assert.equal(findByCls(proTab.containerEl, 'naut-pro-panel').length, 1, 'Pro tab wraps status & activation controls in unified .naut-pro-panel');
       const intlBoxes = findByCls(proTab.containerEl, 'naut-pro-intl-box');
-      assert.equal(intlBoxes.length, 1, 'Pro tab renders dedicated international checkout preview box');
-      assert.equal(findByCls(intlBoxes[0], 'naut-pro-intl-badge')[0]?.textContent, '即将上线');
-      const intlEmailBtn = findNodes(intlBoxes[0], (n) => n.tagName === 'BUTTON' && n.textContent === '发邮件获取海外付款方式')[0];
-      assert.ok(intlEmailBtn, 'international box exposes email request button');
-      intlEmailBtn.onclick();
-      assert.ok(proUrls.some((u) => u.startsWith('mailto:klauschen2799@gmail.com')), 'international email button opens mailto');
+      assert.equal(intlBoxes.length, 1, 'Pro tab renders dedicated online checkout box');
+      assert.equal(findByCls(intlBoxes[0], 'naut-pro-intl-badge')[0]?.textContent, '已上线 · 秒发码');
+      const creemBtn = findNodes(intlBoxes[0], (n) => n.tagName === 'BUTTON' && n.textContent.includes('早鸟价在线直付'))[0];
+      assert.ok(creemBtn, 'online checkout box exposes Creem primary CTA');
+      creemBtn.onclick();
+      assert.ok(proUrls.includes('https://www.creem.io/payment/prod_32sTauJcSojrghSoAxtBb6'), 'Pro tab primary CTA opens Creem checkout');
+      const receiptBtn = proBtns.find((b) => b.textContent === '忘了留备注？发账单截图');
+      assert.ok(receiptBtn, 'WeChat QR box exposes receipt email button');
+      receiptBtn.onclick();
+      assert.ok(proUrls.some((u) => u.startsWith('mailto:klauschen2799@gmail.com')), 'receipt email button opens mailto');
       proBtns.find((b) => b.textContent === '打开示例与使用指南').onclick();
       assert.equal(guideOpened, 1);
       await proBtns.find((b) => b.textContent === '复制邮箱').onclick();

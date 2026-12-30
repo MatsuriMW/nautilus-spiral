@@ -597,4 +597,12 @@ const { ROOT_DIR } = require("./helpers.cjs");
   const { formatProStatusText } = licCtx.module.exports.__licUiTest;
   const cryptoMsg = formatProStatusText({ mode: "trial", trialDaysLeft: 14 }, { grant: { status: "invalid", reason: "crypto_unavailable" } });
   assert.ok(cryptoMsg.includes("Ed25519"), "crypto_unavailable points users to WebView update or NSR online activation");
+
+  // Creem checkout URL and bilingual dual-channel copy parity
+  const { PRO_SETTINGS_ZH, PRO_SETTINGS_EN } = await import("../src/i18n/pro-settings.js");
+  assert.equal(lic.PRO_CREEM_CHECKOUT_URL, "https://www.creem.io/payment/prod_32sTauJcSojrghSoAxtBb6");
+  assert.ok(PRO_SETTINGS_ZH["proPage.btn_buy_creem"] && PRO_SETTINGS_EN["proPage.btn_buy_creem"]);
+  assert.ok(PRO_SETTINGS_ZH["proPage.buy_lead"].includes("早鸟") && PRO_SETTINGS_ZH["proPage.buy_lead"].includes("iOS"));
+  assert.ok(/Early-bird/i.test(PRO_SETTINGS_EN["proPage.buy_lead"]) && /iOS/.test(PRO_SETTINGS_EN["proPage.buy_lead"]));
+  assert.deepEqual(Object.keys(PRO_SETTINGS_ZH).sort(), Object.keys(PRO_SETTINGS_EN).sort());
 })();
