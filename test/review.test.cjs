@@ -765,6 +765,29 @@ const { DEFAULTS } = C;
       await fallbackDelegatePlugin.delegateAiPlanPrompt({ offset: 0 });
       assert.equal(delegateTouches, 1, 'delegateAiPlanningPrompt fallback calls touchProTrialStart only once');
 
+      // delegateAiPlanningPrompt uses targetDate from buildAiPlanningContextForDay (never undefined)
+      const delegateLines = [];
+      let delegatedTitle = '';
+      const todayFile = new OB.TFile('日记/2026_12_31.md');
+      const delegateOkPlugin = Object.create(Plugin.prototype);
+      delegateOkPlugin.settings = { ...DEFAULTS, folder: '日记', format: 'YYYY_MM_DD' };
+      delegateOkPlugin.app = { vault: { getAbstractFileByPath: () => todayFile, read: async () => '' } };
+      delegateOkPlugin.today = () => OB.moment('2026-12-31');
+      delegateOkPlugin.journalPath = () => todayFile.path;
+      delegateOkPlugin.ensureTodayFile = async () => todayFile;
+      delegateOkPlugin.checkProScope = () => ({ allowed: true, mode: 'licensed', scope: 'ai-planner' });
+      delegateOkPlugin.refreshOnlinePro = async () => {};
+      delegateOkPlugin.touchProTrialStart = async () => {};
+      delegateOkPlugin.agentDeck = () => ({
+        defaultTarget: () => 'codex',
+        delegateDrop: async (_target, ref) => { delegatedTitle = ref.lineText; },
+      });
+      delegateOkPlugin.editFile = async (_f, fn) => { fn(delegateLines); };
+      delegateOkPlugin.openLine = async () => {};
+      await delegateOkPlugin.delegateAiPlanPrompt({ offset: 0 });
+      assert.ok(delegatedTitle.includes('2026-12-31'), `delegated task title should contain targetDate, got: ${delegatedTitle}`);
+      assert.equal(delegatedTitle.includes('undefined'), false, 'delegated task title must not contain undefined');
+
       // 8b. ProModal & OnlineProModal UI regression checks
       const makeEventMockEl = (tag = 'div', opts = {}) => {
         const el = makeMockEl(tag, opts);

@@ -306,12 +306,20 @@ export function planVerification({
       matchedSrcFiles.add(file);
     }
 
-    if (file === "src/plugin/review-runner.js") {
+    if (file === "src/plugin/review-runner.js" || file === "src/plugin/ai-planner-service.js") {
       needsLint = true;
       needsTypecheck = true;
       unitTests.add("test/unit-review-cache.test.cjs");
       unitTests.add("test/unit-review-maturity.test.cjs");
       unitTests.add("test/unit-deck-projects.test.cjs");
+      if (file === "src/plugin/ai-planner-service.js") unitTests.add("test/unit-ai-planner.test.cjs");
+      matchedSrcFiles.add(file);
+    }
+
+    if (file === "src/plugin/journal-policy-service.js") {
+      needsLint = true;
+      needsTypecheck = true;
+      unitTests.add("test/unit-architecture.test.cjs");
       matchedSrcFiles.add(file);
     }
 

@@ -211,6 +211,7 @@
         "src/core/cycle-25d.js",
         "src/core/cycle-dual-track.js",
         "src/plugin/review-runner.js",
+        "src/plugin/ai-planner-service.js",
         "src/plugin/overview-service.js",
         "src/ui/review/review-view.js",
         "src/ui/review/review-sections.js",
