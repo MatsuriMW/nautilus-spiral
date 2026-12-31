@@ -159,7 +159,7 @@ export async function delegateAiPlanningPrompt(plugin, { offset = 0 } = {}) {
     return copyAiPlanningPrompt(plugin, { offset });
   }
   if (!(await enforceAiPlannerProAccess(plugin))) return null;
-  const { prompt, dateStr } = await buildAiPlanningContextForDay(plugin, { offset });
+  const { prompt, targetDate: dateStr } = await buildAiPlanningContextForDay(plugin, { offset });
   const file = typeof plugin.ensureTodayFile === "function"
     ? await plugin.ensureTodayFile({ manualTrigger: true, missingNoticeKey: "reviewView.today_s_daily_note_does" })
     : (() => {
