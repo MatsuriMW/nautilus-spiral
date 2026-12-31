@@ -134,7 +134,6 @@
     "src/plugin/online-license.js::exports::ONLINE_PRO_CHECK_JITTER_MS",
     "src/plugin/online-license.js::exports::ONLINE_PRO_RETRY_THROTTLE_MS",
     "src/plugin/overview-service.js::exports::overviewCfgSig",
-    "src/plugin/review-runner.js::exports::buildAiPlanningPromptForDay",
     "src/protocol/contracts.js::exports::buildPomodoroSummary",
     "src/protocol/contracts.js::exports::createNautilusSpiralApi",
     "src/protocol/contracts.js::exports::HOST_ADAPTER_CONTRACT_VERSION",

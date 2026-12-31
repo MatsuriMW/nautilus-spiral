@@ -97,7 +97,6 @@ export const LEGACY_HIGH_EXPORT_FILES = new Set([
   "core/spiral-math.js",
   "core/task-semantics.js",
   "core/time.js",
-  "plugin/journal-service.js",
 ]);
 
 const GENERIC_DUMP_BASENAME_RE = /^(?:utils?|helpers?|common|shared|misc|temp|tmp|tools?|lib|base)\.(?:[cm]?js|tsx?)$/i;
