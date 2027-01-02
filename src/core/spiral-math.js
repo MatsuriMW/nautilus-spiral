@@ -1,6 +1,7 @@
 import { getHooks } from "./hooks.js";
 import { isCountedDoneTask, isMainItem } from "./journal.js";
 import {
+  PROJ_FAST,
   clampTurntable25dCam,
   computeConvexHull2d,
   isPointInConvexHull,
@@ -25,8 +26,20 @@ export function truncText(s, maxLen = 20) {
 }
 
 export function displayWidth(s) {
+  const str = String(s || "");
   let w = 0;
-  for (const ch of String(s || "")) w += (ch.codePointAt(0) || 0) > 255 ? 2 : 1;
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < str.length) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        w += 2;
+        i++;
+        continue;
+      }
+    }
+    w += code > 255 ? 2 : 1;
+  }
   return w;
 }
 
@@ -43,11 +56,21 @@ export function truncDisplay(s, maxCols = 20) {
 }
 
 const spiralGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const SIMPLE_TEXT_RE = /^[\x20-\x7e\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*$/;
 export const fallbackSpiralMeasure = (text, kind) => displayWidth(text) * (kind === "title" ? 5.88 : 4.68);
 
 export function truncateSpiralText(text, width, measure) {
   if (measure(text) <= width) return text;
   if (measure("…") > width) return "";
+  if (SIMPLE_TEXT_RE.test(text)) {
+    let lo = 0, hi = text.length - 1;
+    while (lo < hi) {
+      const n = (lo + hi + 1) >> 1;
+      if (measure(text.slice(0, n) + "…") <= width) lo = n;
+      else hi = n - 1;
+    }
+    return text.slice(0, lo) + "…";
+  }
   const parts = [...spiralGraphemes.segment(text)];
   let lo = 0, hi = parts.length - 1;
   while (lo < hi) {
@@ -290,18 +313,45 @@ export function computeSpiralViewBox(placedLabels, opts = {}) {
 
 export function spiralGeometry(S, E, { size = 320, R0 = 141, R1 = 41 } = {}) {
   const c = size / 2;
-  const ang = (t) => ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2;
-  const rad = (t) => R0 - (R0 - R1) * (Math.min(Math.max(t, S), E) - S) / (E - S);
-  const pt = (t, dr = 0) => [c + (rad(t) + dr) * Math.cos(ang(t)), c + (rad(t) + dr) * Math.sin(ang(t))];
+  const span = E - S;
+  const invSpan = (R0 - R1) / span;
+  const angK = Math.PI / 360;
+  const halfPi = Math.PI / 2;
+  const fmt2 = PROJ_FAST.fmt2;
+  const ang = (t) => (t % 720) * angK - halfPi;
+  const rad = (t) => R0 - invSpan * ((t < S ? S : t > E ? E : t) - S);
+  const pt = (t, dr = 0) => {
+    const a = ang(t);
+    const r = rad(t) + dr;
+    return [c + r * Math.cos(a), c + r * Math.sin(a)];
+  };
   const arc = (a, b, dr = 0) => {
-    a = Math.max(a, S); b = Math.min(b, E);
-    if (b <= a) return null;
-    const n = Math.max(1, Math.ceil((b - a) / 2));
-    let d = "";
-    for (let i = 0; i <= n; i++) d += (i ? " L " : "M ") + pt(a + (b - a) * i / n, dr).map((v) => v.toFixed(2)).join(" ");
+    const sa = a > S ? a : S;
+    const sb = b < E ? b : E;
+    if (sb <= sa) return null;
+    const n = Math.max(1, Math.ceil((sb - sa) / 2));
+    const dt = (sb - sa) / n;
+    const a0 = (sa % 720) * angK - halfPi;
+    let cosA = Math.cos(a0);
+    let sinA = Math.sin(a0);
+    const dAng = dt * angK;
+    const cosD = Math.cos(dAng);
+    const sinD = Math.sin(dAng);
+    let r = R0 - invSpan * (sa - S) + dr;
+    const rStep = -invSpan * dt;
+    let d = "M " + fmt2(c + r * cosA) + " " + fmt2(c + r * sinA);
+    for (let i = 1; i <= n; i++) {
+      const nCos = cosA * cosD - sinA * sinD;
+      sinA = sinA * cosD + cosA * sinD;
+      cosA = nCos;
+      r += rStep;
+      d += " L " + fmt2(c + r * cosA) + " " + fmt2(c + r * sinA);
+    }
     return d;
   };
-  return { size, c, ang, rad, pt, arc };
+  const geomObj = { size, c, ang, rad, pt, arc };
+  PROJ_FAST.geomMeta.set(geomObj, { S, E, R0, R1, c, invSpan, angK, halfPi });
+  return geomObj;
 }
 
 /**
@@ -381,6 +431,7 @@ export function spiralTaskSpans(items, plan, orphans, playing = false) {
 export function forEachSpiralSegment(items, plan, orphans, { hideDone, playing, now, dayRel }, drawSeg) {
   const isRev = (item) => getHooks().extraReviewParser?.(item) || false;
   const shallowTop = (arr) => [...arr].sort((a, b) => (b.indent || 0) - (a.indent || 0));
+  const queueSorted = shallowTop(plan.queue);
   const altTasks = new Set(plan.queue.filter((t) => t.segments.length > t.workedN).sort((a, b) => a.segments[a.workedN][0] - b.segments[b.workedN][0]).filter((_, idx) => idx % 2 === 1));
   const altEvents = new Set(items.filter((i) => i.kind === "event" && i.state !== "done" && !i.cal).sort((a, b) => a.start - b.start).filter((_, idx) => idx % 2 === 1));
   for (const o of orphans) for (const [a, b] of o.segs) drawSeg(a, b, "naut-task naut-worked", o);
@@ -394,7 +445,7 @@ export function forEachSpiralSegment(items, plan, orphans, { hideDone, playing, 
       }
     }
   }
-  for (const t of shallowTop(plan.queue)) t.segments.forEach(([a, b], i) => {
+  for (const t of queueSorted) t.segments.forEach(([a, b], i) => {
     if (i < t.workedN) drawSeg(a, b, (t.main ? "naut-main" : t.prio ? "naut-prio" : "naut-task") + " naut-worked", t);
   });
   const evs = shallowTop(items.filter((i) => i.kind === "event"));
@@ -404,7 +455,7 @@ export function forEachSpiralSegment(items, plan, orphans, { hideDone, playing, 
     const altCls = altEvents.has(e) ? " naut-alt" : "";
     drawSeg(e.start, e.end, (e.prio ? "naut-prio" : "naut-event") + expCls + altCls, e);
   }
-  for (const t of shallowTop(plan.queue)) t.segments.forEach(([a, b], i) => {
+  for (const t of queueSorted) t.segments.forEach(([a, b], i) => {
     if (i >= t.workedN) drawSeg(a, b, (t.main ? "naut-main" : t.prio ? "naut-prio" : "naut-task") + (t.doing && dayRel === 0 ? " naut-live" : "") + (altTasks.has(t) ? " naut-alt" : ""), t);
   });
 }
@@ -675,26 +726,41 @@ export function buildSpiralWorkloadProfile({
   let maxRaw = 0;
   for (let i = 0; i < nBins; i++) if (raw[i] > maxRaw) maxRaw = raw[i];
   const scalePeak = maxRaw <= refPeak ? refPeak : refPeak + (maxRaw - refPeak) * 0.75;
+  const invStep = 1 / safeStep;
+  const invScalePeak = 1 / scalePeak;
+  const maxBin = nBins - 1;
 
   const loadAt = (t) => {
-    const ct = Math.max(S, Math.min(E, Number(t) || S));
-    const u = (ct - S) / safeStep;
-    const i0 = Math.max(0, Math.min(nBins - 1, Math.floor(u)));
-    const i1 = Math.min(nBins - 1, i0 + 1);
-    const frac = u - i0;
-    return raw[i0] + (raw[i1] - raw[i0]) * frac;
+    const tn = typeof t === "number" ? (t === t ? t : S) : (Number(t) || S);
+    const ct = tn < S ? S : tn > E ? E : tn;
+    const u = (ct - S) * invStep;
+    const i0 = u | 0;
+    const ci0 = i0 < 0 ? 0 : i0 > maxBin ? maxBin : i0;
+    const ci1 = ci0 < maxBin ? ci0 + 1 : maxBin;
+    const frac = u - ci0;
+    return raw[ci0] + (raw[ci1] - raw[ci0]) * frac;
   };
 
   const heightForLoad = (load, { maxZ = SPIRAL_25D_MAX_Z, minActiveZ = 3.5 } = {}) => {
     if (!(load > 0.001)) return 0;
-    return Math.max(minActiveZ, Math.min(maxZ, maxZ * ((load / scalePeak) ** 0.82)));
+    const h = maxZ * ((load * invScalePeak) ** 0.82);
+    return h < minActiveZ ? minActiveZ : h > maxZ ? maxZ : h;
+  };
+
+  const heightAtFast = (t, maxZ = SPIRAL_25D_MAX_Z) => {
+    const load = loadAt(t);
+    if (!(load > 0.001)) return 0;
+    const h = maxZ * ((load * invScalePeak) ** 0.82);
+    return h < 3.5 ? 3.5 : h > maxZ ? maxZ : h;
   };
 
   const heightAt = (t, opts = {}) => heightForLoad(loadAt(t), opts);
 
-  const describeAt = (t) => {
-    const ct = Math.max(S, Math.min(E, Number(t) || S));
-    const idx = Math.max(0, Math.min(nBins - 1, Math.round((ct - S) / safeStep)));
+  const describeAtFast = (t) => {
+    const tn = typeof t === "number" ? (t === t ? t : S) : (Number(t) || S);
+    const ct = tn < S ? S : tn > E ? E : tn;
+    const rIdx = Math.round((ct - S) * invStep);
+    const idx = rIdx < 0 ? 0 : rIdx > maxBin ? maxBin : rIdx;
     return {
       minute: Math.round(ct),
       load: loadAt(ct),
@@ -708,7 +774,11 @@ export function buildSpiralWorkloadProfile({
     };
   };
 
-  return { S, E, step: safeStep, raw: [...raw], dayPeak: scalePeak, scalePeak, loadAt, heightForLoad, heightAt, describeAt };
+  const describeAt = (t) => describeAtFast(t);
+
+  const profileObj = { S, E, step: safeStep, raw: [...raw], dayPeak: scalePeak, scalePeak, loadAt, heightForLoad, heightAt, describeAt };
+  PROJ_FAST.workloadMeta.set(profileObj, { heightAtFast, describeAtFast });
+  return profileObj;
 }
 
 /**
@@ -733,6 +803,7 @@ export function buildSpiral25dStack(rawSegs = [], { geom = null, workload = null
   }
   if (!entries.length) return empty;
   const { byIdx } = partitionStackedRuns(entries);
+  const wlFast = PROJ_FAST.workloadMeta.get(workload);
 
   return {
     runsFor: (idx) => {
@@ -742,10 +813,19 @@ export function buildSpiral25dStack(rawSegs = [], { geom = null, workload = null
     topAt: (idx, t) => {
       const ent = byIdx.get(idx);
       if (!ent || !ent.subRuns.length) return 0;
+      const runs = ent.subRuns;
       const ct = Math.max(ent.sa, Math.min(ent.actB, Number(t) || ent.sa));
-      const run = ent.subRuns.find((sr) => ct >= sr.u0 - 1e-4 && ct <= sr.u1 + 1e-4) || ent.subRuns[ent.subRuns.length - 1];
-      const h = workload.heightAt(ct, { maxZ });
-      return h * run.fracAt(ct).fracTop;
+      let lo = 0, hi = runs.length - 1;
+      let run = runs[hi];
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const sr = runs[mid];
+        if (ct < sr.u0 - 1e-4) hi = mid - 1;
+        else if (ct > sr.u1 + 1e-4) lo = mid + 1;
+        else { run = sr; break; }
+      }
+      const h = wlFast ? wlFast.heightAtFast(ct, maxZ) : workload.heightAt(ct, { maxZ });
+      return h * (run.fracTop !== undefined ? run.fracTop : run.fracAt(ct).fracTop);
     },
   };
 }

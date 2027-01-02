@@ -1970,8 +1970,42 @@ function walkJsFiles(dir) {
     assert.equal(pathUtils.stripOuterQuotes('  "\'nested/path\'"  '), "nested/path");
     assert.equal(projection25d.clamp(12, 0, 10), 10);
     assert.equal(projection25d.fmtPt(1, 2.345), "1.00 2.35");
+    assert.equal(projection25d.fmtPt(-0, -0.001), "0.00 0.00");
+    assert.equal(projection25d.fmtPt(-12.345, 25000000.126), "-12.35 25000000.13");
     assert.equal(projection25d.fmtLine(0, 0, 1, 2), "M 0.00 0.00 L 1.00 2.00");
     assert.equal(projection25d.fmtPoly(0, 0, 1, 0, 1, 1, 0, 1), "M 0.00 0.00 L 1.00 0.00 L 1.00 1.00 L 0.00 1.00 Z");
+    {
+      const g24 = spiralMath.spiralGeometry(0, 1440, { R0: 141, R1: 41 });
+      const arcD = g24.arc(0, 1440, 0);
+      assert.ok(arcD && !/NaN|Infinity/.test(arcD), "phasor arc returns finite SVG path across 24h");
+      const firstPt = arcD.match(/^M\s+([-\d.]+)\s+([-\d.]+)/);
+      const [fx0, fy0] = g24.pt(0, 0);
+      assert.ok(firstPt && Math.hypot(Number(firstPt[1]) - fx0, Number(firstPt[2]) - fy0) < 0.02, "phasor arc starts accurately");
+      assert.equal(Object.isFrozen(projection25d.PROJ_FAST), true, "PROJ_FAST must stay frozen");
+      const zwjTrunc = spiralMath.truncateSpiralText("ab\u200dc", 3, (s) => s.length);
+      assert.equal(zwjTrunc, "a…", "truncateSpiralText must route ZWJ chars through Intl.Segmenter without splitting clusters");
+      assert.equal(spiralMath.truncateSpiralText("a\u200d\u200db", 3, (s) => s.length), "…", "truncateSpiralText must keep consecutive ZWJ chars atomic");
+      const mixedStack = projection25d.partitionStackedRuns([
+        { idx: 0, sa: 600, actB: 660, item: { clock: { humanSegs: [[600, 630]] } } },
+        { idx: 1, sa: 600, actB: 660, item: { prio: true } },
+      ]);
+      const r0 = mixedStack.byIdx.get(0).subRuns[0];
+      const r1 = mixedStack.byIdx.get(1).subRuns[0];
+      assert.ok(Math.abs(r0.fracAt(615).fracTop - (1.0 / 2.2)) < 1e-6, "mixed stack uses humanSegs weight inside human window");
+      assert.ok(Math.abs(r0.fracAt(645).fracTop - (0.45 / 1.65)) < 1e-6, "mixed stack drops to non-human weight outside human window");
+      assert.ok(Math.abs(r0.fracAt(615).fracTop - r1.fracAt(615).fracBot) < 1e-6, "mixed stack slices tile seamlessly");
+      const abutLayout = spiral2d.buildSpiral2dLayout({
+        rawSegs: [
+          { a: 600, b: 630, cls: "naut-task", item: { kind: "task", state: "open", label: "A" } },
+          { a: 630, b: 660, cls: "naut-task", item: { kind: "task", state: "open", label: "B" } },
+        ],
+        geom: g24,
+        dialS: 480,
+        dialE: 1440,
+      });
+      assert.equal(abutLayout.bySegIdx[0].concurrencyMax, 1, "same-timestamp end/start must not falsely overlap");
+      assert.equal(abutLayout.bySegIdx[1].concurrencyMax, 1, "same-timestamp start/end must stay on main band");
+    }
     {
       const edgeCfg = { ...constants.createDefaults(), dayCutoff: 0 };
       const edgeItems = journal.parseJournal([

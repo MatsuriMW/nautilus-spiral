@@ -1,6 +1,10 @@
 import { t } from "../i18n/index.js";
 import { isMainItem } from "./journal.js";
+import { PROJ_FAST } from "./projection-25d.js";
 import { clockRange, dur, unionMin } from "./time.js";
+
+const _rInX = new Float64Array(128);
+const _rInY = new Float64Array(128);
 
 const SPIRAL_2D_R0 = 138;
 const SPIRAL_2D_R1_GOLDEN = 46;
@@ -240,20 +244,57 @@ function buildSpiral2dRibbonPath(geom, a, b, drIn, drOut, { gapPx = 0.55, minArc
   }
   if (!(sb > sa)) return null;
 
-  const n = Math.max(2, Math.min(96, Math.ceil((sb - sa) / 2.5)));
-  const outPts = new Array(n + 1);
-  const inPts = new Array(n + 1);
-  for (let i = 0; i <= n; i++) {
-    const tMin = sa + ((sb - sa) * i) / n;
-    outPts[i] = geom.pt(tMin, drOut);
-    inPts[i] = geom.pt(tMin, drIn);
+  const n = Math.max(2, Math.min(96, Math.ceil((sb - sa) / 4)));
+  const fmt2 = PROJ_FAST.fmt2;
+  const gm = PROJ_FAST.geomMeta.get(geom);
+  if (gm) {
+    const dt = (sb - sa) / n;
+    const a0 = (sa % 720) * gm.angK - gm.halfPi;
+    let cosA = Math.cos(a0);
+    let sinA = Math.sin(a0);
+    const dAng = dt * gm.angK;
+    const cosD = Math.cos(dAng);
+    const sinD = Math.sin(dAng);
+    const c = gm.c;
+    const rClampStart = sa < gm.S ? gm.S : sa > gm.E ? gm.E : sa;
+    let r = gm.R0 - gm.invSpan * (rClampStart - gm.S);
+    const rStep = -gm.invSpan * dt;
+    let ro = r + drOut;
+    let ri = r + drIn;
+    let d = "M " + fmt2(c + ro * cosA) + " " + fmt2(c + ro * sinA);
+    _rInX[0] = c + ri * cosA;
+    _rInY[0] = c + ri * sinA;
+    for (let i = 1; i <= n; i++) {
+      const nCos = cosA * cosD - sinA * sinD;
+      sinA = sinA * cosD + cosA * sinD;
+      cosA = nCos;
+      r += rStep;
+      ro = r + drOut;
+      ri = r + drIn;
+      d += " L " + fmt2(c + ro * cosA) + " " + fmt2(c + ro * sinA);
+      _rInX[i] = c + ri * cosA;
+      _rInY[i] = c + ri * sinA;
+    }
+    for (let i = n; i >= 0; i--) {
+      d += " L " + fmt2(_rInX[i]) + " " + fmt2(_rInY[i]);
+    }
+    return d + " Z";
   }
-  let d = `M ${outPts[0][0].toFixed(2)} ${outPts[0][1].toFixed(2)}`;
+  const [ox0, oy0] = geom.pt(sa, drOut);
+  const [ix0, iy0] = geom.pt(sa, drIn);
+  let d = "M " + fmt2(ox0) + " " + fmt2(oy0);
+  _rInX[0] = ix0;
+  _rInY[0] = iy0;
   for (let i = 1; i <= n; i++) {
-    d += ` L ${outPts[i][0].toFixed(2)} ${outPts[i][1].toFixed(2)}`;
+    const tMin = sa + ((sb - sa) * i) / n;
+    const [ox, oy] = geom.pt(tMin, drOut);
+    const [ix, iy] = geom.pt(tMin, drIn);
+    d += " L " + fmt2(ox) + " " + fmt2(oy);
+    _rInX[i] = ix;
+    _rInY[i] = iy;
   }
   for (let i = n; i >= 0; i--) {
-    d += ` L ${inPts[i][0].toFixed(2)} ${inPts[i][1].toFixed(2)}`;
+    d += " L " + fmt2(_rInX[i]) + " " + fmt2(_rInY[i]);
   }
   return d + " Z";
 }
@@ -300,7 +341,6 @@ export function buildSpiral2dLayout({ rawSegs = [], geom, dialS, dialE, aiLaneCo
     seg: s,
   }));
 
-  const streamSet = new Set();
   const mainIdxs = [];
   const streamIdxs = [];
 
@@ -327,22 +367,12 @@ export function buildSpiral2dLayout({ rawSegs = [], geom, dialS, dialE, aiLaneCo
       }
     }
     if (eligible && hasOtherOverlap) {
-      streamSet.add(i);
       streamIdxs.push(i);
     } else {
       mainIdxs.push(i);
     }
   }
 
-  const pts = new Set();
-  for (const idx of mainIdxs) {
-    const { sa, sb } = clipped[idx];
-    if (sb > sa) {
-      pts.add(sa);
-      pts.add(sb);
-    }
-  }
-  const sortedPts = [...pts].sort((x, y) => x - y);
   const ranks = rawSegs.map((seg, idx) => rank2dSegment(seg, idx));
 
   /** @type {Array<Array<{ kind: "main" | "contour", level: number, start: number, end: number }>>} */
@@ -350,31 +380,62 @@ export function buildSpiral2dLayout({ rawSegs = [], geom, dialS, dialE, aiLaneCo
   const concMaxByIdx = new Uint16Array(n);
   let maxContourLevel = 0;
 
-  for (let p = 0; p < sortedPts.length - 1; p++) {
-    const u = sortedPts[p];
-    const v = sortedPts[p + 1];
-    if (!(v > u + 1e-6)) continue;
-    const mid = (u + v) / 2;
-    const active = [];
-    for (const idx of mainIdxs) {
+  if (mainIdxs.length) {
+    const mainSorted = [...mainIdxs].sort((ia, ib) => compareRankDesc(ranks[ia], ranks[ib]));
+    const events = [];
+    for (let order = 0; order < mainSorted.length; order++) {
+      const idx = mainSorted[order];
       const { sa, sb } = clipped[idx];
-      if (sa <= mid && sb >= mid) active.push(idx);
+      if (sb > sa) {
+        events.push({ t: sa, type: 1, order });
+        events.push({ t: sb, type: -1, order });
+      }
     }
-    if (!active.length) continue;
-    active.sort((ia, ib) => compareRankDesc(ranks[ia], ranks[ib]));
-    const count = active.length;
-    for (let pos = 0; pos < count; pos++) {
-      const idx = active[pos];
-      if (count > concMaxByIdx[idx]) concMaxByIdx[idx] = count;
-      const kind = pos === 0 ? "main" : "contour";
-      const level = pos === 0 ? 0 : Math.min(4, pos);
-      if (level > maxContourLevel) maxContourLevel = level;
-      const arr = rawSlicesByIdx[idx];
-      const prev = arr[arr.length - 1];
-      if (prev && prev.kind === kind && prev.level === level && Math.abs(u - prev.end) <= 1e-3) {
-        prev.end = v;
-      } else {
-        arr.push({ kind, level, start: u, end: v });
+    events.sort((a, b) => (a.t - b.t) || (a.type - b.type));
+    /** @type {number[]} */
+    const activeOrders = [];
+    let ei = 0;
+    const eLen = events.length;
+    while (ei < eLen) {
+      const u = events[ei].t;
+      while (ei < eLen && events[ei].t === u) {
+        const ev = events[ei++];
+        const ord = ev.order;
+        if (ev.type === 1) {
+          let lo = 0, hi = activeOrders.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (activeOrders[mid] < ord) lo = mid + 1;
+            else hi = mid;
+          }
+          activeOrders.splice(lo, 0, ord);
+        } else {
+          let lo = 0, hi = activeOrders.length - 1;
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            if (activeOrders[mid] === ord) { activeOrders.splice(mid, 1); break; }
+            if (activeOrders[mid] < ord) lo = mid + 1;
+            else hi = mid - 1;
+          }
+        }
+      }
+      if (ei >= eLen) break;
+      const v = events[ei].t;
+      const count = activeOrders.length;
+      if (!count || !(v > u + 1e-6)) continue;
+      for (let pos = 0; pos < count; pos++) {
+        const idx = mainSorted[activeOrders[pos]];
+        if (count > concMaxByIdx[idx]) concMaxByIdx[idx] = count;
+        const kind = pos === 0 ? "main" : "contour";
+        const level = pos === 0 ? 0 : (pos < 4 ? pos : 4);
+        if (level > maxContourLevel) maxContourLevel = level;
+        const arr = rawSlicesByIdx[idx];
+        const prev = arr[arr.length - 1];
+        if (prev && prev.kind === kind && prev.level === level && Math.abs(u - prev.end) <= 1e-3) {
+          prev.end = v;
+        } else {
+          arr.push({ kind, level, start: u, end: v });
+        }
       }
     }
   }
