@@ -389,6 +389,8 @@ export { inJournalDir };
 
 const SLEEP_EVENT_LABEL = /^(?:[😴🛏🛌]\uFE0F?\s*)?(?:睡觉|睡眠|sleep)(?:$|\s*[（(：:])/iu;
 const AD_RECORD_RE = /<!--\s*ad-(?:turn|summary(?:-pending)?|cont|btw|child(?:-group|-detail)?):[^>]*-->/i;
+const ANCHORED_RANGE_RE = new RegExp("^" + RANGE_RE.source);
+const ANCHORED_SINGLE_RE = new RegExp("^" + SINGLE_RE.source);
 
 const isAbsorbableSubstep = (child, strictTopLevel, ownMeta = null) => {
   if (!child || child.kind !== "task" || child.auto) return false;
@@ -614,11 +616,11 @@ export function parseJournal(content, cfg) {
       const ts = stripLinkUrls(s.replace(/^(?:🤖\s*|\[#[ABC]\]\s*)+/i, ""));
       const erHead = parseEnglishRange(ts);
       const ler = erHead && ts.startsWith(erHead.raw) ? erHead : null;
-      const lrRaw = !ler && new RegExp("^" + RANGE_RE.source).exec(ts);
+      const lrRaw = !ler && ANCHORED_RANGE_RE.exec(ts);
       const lr = lrRaw ? parseRangeMatch(lrRaw) : null;
       const esHead = !ler && !lr ? parseEnglishSingle(ts) : null;
       const les = esHead && ts.startsWith(esHead.raw) ? esHead : null;
-      const lsRaw = !ler && !lr && !les && new RegExp("^" + SINGLE_RE.source).exec(ts);
+      const lsRaw = !ler && !lr && !les && ANCHORED_SINGLE_RE.exec(ts);
       const ls = lsRaw ? parseSingleMatch(lsRaw) : null;
       const range = ler || lr;
       if (state === "done" && range) {

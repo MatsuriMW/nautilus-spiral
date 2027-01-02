@@ -504,11 +504,14 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
     const iy = new Float64Array(nPts);
     const zBot = new Float64Array(nPts);
     const zTop = new Float64Array(nPts);
+    const rOut = rArc + wArc;
+    const rIn = rArc - wArc;
     for (let i = 0; i < nPts; i++) {
-      const [oxv, oyv] = dial3dPolarXY(rArc + wArc, mins[i]);
-      const [ixv, iyv] = dial3dPolarXY(rArc - wArc, mins[i]);
-      ox[i] = oxv; oy[i] = oyv;
-      ix[i] = ixv; iy[i] = iyv;
+      const a = angle24(mins[i]);
+      const cosA = Math.cos(a);
+      const sinA = Math.sin(a);
+      ox[i] = rOut * cosA; oy[i] = rOut * sinA;
+      ix[i] = rIn * cosA; iy[i] = rIn * sinA;
       const { zH, zT } = heightPartsAt(unitIdx, mins[i]);
       zBot[i] = extra.layer === "aiStack" ? zH : 0;
       zTop[i] = extra.layer === "human" ? zH : zT;
@@ -557,13 +560,16 @@ export function buildOverviewReliefMesh(units = [], opts = {}) {
     const outY = new Float64Array(nPts);
     const inX = new Float64Array(nPts);
     const inY = new Float64Array(nPts);
+    const rOut = rArc + wArc;
+    const rIn = rArc - wArc;
     for (let i = 0; i < nPts; i++) {
-      const [oxv, oyv] = dial3dPolarXY(rArc + wArc, mins[i]);
-      const [ixv, iyv] = dial3dPolarXY(rArc - wArc, mins[i]);
-      outX[i] = oxv;
-      outY[i] = oyv;
-      inX[i] = ixv;
-      inY[i] = iyv;
+      const a = angle24(mins[i]);
+      const cosA = Math.cos(a);
+      const sinA = Math.sin(a);
+      outX[i] = rOut * cosA;
+      outY[i] = rOut * sinA;
+      inX[i] = rIn * cosA;
+      inY[i] = rIn * sinA;
     }
     const [mx, my] = dial3dPolarXY(rArc, mins[Math.floor(nPts / 2)]);
     flatRibbons.push({
