@@ -1970,8 +1970,18 @@ function walkJsFiles(dir) {
     assert.equal(pathUtils.stripOuterQuotes('  "\'nested/path\'"  '), "nested/path");
     assert.equal(projection25d.clamp(12, 0, 10), 10);
     assert.equal(projection25d.fmtPt(1, 2.345), "1.00 2.35");
+    assert.equal(projection25d.fmtPt(-0, -0.001), "0.00 0.00");
+    assert.equal(projection25d.fmtPt(-12.345, 25000000.126), "-12.35 25000000.13");
     assert.equal(projection25d.fmtLine(0, 0, 1, 2), "M 0.00 0.00 L 1.00 2.00");
     assert.equal(projection25d.fmtPoly(0, 0, 1, 0, 1, 1, 0, 1), "M 0.00 0.00 L 1.00 0.00 L 1.00 1.00 L 0.00 1.00 Z");
+    {
+      const g24 = spiralMath.spiralGeometry(0, 1440, { R0: 141, R1: 41 });
+      const arcD = g24.arc(0, 1440, 0);
+      assert.ok(arcD && !/NaN|Infinity/.test(arcD), "phasor arc returns finite SVG path across 24h");
+      const firstPt = arcD.match(/^M\s+([-\d.]+)\s+([-\d.]+)/);
+      const [fx0, fy0] = g24.pt(0, 0);
+      assert.ok(firstPt && Math.hypot(Number(firstPt[1]) - fx0, Number(firstPt[2]) - fy0) < 0.02, "phasor arc starts accurately");
+    }
     {
       const edgeCfg = { ...constants.createDefaults(), dayCutoff: 0 };
       const edgeItems = journal.parseJournal([

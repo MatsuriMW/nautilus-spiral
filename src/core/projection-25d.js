@@ -1,10 +1,37 @@
 const TWO_PI = Math.PI * 2;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-export const fmtPt = (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+const FRAC2 = Array.from({ length: 100 }, (_, i) => (i < 10 ? ".0" : ".") + i);
+
+function fmt2(v) {
+  if (v >= 0) {
+    if (v < 2e7) {
+      const n = (v * 100 + 0.500000000001) | 0;
+      const intPart = (n / 100) | 0;
+      return intPart + FRAC2[n - intPart * 100];
+    }
+    return v.toFixed(2);
+  }
+  if (v > -2e7) {
+    const n = (-v * 100 + 0.500000000001) | 0;
+    if (n === 0) return "0.00";
+    const intPart = (n / 100) | 0;
+    return "-" + intPart + FRAC2[n - intPart * 100];
+  }
+  return v.toFixed(2);
+}
+
+/** @type {{ fmt2: (v: number) => string, geomMeta: WeakMap<object, any>, workloadMeta: WeakMap<object, any> }} */
+export const PROJ_FAST = {
+  fmt2,
+  geomMeta: new WeakMap(),
+  workloadMeta: new WeakMap(),
+};
+
+export const fmtPt = (x, y) => fmt2(x) + " " + fmt2(y);
 export const fmtPoly = (x0, y0, x1, y1, x2, y2, x3, y3) =>
-  `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)} L ${fmtPt(x2, y2)} L ${fmtPt(x3, y3)} Z`;
-export const fmtLine = (x0, y0, x1, y1) => `M ${fmtPt(x0, y0)} L ${fmtPt(x1, y1)}`;
+  "M " + fmt2(x0) + " " + fmt2(y0) + " L " + fmt2(x1) + " " + fmt2(y1) + " L " + fmt2(x2) + " " + fmt2(y2) + " L " + fmt2(x3) + " " + fmt2(y3) + " Z";
+export const fmtLine = (x0, y0, x1, y1) => "M " + fmt2(x0) + " " + fmt2(y0) + " L " + fmt2(x1) + " " + fmt2(y1);
 
 /**
  * Sample a circle of radius `r` centered at `(0, 0)` starting at 12 o'clock (`-pi/2`) clockwise.
@@ -115,7 +142,7 @@ export function isPointInConvexHull(x, y, hull = [], pad = 6) {
     const b = hull[(i + 1) % hull.length];
     const ex = b.x - a.x;
     const ey = b.y - a.y;
-    const len = Math.hypot(ex, ey);
+    const len = Math.sqrt(ex * ex + ey * ey);
     if (len < 1e-6) continue;
     const dist = (ex * (y - a.y) - ey * (x - a.x)) / len;
     if (dist < -p) return false;
@@ -370,46 +397,150 @@ export function partitionStackedRuns(rawEntries = []) {
     || (x.idx - y.idx));
   const validOrdered = ordered.filter((e) => e.actB > e.sa + ENTRY_EPS);
 
-  const rawKnots = [];
-  for (const e of validOrdered) rawKnots.push(e.sa, e.actB);
-  rawKnots.sort((a, b) => a - b);
-  const allKnots = [];
-  for (const kn of rawKnots) {
-    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > KNOT_EPS) allKnots.push(kn);
+  const nValid = validOrdered.length;
+  if (!nValid) {
+    for (const entry of ordered) byIdx.set(entry.idx, entry);
+    return { byIdx, ordered };
   }
 
+  const rawKnots = new Float64Array(nValid * 2);
+  for (let i = 0; i < nValid; i++) {
+    rawKnots[i * 2] = validOrdered[i].sa;
+    rawKnots[i * 2 + 1] = validOrdered[i].actB;
+  }
+  rawKnots.sort();
+  const allKnots = [];
+  for (let i = 0; i < rawKnots.length; i++) {
+    const kn = rawKnots[i];
+    if (!allKnots.length || kn - allKnots[allKnots.length - 1] > KNOT_EPS) allKnots.push(kn);
+  }
+  const nKnots = allKnots.length;
+  const findKnot = (val) => {
+    let lo = 0;
+    let hi = nKnots - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (allKnots[mid] <= val + KNOT_EPS) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  };
+
+  /** @type {number[][]} */
+  const startsAt = Array.from({ length: nKnots }, () => []);
+  /** @type {number[][]} */
+  const endsAt = Array.from({ length: nKnots }, () => []);
+  const entryHasHuman = new Uint8Array(nValid);
+  const entryStaticW = new Float64Array(nValid);
+  const entryStartKnot = new Int32Array(nValid);
+  const entryEndKnot = new Int32Array(nValid);
+  const rankSums = new Float64Array(nValid);
+
+  for (let i = 0; i < nValid; i++) {
+    const e = validOrdered[i];
+    const hasHuman = Array.isArray(e.item?.clock?.humanSegs) && e.item.clock.humanSegs.length > 0;
+    entryHasHuman[i] = hasHuman ? 1 : 0;
+    entryStaticW[i] = hasHuman ? 0 : stackSegWeightAt(e.item, 0);
+    const si = findKnot(e.sa);
+    const ei = findKnot(e.actB);
+    entryStartKnot[i] = si;
+    entryEndKnot[i] = ei;
+    if (ei > si) {
+      startsAt[si].push(i);
+      endsAt[ei].push(i);
+    }
+  }
+
+  const isActive = new Uint8Array(nValid);
+  /** @type {number[]} */
+  let activeIdx = [];
+  let activeDirty = false;
+  let activeHasHuman = false;
+  let activeTotalW = 0;
+
+  for (let k = 0; k < nKnots - 1; k++) {
+    const st = startsAt[k];
+    const en = endsAt[k];
+    if (st.length) {
+      for (let i = 0; i < st.length; i++) isActive[st[i]] = 1;
+      activeDirty = true;
+    }
+    if (en.length) {
+      for (let i = 0; i < en.length; i++) isActive[en[i]] = 0;
+      activeDirty = true;
+    }
+    if (activeDirty) {
+      activeIdx = [];
+      activeHasHuman = false;
+      activeTotalW = 0;
+      for (let i = 0; i < nValid; i++) {
+        if (!isActive[i]) continue;
+        activeIdx.push(i);
+        if (entryHasHuman[i]) activeHasHuman = true;
+        else activeTotalW += entryStaticW[i];
+      }
+      activeDirty = false;
+    }
+    const u0 = allKnots[k];
+    const u1 = allKnots[k + 1];
+    const cnt = activeIdx.length;
+    if (!cnt || !(u1 > u0 + KNOT_EPS)) continue;
+
+    if (!activeHasHuman) {
+      let beforeW = 0;
+      for (let j = 0; j < cnt; j++) {
+        const vi = activeIdx[j];
+        const entry = validOrdered[vi];
+        const ownW = entryStaticW[vi];
+        const fracBot = activeTotalW > 0 ? (cnt <= 1 ? 0 : beforeW / activeTotalW) : 0;
+        const fracTop = activeTotalW > 0 ? (cnt <= 1 ? 1 : (beforeW + ownW) / activeTotalW) : 1;
+        beforeW += ownW;
+        const constFrac = { fracBot, fracTop };
+        const runU0 = entryStartKnot[vi] === k ? entry.sa : u0;
+        const runU1 = entryEndKnot[vi] === k + 1 ? entry.actB : u1;
+        entry.subRuns.push({
+          u0: runU0,
+          u1: runU1,
+          fracBot,
+          fracTop,
+          fracAt: () => constFrac,
+          stackRank: j,
+          stackCount: cnt,
+        });
+        rankSums[vi] += j;
+      }
+    } else {
+      const activeEntries = activeIdx.map((vi) => validOrdered[vi]);
+      for (let j = 0; j < cnt; j++) {
+        const vi = activeIdx[j];
+        const entry = activeEntries[j];
+        const stackRank = j;
+        const fracAt = (t) => {
+          if (cnt <= 1) return { fracBot: 0, fracTop: 1 };
+          let totalW = 0, beforeW = 0, ownW = 0;
+          for (let q = 0; q < cnt; q++) {
+            const w = stackSegWeightAt(activeEntries[q].item, t);
+            if (q < stackRank) beforeW += w;
+            else if (q === stackRank) ownW = w;
+            totalW += w;
+          }
+          if (!(totalW > 0)) return { fracBot: 0, fracTop: 1 };
+          return { fracBot: beforeW / totalW, fracTop: (beforeW + ownW) / totalW };
+        };
+        const runU0 = entryStartKnot[vi] === k ? entry.sa : u0;
+        const runU1 = entryEndKnot[vi] === k + 1 ? entry.actB : u1;
+        entry.subRuns.push({ u0: runU0, u1: runU1, fracAt, stackRank, stackCount: cnt });
+        rankSums[vi] += j;
+      }
+    }
+  }
+
+  for (let i = 0; i < nValid; i++) {
+    const entry = validOrdered[i];
+    entry.avgRank = entry.subRuns.length ? rankSums[i] / entry.subRuns.length : 0;
+  }
   for (const entry of ordered) {
     byIdx.set(entry.idx, entry);
-    if (!(entry.actB > entry.sa + ENTRY_EPS)) continue;
-    const breaks = [entry.sa];
-    for (const kn of allKnots) {
-      if (kn > entry.sa + KNOT_EPS && kn < entry.actB - KNOT_EPS) breaks.push(kn);
-    }
-    breaks.push(entry.actB);
-    let rankSum = 0;
-    for (let r = 0; r < breaks.length - 1; r++) {
-      const u0 = breaks[r], u1 = breaks[r + 1];
-      if (!(u1 > u0 + KNOT_EPS)) continue;
-      const uMid = (u0 + u1) / 2;
-      const active = validOrdered.filter((e) => e.sa <= uMid && uMid <= e.actB);
-      const stackRank = Math.max(0, active.indexOf(entry));
-      const stackCount = Math.max(1, active.length);
-      rankSum += stackRank;
-      const fracAt = (t) => {
-        if (active.length <= 1) return { fracBot: 0, fracTop: 1 };
-        let totalW = 0, beforeW = 0, ownW = 0;
-        for (let j = 0; j < active.length; j++) {
-          const w = stackSegWeightAt(active[j].item, t);
-          if (j < stackRank) beforeW += w;
-          else if (j === stackRank) ownW = w;
-          totalW += w;
-        }
-        if (!(totalW > 0)) return { fracBot: 0, fracTop: 1 };
-        return { fracBot: beforeW / totalW, fracTop: (beforeW + ownW) / totalW };
-      };
-      entry.subRuns.push({ u0, u1, fracAt, stackRank, stackCount });
-    }
-    entry.avgRank = entry.subRuns.length ? rankSum / entry.subRuns.length : 0;
   }
   return { byIdx, ordered };
 }
@@ -435,7 +566,7 @@ export function computeSliceLightK(ogx0, ogy0, ogx1, ogy1, igx0, igy0, igx1, igy
   const imy = (igy0 + igy1) * 0.5;
   const nx = frontOuter ? (omx - imx) : (imx - omx);
   const ny = frontOuter ? (omy - imy) : (imy - omy);
-  const len = Math.hypot(nx, ny);
+  const len = Math.sqrt(nx * nx + ny * ny);
   if (!(len > 1e-4)) return 0;
   return clamp((nx * -0.82 + ny * -0.57) / len, -1, 1);
 }
