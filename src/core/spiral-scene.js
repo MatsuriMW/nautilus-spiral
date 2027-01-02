@@ -38,11 +38,13 @@ import {
   packSpiral2dAiLanes,
   resolveSpiral2dDialWindow,
 } from "./spiral-2d.js";
+import { PROJ_FAST } from "./projection-25d.js";
 import {
   buildMesh25d,
   buildSpiral25dSliceSkeleton,
   projectHull25dPoints,
   projectMesh25d,
+  projectRawPolylineToPath,
   projectSpiral25dSlices,
   sampleRawHull25d,
   sampleRawSpiralPolyline,
@@ -260,27 +262,30 @@ export function buildSpiralScene({
   const maxZ25d = angle25d === "high" ? SPIRAL_25D_MAX_Z_HIGH : SPIRAL_25D_MAX_Z;
   const activeCam25d = depth25d ? clampSpiral25dCam(cam25d || { yaw: 0, zoom: 1 }) : { yaw: 0, zoom: 1 };
   const makeCamGeom = (cam) => {
-    const yaw = cam.yaw || 0;
-    const zoom = cam.zoom || 1;
+    const yaw = cam.yaw || 0, zoom = cam.zoom || 1, cosY = Math.cos(yaw), sinY = Math.sin(yaw), isId = !yaw, c0 = rawGeom.c;
     const projPt = (t, dr = 0, z = 0) => {
       const [rx, ry] = rawGeom.pt(t, dr);
-      return projectSpiral25d(rx, ry, z, { c: rawGeom.c, pitch: pitch25d, yaw, zoom: 1 });
+      if (isId) return [rx, c0 + (ry - c0) * pitch25d - z];
+      const dx = rx - c0, dy = ry - c0;
+      return [c0 + dx * cosY - dy * sinY, c0 + (dx * sinY + dy * cosY) * pitch25d - z];
     };
     const projArc = (a, b, dr = 0, z = 0) => {
-      const sa = Math.max(a, S);
-      const sb = Math.min(b, E);
+      if (z === 0) return projectRawPolylineToPath(sampleRawSpiralPolyline(rawGeom, S, E, a, b, dr), { c: c0, pitch: pitch25d, cosY, sinY, zoom: 1 });
+      const sa = Math.max(a, S), sb = Math.min(b, E);
       if (sb <= sa) return null;
-      const n = Math.max(1, Math.ceil((sb - sa) / 2));
-      let d = "";
-      for (let i = 0; i <= n; i++) {
-        d += (i ? " L " : "M ") + projPt(sa + (sb - sa) * i / n, dr, z).map((v) => v.toFixed(2)).join(" ");
-      }
+      const n = Math.max(1, Math.ceil((sb - sa) / 2)), fmt2 = PROJ_FAST.fmt2;
+      let p = projPt(sa, dr, z), d = "M " + fmt2(p[0]) + " " + fmt2(p[1]);
+      for (let i = 1; i <= n; i++) { p = projPt(sa + (sb - sa) * i / n, dr, z); d += " L " + fmt2(p[0]) + " " + fmt2(p[1]); }
       return d;
     };
     return { ...rawGeom, pt: projPt, arc: projArc, rawPt: rawGeom.pt, depth25d: true, pitch: pitch25d, cam25d: { yaw, zoom } };
   };
   const geom = depth25d ? makeCamGeom(activeCam25d) : rawGeom;
   const { size, c, ang, rad, pt, arc } = geom;
+  const round2 = (v) => Math.round(v * 100) / 100;
+  const camProj = depth25d
+    ? { c, pitch: pitch25d, cosY: Math.cos(activeCam25d.yaw || 0), sinY: Math.sin(activeCam25d.yaw || 0), zoom: 1 }
+    : null;
 
   const delayMs = (at) => {
     const spanStart = is2dDial ? dialS : S;
@@ -295,32 +300,19 @@ export function buildSpiralScene({
   const showLabels = !playing && !focusOnly && labelPolicy.show;
   const arcOrInBounds = (a, b) => (Math.min(b, E) > Math.max(a, S) ? "1" : null);
 
-  const tracks = focusOnly
-    ? { mainPath: null, offBeforePath: null, offAfterPath: null }
-    : is2dDial
-      ? {
-        mainPath: arc(Math.max(S1, dialS), Math.min(E1, dialE)),
-        offBeforePath: S1 > dialS ? arc(dialS, S1) : null,
-        offAfterPath: E1 < dialE ? arc(E1, dialE) : null,
-        trackWidth: metrics2d.trackW,
-        overflowBefore: null,
-        overflowAfter: null,
-      }
-      : {
-        mainPath: arc(S1, E1),
-        offBeforePath: S1 > S ? arc(S, S1) : null,
-        offAfterPath: E1 < E ? arc(E1, E) : null,
-      };
-
-  const computeGapsAndSlots = (curPlan, simNow, precomputedGaps = null, arcFn = arc) => {
+  const rawTracks = depth25d && !focusOnly ? { main: sampleRawSpiralPolyline(rawGeom, S, E, S1, E1), offBefore: S1 > S ? sampleRawSpiralPolyline(rawGeom, S, E, S, S1) : null, offAfter: E1 < E ? sampleRawSpiralPolyline(rawGeom, S, E, E1, E) : null } : null;
+  const tracks = focusOnly ? { mainPath: null, offBeforePath: null, offAfterPath: null }
+    : is2dDial ? { mainPath: arc(Math.max(S1, dialS), Math.min(E1, dialE)), offBeforePath: S1 > dialS ? arc(dialS, S1) : null, offAfterPath: E1 < dialE ? arc(E1, dialE) : null, trackWidth: metrics2d.trackW, overflowBefore: null, overflowAfter: null }
+      : { mainPath: rawTracks ? projectRawPolylineToPath(rawTracks.main, camProj) : arc(S1, E1), offBeforePath: rawTracks ? projectRawPolylineToPath(rawTracks.offBefore, camProj) : (S1 > S ? arc(S, S1) : null), offAfterPath: rawTracks ? projectRawPolylineToPath(rawTracks.offAfter, camProj) : (E1 < E ? arc(E1, E) : null) };
+  const sampleArc = (a, b, dr, arcFn, outRaw) => {
+    if (outRaw) { const pts = sampleRawSpiralPolyline(rawGeom, S, E, a, b, dr); const d = projectRawPolylineToPath(pts, camProj); if (d) outRaw.push(pts); return d; }
+    return dr !== undefined ? arcFn(a, b, dr) : arcFn(a, b);
+  };
+  const computeGapsAndSlots = (curPlan, simNow, precomputedGaps = null, arcFn = arc, captureRaw = false) => {
     const upto = dayRel === 0 ? Math.min(Math.max(simNow, S1), E1) : dayRel < 0 ? E1 : S1;
     const gList = precomputedGaps ?? (cfg.showUnrecorded !== false ? pastGaps(S1, E1, upto, [
       ...items.filter((i) => i.kind === "event").map((e) => [e.start, e.end]),
-      ...items.filter((i) => isCountedDoneTask(i)).flatMap((tk) => (
-        playing
-          ? (tk._fullSegments || tk.segments || []).map(([a, b]) => [a, Math.min(b, simNow)]).filter(([a, b]) => b > a)
-          : (tk.segments || [])
-      )),
+      ...items.filter((i) => isCountedDoneTask(i)).flatMap((tk) => (playing ? (tk._fullSegments || tk.segments || []).map(([a, b]) => [a, Math.min(b, simNow)]).filter(([a, b]) => b > a) : (tk.segments || []))),
       ...curPlan.queue.flatMap((tk) => tk.segments.slice(0, tk.workedN)),
       ...curPlan.suspended.flatMap((tk) => tk.worked || []),
       ...orphans.flatMap((o) => o.segs || []),
@@ -328,27 +320,17 @@ export function buildSpiralScene({
       ...games.map(([a, b]) => [a, b]),
     ]) : []);
     const skipArcs = focusOnly && arcFn === arc;
-    const gapEls = [];
-    if (!skipArcs) {
-      for (const [a, b] of gList) {
-        const d = arcFn(a, b);
-        if (!d) continue;
-        gapEls.push({ start: a, end: b, d, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: t("spiral.not_recorded") });
-      }
+    const gapEls = [], slotEls = [], rawGapPts = captureRaw ? [] : null, rawSlotPts = captureRaw ? [] : null;
+    if (!skipArcs) for (const [a, b] of gList) { const d = sampleArc(a, b, 0, arcFn, rawGapPts); if (d) gapEls.push({ start: a, end: b, d, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: t("spiral.not_recorded") }); }
+    if (!skipArcs && dayRel >= 0) for (const [a, b] of curPlan.free || []) {
+      if (b - a < 1) continue;
+      const d = sampleArc(a, b, 0, arcFn, rawSlotPts); if (!d) continue;
+      const isNow = dayRel === 0 && a <= simNow && simNow < b;
+      slotEls.push({ start: a, end: b, d, isNow, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: isNow ? t("spiral.free_now") : t("spiral.free_slot") });
     }
-    const slotEls = [];
-    if (!skipArcs && dayRel >= 0) {
-      for (const [a, b] of curPlan.free || []) {
-        const d = b - a >= 1 ? arcFn(a, b) : null;
-        if (!d) continue;
-        const isNow = dayRel === 0 && a <= simNow && simNow < b;
-        slotEls.push({ start: a, end: b, d, isNow, hoverTime: `${clockRange(a, b)} · ${dur(b - a)}`, hoverText: isNow ? t("spiral.free_now") : t("spiral.free_slot") });
-      }
-    }
-    return { gaps: gapEls, slots: slotEls, rawGaps: gList };
+    return { gaps: gapEls, slots: slotEls, rawGaps: gList, rawGapPts, rawSlotPts };
   };
-
-  const initialGapsSlots = computeGapsAndSlots(plan, now);
+  const initialGapsSlots = computeGapsAndSlots(plan, now, null, arc, depth25d && !focusOnly);
 
   const buildInnerTracks = (m2d) => {
     const laneStep = m2d
@@ -374,71 +356,31 @@ export function buildSpiralScene({
         b: Math.max(b, a + 3),
         dr: -11.5 - laneStep * lane,
       })));
-    const builtAgentArcs = [];
+    const builtAgentArcs = [], rawAgentArcs = depth25d && !focusOnly ? [] : null;
     for (const { k, lane, a, rawB, b, dr } of aiEntries) {
-      const d = focusOnly ? arcOrInBounds(a, b) : arc(a, b, dr);
+      const d = focusOnly ? arcOrInBounds(a, b) : sampleArc(a, b, dr, arc, rawAgentArcs);
       if (!d) continue;
       const sessions = aiSegmentSessions(aiDay?.list || [], k, a, rawB);
-      const isLive = dayRel === 0
-        && !playing
-        && sessions.some((s) => sessionStateOf(s.sid) === "run")
-        && (rawB >= now - 15 || (a <= now && now <= b + 2));
+      const isLive = dayRel === 0 && !playing && sessions.some((s) => sessionStateOf(s.sid) === "run") && (rawB >= now - 15 || (a <= now && now <= b + 2));
       const headRaw = !focusOnly && isLive ? pt(Math.min(b, Math.max(a, now)), dr) : null;
       builtAgentArcs.push({
-        agentKey: k,
-        agentName: aiAgentName(k, agentCatalog),
-        agentColor: aiAgentColor(k, agentCatalog),
-        knownAgent: Boolean(AI_AGENTS[k]),
-        useAntigravityGradient: k === "antigravity",
-        lane,
-        start: a,
-        end: b,
-        rawEnd: rawB,
-        d: focusOnly ? null : d,
-        delayMs: delayMs(a),
-        sessions,
-        isLive,
-        headPt: headRaw ? { x: +headRaw[0].toFixed(2), y: +headRaw[1].toFixed(2) } : null,
+        agentKey: k, agentName: aiAgentName(k, agentCatalog), agentColor: aiAgentColor(k, agentCatalog),
+        knownAgent: Boolean(AI_AGENTS[k]), useAntigravityGradient: k === "antigravity",
+        lane, start: a, end: b, rawEnd: rawB, d: focusOnly ? null : d, delayMs: delayMs(a), sessions, isLive,
+        headPt: headRaw ? { x: round2(headRaw[0]), y: round2(headRaw[1]) } : null,
       });
     }
-
-    const builtAgentTrack = {
-      agents,
-      laneStep,
-      laneOffset,
-      ...(m2d ? { strokeWidth: m2d.aiW } : {}),
-      hasAntigravity: agents.some(([k]) => k === "antigravity"),
-      arcs: builtAgentArcs,
-    };
-
-    const builtGameTrack = [];
+    const builtAgentTrack = { agents, laneStep, laneOffset, ...(m2d ? { strokeWidth: m2d.aiW } : {}), hasAntigravity: agents.some(([k]) => k === "antigravity"), arcs: builtAgentArcs };
+    const builtGameTrack = [], rawGameTrack = depth25d && !focusOnly ? [] : null;
     if (!focusOnly) {
       const gmOff = m2d ? m2d.gameReviewOffset : laneOffset - 1.5;
       for (const [a, b, name] of games) {
-        const endMin = Math.max(b, a + 3);
-        const d = arc(a, endMin, gmOff);
-        if (!d) continue;
-        builtGameTrack.push({
-          start: a,
-          end: endMin,
-          rawEnd: b,
-          name,
-          d,
-          delayMs: delayMs(a),
-          hoverTime: `${clock(a)}–${clock(b)} · ${dur(b - a)}`,
-          hoverText: `🎮 ${name}`,
-        });
+        const endMin = Math.max(b, a + 3), d = sampleArc(a, endMin, gmOff, arc, rawGameTrack);
+        if (d) builtGameTrack.push({ start: a, end: endMin, rawEnd: b, name, d, delayMs: delayMs(a), hoverTime: `${clock(a)}–${clock(b)} · ${dur(b - a)}`, hoverText: `🎮 ${name}` });
       }
     }
-
-    const builtReviewTrack = getHooks().buildSpiralReviewTrack?.({
-      items,
-      arc: focusOnly ? arcOrInBounds : arc,
-      laneOffset,
-      delayMs,
-    }) || { items: [], arcs: [], totalCards: 0, rounds: 0 };
-
-    return { laneStep, laneOffset, agentTrack: builtAgentTrack, agentArcs: builtAgentArcs, gameTrack: builtGameTrack, reviewTrackData: builtReviewTrack };
+    const builtReviewTrack = getHooks().buildSpiralReviewTrack?.({ items, arc: focusOnly ? arcOrInBounds : arc, laneOffset, delayMs }) || { items: [], arcs: [], totalCards: 0, rounds: 0 };
+    return { laneStep, laneOffset, agentTrack: builtAgentTrack, agentArcs: builtAgentArcs, rawAgentArcs, gameTrack: builtGameTrack, rawGameTrack, reviewTrackData: builtReviewTrack };
   };
 
   let innerTracks = is2dDial ? null : buildInnerTracks(null);
@@ -527,9 +469,11 @@ export function buildSpiralScene({
     const segments = [];
     const segSeeds = captureSeeds && !focusOnly ? [] : null;
     const labelSegsByItem = new Map();
+    const labelMetaByItem = showLabels ? new Map() : null;
     const rawSegs = [];
     const foldedBeforeSegs = [];
     const foldedAfterSegs = [];
+    const skipEagerD0 = depth25d && !focusOnly;
     forEachSpiralSegment(items, curPlan, orphans, {
       hideDone: cfg.hideDoneOnSpiral,
       playing,
@@ -546,7 +490,7 @@ export function buildSpiralScene({
           return;
         }
       }
-      const d0 = spiralSegmentPath(a, b, 0, rad, fArc);
+      const d0 = skipEagerD0 ? (Math.min(b, E) > Math.max(a, S) ? "1" : null) : spiralSegmentPath(a, b, 0, rad, fArc);
       if (!d0) return;
       const isUnworkedFuture = isUnworkedFutureSeg(item, { isWorked: cls.includes("naut-worked"), start: a, dayRel, now: simNow });
       const extruded = depth25d && !item.game && !isUnworkedFuture;
@@ -572,13 +516,26 @@ export function buildSpiralScene({
     const stack25d = depth25d && !focusOnly ? buildSpiral25dStack(rawSegs, { geom: rawGeom, workload, maxZ: maxZ25d }) : null;
     rawSegs.forEach(({ a, b, cls, item, d0, extruded, activeEnd }, segIdx) => {
       const l2d = layout2d ? layout2d.bySegIdx[segIdx] : null;
-      const laneOff = depth25d
-        ? (extruded ? 0 : (SPIRAL_LANES[item.lane] ?? 0))
-        : 0;
-      const d = focusOnly ? null : (laneOff ? spiralSegmentPath(a, b, laneOff, rad, fArc) : d0);
-      if (!focusOnly && !d) return;
+      const laneOff = depth25d ? (extruded ? 0 : (SPIRAL_LANES[item.lane] ?? 0)) : 0;
+      let d, rawPts = null;
+      if (focusOnly) {
+        d = null;
+      } else if (segSeeds) {
+        const kSeg = (2 * Math.PI * rad((a + b) / 2)) / 720;
+        const gap = (b - a) * kSeg > 6 ? 0.8 / kSeg : 0;
+        rawPts = sampleRawSpiralPolyline(rawGeom, S, E, a + gap, b - gap, laneOff);
+        d = projectRawPolylineToPath(rawPts, camProj);
+        if (!d) return;
+      } else if (skipEagerD0) {
+        d = spiralSegmentPath(a, b, laneOff, rad, fArc);
+        if (!d) return;
+      } else {
+        d = laneOff ? spiralSegmentPath(a, b, laneOff, rad, fArc) : d0;
+        if (!d) return;
+      }
       const deckSt = deckStateOf(item);
       const kwCls = statusCls(item, "naut-kw-", deckSt);
+      const toneCls = resolveToneClass(item, deckSt);
       const rel = !playing ? aiOf(item).filter((x) => x.related) : [];
       const hoverSub = [
         item.cal ? `📅 ${item.cal.calendar}` : "",
@@ -611,7 +568,7 @@ export function buildSpiralScene({
         cls,
         kwCls,
         fullClass: `naut-seg ${cls}${kwCls}`,
-        toneCls: resolveToneClass(item, deckSt),
+        toneCls,
         calColor: item.cal?.color || "",
         hasProgressDots: item.kind === "task" && item.state === "open" && item.progress > 0 && item.progress < 1 && !cls.includes("naut-worked"),
         delayMs: delayMs(a),
@@ -633,19 +590,14 @@ export function buildSpiralScene({
       };
       segments.push(segObj);
       if (segSeeds) {
-        const kSeg = (2 * Math.PI * rad((a + b) / 2)) / 720;
-        const gap = (b - a) * kSeg > 6 ? 0.8 / kSeg : 0;
-        segSeeds.push({
-          segIdx: segSeeds.length,
-          staticSeg: segObj,
-          pts: sampleRawSpiralPolyline(rawGeom, S, E, a + gap, b - gap, laneOff),
-          skeleton,
-          maxZ25d: segMaxZ25d,
-        });
+        segSeeds.push({ segIdx: segSeeds.length, staticSeg: segObj, pts: rawPts, skeleton, maxZ25d: segMaxZ25d });
       }
       if (showLabels && (item.kind === "task" || item.kind === "event" || item.continuationSid) && item.label) {
         let recs = labelSegsByItem.get(item);
-        if (!recs) labelSegsByItem.set(item, recs = []);
+        if (!recs) {
+          labelSegsByItem.set(item, recs = []);
+          labelMetaByItem.set(item, { segLabel, toneCls, hoverSub, parentHint });
+        }
         recs.push({
           a,
           b,
@@ -673,8 +625,7 @@ export function buildSpiralScene({
         const [ax, ay] = depth25d
           ? fPt(mid, best.laneOff + 8.5, anchorZ)
           : fPt(mid, best.labelDr ?? (best.laneOff + 8.5));
-        const deckSt = deckStateOf(item);
-        const relLbl = aiOf(item).filter((x) => x.related);
+        const lm = labelMetaByItem.get(item);
         const totalDur = item.clock?.total > 0 ? item.clock.total : Math.max(1, Math.round(spanSum));
         const prioWeight = item.doing
           ? 4
@@ -692,7 +643,7 @@ export function buildSpiralScene({
           start: best.a,
           end: best.b,
           totalDur,
-          label: workKey(item.label),
+          label: lm.segLabel,
           isAi: !!item.auto || /^🤖\s*/.test(item.label || ""),
           isMirror: !!item.mirror,
           progress: item.progress,
@@ -701,19 +652,14 @@ export function buildSpiralScene({
           segR: rad(mid) + best.laneOff,
           anchorX: ax,
           anchorY: ay,
-          toneCls: resolveToneClass(item, deckSt),
+          toneCls: lm.toneCls,
           done: item.state === "done" || (item.kind === "event" && dayRel === 0 && item.end <= now),
           color: item.cal?.color || "",
           prioWeight,
           hoverTime: `${clockRange(best.a, best.b)} · ${dur(totalDur)}`,
-          hoverText: workKey(item.label),
-          hoverSub: [
-            item.cal ? `📅 ${item.cal.calendar}` : "",
-            relLbl.length ? `🤖 ${relLbl.map(aiName).slice(0, 2).join(t("spiral.msg_1"))}` : (item.clock && item.clock.who ? `🤖 ${item.clock.who}` : ""),
-          ].filter(Boolean).join(" · "),
-          parentHint: item.inheritedFrom != null && item.inheritedLabel
-            ? t("spiral.parent_tpl", { v0: truncText(item.inheritedLabel, 14) })
-            : "",
+          hoverText: lm.segLabel,
+          hoverSub: lm.hoverSub,
+          parentHint: lm.parentHint,
         };
         labelCandidates.push(candObj);
         if (nextLabelSeeds) {
@@ -730,7 +676,7 @@ export function buildSpiralScene({
 
   const initialSegments = computeSegments(plan, now, activeCam25d, geom, depth25d);
   if (!innerTracks) innerTracks = buildInnerTracks(metrics2d);
-  const { laneStep, laneOffset, agentTrack, agentArcs, gameTrack, reviewTrackData } = innerTracks;
+  const { laneStep, laneOffset, agentTrack, agentArcs, rawAgentArcs, gameTrack, rawGameTrack, reviewTrackData } = innerTracks;
   const ticks = focusOnly ? [] : buildSpiralTicks({
     tStart: is2dDial ? dialS : S,
     tEnd: is2dDial ? dialE : E,
@@ -773,11 +719,11 @@ export function buildSpiralScene({
   const pomoDr = is2dDial ? metrics2d.pomoOffset : POMO_RING_OFFSET;
   const pomoS = is2dDial ? dialS : S;
   const pomoE = is2dDial ? dialE : E;
-  const pomoHistory = [];
+  const pomoHistory = [], rawPomoHistory = depth25d && !focusOnly ? [] : null;
   for (const { h, r } of pomoHistItems) {
     const a = Math.max(pomoS, r[0]), b = Math.min(pomoE, r[1]);
     if (b - a < 0.5) continue;
-    const d = focusOnly ? null : arc(a, b, pomoDr);
+    const d = focusOnly ? null : sampleArc(a, b, pomoDr, arc, rawPomoHistory);
     if (!focusOnly && !d) continue;
     pomoHistory.push({
       start: a,
@@ -954,10 +900,11 @@ export function buildSpiralScene({
   const mesh25d = depth25d && !focusOnly
     ? buildMesh25d({
       c, pitch: pitch25d, maxZ: maxZ25d, angle25d, showLabels, S, E, S1, E1, dayRel, now, playing,
-      rawGeom, rad, ang, initialWorkload, tracks, ticks,
-      gaps: initialGapsSlots.gaps, slots: initialGapsSlots.slots,
-      agentTrack, agentArcs, laneStep, laneOffset, gameTrack, reviewTrackData,
-      cachedSegSeeds, labelAnchorSeeds, logs, pomoHistory, pomoActiveScene, activePomoRange,
+      rawGeom, rad, ang, initialWorkload, tracks, rawTracks, ticks,
+      gaps: initialGapsSlots.gaps, rawGaps: initialGapsSlots.rawGapPts,
+      slots: initialGapsSlots.slots, rawSlots: initialGapsSlots.rawSlotPts,
+      agentTrack, agentArcs, rawAgentArcs, laneStep, laneOffset, gameTrack, rawGameTrack, reviewTrackData,
+      cachedSegSeeds, labelAnchorSeeds, logs, pomoHistory, rawPomoHistory, pomoActiveScene, activePomoRange,
       activePomoSplit: activePomoRange ? pomoSplit(Math.max(S, activePomoRange[0]), Math.min(E, activePomoRange[1]), now) : null,
       handles, center, ruler25d, peakZ: initialPeakZ, hullBaseSamples,
     })
