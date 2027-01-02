@@ -56,7 +56,7 @@ export function truncDisplay(s, maxCols = 20) {
 }
 
 const spiralGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-const SIMPLE_TEXT_RE = /^[\x20-\x7e\u2000-\u206f\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*$/;
+const SIMPLE_TEXT_RE = /^[\x20-\x7e\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]*$/;
 export const fallbackSpiralMeasure = (text, kind) => displayWidth(text) * (kind === "title" ? 5.88 : 4.68);
 
 export function truncateSpiralText(text, width, measure) {

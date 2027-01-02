@@ -21,12 +21,12 @@ function fmt2(v) {
   return v.toFixed(2);
 }
 
-/** @type {{ fmt2: (v: number) => string, geomMeta: WeakMap<object, any>, workloadMeta: WeakMap<object, any> }} */
-export const PROJ_FAST = {
+/** @type {Readonly<{ fmt2: (v: number) => string, geomMeta: WeakMap<object, any>, workloadMeta: WeakMap<object, any> }>} */
+export const PROJ_FAST = Object.freeze({
   fmt2,
   geomMeta: new WeakMap(),
   workloadMeta: new WeakMap(),
-};
+});
 
 export const fmtPt = (x, y) => fmt2(x) + " " + fmt2(y);
 export const fmtPoly = (x0, y0, x1, y1, x2, y2, x3, y3) =>

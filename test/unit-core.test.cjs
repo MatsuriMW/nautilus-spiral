@@ -1981,6 +1981,30 @@ function walkJsFiles(dir) {
       const firstPt = arcD.match(/^M\s+([-\d.]+)\s+([-\d.]+)/);
       const [fx0, fy0] = g24.pt(0, 0);
       assert.ok(firstPt && Math.hypot(Number(firstPt[1]) - fx0, Number(firstPt[2]) - fy0) < 0.02, "phasor arc starts accurately");
+      assert.equal(Object.isFrozen(projection25d.PROJ_FAST), true, "PROJ_FAST must stay frozen");
+      const zwjTrunc = spiralMath.truncateSpiralText("ab\u200dc", 3, (s) => s.length);
+      assert.equal(zwjTrunc, "a…", "truncateSpiralText must route ZWJ chars through Intl.Segmenter without splitting clusters");
+      assert.equal(spiralMath.truncateSpiralText("a\u200d\u200db", 3, (s) => s.length), "…", "truncateSpiralText must keep consecutive ZWJ chars atomic");
+      const mixedStack = projection25d.partitionStackedRuns([
+        { idx: 0, sa: 600, actB: 660, item: { clock: { humanSegs: [[600, 630]] } } },
+        { idx: 1, sa: 600, actB: 660, item: { prio: true } },
+      ]);
+      const r0 = mixedStack.byIdx.get(0).subRuns[0];
+      const r1 = mixedStack.byIdx.get(1).subRuns[0];
+      assert.ok(Math.abs(r0.fracAt(615).fracTop - (1.0 / 2.2)) < 1e-6, "mixed stack uses humanSegs weight inside human window");
+      assert.ok(Math.abs(r0.fracAt(645).fracTop - (0.45 / 1.65)) < 1e-6, "mixed stack drops to non-human weight outside human window");
+      assert.ok(Math.abs(r0.fracAt(615).fracTop - r1.fracAt(615).fracBot) < 1e-6, "mixed stack slices tile seamlessly");
+      const abutLayout = spiral2d.buildSpiral2dLayout({
+        rawSegs: [
+          { a: 600, b: 630, cls: "naut-task", item: { kind: "task", state: "open", label: "A" } },
+          { a: 630, b: 660, cls: "naut-task", item: { kind: "task", state: "open", label: "B" } },
+        ],
+        geom: g24,
+        dialS: 480,
+        dialE: 1440,
+      });
+      assert.equal(abutLayout.bySegIdx[0].concurrencyMax, 1, "same-timestamp end/start must not falsely overlap");
+      assert.equal(abutLayout.bySegIdx[1].concurrencyMax, 1, "same-timestamp start/end must stay on main band");
     }
     {
       const edgeCfg = { ...constants.createDefaults(), dayCutoff: 0 };
