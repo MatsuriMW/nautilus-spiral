@@ -494,6 +494,11 @@ function walkJsFiles(dir) {
       );
     }
 
+    assert.deepEqual(
+      spiral25d.projectSpiral25dSlices({}, { c: 160, pitch: 0.68, yaw: 0, zoom: 1 }),
+      [],
+      "partial skeleton defaults missing runs/flatRibbons to empty arrays",
+    );
     const projectedSlices = spiral25d.projectSpiral25dSlices(skeleton, { c: 160, pitch: 0.68, yaw: 0, zoom: 1 });
     const extrudedSlice = projectedSlices.find((s) => !s.flat);
     assert.ok(extrudedSlice, "expected extruded slice from skeleton projection");
@@ -1976,6 +1981,15 @@ function walkJsFiles(dir) {
     assert.equal(projection25d.fmtPoly(0, 0, 1, 0, 1, 1, 0, 1), "M 0.00 0.00 L 1.00 0.00 L 1.00 1.00 L 0.00 1.00 Z");
     {
       const g24 = spiralMath.spiralGeometry(0, 1440, { R0: 141, R1: 41 });
+      const rawPts = spiral25d.sampleRawSpiralPolyline(g24, 0, 1440, 0, 1440, 0);
+      const nSeg = (rawPts.length / 2) - 1;
+      let maxErr = 0;
+      for (let i = 0; i <= nSeg; i++) {
+        const [ex, ey] = g24.pt((1440 * i) / nSeg, 0);
+        const err = Math.hypot(rawPts[i * 2] - ex, rawPts[i * 2 + 1] - ey);
+        if (err > maxErr) maxErr = err;
+      }
+      assert.ok(maxErr < 0.02, `phasor spiral polyline error (${maxErr.toFixed(6)}px) must be < 0.02px across 24h`);
       const arcD = g24.arc(0, 1440, 0);
       assert.ok(arcD && !/NaN|Infinity/.test(arcD), "phasor arc returns finite SVG path across 24h");
       const firstPt = arcD.match(/^M\s+([-\d.]+)\s+([-\d.]+)/);
