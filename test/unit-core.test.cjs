@@ -1972,6 +1972,20 @@ function walkJsFiles(dir) {
     assert.equal(projection25d.fmtPt(1, 2.345), "1.00 2.35");
     assert.equal(projection25d.fmtLine(0, 0, 1, 2), "M 0.00 0.00 L 1.00 2.00");
     assert.equal(projection25d.fmtPoly(0, 0, 1, 0, 1, 1, 0, 1), "M 0.00 0.00 L 1.00 0.00 L 1.00 1.00 L 0.00 1.00 Z");
+    {
+      const edgeCfg = { ...constants.createDefaults(), dayCutoff: 0 };
+      const edgeItems = journal.parseJournal([
+        "- TODO 9am to 10:30am English range task",
+        "- TODO 下午2点-3点半 中文时段任务",
+        "- TODO plain link [[Some Note|Alias]] 30m",
+      ].join("\n"), edgeCfg);
+      assert.equal(edgeItems.length, 3);
+      assert.deepEqual([edgeItems[0].kind, edgeItems[0].start, edgeItems[0].end], ["event", 540, 630]);
+      assert.deepEqual([edgeItems[1].kind, edgeItems[1].start, edgeItems[1].end], ["event", 840, 930]);
+      assert.equal(edgeItems[2].kind, "task");
+      assert.equal(edgeItems[2].label, "plain link Alias");
+      assert.equal(edgeItems[2].dur, 30);
+    }
     const circlePts = projection25d.sampleCircleXY(10, 4);
     assert.equal(circlePts.length, 10);
     assert.ok(Math.abs(circlePts[0] - 0) < 1e-6 && Math.abs(circlePts[1] - (-10)) < 1e-6);

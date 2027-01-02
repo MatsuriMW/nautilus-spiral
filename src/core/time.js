@@ -1,7 +1,8 @@
 import { SCHEDULE_PRESETS } from "./constants.js";
 import { t } from "../i18n/index.js";
 
-export const pad = (n) => String(n).padStart(2, "0");
+const PAD2 = Array.from({ length: 60 }, (_, i) => (i < 10 ? "0" : "") + i);
+export const pad = (n) => (n >= 0 && n < 60 && (n | 0) === n ? PAD2[n] : String(n).padStart(2, "0"));
 
 export function currentClockHHMM(nowDate = new Date()) {
   return `${pad(nowDate.getHours())}:${pad(nowDate.getMinutes())}`;
@@ -207,9 +208,15 @@ export function scheduleConflictHint(cfg) {
 export const CN_PERIOD = String.raw`(?:(凌晨|早上|早晨|清晨|上午|中午|下午|傍晚|晚上|夜里)\s*)?`;
 export const CN_NEXT = String.raw`(?:(次日|第二天|明日)\s*)?`;
 export const TIME = String.raw`(\d{1,2})(?:[:：](\d{2})|点(?:(半)|(\d{1,2})分?)?)`;
+const GLOBAL_RE_CACHE = new WeakMap();
 function execWithPrevGuard(re, text, forbidPrevRe, { afterOptionalPrefix = false } = {}) {
   const s = String(text || "");
-  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+  let g = GLOBAL_RE_CACHE.get(re);
+  if (!g) {
+    g = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
+    GLOBAL_RE_CACHE.set(re, g);
+  }
+  g.lastIndex = 0;
   let m;
   while ((m = g.exec(s)) !== null) {
     const blocked = !(afterOptionalPrefix && m[1]) && m.index > 0 && forbidPrevRe.test(s[m.index - 1]);
@@ -371,21 +378,29 @@ function stripDurationIgnored(text) {
     .replace(/(`+)[\s\S]*?\1/g, " ");
 }
 
+const DUR_HM_RE = /(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![A-Za-z0-9_])/;
+const DUR_UNIT_RE = /(\d+(?:\.\d+)?)\s*(?:[~～\-–到至]\s*(\d+(?:\.\d+)?)\s*)?(hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/;
+const DUR_PREV_GUARD_RE = /[A-Za-z0-9_.]/;
+const DUR_HALF_RE = /半个?小时(?!候)/g;
+const DUR_CN_RE = /([一两二三四五六])个?(半)?小时/;
+const ANCHORED_TIME_RE = new RegExp(`^${TIME}$`);
+const ANCHORED_RANGE_FULL_RE = new RegExp(`^${RANGE_RE.source}$`);
+
 export function parseDuration(text) {
   const clean = stripDurationIgnored(text);
   let m;
-  if ((m = execWithPrevGuard(/(\d+(?:\.\d+)?)\s*(?:h|小时)\s*(\d+)\s*(?:m|min|分钟)(?![A-Za-z0-9_])/, clean, /[A-Za-z0-9_.]/))) {
+  if ((m = execWithPrevGuard(DUR_HM_RE, clean, DUR_PREV_GUARD_RE))) {
     const d = Math.round(+m[1] * 60 + +m[2]);
     return d > 0 ? d : null;
   }
-  if ((m = execWithPrevGuard(/(\d+(?:\.\d+)?)\s*(?:[~～\-–到至]\s*(\d+(?:\.\d+)?)\s*)?(hrs|hr|h|个小时|小时|mins|min|m|分钟)(?![A-Za-z0-9_])/, clean, /[A-Za-z0-9_.]/))) {
+  if ((m = execWithPrevGuard(DUR_UNIT_RE, clean, DUR_PREV_GUARD_RE))) {
     const v = m[2] ? +m[2] : +m[1];
     const d = Math.round(/h|小时/.test(m[3]) ? v * 60 : v);
     return d > 0 ? d : null;
   }
-  if ((m = /([一两二三四五六])个?(半)?小时/.exec(clean))) return CN_NUM[m[1]] * 60 + (m[2] ? 30 : 0);
-  const halfRe = /半个?小时(?!候)/g;
-  while ((m = halfRe.exec(clean)) !== null) {
+  if ((m = DUR_CN_RE.exec(clean))) return CN_NUM[m[1]] * 60 + (m[2] ? 30 : 0);
+  DUR_HALF_RE.lastIndex = 0;
+  while ((m = DUR_HALF_RE.exec(clean)) !== null) {
     if (!hasPrecedingCnNum(clean, m.index)) return 30;
   }
   return null;
@@ -426,8 +441,13 @@ export const workKey = (label) => String(label || "").replace(CARRY_TAIL_RE, "")
 export const stripDuration = (s) => stripDurationTokens(s).replace(/\s+/g, " ").trim();
 
 export function stripLinkUrls(s) {
+  if (!s) return "";
+  const str = String(s);
+  if (str.indexOf("[") < 0 && str.indexOf("http") < 0 && str.indexOf("HTTP") < 0 && str.indexOf("Http") < 0) {
+    return str;
+  }
   const spans = [];
-  const masked = String(s || "").replace(/(`+)([\s\S]*?)\1/g, (m) => `\u0000${spans.push(m) - 1}\u0000`);
+  const masked = str.replace(/(`+)([\s\S]*?)\1/g, (m) => `\u0000${spans.push(m) - 1}\u0000`);
   return masked
     .replace(/!?\[\[[^\]|#]+(?:#[^\]|]+)?\|([^\]]*)\]\]/g, "$1")
     .replace(/!?\[\[([^\]#]+)(?:#[^\]]+)?\]\]/g, "$1")
@@ -438,10 +458,13 @@ export function stripLinkUrls(s) {
 }
 
 export const ENG_RANGE_RE = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|–|—|~|～|\bto\b)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?![\d:：A-Za-z])/i;
+const ENG_RANGE_FAST_RE = /[ap]m|\bto\b/i;
+const ENG_PREV_GUARD_RE = /[\d:：A-Za-z]/;
 
 export function parseEnglishRange(text) {
+  if (!ENG_RANGE_FAST_RE.test(text)) return null;
   const clean = stripLinkUrls(text);
-  const m = execWithPrevGuard(ENG_RANGE_RE, clean, /[\d:：A-Za-z]/);
+  const m = execWithPrevGuard(ENG_RANGE_RE, clean, ENG_PREV_GUARD_RE);
   if (!m) return null;
   const hasTo = /\bto\b/i.test(m[0]);
   const a1 = m[3] ? m[3].toLowerCase() : "";
@@ -464,10 +487,12 @@ export function parseEnglishRange(text) {
 }
 
 export const ENG_SINGLE_RE = /(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?![A-Za-z])/i;
+const ENG_SINGLE_FAST_RE = /[ap]m/i;
 
 export function parseEnglishSingle(text) {
+  if (!ENG_SINGLE_FAST_RE.test(text)) return null;
   const clean = stripLinkUrls(text);
-  const m = execWithPrevGuard(ENG_SINGLE_RE, clean, /[\d:：A-Za-z]/);
+  const m = execWithPrevGuard(ENG_SINGLE_RE, clean, ENG_PREV_GUARD_RE);
   if (!m) return null;
   const h = +m[1], min = m[2] != null ? +m[2] : 0;
   if (h < 1 || h > 12 || min > 59) return null;
@@ -478,17 +503,19 @@ export function parseEnglishSingle(text) {
 
 export function cleanLabel(s) {
   let base = String(s || "").replace(/%%\s*(←[^%]*?)\s*%%/g, "$1");
-  const er = parseEnglishRange(base);
-  if (er) base = base.replace(er.raw, " ");
-  else {
-    const rm = execRange(base);
-    if (rm && parseRangeMatch(rm)) base = base.replace(rm[0], "");
+  if (/\d/.test(base)) {
+    const er = parseEnglishRange(base);
+    if (er) base = base.replace(er.raw, " ");
     else {
-      const es = parseEnglishSingle(base);
-      if (es) base = base.replace(es.raw, " ");
+      const rm = execRange(base);
+      if (rm && parseRangeMatch(rm)) base = base.replace(rm[0], "");
       else {
-        const sm = execSingle(base);
-        if (sm && parseSingleMatch(sm) != null) base = base.replace(sm[0], "");
+        const es = parseEnglishSingle(base);
+        if (es) base = base.replace(es.raw, " ");
+        else {
+          const sm = execSingle(base);
+          if (sm && parseSingleMatch(sm) != null) base = base.replace(sm[0], "");
+        }
       }
     }
   }
@@ -562,7 +589,7 @@ export function parseClockInput(s) {
   if (nm) { explicitNext = true; raw = nm[1].trim(); }
   raw = raw.replace(/\s+/g, "");
   let m;
-  if (!(m = new RegExp(`^${TIME}$`).exec(raw)) && !(m = /^(\d{1,2})(?:[.](\d{2}))?$/.exec(raw)) && !(m = /^(\d{1,2})(\d{2})$/.exec(raw))) return null;
+  if (!(m = ANCHORED_TIME_RE.exec(raw)) && !(m = /^(\d{1,2})(?:[.](\d{2}))?$/.exec(raw)) && !(m = /^(\d{1,2})(\d{2})$/.exec(raw))) return null;
   const h = +m[1];
   const min = m[2] !== undefined ? +m[2] : m[4] !== undefined ? +m[4] : 0;
   if (h > 36 || min >= 60 || (h === 36 && min > 0)) return null;
@@ -598,7 +625,7 @@ export function parseActualTimeInput(rawValue, cfg = {}) {
     end = er.end >= 1440 ? er.end : normalize(er.end, cfg);
     if (end <= start) end += 1440;
   } else {
-    const rmRaw = new RegExp(`^${RANGE_RE.source}$`).exec(trimmed);
+    const rmRaw = ANCHORED_RANGE_FULL_RE.exec(trimmed);
     const rm = rmRaw ? parseRangeMatch(rmRaw) : null;
     if (rm) {
       start = normalize(rm.start, cfg);

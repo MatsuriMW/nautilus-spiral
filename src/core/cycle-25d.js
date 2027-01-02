@@ -39,14 +39,20 @@ function sampleSpiralRibbon(f1, f2, offIn, offOut, steps) {
   const outY = new Float64Array(n + 1);
   const inX = new Float64Array(n + 1);
   const inY = new Float64Array(n + 1);
+  const rSpan = CYCLE_25D_R0 - CYCLE_25D_R1;
+  const fSpan = f2 - f1;
   for (let i = 0; i <= n; i++) {
-    const f = f1 + ((f2 - f1) * i) / n;
-    const [ox, oy] = cycleSpiralXY(f, offOut);
-    const [ix, iy] = cycleSpiralXY(f, offIn);
-    outX[i] = ox;
-    outY[i] = oy;
-    inX[i] = ix;
-    inY[i] = iy;
+    const f = f1 + (fSpan * i) / n;
+    const r = CYCLE_25D_R0 - f * rSpan;
+    const a = f * 4 * Math.PI - Math.PI / 2;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const rOut = r + offOut;
+    const rIn = r + offIn;
+    outX[i] = rOut * cosA;
+    outY[i] = rOut * sinA;
+    inX[i] = rIn * cosA;
+    inY[i] = rIn * sinA;
   }
   return { outX, outY, inX, inY };
 }
