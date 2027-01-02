@@ -494,6 +494,11 @@ function walkJsFiles(dir) {
       );
     }
 
+    assert.deepEqual(
+      spiral25d.projectSpiral25dSlices({}, { c: 160, pitch: 0.68, yaw: 0, zoom: 1 }),
+      [],
+      "partial skeleton defaults missing runs/flatRibbons to empty arrays",
+    );
     const projectedSlices = spiral25d.projectSpiral25dSlices(skeleton, { c: 160, pitch: 0.68, yaw: 0, zoom: 1 });
     const extrudedSlice = projectedSlices.find((s) => !s.flat);
     assert.ok(extrudedSlice, "expected extruded slice from skeleton projection");

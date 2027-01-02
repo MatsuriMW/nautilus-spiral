@@ -516,8 +516,9 @@ function projectSpiral25dSlicesWithTrig(skeleton, c, pitch, cosY, sinY, safeZoom
   const cosZ = cosY * safeZoom, sinZ = sinY * safeZoom, pSinZ = sinY * pitch * safeZoom, pCosZ = cosY * pitch * safeZoom;
   const slices = [];
 
-  for (let rIdx = 0; rIdx < skeleton.runs.length; rIdx++) {
-    const { m, ts, ox, oy, ix, iy, zBot, zTop, moments, stackRank, stackCount, hasStackMeta } = skeleton.runs[rIdx];
+  const runs = skeleton.runs || [];
+  for (let rIdx = 0; rIdx < runs.length; rIdx++) {
+    const { m, ts, ox, oy, ix, iy, zBot, zTop, moments, stackRank, stackCount, hasStackMeta } = runs[rIdx];
     const nPts = m + 1;
     ensureProjScratch(nPts);
     const ogx = _pOgx, ogy = _pOgy, igx = _pIgx, igy = _pIgy;
@@ -573,8 +574,9 @@ function projectSpiral25dSlicesWithTrig(skeleton, c, pitch, cosY, sinY, safeZoom
     }
   }
 
-  for (let fIdx = 0; fIdx < skeleton.flatRibbons.length; fIdx++) {
-    const rb = skeleton.flatRibbons[fIdx];
+  const flatRibbons = skeleton.flatRibbons || [];
+  for (let fIdx = 0; fIdx < flatRibbons.length; fIdx++) {
+    const rb = flatRibbons[fIdx];
     const outX = rb.outX, outY = rb.outY, inX = rb.inX, inY = rb.inY;
     const nPts = outX.length;
     let d;
